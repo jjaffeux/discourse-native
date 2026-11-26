@@ -682,13 +682,6 @@ void main() {
       },
     );
 
-    testWidgets('draws a grid instead of a stack of images', (tester) async {
-      await pumpGrid(tester, grid(3));
-
-      expect(find.byType(ImageGridMosaic), findsOneWidget);
-      expect(find.byType(ImageGridTile), findsNWidgets(3));
-    });
-
     testWidgets('exposes plain-image alt text and bounds its decode width', (
       tester,
     ) async {
@@ -750,6 +743,7 @@ void main() {
     testWidgets('uses three columns when there is room', (tester) async {
       await pumpGrid(tester, grid(3), width: 800);
 
+      expect(find.byType(ImageGridMosaic), findsOneWidget);
       final tiles = tester.widgetList<ImageGridTile>(
         find.byType(ImageGridTile),
       );
