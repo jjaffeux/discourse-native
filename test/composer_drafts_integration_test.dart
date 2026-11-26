@@ -1580,21 +1580,6 @@ void _registerComposerAndDraftTests() {
       expect(find.text('Staff team'), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    testWidgets('offers people once enough has been typed', (tester) async {
-      final fake = api();
-      await openComposer(tester, fake);
-
-      await tester.enterText(_composerField, 'hey @sa');
-      await tester.pump(ComposerAutocomplete.debounce);
-      await tester.pump();
-
-      expect(find.text('Sam Saffron'), findsOneWidget);
-      expect(find.text('sally'), findsOneWidget);
-      // The topic is part of the question: Discourse ranks people already in
-      // it first, which is what puts the person being replied to at the top.
-      expect(fake.userSearchesRequested.single.topicId, 7);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
     testWidgets('writes the whole mention when one is picked', (tester) async {
       await openComposer(tester, api());
 
@@ -1673,6 +1658,9 @@ void _registerComposerAndDraftTests() {
       await tester.pump(ComposerAutocomplete.debounce);
       await tester.pump();
       expect(find.text('Sam Saffron'), findsOneWidget);
+      expect(find.text('sally'), findsOneWidget);
+      // Discourse ranks people already in this topic first.
+      expect(fake.userSearchesRequested.single.topicId, 7);
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.meta);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
