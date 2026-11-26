@@ -39,6 +39,9 @@ void main() {
     expect(reachability.isUrlReachable(other), isTrue);
     expect(changes, ['unreachable']);
     expect(recovered, isEmpty);
+
+    reachability.failed(forum, _neverConnected, reachability.dispatched());
+    expect(changes, ['unreachable']);
   });
 
   test(
@@ -53,13 +56,6 @@ void main() {
       expect(recovered, ['https://forum.example']);
     },
   );
-
-  test('repeated failures publish one change', () {
-    reachability.failed(forum, _neverConnected, reachability.dispatched());
-    reachability.failed(forum, _neverConnected, reachability.dispatched());
-
-    expect(changes, ['unreachable']);
-  });
 
   test('failures that may follow an open connection decide nothing', () {
     for (final error in <Object>[
