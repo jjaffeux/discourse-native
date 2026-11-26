@@ -212,12 +212,13 @@ void main() {
       );
     });
 
-    test('uses the unmodified accent for the dark unread token', () {
+    test('reads the dark scheme type with its unmodified accent', () {
       final palette = parseSiteAppearanceStylesheet(
         _stylesheet({'--scheme-type': 'dark'}),
       );
 
       expect(palette?.accentSubtle, palette?.tertiary);
+      expect(palette?.brightness, Brightness.dark);
     });
 
     test('resolves a theme override of the current user mention color', () {
@@ -543,14 +544,6 @@ void main() {
 
       expect(palette?.selected, const Color(0x267B5FE2));
       expect(palette?.hover, const Color(0x267B5FE2));
-    });
-
-    test('uses dark scheme type even for the base stylesheet role', () {
-      final palette = parseSiteAppearanceStylesheet(
-        _stylesheet({'--scheme-type': 'dark'}),
-      );
-
-      expect(palette?.brightness, Brightness.dark);
     });
 
     test('rejects missing core roles, bad colors, and missing scheme type', () {
