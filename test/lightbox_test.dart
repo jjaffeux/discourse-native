@@ -352,12 +352,6 @@ void main() {
   });
 
   group('LightboxImage.galleryFor', () {
-    test('collects ordinary images in written order', () {
-      final gallery = LightboxImage.galleryFor(anchorIn(threeImages));
-
-      expect(gallery.map((i) => i.title), ['one.png', 'two.png', 'three.png']);
-    });
-
     for (final boundary in const [
       ('div', 'class="spoiler"'),
       ('span', 'class="hidden"'),
@@ -392,21 +386,18 @@ void main() {
       expect(LightboxImage.galleryFor(anchor).single.title, 'screenshot.png');
     });
 
-    test('is the same gallery whichever image it is asked about', () {
+    test('keeps one ordered gallery with distinct tags from any image', () {
       final first = LightboxImage.galleryFor(anchorIn(threeImages));
+      expect(first.map((i) => i.title), ['one.png', 'two.png', 'three.png']);
+      final tags = first.map((i) => i.heroTag).toSet();
+      expect(tags, hasLength(3));
+
       final last = LightboxImage.galleryFor(anchorIn(threeImages, index: 2));
 
       expect(
         first.map((i) => (i.source as RemoteLightboxImage).url),
         last.map((i) => (i.source as RemoteLightboxImage).url),
       );
-    });
-
-    test('gives each image a hero tag of its own', () {
-      final gallery = LightboxImage.galleryFor(anchorIn(threeImages));
-      final tags = gallery.map((i) => i.heroTag).toSet();
-
-      expect(tags, hasLength(3));
     });
 
     test('a repeated image still gets two tags, one per place it appears', () {
