@@ -69,25 +69,6 @@ void main() {
     expect(find.byKey(const ValueKey('display-font-system')), findsOneWidget);
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
 
-  testWidgets('the Settings title carries the gear mark', (tester) async {
-    final shell = controller();
-    addTearDown(shell.dispose);
-    await pumpSettings(tester, shell);
-    final heading = find.ancestor(
-      of: find.text('Interface'),
-      matching: find.byType(Row),
-    );
-    expect(
-      find.descendant(
-        of: heading.first,
-        matching: find.byWidgetPredicate(
-          (widget) => widget is DIcon && widget.icon == DIcons.gear,
-        ),
-      ),
-      findsOneWidget,
-    );
-  });
-
   testWidgets('offline font roles persist without the retired font shortcut', (
     tester,
   ) async {
@@ -402,6 +383,19 @@ void main() {
       final shell = controller();
       addTearDown(shell.dispose);
       await pumpSettings(tester, shell);
+      final heading = find.ancestor(
+        of: find.text('Interface'),
+        matching: find.byType(Row),
+      );
+      expect(
+        find.descendant(
+          of: heading.first,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is DIcon && widget.icon == DIcons.gear,
+          ),
+        ),
+        findsOneWidget,
+      );
       expect(
         tester
             .widget<DToggleGroup<AppThemeMode>>(
