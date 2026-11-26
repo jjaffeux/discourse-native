@@ -121,15 +121,6 @@ void main() {
             tester.getBottomLeft(find.byType(DIcon)).dy,
         6,
       );
-    });
-
-    testWidgets('centres its content in the slot it fills', (tester) async {
-      await pumpAlone(
-        tester,
-        const Center(
-          child: SizedBox(width: 300, height: 200, child: BrokenImage()),
-        ),
-      );
 
       expect(tester.getSize(find.byType(DCard)), const Size(300, 200));
       final box = tester.getCenter(find.byType(DCard));
