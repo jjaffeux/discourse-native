@@ -659,26 +659,22 @@ void main() {
   });
 
   group('adding a post', () {
-    test('extends the stream and the count, which paging does not', () {
-      final topic = detail(stream: [1], postsCount: 1).withPostId(2);
-
-      expect(topic.stream, [1, 2]);
-      expect(topic.postsCount, 2);
-    });
-
     test('keeps flags the reply does not change', () {
       expect(detail(canCreatePost: true).withPostId(2).canCreatePost, isTrue);
     });
 
-    test('counts a post once even if it arrives again', () {
-      final topic = detail(
-        stream: [1],
-        postsCount: 1,
-      ).withPostId(2).withPostId(2);
+    test(
+      'extends the stream and counts a post once even if it arrives again',
+      () {
+        final first = detail(stream: [1], postsCount: 1).withPostId(2);
+        expect(first.stream, [1, 2]);
+        expect(first.postsCount, 2);
 
-      expect(topic.stream, [1, 2]);
-      expect(topic.postsCount, 2);
-    });
+        final repeated = first.withPostId(2);
+        expect(repeated.stream, [1, 2]);
+        expect(repeated.postsCount, 2);
+      },
+    );
 
     test('joins a mega topic run only where the run reaches its end', () {
       final atEnd = megaDetail(
