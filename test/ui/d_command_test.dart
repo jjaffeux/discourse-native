@@ -739,6 +739,20 @@ void main() {
     expect(find.text('Calendar'), findsOneWidget);
     expect(find.text('No results found.'), findsNothing);
 
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.text('Calculator'),
+    );
+    final opacities = tester
+        .widgetList<Opacity>(
+          find.ancestor(
+            of: find.text('Calculator'),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .map((widget) => widget.opacity);
+    expect(paragraph.text.style?.color?.a, 1);
+    expect(opacities, contains(.5));
+
     await tester.enterText(find.byType(TextField), 'schedule');
     await tester.pump();
     expect(find.text('Calendar'), findsOneWidget);
@@ -1399,25 +1413,6 @@ void main() {
     final inputData = tester.getSemantics(inputSemantics).getSemanticsData();
     expect(inputData.flagsCollection.isTextField, isTrue);
     expect(find.bySemanticsLabel('Open your profile'), findsOneWidget);
-  });
-
-  testWidgets('disabled rows use one half-opacity treatment', (tester) async {
-    await tester.pumpWidget(_host(_command()));
-    await tester.pump();
-
-    final paragraph = tester.renderObject<RenderParagraph>(
-      find.text('Calculator'),
-    );
-    final opacities = tester
-        .widgetList<Opacity>(
-          find.ancestor(
-            of: find.text('Calculator'),
-            matching: find.byType(Opacity),
-          ),
-        )
-        .map((widget) => widget.opacity);
-    expect(paragraph.text.style?.color?.a, 1);
-    expect(opacities, contains(.5));
   });
 
   testWidgets('selected shortcuts use foreground color', (tester) async {
