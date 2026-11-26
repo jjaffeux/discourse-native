@@ -200,12 +200,12 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: _desktopBridges);
 
-  testWidgets('a rail forum is a named button that says which is current', (
+  testWidgets('a named rail forum moves through its semantics action', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
     try {
-      await _pumpRail(tester);
+      final store = await _pumpRail(tester);
 
       // Both forums draw their site icon, not the monogram fallback.
       for (final url in [_meta, _team]) {
@@ -245,19 +245,6 @@ void main() {
         _customActions(team),
         unorderedEquals(['Show forum actions', 'Move up']),
       );
-    } finally {
-      semantics.dispose();
-    }
-  }, variant: _desktopBridges);
-
-  testWidgets('a rail forum moves through its semantics action', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    try {
-      final store = await _pumpRail(tester);
-
-      final meta = tester.getSemantics(_railItem(_meta));
       tester.binding.performSemanticsAction(
         SemanticsActionEvent(
           type: SemanticsAction.customAction,
