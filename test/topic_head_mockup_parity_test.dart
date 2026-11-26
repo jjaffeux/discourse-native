@@ -420,11 +420,11 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: _platforms);
 
-  testWidgets('the topic sheet starts with 31-point top corners', (
+  testWidgets('the reader sheet keeps its rounded outline during a pull', (
     tester,
   ) async {
-    await _openTopic(tester);
-    final sheet = tester.widget<DPageSurface>(
+    final shell = await _openTopic(tester);
+    final initialSheet = tester.widget<DPageSurface>(
       find
           .descendant(
             of: find.byType(DSheetContent),
@@ -433,7 +433,7 @@ void main() {
           .first,
     );
     expect(
-      sheet.borderRadius,
+      initialSheet.borderRadius,
       const BorderRadius.vertical(
         top: Radius.circular(31),
         bottom: Radius.zero,
@@ -441,12 +441,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('sheet-drag-handle')), findsOneWidget);
     expect(tester.takeException(), isNull);
-  }, variant: _platforms);
 
-  testWidgets('the reader sheet keeps its rounded outline during a pull', (
-    tester,
-  ) async {
-    final shell = await _openTopic(tester);
     if (Platform.environment['PRESENTATION_POLISH_RENDER_DIR'] != null) {
       await shell.forumSettings.setShared(
         shell.forumSettings.shared.copyWith(
