@@ -555,6 +555,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
 
+    expect(find.byKey(const ValueKey('styleguide-Example')), findsNothing);
+
     expect(
       tester
           .getSize(
@@ -579,18 +581,6 @@ void main() {
     final finalTrigger = tester.getRect(find.text('ما طرق الدفع المقبولة؟'));
     expect(finalTrigger.bottom, lessThanOrEqualTo(viewport.bottom));
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('component pages omit redundant section controls', (
-    tester,
-  ) async {
-    await _pump(tester, size: const Size(1400, 900));
-    await tester.tap(
-      find.byKey(const ValueKey('styleguide-component-accordion')),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.byKey(const ValueKey('styleguide-Example')), findsNothing);
   });
 
   testWidgets('the page outline follows document scrolling', (tester) async {
