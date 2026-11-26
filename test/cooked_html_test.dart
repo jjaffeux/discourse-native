@@ -2034,10 +2034,8 @@ void main() {
           categoryList: categories,
         );
 
-    testWidgets('a category is drawn as a pill with its own colour', (
-      tester,
-    ) async {
-      await pumpCookedInShell(
+    testWidgets('tapping a category pill opens its topic list', (tester) async {
+      final controller = await pumpCookedInShell(
         tester,
         category,
         api: withCategories(const [
@@ -2050,16 +2048,6 @@ void main() {
       expect(square.color, const Color(0xFF0088CC));
       expect(square.parentColor, isNull);
       expect(paragraphOf(tester, 'for more'), isNot(contains('bug')));
-    });
-
-    testWidgets('tapping a category pill opens its topic list', (tester) async {
-      final controller = await pumpCookedInShell(
-        tester,
-        category,
-        api: withCategories(const [
-          TopicCategory(id: 5, name: 'Bug', color: '0088CC', slug: 'bug'),
-        ]),
-      );
 
       await tester.tap(find.byType(HashtagPill));
       await tester.pumpAndSettle();
