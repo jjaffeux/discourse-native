@@ -40,13 +40,6 @@ void main() {
       expect(link.uri.host, 'meta.discourse.org');
     });
 
-    test('reads a slugless permalink', () {
-      final link = parse('https://meta.discourse.org/t/12345')!;
-
-      expect(link.topicId, 12345);
-      expect(link.slug, isEmpty);
-    });
-
     // Core titles an off-topic quote of a topic anonymous users cannot see
     // with its slugless URL plus the quoted post number.
     test('reads a slugless link to a post as the topic, not a slug', () {
@@ -148,10 +141,10 @@ void main() {
         parse('https://meta.discourse.org/t/a-real-topic/1')?.placeholderTitle,
         'A real topic',
       );
-      expect(
-        parse('https://meta.discourse.org/t/1')?.placeholderTitle,
-        'Topic',
-      );
+      final slugless = parse('https://meta.discourse.org/t/12345')!;
+      expect(slugless.topicId, 12345);
+      expect(slugless.slug, isEmpty);
+      expect(slugless.placeholderTitle, 'Topic');
     });
   });
 
