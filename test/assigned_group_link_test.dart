@@ -4,16 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AssignedGroupLink.parse', () {
-    test('reads a direct group assignment route and its JSON endpoint', () {
-      final link = AssignedGroupLink.parse('/g/support/assigned/support')!;
-
-      expect(link.groupName, 'support');
-      expect(
-        link.feedPath,
-        '/topics/group-topics-assigned/support.json?direct=true',
-      );
-    });
-
     test('reads absolute, encoded, and trailing-slash routes', () {
       final link = AssignedGroupLink.parse(
         'https://meta.discourse.org/g/team%2Bops/assigned/team%2Bops/',
@@ -36,9 +26,12 @@ void main() {
         AssignedGroupLink.parse('/g/support/assigned/everyone')!.filter,
         const AssignedGroupFilter.everyone(),
       );
+      final direct = AssignedGroupLink.parse('/g/support/assigned/support')!;
+      expect(direct.filter, const AssignedGroupFilter.directGroup());
+      expect(direct.groupName, 'support');
       expect(
-        AssignedGroupLink.parse('/g/support/assigned/support')!.filter,
-        const AssignedGroupFilter.directGroup(),
+        direct.feedPath,
+        '/topics/group-topics-assigned/support.json?direct=true',
       );
       expect(
         AssignedGroupLink.parse('/g/support/assigned/Sam')!.filter,
