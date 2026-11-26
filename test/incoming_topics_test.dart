@@ -49,17 +49,6 @@ int? parentOf(int categoryId) => const {6: 5, 7: 6}[categoryId];
 
 void main() {
   group('notify', () {
-    test('counts a new topic for Latest, New, New – topics and Unseen', () {
-      final incoming = IncomingTopics();
-
-      expect(incoming.notify(newTopic(42)), isTrue);
-
-      expect(incoming.count('latest'), 1);
-      expect(incoming.count('new'), 1);
-      expect(incoming.count('new-topics'), 1);
-      expect(incoming.count('unseen'), 1);
-    });
-
     test('counts a bumped topic for the latest list only', () {
       final incoming = IncomingTopics();
 
@@ -89,6 +78,11 @@ void main() {
       final incoming = IncomingTopics();
 
       expect(incoming.notify(newTopic(42)), isTrue);
+      expect(incoming.count('latest'), 1);
+      expect(incoming.count('new'), 1);
+      expect(incoming.count('new-topics'), 1);
+      expect(incoming.count('unseen'), 1);
+
       expect(incoming.notify(bumped(42)), isFalse);
       expect(incoming.notify(newTopic(42)), isFalse);
 
