@@ -4595,7 +4595,9 @@ void _registerChatShellTests() {
         }
       }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-      testWidgets('puts the newest message at the bottom', (tester) async {
+      testWidgets('keeps newest-message actions above the composer', (
+        tester,
+      ) async {
         await pumpChat(
           tester,
           public: [channel(9)],
@@ -4614,24 +4616,6 @@ void _registerChatShellTests() {
           tester.getTopLeft(renderedText('Older')).dy,
           lessThan(tester.getTopLeft(renderedText('Newer')).dy),
         );
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
-      testWidgets('keeps newest-message actions above the composer', (
-        tester,
-      ) async {
-        await pumpChat(
-          tester,
-          public: [channel(9)],
-          messages: {
-            key(9): page([
-              msg(1, cooked: '<p>Older</p>'),
-              msg(2, cooked: '<p>Newer</p>', minute: 1),
-            ]),
-          },
-        );
-
-        await tester.tap(sidebarDestination('Bugs'));
-        await tester.pumpAndSettle();
 
         final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
         await mouse.addPointer(location: Offset.zero);
