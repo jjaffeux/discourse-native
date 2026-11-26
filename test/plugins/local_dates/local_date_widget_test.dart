@@ -314,16 +314,6 @@ void main() {
       fallbackText: 'server countdown',
     );
 
-    testWidgets('an already elapsed countdown stays idle', (tester) async {
-      final countdown = _CountdownHarness(tester, DateTime.utc(2026, 1, 12));
-      await countdown.run(() async {
-        await countdown.show(spec);
-
-        expect(find.textContaining('now'), findsOneWidget);
-        await countdown.expectIdle();
-      });
-    });
-
     testWidgets('stops at the exact deadline after its final tick', (
       tester,
     ) async {
@@ -725,6 +715,7 @@ void main() {
         final countdown = _CountdownHarness(tester, DateTime.utc(2026, 1, 12));
         await countdown.run(() async {
           await countdown.show(spec);
+          expect(find.textContaining('now'), findsOneWidget);
           final state = tester.state(find.byType(LocalDateInline));
           await countdown.expectIdle();
 
