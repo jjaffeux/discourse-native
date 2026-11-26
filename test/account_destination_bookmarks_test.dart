@@ -25,7 +25,7 @@ const _category = ContentRoute(
 );
 
 void main() {
-  test('a toggle saves for the account that opened it and announces', () async {
+  test('a destination saves, announces, and toggles off', () async {
     final h = await _Harness.loaded();
     addTearDown(h.dispose);
 
@@ -34,12 +34,6 @@ void main() {
     expect(result.saved, isTrue);
     expect(h.bookmarks.entriesFor(_site).single.route.title, 'Preferences');
     expect(h.announced, 1);
-  });
-
-  test('a saved destination toggles off', () async {
-    final h = await _Harness.loaded();
-    addTearDown(h.dispose);
-    await h.bookmarks.actionFor(_page)!.invoke();
 
     final action = h.bookmarks.actionFor(_page)!;
     expect(action.bookmarked, isTrue);
