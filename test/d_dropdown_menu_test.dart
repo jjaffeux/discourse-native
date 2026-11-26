@@ -613,6 +613,26 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
+    expect(find.byType(DPopoverContent), findsNWidgets(2));
+    expect(
+      tester.getSize(find.byType(DPopoverContent).last).width,
+      closeTo(96, 0.1),
+    );
+
+    BoxDecoration surfaceDecoration(Finder content) => tester
+        .widgetList<DecoratedBox>(
+          find.descendant(of: content, matching: find.byType(DecoratedBox)),
+        )
+        .map((widget) => widget.decoration)
+        .whereType<BoxDecoration>()
+        .firstWhere(
+          (decoration) => decoration.borderRadius == BorderRadius.circular(10),
+        );
+    final rootShadow = surfaceDecoration(find.byType(DPopoverContent).first);
+    final submenuShadow = surfaceDecoration(find.byType(DPopoverContent).last);
+    expect(rootShadow.boxShadow, isNull);
+    expect(submenuShadow.boxShadow, isNull);
+
     expect(focusedRow(tester), 'Dropdown item Email');
     await tester.sendKeyEvent(LogicalKeyboardKey.end);
     expect(focusedRow(tester), 'Dropdown item Message');
@@ -975,36 +995,6 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
     expect(find.text('Email'), findsNothing);
-  });
-
-  testWidgets('submenu uses the reference 96px minimum width by default', (
-    tester,
-  ) async {
-    await pumpMenu(tester, child: const _SubmenuHarness());
-    await open(tester);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(DPopoverContent), findsNWidgets(2));
-    expect(
-      tester.getSize(find.byType(DPopoverContent).last).width,
-      closeTo(96, 0.1),
-    );
-
-    BoxDecoration surfaceDecoration(Finder content) => tester
-        .widgetList<DecoratedBox>(
-          find.descendant(of: content, matching: find.byType(DecoratedBox)),
-        )
-        .map((widget) => widget.decoration)
-        .whereType<BoxDecoration>()
-        .firstWhere(
-          (decoration) => decoration.borderRadius == BorderRadius.circular(10),
-        );
-    final rootShadow = surfaceDecoration(find.byType(DPopoverContent).first);
-    final submenuShadow = surfaceDecoration(find.byType(DPopoverContent).last);
-    expect(rootShadow.boxShadow, isNull);
-    expect(submenuShadow.boxShadow, isNull);
   });
 
   testWidgets(
