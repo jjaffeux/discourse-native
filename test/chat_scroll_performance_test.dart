@@ -296,44 +296,6 @@ void main() {
     }
   });
 
-  testWidgets('live arrivals keep the transcript scroll position', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(900, 700);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final controller = await chatScrollController();
-    addTearDown(controller.dispose);
-
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
-    try {
-      await tester.pumpWidget(ChatScrollFixture(controller: controller));
-      await tester.pumpAndSettle();
-      final scroll = tester.state<ScrollableState>(_transcriptScrollable());
-      final position = scroll.position;
-
-      var replacements = 0;
-      for (var arrival = 1; arrival <= 10; arrival++) {
-        final before = scroll.position;
-        _deliverArrival(controller, arrival);
-        await tester.pumpAndSettle();
-        if (!identical(scroll.position, before)) replacements++;
-      }
-
-      // ignore: avoid_print
-      print('PERF_PROOF chat-arrival position_replacements=$replacements');
-      expect(replacements, 0);
-      expect(scroll.position, same(position));
-      expect(tester.takeException(), isNull);
-    } finally {
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-    }
-  });
-
   testWidgets('the transcript fade follows the page header it sits under', (
     tester,
   ) async {
@@ -418,59 +380,69 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('a live arrival rebuilds only the rows it changes', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(900, 700);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final controller = await chatScrollController();
-    addTearDown(controller.dispose);
+  testWidgets(
+    'live arrivals retain scroll position and rebuild only changed rows',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final controller = await chatScrollController();
+      addTearDown(controller.dispose);
 
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
-    try {
-      await tester.pumpWidget(ChatScrollFixture(controller: controller));
-      await tester.pumpAndSettle();
-      expect(
-        find.byType(ChatMessageTile, skipOffstage: false).evaluate().length,
-        greaterThan(2),
-      );
-      final messages = _recordMessageRebuilds();
-      var elements = 0;
-      final previous = debugOnRebuildDirtyWidget;
-      debugOnRebuildDirtyWidget = (element, builtOnce) {
-        previous?.call(element, builtOnce);
-        elements++;
-      };
-      addTearDown(() => debugOnRebuildDirtyWidget = previous);
-
-      for (var arrival = 1; arrival <= 10; arrival++) {
-        _deliverArrival(controller, arrival);
+      // Close under the fake clock even when the body fails: a close first
+      // reached from a tearDown never completes, because it waits on futures
+      // created under the fake clock, which nothing drives once the body has
+      // returned.
+      try {
+        await tester.pumpWidget(ChatScrollFixture(controller: controller));
         await tester.pumpAndSettle();
-      }
-      debugOnRebuildDirtyWidget = previous;
-      final tiles = messages.where((e) => e.widget is ChatMessageTile).length;
-      final bodies = messages.where((e) => e.widget is CookedHtml).length;
+        expect(
+          find.byType(ChatMessageTile, skipOffstage: false).evaluate().length,
+          greaterThan(2),
+        );
+        final scroll = tester.state<ScrollableState>(_transcriptScrollable());
+        final position = scroll.position;
+        var replacements = 0;
+        final messages = _recordMessageRebuilds();
+        var elements = 0;
+        final previous = debugOnRebuildDirtyWidget;
+        debugOnRebuildDirtyWidget = (element, builtOnce) {
+          previous?.call(element, builtOnce);
+          elements++;
+        };
+        addTearDown(() => debugOnRebuildDirtyWidget = previous);
 
-      // ignore: avoid_print
-      print('PERF_PROOF chat-arrival tile_builds=$tiles');
-      // ignore: avoid_print
-      print('PERF_PROOF chat-arrival cooked_html_builds=$bodies');
-      // ignore: avoid_print
-      print('PERF_PROOF chat-arrival element_rebuilds=$elements');
-      expect(tester.takeException(), isNull);
-      // Ten arrivals each mount one row, and all but the first end the run
-      // the row before them was ending.
-      expect(tiles, lessThanOrEqualTo(19));
-      expect(bodies, lessThanOrEqualTo(19));
-    } finally {
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-    }
-  });
+        for (var arrival = 1; arrival <= 10; arrival++) {
+          final before = scroll.position;
+          _deliverArrival(controller, arrival);
+          await tester.pumpAndSettle();
+          if (!identical(scroll.position, before)) replacements++;
+        }
+        debugOnRebuildDirtyWidget = previous;
+        // ignore: avoid_print
+        print('PERF_PROOF chat-arrival position_replacements=$replacements');
+        expect(replacements, 0);
+        expect(scroll.position, same(position));
+        final tiles = messages.where((e) => e.widget is ChatMessageTile).length;
+        final bodies = messages.where((e) => e.widget is CookedHtml).length;
+
+        // ignore: avoid_print
+        print('PERF_PROOF chat-arrival tile_builds=$tiles');
+        // ignore: avoid_print
+        print('PERF_PROOF chat-arrival cooked_html_builds=$bodies');
+        // ignore: avoid_print
+        print('PERF_PROOF chat-arrival element_rebuilds=$elements');
+        expect(tester.takeException(), isNull);
+        // Ten arrivals each mount one row, and all but the first end the run
+        // the row before them was ending.
+        expect(tiles, lessThanOrEqualTo(19));
+        expect(bodies, lessThanOrEqualTo(19));
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      }
+    },
+  );
 
   testWidgets('a held row still redraws for what changed about it', (
     tester,
