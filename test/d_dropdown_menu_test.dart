@@ -876,8 +876,10 @@ void main() {
   ) async {
     await pumpMenu(tester, child: const _ChoiceHarness());
     await open(tester);
+    final uncheckedWidth = tester.getSize(find.text('Panel')).width;
     await tester.tap(find.text('Panel'));
     await tester.pump();
+    expect(tester.getSize(find.text('Panel')).width, uncheckedWidth);
     expect(find.text('Panel: true'), findsOneWidget);
     expect(find.text('Top'), findsOneWidget);
 
@@ -885,19 +887,6 @@ void main() {
     await tester.pump();
     expect(find.text('Position: top'), findsOneWidget);
     expect(find.text('Bottom'), findsOneWidget);
-  });
-
-  testWidgets('choice rows reserve indicator space across state changes', (
-    tester,
-  ) async {
-    await pumpMenu(tester, child: const _ChoiceHarness());
-    await open(tester);
-    final uncheckedWidth = tester.getSize(find.text('Panel')).width;
-
-    await tester.tap(find.text('Panel'));
-    await tester.pump();
-
-    expect(tester.getSize(find.text('Panel')).width, uncheckedWidth);
   });
 
   testWidgets(
