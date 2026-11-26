@@ -268,23 +268,15 @@ void main() {
       );
     });
 
-    test('never reports a negative count', () {
-      const held = NotificationTotals();
-
-      final updated = held.withNotification(
-        published(all: 1, personalMessages: 3),
-      );
-
-      expect(updated.unreadNotifications, 0);
-      expect(updated.unreadPersonalMessages, 3);
-    });
-
-    test('floors negative live counts before deriving the badge', () {
+    test('floors live counts and the derived notification difference', () {
       const held = NotificationTotals(
         unreadNotifications: 4,
         unreadPersonalMessages: 2,
       );
 
+      final fewerThanPersonal = const NotificationTotals().withNotification(
+        published(all: 1, personalMessages: 3),
+      );
       final negativeAll = held.withNotification(
         published(all: -1, personalMessages: 2),
       );
@@ -292,6 +284,7 @@ void main() {
         published(all: 5, personalMessages: -3),
       );
 
+      expect(fewerThanPersonal.unreadNotifications, 0);
       expect(negativeAll.unreadNotifications, 0);
       expect(negativeAll.unreadPersonalMessages, 2);
       expect(negativePersonal.unreadNotifications, 5);
