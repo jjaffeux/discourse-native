@@ -908,16 +908,6 @@ void main() {
       expect(updater.checkCount, 0);
     });
 
-    test('disposing releases the updater session', () async {
-      final updater = FakeUpdater(isSupported: true);
-      final controller = controllerWith(updater: updater);
-
-      controller.dispose();
-      await Future<void>.delayed(Duration.zero);
-
-      expect(updater.discardCount, 1);
-    });
-
     test('a disposed controller cannot persist a channel change', () async {
       final updater = FakeUpdater(isSupported: true);
       final store = FakeUpdateStore();
@@ -925,6 +915,7 @@ void main() {
 
       controller.dispose();
       await Future<void>.delayed(Duration.zero);
+      expect(updater.discardCount, 1);
 
       await controller.setChannel(UpdateChannel.canary);
 
