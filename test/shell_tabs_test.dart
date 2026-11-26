@@ -1058,6 +1058,14 @@ void main() {
       });
 
       test('a new push after Back clears forward history', () {
+        final content = controller.currentContent;
+        final stack = controller.contentStack;
+
+        expect(controller.canForwardContent, isFalse);
+        expect(controller.handleForward(), isFalse);
+        expect(controller.currentContent, same(content));
+        expect(controller.contentStack, same(stack));
+
         controller.pushContent(_topic(101, 'First topic'));
         controller.pushContent(_topic(202, 'Second topic'));
         controller.handleBack(canReturnToSidebar: false);
@@ -1069,16 +1077,6 @@ void main() {
         expect(_routeIds(controller), ['latest', 'topic-101', 'topic-303']);
         expect(controller.canForwardContent, isFalse);
         expect(controller.handleForward(), isFalse);
-      });
-
-      test('Forward is a no-op without forward history', () {
-        final content = controller.currentContent;
-        final stack = controller.contentStack;
-
-        expect(controller.canForwardContent, isFalse);
-        expect(controller.handleForward(), isFalse);
-        expect(controller.currentContent, same(content));
-        expect(controller.contentStack, same(stack));
       });
 
       test('hydrates a restored route when moving Forward', () async {
