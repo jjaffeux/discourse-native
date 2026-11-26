@@ -433,14 +433,6 @@ void _registerShellNavigationTests() {
   });
 
   group('expanded shell layout', () {
-    testWidgets('shows rail, sidebar and content', (tester) async {
-      await pumpShell(tester, desktop);
-
-      expect(find.byType(InstanceRail), findsOneWidget);
-      expect(find.byType(InstanceSidebar), findsOneWidget);
-      expect(primaryMainContent, findsOneWidget);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
     testWidgets(
       'mouse side buttons navigate content history and respect overlays',
       (tester) async {
@@ -527,9 +519,14 @@ void _registerShellNavigationTests() {
       expect(primaryMainContent, findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    testWidgets('the avatar sits in the top right corner', (tester) async {
+    testWidgets('shows desktop navigation with the avatar in the top right', (
+      tester,
+    ) async {
       await pumpShell(tester, desktop);
 
+      expect(find.byType(InstanceRail), findsOneWidget);
+      expect(find.byType(InstanceSidebar), findsOneWidget);
+      expect(primaryMainContent, findsOneWidget);
       expect(userMenu, findsOneWidget);
 
       final content = tester.getRect(primaryMainContent);
