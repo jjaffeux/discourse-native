@@ -138,30 +138,29 @@ void main() {
     },
   );
 
-  test('the system names the caller by username and site', () async {
-    final harness = _Harness();
-    addTearDown(harness.close);
-    harness.ring();
-    await pumpEventQueue();
-    expect(harness.system.reported, [
-      (callerName: '@Kim · voice.example.com', handle: 'Kim@voice.example.com'),
-    ]);
-  });
+  test(
+    'presents the caller and ends its ring when the site detaches',
+    () async {
+      final harness = _Harness();
+      addTearDown(harness.close);
+      harness.ring();
+      await pumpEventQueue();
+      expect(harness.system.reported, [
+        (
+          callerName: '@Kim · voice.example.com',
+          handle: 'Kim@voice.example.com',
+        ),
+      ]);
+      expect(harness.owner.handledBySystem, isTrue);
 
-  test('detaching the ringing site ends its ring', () async {
-    final harness = _Harness();
-    addTearDown(harness.close);
-    harness.ring();
-    await pumpEventQueue();
-    expect(harness.owner.handledBySystem, isTrue);
-
-    harness.owner.detach(_site);
-    await pumpEventQueue();
-    expect(harness.owner.call, isNull);
-    expect(harness.system.ends, [VoiceIncomingCallEndReason.unanswered]);
-    expect(harness.scheduler.activeTimerCount, 0);
-    expect(harness.tracker.subscription.cancelCount, 1);
-  });
+      harness.owner.detach(_site);
+      await pumpEventQueue();
+      expect(harness.owner.call, isNull);
+      expect(harness.system.ends, [VoiceIncomingCallEndReason.unanswered]);
+      expect(harness.scheduler.activeTimerCount, 0);
+      expect(harness.tracker.subscription.cancelCount, 1);
+    },
+  );
 
   for (final presented in [true, false]) {
     test('an in-app answer takes over the system ring only when the system '
