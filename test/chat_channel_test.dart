@@ -365,21 +365,6 @@ void main() {
       expect(channel.title, 'Ship it 🎉');
     });
 
-    test(
-      'falls back to the plain title where the site sent no unicode one',
-      () {
-        expect(channelFrom(categoryChannel(title: 'Bugs')).title, 'Bugs');
-      },
-    );
-
-    test('reads a category colour without the hash the site leaves off', () {
-      // `0088CC`, not `#0088CC` — Discourse writes bare hex because the value
-      // lands in a stylesheet where the hash is added back.
-      final channel = channelFrom(categoryChannel(color: '0088CC'));
-
-      expect(channel.categoryColor, const Color(0xFF0088CC));
-    });
-
     test('reads the three-digit shorthand a category colour may be', () {
       // Core validates category colours as six or three hex digits and the
       // channel's chatable carries the value as stored.
@@ -388,15 +373,23 @@ void main() {
       expect(channel.categoryColor, const Color(0xFFAABBCC));
     });
 
-    test('retains the category identity behind a public channel', () {
-      final channel = channelFrom(categoryChannel());
+    test(
+      'reads a category channel and retains its identity through copies',
+      () {
+        final channel = channelFrom(categoryChannel());
 
-      expect(channel.chatableId, 1);
-      expect(channel.categoryName, 'Bug');
-      expect(channel.withStarred(true).chatableId, 1);
-      expect(channel.withStarred(true).categoryName, 'Bug');
-      expect(channel.withLastRead(4, caughtUp: true).chatableId, 1);
-    });
+        expect(channel.title, 'Bugs');
+        // Core sends bare category hex, without the CSS hash.
+        expect(channel.categoryColor, const Color(0xFF0088CC));
+        expect(channel.avatarUrl, isNull);
+
+        expect(channel.chatableId, 1);
+        expect(channel.categoryName, 'Bug');
+        expect(channel.withStarred(true).chatableId, 1);
+        expect(channel.withStarred(true).categoryName, 'Bug');
+        expect(channel.withLastRead(4, caughtUp: true).chatableId, 1);
+      },
+    );
 
     test('retains Browse Channels membership metadata through copies', () {
       final channel = channelFrom(
@@ -535,20 +528,17 @@ void main() {
       );
     });
 
-    test(
-      'gives a direct channel no colour, having no category to borrow one from',
-      () {
-        expect(channelFrom(directChannel()).categoryColor, isNull);
-      },
-    );
-
-    test('reads a direct channel as the people in it, the reader excluded', () {
+    test('reads the participant and presentation of a direct channel', () {
       final channel = channelFrom(directChannel());
 
       expect(channel.isDirectMessage, isTrue);
       expect(channel.users.single.username, 'hawk');
       expect(channel.users.single.displayName, 'Hawk');
       expect(channel.users.single.avatarUrl, '$site/user_avatar/h/90.png');
+      expect(channel.categoryColor, isNull);
+      expect(channel.avatarUrl, '$site/user_avatar/h/90.png');
+      // Older Discourse versions do not serialize this key.
+      expect(channel.membership.starred, isFalse);
     });
 
     test('says nothing about an emoji a channel does not have', () {
@@ -572,15 +562,6 @@ void main() {
       final channel = channelFrom(categoryChannel(lastReadMessageId: 42));
 
       expect(channel.membership.lastReadMessageId, 42);
-    });
-
-    test('reads the reader’s starred channel preference', () {
-      expect(
-        channelFrom(categoryChannel(starred: true)).membership.starred,
-        isTrue,
-      );
-      // Older Discourse versions do not serialize this key.
-      expect(channelFrom(directChannel()).membership.starred, isFalse);
     });
 
     test('reads the reader’s channel push-notification preference', () {
@@ -627,6 +608,7 @@ void main() {
 
     test('keeps a channel starred when its last-read position moves', () {
       final channel = channelFrom(categoryChannel(starred: true));
+      expect(channel.membership.starred, isTrue);
 
       expect(
         channel.withLastRead(42, caughtUp: true).membership.starred,
@@ -684,12 +666,6 @@ void main() {
   });
 
   group('the face on a row', () {
-    test('is the other person in a one-to-one conversation', () {
-      final channel = channelFrom(directChannel());
-
-      expect(channel.avatarUrl, '$site/user_avatar/h/90.png');
-    });
-
     test('is nobody once there is more than one of them', () {
       final channel = channelFrom(
         directChannel(
@@ -723,10 +699,6 @@ void main() {
         throwsUnsupportedError,
       );
       expect(channel.avatarUrl, isNull);
-    });
-
-    test('is nobody on a channel, which is a place rather than a person', () {
-      expect(channelFrom(categoryChannel()).avatarUrl, isNull);
     });
   });
 
