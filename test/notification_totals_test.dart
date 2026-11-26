@@ -285,6 +285,7 @@ void main() {
       );
 
       expect(fewerThanPersonal.unreadNotifications, 0);
+      expect(fewerThanPersonal.unreadPersonalMessages, 3);
       expect(negativeAll.unreadNotifications, 0);
       expect(negativeAll.unreadPersonalMessages, 2);
       expect(negativePersonal.unreadNotifications, 5);
