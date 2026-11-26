@@ -18,6 +18,8 @@ void main() {
       expect(use.isActive, isTrue);
       advance(const Duration(seconds: 1));
       expect(use.isActive, isFalse);
+      use.setForeground(true);
+      expect(use.isActive, isFalse);
     });
 
     test('input renews the minute', () {
@@ -28,13 +30,6 @@ void main() {
       expect(use.isActive, isTrue);
     });
 
-    test('the background ends it at once, whatever the last input', () {
-      final use = activeUse();
-      use.seen();
-      use.setForeground(false);
-      expect(use.isActive, isFalse);
-    });
-
     test('an app started behind other windows is not in use', () {
       expect(activeUse(foreground: false).isActive, isFalse);
     });
@@ -42,16 +37,10 @@ void main() {
     test('coming back counts as being seen', () {
       final use = activeUse();
       use.setForeground(false);
+      expect(use.isActive, isFalse);
       advance(const Duration(hours: 1));
       use.setForeground(true);
       expect(use.isActive, isTrue);
-    });
-
-    test('staying in front does not count as being seen', () {
-      final use = activeUse();
-      advance(const Duration(minutes: 1));
-      use.setForeground(true);
-      expect(use.isActive, isFalse);
     });
   });
 
