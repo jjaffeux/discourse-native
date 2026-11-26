@@ -2166,20 +2166,14 @@ class SidebarDestinationTile extends StatelessWidget {
     }
 
     if (destination.color case final color?) {
-      final parentColor = destination.parentColor;
+      final size = context.isTouch ? 12.0 : 10.0;
       return Container(
         key: ValueKey('sidebar-prefix-${destination.id}'),
-        width: context.isTouch ? 12 : 10,
-        height: context.isTouch ? 12 : 10,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
-          color: parentColor == null ? color : null,
-          gradient: parentColor == null
-              ? null
-              : LinearGradient(
-                  colors: [parentColor, color],
-                  stops: const [0.5, 0.5],
-                ),
-          borderRadius: BorderRadius.circular(3),
+          color: color,
+          borderRadius: BorderRadius.circular(size / 5),
         ),
       );
     }

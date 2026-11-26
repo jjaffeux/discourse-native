@@ -224,6 +224,21 @@ void main() {
     }
   });
 
+  testWidgets('phone sidebar uses the leaf category’s own color', (
+    tester,
+  ) async {
+    await _fixture(tester, phone: true);
+
+    final swatch = find.byKey(const ValueKey('sidebar-prefix-category-2'));
+    expect(tester.getSize(swatch), const Size.square(12));
+    final decoration =
+        tester.widget<Container>(swatch).decoration as BoxDecoration;
+    expect(decoration.color, const Color(0xFF4488CC));
+    expect(decoration.gradient, isNull);
+    expect(decoration.borderRadius, BorderRadius.circular(2.4));
+    await captureNativeUi(tester, 'phone-sidebar-leaf-swatch');
+  });
+
   testWidgets(
     'category editor filters, resets, saves server preferences and keeps saved siblings',
     (tester) async {

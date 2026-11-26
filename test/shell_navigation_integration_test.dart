@@ -1307,8 +1307,9 @@ void _registerShellNavigationTests() {
                 )
                 .decoration!
             as BoxDecoration;
-    final categorySwatch = categoryDecoration.gradient! as LinearGradient;
-    expect(categorySwatch.colors, const [Color(0xFF112233), Color(0xFF445566)]);
+    expect(categoryDecoration.color, const Color(0xFF445566));
+    expect(categoryDecoration.gradient, isNull);
+    expect(categoryDecoration.borderRadius, BorderRadius.circular(2));
 
     await tester.tap(sidebarDestination('Child'));
     await tester.pumpAndSettle();
