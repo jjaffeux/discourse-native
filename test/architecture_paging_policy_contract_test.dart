@@ -21,7 +21,6 @@ const _ungatedBudget = 1;
 const _exceptions = {
   'lib/src/shell/topic_viewport_coordinator.dart': (
     calls: 1,
-    gateOwner: null,
     reason:
         'asks once per post window and treats a new reader drag as the '
         'explicit retry, since the reader has no Try again row',
@@ -68,17 +67,5 @@ void main() {
       ungated.fold<int>(0, (total, path) => total + calls[path]!),
       _ungatedBudget,
     );
-  });
-
-  test('an exception that names a gate owner still applies the gate', () {
-    for (final exception in _exceptions.values) {
-      final owner = exception.gateOwner;
-      if (owner == null) continue;
-      expect(
-        sources[owner],
-        contains('ScrollPagingGate('),
-        reason: exception.reason,
-      );
-    }
   });
 }
