@@ -1517,20 +1517,12 @@ void main() {
       expect(painted(tester).toPlainText(), 'ask @nobody about it');
     });
 
-    testWidgets('an unresolved ref stays text and is asked about once', (
-      tester,
-    ) async {
+    testWidgets('the pill appears once the answer arrives', (tester) async {
       await pumpAway(tester, 'filed under #bug today');
-
       expect(find.byType(HashtagPill), findsNothing);
       expect(refBatches, [
         {'bug'},
       ]);
-    });
-
-    testWidgets('the pill appears once the answer arrives', (tester) async {
-      await pumpAway(tester, 'filed under #bug today');
-      expect(find.byType(HashtagPill), findsNothing);
 
       known['bug'] = bug;
       controller.artworkArrived();
