@@ -112,20 +112,16 @@ void main() {
     },
   );
 
-  test('creditIfIdle credits an active reader at once', () {
+  test('creditIfIdle credits only when no dwell is under way', () {
     _run((reader) {
       reader.dwell.creditIfIdle();
       expect(reader.credits, 1);
-    });
-  });
 
-  test('creditIfIdle leaves a dwell under way to credit by itself', () {
-    _run((reader) {
       reader.dwell.restart();
       reader.dwell.creditIfIdle();
-      expect(reader.credits, 0);
-      reader.elapse(_ms(500));
       expect(reader.credits, 1);
+      reader.elapse(_ms(500));
+      expect(reader.credits, 2);
     });
   });
 
