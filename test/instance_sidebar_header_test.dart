@@ -156,10 +156,11 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-  testWidgets('the forum menu is drawn to the mockup', (tester) async {
+  testWidgets('forums are switched from the rail, not the forum menu', (
+    tester,
+  ) async {
     await pumpShell(tester, desktop);
     await _openMenu(tester);
-
     expect(tester.getSize(_menu).width, 220);
 
     final open = find.ancestor(
@@ -188,13 +189,6 @@ void main() {
       expect(tester.widget<DIcon>(icon).size, 13);
     }
     expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-
-  testWidgets('forums are switched from the rail, not the forum menu', (
-    tester,
-  ) async {
-    await pumpShell(tester, desktop);
-    await _openMenu(tester);
     expect(
       find.descendant(of: _menu, matching: find.text('Discourse Team')),
       findsNothing,
