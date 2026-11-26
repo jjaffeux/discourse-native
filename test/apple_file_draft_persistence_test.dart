@@ -154,27 +154,15 @@ void main() {
   });
 
   group('legacy lookup and migration', () {
-    test('writes a current draft without consulting the Keychain', () async {
+    test('current writes and primary file reads bypass the Keychain', () async {
       final legacy = _LegacyDraftStorage({key: 'old'});
       final storage = ApplicationSupportDraftPersistence(
         file: () => file,
         legacyStorage: legacy,
       );
-
       await storage.write(key, 'new');
-
       expect(legacy.values, {key: 'old'});
       expect(legacy.events, isEmpty);
-    });
-
-    test('uses a primary file hit without consulting the Keychain', () async {
-      final legacy = _LegacyDraftStorage({key: 'old'});
-      final storage = ApplicationSupportDraftPersistence(
-        file: () => file,
-        legacyStorage: legacy,
-      );
-      await storage.write(key, 'new');
-      legacy.events.clear();
 
       expect(await storage.read(key), (
         value: 'new',
