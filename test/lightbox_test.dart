@@ -721,6 +721,20 @@ void main() {
       await tester.tap(thumbnail());
       await tester.pumpAndSettle();
 
+      final download = find.ancestor(
+        of: find.dIcon(DIcons.download),
+        matching: find.byType(DButton),
+      );
+      expect(tester.getSize(download), const Size.square(36));
+      expect(tester.widget<DButton>(download).foregroundColor, Colors.white);
+      final close = galleryButton('Close');
+      expect(tester.getSize(close), const Size.square(44));
+      final context = tester.element(close);
+      expect(
+        tester.widget<DButton>(close).foregroundColor,
+        DTokens.of(context).foreground,
+      );
+
       expect(find.dIcon(DIcons.download), findsOneWidget);
       expect(barText('1 of 1'), findsNothing);
       expect(barText('screenshot.png'), findsOneWidget);
@@ -1232,28 +1246,6 @@ void main() {
       expect(tester.getRect(find.byType(PageView)), imageViewport);
       expect(tester.takeException(), isNull);
       debugDefaultTargetPlatformOverride = null;
-    });
-
-    testWidgets('draws top controls as white rounds over the backdrop', (
-      tester,
-    ) async {
-      await pumpCooked(tester, singleImage);
-      await tester.tap(thumbnail());
-      await tester.pumpAndSettle();
-
-      final download = find.ancestor(
-        of: find.dIcon(DIcons.download),
-        matching: find.byType(DButton),
-      );
-      expect(tester.getSize(download), const Size.square(36));
-      expect(tester.widget<DButton>(download).foregroundColor, Colors.white);
-      final close = galleryButton('Close');
-      expect(tester.getSize(close), const Size.square(44));
-      final context = tester.element(close);
-      expect(
-        tester.widget<DButton>(close).foregroundColor,
-        DTokens.of(context).foreground,
-      );
     });
 
     testWidgets('fits gallery controls at 320px with 2x text scaling', (
