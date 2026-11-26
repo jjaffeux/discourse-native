@@ -5206,19 +5206,15 @@ void main() {
       () async {
         final subject = build(messages: {key(9): page([])});
 
+        expect(subject.chat.stream(site, 9).fetchedOnce, isFalse);
+        expect(subject.chat.stream(site, 9).isEmpty, isFalse);
+
         await subject.chat.openChannel(site, 9);
 
         expect(subject.chat.stream(site, 9).isEmpty, isTrue);
         expect(subject.chat.stream(site, 9).error, isNull);
       },
     );
-
-    test('says nothing is loaded until the site has answered', () async {
-      final subject = build(messages: {key(9): page([])});
-
-      expect(subject.chat.stream(site, 9).fetchedOnce, isFalse);
-      expect(subject.chat.stream(site, 9).isEmpty, isFalse);
-    });
 
     test('shows loading only where there is nothing behind it', () async {
       final gate = Completer<void>();
@@ -13185,18 +13181,6 @@ void main() {
 
     ChatChannel? held(Store store) => store.read<ChatChannel>(site, 9);
 
-    test(
-      'tells the site the newest message the reader has had on screen',
-      () async {
-        final subject = await reading(held: channel(9, lastRead: 1));
-
-        await subject.chat.markRead(site, 9, 3);
-
-        expect(subject.api.chatReadsMarked, [(channelId: 9, messageId: 3)]);
-        expect(held(subject.store)?.membership.lastReadMessageId, 3);
-      },
-    );
-
     test('does not send an old read receipt with a new account key', () async {
       final gate = Completer<void>();
       final credentials = _GatedCredentials(gate)..keys[site] = 'account-a';
@@ -13635,6 +13619,9 @@ void main() {
       final subject = await reading(held: channel(9, lastRead: 1));
 
       await subject.chat.markRead(site, 9, 3);
+      expect(subject.api.chatReadsMarked, [(channelId: 9, messageId: 3)]);
+      expect(held(subject.store)?.membership.lastReadMessageId, 3);
+
       await subject.chat.markRead(site, 9, 3);
 
       expect(subject.api.chatReadsMarked, hasLength(1));
@@ -13798,19 +13785,13 @@ void main() {
       expect(held(subject.store)?.tracking, ChatTracking.none);
     });
 
-    test('pins the unread divider to where the reader was on opening', () async {
-      // Otherwise the line slides down the screen ahead of the reader and then
-      // vanishes, which is the reason Discourse snapshots it too.
-      final subject = await reading(held: channel(9, lastRead: 1));
-
-      await subject.chat.markRead(site, 9, 3);
-
-      expect(subject.chat.stream(site, 9).lastReadOnOpen, 1);
-    });
-
     test('moves the divider when the channel is explicitly reopened', () async {
       final subject = await reading(held: channel(9, lastRead: 1));
       await subject.chat.markRead(site, 9, 3);
+
+      // Otherwise the line slides down the screen ahead of the reader and then
+      // vanishes, which is the reason Discourse snapshots it too.
+      expect(subject.chat.stream(site, 9).lastReadOnOpen, 1);
 
       await subject.chat.openChannel(site, 9, force: true);
 
