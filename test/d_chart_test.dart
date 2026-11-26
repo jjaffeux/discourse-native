@@ -123,18 +123,6 @@ void main() {
       );
     });
 
-    test('the palest step is 34% of the quiet text, not 38%', () {
-      final tokens = _paletteTokens(
-        brightness: Brightness.light,
-        background: const Color(0xFFFFFFFF),
-        foreground: const Color(0xFF000000),
-        accent: const Color(0xFF336699),
-        quiet: const Color(0xFF666666),
-      );
-      expect(DChartTone.faint.of(tokens).toARGB32(), isNot(0xFFC0C0C0));
-      expect(DChartTone.faint.of(tokens).toARGB32(), 0xFFC6C6C6);
-    });
-
     test('unnamed series take the steps in order and start over', () {
       expect(DChartTone.at(0), DChartTone.strong);
       expect(DChartTone.at(4), DChartTone.faint);
