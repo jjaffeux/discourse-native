@@ -141,6 +141,10 @@ void main() {
         parse('https://meta.discourse.org/t/a-real-topic/1')?.placeholderTitle,
         'A real topic',
       );
+      expect(
+        parse('https://meta.discourse.org/t/1')?.placeholderTitle,
+        'Topic',
+      );
       final slugless = parse('https://meta.discourse.org/t/12345')!;
       expect(slugless.topicId, 12345);
       expect(slugless.slug, isEmpty);
