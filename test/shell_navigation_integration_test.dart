@@ -3437,20 +3437,12 @@ void _registerShellUpdateTests() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets(
-      'the sheet follows the build channel and offers channel choices',
-      (tester) async {
-        await openSheet(tester, updater: FakeUpdater(isSupported: true));
-
-        expect(find.textContaining('stable channel'), findsOneWidget);
-        expect(find.text('Stable'), findsOneWidget);
-        expect(find.text('Canary'), findsOneWidget);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.linux),
-    );
-
     testWidgets('a check that finds nothing says so', (tester) async {
       await openSheet(tester, updater: FakeUpdater(isSupported: true));
+
+      expect(find.textContaining('stable channel'), findsOneWidget);
+      expect(find.text('Stable'), findsOneWidget);
+      expect(find.text('Canary'), findsOneWidget);
 
       await tester.tap(find.text('Check for updates'));
       await tester.pumpAndSettle();
