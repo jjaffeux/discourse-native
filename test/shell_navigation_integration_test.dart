@@ -3372,27 +3372,6 @@ void _registerShellUpdateTests() {
       expect(find.dIcon(DIcons.download), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    testWidgets('offers the release a launch check found', (tester) async {
-      await pumpShell(
-        tester,
-        desktop,
-        updater: FakeUpdater(
-          isSupported: true,
-          releases: {
-            UpdateChannel.stable: const UpdateRelease(
-              version: '1.4.0',
-              channel: UpdateChannel.stable,
-            ),
-          },
-        ),
-        updateStore: FakeUpdateStore(),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.dIcon(DIcons.download), findsOneWidget);
-      expect(find.byTooltip('Update to 1.4.0'), findsOneWidget);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
     testWidgets('tapping it opens the sheet rather than installing', (
       tester,
     ) async {
@@ -3412,6 +3391,9 @@ void _registerShellUpdateTests() {
         updateStore: FakeUpdateStore(),
       );
       await tester.pumpAndSettle();
+
+      expect(find.dIcon(DIcons.download), findsOneWidget);
+      expect(find.byTooltip('Update to 1.4.0'), findsOneWidget);
 
       await tester.tap(find.dIcon(DIcons.download));
       await tester.pumpAndSettle();
