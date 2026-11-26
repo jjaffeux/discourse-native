@@ -1022,16 +1022,6 @@ void _registerReactionAndLikeTests() {
       expect(api.reacted, [(postId: 1, reaction: 'wave')]);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    testWidgets('an unreacted post still offers the footer reaction button', (
-      tester,
-    ) async {
-      await openTopic(tester, config: configured, posts: [post()]);
-
-      expect(find.byType(ReactionsRow), findsOneWidget);
-      expect(pill('0'), findsNothing);
-      expect(find.byType(PostReactionButton), findsOneWidget);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
     testWidgets(
       'the add action stays a smile and opens the configured picker',
       (tester) async {
@@ -1040,6 +1030,9 @@ void _registerReactionAndLikeTests() {
           config: configured,
           posts: [post()],
         );
+        expect(find.byType(ReactionsRow), findsOneWidget);
+        expect(pill('0'), findsNothing);
+        expect(find.byType(PostReactionButton), findsOneWidget);
         final button = find.byType(PostReactionButton);
         expect(
           tester
