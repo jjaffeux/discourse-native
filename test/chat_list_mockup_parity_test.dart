@@ -237,6 +237,25 @@ void main() {
       'bottom right', (tester) async {
     final fixture = await _pump(tester);
     await fixture.show(const ChatMobileSidebar(siteUrl: _site));
+    final field = find.byKey(const ValueKey('chat-search-entry'));
+    final order = find.byKey(const ValueKey('chat-inbox-sort-filter'));
+    expect(find.text('Find a chat'), findsOneWidget);
+    expect(tester.getRect(order).center.dy, tester.getRect(field).center.dy);
+    expect(tester.getRect(order).left, tester.getRect(field).right + 8);
+    expect(find.byTooltip('By type'), findsOneWidget);
+    expect(find.byTooltip('Newest'), findsOneWidget);
+    expect(
+      find.descendant(of: order, matching: find.byType(Text)),
+      findsNothing,
+      reason: 'Each choice is its mark alone',
+    );
+    expect(
+      find.byKey(const ValueKey('chat-inbox-activity-filter')),
+      findsNothing,
+    );
+    expect(find.text('Recent'), findsNothing);
+    expect(find.text('Unread'), findsNothing);
+
     final row = tester.getRect(_row(2));
     final count = tester.getRect(
       find.byKey(const ValueKey('chat-inbox-unread-2')),
@@ -366,31 +385,6 @@ void main() {
     await tester.tap(threads);
     await tester.pumpAndSettle();
     expect(fixture.shell.currentContent?.id, ChatRoute.myThreadsRouteId);
-  });
-
-  testWidgets('the controls are the field, then the order as two marks', (
-    tester,
-  ) async {
-    final fixture = await _pump(tester);
-    await fixture.show(const ChatMobileSidebar(siteUrl: _site));
-    final field = find.byKey(const ValueKey('chat-search-entry'));
-    final order = find.byKey(const ValueKey('chat-inbox-sort-filter'));
-    expect(find.text('Find a chat'), findsOneWidget);
-    expect(tester.getRect(order).center.dy, tester.getRect(field).center.dy);
-    expect(tester.getRect(order).left, tester.getRect(field).right + 8);
-    expect(find.byTooltip('By type'), findsOneWidget);
-    expect(find.byTooltip('Newest'), findsOneWidget);
-    expect(
-      find.descendant(of: order, matching: find.byType(Text)),
-      findsNothing,
-      reason: 'Each choice is its mark alone',
-    );
-    expect(
-      find.byKey(const ValueKey('chat-inbox-activity-filter')),
-      findsNothing,
-    );
-    expect(find.text('Recent'), findsNothing);
-    expect(find.text('Unread'), findsNothing);
   });
 
   testWidgets('chats are found by name first, then by what was said, each '
