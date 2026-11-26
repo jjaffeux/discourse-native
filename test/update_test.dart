@@ -681,21 +681,6 @@ void main() {
       expect(updater.checkCount, 1);
     });
 
-    test('a finished download offers to restart', () async {
-      final updater = FakeUpdater(
-        isSupported: true,
-        releases: {UpdateChannel.stable: release('1.4.0')},
-      );
-      final controller = controllerWith(updater: updater);
-
-      await controller.check();
-      await controller.download();
-
-      expect(controller.status, UpdateStatus.readyToInstall);
-      expect(controller.progress, 1);
-      expect(updater.lastDownloaded?.version, '1.4.0');
-    });
-
     test('a download that fails leaves the release still on offer', () async {
       final controller = controllerWith(
         updater: FakeUpdater(
@@ -819,6 +804,8 @@ void main() {
       await controller.check();
       await controller.download();
       expect(controller.status, UpdateStatus.readyToInstall);
+      expect(controller.progress, 1);
+      expect(updater.lastDownloaded?.version, '1.4.0');
       expect(updater.stagedRelease?.version, '1.4.0');
 
       await controller.setChannel(UpdateChannel.canary);
