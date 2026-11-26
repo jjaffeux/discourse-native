@@ -73,16 +73,10 @@ void main() {
       if (attached) signals.detach();
     });
 
-    testWidgets('a touch is input', (tester) async {
+    testWidgets('a touch and its drag keep counting as input', (tester) async {
       await pumpIdle(tester);
       final gesture = await tester.startGesture(const Offset(10, 10));
       expect(use.isActive, isTrue);
-      await gesture.up();
-    });
-
-    testWidgets('dragging keeps counting as input', (tester) async {
-      await pumpIdle(tester);
-      final gesture = await tester.startGesture(const Offset(10, 10));
       advance(const Duration(minutes: 1));
       expect(use.isActive, isFalse);
       await gesture.moveBy(const Offset(0, 30));
