@@ -92,6 +92,9 @@ void main() {
           bus.deliver('/unread', unread(8));
 
           expect(tracker.incoming.topicIds('unread'), [8]);
+          expect(tracker.incoming.count('new'), 0);
+          expect(tracker.incoming.count('new-topics'), 0);
+          expect(tracker.incoming.count('latest'), 0);
         });
 
         test('announces a topic the reader held no row for', () {
@@ -109,16 +112,6 @@ void main() {
           bus.deliver('/unread', unread(8));
 
           expect(tracker.incoming.topicIds('unread'), [8]);
-        });
-
-        test('leaves the New list to topics created', () {
-          final (:tracker, :bus) = tracked();
-
-          bus.deliver('/unread', unread(8));
-
-          expect(tracker.incoming.count('new'), 0);
-          expect(tracker.incoming.count('new-topics'), 0);
-          expect(tracker.incoming.count('latest'), 0);
         });
       });
 
