@@ -2087,17 +2087,6 @@ void main() {
       expect(find.text('Parent > Child'), findsOneWidget);
     });
 
-    testWidgets('a category nobody has fetched still draws', (tester) async {
-      await pumpCookedInShell(tester, category, api: withCategories(const []));
-
-      expect(find.text('bug'), findsOneWidget);
-      expect(
-        tester.widget<CategorySquare>(find.byType(CategorySquare)).color,
-        isNull,
-      );
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('a tag draws its glyph and no swatch', (tester) async {
       await pumpCookedInShell(
         tester,
@@ -2335,6 +2324,13 @@ void main() {
       // is — a placeholder Discourse's own client replaces. Drawing it would
       // put a filled square on every tag on the site, beside the real prefix.
       await pumpCookedInShell(tester, category, api: withCategories(const []));
+
+      expect(find.text('bug'), findsOneWidget);
+      expect(
+        tester.widget<CategorySquare>(find.byType(CategorySquare)).color,
+        isNull,
+      );
+      expect(tester.takeException(), isNull);
 
       expect(find.byType(CategorySquare), findsOneWidget);
       expect(find.byType(DIcon), findsNothing);
