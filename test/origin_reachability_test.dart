@@ -32,7 +32,11 @@ void main() {
 
   tearDown(() => reachability.dispose());
 
-  test('a connection that never opened marks only its origin unreachable', () {
+  test('origin failure and recovery announce each transition once', () {
+    final heard = <String>[];
+    final remove = reachability.onRecovered(heard.add);
+    remove();
+
     reachability.failed(forum, _neverConnected, reachability.dispatched());
 
     expect(reachability.isUrlReachable(forum), isFalse);
@@ -42,20 +46,14 @@ void main() {
 
     reachability.failed(forum, _neverConnected, reachability.dispatched());
     expect(changes, ['unreachable']);
+
+    reachability.succeeded(forum, reachability.dispatched());
+    reachability.succeeded(forum, reachability.dispatched());
+    expect(reachability.isUrlReachable(forum), isTrue);
+    expect(changes, ['unreachable', 'reachable']);
+    expect(recovered, ['https://forum.example']);
+    expect(heard, isEmpty);
   });
-
-  test(
-    'the next response marks the origin reachable and announces it once',
-    () {
-      reachability.failed(forum, _neverConnected, reachability.dispatched());
-      reachability.succeeded(forum, reachability.dispatched());
-      reachability.succeeded(forum, reachability.dispatched());
-
-      expect(reachability.isUrlReachable(forum), isTrue);
-      expect(changes, ['unreachable', 'reachable']);
-      expect(recovered, ['https://forum.example']);
-    },
-  );
 
   test('failures that may follow an open connection decide nothing', () {
     for (final error in <Object>[
@@ -91,17 +89,6 @@ void main() {
 
     expect(reachability.isUrlReachable(forum), isFalse);
     expect(recovered, isEmpty);
-  });
-
-  test('a removed recovery listener hears nothing', () {
-    final heard = <String>[];
-    final remove = reachability.onRecovered(heard.add);
-    remove();
-
-    reachability.failed(forum, _neverConnected, reachability.dispatched());
-    reachability.succeeded(forum, reachability.dispatched());
-
-    expect(heard, isEmpty);
   });
 
   test('an unreachable origin is probed with a growing, bounded wait', () {
