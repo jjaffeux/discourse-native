@@ -292,7 +292,7 @@ void main() {
 
   group('the mosaic', () {
     testWidgets(
-      'a 100-image cooked grid hydrates only its initial cache region',
+      'bounds initial hydration and keeps grid extent while jumping',
       (tester) async {
         final requests = <Uri>[];
         await pumpHydrationGrid(tester, grid(100), requests);
@@ -313,51 +313,45 @@ void main() {
         expect(requests.length, mounted.length);
         expect(requests.any((url) => url.path == '/img99-t.png'), isFalse);
         expect(tester.takeException(), isNull);
+
+        final position = tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position;
+        final extent = position.maxScrollExtent;
+        final size = tester.getSize(find.byType(ImageGridMosaic));
+        final first = tester.element(gridImage('img0-t.png'));
+
+        final initialRequests = requests.length;
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -600),
+        );
+        await tester.pumpAndSettle();
+        expect(position.pixels, greaterThan(0));
+        expect(requests.length, greaterThan(initialRequests));
+        expect(gridImage('img99-t.png'), findsNothing);
+
+        position.jumpTo(extent);
+        await tester.pumpAndSettle();
+
+        expect(gridImage('img99-t.png'), findsOneWidget);
+        expect(gridImage('img45-t.png'), findsNothing);
+        expect(tester.element(gridImage('img0-t.png')), same(first));
+        expect(tester.getSize(find.byType(ImageGridMosaic)), size);
+        expect(position.maxScrollExtent, extent);
+        final visitedRequests = requests.length;
+        position.jumpTo(0);
+        await tester.pumpAndSettle();
+        expect(requests.length, visitedRequests);
+        expect(tester.element(gridImage('img0-t.png')), same(first));
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        await tester.pump();
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        expect(tester.takeException(), isNull);
       },
     );
-
-    testWidgets('jumping hydrates the tail without changing grid extent', (
-      tester,
-    ) async {
-      final requests = <Uri>[];
-      await pumpHydrationGrid(tester, grid(100), requests);
-      final position = tester
-          .state<ScrollableState>(find.byType(Scrollable))
-          .position;
-      final extent = position.maxScrollExtent;
-      final size = tester.getSize(find.byType(ImageGridMosaic));
-      final first = tester.element(gridImage('img0-t.png'));
-
-      final initialRequests = requests.length;
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(0, -600),
-      );
-      await tester.pumpAndSettle();
-      expect(position.pixels, greaterThan(0));
-      expect(requests.length, greaterThan(initialRequests));
-      expect(gridImage('img99-t.png'), findsNothing);
-
-      position.jumpTo(extent);
-      await tester.pumpAndSettle();
-
-      expect(gridImage('img99-t.png'), findsOneWidget);
-      expect(gridImage('img45-t.png'), findsNothing);
-      expect(tester.element(gridImage('img0-t.png')), same(first));
-      expect(tester.getSize(find.byType(ImageGridMosaic)), size);
-      expect(position.maxScrollExtent, extent);
-      final visitedRequests = requests.length;
-      position.jumpTo(0);
-      await tester.pumpAndSettle();
-      expect(requests.length, visitedRequests);
-      expect(tester.element(gridImage('img0-t.png')), same(first));
-      expect(tester.binding.hasScheduledFrame, isFalse);
-      await tester.pump();
-      expect(tester.binding.hasScheduledFrame, isFalse);
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
 
     testWidgets(
       'a hydrated thumbnail opens every image in original DOM order',
