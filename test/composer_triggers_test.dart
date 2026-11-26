@@ -158,11 +158,6 @@ void main() {
       expect(triggerIn('write to me@discourse|'), '-');
     });
 
-    test('does not reopen on a shortcode that is already finished', () {
-      expect(triggerIn('a :smile:|'), '-');
-      expect(triggerIn('a :smile: |'), '-');
-    });
-
     test('opens after the punctuation an aside starts with', () {
       expect(triggerIn('(@sa|'), '@sa');
       expect(triggerIn('"@sa|'), '@sa');
@@ -249,6 +244,7 @@ void main() {
     test('a shortcode is still a shortcode', () {
       expect(triggerIn('a :sm|'), ':sm');
       expect(triggerIn('a :smile:|'), '-');
+      expect(triggerIn('a :smile: |'), '-');
       expect(triggerIn('a :smile::sm|'), '-');
       expect(triggerIn('at 10:30|'), '-');
       expect(triggerIn('https://a.b|'), '-');
