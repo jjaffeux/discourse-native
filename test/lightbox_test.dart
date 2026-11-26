@@ -1816,16 +1816,11 @@ void main() {
         await useScreen(tester, const Size(800, 600));
         await pumpGallery(tester, images: manyImages(200), initialIndex: 100);
 
+        expect(tester.getCenter(thumbnailAt(100)).dx, 400);
+
         final built = find.byType(DImageThumbnail).evaluate().length;
         expect(built, greaterThan(0));
         expect(built, lessThan(40));
-      });
-
-      testWidgets('opens with a far image already in view', (tester) async {
-        await useScreen(tester, const Size(800, 600));
-        await pumpGallery(tester, images: manyImages(200), initialIndex: 100);
-
-        expect(tester.getCenter(thumbnailAt(100)).dx, 400);
       });
 
       for (final reduceMotion in [false, true]) {
