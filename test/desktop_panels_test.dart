@@ -343,21 +343,17 @@ void main() {
     );
   }
 
-  testWidgets('focusing the swap action reveals it', (tester) async {
-    _openTopicTab(shell, _topic);
-    await _pump(tester, shell);
-    tester.widget<DButton>(_swapButton).focusNode!.requestFocus();
-    await tester.pumpAndSettle();
-    expect(_swapVisible(tester), isTrue);
-
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets(
     'swap action reveals at hovered edge, stays focusable, hides while resizing, and leaves gaps inert',
     (tester) async {
       _openTopicTab(shell, _topic);
       await _pump(tester, shell);
+      tester.widget<DButton>(_swapButton).focusNode!.requestFocus();
+      await tester.pumpAndSettle();
+      expect(_swapVisible(tester), isTrue);
+      expect(tester.takeException(), isNull);
+      tester.widget<DButton>(_swapButton).focusNode!.unfocus();
+      await tester.pumpAndSettle();
       final semantics = tester.ensureSemantics();
       try {
         expect(_swapVisible(tester), isFalse);
