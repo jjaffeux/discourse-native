@@ -120,12 +120,8 @@ void main() {
       expect(data.additions, 123);
       expect(data.deletions, 45);
       expect(data.infoText, isNull);
-    });
-
-    test('keeps the body but not the show-more link or the hidden excerpt', () {
-      final data = parse(prOnebox);
-
       expect(data.body, 'This adds the thing we talked about.');
+      expect(data.icon, githubPrMergedIcon);
     });
 
     test('a deep link reads its single run of text', () {
@@ -136,11 +132,7 @@ void main() {
       expect(data.date, isNull);
       expect(data.userLogin, isNull);
       expect(data.infoText, contains('Comment by'));
-    });
-
-    test('the status decides the glyph', () {
-      expect(parse(prOnebox).icon, githubPrMergedIcon);
-      expect(parse(prCommentOnebox).icon, githubCommentIcon);
+      expect(data.icon, githubCommentIcon);
     });
   });
 

@@ -87,14 +87,13 @@ void main() {
       expect(data.siteIcon, 'https://cdn.example.com/icon.png');
       expect(data.title, 'AduForum');
       expect(data.titleUrl, 'https://forum.adunanza.net');
-    });
-
-    test('takes the thumbnail out of its aspect-image wrapper', () {
-      final thumbnail = parse(genericOnebox).thumbnail!;
-
+      final thumbnail = data.thumbnail!;
       expect(thumbnail.src, 'https://cdn.example.com/thumb.png');
       expect(thumbnail.aspectRatio, closeTo(136 / 66, 0.001));
       expect(thumbnail.isAvatar, isFalse);
+      expect(data.bodyHtml, contains('Il network P2P'));
+      expect(data.bodyHtml, isNot(contains('aspect-image')));
+      expect(data.bodyHtml, isNot(contains('<h3')));
     });
 
     test('bounds hostile thumbnail dimensions before layout', () {
@@ -128,14 +127,6 @@ void main() {
       expect(thumbnail('1e308', '1e-308').aspectRatio, 4);
       expect(thumbnail('1e-308', '1e308').aspectRatio, 0.25);
       expect(thumbnail('16', '9').aspectRatio, closeTo(16 / 9, 0.001));
-    });
-
-    test('leaves the body it did not claim for HtmlWidget', () {
-      final data = parse(genericOnebox);
-
-      expect(data.bodyHtml, contains('Il network P2P'));
-      expect(data.bodyHtml, isNot(contains('aspect-image')));
-      expect(data.bodyHtml, isNot(contains('<h3')));
     });
 
     test('recognises an engine that leads with an avatar', () {
