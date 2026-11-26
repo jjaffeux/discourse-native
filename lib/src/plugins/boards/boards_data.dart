@@ -8,6 +8,10 @@ const boardsSettingsKey = PluginDataKey<BoardsSettings>(
   owner: 'boards',
   name: 'settings',
 );
+const boardsCanManageKey = PluginDataKey<bool>(
+  owner: 'boards',
+  name: 'can_manage',
+);
 const boardsMembershipKey = PluginDataKey<BoardMemberships>(
   owner: 'boards',
   name: 'topic',

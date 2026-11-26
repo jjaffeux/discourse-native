@@ -106,10 +106,15 @@ final class BoardsController extends FrameSafeNotifier
 
   (String, int)? _sidebarRead;
 
-  bool hasVisibleBoards(String site) {
+  bool showsBoardsInSidebar(String site) {
+    if (!enabled(site)) return false;
+    if (siteState.currentUserFor(site)?.plugins.get(boardsCanManageKey) ==
+        true) {
+      return true;
+    }
     final boards = directory(site);
     final key = (site, accountRevision(site));
-    if (enabled(site) && boards == null && _sidebarRead != key) {
+    if (boards == null && _sidebarRead != key) {
       _sidebarRead = key;
       scheduleMicrotask(() {
         if (_sidebarRead == key && accountRevision(site) == key.$2) {

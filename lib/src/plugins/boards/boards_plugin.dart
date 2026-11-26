@@ -17,6 +17,7 @@ final class BoardsPlugin
         IsolateTopicDecoderPlugin,
         IconCatalogPlugin,
         SiteSettingsPlugin<BoardsSettings>,
+        CurrentUserPlugin<bool>,
         TopicRecordPlugin<BoardMemberships>,
         CommunitySidebarPlugin,
         ContentPlugin,
@@ -54,6 +55,12 @@ final class BoardsPlugin
   BoardsSettings readSiteSettings(Map<String, dynamic> json, String siteUrl) =>
       BoardsSettings(enabled: json['boards_enabled'] == true);
   @override
+  PluginDataPersistenceCodec<bool> get currentUserCodec =>
+      const _BoardsCanManageCodec();
+  @override
+  bool? readCurrentUser(Map<String, dynamic> json, String siteUrl) =>
+      currentUserCodec.decode(json['can_manage_boards']);
+  @override
   Listenable? communitySidebarListenable(BuildContext context) =>
       PluginUiScope.require(context, boardsControllerKey);
   @override
@@ -61,7 +68,7 @@ final class BoardsPlugin
     final controller = PluginUiScope.require(context, boardsControllerKey);
     final navigation = PluginUiScope.require(context, boardsNavigationKey);
     final site = navigation.host.currentSite;
-    return site != null && controller.hasVisibleBoards(site.url)
+    return site != null && controller.showsBoardsInSidebar(site.url)
         ? [
             SidebarDestination(
               id: 'boards',
@@ -240,4 +247,17 @@ final class BoardsPlugin
       }
     }
   }
+}
+
+final class _BoardsCanManageCodec extends PluginDataPersistenceCodec<bool> {
+  const _BoardsCanManageCodec();
+
+  @override
+  PluginDataKey<bool> get key => boardsCanManageKey;
+
+  @override
+  bool? decode(Object? value) => value is bool ? value : null;
+
+  @override
+  Object encode(bool value) => value;
 }

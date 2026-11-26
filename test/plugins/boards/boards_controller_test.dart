@@ -3,14 +3,63 @@ import 'dart:async';
 import 'package:discourse_native/discourse_plugin_sdk.dart';
 import 'package:discourse_native/discourse_plugin_test.dart';
 import 'package:discourse_native/src/plugins/boards/boards_controller.dart'
-    show BoardHandle;
+    show BoardHandle, BoardsController;
 import 'package:discourse_native/src/plugins/boards/boards_data.dart';
+import 'package:discourse_native/src/plugins/boards/boards_module.dart';
 import 'package:discourse_native/src/plugins/boards/boards_navigation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/boards_fixture.dart';
 
 void main() {
+  test(
+    'Boards navigation stays available to managers with no boards',
+    () async {
+      final fixture = BoardsFixture();
+      addTearDown(fixture.dispose);
+      fixture.transport.responders['GET /boards/api/boards.json'] = (_) => {
+        'boards': <Object?>[],
+      };
+      final installed = PluginInstaller.install(
+        const PluginManifest([boardsModule]),
+      );
+      addTearDown(installed.close);
+      var user = installed.models.currentUser({
+        'id': 2,
+        'username': 'lee',
+        'can_manage_boards': true,
+      }, boardsSite);
+      final controller = BoardsController(
+        api: fixture.controller.api,
+        requests: fixture.requests,
+        siteState: PluginSiteStateHost(
+          currentUserFor: (_) => user,
+          siteConfigFor: (_) => fixture.config,
+        ),
+        trackers: fixture.controller.trackers,
+        topics: fixture.controller.topics,
+      );
+      addTearDown(controller.dispose);
+
+      expect(await controller.loadDirectory(boardsSite), isEmpty);
+      expect(controller.showsBoardsInSidebar(boardsSite), isTrue);
+
+      for (final fields in [
+        {'can_manage_boards': false},
+        <String, bool>{},
+      ]) {
+        user = installed.models.currentUser({
+          'id': 2,
+          'username': 'lee',
+          ...fields,
+        }, boardsSite);
+        controller.pluginCurrentUserRefreshed(boardsSite);
+        expect(await controller.loadDirectory(boardsSite), isEmpty);
+        expect(controller.showsBoardsInSidebar(boardsSite), isFalse);
+      }
+    },
+  );
+
   test(
     'account retirement withdraws a mounted board without fetching a successor',
     () async {
