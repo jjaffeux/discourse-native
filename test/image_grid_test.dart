@@ -906,16 +906,12 @@ void main() {
       expect(outer.offset, before);
     });
 
-    testWidgets('draws a track instead of a mosaic', (tester) async {
+    testWidgets('the next control advances one image', (tester) async {
       await pumpGrid(tester, grid(3, mode: 'carousel'));
 
       expect(find.byType(ImageGridCarousel), findsOneWidget);
       expect(find.byType(ImageGridMosaic), findsNothing);
       expect(find.byType(PageView), findsOneWidget);
-    });
-
-    testWidgets('the next control advances one image', (tester) async {
-      await pumpGrid(tester, grid(3, mode: 'carousel'));
 
       await tester.tap(find.dIcon(DIcons.chevronRight));
       await tester.pumpAndSettle();
