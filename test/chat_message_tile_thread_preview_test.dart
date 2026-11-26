@@ -849,13 +849,19 @@ void main() {
     testWidgets(
       'uses Discourse chat typography for message bodies and authors',
       (tester) async {
-        final controller = await _controller(_message(null));
+        final message = _message(null);
+        final controller = await _controller(message);
         addTearDown(controller.dispose);
 
         await tester.pumpWidget(
           _TestTile(controller: controller, onOpenThread: (_) {}),
         );
         await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(ChatMessageTile.editedIndicatorKey(message.id)),
+          findsNothing,
+        );
 
         final cooked = tester.widget<CookedHtml>(find.byType(CookedHtml));
         expect(cooked.compactParagraphs, isTrue);
@@ -1117,23 +1123,6 @@ void main() {
       );
     }
 
-    testWidgets('does not show an edited marker for an unedited message', (
-      tester,
-    ) async {
-      final message = _message(null);
-      final controller = await _controller(message);
-      addTearDown(controller.dispose);
-
-      await tester.pumpWidget(
-        _TestTile(controller: controller, onOpenThread: (_) {}),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(ChatMessageTile.editedIndicatorKey(message.id)),
-        findsNothing,
-      );
-    });
   });
 
   group('selection, reactions, and links', () {
