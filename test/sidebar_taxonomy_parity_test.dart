@@ -660,27 +660,6 @@ void main() {
     },
   );
 
-  testWidgets('desktop search is the sheet\'s hairline line', (tester) async {
-    await _fixture(tester);
-    await tester.tap(_edit(true));
-    await tester.pumpAndSettle();
-    final search = find.byKey(const ValueKey('sidebar-taxonomy-search'));
-    expect(
-      find.descendant(of: search, matching: find.byType(DInputGroup)),
-      findsNothing,
-    );
-    expect(
-      find.descendant(of: search, matching: find.byType(DIcon)),
-      findsNothing,
-    );
-    final line = tester.widget<DecoratedBox>(
-      find.descendant(of: search, matching: find.byType(DecoratedBox)).first,
-    );
-    final border = (line.decoration as BoxDecoration).border! as Border;
-    expect(border.bottom.width, 1);
-    expect(border.top, BorderSide.none);
-  });
-
   testWidgets('empty results name what was searched for', (tester) async {
     await _fixture(tester);
     await tester.tap(_edit(true));
@@ -724,6 +703,21 @@ void main() {
       await _fixture(tester);
       await tester.tap(_edit(true));
       await tester.pumpAndSettle();
+      final search = find.byKey(const ValueKey('sidebar-taxonomy-search'));
+      expect(
+        find.descendant(of: search, matching: find.byType(DInputGroup)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: search, matching: find.byType(DIcon)),
+        findsNothing,
+      );
+      final line = tester.widget<DecoratedBox>(
+        find.descendant(of: search, matching: find.byType(DecoratedBox)).first,
+      );
+      final border = (line.decoration as BoxDecoration).border! as Border;
+      expect(border.bottom.width, 1);
+      expect(border.top, BorderSide.none);
       expect(find.text('Edit your categories'), findsOneWidget);
       final actions = find.byType(DModalHeaderAction);
       expect(actions, findsOneWidget);
