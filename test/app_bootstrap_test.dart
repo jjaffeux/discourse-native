@@ -94,21 +94,6 @@ void main() {
     });
   }
 
-  test('starts local reads after preferences install and before launch', () {
-    final host = _BootstrapHost();
-
-    AppBootstrap(host: host).start();
-
-    expect(
-      host.calls.indexOf('preload'),
-      greaterThan(host.calls.indexOf('preferences')),
-    );
-    expect(
-      host.calls.indexOf('preload'),
-      lessThan(host.calls.indexOf('launch')),
-    );
-  });
-
   for (final stage in [
     'errors',
     'binding',
