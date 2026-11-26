@@ -21,6 +21,7 @@ void main() {
     String aged(Duration age) => relativeTime(when, now: when.add(age));
 
     test('changes unit exactly at each boundary', () {
+      expect(aged(const Duration(minutes: -5)), 'now');
       expect(aged(Duration.zero), 'now');
       expect(aged(const Duration(seconds: 59, milliseconds: 999)), 'now');
       expect(aged(const Duration(minutes: 1)), '1m');
@@ -33,10 +34,6 @@ void main() {
       expect(aged(const Duration(days: 364, hours: 23)), '12mo');
       expect(aged(const Duration(days: 365)), '1y');
       expect(aged(const Duration(days: 730)), '2y');
-    });
-
-    test('reads an instant ahead of the clock as now', () {
-      expect(aged(const Duration(minutes: -5)), 'now');
     });
   });
 
