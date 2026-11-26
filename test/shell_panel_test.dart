@@ -308,7 +308,7 @@ void main() {
     }
   });
 
-  testWidgets('rounds only the top-left corner', (tester) async {
+  testWidgets('draws a divider outline around the panel', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -327,15 +327,6 @@ void main() {
       clip.borderRadius,
       const BorderRadius.only(
         topLeft: Radius.circular(ShellPanel.cornerRadius),
-      ),
-    );
-  });
-
-  testWidgets('draws a divider outline around the panel', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: const ShellPanel(child: SizedBox.expand()),
       ),
     );
 
