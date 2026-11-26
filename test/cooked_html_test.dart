@@ -1874,18 +1874,13 @@ void main() {
       });
     }
 
-    testWidgets('are drawn as a pill rather than as a link', (tester) async {
+    testWidgets('use the hand cursor in cooked posts', (tester) async {
       await pumpCooked(tester, sam);
 
       expect(find.byType(MentionPill), findsOneWidget);
       expect(find.text('@sam'), findsOneWidget);
-
       expect(paragraphOf(tester, 'about it'), contains('￼'));
       expect(paragraphOf(tester, 'about it'), isNot(contains('@sam')));
-    });
-
-    testWidgets('use the hand cursor in cooked posts', (tester) async {
-      await pumpCooked(tester, sam);
 
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: Offset.zero);
