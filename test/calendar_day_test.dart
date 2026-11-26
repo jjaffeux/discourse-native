@@ -37,6 +37,7 @@ void main() {
       expect(dayLabel(DateTime(2026, 3, 9), now: now), 'Today');
       expect(dayLabel(DateTime(2026, 3, 8), now: now), 'Yesterday');
       expect(dayLabel(DateTime(2026, 3, 7), now: now), '7 March 2026');
+      expect(dayLabel(DateTime(2026, 3, 10), now: now), '10 March 2026');
     });
 
     test('compares calendar days, not elapsed hours', () {
@@ -48,11 +49,6 @@ void main() {
       // truncates it to zero whole days and relabels yesterday as Today.
       expect(dayLabel(DateTime(2026, 3, 8, 1), now: now), 'Yesterday');
       expect(dayLabel(DateTime(2026, 3, 7, 1), now: now), '7 March 2026');
-    });
-
-    test('dates a day still to come rather than naming it', () {
-      final now = DateTime(2026, 3, 9, 14, 30);
-      expect(dayLabel(DateTime(2026, 3, 10), now: now), '10 March 2026');
     });
 
     test('spells the month out for every one of them', () {
