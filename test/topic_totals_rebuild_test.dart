@@ -27,6 +27,10 @@ void main() {
       final reader = await _openTopic(tester, platform);
       final bodies = find.byType(CookedHtml).evaluate().toSet();
       expect(bodies.length, greaterThan(2));
+      if (platform == TargetPlatform.macOS) {
+        expect(_stat('topic-map-likes', '2'), findsOneWidget);
+        expect(_stat('topic-map-replies', '29'), findsOneWidget);
+      }
 
       final rebuilt = _countRebuilds();
       reader.tracker.deliverTopicMessage('/topic/7', const {
@@ -41,6 +45,10 @@ void main() {
 
       expect(rebuilt.intersection(bodies), isEmpty);
       expect(elements, lessThanOrEqualTo(_statsBudget[platform]!));
+      if (platform == TargetPlatform.macOS) {
+        expect(_stat('topic-map-likes', '5'), findsOneWidget);
+        expect(_stat('topic-map-replies', '30'), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
     });
   }
@@ -65,25 +73,6 @@ void main() {
 
     expect(rebuilt.intersection(bodies), isEmpty);
     expect(elements, lessThanOrEqualTo(_createdBudget));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('the topic map shows the totals a stats message carries', (
-    tester,
-  ) async {
-    final reader = await _openTopic(tester, TargetPlatform.macOS);
-    expect(_stat('topic-map-likes', '2'), findsOneWidget);
-    expect(_stat('topic-map-replies', '29'), findsOneWidget);
-
-    reader.tracker.deliverTopicMessage('/topic/7', const {
-      'type': 'stats',
-      'like_count': 5,
-      'posts_count': 31,
-    });
-    await _settle(tester);
-
-    expect(_stat('topic-map-likes', '5'), findsOneWidget);
-    expect(_stat('topic-map-replies', '30'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
