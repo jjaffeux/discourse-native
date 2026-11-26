@@ -612,7 +612,7 @@ void main() {
       expect(find.text('81'), findsOneWidget);
     });
 
-    testWidgets('shows the language and flat actions in a header', (
+    testWidgets('renders Ruby code with its native face and flat header', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -644,15 +644,6 @@ void main() {
         tester.getCenter(find.text('Ruby')).dy,
         lessThan(tester.getCenter(find.textContaining('def hello').first).dy),
       );
-    });
-
-    testWidgets('paints keywords in the theme colour', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: Scaffold(body: CodeBlock(data: parseBlock(codeFence))),
-        ),
-      );
 
       final line = tester.widget<Text>(find.textContaining('def hello').first);
       final colors = <Color?>[];
@@ -662,17 +653,7 @@ void main() {
       });
 
       expect(colors, contains(CodeColors.light.keyword));
-    });
 
-    testWidgets('uses the same code face as Discourse', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: Scaffold(body: CodeBlock(data: parseBlock(codeFence))),
-        ),
-      );
-
-      final line = tester.widget<Text>(find.textContaining('def hello').first);
       expect(line.style?.fontFamily, monospaceTextStyle.fontFamily);
       expect(
         line.style?.fontFamilyFallback,
@@ -685,6 +666,23 @@ void main() {
         line.style?.fontFeatures,
         contains(const FontFeature.disable('liga')),
       );
+
+      final block = tester
+          .widgetList<Container>(
+            find.descendant(
+              of: find.byType(CodeBlock),
+              matching: find.byType(Container),
+            ),
+          )
+          .singleWhere(
+            (container) =>
+                container.decoration is BoxDecoration &&
+                (container.decoration! as BoxDecoration).color ==
+                    CodeColors.light.blockBackground,
+          );
+      final decoration = block.decoration! as BoxDecoration;
+
+      expect(decoration.border, isNull);
     });
 
     testWidgets('fills the width it is given, however short the code', (
@@ -708,32 +706,6 @@ void main() {
       );
 
       expect(tester.getSize(find.byType(CodeBlock)).width, 400);
-    });
-
-    testWidgets('has no border, matching Discourse core', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: Scaffold(body: CodeBlock(data: parseBlock(codeFence))),
-        ),
-      );
-
-      final block = tester
-          .widgetList<Container>(
-            find.descendant(
-              of: find.byType(CodeBlock),
-              matching: find.byType(Container),
-            ),
-          )
-          .singleWhere(
-            (container) =>
-                container.decoration is BoxDecoration &&
-                (container.decoration! as BoxDecoration).color ==
-                    CodeColors.light.blockBackground,
-          );
-      final decoration = block.decoration! as BoxDecoration;
-
-      expect(decoration.border, isNull);
     });
 
     testWidgets('scrolls sideways rather than cutting a long line off', (
