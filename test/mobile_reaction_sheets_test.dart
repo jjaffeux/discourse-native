@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/bundled_plugins.dart';
 import 'support/fakes.dart';
+import 'support/native_ui_evidence.dart';
 
 const _siteUrl = 'https://meta.example';
 const _phone = Size(390, 844);
@@ -34,7 +35,7 @@ void main() {
     'reaction picker',
   ]) {
     testWidgets(
-      '$surface use the full mobile sheet and one scrolling body',
+      '$surface uses one scrolling sheet body',
       (tester) async {
         tester.view.physicalSize = _phone;
         tester.view.devicePixelRatio = 1;
@@ -56,9 +57,19 @@ void main() {
             _siteUrl: SiteConfig(
               plugins: PluginData.none.withValue(
                 reactionsSettingsDataKey,
-                const ReactionsSettings(
+                ReactionsSettings(
                   mainReaction: 'heart',
-                  offeredReactions: ['heart', 'clap'],
+                  offeredReactions: surface == 'reaction picker'
+                      ? [
+                          'heart',
+                          'laughing',
+                          'open_mouth',
+                          'cry',
+                          'exploding_head',
+                          'tada',
+                          'clap',
+                        ]
+                      : ['heart', 'clap'],
                 ),
               ),
             ),
@@ -133,12 +144,11 @@ void main() {
             controller: reactions,
             emoji: controller.pluginSession.require(reactionsEmojiHostService),
           ),
-          'reaction picker' => Builder(
-            builder: (context) => DButton(
-              label: const Text('React'),
-              onPressed: () =>
-                  showReactionPicker(context, reactions, _siteUrl, post),
-            ),
+          'reaction picker' => PostReactionButton(
+            controller: reactions,
+            emoji: controller.pluginSession.require(reactionsEmojiHostService),
+            siteUrl: _siteUrl,
+            post: post,
           ),
           'post likes' || 'post likes tap' => const PostLikes(
             siteUrl: _siteUrl,
@@ -166,11 +176,13 @@ void main() {
             ),
           ),
         };
+        await prepareNativeUiEvidence(tester);
         await tester.pumpWidget(
           ShellScope(
             controller: controller,
             child: MaterialApp(
               theme: AppTheme.light,
+              builder: nativeUiEvidenceBuilder,
               home: Scaffold(body: Center(child: child)),
             ),
           ),
@@ -182,7 +194,7 @@ void main() {
             find.byKey(const ValueKey('post-reaction-summary-1')),
           );
         } else if (surface == 'reaction picker') {
-          await tester.tap(find.text('React'));
+          await tester.tap(find.byType(PostReactionButton));
         } else if (surface == 'post likes tap') {
           await tester.tap(find.byType(DToggle));
         } else {
@@ -193,7 +205,11 @@ void main() {
         final sheet = find.byType(DSheetContent);
         expect(sheet, findsOneWidget);
         final bounds = tester.getRect(sheet);
-        expect(bounds.height, greaterThan(_phone.height * .8));
+        if (surface == 'reaction picker') {
+          expect(bounds.height, lessThan(_phone.height / 2));
+        } else {
+          expect(bounds.height, greaterThan(_phone.height * .8));
+        }
         expect(bounds.left, 0);
         expect(bounds.right, _phone.width);
         expect(bounds.bottom, _phone.height);
@@ -204,9 +220,7 @@ void main() {
         );
         expect(scrolling, findsOneWidget);
         final close = find.byTooltip('Close');
-        if (surface == 'post reactions' ||
-            surface == 'reaction pill' ||
-            surface == 'reaction picker') {
+        if (surface == 'post reactions' || surface == 'reaction pill') {
           final button = tester.widget<DButton>(
             find.ancestor(of: close, matching: find.byType(DButton)).first,
           );
@@ -224,41 +238,40 @@ void main() {
           expect(tester.getSize(filter).height, 30);
           expect(tester.getSize(react).height, tester.getSize(filter).height);
         }
-        final closeBounds = tester.getRect(close);
         if (surface == 'reaction picker') {
+          expect(close, findsNothing);
           expect(find.byType(ReactionGrid), findsOneWidget);
           final cells = find.descendant(
             of: find.byType(ReactionGrid),
             matching: find.byType(DToggle),
           );
-          expect(cells, findsNWidgets(2));
-          // As many 44 cells to a row as fit, 2 apart, inside the grid's own
-          // 4 inset, each glyph at 24.
-          final room = tester.getSize(find.byType(ReactionGrid)).width - 8;
-          final columns = ((room + 2) / 46).floor();
-          final width = (room - 2 * (columns - 1)) / columns;
-          expect(width, greaterThanOrEqualTo(44));
+          expect(cells, findsNWidgets(7));
           final first = tester.getRect(cells.first);
-          final second = tester.getRect(cells.last);
-          for (final rect in [first, second]) {
-            expect(rect.height, 44);
-            expect(rect.width, closeTo(width, .01));
-          }
-          expect(second.left - first.right, closeTo(2, .01));
+          expect(first.left, closeTo(14, .01));
+          expect(first.width, closeTo(58.25, .01));
+          expect(first.height, 58);
           expect(
-            tester.getRect(
-              find
-                  .descendant(
-                    of: cells.first,
-                    matching: find.byType(AnimatedContainer),
-                  )
-                  .first,
-            ),
-            first,
+            tester.getRect(cells.at(1)).left - first.right,
+            closeTo(2.5, .01),
           );
+          expect(tester.getRect(cells.at(5)).top, first.top);
           expect(
-            first.left - tester.getRect(find.byType(ReactionGrid)).left,
-            closeTo(4, .01),
+            tester.getRect(cells.at(6)).top - first.bottom,
+            closeTo(2.5, .01),
+          );
+          expect(tester.getRect(cells.at(6)).left, first.left);
+          final firstSurface = find
+              .descendant(
+                of: cells.first,
+                matching: find.byType(AnimatedContainer),
+              )
+              .first;
+          expect(tester.getRect(firstSurface), first);
+          expect(
+            (tester.widget<AnimatedContainer>(firstSurface).decoration
+                    as BoxDecoration)
+                .borderRadius,
+            BorderRadius.circular(10.5),
           );
           for (final glyph in tester.widgetList<EmojiImage>(
             find.descendant(
@@ -266,14 +279,15 @@ void main() {
               matching: find.byType(EmojiImage),
             ),
           )) {
-            expect(glyph.size, 24);
+            expect(glyph.size, 32);
           }
+          await captureNativeUi(tester, 'reaction-picker-native-phone');
           expect(tester.takeException(), isNull);
-          await tester.tap(close);
+          await tester.tapAt(bounds.topCenter - const Offset(0, 40));
           await tester.pumpAndSettle();
           expect(sheet, findsNothing);
           expect(api.reacted, isEmpty);
-          await tester.tap(find.text('React'));
+          await tester.tap(find.byType(PostReactionButton));
           await tester.pumpAndSettle();
           await tester.tap(
             find.descendant(
@@ -289,6 +303,7 @@ void main() {
           expect(api.liked, isEmpty);
           return;
         }
+        final closeBounds = tester.getRect(close);
         await tester.scrollUntilVisible(
           find.text('Person 39'),
           400,

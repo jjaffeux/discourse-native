@@ -16,7 +16,7 @@ text (`foreground`) and `--secondary` the ground (`background`).
 | Date pill, pinned | `--surface-raised` (`raisedBackground`) with the 12% edge, no shadow | `StreamChip` |
 | Floating calls | Opaque `--surface-menu` (`panelBackground`, 3%) with the 22% `--border`, no blur. Chat's jump to latest, a schedule's Today | `DButtonDensity.floatingCall` |
 | Timeline excerpt | Under the author: 2 lines, 12.5 at line height 1.4, `--text-secondary` (62%), 2 above and below | `TopicProgressPanel` |
-| Reaction grid, phone sheet | Columns `auto-fill minmax(44, 1fr)`, gap 2, cells 44 tall at the column's width, glyph 24, inset `0 4 4` | `ReactionGrid(inSheet: true)` |
+| Reaction grid, phone sheet | Updated in `86c5ad5`. Columns `auto-fill minmax(58, 1fr)`, gap 2.5, cells 58 tall at the column's width, glyph 32, inset `0 5 5` | `ReactionGrid(inSheet: true)` |
 | Avatar letter | `max(11, size × .42)`: 11 on a topic card's 20 poster avatars | `topic_card_metadata.dart` |
 
 ## Notes
@@ -31,8 +31,10 @@ text (`foreground`) and `--secondary` the ground (`background`).
   markup without the marks. The mockup's `unmark` removes `[label]` before it
   rewrites `[label](url)`, which leaves `(url)` behind; links are rewritten
   first here. Hidden and deleted posts show no excerpt.
-- The phone reaction cells paint their whole 44 box through
-  `DToggleVisualStyle.fillHeight`. The desktop popover keeps eight 30 cells.
+- The phone post button opens a menu sheet that sizes to its rows and can
+  scroll when the site's choices exceed the available height. Each reaction
+  paints across its cell through `DToggleVisualStyle.fillHeight`. The desktop
+  popover uses eight 30-point cells per row with 18-point artwork.
 - The mockup's onebox site badge letter also went from 9 to 11. The app's
   onebox header shows the site's icon only, with no letter fallback.
 

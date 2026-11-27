@@ -106,6 +106,22 @@ class _PostReactionButtonState extends State<PostReactionButton> {
     }
   }
 
+  Future<void> _openPhonePicker(BuildContext buttonContext) async {
+    final session = _session();
+    if (!_isCurrent(session)) return;
+    final more = await _showPhoneReactionPicker(
+      buttonContext,
+      widget.controller,
+      widget.siteUrl,
+      widget.post,
+      session,
+      offerMore: true,
+    );
+    if (more == true && buttonContext.mounted && _isCurrent(session)) {
+      await _openEmojiPicker(buttonContext);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _changes,
@@ -122,40 +138,48 @@ class _PostReactionButtonState extends State<PostReactionButton> {
         child: FocusTraversalGroup(
           policy: OrderedTraversalPolicy(),
           child: Builder(
-            builder: (buttonContext) => HoverPanel(
-              key: _panel,
-              enabled: enabled,
-              preferAbove: true,
-              maxWidth: ReactionGrid.maxWidth,
-              panelBuilder: (context) => FocusTraversalOrder(
-                order: const NumericFocusOrder(1),
-                child: DPopoverContent(
-                  semanticLabel: context.l10n.chooseAReaction,
-                  width: ReactionGrid.maxWidth,
-                  padding: const EdgeInsets.all(DSpacing.xs),
-                  child: ReactionGrid._withSession(
-                    _session(),
-                    buttonContext,
-                    controller: controller,
-                    siteUrl: widget.siteUrl,
-                    post: widget.post,
-                    onPicked: () => _panel.currentState?.close(),
-                    onMore: () => unawaited(_openEmojiPicker(buttonContext)),
+            builder: (buttonContext) {
+              final button = DButton.iconOnly(
+                size: DButtonSize.post,
+                density: DButtonDensity.postReaction,
+                tooltip: context.l10n.addReaction,
+                tooltipSide: DTooltipSide.bottom,
+                onPressed: !enabled
+                    ? null
+                    : buttonContext.isTouch
+                    ? () => unawaited(_openPhonePicker(buttonContext))
+                    : () => _panel.currentState?.open(),
+                icon: const DIcon(DIcons.faceSmile),
+              );
+              if (buttonContext.isTouch) return button;
+              return HoverPanel(
+                key: _panel,
+                enabled: enabled,
+                preferAbove: true,
+                maxWidth: ReactionGrid.maxWidth,
+                panelBuilder: (context) => FocusTraversalOrder(
+                  order: const NumericFocusOrder(1),
+                  child: DPopoverContent(
+                    semanticLabel: context.l10n.chooseAReaction,
+                    width: ReactionGrid.maxWidth,
+                    padding: const EdgeInsets.all(DSpacing.xs),
+                    child: ReactionGrid._withSession(
+                      _session(),
+                      buttonContext,
+                      controller: controller,
+                      siteUrl: widget.siteUrl,
+                      post: widget.post,
+                      onPicked: () => _panel.currentState?.close(),
+                      onMore: () => unawaited(_openEmojiPicker(buttonContext)),
+                    ),
                   ),
                 ),
-              ),
-              child: FocusTraversalOrder(
-                order: const NumericFocusOrder(0),
-                child: DButton.iconOnly(
-                  size: DButtonSize.post,
-                  density: DButtonDensity.postReaction,
-                  tooltip: context.l10n.addReaction,
-                  tooltipSide: DTooltipSide.bottom,
-                  onPressed: enabled ? () => _panel.currentState?.open() : null,
-                  icon: const DIcon(DIcons.faceSmile),
+                child: FocusTraversalOrder(
+                  order: const NumericFocusOrder(0),
+                  child: button,
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       );
@@ -233,41 +257,17 @@ Future<void> showReactionPicker(
   Post post, {
   bool nested = true,
   ReactionPickerSession? session,
-}) {
+}) async {
   final pickerSession = session ?? controller.beginPicker(siteUrl, post);
-  final isTouch = switch (Theme.of(context).platform) {
-    TargetPlatform.iOS || TargetPlatform.android => true,
-    _ => false,
-  };
-
-  if (isTouch) {
-    return showDSheet<void>(
-      context: context,
-      side: DSheetSide.bottom,
-      inset: true,
-      fillAvailableHeight: true,
-      builder: (_, sheet) => DSheetContent(
-        side: DSheetSide.bottom,
-        semanticLabel: appL10n.react,
-        showCloseButton: false,
-        topBottomMaxHeightFactor: 1,
-        scrollWholeSheet: false,
-        children: [
-          ComposerSheetHeader(title: appL10n.react),
-          DSheetBody(
-            child: ReactionGrid._withSession(
-              pickerSession,
-              context,
-              controller: controller,
-              siteUrl: siteUrl,
-              post: post,
-              onPicked: sheet.close,
-              inSheet: true,
-            ),
-          ),
-        ],
-      ),
+  if (context.isTouch) {
+    await _showPhoneReactionPicker(
+      context,
+      controller,
+      siteUrl,
+      post,
+      pickerSession,
     );
+    return;
   }
 
   return showDDialog<void>(
@@ -291,6 +291,46 @@ Future<void> showReactionPicker(
   );
 }
 
+Future<bool?> _showPhoneReactionPicker(
+  BuildContext context,
+  ReactionsController controller,
+  String siteUrl,
+  Post post,
+  ReactionPickerSession session, {
+  bool offerMore = false,
+}) => showDSheet<bool>(
+  context: context,
+  side: DSheetSide.bottom,
+  variant: DSheetVariant.menu,
+  inset: true,
+  builder: (_, sheet) => DSheetContent(
+    side: DSheetSide.bottom,
+    variant: DSheetVariant.menu,
+    inset: true,
+    semanticLabel: appL10n.react,
+    showCloseButton: false,
+    topBottomMaxHeightFactor: 1,
+    scrollWholeSheet: false,
+    children: [
+      const DSheetHeader(children: []),
+      DSheetBody(
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        child: ReactionGrid._withSession(
+          session,
+          context,
+          controller: controller,
+          siteUrl: siteUrl,
+          post: post,
+          onPicked: sheet.close,
+          onMore: offerMore ? () => sheet.close(true) : null,
+          onRetired: sheet.close,
+          inSheet: true,
+        ),
+      ),
+    ],
+  ),
+);
+
 class ReactionGrid extends StatelessWidget {
   ReactionGrid({
     super.key,
@@ -300,6 +340,7 @@ class ReactionGrid extends StatelessWidget {
     required this.onPicked,
   }) : _ownerContext = null,
        onMore = null,
+       _onRetired = null,
        inSheet = false,
        _session = controller.beginPicker(siteUrl, post);
 
@@ -311,14 +352,13 @@ class ReactionGrid extends StatelessWidget {
     required this.post,
     required this.onPicked,
     this.onMore,
+    this._onRetired,
     this.inSheet = false,
   });
 
-  /// A phone's sheet holds as many 44 cells to a row as fit its width, each
-  /// with a 24 glyph, inside the sheet's own inset.
-  static const double sheetCell = 44;
-  static const double sheetGlyph = 24;
-  static const double _sheetGap = 2;
+  static const double _sheetCell = 58;
+  static const double _sheetGlyph = 32;
+  static const double _sheetGap = 2.5;
 
   static double get maxWidth =>
       DToggle.visualDimensionFor(DToggleSize.post) * 8 +
@@ -331,6 +371,7 @@ class ReactionGrid extends StatelessWidget {
   final Post post;
   final VoidCallback onPicked;
   final VoidCallback? onMore;
+  final VoidCallback? _onRetired;
   final bool inSheet;
   final ReactionPickerSession _session;
 
@@ -341,8 +382,15 @@ class ReactionGrid extends StatelessWidget {
   );
 
   Widget _buildGrid(BuildContext context) {
-    final config = controller.siteConfigFor(siteUrl);
     final current = controller.pickerPost(_session, post);
+    final onRetired = _onRetired;
+    if (current == null && onRetired != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) onRetired();
+      });
+      return const SizedBox.shrink();
+    }
+    final config = controller.siteConfigFor(siteUrl);
     final held = current?.reactions?.mine?.id;
     final enabled =
         current?.canReact == true &&
@@ -406,23 +454,27 @@ class ReactionGrid extends StatelessWidget {
                   },
           ),
         if (more != null)
-          DButton.iconOnly(
-            onPressed: enabled ? more : null,
-            size: DButtonSize.post,
-            variant: DButtonVariant.ghost,
-            tooltip: context.l10n.moreEmojis,
-            icon: const DIcon(DIcons.farFaceSmile),
+          SizedBox(
+            width: width,
+            height: width == null ? null : _sheetCell,
+            child: DButton.iconOnly(
+              onPressed: enabled ? more : null,
+              size: DButtonSize.post,
+              variant: DButtonVariant.ghost,
+              tooltip: context.l10n.moreEmojis,
+              icon: const DIcon(DIcons.farFaceSmile),
+            ),
           ),
       ],
     );
     final grid = !inSheet
         ? cells()
         : Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+            padding: const EdgeInsets.fromLTRB(5, 0, 5, 5),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final room = constraints.maxWidth;
-                final columns = ((room + _sheetGap) / (sheetCell + _sheetGap))
+                final columns = ((room + _sheetGap) / (_sheetCell + _sheetGap))
                     .floor()
                     .clamp(1, 1 << 20);
                 return cells(
@@ -494,7 +546,7 @@ class _ReactionCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = this.width;
-    final glyph = width == null ? 16.0 : ReactionGrid.sheetGlyph;
+    final glyph = width == null ? 18.0 : ReactionGrid._sheetGlyph;
     final toggle = DToggle.iconOnly(
       semanticLabel: id,
       pressed: held,
@@ -502,7 +554,11 @@ class _ReactionCell extends StatelessWidget {
       size: DToggleSize.post,
       visualStyle: width == null
           ? null
-          : const DToggleVisualStyle(expandArtwork: true, fillHeight: true),
+          : const DToggleVisualStyle(
+              borderRadius: BorderRadius.all(Radius.circular(10.5)),
+              expandArtwork: true,
+              fillHeight: true,
+            ),
       onPressedChanged: (_) => onTap?.call(),
       icon: Builder(
         builder: (context) => SizedBox.square(
@@ -518,6 +574,10 @@ class _ReactionCell extends StatelessWidget {
     );
     return width == null
         ? toggle
-        : SizedBox(width: width, height: ReactionGrid.sheetCell, child: toggle);
+        : SizedBox(
+            width: width,
+            height: ReactionGrid._sheetCell,
+            child: toggle,
+          );
   }
 }

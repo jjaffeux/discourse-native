@@ -1230,14 +1230,23 @@ void _registerReactionAndLikeTests() {
         await tester.tap(find.byType(PostReactionButton));
         await tester.pumpAndSettle();
 
-        final grid = tester.getRect(find.byType(ReactionGrid));
-        expect(grid.left, greaterThanOrEqualTo(12));
-        expect(grid.right, lessThanOrEqualTo(308));
-        expect(grid.height, greaterThan(48.0 * 2));
+        final grid = find.byType(ReactionGrid);
+        final cells = find.descendant(of: grid, matching: find.byType(DToggle));
+        final first = tester.getRect(cells.first);
+        final lastInFirstRow = tester.getRect(cells.at(3));
+        expect(first.left, closeTo(14, .01));
+        expect(lastInFirstRow.right, closeTo(306, .01));
+        expect(lastInFirstRow.top, first.top);
+        expect(
+          tester.getRect(cells.at(4)).top - first.bottom,
+          closeTo(2.5, .01),
+        );
         expect(find.byTooltip('More emojis').hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        await tester.tapAt(const Offset(310, 700));
+        await tester.tapAt(
+          tester.getRect(grid).topCenter - const Offset(0, 60),
+        );
         await tester.pumpAndSettle();
         expect(find.byType(ReactionGrid), findsNothing);
         expect(api.reacted, isEmpty);

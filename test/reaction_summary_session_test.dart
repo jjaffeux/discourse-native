@@ -119,17 +119,21 @@ final class _Api extends FakeDiscourseApi {
 }
 
 void main() {
-  for (final (transition, framed) in [
-    ('unchanged', false),
-    ('reconnect', true),
-    ('rollback', true),
-    ('reconnect', false),
-    ('rollback', false),
+  for (final (transition, framed, pickerOpen) in [
+    ('unchanged', false, false),
+    ('reconnect', true, false),
+    ('rollback', true, false),
+    ('reconnect', false, false),
+    ('rollback', false, false),
+    ('reconnect', true, true),
   ]) {
+    final timing = pickerOpen
+        ? 'with the picker already open'
+        : framed
+        ? 'with a frame'
+        : 'before a frame';
     testWidgets('Native reaction summary owns its opening account after '
-        '$transition ${framed ? 'with a frame' : 'before a frame'}', (
-      tester,
-    ) async {
+        '$transition $timing', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -172,6 +176,15 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('post-reaction-summary-1')));
       await tester.pumpAndSettle();
       final summary = tester.element(find.byType(DSheetContent));
+      final addReaction = find.descendant(
+        of: find.byType(DSheetContent),
+        matching: find.byType(PostReactionButton),
+      );
+      if (pickerOpen) {
+        await tester.tap(addReaction);
+        await tester.pumpAndSettle();
+        expect(find.byType(DSheetContent), findsNWidgets(2));
+      }
       if (transition != 'unchanged') {
         await shell.connectCurrentInstance();
         await shell.loadTopic(7, _topic.slug, force: true);
@@ -187,12 +200,7 @@ void main() {
         expect(summary.mounted, !framed);
       }
       if (!framed) {
-        await tester.tap(
-          find.descendant(
-            of: find.byType(DSheetContent),
-            matching: find.byType(PostReactionButton),
-          ),
-        );
+        await tester.tap(addReaction);
         await tester.pumpAndSettle();
       }
       if (transition == 'unchanged') {
