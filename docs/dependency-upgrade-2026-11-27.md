@@ -13,7 +13,7 @@ The standalone cooking package lockfile updates cli_util 0.6.0 → 0.6.1 and cov
 - Updated coverage format_coverage CLI startup passed.
 - Root and full-profile pub outdated, plus local cooking, plugin API, voice and video optimizer graphs reviewed.
 - bundle outdated --strict reports Bundle up to date. Newer incompatible gem versions remain constrained by tooling consumers; Fastlane and CocoaPods pins are current.
-- npm outdated reports declared cooking and math engine inputs current. Math node_modules is absent, so its wanted entries reflect missing installations rather than newer releases.
+- npm outdated reports declared cooking and math engine inputs current. Math reports wanted versions equal to the declared pins, with no newer releases.
 - git diff --check passed. No full application suite or device smoke tests run.
 
 ## Blockers
