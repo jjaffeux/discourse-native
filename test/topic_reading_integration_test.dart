@@ -3554,6 +3554,97 @@ void _registerTopicReadingTests() {
       expect(find.text('Discourse homepage'), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
+    for (final platform in [
+      TargetPlatform.linux,
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    ]) {
+      testWidgets('opens topic participants from a single avatar group', (
+        tester,
+      ) async {
+        final mobile = platform != TargetPlatform.linux;
+        final api = FakeDiscourseApi(
+          feeds: {'/latest.json': listed},
+          topics: {
+            7: topicPayload(
+              id: 7,
+              title: 'A real topic',
+              posts: [
+                for (var number = 1; number <= 4; number++)
+                  post(number, number, 'Post $number'),
+              ],
+              participantCount: 2,
+              participants: const [
+                TopicParticipant(username: 'sam', name: 'Sam', postCount: 3),
+                TopicParticipant(username: 'lee', name: 'Lee', postCount: 1),
+              ],
+            ),
+          },
+        );
+        await pumpShell(tester, mobile ? phone : desktop, api: api);
+        await tester.tap(topicListTitle('A real topic'));
+        await tester.pumpAndSettle();
+
+        final avatarButton = find.byTooltip('View participants');
+        expect(avatarButton, findsOneWidget);
+        final avatars = find.descendant(
+          of: avatarButton,
+          matching: find.byType(DAvatar),
+        );
+        expect(avatars, findsNWidgets(2));
+        expect(
+          tester.getTopLeft(avatars.at(1)).dx -
+              tester.getTopLeft(avatars.first).dx,
+          18,
+        );
+
+        final userCount = find.byKey(const ValueKey('topic-map-users'));
+        expect(
+          find.descendant(of: userCount, matching: find.byType(DButton)),
+          findsNothing,
+        );
+        await tester.ensureVisible(avatarButton);
+        await tester.tap(avatarButton);
+        await tester.pumpAndSettle();
+
+        final menu = find.byWidgetPredicate(
+          (widget) =>
+              widget is DDropdownMenuContent &&
+              widget.semanticLabel == 'View participants',
+        );
+        final sam = find.descendant(of: menu, matching: find.text('Sam'));
+        final lee = find.descendant(of: menu, matching: find.text('Lee'));
+        expect(tester.getTopLeft(sam).dy, lessThan(tester.getTopLeft(lee).dy));
+        expect(
+          find.descendant(of: menu, matching: find.text('3 posts')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: menu, matching: find.text('1 post')),
+          findsOneWidget,
+        );
+        expect(find.bySemanticsLabel('Sam, 3 posts'), findsOneWidget);
+        final firstRowAvatar = find
+            .descendant(of: menu, matching: find.byType(DAvatar))
+            .first;
+        expect(tester.getSize(firstRowAvatar).width, mobile ? 31.5 : 24);
+        expect(
+          find.ancestor(of: menu, matching: find.byType(DSheetContent)),
+          mobile ? findsOneWidget : findsNothing,
+        );
+        await tester.tap(sam);
+        await tester.pumpAndSettle();
+        expect(api.cardsRequested, ['sam']);
+        if (mobile) {
+          expect(
+            find.byKey(const ValueKey('user-card-surface')),
+            findsOneWidget,
+          );
+        }
+        expect(tester.takeException(), isNull);
+      }, variant: TargetPlatformVariant.only(platform));
+    }
+
     testWidgets('shows a hand cursor and expands reflected post links', (
       tester,
     ) async {

@@ -14,6 +14,7 @@ import '../data/post_welcome_store.dart';
 import '../data/topic_recommendations_tab_store.dart';
 import '../data/topic_sidebar_store.dart';
 import '../foundation/calendar_day.dart';
+import '../foundation/count_label.dart';
 import '../foundation/frame_safe_notifier.dart';
 import '../foundation/icons/d_icons.dart';
 import '../models/content_route.dart';
@@ -4972,8 +4973,6 @@ class _TopicMap extends StatelessWidget {
     required this.readTimeWordCount,
   });
 
-  static const int _maximumVisibleParticipants = 5;
-
   final String siteUrl;
   final TopicDetail topic;
   final bool summary;
@@ -5063,25 +5062,6 @@ class _TopicMap extends StatelessWidget {
             ? context.l10n.userTopicview
             : context.l10n.usersTopicview,
         tooltip: context.l10n.participants,
-        menuChildren: [
-          for (final participant in topic.participants)
-            DDropdownMenuItem(
-              onPressed: () => unawaited(
-                showUserCard(
-                  context: context,
-                  username: participant.username,
-                  siteUrl: siteUrl,
-                ),
-              ),
-              leading: _TopicParticipantAvatar(
-                participant: participant,
-                siteUrl: siteUrl,
-                size: 24,
-                interactive: false,
-              ),
-              child: Text(participant.displayName),
-            ),
-        ],
       ),
   ];
 
@@ -5098,15 +5078,11 @@ class _TopicMap extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         ..._stats(context),
-        if (topic.participants.isNotEmpty)
-          for (final participant in topic.participants.take(
-            _maximumVisibleParticipants,
-          ))
-            _TopicParticipantAvatar(
-              participant: participant,
-              siteUrl: siteUrl,
-              size: 24,
-            ),
+        if (topic.postsCount >= 3 && topic.participants.length >= 2)
+          _TopicParticipantsMenu(
+            siteUrl: siteUrl,
+            participants: topic.participants,
+          ),
       ],
     );
     final actions = Wrap(
@@ -5228,40 +5204,118 @@ class _TopicMapStat extends StatelessWidget {
   }
 }
 
+class _TopicParticipantsMenu extends StatelessWidget {
+  const _TopicParticipantsMenu({
+    required this.siteUrl,
+    required this.participants,
+  });
+
+  final String siteUrl;
+  final List<TopicParticipant> participants;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = context.l10n.viewParticipants;
+    final touch = context.isTouch;
+    Widget participantRow(TopicParticipant participant) {
+      final name = participant.displayName;
+      final count = participant.postCount > 0
+          ? countLabel(participant.postCount, CountNoun.post)
+          : null;
+      return DDropdownMenuItem(
+        closeOnSelect: false,
+        semanticLabel: count == null ? name : '$name, $count',
+        onPressed: () => unawaited(
+          showUserCard(
+            context: context,
+            username: participant.username,
+            siteUrl: siteUrl,
+          ),
+        ),
+        leadingGap: touch ? 12 : 9,
+        leading: _TopicParticipantAvatar(
+          participant: participant,
+          size: touch ? 31.5 : 24,
+        ),
+        trailing: count == null
+            ? null
+            : Builder(
+                builder: (context) => Text(
+                  count,
+                  style: TextStyle(
+                    color: DTokens.of(context).mutedForeground,
+                    fontSize: DControlStyle.menuMetadataSizeOf(context),
+                  ),
+                ),
+              ),
+        child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      );
+    }
+
+    return DDropdownMenu(
+      sheetOnMobile: true,
+      mobileSheetVariant: DSheetVariant.adaptiveMenu,
+      content: DDropdownMenuContent(
+        semanticLabel: label,
+        side: DPopoverSide.top,
+        width: 240,
+        cornerRadius: 12,
+        constraints: const BoxConstraints(maxHeight: 274),
+        children: [
+          // The topic serializer returns these in descending post count.
+          for (final participant in participants) participantRow(participant),
+        ],
+      ),
+      child: DDropdownMenuTrigger(
+        builder: (context, state) => DButton(
+          variant: DButtonVariant.inline,
+          density: DButtonDensity.inlineMetadata,
+          tooltip: label,
+          semanticLabel: label,
+          focusNode: state.focusNode,
+          hasPopup: true,
+          expanded: state.open,
+          onPressed: state.toggle,
+          label: DAvatarGroup(
+            dimension: 24,
+            overlap: 6,
+            children: [
+              for (final participant in participants.take(5))
+                _TopicParticipantAvatar(participant: participant, size: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _TopicParticipantAvatar extends StatelessWidget {
   const _TopicParticipantAvatar({
     required this.participant,
-    required this.siteUrl,
-    this.size = 32,
-    this.interactive = true,
+    required this.size,
   });
 
   final TopicParticipant participant;
-  final String siteUrl;
   final double size;
-  final bool interactive;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final avatar = DTooltip(
-      message: participant.displayName,
-      child: DAvatar.frame(
-        child: SizedBox.square(
-          dimension: size,
-          child: AvatarImage(
-            url: participant.avatarUrl,
-            size: size,
-            fallback: ColoredBox(
-              color: theme.shell.floating,
-              child: Center(
-                child: Text(
-                  participant.username.isEmpty
-                      ? '?'
-                      : participant.username.characters.first.toUpperCase(),
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+    return DAvatar.frame(
+      child: SizedBox.square(
+        dimension: size,
+        child: AvatarImage(
+          url: participant.avatarUrl,
+          size: size,
+          fallback: ColoredBox(
+            color: theme.shell.floating,
+            child: Center(
+              child: Text(
+                participant.username.characters.firstOrNull?.toUpperCase() ??
+                    '?',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -5269,13 +5323,6 @@ class _TopicParticipantAvatar extends StatelessWidget {
         ),
       ),
     );
-    return interactive
-        ? UserCardTarget(
-            username: participant.username,
-            siteUrl: siteUrl,
-            child: avatar,
-          )
-        : avatar;
   }
 }
 

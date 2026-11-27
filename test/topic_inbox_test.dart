@@ -882,6 +882,7 @@ void main() {
           tester,
           participants: [
             TopicParticipant(username: username, name: 'Topic participant'),
+            const TopicParticipant(username: 'other', name: 'Other person'),
           ],
         );
         setup.controller.openTopicFromList(setup.rows.first);
@@ -892,7 +893,7 @@ void main() {
         expect(tester.takeException(), isNull);
         final avatar = find.descendant(
           of: find.byKey(const ValueKey('topic-map')),
-          matching: find.byTooltip('Topic participant'),
+          matching: find.byType(DAvatarGroup),
         );
         expect(avatar, findsOneWidget);
         expect(
