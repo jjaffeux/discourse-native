@@ -5217,7 +5217,10 @@ class _TopicParticipantsMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = context.l10n.viewParticipants;
     final touch = context.isTouch;
-    Widget participantRow(TopicParticipant participant) {
+    Widget participantRow(
+      BuildContext rowContext,
+      TopicParticipant participant,
+    ) {
       final name = participant.displayName;
       final count = participant.postCount > 0
           ? countLabel(participant.postCount, CountNoun.post)
@@ -5227,7 +5230,7 @@ class _TopicParticipantsMenu extends StatelessWidget {
         semanticLabel: count == null ? name : '$name, $count',
         onPressed: () => unawaited(
           showUserCard(
-            context: context,
+            context: rowContext,
             username: participant.username,
             siteUrl: siteUrl,
           ),
@@ -5263,7 +5266,8 @@ class _TopicParticipantsMenu extends StatelessWidget {
         constraints: const BoxConstraints(maxHeight: 274),
         children: [
           // The topic serializer returns these in descending post count.
-          for (final participant in participants) participantRow(participant),
+          for (final participant in participants)
+            Builder(builder: (context) => participantRow(context, participant)),
         ],
       ),
       child: DDropdownMenuTrigger(

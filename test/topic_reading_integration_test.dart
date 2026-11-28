@@ -22,6 +22,7 @@ import 'package:discourse_native/src/models/sidebar.dart';
 import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/models/site_emoji.dart';
 import 'package:discourse_native/src/models/topic.dart';
+import 'package:discourse_native/src/models/user_card.dart';
 import 'package:discourse_native/src/plugins/chat/chat_notification_counter.dart';
 import 'package:discourse_native/src/plugins/discourse_ai/ai_related_topics.dart';
 import 'package:discourse_native/src/plugins/discourse_ai/ai_summary.dart';
@@ -3565,6 +3566,7 @@ void _registerTopicReadingTests() {
         final mobile = platform != TargetPlatform.linux;
         final api = FakeDiscourseApi(
           feeds: {'/latest.json': listed},
+          cards: const {'sam': UserCard(username: 'sam', name: 'Sam Starter')},
           topics: {
             7: topicPayload(
               id: 7,
@@ -3632,14 +3634,24 @@ void _registerTopicReadingTests() {
           find.ancestor(of: menu, matching: find.byType(DSheetContent)),
           mobile ? findsOneWidget : findsNothing,
         );
+        final row = find.ancestor(
+          of: sam,
+          matching: find.byType(DDropdownMenuItem),
+        );
+        final rowBounds = tester.getRect(row);
         await tester.tap(sam);
         await tester.pumpAndSettle();
         expect(api.cardsRequested, ['sam']);
-        if (mobile) {
-          expect(
-            find.byKey(const ValueKey('user-card-surface')),
-            findsOneWidget,
-          );
+        final card = find.byKey(const ValueKey('user-card-surface'));
+        expect(card, findsOneWidget);
+        expect(
+          find.descendant(of: card, matching: find.text('Sam Starter')),
+          findsOneWidget,
+        );
+        if (!mobile) {
+          final cardTopLeft = tester.getTopLeft(card);
+          expect(cardTopLeft.dx, closeTo(rowBounds.left, 0.01));
+          expect(cardTopLeft.dy, closeTo(rowBounds.bottom + 8, 0.01));
         }
         expect(tester.takeException(), isNull);
       }, variant: TargetPlatformVariant.only(platform));
