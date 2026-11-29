@@ -227,7 +227,7 @@ void main() {
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     testWidgets(
-      'mobile picker fills the space above the keyboard on $platform',
+      'mobile picker rests short and expands above the keyboard on $platform',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1;
@@ -309,23 +309,23 @@ void main() {
           find.byKey(const ValueKey('emoji-picker-desktop-popover')),
           findsNothing,
         );
-        expect(tester.getSize(sheet).height, greaterThan(700));
-        expect(tester.getTopLeft(sheet).dy, closeTo(844 * .11, .1));
+        expect(tester.getSize(sheet).height, closeTo(844 * .55, 1));
+        expect(tester.getTopLeft(sheet).dy, closeTo(844 * .45, 1));
         expect(tester.getTopLeft(sheet).dx, 0);
         expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
         expect(tester.testTextInput.isVisible, isTrue);
 
         tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await tester.pump(const Duration(milliseconds: 400));
         await tester.pumpAndSettle();
-        expect(tester.getTopLeft(sheet).dy, closeTo(844 * .11, .1));
-        expect(tester.getBottomLeft(sheet).dy, 844);
+        expect(tester.getTopLeft(sheet).dy, lessThan(844 * .45));
         expect(tester.getBottomLeft(navigation).dy, lessThanOrEqualTo(544));
         expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
         expect(tester.takeException(), isNull);
 
         tester.view.viewInsets = const FakeViewPadding();
         await tester.pumpAndSettle();
-        expect(tester.getSize(sheet).height, greaterThan(700));
+        expect(tester.getSize(sheet).height, closeTo(844 * .55, 1));
         expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
 
         tester.view.viewInsets = const FakeViewPadding(bottom: 300);
@@ -344,7 +344,10 @@ void main() {
         await tester.tap(find.text('Open emoji'));
         await tester.pumpAndSettle();
         expect(tester.widget<EditableText>(input).controller.text, isEmpty);
-        await tester.drag(find.text('Emoji'), const Offset(0, 300));
+        await tester.drag(find.text('Emoji'), const Offset(0, -250));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(sheet).dy, lessThan(844 * .45));
+        await tester.drag(find.text('Emoji'), const Offset(0, 700));
         await tester.pumpAndSettle();
         expect(selected, isNull);
         expect(sheet, findsNothing);

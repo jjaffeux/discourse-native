@@ -49,16 +49,16 @@ Future<String?> showEmojiPicker({
       return await showDSheet<String>(
         context: context,
         side: DSheetSide.bottom,
-        inset: true,
-        fillAvailableHeight: true,
+        variant: DSheetVariant.adaptiveMenu,
+        sizeToContent: false,
         initialFocusNode: searchFocus,
         barrierLabel: appL10n.dismissEmojiPicker,
         builder: (context, sheet) {
           final backdrop = DTokens.of(context).background.withValues(alpha: 1);
           return DSheetContent(
             side: DSheetSide.bottom,
+            variant: DSheetVariant.adaptiveMenu,
             semanticLabel: appL10n.emoji,
-            topBottomMaxHeightFactor: 1,
             scrollWholeSheet: false,
             showCloseButton: false,
             backgroundColor: backdrop,
