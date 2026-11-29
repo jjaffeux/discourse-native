@@ -275,16 +275,29 @@ void main() {
         final navigation = find.byKey(
           const ValueKey('emoji-picker-category-nav-touch'),
         );
+        final smileys = find.byKey(
+          const ValueKey('emoji-picker-cell-smileys_&_emotion-0-wave'),
+        );
         expect(navigation, findsOneWidget);
+        expect(tester.getSize(smileys), const Size.square(44.5));
+        expect(
+          tester.getSize(
+            find.descendant(of: smileys, matching: find.byType(EmojiImage)),
+          ),
+          const Size.square(31.5),
+        );
         expect(find.text('Skin tone'), findsNothing);
         expect(find.byTooltip('Choose skin tone'), findsOneWidget);
         final searchBounds = tester.getRect(find.byType(DInput));
         final sheetBounds = tester.getRect(sheet);
+        final navigationBounds = tester.getRect(navigation);
         expect(searchBounds.left - sheetBounds.left, 16);
+        expect(navigationBounds.top, greaterThan(searchBounds.bottom));
         expect(
-          tester.getRect(navigation).right,
-          lessThanOrEqualTo(sheetBounds.right),
+          navigationBounds.bottom,
+          lessThan(tester.getTopLeft(smileys).dy),
         );
+        expect(navigationBounds.right, lessThanOrEqualTo(sheetBounds.right));
         expect(
           tester
               .widget<DButton>(find.byKey(const ValueKey('emoji-picker-close')))
@@ -319,7 +332,10 @@ void main() {
         await tester.enterText(input, 'smile');
         await tester.pump(const Duration(milliseconds: 300));
         await tester.pumpAndSettle();
-        await tester.tap(find.bySemanticsLabel('Insert :smile:'));
+        final result = find.bySemanticsLabel('Insert :smile:');
+        expect(navigation, findsNothing);
+        expect(tester.getSize(result), const Size.square(44.5));
+        await tester.tap(result);
         await tester.pumpAndSettle();
         expect(selected, 'smile');
         expect(sheet, findsNothing);
@@ -448,6 +464,15 @@ void main() {
     final navigation = find.byKey(
       const ValueKey('emoji-picker-category-nav-touch'),
     );
+    Rect cellBounds(int index) => tester.getRect(
+      find.byKey(ValueKey('emoji-picker-cell-group-0-$index-emoji-0-$index')),
+    );
+    final first = cellBounds(0);
+    expect(first.left, closeTo(14.5, .01));
+    expect(cellBounds(6).top, closeTo(first.top, .01));
+    expect(cellBounds(6).right, closeTo(375.5, .01));
+    expect(cellBounds(7).left, closeTo(first.left, .01));
+    expect(cellBounds(7).top - first.bottom, closeTo(2.5, .01));
     final bar = tester.state<ScrollableState>(
       find.descendant(of: navigation, matching: find.byType(Scrollable)),
     );

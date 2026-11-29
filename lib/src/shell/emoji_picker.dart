@@ -171,9 +171,41 @@ class _EmojiPickerAnchorPresence extends InheritedWidget {
 
 const double _desktopPickerWidth = 405;
 const double _desktopPickerHeight = 360;
-const double _cellExtent = 44;
-const double _sectionHeaderExtent = 32;
+const double _desktopCellExtent = 44;
+const double _phoneCellExtent = 44.5;
+const double _phoneGridInset = 14.5;
 const String _frequentGroup = '__frequently-used';
+
+typedef _EmojiGridLayout = ({
+  int columns,
+  double cellExtent,
+  double artworkExtent,
+  double rowGap,
+  double columnGap,
+  double inset,
+});
+
+_EmojiGridLayout _emojiGridLayout(double width, {required bool touch}) {
+  final cellExtent = touch ? _phoneCellExtent : _desktopCellExtent;
+  final inset = touch ? _phoneGridInset : 0.0;
+  final rowGap = touch ? 2.5 : 0.0;
+  final usableWidth = width - inset * 2;
+  final columns = math.max(
+    1,
+    ((usableWidth + rowGap) / (cellExtent + rowGap)).floor(),
+  );
+  final columnGap = touch && columns > 1
+      ? (usableWidth - columns * cellExtent) / (columns - 1)
+      : 0.0;
+  return (
+    columns: columns,
+    cellExtent: cellExtent,
+    artworkExtent: touch ? 31.5 : 25.0,
+    rowGap: rowGap,
+    columnGap: columnGap,
+    inset: inset,
+  );
+}
 
 Rect? _anchorRect(BuildContext context) => anchorRect(
   anchor: context.findRenderObject() as RenderBox?,
@@ -322,7 +354,8 @@ class _EmojiPickerState extends State<EmojiPicker> {
   })?
   _groupProjection;
   List<_PickerGroup>? _navigationGroups;
-  int _columns = 1;
+  _EmojiGridLayout? _navigationLayout;
+  double? _navigationHeaderExtent;
 
   @override
   void initState() {
@@ -396,12 +429,12 @@ class _EmojiPickerState extends State<EmojiPicker> {
       children: [
         if (!widget.controller.hasQuery && groups.isNotEmpty) ...[
           SizedBox(
-            width: _cellExtent,
+            width: _desktopCellExtent,
             child: _categoryNavigation(groups, vertical: true),
           ),
           const SizedBox(width: 6),
         ],
-        Expanded(child: _content(groups)),
+        Expanded(child: _content(groups, touch: false)),
       ],
     );
   }
@@ -413,12 +446,11 @@ class _EmojiPickerState extends State<EmojiPicker> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: _content(groups)),
         if (!widget.controller.hasQuery && groups.isNotEmpty) ...[
-          const DSeparator(space: 1),
-          const SizedBox(height: 4),
           _categoryNavigation(groups, vertical: false),
+          const SizedBox(height: 10.5),
         ],
+        Expanded(child: _content(groups, touch: true)),
       ],
     );
   }
@@ -440,7 +472,7 @@ class _EmojiPickerState extends State<EmojiPicker> {
     );
   }
 
-  Widget _content(List<_PickerGroup> groups) {
+  Widget _content(List<_PickerGroup> groups, {required bool touch}) {
     final controller = widget.controller;
     if (controller.catalog == null) {
       _groupProjection = null;
@@ -469,17 +501,17 @@ class _EmojiPickerState extends State<EmojiPicker> {
       );
     }
 
-    if (controller.hasQuery) return _searchContent();
+    if (controller.hasQuery) return _searchContent(touch: touch);
     if (groups.isEmpty) {
       return _PickerMessage(
         icon: DIcons.farFaceSmile,
         message: appL10n.noEmojiAreAvailable,
       );
     }
-    return _groupedContent(groups);
+    return _groupedContent(groups, touch: touch);
   }
 
-  Widget _searchContent() {
+  Widget _searchContent({required bool touch}) {
     final controller = widget.controller;
     if ((controller.searchPending || controller.aliasesLoading) &&
         controller.searchResults.isEmpty) {
@@ -495,21 +527,22 @@ class _EmojiPickerState extends State<EmojiPicker> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final layout = _emojiGridLayout(constraints.maxWidth, touch: touch);
         final choices = [
           for (final emoji in controller.searchResults)
             _EmojiChoice(emoji: emoji, tone: controller.tone),
         ];
-        _prepareNavigation(
-          choices: choices,
-          contentWidth: constraints.maxWidth,
-          sectionId: 'search',
-          headerOffset: 0,
-        );
+        _prepareNavigation(choices: choices, layout: layout);
         return CustomScrollView(
           key: const ValueKey('emoji-picker-search-results'),
           controller: _scroll,
           slivers: [
-            _emojiGrid(choices, sectionId: 'search', baseIndex: 0),
+            _emojiGrid(
+              choices,
+              sectionId: 'search',
+              baseIndex: 0,
+              layout: layout,
+            ),
             const SliverToBoxAdapter(child: SizedBox(height: 16)),
           ],
         );
@@ -517,16 +550,23 @@ class _EmojiPickerState extends State<EmojiPicker> {
     );
   }
 
-  Widget _groupedContent(List<_PickerGroup> groups) {
+  Widget _groupedContent(List<_PickerGroup> groups, {required bool touch}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = math.max(
-          1,
-          (constraints.maxWidth / _cellExtent).floor(),
-        );
+        final layout = _emojiGridLayout(constraints.maxWidth, touch: touch);
+        final columns = layout.columns;
+        final rowStride = layout.cellExtent + layout.rowGap;
+        final headerExtent = touch
+            ? math.max(42.0, MediaQuery.textScalerOf(context).scale(15) + 12)
+            : 32.0;
         final prepareNavigation =
-            !identical(_navigationGroups, groups) || columns != _columns;
-        _columns = columns;
+            !identical(_navigationGroups, groups) ||
+            columns != _navigationLayout?.columns ||
+            layout.cellExtent != _navigationLayout?.cellExtent ||
+            layout.rowGap != _navigationLayout?.rowGap ||
+            headerExtent != _navigationHeaderExtent;
+        _navigationLayout = layout;
+        _navigationHeaderExtent = headerExtent;
         if (prepareNavigation) {
           _groupOffsets.clear();
           _cellOffsets.clear();
@@ -543,13 +583,12 @@ class _EmojiPickerState extends State<EmojiPicker> {
           slivers.add(
             SliverToBoxAdapter(
               child: SizedBox(
-                height: _sectionHeaderExtent,
+                height: headerExtent,
                 child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: (widget.touch ?? context.isTouch) ? 16 : 0,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: touch ? 18.5 : 0),
                   child: _SectionHeader(
                     label: group.label,
+                    touch: touch,
                     frequent: group.id == _frequentGroup,
                     clearing: widget.controller.clearingHistory,
                     onClear: widget.controller.clearHistory,
@@ -558,19 +597,19 @@ class _EmojiPickerState extends State<EmojiPicker> {
               ),
             ),
           );
-          offset += _sectionHeaderExtent;
+          offset += headerExtent;
           if (keys != null) {
             for (var index = 0; index < group.choices.length; index++) {
               final globalIndex = baseIndex + index;
               keys.add(_cellKey(group.id, index, group.choices[index].code));
               _navigationPositions.add(
                 _GridPosition(
-                  visualRow: visualRow + index ~/ _columns,
-                  column: index % _columns,
+                  visualRow: visualRow + index ~/ columns,
+                  column: index % columns,
                 ),
               );
               _cellOffsets[globalIndex] =
-                  offset + (index ~/ _columns) * _cellExtent;
+                  offset + (index ~/ columns) * rowStride;
             }
           }
           slivers.add(
@@ -578,11 +617,12 @@ class _EmojiPickerState extends State<EmojiPicker> {
               group.choices,
               sectionId: group.id,
               baseIndex: baseIndex,
+              layout: layout,
             ),
           );
-          offset +=
-              ((group.choices.length + _columns - 1) ~/ _columns) * _cellExtent;
-          visualRow += (group.choices.length + _columns - 1) ~/ _columns;
+          final rowCount = (group.choices.length + columns - 1) ~/ columns;
+          offset += rowCount * rowStride - layout.rowGap;
+          visualRow += rowCount;
           baseIndex += group.choices.length;
         }
         if (keys != null) {
@@ -610,12 +650,13 @@ class _EmojiPickerState extends State<EmojiPicker> {
     );
   }
 
-  SliverGrid _emojiGrid(
+  Widget _emojiGrid(
     List<_EmojiChoice> choices, {
     required String sectionId,
     required int baseIndex,
+    required _EmojiGridLayout layout,
   }) {
-    return SliverGrid(
+    final grid = SliverGrid(
       delegate: SliverChildBuilderDelegate((context, index) {
         final choice = choices[index];
         final navigationIndex = baseIndex + index;
@@ -624,40 +665,50 @@ class _EmojiPickerState extends State<EmojiPicker> {
           key,
           () => FocusNode(debugLabel: 'emoji $key'),
         );
-        return _EmojiCell(
+        final cell = _EmojiCell(
           key: ValueKey('emoji-picker-cell-$key'),
           choice: choice,
           focusNode: node,
+          extent: layout.cellExtent,
+          artworkExtent: layout.artworkExtent,
           onPicked: widget.onPicked,
           onKey: (event) => _onCellKey(navigationIndex, event),
         );
+        return layout.inset == 0 ? cell : Center(child: cell);
       }, childCount: choices.length),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: _columns,
-        mainAxisExtent: _cellExtent,
+        crossAxisCount: layout.columns,
+        mainAxisExtent: layout.cellExtent,
+        mainAxisSpacing: layout.rowGap,
+        crossAxisSpacing: layout.columnGap,
       ),
     );
+    return layout.inset == 0
+        ? grid
+        : SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: layout.inset),
+            sliver: grid,
+          );
   }
 
   void _prepareNavigation({
     required List<_EmojiChoice> choices,
-    required double contentWidth,
-    required String sectionId,
-    required double headerOffset,
+    required _EmojiGridLayout layout,
   }) {
     _navigationGroups = null;
-    _columns = math.max(1, (contentWidth / _cellExtent).floor());
+    _navigationLayout = layout;
     _cellOffsets.clear();
     _navigationPositions.clear();
     _groupOffsets.clear();
     _navigationKeys = List.unmodifiable([
       for (var index = 0; index < choices.length; index++)
-        _cellKey(sectionId, index, choices[index].code),
+        _cellKey('search', index, choices[index].code),
     ]);
     for (var index = 0; index < choices.length; index++) {
-      _cellOffsets[index] = headerOffset + (index ~/ _columns) * _cellExtent;
+      final row = index ~/ layout.columns;
+      _cellOffsets[index] = row * (layout.cellExtent + layout.rowGap);
       _navigationPositions.add(
-        _GridPosition(visualRow: index ~/ _columns, column: index % _columns),
+        _GridPosition(visualRow: row, column: index % layout.columns),
       );
     }
   }
@@ -792,10 +843,11 @@ class _EmojiPickerState extends State<EmojiPicker> {
   void _focusCell(int index) {
     if (index < 0 || index >= _navigationKeys.length) return;
     final offset = _cellOffsets[index];
-    if (offset != null && _scroll.hasClients) {
+    final layout = _navigationLayout;
+    if (offset != null && layout != null && _scroll.hasClients) {
       final viewport = _scroll.position.viewportDimension;
       final current = _scroll.offset;
-      if (offset < current || offset + _cellExtent > current + viewport) {
+      if (offset < current || offset + layout.cellExtent > current + viewport) {
         _scroll.jumpTo(
           offset.clamp(0.0, _scroll.position.maxScrollExtent).toDouble(),
         );
@@ -1043,6 +1095,7 @@ class _CategoryNavigationState extends State<_CategoryNavigation> {
           key: _categoryKeys.putIfAbsent(group.id, GlobalKey.new),
           group: group,
           selected: group.id == widget.activeGroup,
+          touch: !widget.vertical,
           onPressed: () => widget.onSelected(group.id),
         ),
     ];
@@ -1052,17 +1105,12 @@ class _CategoryNavigationState extends State<_CategoryNavigation> {
         child: Column(children: children),
       );
     }
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: _phoneGridInset),
+      child: SingleChildScrollView(
         key: const ValueKey('emoji-picker-category-nav-touch'),
         scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minWidth: constraints.maxWidth),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: children,
-          ),
-        ),
+        child: Row(spacing: 5, children: children),
       ),
     );
   }
@@ -1073,11 +1121,13 @@ class _CategoryButton extends StatelessWidget {
     super.key,
     required this.group,
     required this.selected,
+    required this.touch,
     required this.onPressed,
   });
 
   final _PickerGroup group;
   final bool selected;
+  final bool touch;
   final VoidCallback onPressed;
 
   @override
@@ -1090,7 +1140,8 @@ class _CategoryButton extends StatelessWidget {
         semanticLabel: group.label,
         pressed: selected,
         onPressedChanged: (_) => onPressed(),
-        density: DToggleDensity.chrome,
+        density: touch ? DToggleDensity.menuFilter : DToggleDensity.chrome,
+        size: touch ? DToggleSize.filter : DToggleSize.regular,
         visualStyle: const DToggleVisualStyle(
           borderRadius: BorderRadius.all(Radius.circular(DRadius.pill)),
         ),
@@ -1113,12 +1164,14 @@ class _CategoryButton extends StatelessWidget {
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.label,
+    required this.touch,
     required this.frequent,
     required this.clearing,
     required this.onClear,
   });
 
   final String label;
+  final bool touch;
   final bool frequent;
   final bool clearing;
   final Future<void> Function() onClear;
@@ -1131,9 +1184,10 @@ class _SectionHeader extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(
-            context,
-          ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            fontSize: touch ? 15 : null,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       if (frequent)
@@ -1153,12 +1207,16 @@ class _EmojiCell extends StatelessWidget {
   const _EmojiCell({
     super.key,
     required this.choice,
+    required this.extent,
+    required this.artworkExtent,
     required this.focusNode,
     required this.onPicked,
     required this.onKey,
   });
 
   final _EmojiChoice choice;
+  final double extent;
+  final double artworkExtent;
   final FocusNode focusNode;
   final ValueChanged<String> onPicked;
   final KeyEventResult Function(KeyEvent) onKey;
@@ -1179,10 +1237,14 @@ class _EmojiCell extends StatelessWidget {
           onPressed: () => onPicked(choice.code),
           children: [
             SizedBox.square(
-              dimension: _cellExtent,
+              dimension: extent,
               child: Center(
                 child: ExcludeSemantics(
-                  child: EmojiImage(url: choice.url, size: 25, alt: ''),
+                  child: EmojiImage(
+                    url: choice.url,
+                    size: artworkExtent,
+                    alt: '',
+                  ),
                 ),
               ),
             ),
