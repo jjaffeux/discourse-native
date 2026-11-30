@@ -196,6 +196,12 @@ void main() {
       final a = f.controller.acquireAdmin(gameSite);
       addTearDown(a.release);
       await a.refresh();
+      await expectLater(
+        a.recalculate(DCalendarDate(2026, 11, 2)),
+        throwsArgumentError,
+      );
+      expect(f.transport.writes, isEmpty);
+      expect(f.remaining, 5);
       f
               .transport
               .failures['PUT /admin/plugins/gamification/leaderboard/2.json'] =
@@ -281,17 +287,4 @@ void main() {
       expect(a.settings, isNull);
     },
   );
-  test('future recalc is rejected locally before spending allowance', () async {
-    final f = GamificationFixture();
-    addTearDown(f.dispose);
-    final a = f.controller.acquireAdmin(gameSite);
-    addTearDown(a.release);
-    await a.refresh();
-    await expectLater(
-      a.recalculate(DCalendarDate(2026, 11, 2)),
-      throwsArgumentError,
-    );
-    expect(f.transport.writes, isEmpty);
-    expect(f.remaining, 5);
-  });
 }
