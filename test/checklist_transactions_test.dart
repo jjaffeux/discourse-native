@@ -155,19 +155,16 @@ final class _Fixture {
 }
 
 void main() {
-  test('headless construction and activity reads do not bind accounts', () {
-    final f = _Fixture();
-    expect(f.bindings, 0);
-    expect(f.owner.isWriting(_site, 22), isFalse);
-    expect(f.bindings, 0);
-    expect(f.credentials.reads, 0);
-    expect(f.changes, 0);
-  });
-
   test(
-    'transport retains the original lease and exact concurrency baseline',
+    'activity reads stay unbound before transport retains its exact lease',
     () async {
       final f = _Fixture();
+      expect(f.bindings, 0);
+      expect(f.owner.isWriting(_site, 22), isFalse);
+      expect(f.bindings, 0);
+      expect(f.credentials.reads, 0);
+      expect(f.changes, 0);
+
       final lease = f.lifecycle.capture(_site);
       expect(await f.toggle(), isNull);
       expect(f.api.readSessions.single, same(lease.session));
