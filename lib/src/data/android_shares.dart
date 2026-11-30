@@ -11,6 +11,23 @@ final class AndroidShare {
   final String? text;
   final List<String> mediaUris;
   final String? mimeType;
+
+  /// The page a browser shared, when this share is exactly that one bare
+  /// http(s) URL. Text around a URL, or attached media, is a message to write
+  /// rather than a page to open.
+  Uri? get link {
+    final trimmed = text?.trim();
+    if (trimmed == null ||
+        trimmed.isEmpty ||
+        mediaUris.isNotEmpty ||
+        trimmed.contains(RegExp(r'\s'))) {
+      return null;
+    }
+    final uri = Uri.tryParse(trimmed);
+    return uri != null && (uri.scheme == 'http' || uri.scheme == 'https')
+        ? uri
+        : null;
+  }
 }
 
 /// Android makes the selected files available in the app's cache so composer

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:discourse_native/src/app.dart';
+import 'package:discourse_native/src/data/android_shares.dart';
 import 'package:discourse_native/src/models/composer_upload.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
@@ -118,6 +119,114 @@ void main() {
     expect(shell.visibleComposer, same(existing));
     await tester.pumpWidget(const SizedBox.shrink());
   }, variant: _android);
+
+  testWidgets('a bare link to an added forum opens its page', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      unawaited(
+        _receive(messenger, text: 'https://second.example/t/from-browser/42'),
+      );
+      return null;
+    });
+
+    final shell = await _pumpApp(tester, FakeDiscourseApi());
+
+    expect(find.text(_pickerTitle), findsNothing);
+    expect(shell.visibleComposer, isNull);
+    expect(shell.currentInstance?.url, 'https://second.example');
+    expect(shell.currentContent?.topicId, 42);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: _android);
+
+  testWidgets('a link to a forum that was not added still composes', (
+    tester,
+  ) async {
+    const shared = 'https://elsewhere.example/article';
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      unawaited(_receive(messenger, text: shared));
+      return null;
+    });
+
+    final shell = await _pumpApp(tester, FakeDiscourseApi());
+    expect(find.text(_pickerTitle), findsOneWidget);
+
+    await tester.tap(find.text('First forum'));
+    await tester.pumpAndSettle();
+
+    expect(shell.visibleComposer?.raw, shared);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: _android);
+
+  testWidgets('words around a served link still compose', (tester) async {
+    const shared = 'Worth reading https://second.example/t/from-browser/42';
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      unawaited(_receive(messenger, text: shared));
+      return null;
+    });
+
+    final shell = await _pumpApp(tester, FakeDiscourseApi());
+    expect(find.text(_pickerTitle), findsOneWidget);
+
+    await tester.tap(find.text('First forum'));
+    await tester.pumpAndSettle();
+
+    expect(shell.visibleComposer?.raw, shared);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: _android);
+
+  testWidgets('a served link with media still composes', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(_channel, (call) async {
+      if (call.method == 'listen') {
+        unawaited(
+          _receive(
+            messenger,
+            text: 'https://second.example/t/from-browser/42',
+            uris: [_photoUri],
+          ),
+        );
+      }
+      return null;
+    });
+
+    await _pumpApp(tester, FakeDiscourseApi());
+
+    expect(find.text(_pickerTitle), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: _android);
+
+  group('AndroidShare.link', () {
+    Uri? link(String? text, {List<String> media = const []}) =>
+        AndroidShare(text, media, 'text/plain').link;
+
+    test('answers a bare http or https URL, trimmed', () {
+      expect(
+        link('https://a.example/t/x/1'),
+        Uri.parse('https://a.example/t/x/1'),
+      );
+      expect(link('  http://a.example/\n'), Uri.parse('http://a.example/'));
+    });
+
+    test('declines text around the URL', () {
+      expect(link('see https://a.example/'), isNull);
+      expect(link('https://a.example/ and more'), isNull);
+      expect(link('https://a.example/a b'), isNull);
+    });
+
+    test('declines other schemes, empty text and relative text', () {
+      expect(link('ftp://a.example/'), isNull);
+      expect(link('discourse://open?url=x'), isNull);
+      expect(link('a.example/path'), isNull);
+      expect(link('   '), isNull);
+      expect(link(null), isNull);
+    });
+
+    test('declines a share that carries media', () {
+      expect(link('https://a.example/', media: ['content://m/1']), isNull);
+    });
+  });
 }
 
 Future<ShellController> _pumpApp(
