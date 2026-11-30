@@ -1173,7 +1173,9 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('preserves caret hit testing', (tester) async {
+    testWidgets('caret projection and selection preserve emoji artwork', (
+      tester,
+    ) async {
       const source = 'hey :smile: there';
       await pumpWithEmoji(tester, source);
 
@@ -1195,12 +1197,6 @@ void main() {
           reason: 'the caret at $offset does not come back as $offset',
         );
       }
-    });
-
-    testWidgets('selection keeps artwork while an interior caret reveals it', (
-      tester,
-    ) async {
-      await pumpWithEmoji(tester, 'hey :smile: there');
       expect(find.byType(EmojiImage), findsOneWidget);
 
       controller.selection = TextSelection(
