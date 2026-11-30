@@ -29,6 +29,23 @@ void main() {
         },
       );
       final api = DiscourseEventApi(transport);
+      await expectLater(
+        api.respond(
+          eventSite,
+          42,
+          apiKey: 'key',
+          clientId: 'client',
+          status: 'null',
+          recurring: false,
+        ),
+        throwsA(isA<WriteException>()),
+      );
+      await expectLater(
+        api.withdraw(eventSite, 42, 0, apiKey: 'key', clientId: 'client'),
+        throwsArgumentError,
+      );
+      expect(transport.writes, isEmpty);
+
       expect((await api.get(eventSite, 42, credentials)).topicId, 700);
       await api.respond(
         eventSite,
@@ -76,27 +93,6 @@ void main() {
       expect(transport.requests.any((r) => r.path.contains('700')), isFalse);
     },
   );
-
-  test('null-clearing and bad IDs are not emitted to the server', () async {
-    final transport = RecordingPluginTransport();
-    final api = DiscourseEventApi(transport);
-    await expectLater(
-      api.respond(
-        eventSite,
-        42,
-        apiKey: 'key',
-        clientId: 'client',
-        status: 'null',
-        recurring: false,
-      ),
-      throwsA(isA<WriteException>()),
-    );
-    await expectLater(
-      api.withdraw(eventSite, 42, 0, apiKey: 'key', clientId: 'client'),
-      throwsArgumentError,
-    );
-    expect(transport.writes, isEmpty);
-  });
 
   test(
     'show rejects a mismatched event and lists request full server-filtered details',
