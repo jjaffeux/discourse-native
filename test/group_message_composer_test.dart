@@ -229,18 +229,18 @@ void main() {
           tabId: shell.activeTabId,
         ), group);
 
-    test('a new message to users remains unavailable', () async {
-      final shell = await loadShell();
-
-      shell.openPrivateMessage(siteUrl: _siteUrl, targetRecipients: 'sam');
-
-      expect(shell.visibleComposer, isNull);
-    });
-
     test(
-      'a group the server marks messageable can still be messaged',
+      'checks admission before opening a server-messageable group',
       () async {
         final shell = await loadShell();
+
+        shell.openPrivateMessage(siteUrl: _siteUrl, targetRecipients: 'sam');
+
+        expect(shell.visibleComposer, isNull);
+
+        messageGroup(shell, const Group(id: 2, name: 'moderators'));
+
+        expect(shell.visibleComposer, isNull);
 
         messageGroup(
           shell,
@@ -253,13 +253,5 @@ void main() {
         expect(composer.target.targetRecipients, 'moderators');
       },
     );
-
-    test('a group the server does not mark messageable cannot', () async {
-      final shell = await loadShell();
-
-      messageGroup(shell, const Group(id: 2, name: 'moderators'));
-
-      expect(shell.visibleComposer, isNull);
-    });
   });
 }
