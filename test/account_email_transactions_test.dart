@@ -74,6 +74,11 @@ void main() {
   test('a request is sent trimmed and rests as sent', () async {
     final h = _Harness();
 
+    expect(await h.emails.requestChange(_reader, '   '), isFalse);
+
+    expect(h.api.calls, isEmpty);
+    expect(h.states, isEmpty);
+
     expect(await h.emails.requestChange(_reader, ' new@example.org '), isTrue);
 
     expect(h.api.calls, ['Reader -> new@example.org api-key client']);
@@ -82,15 +87,6 @@ void main() {
       AccountWriteBusy<String>,
       AccountWriteDone<String>,
     ]);
-  });
-
-  test('an empty address asks the site nothing', () async {
-    final h = _Harness();
-
-    expect(await h.emails.requestChange(_reader, '   '), isFalse);
-
-    expect(h.api.calls, isEmpty);
-    expect(h.states, isEmpty);
   });
 
   test('a refusal surfaces the site message and records nothing', () async {
