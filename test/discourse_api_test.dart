@@ -3861,36 +3861,63 @@ void _feedGroups() {
       ]);
     });
 
-    test('sets and clears the connected account custom status', () async {
-      final sent = <http.Request>[];
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent.add(request);
-          return http.Response('', 200);
-        }),
-      );
+    test(
+      'validates, sets and clears the connected account custom status',
+      () async {
+        final sent = <http.Request>[];
+        final api = DiscourseApi(
+          client: MockClient((request) async {
+            sent.add(request);
+            return http.Response('', 200);
+          }),
+        );
 
-      await api.setUserStatus(
-        siteUrl: 'https://example.com',
-        apiKey: 'key',
-        description: 'Pairing',
-        emoji: ':wave:t3:',
-        endsAt: DateTime.utc(2030, 2, 3, 12, 30),
-      );
-      await api.clearUserStatus(siteUrl: 'https://example.com', apiKey: 'key');
+        addTearDown(api.close);
+        for (final (label, description, emoji) in [
+          ('blank description', '   ', 'house'),
+          ('101 ASCII description', 'a' * 101, 'house'),
+          ('102 combining scalars description', 'e\u0301' * 51, 'house'),
+          ('empty emoji name', 'Working', ''),
+          ('101 ASCII emoji name', 'Working', 'a' * 101),
+        ]) {
+          await expectLater(
+            api.setUserStatus(
+              siteUrl: 'https://example.com',
+              apiKey: 'key',
+              description: description,
+              emoji: emoji,
+            ),
+            throwsArgumentError,
+            reason: label,
+          );
+          expect(sent, isEmpty, reason: label);
+        }
 
-      expect(sent.map((request) => request.method), ['PUT', 'DELETE']);
-      expect(sent.map((request) => request.url.path), [
-        '/user-status.json',
-        '/user-status.json',
-      ]);
-      expect(jsonDecode(sent.first.body), {
-        'description': 'Pairing',
-        'emoji': 'wave:t3',
-        'ends_at': '2030-02-03T12:30:00.000Z',
-      });
-      expect(jsonDecode(sent.last.body), <String, dynamic>{});
-    });
+        await api.setUserStatus(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+          description: 'Pairing',
+          emoji: ':wave:t3:',
+          endsAt: DateTime.utc(2030, 2, 3, 12, 30),
+        );
+        await api.clearUserStatus(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+        );
+
+        expect(sent.map((request) => request.method), ['PUT', 'DELETE']);
+        expect(sent.map((request) => request.url.path), [
+          '/user-status.json',
+          '/user-status.json',
+        ]);
+        expect(jsonDecode(sent.first.body), {
+          'description': 'Pairing',
+          'emoji': 'wave:t3',
+          'ends_at': '2030-02-03T12:30:00.000Z',
+        });
+        expect(jsonDecode(sent.last.body), <String, dynamic>{});
+      },
+    );
 
     for (final (label, description) in [
       ('100 emoji', '🧵' * 100),
@@ -3916,35 +3943,6 @@ void _feedGroups() {
           'description': description,
           'emoji': 'house',
         });
-      });
-    }
-
-    for (final (label, description, emoji) in [
-      ('blank description', '   ', 'house'),
-      ('101 ASCII description', 'a' * 101, 'house'),
-      ('102 combining scalars description', 'e\u0301' * 51, 'house'),
-      ('empty emoji name', 'Working', ''),
-      ('101 ASCII emoji name', 'Working', 'a' * 101),
-    ]) {
-      test('custom status rejects $label before HTTP', () async {
-        final sent = <http.Request>[];
-        final api = DiscourseApi(
-          client: MockClient((request) async {
-            sent.add(request);
-            return http.Response('', 200);
-          }),
-        );
-        addTearDown(api.close);
-        await expectLater(
-          api.setUserStatus(
-            siteUrl: 'https://example.com',
-            apiKey: 'key',
-            description: description,
-            emoji: emoji,
-          ),
-          throwsArgumentError,
-        );
-        expect(sent, isEmpty);
       });
     }
 
@@ -5821,39 +5819,68 @@ void _writeGroups() {
   });
 
   group('selected post moderation', () {
-    test('sends core bulk-delete and merge contracts exactly', () async {
-      final sent = <http.Request>[];
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent.add(request);
-          return http.Response('', 204);
-        }),
-      );
+    test(
+      'validates selections and sends core bulk contracts exactly',
+      () async {
+        final sent = <http.Request>[];
+        final api = DiscourseApi(
+          client: MockClient((request) async {
+            sent.add(request);
+            return http.Response('', 204);
+          }),
+        );
 
-      await api.deletePosts(
-        siteUrl: 'https://meta.discourse.org',
-        apiKey: 'the-key',
-        postIds: const [42, 43],
-      );
-      await api.mergePosts(
-        siteUrl: 'https://meta.discourse.org',
-        apiKey: 'the-key',
-        postIds: const [44, 45],
-      );
+        await expectLater(
+          api.deletePosts(
+            siteUrl: 'https://meta.discourse.org',
+            apiKey: 'the-key',
+            postIds: const [],
+          ),
+          throwsArgumentError,
+        );
+        await expectLater(
+          api.deletePosts(
+            siteUrl: 'https://meta.discourse.org',
+            apiKey: 'the-key',
+            postIds: const [42, 42],
+          ),
+          throwsArgumentError,
+        );
+        await expectLater(
+          api.mergePosts(
+            siteUrl: 'https://meta.discourse.org',
+            apiKey: 'the-key',
+            postIds: const [42],
+          ),
+          throwsArgumentError,
+        );
+        expect(sent, isEmpty);
 
-      expect(sent.map((request) => request.method), ['DELETE', 'PUT']);
-      expect(sent.map((request) => request.url.path), [
-        '/posts/destroy_many.json',
-        '/posts/merge_posts.json',
-      ]);
-      expect(jsonDecode(sent[0].body), {
-        'post_ids': [42, 43],
-        'agree_with_first_reply_flag': true,
-      });
-      expect(jsonDecode(sent[1].body), {
-        'post_ids': ['44', '45'],
-      });
-    });
+        await api.deletePosts(
+          siteUrl: 'https://meta.discourse.org',
+          apiKey: 'the-key',
+          postIds: const [42, 43],
+        );
+        await api.mergePosts(
+          siteUrl: 'https://meta.discourse.org',
+          apiKey: 'the-key',
+          postIds: const [44, 45],
+        );
+
+        expect(sent.map((request) => request.method), ['DELETE', 'PUT']);
+        expect(sent.map((request) => request.url.path), [
+          '/posts/destroy_many.json',
+          '/posts/merge_posts.json',
+        ]);
+        expect(jsonDecode(sent[0].body), {
+          'post_ids': [42, 43],
+          'agree_with_first_reply_flag': true,
+        });
+        expect(jsonDecode(sent[1].body), {
+          'post_ids': ['44', '45'],
+        });
+      },
+    );
 
     test('merges posts past the controller\'s plucked-id guard', () async {
       final existing = {44, 45, 46};
@@ -5893,37 +5920,6 @@ void _writeGroups() {
           postIds: const [44, 45, 46],
         ),
         completes,
-      );
-    });
-
-    test('rejects empty, duplicate, and one-post merge selections', () async {
-      final api = DiscourseApi(
-        client: MockClient((_) async => http.Response('', 204)),
-      );
-
-      await expectLater(
-        api.deletePosts(
-          siteUrl: 'https://meta.discourse.org',
-          apiKey: 'the-key',
-          postIds: const [],
-        ),
-        throwsArgumentError,
-      );
-      await expectLater(
-        api.deletePosts(
-          siteUrl: 'https://meta.discourse.org',
-          apiKey: 'the-key',
-          postIds: const [42, 42],
-        ),
-        throwsArgumentError,
-      );
-      await expectLater(
-        api.mergePosts(
-          siteUrl: 'https://meta.discourse.org',
-          apiKey: 'the-key',
-          postIds: const [42],
-        ),
-        throwsArgumentError,
       );
     });
 
