@@ -141,7 +141,11 @@ void main() {
             matching: find.text('Users'),
           ),
         );
-        expect(title.style!.fontWeight, FontWeight.w500);
+        expect(
+          title.style!.fontWeight,
+          phone ? FontWeight.w600 : FontWeight.w500,
+        );
+        expect(title.style!.fontSize, phone ? 15 : 13);
         if (phone) {
           final user = result(GlobalSearchScope.users, 0);
           final avatar = find.descendant(

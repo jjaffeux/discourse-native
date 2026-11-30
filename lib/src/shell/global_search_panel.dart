@@ -341,6 +341,11 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     widget.onRefocus?.call();
   }
 
+  /// The body is built here and placed inside [DPhoneSheet] afterwards, so
+  /// its own sizes ask this rather than [DPhoneSheet.contains].
+  bool _inPhoneSheet(BuildContext context) =>
+      widget.footerControls || DControlStyle.isTouch(context);
+
   /// A label over a list, at the height of the rows under it: its mark in
   /// their mark column, so its words start where theirs do.
   Widget _heading(
@@ -352,13 +357,18 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
   }) {
     final muted = DTokens.of(context).mutedForeground;
     final phone = DControlStyle.isTouch(context);
+    final sheet = _inPhoneSheet(context);
     return ConstrainedBox(
       key: key,
-      constraints: const BoxConstraints(minHeight: 32),
+      constraints: BoxConstraints(minHeight: sheet ? 0 : 32),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 9),
+        // In a phone sheet a heading is a quiet label on the sheet's edge,
+        // set apart by the room above it rather than by a row's height.
+        padding: sheet
+            ? const EdgeInsets.fromLTRB(9, 13, 9, 5)
+            : const EdgeInsets.symmetric(horizontal: 9),
         child: Row(
-          spacing: 10,
+          spacing: sheet ? 13 : 10,
           children: [
             if (!phone)
               SizedBox(width: 30, child: DIcon(icon, size: 16, color: muted)),
@@ -374,13 +384,19 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                   Text(
                     label,
                     style: TextStyle(
-                      fontSize: DiscourseTypography.control,
+                      fontSize: sheet ? 15 : DiscourseTypography.control,
                       height: 1.35,
                       fontWeight: FontWeight.w600,
                       color: muted,
                     ),
                   ),
-                  ?trailing,
+                  if (trailing != null)
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        end: sheet ? 10.5 : 0,
+                      ),
+                      child: trailing,
+                    ),
                 ],
               ),
             ),
@@ -475,6 +491,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
       );
     }
     final tokens = DTokens.of(context);
+    final sheet = _inPhoneSheet(context);
     if (filters.isEmpty) return const [];
     if (folded && !_filtersOpen) return [_filtersFold(context)];
     // Keep each filter as a sliver child: a Column mounts and lays out the
@@ -487,11 +504,13 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
       for (final group in groups.entries) ...[
         if (group.key.isNotEmpty)
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(49, 10, 9, 4),
+            padding: sheet
+                ? const EdgeInsetsDirectional.fromSTEB(14, 13, 14, 5)
+                : const EdgeInsetsDirectional.fromSTEB(49, 10, 9, 4),
             child: Text(
               group.key,
               style: TextStyle(
-                fontSize: DiscourseTypography.metadata,
+                fontSize: sheet ? 15 : DiscourseTypography.metadata,
                 fontWeight: FontWeight.w600,
                 color: tokens.mutedForeground,
               ),
@@ -505,7 +524,9 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
               key: ValueKey('global-search-offered-${filter.id}'),
               size: DItemSize.artwork,
               shape: DItemShape.menu,
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+              padding: sheet
+                  ? const EdgeInsets.symmetric(horizontal: 14, vertical: 9.5)
+                  : const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               selected:
                   _showsKeyboardHighlight &&
                   (_selected == 'filter:${filter.id}' ||
@@ -517,24 +538,38 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                 DItemContent(
                   children: [
                     Row(
-                      spacing: 10,
+                      spacing: sheet ? 13 : 10,
                       children: [
-                        SizedBox.square(
-                          dimension: 30,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: tokens.raisedBackground,
-                              shape: BoxShape.circle,
-                            ),
+                        // A phone sheet marks a filter as its Filters sheet
+                        // does, with a bare icon rather than a raised circle.
+                        if (sheet)
+                          SizedBox(
+                            width: 18.5,
                             child: Center(
                               child: DIcon(
                                 _filterIcon(context, filter.icon),
-                                size: 12,
+                                size: 15.5,
                                 color: tokens.mutedForeground,
                               ),
                             ),
+                          )
+                        else
+                          SizedBox.square(
+                            dimension: 30,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: tokens.raisedBackground,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Center(
+                                child: DIcon(
+                                  _filterIcon(context, filter.icon),
+                                  size: 12,
+                                  color: tokens.mutedForeground,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
                         Expanded(
                           child: DItemTitle(
                             child: Text.rich(
@@ -542,19 +577,25 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                                 text: filter.label,
                                 children: [
                                   if (filter.help.isNotEmpty) ...[
-                                    const WidgetSpan(child: SizedBox(width: 8)),
+                                    WidgetSpan(
+                                      child: SizedBox(width: sheet ? 10.5 : 8),
+                                    ),
                                     TextSpan(
                                       text: filter.help,
                                       style: TextStyle(
-                                        fontSize: DiscourseTypography.metadata,
+                                        fontSize: sheet
+                                            ? 15
+                                            : DiscourseTypography.metadata,
                                         color: tokens.mutedForeground,
                                       ),
                                     ),
                                   ],
                                 ],
                               ),
-                              style: const TextStyle(
-                                fontSize: DiscourseTypography.control,
+                              style: TextStyle(
+                                fontSize: sheet
+                                    ? 17
+                                    : DiscourseTypography.control,
                                 height: 1.35,
                                 fontWeight: FontWeight.w400,
                               ),
@@ -948,7 +989,6 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     listenable: widget.controller,
     builder: (context, _) {
       final controller = widget.controller;
-      final phone = DControlStyle.isTouch(context);
       if (_revealedScope != controller.scope) {
         final previousScope = _revealedScope;
         _revealedScope = controller.scope;
@@ -1085,7 +1125,9 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                 ),
               ),
               const DSeparator(),
-              Expanded(child: phone ? DPhoneSheet(child: body) : body),
+              Expanded(
+                child: _inPhoneSheet(context) ? DPhoneSheet(child: body) : body,
+              ),
             ],
           );
         },
@@ -1787,6 +1829,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     }
 
     final phoneSheet = widget.footerControls;
+    final sheet = _inPhoneSheet(context);
     final id = 'section:${section.scope.keyName}:${section.topicId ?? ""}';
     if (_initialSectionPending &&
         _selected == null &&
@@ -1802,7 +1845,9 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
         key: ValueKey(id),
         size: DItemSize.artwork,
         shape: DItemShape.menu,
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        padding: sheet
+            ? const EdgeInsets.fromLTRB(9, 13, 9, 5)
+            : const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
         selected: _showsKeyboardHighlight && _selected == id,
         selectionStyle: DItemSelectionStyle.strongNeutral,
         showSelectionIndicator: false,
@@ -1811,7 +1856,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
           DItemContent(
             children: [
               Row(
-                spacing: 10,
+                spacing: sheet ? 13 : 10,
                 children: [
                   if (!phoneSheet || section.topicId != null)
                     SizedBox(
@@ -1858,9 +1903,9 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: DiscourseTypography.control,
+                        fontSize: sheet ? 15 : DiscourseTypography.control,
                         height: 1.35,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: sheet ? FontWeight.w600 : FontWeight.w500,
                         color: DTokens.of(context).mutedForeground,
                       ),
                     ),
@@ -1872,18 +1917,18 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                       section.results.length > _sectionLimit(section))
                     ExcludeSemantics(
                       child: Row(
-                        spacing: 6,
+                        spacing: sheet ? 8 : 6,
                         children: [
                           Text(
                             context.l10n.seeAllSearchResults,
                             style: TextStyle(
-                              fontSize: DiscourseTypography.xs,
+                              fontSize: sheet ? 15.5 : DiscourseTypography.xs,
                               color: DTokens.of(context).mutedForeground,
                             ),
                           ),
                           DIcon(
                             DIcons.chevronRight,
-                            size: 9,
+                            size: sheet ? 12 : 9,
                             color: DTokens.of(context).mutedForeground,
                           ),
                         ],
@@ -1901,6 +1946,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
   Widget _history(BuildContext context) {
     final controller = widget.controller;
     final phone = DControlStyle.isTouch(context);
+    final sheet = _inPhoneSheet(context);
     // The word still being typed narrows past searches; while there is one,
     // the filters it could start stand open.
     final needle = controller.query.endsWith(' ')
@@ -1974,12 +2020,12 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                   key: ValueKey('global-search-recent-$query'),
                   size: DItemSize.xs,
                   shape: DItemShape.menu,
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    phone ? 9 : 49,
-                    4,
-                    6,
-                    4,
-                  ),
+                  // A sheet's row is 42 points: its 32-point remove button
+                  // and five points above and below.
+                  padding: sheet
+                      ? const EdgeInsetsDirectional.fromSTEB(14, 5, 10, 5)
+                      : EdgeInsetsDirectional.fromSTEB(phone ? 9 : 49, 4, 6, 4),
+                  gap: sheet ? 13 : null,
                   selected:
                       _showsKeyboardHighlight && _selected == 'recent:$query',
                   selectionStyle: DItemSelectionStyle.strongNeutral,
@@ -1989,13 +2035,22 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                     widget.onRefocus?.call();
                   },
                   children: [
-                    if (phone)
+                    if (sheet)
+                      const DItemMedia(
+                        child: SizedBox(
+                          width: 18.5,
+                          child: Center(
+                            child: DIcon(DIcons.farClock, size: 15.5),
+                          ),
+                        ),
+                      )
+                    else if (phone)
                       const DItemMedia(child: DIcon(DIcons.farClock, size: 12)),
                     DItemContent(
                       children: [
                         DefaultTextStyle.merge(
-                          style: const TextStyle(
-                            fontSize: DiscourseTypography.control,
+                          style: TextStyle(
+                            fontSize: sheet ? 17 : DiscourseTypography.control,
                             height: 1.35,
                           ),
                           child: _RecentQuery(controller, query),
@@ -2005,7 +2060,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                     DItemActions(
                       children: [
                         DButton.iconOnly(
-                          icon: const DIcon(DIcons.xmark, size: 11),
+                          icon: DIcon(DIcons.xmark, size: sheet ? 14.5 : 11),
                           tooltip: context.l10n.remove(query),
                           variant: DButtonVariant.ghost,
                           shape: DButtonShape.pill,

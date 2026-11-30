@@ -541,6 +541,39 @@ void main() {
           find.descendant(of: recent, matching: find.byType(DItemMedia)),
           findsOneWidget,
         );
+        if (scale == 1) {
+          // The mockup's phone sheet sizes for past searches.
+          double fontOf(Finder text) =>
+              tester.renderObject<RenderParagraph>(text).text.style!.fontSize!;
+          expect(tester.getSize(recent).height, closeTo(42, .5));
+          expect(
+            fontOf(
+              find.descendant(
+                of: recent,
+                matching: find.text('design keyboard'),
+              ),
+            ),
+            17,
+          );
+          expect(fontOf(find.text('Recent searches')), 15);
+          expect(
+            fontOf(
+              find.descendant(
+                of: find.byKey(const ValueKey('global-search-clear-history')),
+                matching: find.text('Clear'),
+              ),
+            ),
+            15.5,
+          );
+          expect(
+            tester
+                .widgetList<DIcon>(
+                  find.descendant(of: recent, matching: find.byType(DIcon)),
+                )
+                .map((icon) => icon.size),
+            [15.5, 14.5],
+          );
+        }
         await capture('-recent');
         await tester.tap(
           find.byKey(const ValueKey('global-search-clear-history')),
