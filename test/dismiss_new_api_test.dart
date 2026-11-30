@@ -7,8 +7,12 @@ import 'package:http/testing.dart';
 
 void main() {
   test('reset-new uses core scope and omits false flags', () async {
+    var acceptsWrites = false;
     final api = DiscourseApi(
       client: MockClient((request) async {
+        if (!acceptsWrites) {
+          fail('Empty intersections must not send a write.');
+        }
         expect(request.method, 'PUT');
         expect(request.url.path, '/topics/reset-new');
         expect(jsonDecode(request.body), {
@@ -21,6 +25,18 @@ void main() {
         return http.Response('{"topic_ids":[1,2,3]}', 200);
       }),
     );
+    expect(
+      await api.dismissNewTopics(
+        siteUrl: 'https://example.com',
+        apiKey: 'key',
+        dismissTopics: true,
+        dismissPosts: true,
+        topicIds: [],
+      ),
+      isEmpty,
+    );
+
+    acceptsWrites = true;
     expect(
       await api.dismissNewTopics(
         siteUrl: 'https://example.com',
@@ -53,24 +69,6 @@ void main() {
         tracked: true,
       ),
       [1],
-    );
-  });
-
-  test('empty explicit intersection never becomes a global reset', () async {
-    final api = DiscourseApi(
-      client: MockClient((_) async {
-        fail('Empty intersections must not send a write.');
-      }),
-    );
-    expect(
-      await api.dismissNewTopics(
-        siteUrl: 'https://example.com',
-        apiKey: 'key',
-        dismissTopics: true,
-        dismissPosts: true,
-        topicIds: [],
-      ),
-      isEmpty,
     );
   });
 }
