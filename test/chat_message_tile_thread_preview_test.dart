@@ -119,8 +119,10 @@ void main() {
           },
         );
         addTearDown(
-          () => tester.binding.defaultBinaryMessenger
-              .setMockMethodCallHandler(SystemChannels.platform, null),
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          ),
         );
         await tester.pumpWidget(
           _TestTile(
@@ -738,7 +740,7 @@ void main() {
       'shows the latest reply and the representative participant stack',
       (tester) async {
         final thread = _thread();
-        final controller = await _controller(_message(thread));
+        final controller = await _namesFirstController(_message(thread));
         final opened = <ChatThreadPreview>[];
         addTearDown(controller.dispose);
 
@@ -883,7 +885,7 @@ void main() {
       'uses Discourse chat typography for message bodies and authors',
       (tester) async {
         final message = _message(null);
-        final controller = await _controller(message);
+        final controller = await _namesFirstController(message);
         addTearDown(controller.dispose);
 
         await tester.pumpWidget(
@@ -907,6 +909,41 @@ void main() {
         expect(authorStyle.fontWeight, FontWeight.w500);
       },
     );
+
+    for (final (label, settings, shown) in [
+      ('usernames first', <String, Object?>{}, 'root'),
+      (
+        'names first except on what people wrote',
+        {'prioritize_username_in_ux': false, 'display_name_on_posts': false},
+        'root',
+      ),
+      (
+        'names first everywhere',
+        {'prioritize_username_in_ux': false, 'display_name_on_posts': true},
+        'Root author',
+      ),
+    ]) {
+      testWidgets('a message author reads as the site sets it: $label', (
+        tester,
+      ) async {
+        final controller = await _controllerWithSettings(
+          _message(null, authorUsername: 'root'),
+          settings,
+        );
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          _TestTile(controller: controller, onOpenThread: (_) {}),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(shown), findsOneWidget);
+        expect(
+          find.text(shown == 'root' ? 'Root author' : 'root'),
+          findsNothing,
+        );
+      });
+    }
 
     for (final activation in [
       (name: 'Enter', key: LogicalKeyboardKey.enter),
@@ -1155,7 +1192,6 @@ void main() {
         },
       );
     }
-
   });
 
   group('selection, reactions, and links', () {
@@ -3084,6 +3120,26 @@ ChatMessage _message(
   threadId: threadId ?? thread?.threadId,
   thread: thread,
 );
+
+Future<ShellController> _namesFirstController(ChatMessage message) =>
+    _controllerWithSettings(message, const {
+      'prioritize_username_in_ux': false,
+      'display_name_on_posts': true,
+    });
+
+Future<ShellController> _controllerWithSettings(
+  ChatMessage message,
+  Map<String, Object?> settings,
+) async {
+  final api = FakeDiscourseApi(
+    siteConfigs: {
+      _siteUrl: installedPlugins.models.siteConfig(settings, _siteUrl),
+    },
+  );
+  final controller = await _controller(message, api: api);
+  await controller.resolveSiteConfig(_siteUrl);
+  return controller;
+}
 
 Future<ShellController> _controller(
   ChatMessage message, {

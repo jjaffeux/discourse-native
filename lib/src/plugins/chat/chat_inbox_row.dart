@@ -8,6 +8,7 @@ import 'chat_channel_actions.dart';
 import 'chat_controller.dart';
 import 'chat_conversation_avatar.dart';
 import 'chat_inbox_order.dart';
+import 'chat_name_policy_builder.dart';
 import 'chat_reader_time.dart';
 import 'chat_services.dart';
 import 'chat_shell_service.dart';
@@ -476,18 +477,26 @@ class ChatInboxRow extends StatelessWidget {
     return Row(
       children: [
         if (faced)
-          ChatSaidBy(
-            key: ValueKey('chat-inbox-said-by-${channel.id}'),
+          ChatNamePolicyBuilder(
             siteUrl: siteUrl,
-            userId: authorId,
-            name: found != null
-                ? found.authorName
-                : last?.author.displayName ??
-                      member?.username ??
-                      channel.lastMessageUsername,
-            avatarUrl: found != null
-                ? found.authorAvatarUrl
-                : last?.author.avatarUrl ?? member?.avatarUrl,
+            builder: (context, policy) {
+              String? label(String? username, String? name) => username == null
+                  ? null
+                  : policy.author(username: username, name: name);
+              return ChatSaidBy(
+                key: ValueKey('chat-inbox-said-by-${channel.id}'),
+                siteUrl: siteUrl,
+                userId: authorId,
+                name: found != null
+                    ? label(found.authorUsername, found.authorName)
+                    : label(last?.author.username, last?.author.name) ??
+                          label(member?.username, member?.name) ??
+                          channel.lastMessageUsername,
+                avatarUrl: found != null
+                    ? found.authorAvatarUrl
+                    : last?.author.avatarUrl ?? member?.avatarUrl,
+              );
+            },
           ),
         Expanded(
           child: found != null

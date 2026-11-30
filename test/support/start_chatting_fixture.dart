@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
+import 'package:discourse_native/src/models/name_policy.dart';
 import 'package:discourse_native/src/models/plugin_data.dart';
 import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugins/chat/chat_channel.dart';
@@ -209,6 +210,7 @@ class StartChattingApi extends FakeDiscourseApi {
 Future<ShellController> startChattingShell(
   StartChattingApi api, {
   int maximumMembers = 10,
+  NamePolicy namePolicy = NamePolicy.usernameFirst,
 }) async {
   final shell = ShellController(
     plugins: installedPlugins,
@@ -216,6 +218,8 @@ Future<ShellController> startChattingShell(
       instance('chat-review.invalid').copyWith(
         user: startChattingUser,
         config: SiteConfig(
+          prioritizeUsernameInUx: namePolicy == NamePolicy.usernameFirst,
+          displayNameOnPosts: namePolicy == NamePolicy.nameFirst,
           plugins: PluginData.none.withValue(
             chatSettingsDataKey,
             ChatSettings(maximumDirectMessageUsers: maximumMembers),

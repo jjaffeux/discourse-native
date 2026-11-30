@@ -183,7 +183,7 @@ void main() {
       expect(read.channelId, 9);
       expect(read.cooked, '<p>Hi</p>');
       expect(read.author.username, 'sam');
-      expect(read.author.displayName, 'Sam');
+      expect(read.author.name, 'Sam');
       expect(read.author.avatarUrl, '$site/user_avatar/s/90.png');
       expect(read.createdAt, DateTime.parse('2026-05-05T10:00:00.000Z'));
     });
@@ -241,12 +241,13 @@ void main() {
       }
     });
 
-    test('falls back to the username where the site has no names', () {
+    test('reads no name where the site sends none', () {
       final read = messageFrom(
         message(user: const {'id': 2, 'username': 'sam'}),
       );
 
-      expect(read.author.displayName, 'sam');
+      expect(read.author.username, 'sam');
+      expect(read.author.name, isNull);
     });
 
     test('reads staff from any of the three flags the site writes', () {
@@ -551,8 +552,8 @@ void main() {
       expect(read.thread!.lastReplyId, 18);
       expect(read.thread!.lastReplyUser?.id, 3);
       expect(read.thread!.participantCount, 4);
-      expect(read.thread!.participantUsers.map((user) => user.displayName), [
-        'kris',
+      expect(read.thread!.participantUsers.map((user) => user.name), [
+        null,
         'Lee',
       ]);
     });

@@ -62,8 +62,6 @@ class ChatUser {
   final String? avatarUrl;
   final UserStatus? status;
 
-  String get displayName => name ?? username;
-
   @override
   bool operator ==(Object other) =>
       other is ChatUser &&

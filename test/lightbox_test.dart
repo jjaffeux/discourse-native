@@ -1292,7 +1292,9 @@ void main() {
       expect(find.dIcon(DIcons.download), findsNothing);
     });
 
-    testWidgets('closes on the button and on Escape after reopening', (tester) async {
+    testWidgets('closes on the button and on Escape after reopening', (
+      tester,
+    ) async {
       await pumpCooked(tester, singleImage);
       await tester.tap(thumbnail());
       await tester.pumpAndSettle();
@@ -1961,7 +1963,6 @@ void main() {
 
         expect(tester.getRect(find.byType(PageView)).bottom, 700 - 34);
       });
-
     });
 
     testWidgets('leaves images Discourse did not lightbox alone', (

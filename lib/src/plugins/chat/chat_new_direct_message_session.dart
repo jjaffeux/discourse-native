@@ -93,7 +93,7 @@ final class ChatNewDirectMessageSession extends ChangeNotifier {
               channel.slug ?? '',
               for (final user in channel.users) ...[
                 user.username,
-                user.displayName,
+                user.name ?? '',
               ],
             ].any((label) => label.toLowerCase().contains(query)))
           ChatDirectMessageChannel(

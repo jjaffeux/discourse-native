@@ -31,7 +31,7 @@ void main() {
     expect(pin.id, 91);
     expect(pin.messageId, 12);
     expect(pin.message.pinned, isTrue);
-    expect(pin.pinnedBy.displayName, 'Reader');
+    expect(pin.pinnedBy.name, 'Reader');
     expect(pin.excerpt, 'A & B');
     expect(snapshot.membership?.following, isTrue);
     expect(snapshot.membership?.hasUnseenPins, isTrue);

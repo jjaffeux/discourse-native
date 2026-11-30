@@ -850,11 +850,11 @@ void main() {
       var allowCapture = false;
       final media = MeshVoiceMediaSession(
         join: _meshJoin(
-            localUserId: 10,
-            remoteUserId: 20,
-            roomType: VoiceRoomType.stage,
-            remoteRole: VoiceRole.speaker,
-          ),
+          localUserId: 10,
+          remoteUserId: 20,
+          roomType: VoiceRoomType.stage,
+          remoteRole: VoiceRole.speaker,
+        ),
         localUserId: 10,
         sendSignal: (_, _) async {},
         audioPublishingAllowed: false,
