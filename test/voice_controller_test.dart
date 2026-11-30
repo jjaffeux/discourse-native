@@ -8547,7 +8547,11 @@ void main() {
       },
     );
 
-    test('write a membership for the active room on legacy Voice', () async {
+    test('ignore inactive roles and write legacy memberships', () async {
+      await controller.setParticipantRole(2, VoiceRole.speaker);
+
+      expect(transport.writes, isEmpty);
+
       transport.responses['POST /voice/rooms/7/memberships.json'] = {};
       await controller.ensureLoaded(firstSite);
       await controller.join(
@@ -8611,12 +8615,6 @@ void main() {
           {'user_id': 2, 'role': 'participant'},
         ],
       );
-    });
-
-    test('do nothing outside a call', () async {
-      await controller.setParticipantRole(2, VoiceRole.speaker);
-
-      expect(transport.writes, isEmpty);
     });
   });
 
