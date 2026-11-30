@@ -290,6 +290,7 @@ class DPopover extends StatefulWidget {
     this.mobileSheetKeepFootInView = false,
     this.mobileSheetInitiallyExpanded = false,
     this.mobileSheetContentLoading = false,
+    this.mobileSheetAvoidKeyboard = true,
     this.fullScreenOnMobile = false,
     this.initialFocusNode,
     this.focusContentOnOpen = true,
@@ -343,6 +344,10 @@ class DPopover extends StatefulWidget {
   /// Defers short-content margins while an adaptive mobile sheet is loading.
   /// Existing margins remain until dismissal; desktop popovers are unchanged.
   final bool mobileSheetContentLoading;
+
+  /// Set to false when an adaptive mobile sheet holds no text field, so the
+  /// only keyboard it can meet is the one it hides by taking focus.
+  final bool mobileSheetAvoidKeyboard;
 
   /// Fills the available mobile viewport with an inset, keyboard-aware sheet.
   /// Desktop retains the anchored popup.
@@ -986,6 +991,7 @@ class _DPopoverState extends State<DPopover>
             showCloseButton: !adaptiveMenu && widget.mobileSheetShowCloseButton,
             sizeToContent: widget.mobileSheetSizeToContent,
             keepFootInView: adaptiveMenu && widget.mobileSheetKeepFootInView,
+            avoidKeyboard: !adaptiveMenu || widget.mobileSheetAvoidKeyboard,
             initiallyExpanded: widget.mobileSheetInitiallyExpanded,
             contentLoading: widget.mobileSheetContentLoading,
             semanticLabel: widget.content.semanticLabel,

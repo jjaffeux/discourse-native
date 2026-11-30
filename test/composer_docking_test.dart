@@ -1469,6 +1469,103 @@ void main() {
     await tester.runAsync(composer.flushDraft);
   });
 
+  testWidgets('mobile upload menu slides up at its final height', (
+    tester,
+  ) async {
+    final harness = await _Harness.create(
+      tester,
+      mobile: true,
+      size: const Size(390, 800),
+    );
+    final composer = harness.shell.visibleComposer!;
+    composer.focus.requestFocus();
+    final ratio = tester.view.devicePixelRatio;
+    tester.view.viewPadding = FakeViewPadding(bottom: 34 * ratio);
+    addTearDown(tester.view.resetViewPadding);
+    addTearDown(tester.view.resetViewInsets);
+    addTearDown(tester.view.resetPadding);
+    void setKeyboard(double inset) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset * ratio);
+      tester.view.padding = FakeViewPadding(
+        bottom: inset == 0 ? 34 * ratio : 0,
+      );
+    }
+
+    // iOS reports the editor's keyboard as settled when the menu asks.
+    const keyboard = MethodChannel('org.discourse.native/keyboard');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      keyboard,
+      (call) async => call.method == 'keyboardReady' ? true : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        keyboard,
+        null,
+      ),
+    );
+    setKeyboard(300);
+    await tester.pumpAndSettle();
+    final upload = find.byKey(const ValueKey('composer-upload'));
+    await tester.ensureVisible(upload);
+    await tester.pumpAndSettle();
+    await tester.tap(upload);
+    final files = find.byKey(const ValueKey('composer-upload-files'));
+    for (var i = 0; i < 4 && files.evaluate().isEmpty; i++) {
+      await tester.pump();
+    }
+    final sheet = find.ancestor(
+      of: files,
+      matching: find.byType(DSheetContent),
+    );
+    final frames = [tester.getRect(sheet)];
+    // The editor's keyboard starts hiding a couple of frames after the menu
+    // takes focus, and takes 250ms.
+    for (var ms = 16; ms <= 640; ms += 16) {
+      if (ms == 32) {
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          keyboard.name,
+          const StandardMethodCodec().encodeMethodCall(
+            const MethodCall('keyboardTransition', {
+              'frame': {'x': 0.0, 'y': 800.0, 'width': 390.0, 'height': 0.0},
+              'bottomInset': 0.0,
+              'duration': .25,
+              'elapsed': 0.0,
+              'curve': 7,
+            }),
+          ),
+          (_) {},
+        );
+      }
+      final t = ((ms - 32) / 250).clamp(0.0, 1.0);
+      setKeyboard(300 * (1 - Curves.easeInOut.transform(t)));
+      await tester.pump(const Duration(milliseconds: 16));
+      frames.add(tester.getRect(sheet));
+    }
+    await tester.pumpAndSettle();
+    expect(composer.focus.hasFocus, isFalse);
+    final settled = tester.getRect(sheet);
+    expect(settled.bottom, closeTo(800, .01));
+    for (var i = 0; i < frames.length; i++) {
+      expect(
+        frames[i].height,
+        closeTo(settled.height, .01),
+        reason: 'frame $i',
+      );
+      expect(
+        frames[i].top,
+        greaterThanOrEqualTo(settled.top - .01),
+        reason: 'frame $i',
+      );
+      if (i > 0) {
+        expect(
+          frames[i].top,
+          lessThanOrEqualTo(frames[i - 1].top + .01),
+          reason: 'frame $i',
+        );
+      }
+    }
+  });
+
   testWidgets('mobile X isolates Discard in the close sheet', (tester) async {
     final harness = await _Harness.create(
       tester,
