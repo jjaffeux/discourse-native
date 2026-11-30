@@ -747,7 +747,7 @@ class _RevisionAttribution extends StatelessWidget {
                 builder: (context, policy) {
                   final editor = revision.editorUsername.isEmpty
                       ? ''
-                      : policy.person(
+                      : policy.actor(
                           username: revision.editorUsername,
                           name: revision.actingUserName,
                         );

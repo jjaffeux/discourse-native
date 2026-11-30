@@ -98,7 +98,7 @@ final class AssignmentUser extends AssignmentAssignee {
 
   @override
   String labelFor(NamePolicy policy) =>
-      policy.person(username: username, name: name);
+      policy.actor(username: username, name: name);
 
   @override
   String? get groupName => null;

@@ -196,7 +196,8 @@ void main() {
 
   for (final (config, shown) in [
     (const SiteConfig(), 'latest-editor'),
-    (namesFirstExceptPostsConfig, 'Latest Editor'),
+    (namesFirstConfig, 'latest-editor'),
+    (const SiteConfig(prioritizeFullNameInUx: true), 'Latest Editor'),
   ]) {
     testWidgets('history names its editor as ${config.namePolicy.name} does', (
       tester,

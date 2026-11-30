@@ -164,7 +164,7 @@ PersonPick personPickOf(AssignmentAssignee assignee) => switch (assignee) {
 /// handle, a group by its name.
 String assigneeHandle(AssignmentAssignee assignee, NamePolicy policy) =>
     switch (assignee) {
-      AssignmentUser(:final username, :final name) => switch (policy.person(
+      AssignmentUser(:final username, :final name) => switch (policy.actor(
         username: username,
         name: name,
       )) {

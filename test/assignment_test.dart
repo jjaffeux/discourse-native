@@ -344,13 +344,18 @@ void main() {
     );
   });
 
-  test('a person is labelled by the site policy and a group by its name', () {
+  test('a person is labelled as prioritize_full_name_in_ux asks, as core '
+      'does, and a group by its name', () {
     const sam = AssignmentAssignee.user(username: 'sam', name: 'Sam Example');
     const team = AssignmentAssignee.group(name: 'team', fullName: 'The Team');
 
     expect(sam.labelFor(NamePolicy.usernameFirst), 'sam');
-    expect(sam.labelFor(const NamePolicy(namesPeople: true)), 'Sam Example');
-    expect(sam.labelFor(NamePolicy.nameFirst), 'Sam Example');
+    expect(
+      sam.labelFor(const NamePolicy(namesPeople: true, namesAuthors: true)),
+      'sam',
+    );
+    expect(sam.labelFor(const NamePolicy(namesActors: true)), 'Sam Example');
+    expect(assigneeHandle(sam, const NamePolicy(namesPeople: true)), '@sam');
     expect(team.labelFor(NamePolicy.usernameFirst), 'The Team');
     expect(team.labelFor(NamePolicy.nameFirst), 'The Team');
     expect(assigneeHandle(sam, NamePolicy.usernameFirst), '@sam');
