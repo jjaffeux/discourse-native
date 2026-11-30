@@ -12,7 +12,7 @@ const chatMessageContributions =
 abstract interface class ChatMessageContribution<T extends Object> {
   PluginDataKey<T> get key;
   T? decode(Map<String, dynamic> json, String siteUrl);
-  Widget? buildHeader(BuildContext context, T data);
+  Widget? buildHeader(BuildContext context, T data, SiteConfig siteConfig);
 }
 
 final class ChatMessageCodec {

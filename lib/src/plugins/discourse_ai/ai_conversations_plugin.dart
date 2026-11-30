@@ -35,6 +35,7 @@ final class AiConversationsPlugin
         enabled:
             json['discourse_ai_enabled'] == true &&
             json['ai_bot_enabled'] == true,
+        showModelName: json['ai_bot_show_model_name'] != false,
       );
   @override
   PluginDataPersistenceCodec<AiBotUser> get currentUserCodec =>

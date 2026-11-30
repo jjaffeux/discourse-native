@@ -10,13 +10,16 @@ const aiBotUserKey = PluginDataKey<AiBotUser>(
 );
 
 final class AiBotSettings {
-  const AiBotSettings({required this.enabled});
+  const AiBotSettings({required this.enabled, this.showModelName = true});
   final bool enabled;
+  final bool showModelName;
   @override
   bool operator ==(Object other) =>
-      other is AiBotSettings && other.enabled == enabled;
+      other is AiBotSettings &&
+      other.enabled == enabled &&
+      other.showModelName == showModelName;
   @override
-  int get hashCode => enabled.hashCode;
+  int get hashCode => Object.hash(enabled, showModelName);
 }
 
 final class AiBotUser {
@@ -64,11 +67,17 @@ final class AiBotSettingsCodec
     final json = jsonObjectFields(value);
     return json == null
         ? null
-        : AiBotSettings(enabled: json['enabled'] == true);
+        : AiBotSettings(
+            enabled: json['enabled'] == true,
+            showModelName: json['showModelName'] != false,
+          );
   }
 
   @override
-  Object encode(AiBotSettings value) => {'enabled': value.enabled};
+  Object encode(AiBotSettings value) => {
+    'enabled': value.enabled,
+    'showModelName': value.showModelName,
+  };
 }
 
 final class AiBotUserCodec extends PluginDataPersistenceCodec<AiBotUser> {

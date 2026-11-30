@@ -18,11 +18,13 @@ import 'package:discourse_native/src/plugins/chat/chat_api.dart';
 import 'package:discourse_native/src/plugins/chat/chat_bookmark.dart';
 import 'package:discourse_native/src/plugins/chat/chat_channel.dart';
 import 'package:discourse_native/src/plugins/chat/chat_message.dart';
+import 'package:discourse_native/src/plugins/chat/chat_message_contract.dart';
 import 'package:discourse_native/src/plugins/chat/chat_message_tile.dart';
 import 'package:discourse_native/src/plugins/chat/chat_preview.dart';
 import 'package:discourse_native/src/plugins/chat/chat_reactors.dart';
 import 'package:discourse_native/src/plugins/chat/chat_services.dart';
 import 'package:discourse_native/src/plugins/chat/chat_user_avatar.dart';
+import 'package:discourse_native/src/plugins/discourse_ai/ai_chat_message.dart';
 import 'package:discourse_native/src/plugins/discourse_ai/discourse_ai_icons.dart';
 import 'package:discourse_native/src/shell/cooked_html.dart';
 import 'package:discourse_native/src/shell/emoji.dart';
@@ -55,6 +57,37 @@ const _replyToMessageAction = CustomSemanticsAction(label: 'Reply');
 const _copyLinkAction = CustomSemanticsAction(label: 'Copy link');
 
 void main() {
+  for (final showModel in [null, true, false]) {
+    testWidgets('AI model badge with site setting $showModel', (tester) async {
+      final config = installedPlugins.models.siteConfig({
+        'ai_bot_show_model_name': ?showModel,
+      }, _siteUrl);
+      final codec = ChatMessageCodec([const AiChatMessageContribution()]);
+      final message = codec.decode({
+        'id': 7,
+        'chat_channel_id': 9,
+        'cooked': '<p>Bot reply</p>',
+        'user': {'id': 99, 'username': 'bot'},
+        'ai_llm_name': 'Example model',
+      }, _siteUrl);
+      final api = FakeDiscourseApi(siteConfigs: {_siteUrl: config});
+      final controller = await _controller(message, api: api, signedIn: true);
+      addTearDown(controller.dispose);
+      await controller.resolveSiteConfig(_siteUrl);
+
+      await tester.pumpWidget(
+        _TestTile(controller: controller, onOpenThread: (_) {}),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bot reply', findRichText: true), findsOneWidget);
+      expect(
+        find.text('Example model'),
+        showModel == false ? findsNothing : findsOneWidget,
+      );
+    });
+  }
+
   for (final (platform, mainReaction) in [
     (TargetPlatform.android, null),
     (TargetPlatform.iOS, null),

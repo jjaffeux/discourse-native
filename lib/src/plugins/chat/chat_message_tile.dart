@@ -1337,6 +1337,7 @@ class _Tile extends StatelessWidget {
     final reservesTouchReply =
         touchReply != null ||
         (context.isTouch && hasSurface && message.isOptimistic && offersReply);
+    final chat = PluginUiScope.require(context, chatControllerService);
     final hideAuthor = chained || message.isAction;
     final author = message.author.displayName;
     final time = switch (message.createdAt) {
@@ -1348,10 +1349,7 @@ class _Tile extends StatelessWidget {
     };
     final footer = <Widget>[
       if (message.reactions.isNotEmpty &&
-          PluginUiScope.require(
-            context,
-            chatControllerService,
-          ).siteConfigFor(siteUrl).emojiEnabled)
+          chat.siteConfigFor(siteUrl).emojiEnabled)
         _Reactions(siteUrl: siteUrl, message: message),
       if (message.thread case final thread?
           when showThreadSummary && thread.replyCount > 0)
@@ -1491,20 +1489,22 @@ class _Tile extends StatelessWidget {
                         siteUrl: siteUrl,
                         child: Text(author),
                       ),
-                      for (final contribution in PluginUiScope.require(
-                        context,
-                        chatControllerService,
-                      ).messageContributions)
+                      for (final contribution in chat.messageContributions)
                         if (message.plugins.get(contribution.key)
                             case final data?)
-                          PluginUiScope.own(
-                            PluginId(contribution.key.owner),
-                            Builder(
-                              builder: (context) =>
-                                  contribution.buildHeader(context, data) ??
-                                  const SizedBox.shrink(),
+                          if (contribution.buildHeader(
+                                PluginUiScope.contextFor(
+                                  context,
+                                  PluginId(contribution.key.owner),
+                                ),
+                                data,
+                                chat.siteConfigFor(siteUrl),
+                              )
+                              case final header?)
+                            PluginUiScope.own(
+                              PluginId(contribution.key.owner),
+                              header,
                             ),
-                          ),
                       UserStatusMessage(
                         siteUrl: siteUrl,
                         userId: message.author.id,

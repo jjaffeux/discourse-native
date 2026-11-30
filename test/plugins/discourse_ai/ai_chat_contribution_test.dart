@@ -3,10 +3,19 @@ import 'package:discourse_native/src/plugin_api/plugin_runtime.dart';
 import 'package:discourse_native/src/plugins/chat/chat_message_contract.dart';
 import 'package:discourse_native/src/plugins/chat/chat_module.dart';
 import 'package:discourse_native/src/plugins/discourse_ai/ai_chat_message.dart';
+import 'package:discourse_native/src/plugins/discourse_ai/ai_conversations_data.dart';
 import 'package:discourse_native/src/plugins/discourse_ai/discourse_ai_module.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('stored AI settings retain the badge choice and support old data', () {
+    const codec = AiBotSettingsCodec();
+    const hidden = AiBotSettings(enabled: true, showModelName: false);
+
+    expect(codec.decode(codec.encode(hidden)), hidden);
+    expect(codec.decode({'enabled': true})?.showModelName, isTrue);
+  });
+
   test(
     'Chat receives one AI-owned decoder only when that plugin is installed',
     () async {
