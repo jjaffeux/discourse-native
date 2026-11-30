@@ -136,6 +136,12 @@ void main() {
   test(
     'public catalog uses only_listable and caches until refreshed',
     () async {
+      await controller.load(
+        site.copyWith(config: const SiteConfig(badgesEnabled: false)),
+        directory,
+      );
+      expect(transport.requests, isEmpty);
+
       await controller.load(site, directory);
       expect(transport.requests.single.path, '/badges.json?only_listable=true');
       expect(transport.requests.single.apiKey, isNull);
@@ -146,14 +152,6 @@ void main() {
       expect(transport.requests.length, 2);
     },
   );
-
-  test('disabled forums do not load badges', () async {
-    await controller.load(
-      site.copyWith(config: const SiteConfig(badgesEnabled: false)),
-      directory,
-    );
-    expect(transport.requests, isEmpty);
-  });
 
   test(
     'preserves a loaded catalog on refresh failure and supports retry',
