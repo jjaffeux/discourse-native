@@ -265,30 +265,47 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
           ),
         ),
       DComboboxList<int>(
+        trailingBuilder: (context, option) {
+          final category = matches
+              .where((record) => record.id == option.value)
+              .firstOrNull;
+          if (category == null || !_hasBrowseChildren(category)) return null;
+          return DComboboxItemAction(
+            key: ValueKey(('$prefix-browse', category.id)),
+            icon: DIcons.chevronRight,
+            tooltip: context.l10n.subcategoriesOf(category.name),
+            onPressed: () => _browse(category),
+          );
+        },
         itemBuilder: (context, option) {
           final category = matches
               .where((record) => record.id == option.value)
               .firstOrNull;
-          return Row(
-            children: [
-              if (option.value == 0)
-                DIcon(
+          final sheet = DPhoneSheet.contains(context);
+          final mark = option.value == 0
+              ? DIcon(
                   widget.clearSelectionLabel == null
                       ? DIcons.layerGroup
                       : DIcons.xmark,
                   size: 16,
                 )
-              else
-                CategoryIcon(
+              : CategoryIcon(
                   key: ValueKey(('category-selector-icon', option.value)),
                   category: matches.firstWhere(
                     (category) => category.id == option.value,
                   ),
                   siteUrl: widget.siteUrl,
                   size: 16,
-                  squareSize: 10,
-                ),
-              const SizedBox(width: 8),
+                  squareSize: sheet ? 12 : 10,
+                );
+          return Row(
+            children: [
+              // A phone sheet gives every mark one slot, so names line up.
+              if (sheet)
+                SizedBox(width: 18.5, child: Center(child: mark))
+              else
+                mark,
+              SizedBox(width: sheet ? 13 : 8),
               Expanded(
                 child: Row(
                   children: [
@@ -301,15 +318,6 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
                   ],
                 ),
               ),
-              if (category != null && _hasBrowseChildren(category))
-                DButton.iconOnly(
-                  key: ValueKey(('$prefix-browse', category.id)),
-                  variant: DButtonVariant.quiet,
-                  size: DButtonSize.filter,
-                  icon: const DIcon(DIcons.chevronRight),
-                  tooltip: context.l10n.subcategoriesOf(category.name),
-                  onPressed: () => _browse(category),
-                ),
             ],
           );
         },

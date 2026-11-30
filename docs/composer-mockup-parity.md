@@ -12,6 +12,16 @@ tags use the live selectors, and a new topic retains its originating list's
 category and tag defaults. Taxonomy now sits with the creation actions at the
 foot of a new-topic composer.
 
+The phone category sheet follows `195f409` and the sheet sizes of `86c5ad5`.
+A category that holds others has its own button at the end of its row, a
+`DComboboxItemAction`: a 34-point circle filled with 8% of the text color,
+with a 13-point chevron, 9.5 points in from the row's edge. The row itself
+still chooses the category. The button stands in the row's full height, so
+every row is 41.5 points tall with 17-point names. Each mark has an 18.5-point
+slot with a 12-point square, 13 points before the name. A selected row shows
+its check before the button. `test/topic_taxonomy_selectors_test.dart` pins
+these sizes.
+
 The title shares the body's writing column and uses the topic heading style.
 Enter from the title reaches the start of the body. Unmodified Backspace or Up
 at the collapsed body-start caret returns to the title; selected text,
