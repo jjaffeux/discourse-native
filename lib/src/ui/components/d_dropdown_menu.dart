@@ -130,6 +130,8 @@ class DDropdownMenu extends StatelessWidget {
       mobileSheetShowCloseButton: mobileSheetShowCloseButton,
       mobileSheetSizeToContent: mobileSheetSizeToContent,
       mobileSheetInitiallyExpanded: mobileSheetInitiallyExpanded,
+      // A menu holds no text field. A keyboard can only be the one it hides.
+      mobileSheetAvoidKeyboard: false,
       open: open,
       defaultOpen: defaultOpen,
       controller: controller,

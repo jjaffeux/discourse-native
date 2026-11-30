@@ -170,6 +170,7 @@ class DSheet<T> extends StatelessWidget {
       contentLoading: content.contentLoading,
       restAt: content.restAt,
       adaptiveInitialFocus: _focusAfterLayout ? initialFocusNode : null,
+      avoidKeyboard: content.avoidKeyboard,
     ),
     trigger: DDialogTrigger(builder: trigger.builder),
     content: content,
@@ -1088,6 +1089,7 @@ Widget _sheetPresentation(
       initialFocusNode: adaptiveInitialFocus,
     );
     return _DSheetKeyboardInsets(
+      avoidKeyboard: avoidKeyboard,
       child: retainKeyboardInsets
           ? _DSheetRetainedKeyboardInsets(child: menu(onRetainedDismiss))
           : DSheetClose<void>(builder: (context, close) => menu(close)),
@@ -2518,7 +2520,15 @@ class DSheetContent extends StatelessWidget {
     this.topBottomMaxHeightFactor,
     this.fillAvailableHeight = false,
     this.extendBehindKeyboard = false,
+    this.avoidKeyboard = true,
   }) : assert(!extendBehindKeyboard || fillAvailableHeight),
+       assert(
+         avoidKeyboard ||
+             (side == DSheetSide.bottom &&
+                 (variant == DSheetVariant.menu ||
+                     variant == DSheetVariant.adaptiveMenu) &&
+                 !fillAvailableHeight),
+       ),
        assert(!keepFootInView || (sizeToContent && restAt == null)),
        assert(!holdContentHeight || keepFootInView),
        assert(slivers == null || scrollWholeSheet == true),
@@ -2625,6 +2635,10 @@ class DSheetContent extends StatelessWidget {
   /// keep controls and scroll reveal bounds above it. Bottom safe-area padding
   /// is also content-owned. An edge-to-edge sheet has rounded top corners.
   final bool extendBehindKeyboard;
+
+  /// Set to false for a compact bottom menu that takes focus from an editor
+  /// and should slide in at the height it will have once the keyboard hides.
+  final bool avoidKeyboard;
 
   @override
   Widget build(BuildContext context) {
@@ -3250,7 +3264,8 @@ Future<T?> showDSheet<T>({
   assert(
     avoidKeyboard ||
         (side == DSheetSide.bottom &&
-            variant == DSheetVariant.menu &&
+            (variant == DSheetVariant.menu ||
+                variant == DSheetVariant.adaptiveMenu) &&
             !fillAvailableHeight),
   );
   return showDDialog<T>(
