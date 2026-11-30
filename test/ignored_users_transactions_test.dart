@@ -87,9 +87,17 @@ final class _Harness {
 
 void main() {
   test(
-    'an ignore names its person and ends the chosen time from now',
+    'self-ignore stays local before a named ignore ends at its chosen time',
     () async {
       final h = _Harness();
+
+      expect(
+        await h.ignores.ignore(_reader, 'reader', IgnoreDuration.oneDay),
+        isFalse,
+      );
+
+      expect(h.api.calls, isEmpty);
+      expect(h.states, isEmpty);
 
       expect(
         await h.ignores.ignore(_reader, 'sam', IgnoreDuration.oneWeek),
@@ -127,18 +135,6 @@ void main() {
 
     expect(h.api.calls, ['normal sam api-key client']);
     expect(h.changes, [('Reader', 'sam', false)]);
-  });
-
-  test('the reader cannot ignore themselves', () async {
-    final h = _Harness();
-
-    expect(
-      await h.ignores.ignore(_reader, 'reader', IgnoreDuration.oneDay),
-      isFalse,
-    );
-
-    expect(h.api.calls, isEmpty);
-    expect(h.states, isEmpty);
   });
 
   test('a refusal surfaces the site message, or a plain one', () async {

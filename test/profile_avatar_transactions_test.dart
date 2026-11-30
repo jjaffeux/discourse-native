@@ -115,6 +115,7 @@ void main() {
     expect(h.api.calls, ['upload me.png api-key client', 'pick Reader 91']);
     expect(h.changes, [('Reader', 91)]);
     expect(h.refreshes, [_site]);
+    expect(h.replaced, isEmpty);
     expect(h.states.map((state) => state.runtimeType), [
       ProfileAvatarUploading,
       ProfileAvatarSaving,
@@ -148,15 +149,6 @@ void main() {
         '/user_avatar/avatars.example/reader/{size}/91_2.png',
       ),
     ]);
-  });
-
-  test('a read-back that was dropped replaces nothing', () async {
-    final h = _Harness();
-
-    expect(await h.avatars.upload(_reader, _file()), isTrue);
-
-    expect(h.refreshes, [_site]);
-    expect(h.replaced, isEmpty);
   });
 
   test('a read-back for a retired session replaces nothing', () async {
