@@ -989,31 +989,13 @@ void main() {
     });
 
     test('an empty list is answered without its root', () async {
+      var requests = 0;
       Uri? url;
       final api = _accountApi(
         client: MockClient((request) async {
+          requests++;
           url = request.url;
           return http.Response(jsonEncode({'bookmarks': <Object>[]}), 200);
-        }),
-      );
-
-      final page = await api.bookmarkListPage(
-        siteUrl: 'https://example.com',
-        apiKey: 'k',
-        username: 'joffreyj',
-      );
-
-      expect(url?.queryParameters, {'page': '0'});
-      expect(page.bookmarks, isEmpty);
-      expect(page.hasMore, isFalse);
-    });
-
-    test('a negative page is refused before sending', () async {
-      var requests = 0;
-      final api = _accountApi(
-        client: MockClient((_) async {
-          requests++;
-          return http.Response('{}', 200);
         }),
       );
 
@@ -1027,6 +1009,16 @@ void main() {
         throwsRangeError,
       );
       expect(requests, 0);
+
+      final page = await api.bookmarkListPage(
+        siteUrl: 'https://example.com',
+        apiKey: 'k',
+        username: 'joffreyj',
+      );
+
+      expect(url?.queryParameters, {'page': '0'});
+      expect(page.bookmarks, isEmpty);
+      expect(page.hasMore, isFalse);
     });
   });
 
@@ -1058,17 +1050,29 @@ void main() {
     test(
       'names the notification types to mark in one typed dismissal',
       () async {
+        var requests = 0;
         String? method;
         String? path;
         String? body;
         final api = _accountApi(
           client: MockClient((request) async {
+            requests++;
             method = request.method;
             path = request.url.path;
             body = request.body;
             return http.Response(jsonEncode({'success': 'OK'}), 200);
           }),
         );
+
+        await expectLater(
+          api.markNotificationsRead(
+            siteUrl: 'https://meta.discourse.org',
+            apiKey: 'the-key',
+            types: const [],
+          ),
+          throwsArgumentError,
+        );
+        expect(requests, 0);
 
         await api.markNotificationsRead(
           siteUrl: 'https://meta.discourse.org',
@@ -1086,26 +1090,6 @@ void main() {
         });
       },
     );
-
-    test('rejects an empty typed dismissal before sending', () async {
-      var requests = 0;
-      final api = _accountApi(
-        client: MockClient((_) async {
-          requests++;
-          return http.Response('{}', 200);
-        }),
-      );
-
-      await expectLater(
-        api.markNotificationsRead(
-          siteUrl: 'https://meta.discourse.org',
-          apiKey: 'the-key',
-          types: const [],
-        ),
-        throwsArgumentError,
-      );
-      expect(requests, 0);
-    });
   });
 
   group('currentUser', () {
