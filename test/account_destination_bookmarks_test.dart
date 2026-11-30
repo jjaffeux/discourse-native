@@ -42,26 +42,25 @@ void main() {
     expect(h.bookmarks.entriesFor(_site), isEmpty);
   });
 
-  test('a signed-out site offers no toggle', () async {
-    final h = await _Harness.loaded();
-    addTearDown(h.dispose);
-    h.connected = false;
+  test(
+    'signed-out sites offer no toggle and captured toggles write nothing',
+    () async {
+      final h = await _Harness.loaded();
+      addTearDown(h.dispose);
+      h.connected = false;
+      expect(h.bookmarks.actionFor(_page), isNull);
+      h.connected = true;
 
-    expect(h.bookmarks.actionFor(_page), isNull);
-  });
+      final action = h.bookmarks.actionFor(_page)!;
 
-  test('a toggle captured before sign-out writes nothing', () async {
-    final h = await _Harness.loaded();
-    addTearDown(h.dispose);
-    final action = h.bookmarks.actionFor(_page)!;
+      h.lifecycle.invalidate(_site);
+      final result = await action.invoke();
 
-    h.lifecycle.invalidate(_site);
-    final result = await action.invoke();
-
-    expect(result.message, appL10n.bookmarkChangedRefreshMenu);
-    expect(h.store.entriesFor(_site, _account), isEmpty);
-    expect(h.announced, 0);
-  });
+      expect(result.message, appL10n.bookmarkChangedRefreshMenu);
+      expect(h.store.entriesFor(_site, _account), isEmpty);
+      expect(h.announced, 0);
+    },
+  );
 
   test('a toggle queued behind a write it outlives writes nothing', () async {
     final h = await _Harness.loaded();

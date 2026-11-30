@@ -485,40 +485,39 @@ void main() {
   });
 
   group('permission enforcement', () {
-    test('rejects suggestions before transport access', () async {
-      allowed = false;
+    test(
+      'rejects suggestions and assignment before transport access',
+      () async {
+        allowed = false;
 
-      await expectLater(
-        controller.suggestions(_site, _topic),
-        throwsA(
-          isA<WriteException>()
-              .having(
-                (error) => error.failure,
-                'failure',
-                WriteFailure.forbidden,
-              )
-              .having((error) => error.message, 'message', _forbiddenMessage),
-        ),
-      );
+        await expectLater(
+          controller.suggestions(_site, _topic),
+          throwsA(
+            isA<WriteException>()
+                .having(
+                  (error) => error.failure,
+                  'failure',
+                  WriteFailure.forbidden,
+                )
+                .having((error) => error.message, 'message', _forbiddenMessage),
+          ),
+        );
 
-      expect(transport.gets, isEmpty);
-    });
+        expect(transport.gets, isEmpty);
 
-    test('rejects assignment before transport access', () async {
-      allowed = false;
+        final error = await controller.assign(
+          _site,
+          _topic,
+          const AssignmentUser(username: 'sam'),
+        );
 
-      final error = await controller.assign(
-        _site,
-        _topic,
-        const AssignmentUser(username: 'sam'),
-      );
-
-      expect(error.kind, AssignmentWriteKind.refused);
-      expect(error.failure?.failure, WriteFailure.forbidden);
-      expect(transport.writes, isEmpty);
-      expect(reloads, isEmpty);
-      expect(invalidatedFallbacks, isEmpty);
-    });
+        expect(error.kind, AssignmentWriteKind.refused);
+        expect(error.failure?.failure, WriteFailure.forbidden);
+        expect(transport.writes, isEmpty);
+        expect(reloads, isEmpty);
+        expect(invalidatedFallbacks, isEmpty);
+      },
+    );
   });
 
   test('a remote assignee search sends the trimmed term', () async {
