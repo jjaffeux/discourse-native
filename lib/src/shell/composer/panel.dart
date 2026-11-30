@@ -1260,11 +1260,11 @@ class _ParagraphInputFormatter extends TextInputFormatter {
 
 class _RenderedEmojiInputFormatter extends TextInputFormatter {
   const _RenderedEmojiInputFormatter({
-    required this.endingAt,
+    required this.wholeEmoji,
     required this.startingAt,
   });
 
-  final TextRange? Function(int offset) endingAt;
+  final TextRange Function(TextRange deleted) wholeEmoji;
   final TextRange? Function(int offset) startingAt;
 
   @override
@@ -1274,10 +1274,20 @@ class _RenderedEmojiInputFormatter extends TextInputFormatter {
   ) {
     final selection = oldValue.selection;
     if (!selection.isValid ||
-        !selection.isCollapsed ||
         (oldValue.isComposingRangeValid && !oldValue.composing.isCollapsed)) {
       return newValue;
     }
+
+    final deleted = _deletedRange(oldValue, newValue);
+    if (deleted != null) {
+      final whole = wholeEmoji(deleted);
+      if (whole == deleted) return newValue;
+      return TextEditingValue(
+        text: oldValue.text.replaceRange(whole.start, whole.end, ''),
+        selection: TextSelection.collapsed(offset: whole.start),
+      );
+    }
+    if (!selection.isCollapsed) return newValue;
 
     final caret = selection.extentOffset;
     final insertedLength = newValue.text.length - oldValue.text.length;
@@ -1292,23 +1302,37 @@ class _RenderedEmojiInputFormatter extends TextInputFormatter {
         return _insertEmojiBoundary(newValue, caret + insertedLength);
       }
     }
+    return newValue;
+  }
 
-    if (oldValue.text.length != newValue.text.length + 1) return newValue;
+  /// The source a pure deletion removed, located by the old selection: a
+  /// selected range, or one character either side of a collapsed caret.
+  /// UIKit's software backspace selects the character before the caret and
+  /// reports that selection before deleting it, so both shapes are deletions.
+  static TextRange? _deletedRange(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final selection = oldValue.selection;
+    final text = oldValue.text;
+    bool removes(int start, int end) =>
+        start >= 0 &&
+        end <= text.length &&
+        newValue.text == text.replaceRange(start, end, '');
 
-    TextRange? emoji;
-    if (caret > 0 &&
-        newValue.text == oldValue.text.replaceRange(caret - 1, caret, '')) {
-      emoji = endingAt(caret);
-    } else if (caret < oldValue.text.length &&
-        newValue.text == oldValue.text.replaceRange(caret, caret + 1, '')) {
-      emoji = startingAt(caret);
+    if (!selection.isCollapsed) {
+      return removes(selection.start, selection.end)
+          ? TextRange(start: selection.start, end: selection.end)
+          : null;
     }
-    if (emoji == null) return newValue;
-
-    return TextEditingValue(
-      text: oldValue.text.replaceRange(emoji.start, emoji.end, ''),
-      selection: TextSelection.collapsed(offset: emoji.start),
-    );
+    final caret = selection.extentOffset;
+    if (removes(caret - 1, caret)) {
+      return TextRange(start: caret - 1, end: caret);
+    }
+    if (removes(caret, caret + 1)) {
+      return TextRange(start: caret, end: caret + 1);
+    }
+    return null;
   }
 
   static TextEditingValue _insertEmojiBoundary(
@@ -1621,7 +1645,8 @@ class _ComposerEditorState extends State<ComposerEditor>
       },
     );
     _renderedEmojiInputFormatter = _RenderedEmojiInputFormatter(
-      endingAt: (offset) => widget.composer.text.renderedEmojiEndingAt(offset),
+      wholeEmoji: (deleted) =>
+          widget.composer.text.widenAcrossRenderedEmoji(deleted),
       startingAt: (offset) =>
           widget.composer.text.renderedEmojiStartingAt(offset),
     );

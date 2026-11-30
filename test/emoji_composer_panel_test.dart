@@ -203,6 +203,47 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('iOS keyboard backspace deletes a rendered emoji whole', (
+    tester,
+  ) async {
+    final pipeline = installTestMediaPipeline(
+      client: MockClient((_) async => http.Response.bytes(_pngBytes, 200)),
+    );
+    final shell = await _openComposer();
+    addTearDown(shell.dispose);
+    await pipeline.emoji.load(shell.emojiUrlFor(_site, 'wave'));
+    final composer = shell.visibleComposer!;
+    composer.text.value = const TextEditingValue(
+      text: 'Hi :wave:',
+      selection: TextSelection.collapsed(offset: 9),
+    );
+    await _pumpComposer(tester, shell);
+    expect(find.byType(EmojiImage), findsOneWidget);
+    await tester.showKeyboard(find.byType(EditableText));
+    await tester.pump();
+
+    // UIKit's software backspace selects the character before the caret,
+    // which the engine reports, and only then deletes that selection.
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'Hi :wave:',
+        selection: TextSelection(baseOffset: 8, extentOffset: 9),
+      ),
+    );
+    await tester.pump();
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'Hi :wave',
+        selection: TextSelection.collapsed(offset: 8),
+      ),
+    );
+    await tester.pump();
+
+    expect(composer.text.text, 'Hi ');
+    expect(composer.text.selection, const TextSelection.collapsed(offset: 3));
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('horizontal arrows move across a rendered emoji atomically', (
     tester,
   ) async {
