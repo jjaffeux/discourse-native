@@ -1408,29 +1408,15 @@ void main() {
     });
 
     test('asks for the newest page when no message is named', () async {
-      late Uri seen;
-      final api = DiscourseApi(client: serving((r) => seen = r.url));
-
-      final page = await ChatApiClient(
-        api,
-      ).chatMessages(siteUrl: 'https://example.com', channelId: 9);
-
-      expect(seen.path, '/chat/api/channels/9/messages.json');
-      expect(seen.queryParameters['page_size'], '50');
-      expect(seen.queryParameters, isNot(contains('target_message_id')));
-      expect(seen.queryParameters, isNot(contains('direction')));
-      expect(seen.queryParameters, isNot(contains('fetch_from_last_read')));
-      expect(page.messages.single.id, 40);
-    });
-
-    test('rejects invalid pagination before sending a request', () async {
       var requests = 0;
+      late Uri seen;
       final api = DiscourseApi(
-        client: MockClient((_) async {
+        client: serving((r) {
           requests += 1;
-          return http.Response('{}', 200);
+          seen = r.url;
         }),
       );
+
       final invalidCalls = <Future<void> Function()>[
         () => ChatApiClient(api).chatMessages(
           siteUrl: 'https://example.com',
@@ -1462,10 +1448,25 @@ void main() {
         ),
       ];
 
-      for (final call in invalidCalls) {
-        await expectLater(call(), throwsArgumentError);
+      for (final (index, call) in invalidCalls.indexed) {
+        await expectLater(
+          call(),
+          throwsArgumentError,
+          reason: 'pagination case $index',
+        );
       }
       expect(requests, 0);
+
+      final page = await ChatApiClient(
+        api,
+      ).chatMessages(siteUrl: 'https://example.com', channelId: 9);
+
+      expect(seen.path, '/chat/api/channels/9/messages.json');
+      expect(seen.queryParameters['page_size'], '50');
+      expect(seen.queryParameters, isNot(contains('target_message_id')));
+      expect(seen.queryParameters, isNot(contains('direction')));
+      expect(seen.queryParameters, isNot(contains('fetch_from_last_read')));
+      expect(page.messages.single.id, 40);
     });
 
     test(
