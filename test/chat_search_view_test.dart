@@ -298,8 +298,15 @@ void main() {
     for (final replacement in [
       'none',
       'query',
-      if (threaded) ...['disposed', 'account-resolution', 'error']
-      else ...['open', 'account-before-paint', 'account-error'],
+      if (threaded) ...[
+        'disposed',
+        'account-resolution',
+        'error',
+      ] else ...[
+        'open',
+        'account-before-paint',
+        'account-error',
+      ],
     ]) {
       testWidgets(
         'a held ${threaded ? 'thread' : 'channel'} result opens only with its '
