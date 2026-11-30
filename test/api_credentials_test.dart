@@ -43,13 +43,6 @@ void main() {
       expect(await read, 'account-key');
     });
 
-    test('never reads storage for a signed-out site', () async {
-      connected.clear();
-
-      expect(await credentials.apiKeyFor(_siteUrl), isNull);
-      expect(storage.reads, isEmpty);
-    });
-
     test('drops a key whose site signed out during the read', () async {
       final read = credentials.apiKeyFor(_siteUrl);
       expect(storage.reads, [_siteUrl]);
@@ -60,10 +53,16 @@ void main() {
       expect(await read, isNull);
     });
 
-    test('shares the client id whatever the account state', () async {
-      connected.clear();
+    test(
+      'signed-out accounts skip key storage and retain the client id',
+      () async {
+        connected.clear();
 
-      expect(await credentials.clientId(), 'test-client');
-    });
+        expect(await credentials.apiKeyFor(_siteUrl), isNull);
+        expect(storage.reads, isEmpty);
+
+        expect(await credentials.clientId(), 'test-client');
+      },
+    );
   });
 }

@@ -172,23 +172,24 @@ void main() {
       expect(await file.readAsString(), content);
     });
 
-    test('does not open a picker for an obsolete operation', () async {
-      await saveEventCalendar(
-        calendar,
-        filename: 'event-42.ics',
-        isCurrent: () => false,
-      );
-      expect(selector.filenames, isEmpty);
-    });
+    test(
+      'rejects obsolete exports and accepts a dismissed save dialog',
+      () async {
+        await saveEventCalendar(
+          calendar,
+          filename: 'event-42.ics',
+          isCurrent: () => false,
+        );
+        expect(selector.filenames, isEmpty);
 
-    test('accepts a dismissed save dialog without writing', () async {
-      await saveEventCalendar(
-        calendar,
-        filename: 'event-42.ics',
-        isCurrent: () => true,
-      );
-      expect(selector.filenames, ['event-42.ics']);
-    });
+        await saveEventCalendar(
+          calendar,
+          filename: 'event-42.ics',
+          isCurrent: () => true,
+        );
+        expect(selector.filenames, ['event-42.ics']);
+      },
+    );
 
     for (final change in [
       'view replacement',
