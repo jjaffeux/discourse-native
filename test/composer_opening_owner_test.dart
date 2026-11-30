@@ -91,7 +91,10 @@ void main() {
         stream: [],
         privateMessage: true,
         canReplyAsNewTopic: true,
-        allowedMessageUsers: ['reader', 'old'],
+        allowedMessageUsers: [
+          TopicParticipant(username: 'reader'),
+          TopicParticipant(username: 'old'),
+        ],
       );
       const user = DiscourseUser(
         id: 1,
@@ -116,7 +119,10 @@ void main() {
           stream: [],
           privateMessage: true,
           canReplyAsNewTopic: true,
-          allowedMessageUsers: ['reader', 'new'],
+          allowedMessageUsers: [
+            TopicParticipant(username: 'reader'),
+            TopicParticipant(username: 'new'),
+          ],
           allowedMessageGroups: ['team'],
         ),
         user,
@@ -139,7 +145,10 @@ void main() {
         stream: [],
         privateMessage: true,
         canReplyAsNewTopic: true,
-        allowedMessageUsers: ['reader', 'sam'],
+        allowedMessageUsers: [
+          TopicParticipant(username: 'reader'),
+          TopicParticipant(username: 'sam'),
+        ],
       );
       const user = DiscourseUser(
         id: 1,

@@ -2554,6 +2554,58 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a message names its recipients where a topic names its category',
+    (tester) async {
+      final setup = await _setup(
+        tester,
+        privateMessage: true,
+        tags: const [],
+        allowedMessageUsers: const [
+          TopicParticipant(username: 'sam', name: 'Sam'),
+          TopicParticipant(username: 'dave'),
+          TopicParticipant(username: 'hawk', name: 'Hawk'),
+        ],
+        allowedMessageGroups: const ['team'],
+      );
+      setup.controller.openTopicFromList(setup.rows.first);
+      await tester.pumpAndSettle();
+      await _scrollReaderToTop(tester);
+
+      final chip = find.byKey(const ValueKey('topic-header-recipients'));
+      expect(chip, findsOneWidget);
+      expect(
+        find.descendant(of: chip, matching: find.text('sam, dave, hawk, team')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('topic-header-parent-category')),
+        findsNothing,
+      );
+
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      for (final name in ['sam', 'dave', 'hawk']) {
+        expect(
+          find.byKey(ValueKey(('topic-recipient-user', name))),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.byKey(const ValueKey(('topic-recipient-group', 'team'))),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey(('topic-recipient-user', 'hawk'))),
+          matching: find.text('Hawk'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final (canEditTags, newTab) in [
     (true, false),
     (true, true),
@@ -3987,6 +4039,8 @@ _setup(
   List<TopicTag> tags = const [_tag],
   bool canEditTags = true,
   bool privateMessage = false,
+  List<TopicParticipant> allowedMessageUsers = const [],
+  List<String> allowedMessageGroups = const [],
   bool canCreatePost = true,
   bool closed = false,
   bool archived = false,
@@ -4129,6 +4183,8 @@ _setup(
             canEdit: canEditTopic,
             canEditTags: canEditTags,
             privateMessage: privateMessage,
+            allowedMessageUsers: allowedMessageUsers,
+            allowedMessageGroups: allowedMessageGroups,
             tags: tags,
             canCreatePost: canCreatePost,
             plugins: registry.readTopic(topicPluginPayload, site.url),

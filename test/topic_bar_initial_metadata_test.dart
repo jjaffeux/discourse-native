@@ -65,6 +65,12 @@ void main() {
               title: _title,
               categoryId: 1,
               privateMessage: privateMessage,
+              allowedMessageUsers: privateMessage
+                  ? const [
+                      TopicParticipant(username: 'sam'),
+                      TopicParticipant(username: 'hawk'),
+                    ]
+                  : const [],
               tags: const [TopicTag(id: 2, name: 'current-tag')],
               posts: _posts,
             ),
@@ -95,6 +101,7 @@ void main() {
           }
           final loaded = tester.widget<Text>(_metadata).textSpan!.toPlainText();
           expect(loaded, contains('#current-tag'));
+          expect(loaded.contains('sam, hawk'), privateMessage);
           expect(loaded, isNot(contains('#cached-tag')));
           expect(tester.takeException(), isNull);
         },
