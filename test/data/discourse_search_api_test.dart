@@ -487,26 +487,6 @@ void main() {
       },
     );
 
-    test('rejects an invalid type order before transport', () async {
-      var called = false;
-      final api = _searchApi(
-        client: MockClient((_) async {
-          called = true;
-          return http.Response('{}', 200);
-        }),
-      );
-
-      await expectLater(
-        api.lookupHashtags(
-          siteUrl: 'https://example.com',
-          refs: const ['bug'],
-          order: const [],
-        ),
-        throwsRangeError,
-      );
-      expect(called, isFalse);
-    });
-
     test('a ref the site does not resolve is simply absent', () async {
       final api = _searchApi(
         client: MockClient(
@@ -528,14 +508,26 @@ void main() {
       expect(found, isEmpty);
     });
 
-    test('asks for nothing when there is nothing to ask about', () async {
+    test('never asks about more than the site will answer', () async {
       var called = false;
+      Uri? asked;
       final api = _searchApi(
-        client: MockClient((_) async {
+        client: MockClient((request) async {
           called = true;
+          asked = request.url;
           return http.Response('{}', 200);
         }),
       );
+
+      await expectLater(
+        api.lookupHashtags(
+          siteUrl: 'https://example.com',
+          refs: const ['bug'],
+          order: const [],
+        ),
+        throwsRangeError,
+      );
+      expect(called, isFalse);
 
       expect(
         await api.lookupHashtags(
@@ -545,16 +537,6 @@ void main() {
         isEmpty,
       );
       expect(called, isFalse);
-    });
-
-    test('never asks about more than the site will answer', () async {
-      Uri? asked;
-      final api = _searchApi(
-        client: MockClient((request) async {
-          asked = request.url;
-          return http.Response('{}', 200);
-        }),
-      );
 
       await api.lookupHashtags(
         siteUrl: 'https://example.com',
@@ -639,9 +621,11 @@ void main() {
     });
 
     test('answers in the spellings that were asked', () async {
+      var called = false;
       Uri? asked;
       final api = _searchApi(
         client: MockClient((request) async {
+          called = true;
           asked = request.url;
           // What core renders for `names[]=Sam&names[]=Staff`: it lowercases
           // every name before looking it up and keys the answer by that.
@@ -659,6 +643,15 @@ void main() {
         }),
       );
 
+      expect(
+        await api.checkMentions(
+          siteUrl: 'https://example.com',
+          names: const [],
+        ),
+        isEmpty,
+      );
+      expect(called, isFalse);
+
       final real = await api.checkMentions(
         siteUrl: 'https://example.com',
         names: ['Sam', 'nobody', 'Staff', 'sam'],
@@ -671,25 +664,6 @@ void main() {
         'sam',
       ]);
       expect(real, {'Sam', 'sam', 'Staff'});
-    });
-
-    test('asks for nothing when there is nothing to ask about', () async {
-      var called = false;
-      final api = _searchApi(
-        client: MockClient((_) async {
-          called = true;
-          return http.Response('{}', 200);
-        }),
-      );
-
-      expect(
-        await api.checkMentions(
-          siteUrl: 'https://example.com',
-          names: const [],
-        ),
-        isEmpty,
-      );
-      expect(called, isFalse);
     });
   });
 }
