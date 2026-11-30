@@ -138,21 +138,6 @@ Future<({ShellController shell, FakeDiscourseApi api})> _shell({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test(
-    'availability intersects catalog and post permissions in web order',
-    () async {
-      final (:shell, :api) = await _shell();
-      addTearDown(shell.dispose);
-      final post = shell.store.read<Post>(_siteUrl, 42)!;
-
-      expect(
-        shell.availablePostFlagTypes(_siteUrl, post).map((type) => type.id),
-        [7, 3],
-      );
-      expect(api.categoryRequests, [_siteUrl]);
-    },
-  );
-
   test('successful flagging stores only the authoritative response', () async {
     final (:shell, :api) = await _shell(flagResponse: _actedPost());
     addTearDown(shell.dispose);
@@ -270,9 +255,17 @@ void main() {
     expect(api.flagsCreated.single.message, message);
   });
 
-  test('stale or unauthorized choices never send a request', () async {
+  test('orders available flags and rejects unauthorized choices', () async {
     final (:shell, :api) = await _shell();
     addTearDown(shell.dispose);
+
+    final post = shell.store.read<Post>(_siteUrl, 42)!;
+
+    expect(
+      shell.availablePostFlagTypes(_siteUrl, post).map((type) => type.id),
+      [7, 3],
+    );
+    expect(api.categoryRequests, [_siteUrl]);
 
     final cases = <(Post, PostFlagType)>[
       (
