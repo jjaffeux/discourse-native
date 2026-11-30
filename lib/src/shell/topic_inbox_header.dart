@@ -30,6 +30,7 @@ import 'topic_actions.dart';
 import 'topic_category_picker.dart';
 import 'topic_compact_head.dart';
 import 'topic_header_tags.dart';
+import 'topic_recipients_button.dart';
 import 'topic_skeleton.dart';
 import 'topic_title.dart';
 
@@ -197,12 +198,29 @@ class TopicInboxHeader extends StatelessWidget {
     final tags = detail?.tags ?? preview?.tags ?? const <TopicTag>[];
     final privateMessage =
         detail?.privateMessage ?? preview?.privateMessage ?? false;
-    if ((privateMessage || categoryId == null) && tags.isEmpty) return null;
+    final recipients = detail != null && privateMessage
+        ? TopicRecipientsButton.label(detail)
+        : '';
+    if ((privateMessage || categoryId == null) &&
+        tags.isEmpty &&
+        recipients.isEmpty) {
+      return null;
+    }
     final path = _categoryPath(context, site);
     return Text.rich(
       key: const ValueKey('topic-bar-metadata'),
       TextSpan(
         children: [
+          if (recipients.isNotEmpty) ...[
+            const WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(end: 5),
+                child: DIcon(DIcons.users, size: 9),
+              ),
+            ),
+            TextSpan(text: recipients),
+          ],
           for (final (index, step) in path.indexed) ...[
             if (index > 0) ...[
               const WidgetSpan(
@@ -228,7 +246,7 @@ class TopicInboxHeader extends StatelessWidget {
             TextSpan(text: step.name),
           ],
           for (final (index, tag) in tags.indexed) ...[
-            if (path.isNotEmpty || index > 0)
+            if (path.isNotEmpty || recipients.isNotEmpty || index > 0)
               const WidgetSpan(child: SizedBox(width: 6)),
             TextSpan(text: '#${tag.name}'),
           ],
@@ -987,9 +1005,19 @@ class _TopicHeaderTaxonomy extends StatelessWidget {
 
   /// The categories the topic sits under, then the one it is in. A topic that
   /// could be moved into a subcategory offers one after its own category,
-  /// which stays when the line is short.
+  /// which stays when the line is short. A message has no category; who it is
+  /// between stands in its place.
   List<DHeaderStep> _path(BuildContext context, ShellController shell) {
-    if (topic.privateMessage) return const [];
+    if (topic.privateMessage) {
+      final recipients = TopicRecipientsButton.label(topic);
+      if (recipients.isEmpty) return const [];
+      return [
+        DHeaderStep(
+          label: recipients,
+          child: TopicRecipientsButton(siteUrl: siteUrl, topic: topic),
+        ),
+      ];
+    }
     final category = shell.categoryFor(topic.categoryId, siteUrl: siteUrl);
     final parent = shell.categoryFor(
       category?.parentCategoryId,

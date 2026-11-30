@@ -50,7 +50,9 @@ class _MessageArchiveButtonState extends State<MessageArchiveButton> {
         .where((name) => user?.groups.contains(name) == true)
         .toList();
     final inboxes = [
-      if (topic.allowedMessageUsers.contains(user?.username))
+      if (topic.allowedMessageUsers.any(
+        (recipient) => recipient.username == user?.username,
+      ))
         context.l10n.yourInbox,
       for (final group in groups) context.l10n.theInbox((group).toString()),
     ];

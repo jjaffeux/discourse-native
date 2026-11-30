@@ -294,8 +294,11 @@ final class ComposerOpeningOwner {
     var minimumRequiredTags = 0;
     if (source.topic.privateMessage) {
       final username = source.user?.username.toLowerCase();
+      final users = [
+        for (final user in source.topic.allowedMessageUsers) user.username,
+      ];
       final others = [
-        for (final name in source.topic.allowedMessageUsers)
+        for (final name in users)
           if (name.toLowerCase() != username) name,
         ...source.topic.allowedMessageGroups,
       ];
@@ -305,10 +308,7 @@ final class ComposerOpeningOwner {
         topicTitle: appL10n.newMessage,
         originTopicId: origin.topic.id,
         draftKey: allocateDraftKey(ComposerDraft.newPrivateMessageDraftKey),
-        targetRecipients:
-            (others.isEmpty ? source.topic.allowedMessageUsers : others).join(
-              ',',
-            ),
+        targetRecipients: (others.isEmpty ? users : others).join(','),
       );
     } else {
       final category = _metadata

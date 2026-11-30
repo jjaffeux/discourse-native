@@ -2,6 +2,7 @@ import 'package:discourse_native/src/data/store.dart';
 import 'package:discourse_native/src/models/badge.dart';
 import 'package:discourse_native/src/models/bookmark.dart';
 import 'package:discourse_native/src/models/found_hashtag.dart';
+import 'package:discourse_native/src/models/json.dart';
 import 'package:discourse_native/src/models/notification.dart';
 import 'package:discourse_native/src/models/notification_totals.dart';
 import 'package:discourse_native/src/models/post.dart';
@@ -37,7 +38,13 @@ void main() {
             {'name': 123},
           ],
           'allowed_users': [
-            {'username': 'sam'},
+            {
+              'id': 1,
+              'username': 'sam',
+              'name': 'Sam',
+              'avatar_template': '/user_avatar/meta/sam/{size}/1.png',
+            },
+            {'name': 'No username'},
             null,
           ],
         },
@@ -45,14 +52,24 @@ void main() {
       expect(detail.messageArchived, isTrue);
       expect(detail.archived, isFalse);
       expect(detail.allowedMessageGroups, ['support']);
-      expect(detail.allowedMessageUsers, ['sam']);
+      expect(detail.allowedMessageUsers, [
+        TopicParticipant(
+          id: 1,
+          username: 'sam',
+          name: 'Sam',
+          avatarUrl: resolveAvatarUrl(
+            '/user_avatar/meta/sam/{size}/1.png',
+            siteUrl,
+          ),
+        ),
+      ]);
       expect(detail.copyWith(), detail);
       expect(detail.withPlugins(detail.plugins), detail);
       final restored = detail.copyWith(messageArchived: false);
       expect(restored, isNot(detail));
       expect(restored.archived, isFalse);
       expect(restored.allowedMessageGroups, ['support']);
-      expect(restored.allowedMessageUsers, ['sam']);
+      expect(restored.allowedMessageUsers, detail.allowedMessageUsers);
     },
   );
 
