@@ -50,6 +50,7 @@ import 'support/badge_fixtures.dart';
 import 'support/bundled_plugins.dart';
 import 'support/fakes.dart';
 import 'support/finders.dart';
+import 'support/name_policy_shell.dart';
 import 'support/notifications_menu.dart';
 import 'support/shell_test_harness.dart';
 
@@ -2465,6 +2466,7 @@ void _registerConnectionSessionTests() {
 
     testWidgets('tapping an avatar opens the card', (tester) async {
       final api = FakeDiscourseApi(
+        siteConfigs: const {'https://meta.discourse.org': namesFirstConfig},
         feeds: {'/latest.json': listed},
         topics: {7: detail},
         cards: {'joffreyj': card},
@@ -2532,6 +2534,7 @@ void _registerConnectionSessionTests() {
         kind: ChatChannelKind.directMessage,
       );
       final api = FakeDiscourseApi(
+        siteConfigs: const {'https://meta.discourse.org': namesFirstConfig},
         user: reader,
         feeds: {'/latest.json': listed},
         topics: {7: detail},
@@ -2586,6 +2589,7 @@ void _registerConnectionSessionTests() {
       tester,
     ) async {
       final api = FakeDiscourseApi(
+        siteConfigs: const {'https://meta.discourse.org': namesFirstConfig},
         feeds: {'/latest.json': listed},
         topics: {7: detail},
         cards: {'joffreyj': card},
@@ -2609,6 +2613,7 @@ void _registerConnectionSessionTests() {
 
     testWidgets('a card that fails to load offers a retry', (tester) async {
       final api = FakeDiscourseApi(
+        siteConfigs: const {'https://meta.discourse.org': namesFirstConfig},
         feeds: {'/latest.json': listed},
         topics: {7: detail},
       );
@@ -2639,7 +2644,7 @@ void _registerConnectionSessionTests() {
       await openTopic(tester, api);
       final shell = ShellScope.read(tester.element(find.byType(TopicView)));
 
-      await tester.tap(find.text('Joffrey'));
+      await tester.tap(find.text('joffreyj'));
       await tester.pump();
       await tester.pump();
       await api.started.future;

@@ -10,8 +10,7 @@ import '../data/site_lifecycle.dart';
 import '../foundation/count_label.dart';
 import '../foundation/icons/d_icons.dart';
 import '../models/discourse_instance.dart';
-import '../models/name_policy.dart';
-import '../models/name_policy_display.dart';
+import '../models/site_config.dart';
 import '../models/user_card.dart';
 import '../models/user_summary.dart';
 import '../plugin_api/global_search_models.dart';
@@ -571,7 +570,7 @@ class _ProfileCard extends StatelessWidget {
   ) {
     final user = instance.user!;
     final label = policy.person(username: user.username, name: user.name);
-    final secondary = policy.personSecondaryLine(
+    final secondary = policy.personSecondary(
       username: user.username,
       name: user.name,
     );
@@ -1635,7 +1634,7 @@ class _UserRows extends StatelessWidget {
                           dimension: 21,
                         ),
                         title: person,
-                        note: policy.personSecondaryLine(
+                        note: policy.personSecondary(
                           username: user.username,
                           name: user.name,
                         ),

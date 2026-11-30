@@ -6,8 +6,7 @@ import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
 
 import '../foundation/icons/d_icons.dart';
-import '../models/name_policy.dart';
-import '../models/name_policy_display.dart';
+import '../models/site_config.dart';
 import '../models/user_status.dart';
 import '../theme/app_theme.dart';
 import 'account_menu_scope.dart';
@@ -265,7 +264,7 @@ class _UserMenuButtonState extends State<UserMenuButton> {
         username: account.username!,
         name: account.name,
       );
-      final secondary = policy.personSecondaryLine(
+      final secondary = policy.personSecondary(
         username: account.username!,
         name: account.name,
       );

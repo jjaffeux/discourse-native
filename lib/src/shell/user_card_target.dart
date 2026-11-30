@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 
 import '../foundation/uri_path.dart';
 import '../models/discourse_instance.dart';
-import '../models/name_policy_display.dart';
 import '../models/user_card.dart';
 import '../plugin_api/plugin_scope.dart';
 import '../theme/app_theme.dart';
@@ -243,7 +242,7 @@ class _UserCardHoverContent extends StatelessWidget {
               NamePolicyBuilder(
                 siteUrl: siteUrl,
                 builder: (context, policy) {
-                  final secondary = policy.personSecondaryLine(
+                  final secondary = policy.personSecondary(
                     username: card.username,
                     name: card.name,
                   );

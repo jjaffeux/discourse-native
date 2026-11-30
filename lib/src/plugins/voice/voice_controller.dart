@@ -260,14 +260,17 @@ final class VoiceController extends ChangeNotifier {
   final ValueListenable<SiteConfig> Function(String siteUrl)?
   _siteConfigListenableFor;
 
+  static final ValueListenable<SiteConfig> _unknownSiteConfig = ValueNotifier(
+    const SiteConfig.unknown(),
+  );
+
   /// The site's settings as they change, for what a site's name settings
-  /// decide on screen. Null when the host offers none.
-  ValueListenable<SiteConfig>? siteConfigListenableFor(String siteUrl) =>
-      _siteConfigListenableFor?.call(siteUrl);
+  /// decide on screen. A host that offers none leaves core's defaults.
+  ValueListenable<SiteConfig> siteConfigListenableFor(String siteUrl) =>
+      _siteConfigListenableFor?.call(siteUrl) ?? _unknownSiteConfig;
 
   NamePolicy namePolicyFor(String siteUrl) =>
-      siteConfigListenableFor(siteUrl)?.value.namePolicy ??
-      NamePolicy.usernameFirst;
+      siteConfigListenableFor(siteUrl).value.namePolicy;
   final VoiceSiteFlagReader? _meshPrivacyWarningEnabledFor;
   final VoiceIncomingCallAnswered? _onIncomingCallAnswered;
   final Duration Function()? _idleClock;

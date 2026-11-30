@@ -19,7 +19,6 @@ import 'voice_incoming_call.dart';
 import 'voice_join.dart';
 import 'voice_media.dart';
 import 'voice_models.dart';
-import 'voice_name_policy_builder.dart';
 import 'voice_reaction_widgets.dart';
 import 'voice_room_editor.dart';
 import 'voice_services.dart';
@@ -540,9 +539,8 @@ class _RingingTile extends StatelessWidget {
   final VoiceController controller;
 
   @override
-  Widget build(BuildContext context) => VoiceNamePolicyBuilder(
-    controller: controller,
-    siteUrl: siteUrl,
+  Widget build(BuildContext context) => PluginNamePolicyBuilder(
+    siteConfig: controller.siteConfigListenableFor(siteUrl),
     builder: _tile,
   );
 
@@ -841,9 +839,8 @@ class _ParticipantTileState extends State<_ParticipantTile> {
   }
 
   @override
-  Widget build(BuildContext context) => VoiceNamePolicyBuilder(
-    controller: widget.controller,
-    siteUrl: widget.siteUrl,
+  Widget build(BuildContext context) => PluginNamePolicyBuilder(
+    siteConfig: widget.controller.siteConfigListenableFor(widget.siteUrl),
     builder: _tile,
   );
 
@@ -2345,9 +2342,10 @@ class _VoiceChatSheetState extends State<_VoiceChatSheet> {
             DItemContent(
               children: [
                 DItemTitle(
-                  child: VoiceNamePolicyBuilder(
-                    controller: widget.controller,
-                    siteUrl: widget.siteUrl,
+                  child: PluginNamePolicyBuilder(
+                    siteConfig: widget.controller.siteConfigListenableFor(
+                      widget.siteUrl,
+                    ),
                     builder: (context, policy) => Text(
                       policy.author(
                         username: message.author.username,
@@ -2511,9 +2509,10 @@ class _VoiceMembersDialogState extends State<_VoiceMembersDialog> {
                   DItemContent(
                     children: [
                       DItemTitle(
-                        child: VoiceNamePolicyBuilder(
-                          controller: widget.controller,
-                          siteUrl: widget.siteUrl,
+                        child: PluginNamePolicyBuilder(
+                          siteConfig: widget.controller.siteConfigListenableFor(
+                            widget.siteUrl,
+                          ),
                           builder: (context, policy) =>
                               Text(switch (membership.user) {
                                 final user? => policy.person(

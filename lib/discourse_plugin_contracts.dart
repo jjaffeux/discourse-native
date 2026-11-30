@@ -73,8 +73,6 @@ export 'src/models/group_route.dart' show GroupRoute;
 export 'src/models/homepage_option.dart';
 export 'src/models/json.dart';
 export 'src/models/live_refresh_id.dart' show liveRefreshId;
-export 'src/models/name_policy.dart';
-export 'src/models/name_policy_display.dart';
 export 'src/models/notification.dart'
     show DiscourseNotification, NotificationWireType;
 export 'src/models/notification_counters.dart';

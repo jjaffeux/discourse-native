@@ -1284,7 +1284,7 @@ void main() {
             await tester.pumpAndSettle();
           }
           expect(tester.takeException(), isNull);
-          expect(find.text('Sam Saffron'), findsOneWidget);
+          expect(find.text('sam'), findsOneWidget);
           expect(find.byType(DSkeletonRegion), findsNothing);
           expect(
             find.byKey(const ValueKey('reactor-list-error')),
@@ -1293,7 +1293,7 @@ void main() {
 
           await tester.tap(find.byTooltip('Close'));
           await tester.pumpAndSettle();
-          expect(find.text('Sam Saffron'), findsNothing);
+          expect(find.text('sam'), findsNothing);
         },
         variant: const TargetPlatformVariant({
           TargetPlatform.iOS,

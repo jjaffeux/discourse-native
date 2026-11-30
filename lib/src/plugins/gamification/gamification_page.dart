@@ -382,8 +382,7 @@ class GamificationResults extends StatelessWidget {
     GamificationRankedUser user, {
     bool ellipsize = false,
   }) => PluginNamePolicyBuilder(
-    siteState: handle.owner.siteState,
-    site: handle.site,
+    siteConfig: handle.owner.siteState.siteConfigListenable(handle.site),
     builder: (context, policy) =>
         _identityFor(context, user, policy: policy, ellipsize: ellipsize),
   );
@@ -395,7 +394,7 @@ class GamificationResults extends StatelessWidget {
     required bool ellipsize,
   }) {
     final primary = policy.person(username: user.username, name: user.name);
-    final secondary = policy.personSecondaryLine(
+    final secondary = policy.personSecondary(
       username: user.username,
       name: user.name,
     );

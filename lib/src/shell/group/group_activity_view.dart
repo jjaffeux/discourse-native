@@ -343,7 +343,7 @@ class _RequestsSection extends StatelessWidget {
                       NamePolicyBuilder(
                         siteUrl: siteUrl,
                         builder: (context, policy) {
-                          final secondary = policy.personSecondaryLine(
+                          final secondary = policy.personSecondary(
                             username: requester.username,
                             name: requester.name,
                           );

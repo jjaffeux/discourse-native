@@ -2048,7 +2048,7 @@ void main() {
       expect(page.messageId, 44);
       expect(page.filter, '+1');
       expect(page.total, 2);
-      expect(page.reactors.single.displayName, 'Sam Saffron');
+      expect(page.reactors.single.name, 'Sam Saffron');
     });
   });
 }

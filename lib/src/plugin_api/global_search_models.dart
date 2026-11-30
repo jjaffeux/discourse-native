@@ -3,8 +3,6 @@ import 'package:flutter/foundation.dart';
 
 import '../models/content_route.dart';
 import '../models/discourse_user.dart';
-import '../models/name_policy.dart';
-import '../models/name_policy_display.dart';
 import '../models/search_results.dart';
 import '../models/site_config.dart';
 import '../models/topic.dart';
@@ -362,7 +360,7 @@ class GlobalSearchResult {
   String excerptFor(NamePolicy policy) => switch (source) {
     SearchUserHit(:final username, :final name)
         when scope == GlobalSearchScope.users && excerpt.isEmpty =>
-      policy.personSecondaryLine(username: username, name: name) ?? '',
+      policy.personSecondary(username: username, name: name) ?? '',
     _ => excerpt,
   };
 

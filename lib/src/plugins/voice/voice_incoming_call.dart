@@ -9,7 +9,6 @@ import 'voice_controller.dart';
 import 'voice_icons.dart';
 import 'voice_incoming_calls.dart' show voiceSystemCallerLabel;
 import 'voice_models.dart';
-import 'voice_name_policy_builder.dart';
 import 'voice_shell_service.dart';
 
 /// The answer surface for a direct call: drawn over the whole shell (a ring
@@ -119,9 +118,8 @@ class _VoiceIncomingCallBannerState extends State<VoiceIncomingCallBanner> {
     required String Function(String name)? announcement,
     required Widget answer,
     required Widget dismiss,
-  }) => VoiceNamePolicyBuilder(
-    controller: widget.controller,
-    siteUrl: siteUrl,
+  }) => PluginNamePolicyBuilder(
+    siteConfig: widget.controller.siteConfigListenableFor(siteUrl),
     builder: (context, policy) {
       final name = policy.person(username: caller.username, name: caller.name);
       return _bannerContent(

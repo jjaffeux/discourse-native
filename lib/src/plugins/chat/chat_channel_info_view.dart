@@ -1013,7 +1013,7 @@ class _ChannelMembersState extends State<_ChannelMembers> {
                             ),
                           ),
                         ),
-                        if (policy.personDetail(
+                        if (policy.personSecondary(
                               username: member.username,
                               name: member.name,
                             )

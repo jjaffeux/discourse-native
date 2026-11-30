@@ -40,7 +40,7 @@ void main() {
         reaction: 'clap',
       ),
     );
-    expect(page.reactors.single.displayName, 'Sam Saffron');
+    expect(page.reactors.single.name, 'Sam Saffron');
     expect(page.storeId, ChatMessageReactors.key(9, 44, 'clap'));
   });
 

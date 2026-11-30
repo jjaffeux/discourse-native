@@ -291,8 +291,8 @@ class _VotersState extends State<_Voters> {
                     ),
                     Flexible(
                       child: PluginNamePolicyBuilder(
-                        siteState: widget.services.siteState,
-                        site: widget.reader.siteUrl,
+                        siteConfig: widget.services.siteState
+                            .siteConfigListenable(widget.reader.siteUrl),
                         builder: (context, policy) => Text(
                           policy.person(
                             username: item.user.username,

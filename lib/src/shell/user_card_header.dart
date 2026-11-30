@@ -2,7 +2,6 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
 
-import '../models/name_policy_display.dart';
 import '../models/user_card.dart';
 import '../plugin_api/plugin_registry.dart';
 import '../plugin_api/plugin_scope.dart';
@@ -128,7 +127,7 @@ class UserCardHeader extends StatelessWidget {
                   NamePolicyBuilder(
                     siteUrl: siteUrl,
                     builder: (context, policy) {
-                      final secondary = policy.personSecondaryLine(
+                      final secondary = policy.personSecondary(
                         username: card.username,
                         name: card.name,
                       );
@@ -289,7 +288,7 @@ class UserCardHeader extends StatelessWidget {
                     NamePolicyBuilder(
                       siteUrl: siteUrl,
                       builder: (context, policy) {
-                        final secondary = policy.personSecondaryLine(
+                        final secondary = policy.personSecondary(
                           username: card.username,
                           name: card.name,
                         );

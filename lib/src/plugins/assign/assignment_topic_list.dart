@@ -3,7 +3,6 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
 
-import 'assignee_name.dart';
 import 'assignment.dart';
 import 'assignment_sheet.dart';
 

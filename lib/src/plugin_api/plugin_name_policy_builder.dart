@@ -1,23 +1,18 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import '../models/name_policy.dart';
 import '../models/site_config.dart';
-import 'core_plugin_host.dart';
 
-/// Builds with the [NamePolicy] a plugin's site currently has, rebuilding only
-/// when the policy itself changes. A host without a config listenable has a
-/// fixed policy.
+/// Builds with the [NamePolicy] of [siteConfig], rebuilding only when the
+/// policy itself changes rather than on every other site setting.
 class PluginNamePolicyBuilder extends StatefulWidget {
   const PluginNamePolicyBuilder({
     super.key,
-    required this.siteState,
-    required this.site,
+    required this.siteConfig,
     required this.builder,
   });
 
-  final PluginSiteStateHost siteState;
-  final String site;
+  final ValueListenable<SiteConfig> siteConfig;
   final Widget Function(BuildContext context, NamePolicy policy) builder;
 
   @override
@@ -26,44 +21,32 @@ class PluginNamePolicyBuilder extends StatefulWidget {
 }
 
 class _PluginNamePolicyBuilderState extends State<PluginNamePolicyBuilder> {
-  ValueListenable<SiteConfig>? _source;
   late NamePolicy _policy;
 
   @override
   void initState() {
     super.initState();
-    _attach();
+    widget.siteConfig.addListener(_changed);
+    _policy = widget.siteConfig.value.namePolicy;
   }
 
   @override
   void didUpdateWidget(PluginNamePolicyBuilder oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.site == widget.site &&
-        identical(oldWidget.siteState, widget.siteState)) {
-      return;
-    }
-    _detach();
-    _attach();
+    if (identical(oldWidget.siteConfig, widget.siteConfig)) return;
+    oldWidget.siteConfig.removeListener(_changed);
+    widget.siteConfig.addListener(_changed);
+    _policy = widget.siteConfig.value.namePolicy;
   }
-
-  void _attach() {
-    _source = widget.siteState.siteConfigListenableFor?.call(widget.site);
-    _source?.addListener(_changed);
-    _policy = _read();
-  }
-
-  void _detach() => _source?.removeListener(_changed);
-
-  NamePolicy _read() => widget.siteState.siteConfigFor(widget.site).namePolicy;
 
   void _changed() {
-    final next = _read();
+    final next = widget.siteConfig.value.namePolicy;
     if (next != _policy) setState(() => _policy = next);
   }
 
   @override
   void dispose() {
-    _detach();
+    widget.siteConfig.removeListener(_changed);
     super.dispose();
   }
 

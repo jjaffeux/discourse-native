@@ -1,4 +1,4 @@
-import 'package:discourse_native/src/models/name_policy.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -61,7 +61,7 @@ void main() {
         username: 'sam',
         name: 'Sam Saffron',
       ),
-      'sam',
+      '@sam',
     );
     expect(
       NamePolicy.nameFirst.personSecondary(username: 'sam', name: 'sam'),

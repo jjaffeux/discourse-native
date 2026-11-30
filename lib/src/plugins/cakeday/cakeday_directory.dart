@@ -365,14 +365,13 @@ class _CakedayDirectoryState extends State<CakedayDirectory> {
     ),
   );
   Widget _member(CakedayMember member) => PluginNamePolicyBuilder(
-    siteState: widget.controller.siteState,
-    site: widget.site,
+    siteConfig: widget.controller.siteState.siteConfigListenable(widget.site),
     builder: (context, policy) => _memberItem(member, policy),
   );
 
   Widget _memberItem(CakedayMember member, NamePolicy policy) {
     final name = policy.person(username: member.username, name: member.name);
-    final secondary = policy.personSecondaryLine(
+    final secondary = policy.personSecondary(
       username: member.username,
       name: member.name,
     );

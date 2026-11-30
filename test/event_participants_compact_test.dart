@@ -138,12 +138,20 @@ void main() {
     await open(tester);
     expect(find.text('Participants'), findsOneWidget);
     expect(find.text('6 shown'), findsOneWidget);
-    for (final row in participantScreenshotRows) {
-      final user = row['user']! as Map<String, Object?>;
-      expect(find.text(user['name']! as String), findsOneWidget);
-      expect(find.text('@${user['username']}'), findsOneWidget);
+    // Core's default name settings lead with the username, with a distinct
+    // full name beneath it.
+    for (final (username, name) in [
+      ('Alfima', 'pengguna1'),
+      ('AnneClaire', null),
+      ('ayodo', 'Angeline Yodo'),
+      ('Danielle', 'Danielle Lloyd'),
+      ('Emily_Roman', 'Emily Roman'),
+      ('fsasaki', 'Flavia Sasaki Siqueira'),
+    ]) {
+      expect(find.text(username), findsOneWidget);
+      if (name != null) expect(find.text(name), findsOneWidget);
     }
-    expect(find.text('FS'), findsOneWidget);
+    expect(find.text('F'), findsOneWidget);
     await tester.tap(find.text('pengguna1'));
     await tester.pumpAndSettle();
     expect(browser, ['$eventSite/u/Alfima']);

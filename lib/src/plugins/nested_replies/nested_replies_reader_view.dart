@@ -11,8 +11,7 @@ extension _NestedRepliesReaderView on _NestedRepliesReaderState {
     )?.siteState;
     if (siteState == null) return build(NamePolicy.usernameFirst);
     return PluginNamePolicyBuilder(
-      siteState: siteState,
-      site: reader.siteUrl,
+      siteConfig: siteState.siteConfigListenable(reader.siteUrl),
       builder: (_, policy) => build(policy),
     );
   }

@@ -458,8 +458,8 @@ class _PostVotingCommentsState extends State<PostVotingComments> {
                                 siteUrl: widget.siteUrl,
                                 username: username,
                                 child: PluginNamePolicyBuilder(
-                                  siteState: widget.services.siteState,
-                                  site: widget.siteUrl,
+                                  siteConfig: widget.services.siteState
+                                      .siteConfigListenable(widget.siteUrl),
                                   builder: (context, policy) => Text(
                                     policy.author(
                                       username: username,

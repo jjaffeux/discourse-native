@@ -628,7 +628,10 @@ class _ChatNewDirectMessageDialogState
         policy.person(username: user.username, name: user.name),
         !user.enabled
             ? appL10n.chatIsDisabledForThisUser
-            : policy.personDetail(username: user.username, name: user.name) ??
+            : policy.personSecondary(
+                    username: user.username,
+                    name: user.name,
+                  ) ??
                   '',
         _ChatAvatar(username: user.username, url: user.avatarUrl),
       ),

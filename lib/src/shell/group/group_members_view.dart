@@ -606,7 +606,7 @@ class _MemberIdentity extends StatelessWidget {
           child: NamePolicyBuilder(
             siteUrl: siteUrl,
             builder: (context, policy) {
-              final secondary = policy.personSecondaryLine(
+              final secondary = policy.personSecondary(
                 username: member.username,
                 name: member.name,
               );
@@ -1106,7 +1106,7 @@ class _AddGroupMembersSheetState extends State<_AddGroupMembersSheet> {
                                     name: user.name,
                                   ),
                                 ),
-                                if (policy.personSecondaryLine(
+                                if (policy.personSecondary(
                                       username: user.username,
                                       name: user.name,
                                     )

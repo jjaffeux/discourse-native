@@ -9,7 +9,6 @@ import '../foundation/icons/d_icons.dart';
 import '../foundation/icons/d_native_icons.dart';
 import '../models/discourse_user.dart';
 import '../models/do_not_disturb.dart';
-import '../models/name_policy_display.dart';
 import '../models/notification_totals.dart';
 import '../models/user_status.dart';
 import '../plugin_api/plugin_scope.dart';
@@ -1457,7 +1456,7 @@ class _OwnCardMenuEntry extends StatelessWidget {
       siteUrl: siteUrl,
       builder: (context, policy) {
         final person = policy.person(username: user.username, name: user.name);
-        final secondary = policy.personSecondaryLine(
+        final secondary = policy.personSecondary(
           username: user.username,
           name: user.name,
         );

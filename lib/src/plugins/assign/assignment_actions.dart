@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 
 import 'assign_services.dart';
-import 'assignee_name.dart';
 import 'assignment.dart';
 import 'assignment_controller.dart';
 import 'assignment_sheet.dart';
