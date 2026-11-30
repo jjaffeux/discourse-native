@@ -236,6 +236,21 @@ void main() {
         tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
         addTearDown(tester.view.reset);
         String? selected;
+        final catalog = SiteEmojiCatalog(
+          groups: [
+            ..._catalog.groups,
+            SiteEmojiGroup(
+              id: 'people_&_body',
+              emojis: const [
+                SiteEmoji(
+                  name: 'clap',
+                  url: 'https://emoji.example/clap.png',
+                  tonable: true,
+                ),
+              ],
+            ),
+          ],
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -256,7 +271,7 @@ void main() {
                         store: EmojiPickerStore(
                           persistence: _MemoryPersistence(),
                         ),
-                        loadCatalog: ({refresh = false}) async => _catalog,
+                        loadCatalog: ({refresh = false}) async => catalog,
                         loadSearchAliases: ({refresh = false}) async =>
                             const {},
                       );
@@ -289,6 +304,14 @@ void main() {
         );
         expect(find.text('Skin tone'), findsNothing);
         expect(find.byTooltip('Choose skin tone'), findsOneWidget);
+        final tonePreview = tester.widget<EmojiImage>(
+          find.descendant(
+            of: find.byKey(const ValueKey('emoji-picker-tone')),
+            matching: find.byType(EmojiImage),
+          ),
+        );
+        expect(tonePreview.url, 'https://emoji.example/clap.png');
+        expect(tonePreview.size, 23.5);
         final search = find.byType(DInputGroup);
         expect(tester.widget<DInputGroup>(search).borderless, isTrue);
         expect(tester.widget<EditableText>(input).style.fontSize, 17);

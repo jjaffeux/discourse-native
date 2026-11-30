@@ -1008,10 +1008,14 @@ class _ToneMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = DPhoneSheet.contains(context);
+    final catalog = controller.catalog;
+    final clap = catalog?.emojiNamed('clap');
+    final wave = catalog?.emojiNamed('wave');
     final sample =
-        controller.catalog?.emojiNamed('wave') ??
-        controller.catalog?.emojiNamed('clap') ??
-        controller.catalog?.all.where((emoji) => emoji.tonable).firstOrNull;
+        (phone ? clap ?? wave : wave ?? clap) ??
+        catalog?.all.where((emoji) => emoji.tonable).firstOrNull;
+    final artworkExtent = phone ? 23.5 : 22.0;
     return Semantics(
       button: true,
       label: context.l10n.skinTone((_toneLabel(controller.tone)).toString()),
@@ -1030,7 +1034,11 @@ class _ToneMenu extends StatelessWidget {
               child: Row(
                 key: ValueKey('emoji-picker-tone-${tone.code}'),
                 children: [
-                  _TonePreview(sample: sample, tone: tone),
+                  _TonePreview(
+                    sample: sample,
+                    tone: tone,
+                    artworkExtent: artworkExtent,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(child: Text(_toneLabel(tone))),
                 ],
@@ -1043,7 +1051,11 @@ class _ToneMenu extends StatelessWidget {
             (_toneLabel(controller.tone)).toString(),
           ),
           variant: DButtonVariant.ghost,
-          icon: _TonePreview(sample: sample, tone: controller.tone),
+          icon: _TonePreview(
+            sample: sample,
+            tone: controller.tone,
+            artworkExtent: artworkExtent,
+          ),
           focusNode: state.focusNode,
           hasPopup: true,
           expanded: state.open,
@@ -1055,16 +1067,21 @@ class _ToneMenu extends StatelessWidget {
 }
 
 class _TonePreview extends StatelessWidget {
-  const _TonePreview({required this.sample, required this.tone});
+  const _TonePreview({
+    required this.sample,
+    required this.tone,
+    required this.artworkExtent,
+  });
 
   final SiteEmoji? sample;
   final EmojiSkinTone tone;
+  final double artworkExtent;
 
   @override
   Widget build(BuildContext context) {
     final emoji = sample;
     if (emoji == null) return const DIcon(DIcons.hand, size: 21);
-    return EmojiImage(url: emoji.urlFor(tone), size: 22, alt: '');
+    return EmojiImage(url: emoji.urlFor(tone), size: artworkExtent, alt: '');
   }
 }
 
