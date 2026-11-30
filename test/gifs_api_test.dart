@@ -11,9 +11,11 @@ void main() {
     test(
       'accepts initial position zero and consumes terminal next zero',
       () async {
+        var requests = 0;
         late http.Request sent;
         final api = DiscourseApi(
           client: MockClient((request) async {
+            requests++;
             sent = request;
             return http.Response(
               jsonEncode({
@@ -35,6 +37,29 @@ void main() {
           }),
         );
         addTearDown(api.close);
+
+        Future<void> expectInvalid({
+          String query = 'cat',
+          String fileDetail = 'webp',
+          String position = '0',
+        }) async {
+          await expectLater(
+            GifsApiClient(api).searchGifs(
+              siteUrl: 'https://forum.example',
+              apiKey: 'secret',
+              query: query,
+              fileDetail: fileDetail,
+              position: position,
+            ),
+            throwsArgumentError,
+          );
+        }
+
+        await expectInvalid(query: '   ');
+        await expectInvalid(query: List.filled(101, 'a').join());
+        await expectInvalid(fileDetail: 'avif');
+        await expectInvalid(position: ' \n ');
+        expect(requests, 0);
 
         final page = await GifsApiClient(api).searchGifs(
           siteUrl: 'https://forum.example',
@@ -143,40 +168,6 @@ void main() {
         expect(page.nextPosition, 'next/48');
       },
     );
-
-    test('rejects invalid search input before making a request', () async {
-      var requests = 0;
-      final api = DiscourseApi(
-        client: MockClient((_) async {
-          requests += 1;
-          return http.Response('{}', 200);
-        }),
-      );
-      addTearDown(api.close);
-
-      Future<void> expectInvalid({
-        String query = 'cat',
-        String fileDetail = 'webp',
-        String position = '0',
-      }) async {
-        await expectLater(
-          GifsApiClient(api).searchGifs(
-            siteUrl: 'https://forum.example',
-            apiKey: 'secret',
-            query: query,
-            fileDetail: fileDetail,
-            position: position,
-          ),
-          throwsArgumentError,
-        );
-      }
-
-      await expectInvalid(query: '   ');
-      await expectInvalid(query: List.filled(101, 'a').join());
-      await expectInvalid(fileDetail: 'avif');
-      await expectInvalid(position: ' \n ');
-      expect(requests, 0);
-    });
 
     test(
       'preserves response statuses used by picker error messaging',

@@ -202,6 +202,17 @@ void main() {
     final transport = _RecordingPluginTransport();
     final api = AssignApi(transport);
 
+    await expectLater(
+      api.assign(
+        siteUrl: siteUrl,
+        apiKey: apiKey,
+        target: const AssignmentTarget.topic(42),
+        assignee: const AssignmentUser(username: '   '),
+      ),
+      throwsArgumentError,
+    );
+    expect(transport.writes, isEmpty);
+
     await api.assign(
       siteUrl: siteUrl,
       apiKey: apiKey,
@@ -260,21 +271,5 @@ void main() {
     ]);
     expect(transport.writes[0].body, {'target_id': 42, 'target_type': 'Topic'});
     expect(transport.writes[1].body, {'target_id': 71, 'target_type': 'Post'});
-  });
-
-  test('an empty assignee is rejected before writing', () async {
-    final transport = _RecordingPluginTransport();
-    final api = AssignApi(transport);
-
-    await expectLater(
-      api.assign(
-        siteUrl: siteUrl,
-        apiKey: apiKey,
-        target: const AssignmentTarget.topic(42),
-        assignee: const AssignmentUser(username: '   '),
-      ),
-      throwsArgumentError,
-    );
-    expect(transport.writes, isEmpty);
   });
 }
