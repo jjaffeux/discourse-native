@@ -1495,6 +1495,21 @@ class MarkdownEditingController extends TextEditingController {
   TextRange? renderedEmojiStartingAt(int offset) =>
       _renderedEmojiAt(offset, endsAt: false);
 
+  /// [range] grown to cover every rendered emoji it touches, so a deletion
+  /// never leaves part of a shortcode the reader saw as one picture.
+  TextRange widenAcrossRenderedEmoji(TextRange range) {
+    if (_renderedEmojiDocument != text) return range;
+    var start = range.start;
+    var end = range.end;
+    for (final emoji in _renderedEmojiRanges) {
+      if (emoji.start < range.end && emoji.end > range.start) {
+        start = math.min(start, emoji.start);
+        end = math.max(end, emoji.end);
+      }
+    }
+    return TextRange(start: start, end: end);
+  }
+
   TextRange? _renderedEmojiAt(int offset, {required bool endsAt}) {
     if (_renderedEmojiDocument != text) return null;
     for (final range in _renderedEmojiRanges) {
