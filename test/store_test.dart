@@ -178,8 +178,21 @@ void main() {
       expect(store.read<_OtherRecord>(_site, 1)?.id, 1);
     });
 
-    test('keeps one stable ref through put, update, and remove', () {
+    test('keeps missing records absent and observed refs stable', () {
       final store = Store();
+
+      store.update<_Record>(
+        _site,
+        1,
+        (held) => _Record(held.id, 'unreachable'),
+      );
+      expect(store.read<_Record>(_site, 1), isNull);
+      expect(store.length, 0);
+
+      store.remove<_Record>(_site, 1);
+
+      expect(store.length, 0);
+
       final ref = store.ref<_Record>(_site, 1);
       var notifications = 0;
       ref.addListener(() => notifications++);
@@ -680,22 +693,6 @@ void main() {
         expect(store.length, 3);
       },
     );
-
-    test('absent updates and removals do not allocate refs', () {
-      final store = Store();
-
-      store.update<_Record>(
-        _site,
-        1,
-        (held) => _Record(held.id, 'unreachable'),
-      );
-      expect(store.read<_Record>(_site, 1), isNull);
-      expect(store.length, 0);
-
-      store.remove<_Record>(_site, 1);
-
-      expect(store.length, 0);
-    });
 
     test('evicts least-recently-used records beyond the capacity', () {
       final store = Store(maxEntries: 2)
