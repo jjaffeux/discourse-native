@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 
 import '../models/content_route.dart';
 import '../models/discourse_user.dart';
+import '../models/name_policy.dart';
+import '../models/name_policy_display.dart';
 import '../models/search_results.dart';
 import '../models/site_config.dart';
 import '../models/topic.dart';
@@ -344,15 +346,37 @@ class GlobalSearchResult {
   final Topic? topic;
   final bool privateMessage, closed, archived;
 
+  /// What the result is called to a reader, who sees a person by the site's
+  /// name policy and a post in one topic by its author and number.
+  String titleFor(NamePolicy policy) => switch (source) {
+    SearchUserHit(:final username, :final name)
+        when scope == GlobalSearchScope.users =>
+      policy.person(username: username, name: name),
+    SearchPostHit hit when id.startsWith(_inTopicPrefix) =>
+      '${policy.author(username: hit.username, name: hit.name)} · #${hit.postNumber}',
+    _ => title,
+  };
+
+  /// The identifier a person's result shows under [titleFor], unless the
+  /// result already carries a line of its own such as a directory title.
+  String excerptFor(NamePolicy policy) => switch (source) {
+    SearchUserHit(:final username, :final name)
+        when scope == GlobalSearchScope.users && excerpt.isEmpty =>
+      policy.personSecondaryLine(username: username, name: name) ?? '',
+    _ => excerpt,
+  };
+
+  static const _inTopicPrefix = 'in-topic:';
+
   Object get navigationIdentity => switch (source) {
     SearchPostHit hit => (scope, hit.topicId, hit.postNumber),
     _ => (scope, path, destination?.identity),
   };
 
   GlobalSearchResult inTopic(SearchPostHit hit) => GlobalSearchResult(
-    id: 'in-topic:$id',
+    id: '$_inTopicPrefix$id',
     scope: scope,
-    title: '${hit.name ?? hit.username} · #${hit.postNumber}',
+    title: '${hit.username} · #${hit.postNumber}',
     path: path,
     destination: destination,
     excerpt: excerpt,

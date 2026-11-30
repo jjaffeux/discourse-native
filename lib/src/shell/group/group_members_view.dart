@@ -127,6 +127,7 @@ class _MembersSectionState extends State<_MembersSection> {
         maxHeight: 640,
       ),
       builder: (_) => _AddGroupMembersSheet(
+        siteUrl: widget.siteUrl,
         searchUsers: widget.onSearchUsers!,
         onAdd: widget.onAddMembers!,
       ),
@@ -244,11 +245,13 @@ class _MembersSectionState extends State<_MembersSection> {
                 );
                 return desktop
                     ? _MemberTableRow(
+                        siteUrl: widget.siteUrl,
                         member: member,
                         onTap: () => widget.onOpenMember(context, member),
                         actions: actions,
                       )
                     : _MemberCard(
+                        siteUrl: widget.siteUrl,
                         member: member,
                         onTap: () => widget.onOpenMember(context, member),
                         actions: actions,
@@ -480,11 +483,13 @@ class _MemberSortHeader extends StatelessWidget {
 
 class _MemberTableRow extends StatelessWidget {
   const _MemberTableRow({
+    required this.siteUrl,
     required this.member,
     required this.onTap,
     required this.actions,
   });
 
+  final String siteUrl;
   final GroupMember member;
   final VoidCallback onTap;
   final Widget actions;
@@ -500,7 +505,10 @@ class _MemberTableRow extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(flex: 5, child: _MemberIdentity(member: member)),
+                Expanded(
+                  flex: 5,
+                  child: _MemberIdentity(siteUrl: siteUrl, member: member),
+                ),
                 Expanded(flex: 2, child: _MemberDate(value: member.addedAt)),
                 Expanded(
                   flex: 2,
@@ -522,11 +530,13 @@ class _MemberTableRow extends StatelessWidget {
 
 class _MemberCard extends StatelessWidget {
   const _MemberCard({
+    required this.siteUrl,
     required this.member,
     required this.onTap,
     required this.actions,
   });
 
+  final String siteUrl;
   final GroupMember member;
   final VoidCallback onTap;
   final Widget actions;
@@ -546,7 +556,11 @@ class _MemberCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: _MemberIdentity(member: member, mobile: true),
+                      child: _MemberIdentity(
+                        siteUrl: siteUrl,
+                        member: member,
+                        mobile: true,
+                      ),
                     ),
                     actions,
                   ],
@@ -561,8 +575,13 @@ class _MemberCard extends StatelessWidget {
 }
 
 class _MemberIdentity extends StatelessWidget {
-  const _MemberIdentity({required this.member, this.mobile = false});
+  const _MemberIdentity({
+    required this.siteUrl,
+    required this.member,
+    this.mobile = false,
+  });
 
+  final String siteUrl;
   final GroupMember member;
   final bool mobile;
 
@@ -584,60 +603,71 @@ class _MemberIdentity extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 6,
-                runSpacing: 2,
-                crossAxisAlignment: WrapCrossAlignment.center,
+          child: NamePolicyBuilder(
+            siteUrl: siteUrl,
+            builder: (context, policy) {
+              final secondary = policy.personSecondaryLine(
+                username: member.username,
+                name: member.name,
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    member.name?.trim().isNotEmpty == true
-                        ? member.name!
-                        : member.username,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        policy.person(
+                          username: member.username,
+                          name: member.name,
+                        ),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (member.owner)
+                        _MemberBadge(label: context.l10n.owner)
+                      else if (member.primary)
+                        _MemberBadge(label: context.l10n.primary),
+                    ],
                   ),
-                  if (member.owner)
-                    _MemberBadge(label: context.l10n.owner)
-                  else if (member.primary)
-                    _MemberBadge(label: context.l10n.primary),
-                ],
-              ),
-              Text(
-                '@${member.username}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              if (member.title case final title?)
-                Text(title, style: theme.textTheme.bodySmall),
-              if (mobile) ...[
-                const SizedBox(height: 7),
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 4,
-                  children: [
-                    _MobileMemberFact(
-                      label: context.l10n.added,
-                      value: member.addedAt,
+                  if (secondary != null)
+                    Text(
+                      secondary,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                    _MobileMemberFact(
-                      label: context.l10n.posted,
-                      value: member.lastPostedAt,
-                      relative: true,
-                    ),
-                    _MobileMemberFact(
-                      label: context.l10n.seen,
-                      value: member.lastSeenAt,
-                      relative: true,
+                  if (member.title case final title?)
+                    Text(title, style: theme.textTheme.bodySmall),
+                  if (mobile) ...[
+                    const SizedBox(height: 7),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 4,
+                      children: [
+                        _MobileMemberFact(
+                          label: context.l10n.added,
+                          value: member.addedAt,
+                        ),
+                        _MobileMemberFact(
+                          label: context.l10n.posted,
+                          value: member.lastPostedAt,
+                          relative: true,
+                        ),
+                        _MobileMemberFact(
+                          label: context.l10n.seen,
+                          value: member.lastSeenAt,
+                          relative: true,
+                        ),
+                      ],
                     ),
                   ],
-                ),
-              ],
-            ],
+                ],
+              );
+            },
           ),
         ),
       ],
@@ -849,8 +879,13 @@ class _MemberActions extends StatelessWidget {
 }
 
 class _AddGroupMembersSheet extends StatefulWidget {
-  const _AddGroupMembersSheet({required this.searchUsers, required this.onAdd});
+  const _AddGroupMembersSheet({
+    required this.siteUrl,
+    required this.searchUsers,
+    required this.onAdd,
+  });
 
+  final String siteUrl;
   final Future<List<FoundUser>> Function(String query) searchUsers;
   final GroupAddMembers onAdd;
 
@@ -940,165 +975,182 @@ class _AddGroupMembersSheetState extends State<_AddGroupMembersSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: controller,
-    builder: (context, _) {
-      final email = controller.normalizedEmail;
-      final choices = <_GroupMemberChoice>[
-        if (controller.queryIsEmail) _GroupMemberChoice.email(email),
-        for (final user in controller.results) _GroupMemberChoice.user(user),
-      ];
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DCombobox<_GroupMemberChoice>.multipleControlled(
-            value: _selectedChoices(),
-            query: controller.query,
-            options: [
-              for (final choice in choices)
-                DComboboxOption(
-                  value: choice,
-                  label: choice.label,
-                  searchText: choice.searchText,
-                  itemKey: ValueKey(
-                    choice.email == null
-                        ? 'add-user-${choice.username}'
-                        : 'add-email-${choice.email}',
+  Widget build(BuildContext context) => NamePolicyBuilder(
+    siteUrl: widget.siteUrl,
+    builder: (context, policy) => ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final email = controller.normalizedEmail;
+        final choices = <_GroupMemberChoice>[
+          if (controller.queryIsEmail) _GroupMemberChoice.email(email),
+          for (final user in controller.results) _GroupMemberChoice.user(user),
+        ];
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DCombobox<_GroupMemberChoice>.multipleControlled(
+              value: _selectedChoices(),
+              query: controller.query,
+              options: [
+                for (final choice in choices)
+                  DComboboxOption(
+                    value: choice,
+                    label: choice.labelFor(policy),
+                    searchText: choice.searchText,
+                    itemKey: ValueKey(
+                      choice.email == null
+                          ? 'add-user-${choice.username}'
+                          : 'add-email-${choice.email}',
+                    ),
                   ),
+              ],
+              equals: (left, right) => left.id == right.id,
+              itemToStringLabel: (choice) => choice.labelFor(policy),
+              filterLocally: false,
+              closeOnSelect: false,
+              enabled: !controller.saving,
+              onQueryChanged: _queryChanged,
+              onValuesChanged: (values, _) => _selectionChanged(values),
+              anchor: DComboboxChips<_GroupMemberChoice>(
+                input: DComboboxChipsInput<_GroupMemberChoice>(
+                  key: const ValueKey('add-members-search'),
+                  placeholder: context.l10n.usernameOrEmailAddress,
+                  autofocus: true,
                 ),
-            ],
-            equals: (left, right) => left.id == right.id,
-            itemToStringLabel: (choice) => choice.label,
-            filterLocally: false,
-            closeOnSelect: false,
-            enabled: !controller.saving,
-            onQueryChanged: _queryChanged,
-            onValuesChanged: (values, _) => _selectionChanged(values),
-            anchor: DComboboxChips<_GroupMemberChoice>(
-              input: DComboboxChipsInput<_GroupMemberChoice>(
-                key: const ValueKey('add-members-search'),
-                placeholder: context.l10n.usernameOrEmailAddress,
-                autofocus: true,
               ),
-            ),
-            content: DComboboxContent(
-              semanticLabel: context.l10n.matchingUsersAndEmailAddress,
-              children: [
-                DComboboxEmpty<_GroupMemberChoice>(
-                  child: controller.searching
-                      ? DSkeletonRegion(
-                          semanticsLabel: context.l10n.searching,
-                          color: skeletonFill(
-                            context,
-                            on: SkeletonSurface.floating,
-                          ),
-                          child: Column(
-                            children: [
-                              for (var index = 0; index < 3; index++)
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    vertical: DSpacing.sm,
+              content: DComboboxContent(
+                semanticLabel: context.l10n.matchingUsersAndEmailAddress,
+                children: [
+                  DComboboxEmpty<_GroupMemberChoice>(
+                    child: controller.searching
+                        ? DSkeletonRegion(
+                            semanticsLabel: context.l10n.searching,
+                            color: skeletonFill(
+                              context,
+                              on: SkeletonSurface.floating,
+                            ),
+                            child: Column(
+                              children: [
+                                for (var index = 0; index < 3; index++)
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      vertical: DSpacing.sm,
+                                    ),
+                                    child: Row(
+                                      spacing: DSpacing.sm,
+                                      children: [
+                                        DSkeleton.circle(diameter: 28),
+                                        Expanded(child: DSkeleton(height: 16)),
+                                      ],
+                                    ),
                                   ),
-                                  child: Row(
-                                    spacing: DSpacing.sm,
-                                    children: [
-                                      DSkeleton.circle(diameter: 28),
-                                      Expanded(child: DSkeleton(height: 16)),
-                                    ],
-                                  ),
-                                ),
-                            ],
+                              ],
+                            ),
+                          )
+                        : Text(
+                            controller.query.trim().length < 2
+                                ? context.l10n.typeAtLeastTwoCharacters
+                                : context.l10n.noMatchingUsers,
                           ),
-                        )
-                      : Text(
-                          controller.query.trim().length < 2
-                              ? context.l10n.typeAtLeastTwoCharacters
-                              : context.l10n.noMatchingUsers,
-                        ),
-                ),
-                DComboboxList<_GroupMemberChoice>(
-                  itemBuilder: (context, option) {
-                    final choice = option.value;
-                    if (choice.email case final email?) {
+                  ),
+                  DComboboxList<_GroupMemberChoice>(
+                    itemBuilder: (context, option) {
+                      final choice = option.value;
+                      if (choice.email case final email?) {
+                        return Row(
+                          children: [
+                            const DIcon(DIcons.envelope, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(email),
+                                  Text(
+                                    context.l10n.addByEmailAddress,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      final user = choice.user!;
                       return Row(
                         children: [
-                          const DIcon(DIcons.envelope, size: 20),
+                          DAvatar.frame(
+                            child: AvatarImage(
+                              url: user.avatarUrl,
+                              size: 28,
+                              fallback: DAvatarFallback(
+                                child: Text(
+                                  user.username.characters.firstOrNull
+                                          ?.toUpperCase() ??
+                                      '?',
+                                ),
+                              ),
+                            ),
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(email),
                                 Text(
-                                  context.l10n.addByEmailAddress,
-                                  style: Theme.of(context).textTheme.bodySmall,
+                                  policy.person(
+                                    username: user.username,
+                                    name: user.name,
+                                  ),
                                 ),
+                                if (policy.personSecondaryLine(
+                                      username: user.username,
+                                      name: user.name,
+                                    )
+                                    case final secondary?)
+                                  Text(
+                                    secondary,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
                               ],
                             ),
                           ),
                         ],
                       );
-                    }
-                    final user = choice.user!;
-                    return Row(
-                      children: [
-                        DAvatar.frame(
-                          child: AvatarImage(
-                            url: user.avatarUrl,
-                            size: 28,
-                            fallback: DAvatarFallback(
-                              child: Text(
-                                user.username.characters.firstOrNull
-                                        ?.toUpperCase() ??
-                                    '?',
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(user.name ?? user.username),
-                              Text(
-                                '@${user.username}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ],
+                    },
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          if (controller.error case final error?) ...[
-            const SizedBox(height: 8),
-            Text(
-              error,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            const SizedBox(height: 10),
+            if (controller.error case final error?) ...[
+              const SizedBox(height: 8),
+              Text(
+                error,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 14),
+            DButton(
+              key: const ValueKey('submit-add-members'),
+              label: Text(
+                controller.selectionCount == 1
+                    ? context.l10n.addMember
+                    : context.l10n.addMembers,
+              ),
+              variant: DButtonVariant.primary,
+              loading: controller.saving,
+              onPressed: controller.canSave ? _save : null,
             ),
           ],
-          const SizedBox(height: 14),
-          DButton(
-            key: const ValueKey('submit-add-members'),
-            label: Text(
-              controller.selectionCount == 1
-                  ? context.l10n.addMember
-                  : context.l10n.addMembers,
-            ),
-            variant: DButtonVariant.primary,
-            loading: controller.saving,
-            onPressed: controller.canSave ? _save : null,
-          ),
-        ],
-      );
-    },
+        );
+      },
+    ),
   );
 }
 
@@ -1111,7 +1163,12 @@ class _GroupMemberChoice {
   final String? email;
 
   String get id => email == null ? 'user:${user!.username}' : 'email:$email';
-  String get label => email ?? user!.name ?? '@${user!.username}';
+  String labelFor(NamePolicy policy) =>
+      email ??
+      switch (policy.person(username: user!.username, name: user!.name)) {
+        final person when person == user!.username => '@$person',
+        final person => person,
+      };
   String get searchText => email ?? '${user!.name ?? ''} ${user!.username}';
   String? get username => user?.username;
 }

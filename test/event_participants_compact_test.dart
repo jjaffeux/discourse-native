@@ -109,7 +109,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(DSkeletonRegion), findsNothing);
       expect(find.bySemanticsLabel('Loading participants'), findsNothing);
-      expect(find.text('@Emily_Roman'), findsOneWidget);
+      expect(find.text('Emily_Roman'), findsOneWidget);
       expect(tester.getRect(find.byType(DDialogContent)), dialogBounds);
 
       final filtered = Completer<Map<String, dynamic>>();
@@ -120,7 +120,7 @@ void main() {
       await tester.tap(find.widgetWithText(DTabTrigger<String>, 'Interested'));
       await tester.pump();
       expect(find.byType(DSkeletonRegion), findsOneWidget);
-      expect(find.text('@Emily_Roman'), findsNothing);
+      expect(find.text('Emily_Roman'), findsNothing);
       filtered.complete({'invitees': <Object?>[]});
       await tester.pumpAndSettle();
       expect(find.byType(DSkeletonRegion), findsNothing);
@@ -166,9 +166,9 @@ void main() {
       expect(ports.transport.reads, hasLength(before));
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
-      expect(find.text('@Emily_Roman'), findsOneWidget);
+      expect(find.text('Emily_Roman'), findsOneWidget);
       expect(find.text('1 shown'), findsOneWidget);
-      expect(find.text('@Alfima'), findsNothing);
+      expect(find.text('Alfima'), findsNothing);
       await tester.tap(find.widgetWithText(DTabTrigger<String>, 'Interested'));
       await tester.pumpAndSettle();
       expect(find.text('No participants found'), findsOneWidget);
@@ -194,10 +194,10 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'Emily');
     old.complete({'invitees': participantScreenshotRows});
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('@Alfima'), findsNothing);
+    expect(find.text('Alfima'), findsNothing);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
-    expect(find.text('@Emily_Roman'), findsOneWidget);
+    expect(find.text('Emily_Roman'), findsOneWidget);
     expect(find.text('1 shown'), findsOneWidget);
   });
 
@@ -234,7 +234,7 @@ void main() {
       find.text('Participant details are no longer available.'),
       findsOneWidget,
     );
-    expect(find.text('@Alfima'), findsNothing);
+    expect(find.text('Alfima'), findsNothing);
     expect(ports.transport.reads, hasLength(before));
     expect(tester.widget<DInput>(find.byType(DInput)).enabled, isFalse);
     await tester.tap(find.text('Done'));
@@ -277,7 +277,7 @@ void main() {
       );
       await tester.drag(find.byType(ListView), const Offset(0, -20000));
       await tester.pumpAndSettle();
-      expect(find.text('@person199'), findsOneWidget);
+      expect(find.text('person199'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

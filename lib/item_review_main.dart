@@ -149,6 +149,7 @@ class _ItemMigrationFixtureState extends State<ItemMigrationFixture> {
                           }
                           return AssignmentDetailRow(
                             key: ValueKey('fixture-assignment-$index'),
+                            siteUrl: 'https://item.review.example',
                             assignment: Assignment(
                               assignee: index == 3
                                   ? const AssignmentUser(

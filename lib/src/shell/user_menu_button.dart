@@ -6,6 +6,8 @@ import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
 
 import '../foundation/icons/d_icons.dart';
+import '../models/name_policy.dart';
+import '../models/name_policy_display.dart';
 import '../models/user_status.dart';
 import '../theme/app_theme.dart';
 import 'account_menu_scope.dart';
@@ -24,7 +26,8 @@ typedef _AccountAvatarSnapshot = ({
   Object? session,
   String? avatarUrl,
   String? username,
-  String? displayName,
+  String? name,
+  NamePolicy? namePolicy,
   int? userId,
   UserStatus? userStatus,
   bool? hidePresence,
@@ -225,7 +228,10 @@ class _UserMenuButtonState extends State<UserMenuButton> {
             : controller.lifecycle.capture(instance.url).session,
         avatarUrl: user?.avatarUrl,
         username: user?.username,
-        displayName: user?.displayName,
+        name: user?.name,
+        namePolicy: instance == null
+            ? null
+            : controller.siteConfigFor(instance.url).namePolicy,
         userId: user?.id,
         userStatus: user?.status,
         hidePresence: instance == null
@@ -254,6 +260,15 @@ class _UserMenuButtonState extends State<UserMenuButton> {
           onSignIn: () => unawaited(_connect()),
         );
       }
+      final policy = account.namePolicy ?? NamePolicy.usernameFirst;
+      final label = policy.person(
+        username: account.username!,
+        name: account.name,
+      );
+      final secondary = policy.personSecondaryLine(
+        username: account.username!,
+        name: account.name,
+      );
       final controller = ShellScope.read(context);
       final generation = _menuGeneration;
       bool isCurrentMenu() => mounted && generation == _menuGeneration;
@@ -353,7 +368,7 @@ class _UserMenuButtonState extends State<UserMenuButton> {
               connecting: connecting,
               tooltip: context.l10n.profile,
               semanticLabel:
-                  '${context.l10n.profileUsermenubutton(account.displayName ?? account.username!)}, $presence',
+                  '${context.l10n.profileUsermenubutton(label)}, $presence',
               icon: avatar,
               compact: widget.compact,
               triggerWrapper: widget.drawerBuilder == null
@@ -389,7 +404,7 @@ class _UserMenuButtonState extends State<UserMenuButton> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  account.displayName ?? account.username!,
+                                  label,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -417,17 +432,21 @@ class _UserMenuButtonState extends State<UserMenuButton> {
                                           height: 1.3,
                                           color: tokens.mutedForeground,
                                         ),
-                                        fallback: Text(
-                                          '@${account.username}',
-                                          textDirection: TextDirection.ltr,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: DiscourseTypography.xs,
-                                            height: 1.3,
-                                            color: tokens.mutedForeground,
-                                          ),
-                                        ),
+                                        fallback: secondary == null
+                                            ? null
+                                            : Text(
+                                                secondary,
+                                                textDirection:
+                                                    TextDirection.ltr,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize:
+                                                      DiscourseTypography.xs,
+                                                  height: 1.3,
+                                                  color: tokens.mutedForeground,
+                                                ),
+                                              ),
                                       ),
                                 ),
                               ],
@@ -511,9 +530,7 @@ class _UserMenuButtonState extends State<UserMenuButton> {
                   onOpen: _notifications.close,
                   connecting: connecting,
                   tooltip: context.l10n.profile,
-                  semanticLabel: context.l10n.profileUsermenubutton(
-                    (account.displayName ?? account.username).toString(),
-                  ),
+                  semanticLabel: context.l10n.profileUsermenubutton(label),
                   icon: Stack(
                     fit: StackFit.expand,
                     clipBehavior: Clip.none,

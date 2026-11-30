@@ -41,6 +41,7 @@ void assignmentListVirtualizationTests() {
                     label: const Text('Open assignments'),
                     onPressed: () async {
                       Widget editor(VoidCallback close) => AssignmentEditor(
+                        siteUrl: 'https://meta.example',
                         drawer: drawer,
                         loadSuggestions: () async => suggestions,
                         searchAssignees: (_, _) async => const [],

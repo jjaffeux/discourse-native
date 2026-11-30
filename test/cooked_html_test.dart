@@ -753,7 +753,10 @@ void main() {
       return tester.widget<SiteImage>(find.byType(SiteImage)).url;
     }
 
-    for (final (ratio, size) in [(1.25, '1035x582'), (2.0, '1380x776')]) {
+    for (final (ratio, size) in [
+      (1.25, '1035x582'),
+      (2.0, '1380x776'),
+    ]) {
       testWidgets('load the $size candidate at ${ratio}x', (tester) async {
         expect(await drawnAt(tester, ratio), '${base}_$size.png');
       });

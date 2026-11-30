@@ -10,6 +10,7 @@ import '../models/post_likers.dart';
 import '../theme/app_theme.dart';
 import 'avatar_image.dart';
 import 'hover_panel.dart';
+import 'name_policy_builder.dart';
 import 'platform.dart';
 import 'post_action_owner.dart';
 import 'shell_controller.dart';
@@ -423,11 +424,14 @@ class _LikerRow extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Flexible(
-              child: Text(
-                liker.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium,
+              child: NamePolicyBuilder(
+                siteUrl: siteUrl,
+                builder: (context, policy) => Text(
+                  policy.person(username: liker.username, name: liker.name),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
+                ),
               ),
             ),
           ],

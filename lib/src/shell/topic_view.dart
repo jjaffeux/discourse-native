@@ -18,6 +18,7 @@ import '../foundation/count_label.dart';
 import '../foundation/frame_safe_notifier.dart';
 import '../foundation/icons/d_icons.dart';
 import '../models/content_route.dart';
+import '../models/name_policy.dart';
 import '../models/post.dart';
 import '../models/post_flag.dart';
 import '../models/topic.dart';
@@ -5227,8 +5228,12 @@ class _TopicParticipantsMenu extends StatelessWidget {
     Widget participantRow(
       BuildContext rowContext,
       TopicParticipant participant,
+      NamePolicy policy,
     ) {
-      final name = participant.displayName;
+      final name = policy.person(
+        username: participant.username,
+        name: participant.name,
+      );
       final count = participant.postCount > 0
           ? countLabel(participant.postCount, CountNoun.post)
           : null;
@@ -5274,7 +5279,11 @@ class _TopicParticipantsMenu extends StatelessWidget {
         children: [
           // The topic serializer returns these in descending post count.
           for (final participant in participants)
-            Builder(builder: (context) => participantRow(context, participant)),
+            NamePolicyBuilder(
+              siteUrl: siteUrl,
+              builder: (context, policy) =>
+                  participantRow(context, participant, policy),
+            ),
         ],
       ),
       child: DDropdownMenuTrigger(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/post_likers.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/shell/post_likes.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
@@ -10,10 +11,58 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
+import 'support/name_policy_shell.dart';
 
 const _siteUrl = 'https://meta.example';
 
 void main() {
+  for (final (config, shown, hidden) in [
+    (const SiteConfig(), 'sam', 'Sam Saffron'),
+    (namesFirstExceptPostsConfig, 'Sam Saffron', 'sam'),
+  ]) {
+    testWidgets('likers are named as ${config.namePolicy.name} does', (
+      tester,
+    ) async {
+      final shell = await shellWithSiteConfig(
+        tester,
+        site: _siteUrl,
+        config: config,
+        api: FakeDiscourseApi(
+          siteConfigs: {_siteUrl: config},
+          likersById: const {
+            1: [PostLiker(id: 2, username: 'sam', name: 'Sam Saffron')],
+          },
+        ),
+      );
+      await tester.pumpWidget(
+        namePolicyHost(
+          shell,
+          const Align(
+            alignment: Alignment.topLeft,
+            child: PostLikes(
+              siteUrl: _siteUrl,
+              post: Post(
+                id: 1,
+                postNumber: 1,
+                username: 'author',
+                cooked: '<p>Post body</p>',
+                likeCount: 1,
+                canLike: false,
+                canUnlike: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('1'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(shown), findsOneWidget);
+      expect(find.text(hidden), findsNothing);
+    });
+  }
+
   testWidgets('a failed likers panel loads again when it is reopened', (
     tester,
   ) async {
@@ -78,7 +127,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Sam Saffron'), findsOneWidget);
+    expect(find.text('sam'), findsOneWidget);
     expect(find.text('and 1 other'), findsOneWidget);
     expect(find.text(failure), findsNothing);
   });

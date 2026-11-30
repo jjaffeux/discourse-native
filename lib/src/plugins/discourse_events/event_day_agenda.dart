@@ -17,6 +17,7 @@ final class EventDayAgenda extends StatelessWidget {
     required this.formatTime,
     required this.onOpen,
     this.creatorAvatar,
+    this.namePolicy = NamePolicy.usernameFirst,
   });
 
   final DateTime day;
@@ -24,6 +25,7 @@ final class EventDayAgenda extends StatelessWidget {
   final String Function(EventCalendarEntry) formatTime;
   final ValueChanged<EventCalendarEntry> onOpen;
   final Widget? Function(EventPerson)? creatorAvatar;
+  final NamePolicy namePolicy;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +47,7 @@ final class EventDayAgenda extends StatelessWidget {
                 event: events[index],
                 day: day,
                 creatorAvatar: creatorAvatar,
+                namePolicy: namePolicy,
                 time: formatTime(events[index]),
                 gapAbove: gaps.contains(events[index].id),
                 onOpen: () => onOpen(events[index]),
@@ -95,6 +98,7 @@ class EventAgendaRow extends StatelessWidget {
     required this.event,
     required this.day,
     required this.creatorAvatar,
+    required this.namePolicy,
     required this.time,
     required this.gapAbove,
     required this.onOpen,
@@ -106,6 +110,7 @@ class EventAgendaRow extends StatelessWidget {
   final EventCalendarEntry event;
   final DateTime day;
   final Widget? Function(EventPerson)? creatorAvatar;
+  final NamePolicy namePolicy;
   final String time;
   final bool gapAbove;
   final VoidCallback onOpen;
@@ -116,10 +121,9 @@ class EventAgendaRow extends StatelessWidget {
     final color = event.color ?? tokens.primary;
     final creator = event.event.creator;
     final avatar = creator == null ? null : creatorAvatar?.call(creator);
-    final host =
-        creator?.name ??
-        creator?.username ??
-        eventText(eventObject(event.event.fields['post'])?['username']);
+    final host = creator == null
+        ? eventText(eventObject(event.event.fields['post'])?['username'])
+        : namePolicy.person(username: creator.username, name: creator.name);
     final reading = Theme.of(context).textTheme.bodyLarge;
     final titleStyle = TextStyle(
       fontFamily: reading?.fontFamily,

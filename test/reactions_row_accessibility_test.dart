@@ -219,7 +219,7 @@ void main() {
         (postId: 1, filter: 'clap'),
       ]);
       expect(error, findsNothing);
-      expect(find.text('Sam Example'), findsOneWidget);
+      expect(find.text('sam'), findsOneWidget);
     } finally {
       semantics.dispose();
     }

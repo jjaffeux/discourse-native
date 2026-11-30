@@ -5,6 +5,7 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/data/user_api_key.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/notification_totals.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/shell/user_menu.dart';
@@ -15,6 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
+import 'support/name_policy_shell.dart';
 
 const _siteUrl = 'https://meta.example';
 
@@ -159,6 +161,52 @@ void main() {
     });
   }
 
+  for (final (config, label) in [
+    (const SiteConfig(), 'reader, Profile'),
+    (namesFirstExceptPostsConfig, 'Reader, Profile'),
+  ]) {
+    testWidgets(
+      'the avatar names the reader as ${config.namePolicy.name} does',
+      (tester) async {
+        const user = DiscourseUser(id: 7, username: 'reader', name: 'Reader');
+        final controller = ShellController(
+          instanceStore: FakeInstanceStore([
+            instance('meta.example').copyWith(user: user, config: config),
+          ]),
+          api: FakeDiscourseApi(user: user, totals: const NotificationTotals()),
+          authenticator: FakeAuthenticator()..keys[_siteUrl] = 'api-key',
+          drafts: FakeDraftStore(),
+          trackers: FakeSiteTracker.reset(),
+          updater: FakeUpdater(),
+          updateStore: FakeUpdateStore(),
+        );
+        await controller.load();
+        addTearDown(controller.dispose);
+
+        final semantics = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(
+            ShellScope(
+              controller: controller,
+              child: MaterialApp(
+                theme: AppTheme.light.copyWith(platform: TargetPlatform.macOS),
+                home: const Scaffold(body: Center(child: UserMenuButton())),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            tester.getSemantics(find.byKey(UserMenuButton.avatarKey)).label,
+            label,
+          );
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
+  }
+
   testWidgets('bell owns unread activity and avatar opens profile directly', (
     tester,
   ) async {
@@ -216,7 +264,7 @@ void main() {
       expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
       expect(
         tester.getSemantics(find.byKey(UserMenuButton.avatarKey)).label,
-        'Reader, Profile',
+        'reader, Profile',
       );
 
       final focus = _focusButton(tester, button);

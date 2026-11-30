@@ -364,14 +364,18 @@ class _CakedayDirectoryState extends State<CakedayDirectory> {
       ),
     ),
   );
-  Widget _member(CakedayMember member) {
-    final config = widget.controller.siteState.siteConfigFor(widget.site);
-    final fullName = member.name?.trim();
-    final name =
-        !config.prioritizeUsernameInUx && (fullName?.isNotEmpty ?? false)
-        ? fullName!
-        : member.username;
-    final secondary = name == member.username ? fullName : member.username;
+  Widget _member(CakedayMember member) => PluginNamePolicyBuilder(
+    siteState: widget.controller.siteState,
+    site: widget.site,
+    builder: (context, policy) => _memberItem(member, policy),
+  );
+
+  Widget _memberItem(CakedayMember member, NamePolicy policy) {
+    final name = policy.person(username: member.username, name: member.name);
+    final secondary = policy.personSecondaryLine(
+      username: member.username,
+      name: member.name,
+    );
     final date = member.birthday != null
         ? DateFormat.MMMMd().format(member.birthday!.date)
         : DateFormat.yMMMMd().format(member.joined!.date);
@@ -413,8 +417,7 @@ class _CakedayDirectoryState extends State<CakedayDirectory> {
               siteUrl: widget.site,
               child: DItemTitle(maxLines: null, child: Text(name)),
             ),
-            if (secondary?.isNotEmpty ?? false)
-              DItemDescription(child: Text(secondary!)),
+            if (secondary != null) DItemDescription(child: Text(secondary)),
             if (member.title?.isNotEmpty ?? false)
               DItemDescription(child: Text(member.title!)),
             DItemDescription(child: Text(date)),

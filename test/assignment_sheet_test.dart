@@ -203,6 +203,7 @@ void main() {
                   showSwipeHandle: true,
                   requestInitialFocus: false,
                   builder: (_, modal) => AssignmentEditor(
+                    siteUrl: 'https://meta.example',
                     drawer: true,
                     title: 'Edit topic assignment',
                     existing: const Assignment(assignee: _sam, note: 'Draft'),
@@ -472,7 +473,7 @@ void main() {
           AssignmentUser(username: 'new-user', name: 'New result'),
         ]);
         await tester.pump();
-        expect(find.text('New result'), findsOneWidget);
+        expect(find.text('new-user'), findsOneWidget);
         expect(find.text('Old result'), findsNothing);
         expect(
           _materialButton(tester, const Key('assignment-save')).onPressed,
@@ -592,7 +593,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(calls, 2);
-      expect(find.text('Sam Example'), findsOneWidget);
+      expect(find.text('sam'), findsOneWidget);
       expect(
         find.byKey(const Key('assignment-retry-suggestions')),
         findsNothing,
@@ -804,6 +805,7 @@ void main() {
           theme: AppTheme.light,
           home: Scaffold(
             body: AssignmentDetailRow(
+              siteUrl: 'https://meta.example',
               key: const Key('assignment-detail-row'),
               assignment: const Assignment(assignee: _sam),
               targetLabel: 'Topic',
@@ -853,11 +855,27 @@ void main() {
 
     test('includes user and group identities in summaries', () {
       expect(
-        assignmentSummary(const Assignment(assignee: _sam), 'Topic'),
+        assignmentSummary(
+          const Assignment(assignee: _sam),
+          'Topic',
+          NamePolicy.usernameFirst,
+        ),
+        'Topic assigned to sam, user @sam',
+      );
+      expect(
+        assignmentSummary(
+          const Assignment(assignee: _sam),
+          'Topic',
+          NamePolicy.nameFirst,
+        ),
         'Topic assigned to Sam Example, user @sam',
       );
       expect(
-        assignmentSummary(const Assignment(assignee: _support), 'Post #2'),
+        assignmentSummary(
+          const Assignment(assignee: _support),
+          'Post #2',
+          NamePolicy.usernameFirst,
+        ),
         'Post #2 assigned to Support team, group @support',
       );
     });
@@ -1011,6 +1029,7 @@ Widget _editor({
   home: Scaffold(
     body: SingleChildScrollView(
       child: AssignmentEditor(
+        siteUrl: 'https://meta.example',
         loadSuggestions: loadSuggestions ?? () async => suggestions,
         searchAssignees: search ?? (_, _) async => const <AssignmentAssignee>[],
         save:

@@ -1,6 +1,22 @@
 part of 'nested_replies_reader.dart';
 
 extension _NestedRepliesReaderView on _NestedRepliesReaderState {
+  Widget _withNamePolicy(
+    BuildContext context,
+    Widget Function(NamePolicy policy) build,
+  ) {
+    final siteState = PluginUiScope.maybe(
+      context,
+      nestedRepliesServiceKey,
+    )?.siteState;
+    if (siteState == null) return build(NamePolicy.usernameFirst);
+    return PluginNamePolicyBuilder(
+      siteState: siteState,
+      site: reader.siteUrl,
+      builder: (_, policy) => build(policy),
+    );
+  }
+
   Widget _sortControl(BuildContext context) {
     final mobile = context.isTouch;
     final chip = StreamChip.of(context, floating: true);
@@ -74,13 +90,19 @@ extension _NestedRepliesReaderView on _NestedRepliesReaderState {
               ),
             for (final ancestor in _controller.ancestors)
               if (!ancestor.data.hiddenDeleted)
-                DButton(
-                  label: Text(
-                    reader.post(ancestor.postId)?.displayName ??
-                        '#${ancestor.postNumber}',
+                _withNamePolicy(
+                  context,
+                  (policy) => DButton(
+                    label: Text(switch (reader.post(ancestor.postId)) {
+                      final post? => policy.author(
+                        username: post.username,
+                        name: post.name,
+                      ),
+                      null => '#${ancestor.postNumber}',
+                    }),
+                    onPressed: () =>
+                        _navigate(target: ancestor.postNumber, context: 0),
                   ),
-                  onPressed: () =>
-                      _navigate(target: ancestor.postNumber, context: 0),
                 ),
           ],
         ),

@@ -755,7 +755,7 @@ void main() {
           api.pluginWrites.single.body,
           containsPair('note', 'Own the topic'),
         );
-        expect(find.text('Assigned topic to Sam'), findsOneWidget);
+        expect(find.text('Assigned topic to sam'), findsOneWidget);
       },
     );
 
@@ -1203,7 +1203,7 @@ void main() {
       expect(find.byKey(const Key('assign-post-12-change')), findsNothing);
       expect(find.byKey(const Key('assign-post-12-remove')), findsNothing);
       expect(assignmentRow, findsOneWidget);
-      expect(find.text('Post #2 assigned to Sam'), findsOneWidget);
+      expect(find.text('Post #2 assigned to sam'), findsOneWidget);
       expect(editIcon(), findsNothing);
     });
   });

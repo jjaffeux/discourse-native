@@ -37,9 +37,6 @@ class PostReactor implements ReactionUser {
   final String reaction;
 
   @override
-  String get displayName => name ?? username;
-
-  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PostReactor &&

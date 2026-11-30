@@ -636,10 +636,7 @@ void main() {
     final liveTitle = personal ? 'Live title' : null;
     test('$listName list retains a live detail title of $liveTitle', () async {
       final before = threadDetail(title: 'Before');
-      final live = before.copyWith(
-        title: liveTitle,
-        clearTitle: liveTitle == null,
-      );
+      final live = before.copyWith(title: liveTitle, clearTitle: liveTitle == null);
       final api = _SequencedThreadListApi(
         chatThreadsByKey: {FakeDiscourseApi.chatThreadKey(9, 22): live},
       );

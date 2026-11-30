@@ -58,7 +58,12 @@ Future<void> showTopicChangeOwner({
   )) {
     DToast.maybeOf(context)?.add(
       DToastOptions(
-        description: appL10n.ownerChangedTo(pick.fullName ?? pick.name),
+        description: appL10n.ownerChangedTo(
+          controller
+              .siteConfigFor(siteUrl)
+              .namePolicy
+              .person(username: pick.name, name: pick.fullName),
+        ),
         type: DToastType.success,
       ),
     );

@@ -6685,7 +6685,7 @@ void _writeGroups() {
       });
 
       expect(likers.postId, 42);
-      expect(likers.likers.single.displayName, 'Sam Saffron');
+      expect(likers.likers.single.name, 'Sam Saffron');
     });
 
     test('fails the way every other read does', () async {

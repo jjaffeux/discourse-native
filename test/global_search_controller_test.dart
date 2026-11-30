@@ -419,8 +419,7 @@ void main() {
       ('l', null, null, 'latest'),
       if (scope == GlobalSearchScope.forum) ('r', null, null, 'read'),
       ('f', 'searchIn', 'first', 'relevance'),
-      if (scope == GlobalSearchScope.forum)
-        ('t', 'searchIn', 'title', 'relevance'),
+      if (scope == GlobalSearchScope.forum) ('t', 'searchIn', 'title', 'relevance'),
       if (scope == GlobalSearchScope.all) ...[
         ('in:mine', 'activity', 'created', 'relevance'),
         ('in:messages', 'privateMessages', 'personal', 'relevance'),
@@ -1264,9 +1263,7 @@ void main() {
     },
   );
 
-  testWidgets('trailing whitespace replaces an existing author', (
-    tester,
-  ) async {
+  testWidgets('trailing whitespace replaces an existing author', (tester) async {
     final api = _EngineApi();
     final controller = _controller(api);
     addTearDown(controller.dispose);

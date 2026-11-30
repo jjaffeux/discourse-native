@@ -940,9 +940,7 @@ void main() {
       expect(find.byType(TopicListView), findsOneWidget);
       if (defaultTargetPlatform == TargetPlatform.android) {
         final viewport = tester.widget<DSheetViewport>(
-          find
-              .ancestor(of: _sheet, matching: find.byType(DSheetViewport))
-              .first,
+          find.ancestor(of: _sheet, matching: find.byType(DSheetViewport)).first,
         );
         expect((viewport.underlay! as DCard).backgroundColor!.a, lessThan(1));
         expect(viewport.opaqueUnderlayCard, isFalse);

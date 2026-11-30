@@ -71,13 +71,13 @@ void main() {
         };
     await pump(tester, (context) => showEventParticipants(context, handle));
     expect(tester.takeException(), isNull);
-    expect(find.text('@lee'), findsOneWidget);
-    expect(find.text('@mia'), findsOneWidget);
+    expect(find.text('lee'), findsOneWidget);
+    expect(find.text('mia'), findsOneWidget);
     expect(find.text('L'), findsOneWidget);
     expect(find.text('M'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('@lee'), findsNothing);
+    expect(find.text('lee'), findsNothing);
   });
 
   testWidgets(
@@ -96,7 +96,7 @@ void main() {
             'invitees': [watching()],
           };
       await pump(tester, (context) => showEventParticipants(context, handle));
-      expect(find.text('@lee'), findsOneWidget);
+      expect(find.text('lee'), findsOneWidget);
       final pending = Completer<Map<String, dynamic>>();
       ports
               .transport
@@ -114,12 +114,12 @@ void main() {
       );
       await handle.refresh();
       await tester.pump();
-      expect(find.text('@lee'), findsNothing);
+      expect(find.text('lee'), findsNothing);
       pending.complete({
         'invitees': [watching()],
       });
       await tester.pumpAndSettle();
-      expect(find.text('@lee'), findsNothing);
+      expect(find.text('lee'), findsNothing);
       expect(
         find.text('Participant details are no longer available.'),
         findsOneWidget,
@@ -130,14 +130,14 @@ void main() {
       current = eventJson();
       await handle.refresh();
       await pump(tester, (context) => showEventParticipants(context, handle));
-      expect(find.text('@lee'), findsOneWidget);
+      expect(find.text('lee'), findsOneWidget);
 
       bool searchEnabled() =>
           tester.widget<DInput>(find.byType(DInput)).enabled;
       bool tabsEnabled() =>
           tester.widget<DTabs<String>>(find.byType(DTabs<String>)).enabled;
       void expectWithdrawn() {
-        expect(find.text('@lee'), findsNothing);
+        expect(find.text('lee'), findsNothing);
         expect(
           find.text('Participant details are no longer available.'),
           findsOneWidget,
@@ -147,7 +147,7 @@ void main() {
       }
 
       void expectRestored() {
-        expect(find.text('@lee'), findsOneWidget);
+        expect(find.text('lee'), findsOneWidget);
         expect(
           find.text('Participant details are no longer available.'),
           findsNothing,

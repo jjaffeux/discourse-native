@@ -28,6 +28,7 @@ final class EventCalendar extends StatefulWidget {
     required this.onMineChanged,
     this.onViewSelected,
     this.creatorAvatar,
+    this.namePolicy = NamePolicy.usernameFirst,
     this.loading = false,
     this.status,
     this.firstDay = 1,
@@ -44,6 +45,7 @@ final class EventCalendar extends StatefulWidget {
   final ValueChanged<bool>? onMineChanged;
   final VoidCallback? onViewSelected;
   final Widget? Function(EventPerson)? creatorAvatar;
+  final NamePolicy namePolicy;
   final bool loading;
   final Widget? status;
   final int firstDay;
@@ -967,6 +969,7 @@ final class _EventCalendarState extends State<EventCalendar> {
             event: event,
             day: day,
             creatorAvatar: widget.creatorAvatar,
+            namePolicy: widget.namePolicy,
             time: _scheduleTime(event),
             gapAbove: eventAgendaGaps(
               dayEvents.cast<EventCalendarEntry>(),
@@ -1142,6 +1145,7 @@ final class _EventCalendarState extends State<EventCalendar> {
               builder: (context) => EventDayAgenda(
                 day: day,
                 creatorAvatar: widget.creatorAvatar,
+                namePolicy: widget.namePolicy,
                 events: _eventsOn(day),
                 formatTime: _scheduleTime,
                 onOpen: (event) {

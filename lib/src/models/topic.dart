@@ -40,8 +40,6 @@ class TopicParticipant {
   final String? avatarUrl;
   final int postCount;
 
-  String get displayName => name ?? username;
-
   @override
   bool operator ==(Object other) =>
       other is TopicParticipant &&

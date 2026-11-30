@@ -190,7 +190,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Engineering Managers Call'), findsOneWidget);
-    expect(find.text('Sam'), findsOneWidget);
+    expect(find.text('sam'), findsOneWidget);
     expect(
       find.descendant(of: find.byTooltip('sam'), matching: find.text('S')),
       findsOneWidget,
@@ -232,7 +232,7 @@ void main() {
           find.descendant(of: avatars, matching: find.text(initial)),
           findsNWidgets(2),
         );
-        expect(find.text('Event creator'), findsOneWidget);
+        expect(find.text(username), findsOneWidget);
       },
     );
   }
@@ -254,7 +254,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Engineering Managers Call'), findsOneWidget);
         expect(find.text('Private'), findsOneWidget);
-        expect(find.text('Sam'), findsOneWidget);
+        expect(find.text('sam'), findsOneWidget);
         expect(find.text('Every week'), findsOneWidget);
         expect(find.textContaining('(Europe/Paris)'), findsOneWidget);
         expect(find.text('9 going'), findsOneWidget);

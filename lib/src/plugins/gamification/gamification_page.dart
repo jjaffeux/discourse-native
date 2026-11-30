@@ -381,14 +381,24 @@ class GamificationResults extends StatelessWidget {
     BuildContext context,
     GamificationRankedUser user, {
     bool ellipsize = false,
+  }) => PluginNamePolicyBuilder(
+    siteState: handle.owner.siteState,
+    site: handle.site,
+    builder: (context, policy) =>
+        _identityFor(context, user, policy: policy, ellipsize: ellipsize),
+  );
+
+  Widget _identityFor(
+    BuildContext context,
+    GamificationRankedUser user, {
+    required NamePolicy policy,
+    required bool ellipsize,
   }) {
-    final preferUsername = handle.owner.siteState
-        .siteConfigFor(handle.site)
-        .prioritizeUsernameInUx;
-    final primary = preferUsername || user.name?.isNotEmpty != true
-        ? user.username
-        : user.name!;
-    final secondary = preferUsername ? user.name : user.username;
+    final primary = policy.person(username: user.username, name: user.name);
+    final secondary = policy.personSecondaryLine(
+      username: user.username,
+      name: user.name,
+    );
     final url = resolveAvatarUrl(user.avatarTemplate, handle.site, size: 80);
     Text memberLabel(String value) => Text(
       value,
@@ -433,8 +443,7 @@ class GamificationResults extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 memberLabel(primary),
-                if (secondary?.isNotEmpty == true && secondary != primary)
-                  memberLabel(secondary!),
+                if (secondary != null) memberLabel(secondary),
               ],
             ),
           ),
