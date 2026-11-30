@@ -499,17 +499,11 @@ void main() {
     expect(composer.autocomplete.isOpen, isTrue);
   });
 
-  test('keeps the composer target site on its image renderer', () {
-    final composer = ComposerController(_target);
-    addTearDown(composer.dispose);
-
-    expect(composer.text.imageSiteUrl, _target.siteUrl);
-  });
-
   test('a reply is changed only when its trimmed body differs', () {
     final composer = ComposerController(_target);
     addTearDown(composer.dispose);
 
+    expect(composer.text.imageSiteUrl, _target.siteUrl);
     expect(composer.hasChanges, isFalse);
     composer.text.text = '   ';
     expect(composer.hasChanges, isFalse);
