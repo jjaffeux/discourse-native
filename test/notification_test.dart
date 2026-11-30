@@ -1,4 +1,5 @@
 import 'package:discourse_native/src/models/notification.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/notification_types.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -85,6 +86,7 @@ void main() {
         resolveCoreNotification(
           _siteUrl,
           parse(CoreNotificationTypes.liked, topicId: 12, postNumber: 1),
+          NamePolicy.usernameFirst,
         ).path,
         '/t/topic/12/1',
       );
@@ -99,13 +101,18 @@ void main() {
       );
 
       expect(
-        resolveCoreNotification(_siteUrl, notification).path,
+        resolveCoreNotification(
+          _siteUrl,
+          notification,
+          NamePolicy.usernameFirst,
+        ).path,
         '/t/better-image-handling/12/4',
       );
       expect(
         resolveCoreNotification(
           _siteUrl,
           parse(CoreNotificationTypes.liked, topicId: 12),
+          NamePolicy.usernameFirst,
         ).path,
         '/t/topic/12',
       );
@@ -123,6 +130,7 @@ void main() {
               'username': 'JoffreyJ',
             },
           ),
+          NamePolicy.usernameFirst,
         ).path,
         '/badges/24/nice-reply?username=joffreyj',
       );
@@ -133,6 +141,7 @@ void main() {
             CoreNotificationTypes.membershipRequestAccepted,
             data: const {'group_name': 'support'},
           ),
+          NamePolicy.usernameFirst,
         ).path,
         '/g/support',
       );
@@ -140,6 +149,7 @@ void main() {
         resolveCoreNotification(
           _siteUrl,
           parse(CoreNotificationTypes.adminProblems),
+          NamePolicy.usernameFirst,
         ).path,
         '/admin',
       );
@@ -147,6 +157,7 @@ void main() {
         resolveCoreNotification(
           _siteUrl,
           parse(CoreNotificationTypes.newFeatures),
+          NamePolicy.usernameFirst,
         ).path,
         '/admin/whats-new',
       );
@@ -164,7 +175,11 @@ void main() {
       );
 
       expect(
-        resolveCoreNotification(_siteUrl, notification).path,
+        resolveCoreNotification(
+          _siteUrl,
+          notification,
+          NamePolicy.usernameFirst,
+        ).path,
         '/review/31',
       );
     });
@@ -182,6 +197,7 @@ void main() {
               'upcoming_change_names': ['enable_feature_x', 'enable_feature_y'],
             },
           ),
+          NamePolicy.usernameFirst,
         ).path;
 
         expect(path, isNotNull);
@@ -204,6 +220,7 @@ void main() {
               CoreNotificationTypes.bookmarkReminder,
               data: const {'bookmarkable_url': '/chat/c/-/9/44'},
             ),
+            NamePolicy.usernameFirst,
           ).path,
           '/chat/c/-/9/44',
         );
@@ -214,6 +231,7 @@ void main() {
               CoreNotificationTypes.bookmarkReminder,
               data: const {'bookmarkable_url': 'https://evil.example/'},
             ),
+            NamePolicy.usernameFirst,
           ).path,
           isNull,
         );
@@ -224,6 +242,7 @@ void main() {
               CoreNotificationTypes.bookmarkReminder,
               data: const {'bookmarkable_url': '//evil.example/t/x/1'},
             ),
+            NamePolicy.usernameFirst,
           ).path,
           isNull,
         );
@@ -233,7 +252,11 @@ void main() {
     group('on a forum served from a subfolder', () {
       const forum = 'https://example.com/forum';
       String? path(NotificationWireType type, Map<String, Object?> data) =>
-          resolveCoreNotification(forum, parse(type, data: data)).path;
+          resolveCoreNotification(
+            forum,
+            parse(type, data: data),
+            NamePolicy.usernameFirst,
+          ).path;
 
       test('reads a link the server wrote from the forum root', () {
         expect(
@@ -272,6 +295,7 @@ void main() {
           resolveCoreNotification(
             forum,
             parse(CoreNotificationTypes.replied, topicId: 7, postNumber: 3),
+            NamePolicy.usernameFirst,
           ).path,
           '/t/topic/7/3',
         );
@@ -304,6 +328,7 @@ void main() {
               CoreNotificationTypes.bookmarkReminder,
               data: {'bookmarkable_url': written},
             ),
+            NamePolicy.usernameFirst,
           ).path,
           written,
         );
@@ -321,7 +346,11 @@ void main() {
       },
     });
 
-    final resolved = resolveCoreNotification(_siteUrl, notification);
+    final resolved = resolveCoreNotification(
+      _siteUrl,
+      notification,
+      NamePolicy.usernameFirst,
+    );
 
     expect(resolved.presentation.icon.name, 'bell');
     expect(resolved.presentation.actor, isNull);

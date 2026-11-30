@@ -349,7 +349,7 @@ void main() {
     const team = AssignmentAssignee.group(name: 'team', fullName: 'The Team');
 
     expect(sam.labelFor(NamePolicy.usernameFirst), 'sam');
-    expect(sam.labelFor(NamePolicy.nameFirstExceptPosts), 'Sam Example');
+    expect(sam.labelFor(const NamePolicy(namesPeople: true)), 'Sam Example');
     expect(sam.labelFor(NamePolicy.nameFirst), 'Sam Example');
     expect(team.labelFor(NamePolicy.usernameFirst), 'The Team');
     expect(team.labelFor(NamePolicy.nameFirst), 'The Team');

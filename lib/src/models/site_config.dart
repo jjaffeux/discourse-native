@@ -73,6 +73,7 @@ class SiteConfig {
     this.fastEditEnabled = true,
     this.displayNameOnPosts = false,
     this.prioritizeUsernameInUx = true,
+    this.prioritizeFullNameInUx = false,
     this.invites = const InviteSettings(),
     this.composerImageOptimization = const ComposerImageOptimization(),
     this.plugins = PluginData.none,
@@ -269,6 +270,7 @@ class SiteConfig {
       fastEditEnabled: json['enable_fast_edit'] != false,
       displayNameOnPosts: json['display_name_on_posts'] == true,
       prioritizeUsernameInUx: json['prioritize_username_in_ux'] != false,
+      prioritizeFullNameInUx: json['prioritize_full_name_in_ux'] == true,
       invites: InviteSettings.fromJson(json),
       composerImageOptimization: ComposerImageOptimization.fromJson(json),
       plugins: extensions.readSiteSettings(json, siteUrl),
@@ -388,6 +390,7 @@ class SiteConfig {
     fastEditEnabled: json['fastEditEnabled'] != false,
     displayNameOnPosts: json['displayNameOnPosts'] == true,
     prioritizeUsernameInUx: json['prioritizeUsernameInUx'] != false,
+    prioritizeFullNameInUx: json['prioritizeFullNameInUx'] == true,
     invites: InviteSettings.fromJson(jsonObject(json['invites'])),
     composerImageOptimization: ComposerImageOptimization.fromJson(
       jsonObject(json['composerImageOptimization']),
@@ -464,6 +467,7 @@ class SiteConfig {
       'fastEditEnabled': fastEditEnabled,
       'displayNameOnPosts': displayNameOnPosts,
       'prioritizeUsernameInUx': prioritizeUsernameInUx,
+      'prioritizeFullNameInUx': prioritizeFullNameInUx,
       'invites': invites.toJson(),
       'composerImageOptimization': composerImageOptimization.toJson(),
       if (pluginJson.isNotEmpty) 'plugins': pluginJson,
@@ -595,10 +599,12 @@ class SiteConfig {
 
   final bool displayNameOnPosts;
   final bool prioritizeUsernameInUx;
+  final bool prioritizeFullNameInUx;
 
   NamePolicy get namePolicy => NamePolicy.of(
     prioritizeUsernameInUx: prioritizeUsernameInUx,
     displayNameOnPosts: displayNameOnPosts,
+    prioritizeFullNameInUx: prioritizeFullNameInUx,
   );
 
   final InviteSettings invites;
@@ -764,6 +770,7 @@ class SiteConfig {
         fastEditEnabled: fastEditEnabled,
         displayNameOnPosts: displayNameOnPosts,
         prioritizeUsernameInUx: prioritizeUsernameInUx,
+        prioritizeFullNameInUx: prioritizeFullNameInUx,
         invites: invites,
         composerImageOptimization: composerImageOptimization,
         plugins: value,
@@ -846,6 +853,7 @@ class SiteConfig {
       other.fastEditEnabled == fastEditEnabled &&
       other.displayNameOnPosts == displayNameOnPosts &&
       other.prioritizeUsernameInUx == prioritizeUsernameInUx &&
+      other.prioritizeFullNameInUx == prioritizeFullNameInUx &&
       other.invites == invites &&
       other.composerImageOptimization == composerImageOptimization &&
       other.plugins == plugins;
@@ -915,6 +923,7 @@ class SiteConfig {
     fastEditEnabled,
     displayNameOnPosts,
     prioritizeUsernameInUx,
+    prioritizeFullNameInUx,
     invites,
     composerImageOptimization,
     plugins,
@@ -1165,42 +1174,64 @@ final class ComposerImageOptimization {
 }
 
 /// Which of a person's two names a site shows first, from its
-/// `prioritize_username_in_ux` and `display_name_on_posts` settings.
+/// `prioritize_username_in_ux`, `display_name_on_posts` and
+/// `prioritize_full_name_in_ux` settings.
 ///
-/// Core applies two rules. A person themselves (a user card, a list of people,
-/// an assignee) leads with their full name unless the site prioritizes
-/// usernames, as `prioritizeNameInUx` does. Something a person wrote (a post,
-/// a quote, a chat message) also needs the site to show names on posts, as
-/// `prioritizeNameFallback` does. Together the two settings leave three
-/// policies. A site with `enable_names` off sends no names at all, so it
-/// needs no case of its own.
-enum NamePolicy {
-  /// Core's default: the username leads everywhere.
-  usernameFirst,
-
-  /// People lead with their full name; authors on what they wrote keep their
-  /// username.
-  nameFirstExceptPosts,
-
-  /// The full name leads everywhere.
-  nameFirst;
+/// Core applies three rules. A person themselves (a user card, a list of
+/// people) leads with their full name unless the site prioritizes usernames,
+/// as `prioritizeNameInUx` does. Something a person wrote (a post, a quote, a
+/// chat message) also needs the site to show names on posts, as
+/// `prioritizeNameFallback` does. Notifications, a revision's editor and an
+/// assignee still follow the older, hidden `prioritize_full_name_in_ux`,
+/// whatever the other two say. A site with `enable_names` off sends no names
+/// at all, so it needs no case of its own.
+@immutable
+final class NamePolicy {
+  const NamePolicy({
+    this.namesPeople = false,
+    this.namesAuthors = false,
+    this.namesActors = false,
+  }) : assert(
+         namesPeople || !namesAuthors,
+         'core names authors only on sites that name people',
+       );
 
   factory NamePolicy.of({
     required bool prioritizeUsernameInUx,
     required bool displayNameOnPosts,
-  }) => switch ((prioritizeUsernameInUx, displayNameOnPosts)) {
-    (true, _) => usernameFirst,
-    (false, false) => nameFirstExceptPosts,
-    (false, true) => nameFirst,
-  };
+    required bool prioritizeFullNameInUx,
+  }) => NamePolicy(
+    namesPeople: !prioritizeUsernameInUx,
+    namesAuthors: !prioritizeUsernameInUx && displayNameOnPosts,
+    namesActors: prioritizeFullNameInUx,
+  );
 
-  /// The label for a person: user cards, lists of people, assignees.
+  /// Core's default: the username leads everywhere.
+  static const usernameFirst = NamePolicy();
+
+  /// The full name leads everywhere.
+  static const nameFirst = NamePolicy(
+    namesPeople: true,
+    namesAuthors: true,
+    namesActors: true,
+  );
+
+  final bool namesPeople;
+  final bool namesAuthors;
+  final bool namesActors;
+
+  /// The label for a person: user cards and lists of people.
   String person({required String username, String? name}) =>
-      this == usernameFirst ? username : _nameOr(username, name);
+      namesPeople ? _nameOr(username, name) : username;
 
   /// The label for the author of a post, a quote, or a chat message.
   String author({required String username, String? name}) =>
-      this == nameFirst ? _nameOr(username, name) : username;
+      namesAuthors ? _nameOr(username, name) : username;
+
+  /// The label for whoever a notification is about, the editor of a
+  /// revision, or an assignee.
+  String actor({required String username, String? name}) =>
+      namesActors ? _nameOr(username, name) : username;
 
   /// The line a profile shows under [person]: `@username` under a leading
   /// full name, or a distinct full name under a leading username.
@@ -1212,6 +1243,21 @@ enum NamePolicy {
     }
     return fullName == username ? null : fullName;
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is NamePolicy &&
+      other.namesPeople == namesPeople &&
+      other.namesAuthors == namesAuthors &&
+      other.namesActors == namesActors;
+
+  @override
+  int get hashCode => Object.hash(namesPeople, namesAuthors, namesActors);
+
+  @override
+  String toString() =>
+      'NamePolicy(people: $namesPeople, authors: $namesAuthors, '
+      'actors: $namesActors)';
 
   static String _nameOr(String username, String? name) =>
       _trimmed(name) ?? username;

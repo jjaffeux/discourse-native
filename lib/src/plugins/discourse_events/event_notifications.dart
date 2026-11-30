@@ -32,7 +32,11 @@ String _title(DiscourseNotification row) =>
     eventText(row.data['topic_title']) ??
     appL10n.anEvent;
 
-ResolvedNotification? _reminder(String _, DiscourseNotification row) {
+ResolvedNotification? _reminder(
+  String _,
+  DiscourseNotification row,
+  NamePolicy _,
+) {
   if (row.typeId.value != 27) return null;
   // The reminder job puts the event's display title in topic_title.
   final title = eventText(row.data['topic_title']) ?? _title(row);
@@ -55,12 +59,20 @@ ResolvedNotification? _reminder(String _, DiscourseNotification row) {
   );
 }
 
-ResolvedNotification? _invitation(String _, DiscourseNotification row) {
+ResolvedNotification? _invitation(
+  String _,
+  DiscourseNotification row,
+  NamePolicy names,
+) {
   if (row.typeId.value != 28) return null;
-  final actor = eventText(row.data['display_username']);
+  final username = eventText(row.data['display_username']);
   final predefined =
       row.data['message'] ==
       'discourse_post_event.notifications.invite_user_predefined_attendance_notification';
+  // Core words the attendance phrase with the username whatever the policy.
+  final actor = username == null || predefined
+      ? username
+      : names.actor(username: username, name: row.actingUserName);
   return ResolvedNotification(
     presentation: NotificationPresentation(
       icon: EventIcons.calendar,

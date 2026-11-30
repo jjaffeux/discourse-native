@@ -523,8 +523,11 @@ void main() {
     test('a person leads by the policy and the other name sits beneath', () {
       expect(person.titleFor(NamePolicy.usernameFirst), 'sam');
       expect(person.excerptFor(NamePolicy.usernameFirst), 'Sam Example');
-      expect(person.titleFor(NamePolicy.nameFirstExceptPosts), 'Sam Example');
-      expect(person.excerptFor(NamePolicy.nameFirstExceptPosts), '@sam');
+      expect(
+        person.titleFor(const NamePolicy(namesPeople: true)),
+        'Sam Example',
+      );
+      expect(person.excerptFor(const NamePolicy(namesPeople: true)), '@sam');
     });
 
     test('a directory title stays the line beneath a person', () {
@@ -561,7 +564,7 @@ void main() {
       );
       final inTopic = row.inTopic(hit);
 
-      expect(inTopic.titleFor(NamePolicy.nameFirstExceptPosts), 'sam · #2');
+      expect(inTopic.titleFor(const NamePolicy(namesPeople: true)), 'sam · #2');
       expect(inTopic.titleFor(NamePolicy.nameFirst), 'Sam Example · #2');
       expect(row.titleFor(NamePolicy.nameFirst), 'Topic');
     });

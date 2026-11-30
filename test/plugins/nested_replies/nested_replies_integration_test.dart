@@ -1302,6 +1302,7 @@ void main() {
                 fixture.shell.plugins.registry,
                 _site,
                 notification,
+                NamePolicy.usernameFirst,
               )
               .path,
           '/t/harbour/7/8',
@@ -1578,6 +1579,7 @@ void main() {
         fixture.shell.plugins.registry,
         _site,
         notification,
+        NamePolicy.usernameFirst,
       );
       expect(resolved.path, '/t/harbour/7/2?sort=new&collapse_replies=true');
       expect(resolved.presentation.phrase, '4 new replies to your post');
@@ -1595,6 +1597,7 @@ void main() {
               fixture.shell.plugins.registry,
               _site,
               ordinary,
+              NamePolicy.usernameFirst,
             )
             .path,
         '/t/harbour/7/8',

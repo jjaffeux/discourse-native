@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../foundation/icons/d_icon_data.dart';
 import '../models/notification.dart';
+import '../models/site_config.dart';
 import 'notification_types.dart';
 import 'plugin_registry.dart';
 import 'plugin_runtime.dart';
@@ -51,7 +52,8 @@ class PluginScope extends InheritedWidget {
   ResolvedNotification resolveNotification(
     String siteUrl,
     DiscourseNotification notification,
-  ) => _session.resolveNotification(registry, siteUrl, notification);
+    NamePolicy names,
+  ) => _session.resolveNotification(registry, siteUrl, notification, names);
 
   static PluginScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<PluginScope>();

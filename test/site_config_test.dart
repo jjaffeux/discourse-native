@@ -71,6 +71,7 @@ Map<String, dynamic> settings({
   bool? fastEditEnabled,
   bool? displayNameOnPosts,
   bool? prioritizeUsernameInUx,
+  bool? prioritizeFullNameInUx,
 }) => {
   'enable_emoji': ?emojiEnabled,
   'emoji_set': ?emojiSet,
@@ -121,6 +122,7 @@ Map<String, dynamic> settings({
   'enable_fast_edit': ?fastEditEnabled,
   'display_name_on_posts': ?displayNameOnPosts,
   'prioritize_username_in_ux': ?prioritizeUsernameInUx,
+  'prioritize_full_name_in_ux': ?prioritizeFullNameInUx,
 };
 
 void main() {
@@ -224,7 +226,11 @@ void main() {
 
     test('reads and preserves the name settings core attributes by', () {
       final namesFirst = SiteConfig.fromSettings(
-        settings(displayNameOnPosts: true, prioritizeUsernameInUx: false),
+        settings(
+          displayNameOnPosts: true,
+          prioritizeUsernameInUx: false,
+          prioritizeFullNameInUx: true,
+        ),
       );
 
       expect(namesFirst.namePolicy, NamePolicy.nameFirst);
@@ -246,7 +252,17 @@ void main() {
         ),
         (
           SiteConfig.fromSettings(settings(prioritizeUsernameInUx: false)),
-          NamePolicy.nameFirstExceptPosts,
+          const NamePolicy(namesPeople: true),
+        ),
+        (
+          SiteConfig.fromSettings(
+            settings(displayNameOnPosts: true, prioritizeUsernameInUx: false),
+          ),
+          const NamePolicy(namesPeople: true, namesAuthors: true),
+        ),
+        (
+          SiteConfig.fromSettings(settings(prioritizeFullNameInUx: true)),
+          const NamePolicy(namesActors: true),
         ),
         (
           SiteConfig.fromSettings(const {

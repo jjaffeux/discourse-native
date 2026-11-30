@@ -1,6 +1,7 @@
 import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/composer_upload.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/plugin_registry.dart';
 import 'package:discourse_native/src/plugin_api/site_plugin_api.dart';
 import 'package:discourse_native/src/shell/composer/controller.dart';
@@ -953,6 +954,7 @@ final class _FeedDefinition {
 ResolvedNotification _fakeNotificationDecoder(
   String _,
   DiscourseNotification notification,
+  NamePolicy _,
 ) => fallbackNotification(notification);
 
 final class _TypePlugin implements SitePlugin, NotificationTypePlugin {

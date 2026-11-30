@@ -350,6 +350,7 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
             controller.plugins.registry,
             siteUrl,
             reminder,
+            controller.siteConfigFor(siteUrl).namePolicy,
           ),
     ]);
   }
@@ -411,12 +412,12 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
                 controller.plugins.registry,
                 widget.siteUrl,
                 reminder,
+                controller.siteConfigFor(widget.siteUrl).namePolicy,
               );
               return NotificationRow(
                 notification: reminder,
                 resolved: resolved,
                 siteUrl: widget.siteUrl,
-                linkPath: resolved.path,
                 onTap: () => _openReminder(reminder, resolved.path),
                 onMiddleClick: () =>
                     _openReminder(reminder, resolved.path, newTab: true),

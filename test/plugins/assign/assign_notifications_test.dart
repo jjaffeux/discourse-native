@@ -1,5 +1,6 @@
 import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/notification.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/models/site_emoji.dart';
 import 'package:discourse_native/src/plugin_api/plugin_registry.dart';
 import 'package:discourse_native/src/plugins/assign/assign_icons.dart';
@@ -33,7 +34,11 @@ void main() {
       'data': {'display_username': 'sam', 'topic_title': 'Raw work list'},
     });
 
-    final resolved = registry.resolveNotification(_siteUrl, notification);
+    final resolved = registry.resolveNotification(
+      _siteUrl,
+      notification,
+      NamePolicy.usernameFirst,
+    );
 
     expect(resolved.presentation.actor, isNull);
     expect(resolved.presentation.phrase, 'Localized work list');
@@ -56,7 +61,11 @@ void main() {
       },
     });
 
-    final resolved = registry.resolveNotification(_siteUrl, notification);
+    final resolved = registry.resolveNotification(
+      _siteUrl,
+      notification,
+      NamePolicy.usernameFirst,
+    );
 
     expect(resolved.presentation.actor, 'Team');
     expect(resolved.presentation.phrase, 'Work list (#4)');
@@ -106,7 +115,11 @@ void main() {
             body: NotificationRow(
               siteUrl: siteUrl,
               notification: notification,
-              resolved: registry.resolveNotification(siteUrl, notification),
+              resolved: registry.resolveNotification(
+                siteUrl,
+                notification,
+                NamePolicy.usernameFirst,
+              ),
               onTap: () {},
             ),
           ),

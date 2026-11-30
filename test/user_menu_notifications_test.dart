@@ -4,6 +4,7 @@ import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/notification.dart';
 import 'package:discourse_native/src/models/notification_totals.dart';
 import 'package:discourse_native/src/models/notification_type_counts.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/plugin_registry.dart';
 import 'package:discourse_native/src/plugin_api/plugin_runtime.dart'
     show PluginId, PluginInstallationException;
@@ -179,6 +180,7 @@ final class _Api extends FakeDiscourseApi {
 ResolvedNotification? _decodeNothing(
   String siteUrl,
   DiscourseNotification notification,
+  NamePolicy names,
 ) => null;
 
 final class _AlertsPlugin

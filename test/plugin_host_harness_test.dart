@@ -20,6 +20,7 @@ String _dismissNotifications(int count) => 'Dismiss $count notifications?';
 ResolvedNotification? _ignoreNotification(
   String _,
   DiscourseNotification notification,
+  NamePolicy _,
 ) => null;
 
 void main() {

@@ -133,15 +133,18 @@ final class PostVotingPlugin
   static ResolvedNotification? _notification(
     String site,
     DiscourseNotification notification,
+    NamePolicy names,
   ) {
     final comment = notification.data['post_voting_comment_id'];
     final path = notificationTopicPath(notification);
     if (comment is! int || comment <= 0 || path == null) return null;
-    final actor = notification.data['display_username'];
+    final username = notification.data['display_username'];
     return ResolvedNotification(
       presentation: NotificationPresentation(
         icon: DIcons.comment,
-        actor: actor is String ? actor : appL10n.someone,
+        actor: username is String
+            ? names.actor(username: username, name: notification.actingUserName)
+            : appL10n.someone,
         phrase: appL10n
             .postVotingCommentNotification('', notification.title)
             .trimLeft(),

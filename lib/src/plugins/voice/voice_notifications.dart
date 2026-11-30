@@ -20,6 +20,7 @@ const voiceNotificationTypes = <PluginNotificationType>[
 ResolvedNotification? _decodeVoiceInvitation(
   String _,
   DiscourseNotification notification,
+  NamePolicy _,
 ) {
   if (notification.typeId.value != VoiceNotificationTypes.invitation.wireId) {
     return null;

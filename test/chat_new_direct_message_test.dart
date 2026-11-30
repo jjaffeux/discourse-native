@@ -113,7 +113,7 @@ void main() {
 
   for (final (policy, title, detail) in [
     (NamePolicy.usernameFirst, 'maya', 'Maya Chen'),
-    (NamePolicy.nameFirstExceptPosts, 'Maya Chen', '@maya'),
+    (const NamePolicy(namesPeople: true), 'Maya Chen', '@maya'),
     (NamePolicy.nameFirst, 'Maya Chen', '@maya'),
   ]) {
     testWidgets('a person in the results reads as a $policy site sets it', (

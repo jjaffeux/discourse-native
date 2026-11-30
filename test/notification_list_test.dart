@@ -7,7 +7,9 @@ import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/forum_workspace.dart';
 import 'package:discourse_native/src/models/notification.dart';
 import 'package:discourse_native/src/models/post.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/models/topic.dart';
+import 'package:discourse_native/src/plugin_api/notification_types.dart';
 import 'package:discourse_native/src/shell/notification_list.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
@@ -167,6 +169,16 @@ void main() {
             ? AppTheme.dark
             : AppTheme.light;
         var opens = 0;
+        final notifications = {
+          for (final read in [false, true])
+            read: DiscourseNotification.test(
+              id: read ? 2 : 1,
+              typeId: const NotificationTypeId(2),
+              read: read,
+              title: 'A useful topic',
+              data: const {'display_username': 'sam'},
+            ),
+        };
         await tester.pumpWidget(
           MaterialApp(
             theme: theme.copyWith(platform: TargetPlatform.macOS),
@@ -182,12 +194,11 @@ void main() {
                       for (final read in [false, true])
                         NotificationRow(
                           siteUrl: _siteUrl,
-                          notification: DiscourseNotification.test(
-                            id: read ? 2 : 1,
-                            typeId: const NotificationTypeId(2),
-                            read: read,
-                            title: 'A useful topic',
-                            data: const {'display_username': 'sam'},
+                          notification: notifications[read]!,
+                          resolved: resolveCoreNotification(
+                            _siteUrl,
+                            notifications[read]!,
+                            NamePolicy.usernameFirst,
                           ),
                           onTap: () => opens++,
                         ),

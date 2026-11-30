@@ -1,5 +1,6 @@
 import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/notification.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/notification_types.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,6 +27,7 @@ NotificationPresentation describe(
         ...data,
       },
     }),
+    NamePolicy.usernameFirst,
   );
   return resolved.presentation;
 }
@@ -52,21 +54,63 @@ void main() {
       final presentation = resolveCoreNotification(
         _siteUrl,
         notification,
+        NamePolicy.usernameFirst,
       ).presentation;
-      expect(presentation.actor, 'Sam Reader');
+      expect(presentation.actor, 'sam');
       expect(presentation.menuPhrase, 'replied to');
       expect(presentation.subject, 'A & B');
       expect(
         presentation.avatarUrl,
         'https://forum.example/user_avatar/forum.example/sam/90/1.png',
       );
-      expect(line(presentation), 'Sam Reader replied to A & B');
+      expect(line(presentation), 'sam replied to A & B');
       expect(
         notification.asRead().actingUserAvatarTemplate,
         notification.actingUserAvatarTemplate,
       );
     },
   );
+
+  test(
+    'the actor is named as prioritize_full_name_in_ux asks, as core does',
+    () {
+      final notification = DiscourseNotification.fromJson(const {
+        'id': 1,
+        'notification_type': 2,
+        'fancy_title': 'A topic',
+        'acting_user_name': 'Sam Reader',
+        'data': {'display_username': 'sam'},
+      });
+      String? actor(NamePolicy names) => resolveCoreNotification(
+        _siteUrl,
+        notification,
+        names,
+      ).presentation.actor;
+
+      expect(actor(NamePolicy.usernameFirst), 'sam');
+      expect(
+        actor(const NamePolicy(namesPeople: true, namesAuthors: true)),
+        'sam',
+        reason: 'the other two settings leave notifications alone',
+      );
+      expect(actor(const NamePolicy(namesActors: true)), 'Sam Reader');
+    },
+  );
+
+  test('a row without a username keeps the name it carries', () {
+    final presentation = resolveCoreNotification(
+      _siteUrl,
+      DiscourseNotification.fromJson(const {
+        'id': 1,
+        'notification_type': 2,
+        'fancy_title': 'A topic',
+        'acting_user_name': 'Sam Reader',
+        'data': <String, Object?>{},
+      }),
+      NamePolicy.usernameFirst,
+    ).presentation;
+    expect(presentation.actor, 'Sam Reader');
+  });
 
   test('grouped replies use their count and a glyph instead of an actor', () {
     final presentation = describe(CoreNotificationTypes.posted, count: 4);
@@ -176,6 +220,32 @@ void main() {
         describe(CoreNotificationTypes.liked, count: 1).actor,
         'sam',
         reason: 'a single like names only its liker',
+      );
+    });
+
+    test('a like several people gave names both likers by the policy', () {
+      NotificationPresentation liked(NamePolicy names) =>
+          resolveCoreNotification(
+            _siteUrl,
+            DiscourseNotification.fromJson(const {
+              'id': 1,
+              'notification_type': 5,
+              'fancy_title': 'Better image handling',
+              'data': {
+                'display_username': 'sam',
+                'display_name': 'Sam Saffron',
+                'username2': 'alex',
+                'name2': 'Alex Example',
+                'count': 2,
+              },
+            }),
+            names,
+          ).presentation;
+
+      expect(liked(NamePolicy.usernameFirst).actor, 'sam, alex');
+      expect(
+        liked(const NamePolicy(namesActors: true)).actor,
+        'Sam Saffron, Alex Example',
       );
     });
 

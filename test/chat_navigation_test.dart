@@ -1711,6 +1711,7 @@ void main() {
               'chat_message_id': 88,
             },
           ),
+          NamePolicy.usernameFirst,
         );
         expect(invitation.path, '/chat/c/-/21/88');
 

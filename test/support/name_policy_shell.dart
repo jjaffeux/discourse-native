@@ -16,6 +16,19 @@ const namesFirstConfig = SiteConfig(
 
 const namesFirstExceptPostsConfig = SiteConfig(prioritizeUsernameInUx: false);
 
+/// Names a policy in a test's description by the rules that lead with a full
+/// name.
+extension NamePolicyLabel on NamePolicy {
+  String get name {
+    final rules = [
+      if (namesPeople) 'people',
+      if (namesAuthors) 'authors',
+      if (namesActors) 'actors',
+    ];
+    return rules.isEmpty ? 'usernameFirst' : 'names ${rules.join(', ')}';
+  }
+}
+
 /// A loaded shell whose [site] has the given [config], defaulting to core's
 /// usernames-first settings. [api] must answer [config] itself when given.
 Future<ShellController> shellWithSiteConfig(

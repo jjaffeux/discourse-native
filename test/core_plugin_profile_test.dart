@@ -1,4 +1,5 @@
 import 'package:discourse_native/src/models/notification.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/core_plugin_manifest.dart';
 import 'package:discourse_native/src/plugin_api/plugin_runtime.dart';
 import 'package:discourse_native/src/plugins/chat/chat_services.dart';
@@ -32,6 +33,7 @@ void main() {
     final resolved = plugins.registry.resolveNotification(
       _siteUrl,
       notification,
+      NamePolicy.usernameFirst,
     );
 
     expect(notification.typeId, const NotificationTypeId(29));
