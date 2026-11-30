@@ -17,6 +17,7 @@ void main() {
 
   for (final owner in _owners) {
     test('$owner reaches no shell authority', () {
+      expect(graph.edges, contains(owner));
       expect(graph.closureOf(owner).intersection(_shellLibraries), isEmpty);
     });
   }
