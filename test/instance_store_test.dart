@@ -47,27 +47,19 @@ void main() {
       },
     );
 
-    test('answers an empty rail when nothing was stored', () async {
-      expect(await store.load(), isEmpty);
-    });
+    test('empty and unreadable storage restores an empty rail', () async {
+      expect(await store.load(), isEmpty, reason: 'nothing stored');
 
-    test('answers an empty rail when the stored blob is blank', () async {
-      SharedPreferences.setMockInitialValues({
-        'discourse_native.instances': '',
-      });
-      expect(await store.load(), isEmpty);
-    });
-
-    test('answers an empty rail when the stored blob cannot be read', () async {
-      SharedPreferences.setMockInitialValues({
-        'discourse_native.instances': 'not json',
-      });
-      expect(await store.load(), isEmpty);
-
-      SharedPreferences.setMockInitialValues({
-        'discourse_native.instances': '[1, 2, 3]',
-      });
-      expect(await store.load(), isEmpty);
+      for (final (label, raw) in [
+        ('blank blob', ''),
+        ('malformed JSON', 'not json'),
+        ('non-object entries', '[1, 2, 3]'),
+      ]) {
+        SharedPreferences.setMockInitialValues({
+          'discourse_native.instances': raw,
+        });
+        expect(await store.load(), isEmpty, reason: label);
+      }
     });
 
     test('keeps valid sites when another stored entry is malformed', () async {
