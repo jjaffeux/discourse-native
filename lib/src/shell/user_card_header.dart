@@ -2,11 +2,13 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
 
+import '../models/name_policy_display.dart';
 import '../models/user_card.dart';
 import '../plugin_api/plugin_registry.dart';
 import '../plugin_api/plugin_scope.dart';
 import '../theme/app_theme.dart';
 import 'avatar_image.dart';
+import 'name_policy_builder.dart';
 import 'site_image.dart';
 import 'user_status.dart';
 
@@ -123,22 +125,41 @@ class UserCardHeader extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _decoratedName(
-                    context,
-                    Text(
-                      card.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '@${card.username}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium,
+                  NamePolicyBuilder(
+                    siteUrl: siteUrl,
+                    builder: (context, policy) {
+                      final secondary = policy.personSecondaryLine(
+                        username: card.username,
+                        name: card.name,
+                      );
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _decoratedName(
+                            context,
+                            Text(
+                              policy.person(
+                                username: card.username,
+                                name: card.name,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          if (secondary != null)
+                            Text(
+                              secondary,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                        ],
+                      );
+                    },
                   ),
                   if (card.title case final title?)
                     Text(
@@ -265,36 +286,56 @@ class UserCardHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _decoratedName(
-                      context,
-                      Text(
-                        card.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: DiscourseTypography.xl,
-                          height: 1.25,
-                          color: tokens.foreground,
-                          fontWeight: FontWeight.w700,
-                          shadows: shadows,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '@${card.username}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: DiscourseTypography.control,
-                        height: 1.5,
-                        color: Color.lerp(
-                          tokens.background,
-                          tokens.foreground,
-                          banner ? .62 : .50,
-                        ),
-                        shadows: shadows,
-                      ),
+                    NamePolicyBuilder(
+                      siteUrl: siteUrl,
+                      builder: (context, policy) {
+                        final secondary = policy.personSecondaryLine(
+                          username: card.username,
+                          name: card.name,
+                        );
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _decoratedName(
+                              context,
+                              Text(
+                                policy.person(
+                                  username: card.username,
+                                  name: card.name,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: DiscourseTypography.xl,
+                                  height: 1.25,
+                                  color: tokens.foreground,
+                                  fontWeight: FontWeight.w700,
+                                  shadows: shadows,
+                                ),
+                              ),
+                            ),
+                            if (secondary != null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                secondary,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: DiscourseTypography.control,
+                                  height: 1.5,
+                                  color: Color.lerp(
+                                    tokens.background,
+                                    tokens.foreground,
+                                    banner ? .62 : .50,
+                                  ),
+                                  shadows: shadows,
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+                      },
                     ),
                     if (card.title case final title?) ...[
                       const SizedBox(height: 2),

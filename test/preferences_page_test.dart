@@ -398,10 +398,7 @@ void main() {
     expect(
       [
         for (final text in tester.widgetList<Text>(
-          find.descendant(
-            of: toggle,
-            matching: find.byType(Text),
-          ),
+          find.descendant(of: toggle, matching: find.byType(Text)),
         ))
           text.data,
       ],

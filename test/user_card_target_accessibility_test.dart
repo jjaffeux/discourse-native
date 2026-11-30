@@ -113,7 +113,13 @@ void main() {
 
         expect(api.cardsRequested, ['profilee']);
         expect(find.byType(DHoverCardContent), findsNothing);
-        expect(find.text('@profilee'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('user-card-surface')),
+            matching: find.text('Profilee'),
+          ),
+          findsOneWidget,
+        );
       } finally {
         semantics.dispose();
       }

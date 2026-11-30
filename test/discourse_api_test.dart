@@ -4107,7 +4107,7 @@ void _feedGroups() {
       expect(card.timezone, 'Europe/Paris');
       expect(card.canSendPrivateMessage, isTrue);
       expect(card.featuredBadges.single.name, 'Great reply');
-      expect(card.displayName, 'Joffrey');
+      expect(card.name, 'Joffrey');
       expect(card.title, 'Team');
       expect(card.avatarUrl, 'https://example.com/user_avatar/j/240.png');
       expect(card.location, 'Paris');
