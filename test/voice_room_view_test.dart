@@ -27,6 +27,8 @@ import 'package:discourse_native/src/data/user_api_key.dart';
 
 import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
+import 'package:discourse_native/src/models/name_policy.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/shell_extensions.dart';
 import 'package:discourse_native/src/plugins/chat/chat_api_client.dart';
 import 'package:discourse_native/src/plugins/chat/chat_channel.dart';
@@ -363,6 +365,40 @@ void main() {
       tester.view.physicalSize = const Size(500, 800);
       await tester.pump();
       expect(_columns(tester), 1);
+    });
+
+    testWidgets('names a participant by the site\'s name settings', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1000, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final harness = _Harness(namePolicy: NamePolicy.usernameFirst);
+      addTearDown(harness.dispose);
+      final room = _room(
+        participants: const [
+          VoiceParticipant(
+            id: 2,
+            username: 'lee',
+            name: 'Lee Example',
+            role: VoiceRole.participant,
+          ),
+        ],
+      );
+      final call = _call(room, harness.media.createSession());
+      await tester.pumpWidget(_app(harness.controller, room: room, call: call));
+
+      expect(find.text('lee'), findsOneWidget);
+      expect(find.text('Lee Example'), findsNothing);
+
+      harness.siteConfig.value = const SiteConfig(
+        prioritizeUsernameInUx: false,
+      );
+      await tester.pump();
+
+      expect(find.text('Lee Example'), findsOneWidget);
+      expect(find.text('lee'), findsNothing);
     });
   });
 
@@ -2363,6 +2399,43 @@ void main() {
         },
       );
     }
+
+    testWidgets('members read as the site\'s name settings say', (
+      tester,
+    ) async {
+      final harness = _Harness(
+        discourseApi: RecordingPluginTransport(
+          responses: {
+            'GET /voice/rooms/7/memberships.json': {
+              'memberships': _membershipRows,
+            },
+          },
+        ),
+        namePolicy: NamePolicy.usernameFirst,
+      );
+      addTearDown(harness.dispose);
+      await _openMembers(tester, harness);
+      final dialog = find.byType(DDialogContent);
+
+      expect(
+        find.descendant(of: dialog, matching: find.text('lee')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: dialog, matching: find.text('Lee Example')),
+        findsNothing,
+      );
+
+      harness.siteConfig.value = const SiteConfig(
+        prioritizeUsernameInUx: false,
+      );
+      await tester.pump();
+
+      expect(
+        find.descendant(of: dialog, matching: find.text('Lee Example')),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('adds, changes, and removes room memberships', (tester) async {
       final transport = RecordingPluginTransport(
@@ -4417,6 +4490,71 @@ void _directCallTests() {
       harness.dispose();
     });
 
+    testWidgets('an incoming caller reads as the site\'s name settings say', (
+      tester,
+    ) async {
+      final tracker = RecordingPluginLiveChannels();
+      final harness = _Harness(
+        discourseApi: RecordingPluginTransport(
+          responses: {
+            'GET /voice/rooms.json': const {
+              'rooms': <Object?>[],
+              'can_create_room': false,
+            },
+          },
+        ),
+        tracker: tracker,
+        namePolicy: NamePolicy.usernameFirst,
+      );
+      addTearDown(harness.dispose);
+      final shell = VoiceShellService(
+        controller: harness.controller,
+        host: _RouteHost(
+          const PluginRouteSite(
+            url: _siteUrl,
+            title: 'Voice',
+            isConnected: true,
+          ),
+        ),
+        recordingEnabled: (_) => false,
+      );
+      await harness.controller.ensureLoaded(_siteUrl);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.macOS),
+          home: Scaffold(
+            body: VoiceIncomingCallBanner(
+              controller: harness.controller,
+              shell: shell,
+            ),
+          ),
+        ),
+      );
+      tracker.deliver('/voice/call-ring/1', {
+        'room_id': 9,
+        'room_slug': 'call-1a2b',
+        'room_name': 'kim + sam',
+        'caller_username': 'kim',
+        'caller_name': 'Kim Lee',
+        'sent_at': DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        'ring_seconds': 60,
+      });
+      await tester.pump();
+
+      expect(find.text('kim'), findsOneWidget);
+      expect(find.text('Kim Lee'), findsNothing);
+
+      harness.siteConfig.value = const SiteConfig(
+        prioritizeUsernameInUx: false,
+      );
+      await tester.pump();
+
+      expect(find.text('Kim Lee'), findsOneWidget);
+
+      await tester.tap(find.text('Decline'));
+      await tester.pump();
+    });
+
     testWidgets('the banner stays out of the way while the system rings', (
       tester,
     ) async {
@@ -6246,6 +6384,7 @@ final class _Harness {
     _SystemCall? systemCall,
     DateTime Function()? clock,
     bool Function(String siteUrl)? meshPrivacyWarningEnabledFor,
+    this.namePolicy = NamePolicy.nameFirst,
   }) : preferences = preferences ?? _Preferences(),
        chatConversations =
            chatConversations ?? FakeChatConversationCapability(),
@@ -6296,8 +6435,19 @@ final class _Harness {
       heartbeatInterval: const Duration(days: 1),
       clock: clock,
       meshPrivacyWarningEnabledFor: meshPrivacyWarningEnabledFor,
+      siteConfigListenableFor: (_) => siteConfig,
     );
   }
+
+  /// The tests that read a person's full name run under a site that shows
+  /// names; those about usernames pass [NamePolicy.usernameFirst].
+  final NamePolicy namePolicy;
+  late final ValueNotifier<SiteConfig> siteConfig = ValueNotifier(
+    SiteConfig(
+      prioritizeUsernameInUx: namePolicy == NamePolicy.usernameFirst,
+      displayNameOnPosts: namePolicy == NamePolicy.nameFirst,
+    ),
+  );
 
   final RecordingPluginTransport transport;
   final _MediaFactory media;
