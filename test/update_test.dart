@@ -784,8 +784,14 @@ void main() {
     );
 
     test('switching channels persists the choice', () async {
+      final updater = FakeUpdater(isSupported: true);
       final store = FakeUpdateStore();
-      final controller = controllerWith(store: store);
+      final controller = controllerWith(updater: updater, store: store);
+
+      await controller.setChannel(UpdateChannel.stable);
+
+      expect(updater.discardCount, 0);
+      expect(updater.checkCount, 0);
 
       await controller.setChannel(UpdateChannel.canary);
 
@@ -896,16 +902,6 @@ void main() {
       expect(joined, same(selecting));
       expect(store.rawChannel, UpdateChannel.canary.name);
       expect(store.writeCount, 1);
-    });
-
-    test('switching to the channel already on does nothing', () async {
-      final updater = FakeUpdater(isSupported: true);
-      final controller = controllerWith(updater: updater);
-
-      await controller.setChannel(UpdateChannel.stable);
-
-      expect(updater.discardCount, 0);
-      expect(updater.checkCount, 0);
     });
 
     test('a disposed controller cannot persist a channel change', () async {
