@@ -3397,10 +3397,12 @@ void _feedGroups() {
       },
     );
 
-    test('uses an unambiguous query for a slugless requested post', () async {
+    test('validates coordinates before requesting a slugless post', () async {
+      var requests = 0;
       late Uri asked;
       final api = DiscourseApi(
         client: MockClient((request) async {
+          requests++;
           asked = request.url;
           return http.Response(
             jsonEncode({
@@ -3411,6 +3413,21 @@ void _feedGroups() {
           );
         }),
       );
+
+      await expectLater(
+        api.topic(siteUrl: 'https://example.com', slug: '', id: 0),
+        throwsRangeError,
+      );
+      await expectLater(
+        api.topic(
+          siteUrl: 'https://example.com',
+          slug: 'topic',
+          id: 12,
+          postNumber: -1,
+        ),
+        throwsRangeError,
+      );
+      expect(requests, 0);
 
       await api.topic(
         siteUrl: 'https://example.com',
@@ -3450,31 +3467,6 @@ void _feedGroups() {
       expect(asked.queryParameters, {'post_number': '37', 'filter': 'summary'});
     });
 
-    test('rejects invalid topic coordinates before transport', () async {
-      var requests = 0;
-      final api = DiscourseApi(
-        client: MockClient((_) async {
-          requests++;
-          return http.Response('', 500);
-        }),
-      );
-
-      await expectLater(
-        api.topic(siteUrl: 'https://example.com', slug: '', id: 0),
-        throwsRangeError,
-      );
-      await expectLater(
-        api.topic(
-          siteUrl: 'https://example.com',
-          slug: 'topic',
-          id: 12,
-          postNumber: -1,
-        ),
-        throwsRangeError,
-      );
-      expect(requests, 0);
-    });
-
     test('records the post a reader had on screen as a topic timing', () async {
       late http.Request sent;
       final api = DiscourseApi(
@@ -3501,16 +3493,36 @@ void _feedGroups() {
     });
 
     test(
-      'batches exact posts with one timing allowance per distinct post',
+      'validates complete batches before recording exact post timings',
       () async {
+        var requests = 0;
         late http.Request sent;
         final api = DiscourseApi(
           client: MockClient((request) async {
+            requests++;
             sent = request;
             return http.Response('', 200);
           }),
         );
         addTearDown(api.close);
+
+        for (final posts in [
+          <int>[],
+          [1, 0],
+          [1, -1],
+          [for (var post = 1; post <= 101; post++) post],
+        ]) {
+          await expectLater(
+            api.recordTopicReads(
+              siteUrl: 'https://example.com',
+              apiKey: 'key',
+              topicId: 12,
+              postNumbers: posts,
+            ),
+            throwsRangeError,
+          );
+        }
+        expect(requests, 0);
 
         await api.recordTopicReads(
           siteUrl: 'https://example.com',
@@ -3527,35 +3539,6 @@ void _feedGroups() {
         });
       },
     );
-
-    test('validates complete timing batches before transport', () async {
-      var requests = 0;
-      final api = DiscourseApi(
-        client: MockClient((_) async {
-          requests++;
-          return http.Response('', 200);
-        }),
-      );
-      addTearDown(api.close);
-
-      for (final posts in [
-        <int>[],
-        [1, 0],
-        [1, -1],
-        [for (var post = 1; post <= 101; post++) post],
-      ]) {
-        await expectLater(
-          api.recordTopicReads(
-            siteUrl: 'https://example.com',
-            apiKey: 'key',
-            topicId: 12,
-            postNumbers: posts,
-          ),
-          throwsRangeError,
-        );
-      }
-      expect(requests, 0);
-    });
 
     test(
       'updates a topic notification level through the web endpoint',
