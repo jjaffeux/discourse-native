@@ -80,27 +80,6 @@ void main() {
     );
   });
 
-  testWidgets('file tree uses the current 16rem reference width', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: Builder(
-              builder: collapsibleExamples.examples
-                  .firstWhere((example) => example.title == 'File Tree')
-                  .builder,
-            ),
-          ),
-        ),
-      ),
-    );
-
-    expect(tester.getSize(find.byType(DCard)).width, 256);
-  });
-
   testWidgets(
     'settings edits survive disclosure and nested tree retains opened folder',
     (tester) async {
@@ -128,6 +107,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('17'), findsOneWidget);
       await show('File Tree');
+      expect(tester.getSize(find.byType(DCard)).width, 256);
       await tester.tap(find.text('Outline'));
       await tester.pumpAndSettle();
       expect(find.text('No symbols in the selected file.'), findsOneWidget);
