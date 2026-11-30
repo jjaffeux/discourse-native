@@ -567,6 +567,12 @@ void main() {
       'a write shows at once, then adopts the muted tags and refreshes tracking',
       () async {
         final f = await loaded();
+        expect(
+          await f.owner.updateTag(_site, 'ux', TagNotificationLevel.tracking),
+          isTrue,
+        );
+        expect(f.api.tagNotificationLevelsUpdated, isEmpty);
+
         final gate = Completer<void>();
         f.api
           ..tagNotificationWriteGate = gate
@@ -612,15 +618,6 @@ void main() {
       expect(level(f), TagNotificationLevel.tracking);
       expect(f.user.mutedTagIds, isNull);
       expect(f.refreshes, 0);
-    });
-
-    test('choosing the held level writes nothing', () async {
-      final f = await loaded();
-      expect(
-        await f.owner.updateTag(_site, 'ux', TagNotificationLevel.tracking),
-        isTrue,
-      );
-      expect(f.api.tagNotificationLevelsUpdated, isEmpty);
     });
 
     test('a newer choice replaces one not yet sent', () async {
