@@ -249,20 +249,17 @@ void main() {
       expect(owner.isCurrent(context, siteUrl: _siteA, postId: 2), isTrue);
       expect(owner.isCurrent(context, siteUrl: _siteB, postId: 2), isFalse);
       expect(owner.isCurrent(context, siteUrl: _siteA, postId: 1), isFalse);
-    });
 
-    testWidgets('is never current for a forum other than its tab\'s', (
-      tester,
-    ) async {
-      await _Fixture.open(tester);
-      final context = tester.element(find.byType(PostActions).first);
-      final owner = PostActionOwner.capture(
+      final foreignOwner = PostActionOwner.capture(
         context,
         siteUrl: _siteB,
         postId: 2,
       );
 
-      expect(owner.isCurrent(context, siteUrl: _siteB, postId: 2), isFalse);
+      expect(
+        foreignOwner.isCurrent(context, siteUrl: _siteB, postId: 2),
+        isFalse,
+      );
     });
 
     testWidgets('is never current through another shell with the same tab', (
