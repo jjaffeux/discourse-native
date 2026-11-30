@@ -768,6 +768,29 @@ void main() {
           }),
         );
         addTearDown(api.close);
+        if (raw == ' \n ') {
+          for (final uploadIds in <List<int>>[
+            [],
+            [-1],
+            [31, 0],
+            List.filled(ChatMessage.maximumUploadsPerMessage + 1, 31),
+          ]) {
+            await expectLater(
+              ChatApiClient(api).editChatMessage(
+                siteUrl: 'https://example.com',
+                apiKey: 'key',
+                channelId: 9,
+                messageId: 12,
+                message: ' \n ',
+                uploadIds: uploadIds,
+              ),
+              throwsArgumentError,
+              reason: 'invalid uploads: $uploadIds',
+            );
+            expect(sent, isEmpty, reason: 'invalid uploads: $uploadIds');
+          }
+        }
+
         await ChatApiClient(api).editChatMessage(
           siteUrl: 'https://example.com',
           apiKey: 'key',
@@ -780,36 +803,6 @@ void main() {
           'message': raw,
           'upload_ids': [31],
         });
-      });
-    }
-
-    for (final uploadIds in <List<int>>[
-      [],
-      [-1],
-      [31, 0],
-      List.filled(ChatMessage.maximumUploadsPerMessage + 1, 31),
-    ]) {
-      test('blank chat edit rejects invalid uploads $uploadIds', () async {
-        final sent = <http.Request>[];
-        final api = DiscourseApi(
-          client: MockClient((request) async {
-            sent.add(request);
-            return http.Response(jsonEncode({'success': 'OK'}), 200);
-          }),
-        );
-        addTearDown(api.close);
-        await expectLater(
-          ChatApiClient(api).editChatMessage(
-            siteUrl: 'https://example.com',
-            apiKey: 'key',
-            channelId: 9,
-            messageId: 12,
-            message: ' \n ',
-            uploadIds: uploadIds,
-          ),
-          throwsArgumentError,
-        );
-        expect(sent, isEmpty);
       });
     }
 
