@@ -85,7 +85,7 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
   final FocusNode _focus = FocusNode();
   final _combobox = DComboboxController<TopicFilterSuggestion>();
   final _sheetCommand = DCommandController<String>();
-  final _tagSearchText = TextEditingController();
+  final _scopeSearchText = TextEditingController();
   final _sheetCommandKey = GlobalKey();
 
   ShellController? _shell;
@@ -104,10 +104,14 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
 
   TopicFilterController get filter => _filter!;
 
-  bool get _phoneTagPicker =>
+  /// A phone's tag or category sheet: a search capsule over its rows, with
+  /// what is picked at the foot.
+  bool get _phoneScopePicker =>
       widget.embedded &&
-      widget.onlyKey == 'tag' &&
+      const {'tag', 'category'}.contains(widget.onlyKey) &&
       DControlStyle.isTouch(context);
+
+  bool get _phoneTagPicker => _phoneScopePicker && widget.onlyKey == 'tag';
 
   @override
   void initState() {
@@ -204,7 +208,7 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
           ? const Duration(milliseconds: 75)
           : const Duration(milliseconds: 300),
     );
-    _syncTagSearchText(filter.text.text);
+    _syncScopeSearchText(filter.text.text);
     filter
       ..addListener(_onFilterChanged)
       ..text.addListener(_onTextChanged);
@@ -312,7 +316,7 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
 
   void _synchronizeTokenDraft() {
     final draft = filter.text.text;
-    _syncTagSearchText(draft);
+    _syncScopeSearchText(draft);
     final parsed = splitTopicFilterQuery(draft);
     final endsWithSeparator = topicFilterQueryEndsWithSeparator(draft);
     final completedCount = endsWithSeparator
@@ -354,12 +358,17 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
     return [..._tokens, if (currentDraft.isNotEmpty) currentDraft].join(' ');
   }
 
-  void _syncTagSearchText(String value) {
-    if (widget.onlyKey != 'tag' && widget.returnToSearch == null) return;
-    final prefix = RegExp(r'^-?tags?:').matchAsPrefix(value);
+  void _syncScopeSearchText(String value) {
+    final key = widget.onlyKey == 'category'
+        ? RegExp(r'^=?category:')
+        : widget.onlyKey == 'tag' || widget.returnToSearch != null
+        ? RegExp(r'^-?tags?:')
+        : null;
+    if (key == null) return;
+    final prefix = key.matchAsPrefix(value);
     final term = prefix == null ? '' : value.substring(prefix.end);
-    if (_tagSearchText.text == term) return;
-    _tagSearchText.value = TextEditingValue(
+    if (_scopeSearchText.text == term) return;
+    _scopeSearchText.value = TextEditingValue(
       text: term,
       selection: TextSelection.collapsed(offset: term.length),
     );
@@ -367,7 +376,7 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
 
   void _setTokenDraft(String value) {
     _updatingTokenDraft = true;
-    _syncTagSearchText(value);
+    _syncScopeSearchText(value);
     filter.text.value = TextEditingValue(
       text: value,
       selection: TextSelection.collapsed(offset: value.length),
@@ -557,10 +566,10 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
           return KeyEventResult.handled;
         }
         if (_phoneTagPicker) {
-          if (_tagSearchText.value.isComposingRangeValid) {
+          if (_scopeSearchText.value.isComposingRangeValid) {
             return KeyEventResult.skipRemainingHandlers;
           }
-          unawaited(_submitPhoneTagSearch());
+          unawaited(_submitPhoneScopeSearch());
           return KeyEventResult.handled;
         }
         if (widget.embedded &&
@@ -724,7 +733,7 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
     _focus.dispose();
     _combobox.dispose();
     _sheetCommand.dispose();
-    _tagSearchText.dispose();
+    _scopeSearchText.dispose();
     super.dispose();
   }
 
@@ -995,7 +1004,10 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
   );
 }
 
-Widget _topicFilterSuggestionIcon(TopicFilterSuggestion suggestion) {
+Widget _topicFilterSuggestionIcon(
+  TopicFilterSuggestion suggestion, {
+  double size = 16,
+}) {
   final key = topicFilterClauseKey(
     suggestion.name,
   )?.replaceAll(RegExp(r'[-=:]'), '').toLowerCase();
@@ -1009,7 +1021,7 @@ Widget _topicFilterSuggestionIcon(TopicFilterSuggestion suggestion) {
     'updated' => DIcons.byName['clock'] ?? DNativeIcons.filterLines,
     _ => DNativeIcons.filterLines,
   };
-  return DIcon(icon, size: 16);
+  return DIcon(icon, size: size);
 }
 
 class _TopicFilterTokenChip extends StatelessWidget {

@@ -1066,6 +1066,110 @@ void main() {
     );
   }
 
+  testWidgets(
+    'a phone category sheet lines its rows up as the mockup draws them',
+    (tester) async {
+      await fixture(
+        tester,
+        size: phone,
+        categories: const [
+          TopicCategory(
+            id: 1,
+            name: 'baking',
+            slug: 'baking',
+            color: 'F0A500',
+            topicCount: 13,
+          ),
+          TopicCategory(
+            id: 2,
+            name: 'bread',
+            slug: 'bread',
+            color: 'F0A500',
+            parentCategoryId: 1,
+          ),
+          TopicCategory(
+            id: 3,
+            name: 'design',
+            slug: 'design',
+            color: '9B59B6',
+            styleType: 'icon',
+            icon: 'star',
+            topicCount: 3,
+          ),
+          TopicCategory(
+            id: 4,
+            name: 'management',
+            slug: 'management',
+            color: '6B8E23',
+            readRestricted: true,
+            topicCount: 332,
+          ),
+        ],
+      );
+      await tester.tap(
+        find.descendant(
+          of: primaryMainContent,
+          matching: find.byKey(const ValueKey('topic-list-category-filter')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final sheet = find.byType(DSheetContent);
+      Finder inSheet(Finder finder) =>
+          find.descendant(of: sheet, matching: finder);
+
+      // The search is a capsule over the rows, with no rule between them.
+      expect(
+        tester
+            .widget<DInputGroup>(
+              find.ancestor(of: field, matching: find.byType(DInputGroup)),
+            )
+            .variant,
+        DInputGroupVariant.quiet,
+      );
+      expect(inSheet(find.byType(DSeparator)), findsNothing);
+
+      // Names start together whatever their mark, a lock included.
+      final names = [
+        for (final name in ['baking', 'design', 'management'])
+          tester.getRect(inSheet(find.textContaining(name))).left,
+      ];
+      expect(names.toSet(), hasLength(1), reason: '$names');
+
+      // Counts end together, with or without a way into the category.
+      final counts = [
+        for (final count in ['13', '3', '332'])
+          tester.getRect(inSheet(find.text(count))).right,
+      ];
+      expect(counts.toSet(), hasLength(1), reason: '$counts');
+      expect(
+        tester.widget<Text>(inSheet(find.text('13'))).style!.fontSize,
+        closeTo(15, .1),
+      );
+      expect(
+        tester.getSize(
+          find.byKey(const ValueKey('topic-filter-category-into-1')),
+        ),
+        const Size.square(34),
+      );
+
+      // A phone has no keys for a highlight to show the place of.
+      final firstRow = tester.widget<Container>(
+        find
+            .ancestor(
+              of: inSheet(find.textContaining('baking')),
+              matching: find.byType(Container),
+            )
+            .first,
+      );
+      expect(
+        (firstRow.decoration as BoxDecoration?)?.color,
+        Colors.transparent,
+      );
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   for (final size in [desktop, phone]) {
     testWidgets(
       'picking a category keeps the list on screen while the filter closes '

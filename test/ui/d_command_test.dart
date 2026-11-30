@@ -1452,6 +1452,53 @@ void main() {
     );
   }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
 
+  testWidgets('an unfilled highlight is filled once keys are in use', (
+    tester,
+  ) async {
+    Color? fill(String label) =>
+        (tester
+                    .widget<Container>(
+                      find
+                          .ancestor(
+                            of: find.text(label),
+                            matching: find.byType(Container),
+                          )
+                          .first,
+                    )
+                    .decoration
+                as BoxDecoration?)
+            ?.color;
+    Widget command({required bool fills}) => DFocusHighlight(
+      child: _host(
+        DCommand<String>(
+          fillsHighlight: fills,
+          child: const DCommandList<String>(
+            children: [
+              DCommandItem(value: 'Profile', child: Text('Profile')),
+              DCommandItem(value: 'Billing', child: Text('Billing')),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(command(fills: true));
+    await tester.pump();
+    final tokens = DTokens.of(tester.element(find.byType(DCommand<String>)));
+    expect(fill('Profile'), DControlStyle.rowHover(tokens));
+    expect(fill('Billing'), Colors.transparent);
+
+    await tester.pumpWidget(command(fills: false));
+    await tester.pump();
+    expect(fill('Profile'), Colors.transparent);
+    expect(fill('Billing'), Colors.transparent);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(fill('Profile'), DControlStyle.rowHover(tokens));
+    expect(fill('Billing'), Colors.transparent);
+  });
+
   testWidgets('keyboard selection holds until the pointer moves again', (
     tester,
   ) async {
