@@ -529,34 +529,42 @@ void main() {
     expect(value, 'new-york');
   });
 
-  testWidgets('read-only closed trigger ignores typeahead commits', (
-    tester,
-  ) async {
-    var value = 'apple';
-    await _mount(
-      tester,
-      DSelect<String>.controlled(
-        value: value,
-        readOnly: true,
-        semanticLabel: 'Fruit',
-        entries: const [
-          DSelectOption(value: 'apple', label: 'Apple', child: Text('Apple')),
-          DSelectOption(
-            value: 'banana',
-            label: 'Banana',
-            child: Text('Banana'),
-          ),
-        ],
-        onChanged: (next) => value = next ?? value,
-      ),
-    );
+  testWidgets(
+    'read-only select ignores closed typeahead and refuses popup changes',
+    (tester) async {
+      var value = 'apple';
+      await _mount(
+        tester,
+        DSelect<String>.controlled(
+          value: value,
+          readOnly: true,
+          semanticLabel: 'Fruit',
+          entries: const [
+            DSelectOption(value: 'apple', label: 'Apple', child: Text('Apple')),
+            DSelectOption(
+              value: 'banana',
+              label: 'Banana',
+              child: Text('Banana'),
+            ),
+          ],
+          onChanged: (next) => value = next ?? value,
+        ),
+      );
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
-    await tester.pump();
-    expect(value, 'apple');
-    expect(find.byType(DPopoverContent), findsNothing);
-  });
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+      await tester.pump();
+      expect(value, 'apple');
+      expect(find.byType(DPopoverContent), findsNothing);
+
+      await tester.tap(find.text('Apple'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Banana').last);
+      await tester.pumpAndSettle();
+      expect(value, 'apple');
+      expect(find.text('Banana'), findsOneWidget);
+    },
+  );
 
   testWidgets('disabled item and disabled trigger ignore activation', (
     tester,
@@ -1100,36 +1108,6 @@ void main() {
       expect(after, greaterThan(before));
     },
   );
-
-  testWidgets('read-only select opens and navigates but cannot mutate', (
-    tester,
-  ) async {
-    var value = 'apple';
-    await _mount(
-      tester,
-      DSelect<String>.controlled(
-        value: value,
-        readOnly: true,
-        semanticLabel: 'Fruit',
-        entries: const [
-          DSelectOption(value: 'apple', label: 'Apple', child: Text('Apple')),
-          DSelectOption(
-            value: 'banana',
-            label: 'Banana',
-            child: Text('Banana'),
-          ),
-        ],
-        onChanged: (next) => value = next ?? value,
-      ),
-    );
-
-    await tester.tap(find.text('Apple'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Banana').last);
-    await tester.pumpAndSettle();
-    expect(value, 'apple');
-    expect(find.text('Banana'), findsOneWidget);
-  });
 
   testWidgets('dynamic items reconcile while the popup is open', (
     tester,
