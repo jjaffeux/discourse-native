@@ -247,44 +247,6 @@ void main() {
       ]);
     });
 
-    testWidgets('preserves raw offsets while the image is collapsed', (
-      tester,
-    ) async {
-      final controller = MarkdownEditingController(
-        artwork: const CoreComposerArtwork(),
-        text: _source,
-      );
-      addTearDown(controller.dispose);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: Scaffold(
-            body: TextField(controller: controller, maxLines: null),
-          ),
-        ),
-      );
-
-      final editable = tester.state<EditableTextState>(
-        find.byType(EditableText),
-      );
-      expect(controller.text, _source);
-      expect(editable.renderEditable.plainText.length, _source.length);
-
-      final projected = controller.imageBlocks.single;
-      expect(controller.isImageCollapsed(projected), isTrue);
-      expect(
-        controller.collapsedImageAtOffset(projected.start + 1),
-        same(projected),
-      );
-      expect(
-        controller.collapsedImageAtOffset(projected.end - 1),
-        same(projected),
-      );
-      expect(controller.collapsedImageAtOffset(projected.start), isNull);
-      expect(controller.collapsedImageAtOffset(projected.end), isNull);
-    });
-
     testWidgets('passes the target site to the preview and image loader', (
       tester,
     ) async {
@@ -340,6 +302,17 @@ void main() {
           ),
         );
         final image = controller.imageBlocks.single;
+        final editable = tester.state<EditableTextState>(
+          find.byType(EditableText),
+        );
+        expect(controller.text, _source);
+        expect(editable.renderEditable.plainText.length, _source.length);
+
+        expect(controller.isImageCollapsed(image), isTrue);
+        expect(controller.collapsedImageAtOffset(image.start + 1), same(image));
+        expect(controller.collapsedImageAtOffset(image.end - 1), same(image));
+        expect(controller.collapsedImageAtOffset(image.start), isNull);
+        expect(controller.collapsedImageAtOffset(image.end), isNull);
         expect(find.byType(ComposerImagePreview), findsOneWidget);
 
         controller.selection = TextSelection(
