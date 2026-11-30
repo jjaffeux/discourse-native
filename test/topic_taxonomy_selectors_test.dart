@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:discourse_native/discourse_ui.dart';
+import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/shell/topic_category_selector.dart';
 import 'package:discourse_native/src/shell/topic_tag_selector.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -287,6 +289,103 @@ void main() {
       },
     );
   }
+
+  testWidgets('a phone sheet draws the way into subcategories as the mockup '
+      'does: a 34pt circle on the row\'s edge, every row one height', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402, 874);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const parent = TopicCategory(id: 1, name: 'Staff', color: '888888');
+    const leaf = TopicCategory(id: 2, name: 'Alerts', color: 'E45735');
+    const child = TopicCategory(
+      id: 3,
+      name: 'Inner',
+      color: '25AAE2',
+      parentCategoryId: 1,
+    );
+    TopicCategory? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark.copyWith(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => TopicCategorySelector(
+              siteUrl: 'https://example.invalid',
+              categories: const [parent, leaf, child],
+              selected: selected,
+              expandedSheetOnMobile: true,
+              browseSubcategories: true,
+              onSelected: (value) => setState(() => selected = value),
+            ),
+          ),
+        ),
+      ),
+    );
+    await open(tester, TopicCategorySelector);
+
+    Finder option(int id) =>
+        find.byKey(ValueKey(('category-selector-option', id)));
+    Finder action(int id) =>
+        find.byKey(ValueKey(('category-selector-browse', id)));
+    final row = tester.getRect(option(parent.id));
+    final button = tester.getRect(action(parent.id));
+    expect(row.height, 41.5);
+    expect(tester.getRect(option(leaf.id)).height, 41.5);
+    expect(action(leaf.id), findsNothing);
+    expect(button.size, const Size.square(34));
+    expect(row.right - button.right, 9.5);
+    expect(button.center.dy, row.center.dy);
+    final glyph = find.descendant(
+      of: action(parent.id),
+      matching: find.byType(DIcon),
+    );
+    expect(tester.widget<DIcon>(glyph).size, 13);
+    expect(tester.getCenter(glyph), button.center);
+    final name = tester.renderObject<RenderParagraph>(
+      find.descendant(of: option(parent.id), matching: find.byType(RichText)),
+    );
+    expect(name.text.style!.fontSize, 17);
+    final mark = tester.getRect(
+      find.byKey(ValueKey(('category-selector-icon', parent.id))),
+    );
+    expect(mark.size, const Size.square(12));
+    expect(mark.left - row.left, 15.25);
+    expect(tester.getRect(find.text('Staff')).left - row.left, 43.5);
+
+    await tester.tap(action(parent.id));
+    await tester.pumpAndSettle();
+    expect(selected, isNull);
+    expect(option(child.id), findsOneWidget);
+    expect(option(leaf.id), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey('category-selector-parent-back')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Staff'));
+    await tester.pumpAndSettle();
+    expect(selected, parent);
+    await open(tester, TopicCategorySelector);
+    await tester.tap(
+      find.byKey(const ValueKey('category-selector-parent-back')),
+    );
+    await tester.pumpAndSettle();
+    final check = tester.getRect(
+      find.descendant(
+        of: option(parent.id),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is DIcon && widget.icon == DIcons.check,
+        ),
+      ),
+    );
+    final chosen = tester.getRect(action(parent.id));
+    expect(check.right, lessThanOrEqualTo(chosen.left));
+    expect(tester.getRect(option(parent.id)).right - chosen.right, 9.5);
+    expect(tester.getRect(option(parent.id)).height, 41.5);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('tag menu hover is visible against its dark popup', (
     tester,

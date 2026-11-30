@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
+import '../../foundation/icons/d_icon_data.dart';
 import '../../foundation/icons/d_icons.dart';
 import '../../foundation/icons/d_native_icons.dart';
 import '../../theme/d_icon.dart';
@@ -13,6 +14,7 @@ import '../../theme/tokens.dart';
 import '../foundation/control_style.dart';
 import '../foundation/focus_highlight.dart';
 import '../foundation/interactive_row.dart';
+import '../foundation/phone_sheet.dart';
 import '../foundation/touch_target.dart';
 import 'd_button.dart';
 import 'd_input_group.dart';
@@ -50,6 +52,10 @@ typedef DComboboxHighlightChanged<T> =
     void Function(T? value, DComboboxChangeReason reason);
 typedef DComboboxItemBuilder<T> =
     Widget Function(BuildContext context, DComboboxOption<T> option);
+
+/// Builds the control at the end of [option]'s row, or null for none.
+typedef DComboboxItemTrailingBuilder<T> =
+    Widget? Function(BuildContext context, DComboboxOption<T> option);
 typedef DComboboxChipBuilder<T> =
     Widget Function(BuildContext context, T value);
 
@@ -1541,9 +1547,12 @@ class _DComboboxSheetBody<T> extends StatelessWidget {
 }
 
 class DComboboxList<T> extends StatefulWidget {
-  const DComboboxList({super.key, this.itemBuilder});
+  const DComboboxList({super.key, this.itemBuilder, this.trailingBuilder});
 
   final DComboboxItemBuilder<T>? itemBuilder;
+
+  /// Supplies [DComboboxItem.trailing] for the choices that have one.
+  final DComboboxItemTrailingBuilder<T>? trailingBuilder;
 
   @override
   State<DComboboxList<T>> createState() => _DComboboxListState<T>();
@@ -1770,6 +1779,7 @@ class _DComboboxListState<T> extends State<DComboboxList<T>> {
     child: DComboboxItem<T>(
       key: option.itemKey,
       option: option,
+      trailing: widget.trailingBuilder?.call(context, option),
       child: widget.itemBuilder?.call(context, option) ?? Text(option.label),
     ),
   );
@@ -1786,10 +1796,21 @@ class _DComboboxListState<T> extends State<DComboboxList<T>> {
 }
 
 class DComboboxItem<T> extends StatelessWidget {
-  const DComboboxItem({super.key, required this.option, required this.child});
+  const DComboboxItem({
+    super.key,
+    required this.option,
+    required this.child,
+    this.trailing,
+  });
 
   final DComboboxOption<T> option;
   final Widget child;
+
+  /// A control of the choice's own at the row's end, such as a
+  /// [DComboboxItemAction]. It stands in the row's whole height, so one no
+  /// taller than the row leaves every row the same height, and the selection
+  /// mark moves before it.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -1800,6 +1821,19 @@ class DComboboxItem<T> extends StatelessWidget {
     // Pointer and keyboard navigation share the root's accepted highlight.
     final highlighted =
         itemEnabled && _DComboboxScope.highlights<T>(context, option.value);
+    final sheet = DPhoneSheet.contains(context);
+    final inset = DControlStyle.menuHorizontalInsetOf(context);
+    final vertical = DControlStyle.menuVerticalInset(context);
+    // A phone sheet sets prose at its own size; a choice keeps the menu's.
+    final label = sheet
+        ? DefaultTextStyle.merge(
+            style: TextStyle(
+              fontSize: DControlStyle.menuFontSizeOf(context),
+              height: DiscourseTypography.lineHeightSmall,
+            ),
+            child: child,
+          )
+        : child;
     Widget item = MouseRegion(
       cursor: itemEnabled ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) {
@@ -1823,10 +1857,14 @@ class DComboboxItem<T> extends StatelessWidget {
               constraints: BoxConstraints(
                 minHeight: DControlStyle.menuRowHeightOf(context),
               ),
-              padding: EdgeInsets.symmetric(
-                horizontal: DControlStyle.menuHorizontalInsetOf(context),
-                vertical: DControlStyle.menuVerticalInset(context),
-              ),
+              // A trailing control stands in the row's whole height, so the
+              // vertical inset then belongs to the label alone.
+              padding: trailing == null
+                  ? EdgeInsets.symmetric(horizontal: inset, vertical: vertical)
+                  : EdgeInsetsDirectional.only(
+                      start: inset,
+                      end: inset - (sheet ? 2.5 : 2),
+                    ),
               decoration: BoxDecoration(
                 color: highlighted
                     ? DControlStyle.rowHover(tokens)
@@ -1844,18 +1882,34 @@ class DComboboxItem<T> extends StatelessWidget {
                     ),
               child: Row(
                 children: [
-                  Expanded(child: child),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 16,
-                    child: selected
-                        ? DIcon(
-                            DIcons.check,
-                            size: 16,
-                            color: tokens.foreground,
-                          )
-                        : null,
+                  Expanded(
+                    child: trailing == null
+                        ? label
+                        : Padding(
+                            padding: EdgeInsets.symmetric(vertical: vertical),
+                            child: label,
+                          ),
                   ),
+                  SizedBox(
+                    width: trailing == null
+                        ? 8
+                        : sheet
+                        ? 18
+                        : 14,
+                  ),
+                  if (trailing == null || selected)
+                    SizedBox(
+                      width: 16,
+                      child: selected
+                          ? DIcon(
+                              DIcons.check,
+                              size: 16,
+                              color: tokens.foreground,
+                            )
+                          : null,
+                    ),
+                  if (trailing != null && selected) const SizedBox(width: 8),
+                  ?trailing,
                 ],
               ),
             ),
@@ -1864,6 +1918,41 @@ class DComboboxItem<T> extends StatelessWidget {
       ),
     );
     return item;
+  }
+}
+
+/// A choice's own action at the end of its row: a filled circle, so it reads
+/// as doing something other than choosing the row. Pass it as
+/// [DComboboxItem.trailing].
+class DComboboxItemAction extends StatelessWidget {
+  const DComboboxItemAction({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final DIconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = DTokens.of(context);
+    final sheet = DPhoneSheet.contains(context);
+    return SizedBox.square(
+      dimension: sheet ? 34 : 26,
+      child: DButton.iconOnly(
+        variant: DButtonVariant.quiet,
+        size: DButtonSize.segment,
+        shape: DButtonShape.pill,
+        backgroundColor: tokens.foreground.withValues(alpha: .08),
+        foregroundColor: tokens.mutedForeground,
+        icon: DIcon(icon, size: sheet ? 13 : 10),
+        tooltip: tooltip,
+        onPressed: onPressed,
+      ),
+    );
   }
 }
 
