@@ -1,3 +1,4 @@
+import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/shell/instance_actions.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -71,6 +72,54 @@ void main() {
       semantics.dispose();
     }
   });
+
+  testWidgets(
+    'a phone long press shows the forum actions as the phone menu',
+    (tester) async {
+      var movedDown = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: Center(
+              child: InstanceActions(
+                instance: instance('meta.example', title: 'Meta'),
+                onMoveDown: () => movedDown++,
+                child: const Text('Meta'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.longPress(find.text('Meta'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(DSheetContent);
+      expect(
+        tester.widget<DSheetContent>(sheet).variant,
+        DSheetVariant.adaptiveMenu,
+      );
+      for (final label in ['Move down', 'Remove forum']) {
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.widgetWithText(DDropdownMenuItem, label),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(find.text('More Options'), findsNothing);
+
+      await tester.tap(find.text('Move down'));
+      await tester.pumpAndSettle();
+      expect(movedDown, 1);
+      expect(sheet, findsNothing);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 }
 
 Future<Finder> _pumpFocusedActions(WidgetTester tester) async {

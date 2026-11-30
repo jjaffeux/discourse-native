@@ -9288,10 +9288,6 @@
   "@openForumInBrowser": {
     "description": "Sidebar forum-name menu row that opens the current forum in the external browser."
   },
-  "moreOptionsInstanceactions": "More Options",
-  "@moreOptionsInstanceactions": {
-    "description": "English UI message used by shell/instance_actions.dart. Keep placeholders intact."
-  },
   "forumActions": "Forum actions",
   "@forumActions": {
     "description": "English UI message used by shell/instance_actions.dart. Keep placeholders intact."

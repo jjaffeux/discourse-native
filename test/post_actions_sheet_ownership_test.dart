@@ -44,7 +44,7 @@ void main() {
       final valid = change == 'unchanged' || change == 'counts';
       for (final repaint in valid ? [true] : [false, true]) {
         testWidgets(
-          'mobile post sheet $action keeps its owner across $change ${repaint ? 'after repaint' : 'before repaint'}',
+          'mobile post menu $action keeps its owner across $change ${repaint ? 'after repaint' : 'before repaint'}',
           (tester) async {
             final fixture = await _Fixture.open(tester);
             final shell = fixture.shell;
@@ -58,7 +58,7 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byType(DSheetContent), findsOneWidget);
             expect(
-              find.widgetWithText(DItem, action).hitTestable(),
+              find.widgetWithText(DDropdownMenuItem, action).hitTestable(),
               findsOneWidget,
             );
             final sheet = tester.element(find.byType(DSheetContent));
@@ -110,14 +110,19 @@ void main() {
                 break;
             }
             if (repaint) await _settle(tester);
-            expect(tester.element(find.byType(DSheetContent)), same(sheet));
-            // The route-owned sheet remains available even if the reader below it
-            // has moved or rolled its account session back.
-            expect(find.text(action).hitTestable(), findsOneWidget);
-            await tester.runAsync(() async {
-              await tester.tap(find.text(action).hitTestable());
-              await pumpEventQueue();
-            });
+            // The menu belongs to its post: once the reader has moved or
+            // rolled its account back, it is gone. Until then, a choice is
+            // checked against the post's owner when it is made.
+            if (repaint && !valid) {
+              expect(find.byType(DSheetContent), findsNothing);
+            } else {
+              expect(tester.element(find.byType(DSheetContent)), same(sheet));
+              expect(find.text(action).hitTestable(), findsOneWidget);
+              await tester.runAsync(() async {
+                await tester.tap(find.text(action).hitTestable());
+                await pumpEventQueue();
+              });
+            }
             await _settle(tester);
             if (action == 'Reply') {
               expect(shell.visibleComposer, valid ? isNotNull : isNull);
@@ -156,7 +161,7 @@ void main() {
     }
   }
   testWidgets(
-    'mobile post sheet scrolls at large text and dismisses without an action',
+    'mobile post menu scrolls at large text and dismisses without an action',
     (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -170,12 +175,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.longPress(header);
       await tester.pumpAndSettle();
-      final delete = find.widgetWithText(DItem, 'Delete');
+      final delete = find.widgetWithText(DDropdownMenuItem, 'Delete');
+      final handle = find.byKey(const ValueKey('sheet-drag-handle'));
+      // A long menu rests at its lower height and is pulled up for the rest.
+      await tester.drag(handle, const Offset(0, -600));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(delete);
       await tester.pumpAndSettle();
       expect(delete.hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byTooltip('Close'));
+      await tester.drag(handle, const Offset(0, 900));
       await tester.pumpAndSettle();
       expect(find.byType(DSheetContent), findsNothing);
       expect(fixture.api.writes, isEmpty);

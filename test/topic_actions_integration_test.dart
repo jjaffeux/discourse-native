@@ -1965,7 +1965,7 @@ void _registerTopicModerationTests() {
       expect(renderedText('First post body'), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    testWidgets('on a touch screen the same actions arrive as a sheet', (
+    testWidgets('on a touch screen the same actions arrive as the phone menu', (
       tester,
     ) async {
       await openTopic(tester, post: mine());
@@ -1973,9 +1973,14 @@ void _registerTopicModerationTests() {
       await tester.longPress(find.text('joffreyj'));
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(DItem, 'Reply'), findsOneWidget);
-      expect(find.widgetWithText(DItem, 'Edit'), findsOneWidget);
-      expect(find.widgetWithText(DItem, 'Delete topic'), findsOneWidget);
+      // The topic page is a sheet of its own; the menu rises over it.
+      expect(
+        tester.widget<DSheetContent>(find.byType(DSheetContent).last).variant,
+        DSheetVariant.adaptiveMenu,
+      );
+      for (final action in ['Reply', 'Edit', 'Delete topic']) {
+        expect(find.widgetWithText(DDropdownMenuItem, action), findsOneWidget);
+      }
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   });
 

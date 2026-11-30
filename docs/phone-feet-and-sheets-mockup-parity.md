@@ -75,7 +75,14 @@ as a 15pt heading, no close button. Every use of it, and what opens here:
 | Set custom status | Already a touch bottom sheet. |
 | Insert link | `showComposerLinkDialog` through `showShellSheet`. |
 | Poll, Date in post, Event, Emoji, GIFs | Already touch bottom sheets. |
-| Upload | `showShellSheet` presents Files and Photo Library under the Upload heading. |
+| Upload | The upload choice's `DDropdownMenu` opens the shared adaptive menu, as the chat composer's does, with no heading. |
+
+A list of choices is a `DDropdownMenu` with `sheetOnMobile` and the adaptive
+menu variant, never a `showShellSheet` of buttons or rows: the upload choice,
+a group page's section picker, a post's long-press actions and a forum's
+long-press actions all open it. A post's menu belongs to its post and closes
+when the reader moves away; a choice is checked against the post's owner when
+it is made.
 
 `showShellSheet` on touch is the adaptive menu, as every phone menu is,
 and as tall as what it holds, as the mockup's sheet is. A tall one opens

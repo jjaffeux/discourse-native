@@ -128,37 +128,6 @@ class _MobileSubsectionPicker extends StatelessWidget {
   final String currentSectionKey;
   final ValueChanged<String> onSelect;
 
-  Future<void> _showPicker(BuildContext context) async {
-    final choice = await showShellSheet<String>(
-      context: context,
-      title: title,
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
-      builder: (sheetContext) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final option in options)
-            DItem(
-              key: ValueKey('$sheetOptionKeyPrefix-${option.value}'),
-              onPressed: () =>
-                  DDialogClose.close<String>(sheetContext, option.value),
-              selected: selected == option.value,
-              children: [
-                DItemMedia(child: DIcon(iconFor(option.value), size: 18)),
-                DItemContent(children: [DItemTitle(child: Text(option.label))]),
-                DItemActions(
-                  children: [
-                    if (selected == option.value)
-                      const DIcon(DIcons.check, size: 16),
-                  ],
-                ),
-              ],
-            ),
-        ],
-      ),
-    );
-    if (choice != null && choice != selected) onSelect(choice);
-  }
-
   @override
   Widget build(BuildContext context) {
     final label = options
@@ -173,37 +142,68 @@ class _MobileSubsectionPicker extends StatelessWidget {
           ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: DItem(
-          size: DItemSize.sm,
-          onPressed: () => unawaited(_showPicker(context)),
-          children: [
-            DItemContent(
+        child: DDropdownMenu(
+          sheetOnMobile: true,
+          mobileSheetVariant: DSheetVariant.adaptiveMenu,
+          content: DDropdownMenuContent(
+            semanticLabel: title,
+            children: [
+              DDropdownMenuRadioGroup<String>(
+                value: selected,
+                onChanged: (choice) {
+                  if (choice != selected) onSelect(choice);
+                },
+                children: [
+                  for (final option in options)
+                    DDropdownMenuRadioItem<String>(
+                      key: ValueKey('$sheetOptionKeyPrefix-${option.value}'),
+                      value: option.value,
+                      closeOnSelect: true,
+                      leading: DIcon(iconFor(option.value)),
+                      child: Text(option.label),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          child: DDropdownMenuTrigger(
+            builder: (context, menu) => DItem(
+              size: DItemSize.sm,
+              onPressed: menu.toggle,
+              focusNode: menu.focusNode,
               children: [
-                Row(
+                DItemContent(
                   children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                          ),
                         ),
-                      ),
+                        Text(
+                          label,
+                          key: ValueKey(currentSectionKey),
+                          style: TextStyle(
+                            color: Theme.of(context).shell.selectedForeground,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const DIcon(DIcons.chevronDown, size: 14),
+                      ],
                     ),
-                    Text(
-                      label,
-                      key: ValueKey(currentSectionKey),
-                      style: TextStyle(
-                        color: Theme.of(context).shell.selectedForeground,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const DIcon(DIcons.chevronDown, size: 14),
                   ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
