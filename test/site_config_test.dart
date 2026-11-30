@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:discourse_native/src/models/composer_upload.dart';
+import 'package:discourse_native/src/models/name_policy.dart';
 import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugins/assign/assign_data.dart';
 import 'package:discourse_native/src/plugins/boards/boards_data.dart';
@@ -227,28 +228,36 @@ void main() {
         settings(displayNameOnPosts: true, prioritizeUsernameInUx: false),
       );
 
-      expect(namesFirst.displayNameOnPosts, isTrue);
-      expect(namesFirst.prioritizeUsernameInUx, isFalse);
-      expect(namesFirst.prioritizesFullName, isTrue);
+      expect(namesFirst.namePolicy, NamePolicy.nameFirst);
       expect(SiteConfig.fromJson(namesFirst.toJson()), namesFirst);
       expect(
-        SiteConfig.fromJson(namesFirst.toJson()).prioritizesFullName,
-        isTrue,
+        SiteConfig.fromJson(namesFirst.toJson()).namePolicy,
+        NamePolicy.nameFirst,
       );
       expect(namesFirst.withPlugins(namesFirst.plugins), namesFirst);
       expect(namesFirst, isNot(const SiteConfig.unknown()));
 
-      for (final usernamesFirst in [
-        SiteConfig.fromSettings(const {}),
-        SiteConfig.fromJson(const {}),
-        SiteConfig.fromSettings(settings(displayNameOnPosts: true)),
-        SiteConfig.fromSettings(settings(prioritizeUsernameInUx: false)),
-        SiteConfig.fromSettings(const {
-          'display_name_on_posts': 'true',
-          'prioritize_username_in_ux': 'false',
-        }),
+      for (final (config, policy) in [
+        (SiteConfig.fromSettings(const {}), NamePolicy.usernameFirst),
+        (SiteConfig.fromJson(const {}), NamePolicy.usernameFirst),
+        (const SiteConfig.unknown(), NamePolicy.usernameFirst),
+        (
+          SiteConfig.fromSettings(settings(displayNameOnPosts: true)),
+          NamePolicy.usernameFirst,
+        ),
+        (
+          SiteConfig.fromSettings(settings(prioritizeUsernameInUx: false)),
+          NamePolicy.nameFirstExceptPosts,
+        ),
+        (
+          SiteConfig.fromSettings(const {
+            'display_name_on_posts': 'true',
+            'prioritize_username_in_ux': 'false',
+          }),
+          NamePolicy.usernameFirst,
+        ),
       ]) {
-        expect(usernamesFirst.prioritizesFullName, isFalse);
+        expect(config.namePolicy, policy);
       }
     });
 

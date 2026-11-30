@@ -5,6 +5,7 @@ import 'composer_upload.dart';
 import 'homepage_option.dart';
 import 'invite.dart';
 import 'json.dart';
+import 'name_policy.dart';
 import 'plugin_data.dart';
 
 @immutable
@@ -596,10 +597,10 @@ class SiteConfig {
   final bool displayNameOnPosts;
   final bool prioritizeUsernameInUx;
 
-  /// Core's `prioritizeNameFallback`: a person's full name stands in for their
-  /// username only where the site shows names on posts and does not put
-  /// usernames first. Both settings' defaults put the username first.
-  bool get prioritizesFullName => displayNameOnPosts && !prioritizeUsernameInUx;
+  NamePolicy get namePolicy => NamePolicy.of(
+    prioritizeUsernameInUx: prioritizeUsernameInUx,
+    displayNameOnPosts: displayNameOnPosts,
+  );
 
   final InviteSettings invites;
 
