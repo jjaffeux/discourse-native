@@ -177,6 +177,7 @@ void main() {
     final search = tester.widget<DInput>(
       find.byKey(const ValueKey('emoji-picker-search')),
     );
+    expect(find.byType(DInputGroup), findsNothing);
     expect(search.focusNode, isNotNull);
     expect(search.focusNode!.hasFocus, isTrue);
     expect(
@@ -288,10 +289,18 @@ void main() {
         );
         expect(find.text('Skin tone'), findsNothing);
         expect(find.byTooltip('Choose skin tone'), findsOneWidget);
-        final searchBounds = tester.getRect(find.byType(DInput));
+        final search = find.byType(DInputGroup);
+        expect(tester.widget<DInputGroup>(search).borderless, isTrue);
+        expect(tester.widget<EditableText>(input).style.fontSize, 17);
+        final searchBounds = tester.getRect(search);
         final sheetBounds = tester.getRect(sheet);
         final navigationBounds = tester.getRect(navigation);
-        expect(searchBounds.left - sheetBounds.left, 16);
+        final searchIcon = find.descendant(
+          of: search,
+          matching: find.byType(DIcon),
+        );
+        expect(tester.getTopLeft(searchIcon).dx - sheetBounds.left, 20);
+        expect(searchBounds.height, 40);
         expect(navigationBounds.top, greaterThan(searchBounds.bottom));
         expect(
           navigationBounds.bottom,
@@ -341,6 +350,24 @@ void main() {
         expect(sheet, findsNothing);
 
         tester.view.viewInsets = const FakeViewPadding();
+        await tester.tap(find.text('Open emoji'));
+        await tester.pumpAndSettle();
+        await tester.enterText(input, 'no_such_emoji');
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await tester.pumpAndSettle();
+        expect(sheet, findsOneWidget);
+        expect(tester.widget<EditableText>(input).focusNode.hasFocus, isTrue);
+
+        await tester.enterText(input, 's');
+        if (platform == TargetPlatform.iOS) {
+          await tester.testTextInput.receiveAction(TextInputAction.search);
+        } else {
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        }
+        await tester.pumpAndSettle();
+        expect(selected, 'smile');
+        expect(sheet, findsNothing);
+
         await tester.tap(find.text('Open emoji'));
         await tester.pumpAndSettle();
         expect(tester.widget<EditableText>(input).controller.text, isEmpty);

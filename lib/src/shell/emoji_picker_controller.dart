@@ -164,6 +164,14 @@ final class EmojiPickerController extends ChangeNotifier {
     _scheduleSearch();
   }
 
+  SiteEmoji? submitSearch() {
+    if (_debounce case final debounce?) {
+      debounce.cancel();
+      _runSearch();
+    }
+    return _searchResults.firstOrNull;
+  }
+
   void _scheduleSearch({bool immediate = false}) {
     _debounce?.cancel();
     _debounce = null;
