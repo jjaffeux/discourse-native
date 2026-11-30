@@ -74,8 +74,24 @@ void main() {
       expect(incoming.count('category-5'), 0);
     });
 
-    test('counts one topic once, however many messages it produces', () {
+    test('ignores non-arrivals and counts each arriving topic once', () {
       final incoming = IncomingTopics();
+
+      expect(incoming.notify({'topic_id': 42, 'message_type': 'muted'}), false);
+      expect(
+        incoming.notify({'topic_id': 42, 'message_type': 'unmuted'}),
+        isFalse,
+      );
+      expect(incoming.count('latest'), 0);
+
+      expect(incoming.notify(null), isFalse);
+      expect(incoming.notify('nonsense'), isFalse);
+      expect(incoming.notify(const {'message_type': 'new_topic'}), isFalse);
+      expect(
+        incoming.notify(const {'topic_id': 'seven', 'message_type': 'latest'}),
+        isFalse,
+      );
+      expect(incoming.count('latest'), 0);
 
       expect(incoming.notify(newTopic(42)), isTrue);
       expect(incoming.count('latest'), 1);
@@ -87,30 +103,6 @@ void main() {
       expect(incoming.notify(newTopic(42)), isFalse);
 
       expect(incoming.count('latest'), 1);
-    });
-
-    test('ignores the messages that are not a topic arriving', () {
-      final incoming = IncomingTopics();
-
-      expect(incoming.notify({'topic_id': 42, 'message_type': 'muted'}), false);
-      expect(
-        incoming.notify({'topic_id': 42, 'message_type': 'unmuted'}),
-        isFalse,
-      );
-      expect(incoming.count('latest'), 0);
-    });
-
-    test('ignores anything it cannot read', () {
-      final incoming = IncomingTopics();
-
-      expect(incoming.notify(null), isFalse);
-      expect(incoming.notify('nonsense'), isFalse);
-      expect(incoming.notify(const {'message_type': 'new_topic'}), isFalse);
-      expect(
-        incoming.notify(const {'topic_id': 'seven', 'message_type': 'latest'}),
-        isFalse,
-      );
-      expect(incoming.count('latest'), 0);
     });
 
     for (final messageType in ['new_topic', 'latest']) {
