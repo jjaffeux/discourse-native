@@ -643,7 +643,7 @@ class DButton extends StatelessWidget {
         : chrome && !_iconOnly
         ? 12.5
         : inlineMetadata
-        ? 12.0
+        ? DControlStyle.menuMetadataSizeOf(context)
         : dashedTile
         ? DControlStyle.fontSize(DButtonSize.large, context: context)
         : DControlStyle.fontSize(effectiveSize, context: context);
@@ -747,7 +747,7 @@ class DButton extends StatelessWidget {
                 double.infinity,
               )
         : inlineMetadata
-        ? MediaQuery.textScalerOf(context).scale(12) * 1.5
+        ? MediaQuery.textScalerOf(context).scale(fontSize) * 1.5
         : backLink
         ? MediaQuery.textScalerOf(context).scale(fontSize) * 1.5
         : dashedTile
