@@ -266,12 +266,24 @@ final class SiteEmojiCatalog {
 
   static final _toneSuffix = RegExp(r':t([1-6])$');
 
-  String? animatedUrlFor(String code, {String? staticUrl}) {
+  static (String, EmojiSkinTone) _parseCode(String code) {
     final toned = _toneSuffix.firstMatch(code);
-    final name = toned == null ? code : code.substring(0, toned.start);
-    final tone = EmojiSkinTone.fromCode(
-      toned?.group(1) == null ? null : int.parse(toned!.group(1)!),
+    if (toned == null) return (code, EmojiSkinTone.neutral);
+    return (
+      code.substring(0, toned.start),
+      EmojiSkinTone.fromCode(int.parse(toned.group(1)!)),
     );
+  }
+
+  /// The artwork the server listed for [code], so every surface that draws
+  /// it shares one image cache entry with the picker and with cooked posts.
+  String? urlFor(String code) {
+    final (name, tone) = _parseCode(code);
+    return emojiNamed(name)?.urlFor(tone);
+  }
+
+  String? animatedUrlFor(String code, {String? staticUrl}) {
+    final (name, tone) = _parseCode(code);
     final emoji =
         emojiNamed(name) ??
         (staticUrl == null

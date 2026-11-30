@@ -115,7 +115,7 @@ class ReactionsController extends FrameSafeNotifier {
   String emojiUrlFor(String siteUrl, String name) {
     final catalog = _emojiCatalogs[siteUrl];
     if (catalog == null) unawaited(_loadEmojiCatalog(siteUrl));
-    return catalog?.emojiNamed(name)?.url ??
+    return catalog?.urlFor(name) ??
         siteConfigFor(siteUrl).emojiUrl(name, siteUrl: siteUrl);
   }
 

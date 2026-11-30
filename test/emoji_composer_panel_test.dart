@@ -163,6 +163,35 @@ void main() {
     );
   });
 
+  for (final (code, artwork) in [
+    ('wave', 'https://cdn.example/wave.png'),
+    ('wave:t3', 'https://cdn.example/wave/3.png'),
+  ]) {
+    testWidgets(
+      'a picked :$code: paints the artwork the picker showed on its first frame',
+      (tester) async {
+        final pipeline = installTestMediaPipeline(
+          client: MockClient(
+            (request) async => request.url.toString() == artwork
+                ? http.Response.bytes(_pngBytes, 200)
+                : http.Response('', 404),
+          ),
+        );
+        final shell = await _openComposer();
+        addTearDown(shell.dispose);
+        await _pumpComposer(tester, shell);
+        await tester.runAsync(() => pipeline.emoji.load(artwork));
+        final composer = shell.visibleComposer!;
+
+        composer.insertEmoji(code);
+        await tester.pump();
+
+        expect(find.byType(EmojiImage), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+  }
+
   testWidgets('topic composer deletes rendered emoji atomically', (
     tester,
   ) async {
