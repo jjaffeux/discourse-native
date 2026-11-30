@@ -1087,9 +1087,11 @@ void main() {
     };
 
     test('sends global search paging and sorting parameters', () async {
+      var requests = 0;
       late http.Request seen;
       final api = DiscourseApi(
         client: MockClient((request) async {
+          requests++;
           seen = request;
           return http.Response(
             jsonEncode({
@@ -1100,6 +1102,36 @@ void main() {
           );
         }),
       );
+
+      final calls = <Future<void> Function()>[
+        () => ChatApiClient(api).searchChatMessages(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+          query: ' ',
+        ),
+        () => ChatApiClient(api).searchChatMessages(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+          query: 'needle',
+          channelId: 0,
+        ),
+        () => ChatApiClient(api).searchChatMessages(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+          query: 'needle',
+          offset: -1,
+        ),
+        () => ChatApiClient(api).searchChatMessages(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+          query: 'needle',
+          limit: 41,
+        ),
+      ];
+      for (final call in calls) {
+        await expectLater(call(), throwsArgumentError);
+      }
+      expect(requests, 0);
 
       final page = await ChatApiClient(api).searchChatMessages(
         siteUrl: 'https://example.com',
@@ -1145,46 +1177,6 @@ void main() {
 
       expect(seen.queryParameters['channel_id'], '9');
       expect(seen.queryParameters['exclude_threads'], 'true');
-    });
-
-    test('rejects invalid search values before sending', () async {
-      var requests = 0;
-      final api = DiscourseApi(
-        client: MockClient((_) async {
-          requests++;
-          return http.Response('{}', 200);
-        }),
-      );
-
-      final calls = <Future<void> Function()>[
-        () => ChatApiClient(api).searchChatMessages(
-          siteUrl: 'https://example.com',
-          apiKey: 'key',
-          query: ' ',
-        ),
-        () => ChatApiClient(api).searchChatMessages(
-          siteUrl: 'https://example.com',
-          apiKey: 'key',
-          query: 'needle',
-          channelId: 0,
-        ),
-        () => ChatApiClient(api).searchChatMessages(
-          siteUrl: 'https://example.com',
-          apiKey: 'key',
-          query: 'needle',
-          offset: -1,
-        ),
-        () => ChatApiClient(api).searchChatMessages(
-          siteUrl: 'https://example.com',
-          apiKey: 'key',
-          query: 'needle',
-          limit: 41,
-        ),
-      ];
-      for (final call in calls) {
-        await expectLater(call(), throwsArgumentError);
-      }
-      expect(requests, 0);
     });
 
     test('loads one full channel for result navigation', () async {
@@ -1467,6 +1459,8 @@ void main() {
       expect(seen.queryParameters, isNot(contains('direction')));
       expect(seen.queryParameters, isNot(contains('fetch_from_last_read')));
       expect(page.messages.single.id, 40);
+      // Ruby leaves the flag for the direction it did not paginate unassigned.
+      expect(page.canLoadMorePast, isFalse);
     });
 
     test(
@@ -1531,22 +1525,6 @@ void main() {
         );
 
         expect(seen.queryParameters['page_size'], '20');
-      },
-    );
-
-    test(
-      'reads a null can_load_more_past as no more rather than as unknown',
-      () async {
-        // Ruby leaves the flag for the direction it did not paginate unassigned.
-        final api = DiscourseApi(
-          client: serving((_) {}, canLoadMorePast: null),
-        );
-
-        final page = await ChatApiClient(
-          api,
-        ).chatMessages(siteUrl: 'https://example.com', channelId: 9);
-
-        expect(page.canLoadMorePast, isFalse);
       },
     );
 
@@ -1931,6 +1909,21 @@ void main() {
         }),
       );
 
+      Future<void> react(int channelId, int messageId, String emoji) =>
+          ChatApiClient(api).setChatMessageReaction(
+            siteUrl: 'https://example.com',
+            apiKey: 'the-key',
+            channelId: channelId,
+            messageId: messageId,
+            emoji: emoji,
+            action: ChatReactionAction.add,
+          );
+
+      await expectLater(react(0, 44, 'heart'), throwsArgumentError);
+      await expectLater(react(9, 0, 'heart'), throwsArgumentError);
+      await expectLater(react(9, 44, ''), throwsArgumentError);
+      expect(requests, isEmpty);
+
       await ChatApiClient(api).setChatMessageReaction(
         siteUrl: 'https://example.com',
         apiKey: 'the-key',
@@ -1961,30 +1954,6 @@ void main() {
         'emoji': '+1',
         'react_action': 'remove',
       });
-    });
-
-    test('rejects invalid identities and emoji before transport', () async {
-      var requests = 0;
-      final api = DiscourseApi(
-        client: MockClient((_) async {
-          requests++;
-          return http.Response('{}', 200);
-        }),
-      );
-      Future<void> react(int channelId, int messageId, String emoji) =>
-          ChatApiClient(api).setChatMessageReaction(
-            siteUrl: 'https://example.com',
-            apiKey: 'the-key',
-            channelId: channelId,
-            messageId: messageId,
-            emoji: emoji,
-            action: ChatReactionAction.add,
-          );
-
-      await expectLater(react(0, 44, 'heart'), throwsArgumentError);
-      await expectLater(react(9, 0, 'heart'), throwsArgumentError);
-      await expectLater(react(9, 44, ''), throwsArgumentError);
-      expect(requests, 0);
     });
 
     test('maps a server refusal to the shared write failure', () async {
@@ -2021,9 +1990,11 @@ void main() {
 
   group('chatMessageReactors', () {
     test('asks chat for one emoji and reads its users', () async {
+      var requests = 0;
       late http.Request seen;
       final api = DiscourseApi(
         client: MockClient((request) async {
+          requests++;
           seen = request;
           return http.Response(
             jsonEncode({
@@ -2039,37 +2010,6 @@ void main() {
             }),
             200,
           );
-        }),
-      );
-
-      final page = await ChatApiClient(api).chatMessageReactors(
-        siteUrl: 'https://example.com',
-        apiKey: 'the-key',
-        channelId: 9,
-        messageId: 44,
-        reaction: '+1',
-      );
-
-      expect(seen.method, 'GET');
-      expect(seen.url.path, '/chat/9/44/reactions-users.json');
-      expect(seen.url.queryParameters, {
-        'page': '0',
-        'limit': '${ChatMessageReactors.maximumPageSize}',
-        'emoji': '+1',
-      });
-      expect(page.channelId, 9);
-      expect(page.messageId, 44);
-      expect(page.filter, '+1');
-      expect(page.total, 2);
-      expect(page.reactors.single.displayName, 'Sam Saffron');
-    });
-
-    test('rejects invalid identities, filters and page sizes', () async {
-      var requests = 0;
-      final api = DiscourseApi(
-        client: MockClient((_) async {
-          requests++;
-          return http.Response('{}', 200);
         }),
       );
 
@@ -2098,6 +2038,27 @@ void main() {
         throwsRangeError,
       );
       expect(requests, 0);
+
+      final page = await ChatApiClient(api).chatMessageReactors(
+        siteUrl: 'https://example.com',
+        apiKey: 'the-key',
+        channelId: 9,
+        messageId: 44,
+        reaction: '+1',
+      );
+
+      expect(seen.method, 'GET');
+      expect(seen.url.path, '/chat/9/44/reactions-users.json');
+      expect(seen.url.queryParameters, {
+        'page': '0',
+        'limit': '${ChatMessageReactors.maximumPageSize}',
+        'emoji': '+1',
+      });
+      expect(page.channelId, 9);
+      expect(page.messageId, 44);
+      expect(page.filter, '+1');
+      expect(page.total, 2);
+      expect(page.reactors.single.displayName, 'Sam Saffron');
     });
   });
 }
