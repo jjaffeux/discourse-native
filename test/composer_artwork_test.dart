@@ -113,6 +113,8 @@ void main() {
     final composer = _composer();
     final artwork = _RecordingArtwork();
     composer.artwork = artwork;
+    expect(composer.text.artwork, same(artwork));
+    expect(composer.artwork, same(artwork));
     await _pump(tester, composer);
     final context = tester.element(find.byType(TextField));
     for (final occurrence in composer.text.syntaxBlocks) {
@@ -122,14 +124,6 @@ void main() {
       artwork.edited,
       containsAll(['table', 'code', 'details', 'list', 'link Docs']),
     );
-  });
-
-  test('the document controller shares the artwork the composer receives', () {
-    final composer = _composer();
-    final artwork = _RecordingArtwork();
-    composer.artwork = artwork;
-    expect(composer.text.artwork, same(artwork));
-    expect(composer.artwork, same(artwork));
   });
 }
 
