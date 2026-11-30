@@ -178,6 +178,28 @@ void main() {
       });
     }
 
+    test('both iOS hosts embed the same Open in Discourse share extension', () {
+      for (final file in ['ShareViewController.swift', 'Info.plist']) {
+        expect(
+          File(
+            '$_fullProfilePath/ios/OpenInDiscourse/$file',
+          ).readAsStringSync(),
+          File('ios/OpenInDiscourse/$file').readAsStringSync(),
+          reason: 'The profile host must not ship a drifted copy of $file.',
+        );
+      }
+      for (final projectPath in const [
+        'ios/Runner.xcodeproj/project.pbxproj',
+        '$_fullProfilePath/ios/Runner.xcodeproj/project.pbxproj',
+      ]) {
+        expect(
+          File(projectPath).readAsStringSync(),
+          contains('OpenInDiscourse.appex in Embed Foundation Extensions'),
+          reason: '$projectPath must embed the share extension.',
+        );
+      }
+    });
+
     test('Voice Dart sources are owned by the main application package', () {
       final sources = _filesUnder(
         'lib/src/plugins/voice',
