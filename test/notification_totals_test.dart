@@ -307,7 +307,7 @@ void main() {
       expect(updated.badge, 7);
     });
 
-    test('is unchanged by a message without the count in it', () {
+    test('keeps missing counts and floors a negative live count', () {
       const held = NotificationTotals(unseenReviewables: 3);
 
       expect(held.withReviewableCounts(const {'reviewable_count': 12}), held);
@@ -318,10 +318,6 @@ void main() {
         held,
       );
       expect(held.withReviewableCounts(null), held);
-    });
-
-    test('floors a negative live reviewable count', () {
-      const held = NotificationTotals(unseenReviewables: 3);
 
       final updated = held.withReviewableCounts(const {
         'unseen_reviewable_count': -1,
