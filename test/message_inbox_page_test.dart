@@ -1136,7 +1136,7 @@ Future<({ShellController controller, FakeDiscourseApi api})> _pumpInbox(
                 ? const ['team']
                 : const [],
             allowedMessageUsers: row.id < 5 || row.id > 7
-                ? const ['reader']
+                ? const [TopicParticipant(username: 'reader')]
                 : const [],
             canCreatePost: true,
           ),

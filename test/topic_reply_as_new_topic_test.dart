@@ -37,7 +37,10 @@ void main() {
     canCreatePost: true,
     canReplyAsNewTopic: canReplyAsNewTopic,
     privateMessage: privateMessage,
-    allowedMessageUsers: allowedMessageUsers,
+    allowedMessageUsers: [
+      for (final username in allowedMessageUsers)
+        TopicParticipant(username: username),
+    ],
     allowedMessageGroups: allowedMessageGroups,
   );
 

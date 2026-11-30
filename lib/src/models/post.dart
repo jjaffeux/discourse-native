@@ -738,7 +738,7 @@ class TopicDetail with Storable<TopicDetail> {
         ]),
         allowedMessageUsers: List.unmodifiable([
           for (final user in jsonObjects(details['allowed_users']))
-            ?jsonText(user['username']),
+            ?TopicParticipant.fromJson(user, siteUrl),
         ]),
         categoryId: json['category_id'] == null
             ? null
@@ -871,7 +871,7 @@ class TopicDetail with Storable<TopicDetail> {
   /// Inbox state, independent of the topic's administrative archived status.
   final bool messageArchived;
   final List<String> allowedMessageGroups;
-  final List<String> allowedMessageUsers;
+  final List<TopicParticipant> allowedMessageUsers;
   final int? categoryId;
 
   int? get resumePostNumber => resumePostNumberAfter(null);
