@@ -9615,6 +9615,13 @@ void main() {
           'skipped_usernames': ['bot'],
         };
         final session = invitation();
+        expect(
+          await session.submit([' ', '']),
+          VoiceUserInvitationStatus.empty,
+        );
+        expect(transport.writes, isEmpty);
+        expect(session.available, isTrue);
+
         final outcome = await session.submit(['kim', 'bot']);
         expect(outcome, isA<VoiceUserInvitationAccepted>());
         final result = (outcome as VoiceUserInvitationAccepted).result;
@@ -9684,13 +9691,6 @@ void main() {
         expect(transport.writes.last.body['usernames'], ['other']);
       },
     );
-
-    test('empty input makes no request', () async {
-      final session = invitation();
-      expect(await session.submit([' ', '']), VoiceUserInvitationStatus.empty);
-      expect(transport.writes, isEmpty);
-      expect(session.available, isTrue);
-    });
 
     test(
       'a notification may retire admission before credential acquisition',
