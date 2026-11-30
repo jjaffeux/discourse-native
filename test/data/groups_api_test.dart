@@ -565,27 +565,50 @@ void main() {
       },
     );
 
-    test('long invite messages do not relax email or query limits', () async {
-      final transport = _RecordingTransport();
-      final api = GroupsApi(transport, const DiscourseModelCodec.core());
+    test(
+      'validates group inputs without relaxing invite or query limits',
+      () async {
+        final transport = _RecordingTransport();
+        final api = GroupsApi(transport, const DiscourseModelCodec.core());
 
-      await expectLater(
-        api.createInvite(
-          siteUrl: siteUrl,
-          apiKey: 'secret',
-          groupId: 7,
-          email: 'a' * 256,
-          customMessage: 'a' * 1000,
-        ),
-        throwsArgumentError,
-      );
-      await expectLater(
-        api.directory(siteUrl: siteUrl, filter: 'a' * 256),
-        throwsArgumentError,
-      );
-      expect(transport.writes, isEmpty);
-      expect(transport.gets, isEmpty);
-    });
+        await expectLater(
+          () => api.detail(siteUrl: siteUrl, groupName: '../admin'),
+          throwsArgumentError,
+        );
+        await expectLater(
+          () =>
+              api.members(siteUrl: siteUrl, groupName: 'support', limit: 1001),
+          throwsRangeError,
+        );
+        await expectLater(
+          () => api.requestMembership(
+            siteUrl: siteUrl,
+            apiKey: 'secret',
+            groupName: 'support',
+            reason: ' ',
+          ),
+          throwsArgumentError,
+        );
+
+        await expectLater(
+          api.createInvite(
+            siteUrl: siteUrl,
+            apiKey: 'secret',
+            groupId: 7,
+            email: 'a' * 256,
+            customMessage: 'a' * 1000,
+          ),
+          throwsArgumentError,
+        );
+        await expectLater(
+          api.directory(siteUrl: siteUrl, filter: 'a' * 256),
+          throwsArgumentError,
+        );
+        expect(transport.writes, isEmpty);
+        expect(transport.gets, isEmpty);
+        expect(transport.listGets, isEmpty);
+      },
+    );
   });
 
   group('administrative mutations', () {
@@ -874,31 +897,6 @@ void main() {
       expect((write.method, write.path), ('DELETE', '/admin/groups/7.json'));
       expect(write.body, isEmpty);
     });
-  });
-
-  test('input validation rejects unsafe names, windows, and cursors', () {
-    final api = GroupsApi(
-      _RecordingTransport(),
-      const DiscourseModelCodec.core(),
-    );
-
-    expect(
-      () => api.detail(siteUrl: siteUrl, groupName: '../admin'),
-      throwsArgumentError,
-    );
-    expect(
-      () => api.members(siteUrl: siteUrl, groupName: 'support', limit: 1001),
-      throwsRangeError,
-    );
-    expect(
-      () => api.requestMembership(
-        siteUrl: siteUrl,
-        apiKey: 'secret',
-        groupName: 'support',
-        reason: ' ',
-      ),
-      throwsArgumentError,
-    );
   });
 }
 
