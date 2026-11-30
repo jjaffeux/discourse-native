@@ -794,21 +794,34 @@ void main() {
     );
   });
 
-  testWidgets('Space activates and disabled item cannot be activated', (
-    tester,
-  ) async {
-    await pumpMenu(tester);
-    await open(tester);
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pumpAndSettle();
-    expect(find.text('Profile selected'), findsOneWidget);
+  testWidgets(
+    'fitting menu ignores scrolling, Space activates, and disabled rows stay inert',
+    (tester) async {
+      await pumpMenu(tester);
+      await open(tester);
+      expect(find.byType(DScrollViewport), findsNothing);
+      expect(find.byType(DScrollBar), findsNothing);
+      final initialTop = tester.getTopLeft(find.text('Profile')).dy;
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: tester.getCenter(find.text('Profile')),
+          scrollDelta: const Offset(0, 60),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Profile')).dy, initialTop);
 
-    await open(tester);
-    await tester.tap(find.text('Disabled API'));
-    await tester.pump();
-    expect(find.text('Disabled API'), findsOneWidget);
-    expect(find.text('Profile selected'), findsOneWidget);
-  });
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(find.text('Profile selected'), findsOneWidget);
+
+      await open(tester);
+      await tester.tap(find.text('Disabled API'));
+      await tester.pump();
+      expect(find.text('Disabled API'), findsOneWidget);
+      expect(find.text('Profile selected'), findsOneWidget);
+    },
+  );
 
   testWidgets('disabling a pressed row releases its pressed fill', (
     tester,
@@ -1042,25 +1055,6 @@ void main() {
       );
     },
   );
-
-  testWidgets('a fitting menu has no scroll viewport or scrollbar', (
-    tester,
-  ) async {
-    await pumpMenu(tester);
-    await open(tester);
-
-    expect(find.byType(DScrollViewport), findsNothing);
-    expect(find.byType(DScrollBar), findsNothing);
-    final initialTop = tester.getTopLeft(find.text('Profile')).dy;
-    await tester.sendEventToBinding(
-      PointerScrollEvent(
-        position: tester.getCenter(find.text('Profile')),
-        scrollDelta: const Offset(0, 60),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.text('Profile')).dy, initialTop);
-  });
 
   testWidgets('menu focus scrolls its popup without moving the host page', (
     tester,
