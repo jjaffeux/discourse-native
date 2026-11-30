@@ -3076,30 +3076,6 @@ void _registerTopicReadingTests() {
       }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
     }
 
-    testWidgets('tapping a row opens its topic in place of the list', (
-      tester,
-    ) async {
-      final api = FakeDiscourseApi(
-        feeds: {'/latest.json': listed},
-        topics: {7: detail()},
-      );
-
-      await pumpShell(tester, desktop, api: api);
-      await tester.tap(topicListTitle('A real topic'));
-      await tester.pumpAndSettle();
-
-      expect(api.topicsOpened, [7]);
-      expect(find.byType(TopicView), findsOneWidget);
-      expect(primaryTopicList, findsNothing);
-      expect(find.byType(InlineTopicTitleEditor), findsNothing);
-      expect(
-        find.byKey(const ValueKey('topic-header-title-field')),
-        findsNothing,
-      );
-      expect(renderedText('First post body'), findsOneWidget);
-      expect(renderedText('<p>'), findsNothing);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
     testWidgets(
       'editable topic header saves title and preserves topic metadata',
       (tester) async {
@@ -4204,30 +4180,6 @@ void _registerTopicReadingTests() {
       expect(shell.currentTopic?.canDeleteTopic, isTrue);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    testWidgets(
-      'topic header omits sharing when guardian-gated actions are unavailable',
-      (tester) async {
-        final api = FakeDiscourseApi(
-          feeds: {'/latest.json': listed},
-          topics: {7: detail()},
-        );
-
-        await pumpShell(tester, desktop, api: api);
-        await tester.tap(topicListTitle('A real topic'));
-        await tester.pumpAndSettle();
-
-        expect(find.byKey(const ValueKey('topic-share-button')), findsNothing);
-        final more = tester.widget<DButton>(
-          find.byKey(const ValueKey('topic-status-button')),
-        );
-        expect(more.onPressed, isNull);
-        expect(find.text('Close topic'), findsNothing);
-        expect(find.text('Archive topic'), findsNothing);
-        expect(find.text('Delete topic'), findsNothing);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.linux),
-    );
-
     testWidgets('a personalized topic pin can be dismissed and restored', (
       tester,
     ) async {
@@ -4373,28 +4325,6 @@ void _registerTopicReadingTests() {
       await tester.pumpAndSettle();
       expect(find.text('Pin topic'), findsNothing);
       expect(find.text('Unpin topic'), findsNothing);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
-    testWidgets('signed-out topics do not expose notification controls', (
-      tester,
-    ) async {
-      final api = FakeDiscourseApi(
-        feeds: {'/latest.json': listed},
-        topics: {7: detail()},
-      );
-
-      await pumpShell(tester, desktop, api: api);
-      await tester.tap(topicListTitle('A real topic'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is DButton &&
-              widget.tooltip?.startsWith('Topic notifications:') == true,
-        ),
-        findsNothing,
-      );
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('shows a faithful skeleton while the topic is loading', (
@@ -4617,24 +4547,6 @@ void _registerTopicReadingTests() {
         ]);
       },
     );
-
-    testWidgets('back returns to the list without refetching it', (
-      tester,
-    ) async {
-      final api = FakeDiscourseApi(
-        feeds: {'/latest.json': listed},
-        topics: {7: detail()},
-      );
-
-      await pumpShell(tester, desktop, api: api);
-      await tester.tap(topicListTitle('A real topic'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(ContentNavigationControls.backKey));
-      await tester.pumpAndSettle();
-
-      expect(primaryTopicList, findsOneWidget);
-      expect(api.feedPaths, ['/latest.json']);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('reading a topic clears its unread count on every list it is '
         'in', (tester) async {
@@ -5301,8 +5213,40 @@ void _registerTopicReadingTests() {
       await pumpShell(tester, desktop, api: api);
       await tester.tap(topicListTitle('A real topic'));
       await tester.pumpAndSettle();
+
+      expect(api.topicsOpened, [7]);
+      expect(find.byType(TopicView), findsOneWidget);
+      expect(primaryTopicList, findsNothing);
+      expect(find.byType(InlineTopicTitleEditor), findsNothing);
+      expect(
+        find.byKey(const ValueKey('topic-header-title-field')),
+        findsNothing,
+      );
+      expect(renderedText('First post body'), findsOneWidget);
+      expect(renderedText('<p>'), findsNothing);
+      expect(find.byKey(const ValueKey('topic-share-button')), findsNothing);
+      final more = tester.widget<DButton>(
+        find.byKey(const ValueKey('topic-status-button')),
+      );
+      expect(more.onPressed, isNull);
+      expect(find.text('Close topic'), findsNothing);
+      expect(find.text('Archive topic'), findsNothing);
+      expect(find.text('Delete topic'), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is DButton &&
+              widget.tooltip?.startsWith('Topic notifications:') == true,
+        ),
+        findsNothing,
+      );
+
       await tester.tap(find.byKey(ContentNavigationControls.backKey));
       await tester.pumpAndSettle();
+
+      expect(primaryTopicList, findsOneWidget);
+      expect(api.feedPaths, ['/latest.json']);
+
       await tester.tap(topicListTitle('A real topic'));
       await tester.pumpAndSettle();
 
