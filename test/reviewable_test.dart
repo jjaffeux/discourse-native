@@ -226,22 +226,44 @@ void main() {
       });
     });
 
-    test('perform names the server action and the version it read', () async {
-      answer = http.Response(jsonEncode(reviewPerformFixture(77)), 200);
-      final result = await api.perform(
-        siteUrl: site,
-        apiKey: 'key',
-        clientId: '',
-        id: 77,
-        action: 'agree_and_keep',
-        version: 2,
-      );
-      final request = requests.single;
-      expect(request.method, 'PUT');
-      expect(request.url.path, '/discuss/review/77/perform/agree_and_keep');
-      expect(request.url.queryParameters, {'version': '2'});
-      expect(result.removedIds, {77});
-    });
+    test(
+      'rejects invalid routes and performs the named versioned action',
+      () async {
+        for (final action in ['Agree', 'a/b', '']) {
+          await expectLater(
+            () => api.perform(
+              siteUrl: site,
+              apiKey: 'key',
+              clientId: '',
+              id: 77,
+              action: action,
+              version: 0,
+            ),
+            throwsArgumentError,
+          );
+        }
+        await expectLater(
+          () => api.item(siteUrl: site, apiKey: 'key', clientId: '', id: 0),
+          throwsArgumentError,
+        );
+        expect(requests, isEmpty);
+
+        answer = http.Response(jsonEncode(reviewPerformFixture(77)), 200);
+        final result = await api.perform(
+          siteUrl: site,
+          apiKey: 'key',
+          clientId: '',
+          id: 77,
+          action: 'agree_and_keep',
+          version: 2,
+        );
+        final request = requests.single;
+        expect(request.method, 'PUT');
+        expect(request.url.path, '/discuss/review/77/perform/agree_and_keep');
+        expect(request.url.queryParameters, {'version': '2'});
+        expect(result.removedIds, {77});
+      },
+    );
 
     test(
       'a version conflict is a conflict, with the site\'s wording',
@@ -272,26 +294,5 @@ void main() {
         expect(requests, hasLength(1));
       },
     );
-
-    test('nothing is sent for an action or id the route cannot hold', () {
-      for (final action in ['Agree', 'a/b', '']) {
-        expect(
-          () => api.perform(
-            siteUrl: site,
-            apiKey: 'key',
-            clientId: '',
-            id: 77,
-            action: action,
-            version: 0,
-          ),
-          throwsArgumentError,
-        );
-      }
-      expect(
-        () => api.item(siteUrl: site, apiKey: 'key', clientId: '', id: 0),
-        throwsArgumentError,
-      );
-      expect(requests, isEmpty);
-    });
   });
 }

@@ -266,7 +266,7 @@ void main() {
   });
 
   test(
-    'board links decline malformed query bytes without navigating',
+    'board links reject malformed queries and retain valid card navigation',
     () async {
       final fixture = BoardsFixture();
       addTearDown(fixture.dispose);
@@ -284,24 +284,18 @@ void main() {
         expect(fixture.host.currentContent, isNull);
         expect(navigated, isFalse);
       }
+
+      expect(
+        await fixture.navigation.openPluginUrl(
+          '$boardsSite/boards/roadmap/1?card=102',
+          onNavigated: () => navigated = true,
+        ),
+        isTrue,
+      );
+      expect(fixture.host.currentContent?.id, 'boards/1/cards/102');
+      expect(navigated, isTrue);
     },
   );
-
-  test('board links retain valid card query navigation', () async {
-    final fixture = BoardsFixture();
-    addTearDown(fixture.dispose);
-    var navigated = false;
-
-    expect(
-      await fixture.navigation.openPluginUrl(
-        '$boardsSite/boards/roadmap/1?card=102',
-        onNavigated: () => navigated = true,
-      ),
-      isTrue,
-    );
-    expect(fixture.host.currentContent?.id, 'boards/1/cards/102');
-    expect(navigated, isTrue);
-  });
 
   test('same-account permission refresh retains an active composer', () async {
     late BoardsFixture fixture;
