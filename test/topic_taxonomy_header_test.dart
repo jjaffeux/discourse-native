@@ -130,11 +130,29 @@ void main({
         final input = find.descendant(
           of: fixture.field,
           matching: find.byType(DInput),
+          matchRoot: true,
         );
         final query = tester.getRect(input);
         expect(tester.widget<DInput>(input).hintText, 'Search category…');
-        expect(tester.widget<DInput>(input).style!.fontSize, mobile ? 17 : 13);
-        if (query.top < pill.bottom) {
+        expect(
+          tester
+              .widget<EditableText>(
+                find.descendant(of: input, matching: find.byType(EditableText)),
+              )
+              .style
+              .fontSize,
+          mobile ? 17 : 13,
+        );
+        if (mobile) {
+          // A phone keeps the chosen category at the sheet's foot, under its
+          // rows, as it keeps picked tags.
+          expect(
+            pill.top,
+            greaterThanOrEqualTo(
+              tester.getRect(find.byType(DCommandList<String>)).bottom,
+            ),
+          );
+        } else if (query.top < pill.bottom) {
           expect(query.center.dy, closeTo(pill.center.dy, .01));
           expect(query.left, closeTo(pill.right + 9, .01));
         } else {

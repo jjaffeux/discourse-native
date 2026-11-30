@@ -232,6 +232,7 @@ class DCommand<T> extends StatefulWidget {
     this.outlined = false,
     this.backgroundColor,
     this.depth,
+    this.fillsHighlight = true,
   });
 
   final Widget child;
@@ -262,6 +263,10 @@ class DCommand<T> extends StatefulWidget {
 
   /// How an embedded command floats over what is under it. Null lies flat.
   final DSurfaceDepth? depth;
+
+  /// Whether the highlighted row is filled before keys are in use. A phone's
+  /// sheet has no keys for the highlight to show the place of.
+  final bool fillsHighlight;
 
   @override
   State<DCommand<T>> createState() => _DCommandState<T>();
@@ -420,6 +425,7 @@ class _DCommandState<T> extends State<DCommand<T>> {
       controller: _controller,
       shouldFilter: widget.shouldFilter,
       loading: widget.loading,
+      fillsHighlight: widget.fillsHighlight,
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,
@@ -470,12 +476,14 @@ class _DCommandScope<T> extends InheritedWidget {
     required this.controller,
     required this.shouldFilter,
     required this.loading,
+    required this.fillsHighlight,
     required super.child,
   });
 
   final DCommandController<T> controller;
   final bool shouldFilter;
   final bool loading;
+  final bool fillsHighlight;
 
   static _DCommandScope<T> of<T>(BuildContext context) {
     final scope = context
@@ -488,7 +496,8 @@ class _DCommandScope<T> extends InheritedWidget {
   bool updateShouldNotify(_DCommandScope<T> oldWidget) =>
       controller != oldWidget.controller ||
       shouldFilter != oldWidget.shouldFilter ||
-      loading != oldWidget.loading;
+      loading != oldWidget.loading ||
+      fillsHighlight != oldWidget.fillsHighlight;
 }
 
 /// Query geometry for ordinary command palettes and compact filter menus.
@@ -1507,7 +1516,10 @@ class _DCommandItemSurfaceState<T> extends State<_DCommandItemSurface<T>> {
       animation: _selected,
       builder: (context, _) {
         final selected = _selected.value;
-        final interactive = item.enabled && selected;
+        final interactive =
+            item.enabled &&
+            selected &&
+            (widget.scope.fillsHighlight || DFocusHighlight.visibleOf(context));
         final radius = widget.showGuide
             ? BorderRadiusDirectional.only(
                 topEnd: Radius.circular(DControlStyle.menuRowRadiusOf(context)),

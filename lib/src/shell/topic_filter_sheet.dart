@@ -233,8 +233,9 @@ extension _TopicFilterSheet on _TopicFilterInputState {
       RegExp(r'^tags?:').hasMatch(suggestion.name) &&
       tags.contains(_unquoteTopicFilterValue(suggestion.term!));
 
-  Future<void> _submitPhoneTagSearch() async {
-    if (_tagSearchText.text.trim().isEmpty) {
+  Future<void> _submitPhoneScopeSearch() async {
+    // Done closes a category sheet as it is; only tags are picked by it.
+    if (widget.onlyKey != 'tag' || _scopeSearchText.text.trim().isEmpty) {
       widget.onDismiss?.call();
       return;
     }
@@ -254,41 +255,39 @@ extension _TopicFilterSheet on _TopicFilterInputState {
     if (match != null) await _acceptSuggestion(match);
   }
 
-  Widget _phoneTagSearchField(BuildContext context) => DPhoneSheet.page(
-    child: DReferenceTextScale(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 11),
-        child: DInputGroup(
-          size: DControlSize.floating,
-          variant: DInputGroupVariant.quiet,
-          children: [
-            DInput(
-              key: widget.inputKey,
-              controller: _tagSearchText,
-              focusNode: _focus,
-              hintText: widget.hintText,
-              semanticLabel: context.l10n.topicFilterQuery,
-              autofocus: widget.focusOnOpen,
-              autocorrect: false,
-              enableSuggestions: false,
-              textInputAction: TextInputAction.done,
-              onEmptyBackspace: _stepBackScope,
-              onChanged: (text) {
-                _setTokenDraft('tag:$text');
-                filter.inputChanged(filter.text.text);
-              },
-              onEditingComplete: _focus.requestFocus,
-              onSubmitted: (_) => unawaited(_submitPhoneTagSearch()),
+  Widget _phoneScopeSearchField(BuildContext context) => DReferenceTextScale(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 11),
+      child: DInputGroup(
+        size: DControlSize.floating,
+        variant: DInputGroupVariant.quiet,
+        children: [
+          DInput(
+            key: widget.inputKey,
+            controller: _scopeSearchText,
+            focusNode: _focus,
+            hintText: widget.hintText,
+            semanticLabel: context.l10n.topicFilterQuery,
+            autofocus: widget.focusOnOpen,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            onEmptyBackspace: _stepBackScope,
+            onChanged: (text) {
+              _setTokenDraft('${widget.onlyKey}:$text');
+              filter.inputChanged(filter.text.text);
+            },
+            onEditingComplete: _focus.requestFocus,
+            onSubmitted: (_) => unawaited(_submitPhoneScopeSearch()),
+          ),
+          DInputGroupAddon(
+            child: DIcon(
+              DIcons.magnifyingGlass,
+              size: 16,
+              color: DTokens.of(context).mutedForeground,
             ),
-            DInputGroupAddon(
-              child: DIcon(
-                DIcons.magnifyingGlass,
-                size: 16,
-                color: DTokens.of(context).mutedForeground,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
@@ -296,10 +295,19 @@ extension _TopicFilterSheet on _TopicFilterInputState {
   Widget _buildSheet(BuildContext context) {
     final taxonomyScope = const {'tag', 'category'}.contains(widget.onlyKey);
     final searchPicker = widget.returnToSearch != null;
-    final phoneTagPicker = _phoneTagPicker;
-    final tagsInFooter = phoneTagPicker || searchPicker && _isTagStage;
+    final phoneScopePicker = _phoneScopePicker;
+    final tagsInFooter = _phoneTagPicker || searchPicker && _isTagStage;
     final selectedTags = tagsInFooter ? _sheetTags : const <String>[];
     final clauseKey = topicFilterClauseKey(filter.text.text);
+    // A phone's sheet lays its rows out at the mockup's sheet sizes, which are
+    // the menu's own sizes enlarged as its text is, from 13 to 17.
+    final phoneSheet = DPhoneSheet.contains(context);
+    double sized(double size) => phoneSheet ? size * 17 / 13 : size;
+    // Browsing categories a level at a time, every row keeps the column of
+    // the way into what is under it, so their counts line up.
+    final browsingCategories = RegExp(
+      r'^=?category:$',
+    ).hasMatch(filter.text.text);
     final option = widget.options
         .where((option) => option.name == clauseKey)
         .firstOrNull;
@@ -313,13 +321,19 @@ extension _TopicFilterSheet on _TopicFilterInputState {
               [])
           .add(suggestion);
     }
+    // Every row's mark sits in a slot of one width, whatever the mark, so the
+    // names line up from row to row.
+    Widget slot(Widget mark) => SizedBox(
+      width: sized(14),
+      child: Align(heightFactor: 1, child: mark),
+    );
     Widget row(TopicFilterSuggestion suggestion) => Row(
       children: [
         if (_isTagStage &&
             RegExp(r'^tags?:').hasMatch(suggestion.name) &&
             suggestion.term != null)
           tagsInFooter || _sheetTags.isEmpty
-              ? const DIcon(DIcons.hashtag, size: 14)
+              ? slot(DIcon(DIcons.hashtag, size: sized(14)))
               : IgnorePointer(
                   child: ExcludeSemantics(
                     child: DCheckbox(
@@ -333,120 +347,180 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                   ),
                 )
         else if (suggestion.menuIcon case final icon?)
-          DIcon(
-            DIcons.byName[icon] ?? DNativeIcons.byName[icon] ?? DIcons.filter,
-            size: 12,
+          slot(
+            DIcon(
+              DIcons.byName[icon] ?? DNativeIcons.byName[icon] ?? DIcons.filter,
+              size: sized(12),
+            ),
           )
         else if (suggestion.categoryUp)
-          DIcon(
-            Directionality.of(context) == TextDirection.rtl
-                ? DIcons.chevronRight
-                : DIcons.chevronLeft,
-            size: 12,
+          slot(
+            DIcon(
+              Directionality.of(context) == TextDirection.rtl
+                  ? DIcons.chevronRight
+                  : DIcons.chevronLeft,
+              size: sized(12),
+            ),
           )
         else if (suggestion.category case final category?)
-          CategoryIcon(
-            category: category,
-            size: 14,
-            squareSize: 9,
-            siteUrl: widget.siteUrl,
+          slot(
+            CategoryIcon(
+              category: category,
+              size: sized(14),
+              squareSize: sized(9),
+              siteUrl: widget.siteUrl,
+              showLock: false,
+            ),
           )
         else if (suggestion.term != null &&
             const {'username', 'username_group_list'}.contains(option?.type))
           DAvatar(
-            dimension: 20,
+            dimension: sized(20),
             border: false,
             fallback: DAvatarFallback(
               child: Text(suggestion.term!.characters.first.toUpperCase()),
             ),
           )
         else
-          _topicFilterSuggestionIcon(suggestion),
-        const SizedBox(width: 10),
+          _topicFilterSuggestionIcon(suggestion, size: sized(16)),
+        SizedBox(width: sized(10)),
         Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text:
-                      (suggestion.name.startsWith('=category:')
-                          ? suggestion.category?.name
-                          : null) ??
-                      suggestion.displayName ??
-                      suggestion.category?.name ??
-                      (suggestion.term != null
-                          ? _unquoteTopicFilterValue(suggestion.term!)
-                          : _sentenceCaseTopicFilterValue(
-                              suggestion.name
-                                  .replaceFirst(RegExp(r'^-'), '− ')
-                                  .replaceAll(RegExp(r':$'), '')
-                                  .replaceAll(':', ': '),
-                            )),
-                  style: suggestion.categoryUp
-                      ? TextStyle(color: DTokens.of(context).mutedForeground)
-                      : null,
+          child: Row(
+            children: [
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text:
+                            (suggestion.name.startsWith('=category:')
+                                ? suggestion.category?.name
+                                : null) ??
+                            suggestion.displayName ??
+                            suggestion.category?.name ??
+                            (suggestion.term != null
+                                ? _unquoteTopicFilterValue(suggestion.term!)
+                                : _sentenceCaseTopicFilterValue(
+                                    suggestion.name
+                                        .replaceFirst(RegExp(r'^-'), '− ')
+                                        .replaceAll(RegExp(r':$'), '')
+                                        .replaceAll(':', ': '),
+                                  )),
+                        style: suggestion.categoryUp
+                            ? TextStyle(
+                                color: DTokens.of(context).mutedForeground,
+                              )
+                            : null,
+                      ),
+                      if (suggestion.name.startsWith('=category:'))
+                        TextSpan(
+                          text: context.l10n
+                              .filterCategoryOnly(suggestion.category!.name)
+                              .substring(suggestion.category!.name.length),
+                          style: TextStyle(
+                            color: DTokens.of(context).mutedForeground,
+                          ),
+                        ),
+                      if (suggestion.category != null &&
+                          !suggestion.categoryUp &&
+                          (suggestion.description?.contains(' › ') ?? false))
+                        TextSpan(
+                          text:
+                              '  ${context.l10n.filterCategoryIn(suggestion.description!.split(' › ').reversed.skip(1).toList().reversed.join(' › '))}',
+                          style: TextStyle(
+                            fontSize: sized(DiscourseTypography.metadata),
+                            color: DTokens.of(context).mutedForeground,
+                          ),
+                        ),
+                      if (suggestion.term == null &&
+                          suggestion.category == null &&
+                          suggestion.description != null)
+                        TextSpan(
+                          text: '  ${suggestion.description}',
+                          style: TextStyle(
+                            fontSize: sized(DiscourseTypography.metadata),
+                            color: DTokens.of(context).mutedForeground,
+                          ),
+                        ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                if (suggestion.name.startsWith('=category:'))
-                  TextSpan(
-                    text: context.l10n
-                        .filterCategoryOnly(suggestion.category!.name)
-                        .substring(suggestion.category!.name.length),
-                    style: TextStyle(
-                      color: DTokens.of(context).mutedForeground,
-                    ),
+              ),
+              // Beside the name rather than in the mark's slot, so names
+              // line up whether or not they are restricted.
+              if (suggestion.category case final category?
+                  when category.readRestricted && !suggestion.categoryUp)
+                Padding(
+                  padding: EdgeInsetsDirectional.only(start: sized(5)),
+                  child: DIcon(
+                    DIcons.lock,
+                    size: sized(10),
+                    color: DTokens.of(context).mutedForeground,
                   ),
-                if (suggestion.category != null &&
-                    !suggestion.categoryUp &&
-                    (suggestion.description?.contains(' › ') ?? false))
-                  TextSpan(
-                    text:
-                        '  ${context.l10n.filterCategoryIn(suggestion.description!.split(' › ').reversed.skip(1).toList().reversed.join(' › '))}',
-                    style: TextStyle(
-                      fontSize: DiscourseTypography.metadata,
-                      color: DTokens.of(context).mutedForeground,
-                    ),
-                  ),
-                if (suggestion.term == null &&
-                    suggestion.category == null &&
-                    suggestion.description != null)
-                  TextSpan(
-                    text: '  ${suggestion.description}',
-                    style: TextStyle(
-                      fontSize: DiscourseTypography.metadata,
-                      color: DTokens.of(context).mutedForeground,
-                    ),
-                  ),
-              ],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+                ),
+            ],
           ),
         ),
         if (suggestion.category case final category?
-            when !suggestion.categoryUp)
+            when !suggestion.categoryUp) ...[
+          SizedBox(width: sized(10)),
           Text(
             '${_categoryCount(category, exact: suggestion.name.startsWith('='))}',
             style: TextStyle(
-              fontSize: DiscourseTypography.metadata,
+              fontSize: sized(DiscourseTypography.metadata),
               color: DTokens.of(context).mutedForeground,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-        if (suggestion.hasChildren)
-          DButton.iconOnly(
-            key: ValueKey(
-              'topic-filter-category-into-${suggestion.category!.id}',
+          if (suggestion.hasChildren || browsingCategories)
+            Padding(
+              padding: EdgeInsetsDirectional.only(start: sized(14)),
+              // On the row's own edge, as far in from the sheet's as the
+              // marks at the row's start are.
+              child: Transform.translate(
+                offset: Offset(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? -sized(2)
+                      : sized(2),
+                  0,
+                ),
+                child: suggestion.hasChildren
+                    ? DButton.iconOnly(
+                        key: ValueKey(
+                          'topic-filter-category-into-${category.id}',
+                        ),
+                        icon: DIcon(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? DIcons.chevronLeft
+                              : DIcons.chevronRight,
+                          size: sized(10),
+                        ),
+                        tooltip: context.l10n.subcategoriesOf(category.name),
+                        // Filled, so it is plain that it does something
+                        // other than the row, which picks the category whole.
+                        size: DButtonSize.segment,
+                        shape: DButtonShape.pill,
+                        variant: DButtonVariant.secondary,
+                        backgroundColor: DTokens.of(
+                          context,
+                        ).foreground.withValues(alpha: .08),
+                        interactiveBackgroundColor: DTokens.of(
+                          context,
+                        ).foreground.withValues(alpha: .12),
+                        foregroundColor: DTokens.of(context).mutedForeground,
+                        onPressed: () => _browseCategory(category),
+                      )
+                    : SizedBox(
+                        width: DControlStyle.height(
+                          DControlSize.segment,
+                          context: context,
+                        ),
+                      ),
+              ),
             ),
-            icon: DIcon(
-              Directionality.of(context) == TextDirection.rtl
-                  ? DIcons.chevronLeft
-                  : DIcons.chevronRight,
-              size: 12,
-            ),
-            tooltip: context.l10n.subcategoriesOf(suggestion.category!.name),
-            size: DButtonSize.small,
-            variant: DButtonVariant.ghost,
-            onPressed: () => _browseCategory(suggestion.category),
-          ),
+        ],
       ],
     );
     final tagModes = DToggleGroup<String>(
@@ -481,6 +555,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
     final command = DCommand<String>(
       key: _sheetCommandKey,
       backgroundColor: Colors.transparent,
+      fillsHighlight: !DControlStyle.isTouch(context),
       controller: _sheetCommand,
       query: widget.onlyKey == null
           ? filter.text.text
@@ -512,7 +587,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
         children: [
           RepaintBoundary(
             child: Padding(
-              padding: searchPicker || phoneTagPicker
+              padding: searchPicker || phoneScopePicker
                   ? const EdgeInsets.only(bottom: 6)
                   : const EdgeInsets.fromLTRB(2, 2, 2, 8),
               child: Focus(
@@ -521,8 +596,8 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                 onKeyEvent: _onKey,
                 child: KeyedSubtree(
                   key: const ValueKey('topic-filter-token-field'),
-                  child: phoneTagPicker
-                      ? _phoneTagSearchField(context)
+                  child: phoneScopePicker
+                      ? _phoneScopeSearchField(context)
                       : widget.returnToSearch == null
                       ? DCommandInput<String>(
                           density: DCommandInputDensity.menuFilter,
@@ -574,7 +649,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                                 DInputGroupInput(
                                   key: widget.inputKey,
                                   controller: tagsInFooter
-                                      ? _tagSearchText
+                                      ? _scopeSearchText
                                       : filter.text,
                                   focusNode: _focus,
                                   hintText: tagsInFooter
@@ -592,7 +667,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                                   },
                                   onSubmitted: (_) {
                                     if (tagsInFooter &&
-                                        _tagSearchText.text.isEmpty) {
+                                        _scopeSearchText.text.isEmpty) {
                                       _backToFilterFields();
                                     } else if (filter.text.text.isEmpty) {
                                       widget.returnToSearch!();
@@ -609,7 +684,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
               ),
             ),
           ),
-          if (!searchPicker && !phoneTagPicker) const DSeparator(),
+          if (!searchPicker && !phoneScopePicker) const DSeparator(),
           if (option?.type == 'date' &&
               (_activeMenuField == null || _menuDateSelected))
             DCalendar(
@@ -784,7 +859,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
     );
     return DSheetScrollBody(
       fill: searchPicker,
-      footer: (searchPicker || phoneTagPicker) && _tokens.isNotEmpty
+      footer: (searchPicker || phoneScopePicker) && _tokens.isNotEmpty
           ? DSheetFooter(
               padding: EdgeInsets.zero,
               children: [
