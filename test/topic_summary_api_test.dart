@@ -162,17 +162,25 @@ void main() {
   test(
     'preserves the transport permission failure for inaccessible topics',
     () async {
+      var requests = 0;
       final api = DiscourseApi(
-        client: MockClient(
-          (_) async => http.Response(
+        client: MockClient((_) async {
+          requests++;
+          return http.Response(
             jsonEncode({
               'errors': ['Access denied'],
               'error_type': 'invalid_access',
             }),
             403,
-          ),
-        ),
+          );
+        }),
       );
+      await expectLater(
+        api.topicSummary(siteUrl: 'https://forum.example', id: 0),
+        throwsArgumentError,
+      );
+      expect(requests, 0);
+
       await expectLater(
         api.topicSummary(
           siteUrl: 'https://forum.example',
@@ -189,19 +197,4 @@ void main() {
       );
     },
   );
-
-  test('rejects invalid topic IDs without issuing a request', () async {
-    var requests = 0;
-    final api = DiscourseApi(
-      client: MockClient((_) async {
-        requests++;
-        return http.Response('{}', 200);
-      }),
-    );
-    await expectLater(
-      api.topicSummary(siteUrl: 'https://forum.example', id: 0),
-      throwsArgumentError,
-    );
-    expect(requests, 0);
-  });
 }

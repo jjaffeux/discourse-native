@@ -20,6 +20,17 @@ void main() {
       );
       addTearDown(transport.close);
       final api = PolicyApi(transport);
+      await expectLater(
+        api.mutate(
+          siteUrl: site,
+          apiKey: 'key',
+          clientId: 'client',
+          postId: 0,
+          action: PolicyAction.revoke,
+        ),
+        throwsRangeError,
+      );
+      expect(requests, isEmpty);
       for (final action in PolicyAction.values) {
         await api.mutate(
           siteUrl: site,
@@ -69,6 +80,18 @@ void main() {
       );
       addTearDown(transport.close);
       final api = PolicyApi(transport);
+      await expectLater(
+        api.participants(
+          siteUrl: site,
+          apiKey: 'key',
+          clientId: 'client',
+          postId: 42,
+          list: PolicyParticipantList.accepted,
+          offset: -1,
+        ),
+        throwsRangeError,
+      );
+      expect(requests, isEmpty);
       for (final list in PolicyParticipantList.values) {
         final page = await api.participants(
           siteUrl: site,
@@ -195,37 +218,4 @@ void main() {
       expect(requests, 2);
     },
   );
-  test('invalid post IDs and offsets never reach the transport', () async {
-    var requests = 0;
-    final transport = DiscourseApi(
-      client: MockClient((_) async {
-        requests++;
-        return http.Response('{}', 200);
-      }),
-    );
-    addTearDown(transport.close);
-    final api = PolicyApi(transport);
-    await expectLater(
-      api.mutate(
-        siteUrl: site,
-        apiKey: 'key',
-        clientId: 'client',
-        postId: 0,
-        action: PolicyAction.revoke,
-      ),
-      throwsRangeError,
-    );
-    await expectLater(
-      api.participants(
-        siteUrl: site,
-        apiKey: 'key',
-        clientId: 'client',
-        postId: 42,
-        list: PolicyParticipantList.accepted,
-        offset: -1,
-      ),
-      throwsRangeError,
-    );
-    expect(requests, 0);
-  });
 }
