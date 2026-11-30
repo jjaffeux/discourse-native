@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/bundled_plugins.dart';
 import 'support/fakes.dart';
+import 'support/phone_sheet.dart';
 import 'support/shell_test_harness.dart';
 import 'support/topic_post_list.dart';
 
@@ -230,10 +231,16 @@ void mobileReactionScrollTests({bool native = false}) {
         expect(tester.widget<EditableText>(editor).focusNode.hasFocus, isFalse);
         expect(tester.view.viewInsets.bottom, greaterThan(0));
 
+        final pickerSheet = phoneSheet('Emoji');
         if (swipe) {
-          await tester.fling(find.text('Emoji'), const Offset(0, 350), 1200);
+          final grabber = find.descendant(
+            of: pickerSheet,
+            matching: find.byKey(const ValueKey('sheet-drag-handle')),
+          );
+          await tester.fling(grabber, const Offset(0, 350), 1200);
         } else {
-          await tester.tap(find.byKey(const ValueKey('emoji-picker-close')));
+          final bounds = tester.getRect(pickerSheet);
+          await tester.tapAt(Offset(bounds.center.dx, bounds.top / 2));
         }
         await _settle(tester);
         expect(search, findsNothing);

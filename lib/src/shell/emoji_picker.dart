@@ -64,11 +64,15 @@ Future<String?> showEmojiPicker({
             backgroundColor: backdrop,
             children: [
               DSheetHeader(
-                trailing: DModalHeaderAction.close(
-                  buttonKey: const ValueKey('emoji-picker-close'),
-                  onPressed: sheet.close,
-                ),
-                children: [DSheetTitle(child: Text(appL10n.emoji))],
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: DSpacing.lg,
+                      bottom: DSpacing.xs,
+                    ),
+                    child: DSheetTitle(child: Text(appL10n.emoji)),
+                  ),
+                ],
               ),
               Expanded(
                 child: DScrollFadeScope(
@@ -1313,7 +1317,7 @@ class _PickerMessage extends StatelessWidget {
     label: message,
     child: ExcludeSemantics(
       child: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,

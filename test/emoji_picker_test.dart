@@ -307,12 +307,8 @@ void main() {
           lessThan(tester.getTopLeft(smileys).dy),
         );
         expect(navigationBounds.right, lessThanOrEqualTo(sheetBounds.right));
-        expect(
-          tester
-              .widget<DButton>(find.byKey(const ValueKey('emoji-picker-close')))
-              .variant,
-          DButtonVariant.quiet,
-        );
+        expect(find.byKey(const ValueKey('emoji-picker-close')), findsNothing);
+        expect(find.byTooltip('Close'), findsNothing);
 
         expect(
           find.byKey(const ValueKey('emoji-picker-desktop-popover')),
@@ -371,10 +367,11 @@ void main() {
         await tester.tap(find.text('Open emoji'));
         await tester.pumpAndSettle();
         expect(tester.widget<EditableText>(input).controller.text, isEmpty);
-        await tester.drag(find.text('Emoji'), const Offset(0, -250));
+        final grabber = find.byKey(const ValueKey('sheet-drag-handle'));
+        await tester.drag(grabber, const Offset(0, -250));
         await tester.pumpAndSettle();
         expect(tester.getTopLeft(sheet).dy, lessThan(844 * .45));
-        await tester.drag(find.text('Emoji'), const Offset(0, 700));
+        await tester.drag(grabber, const Offset(0, 700));
         await tester.pumpAndSettle();
         expect(selected, isNull);
         expect(sheet, findsNothing);
