@@ -208,6 +208,10 @@ jobs:
           test -d build/ios/iphonesimulator/Runner.app
           test -d profiles/full/build/ios/iphonesimulator/Runner.app
 
+          # The share sheet's "Open in Discourse" ships inside every app.
+          test -x build/ios/iphonesimulator/Runner.app/PlugIns/OpenInDiscourse.appex/OpenInDiscourse
+          test -x profiles/full/build/ios/iphonesimulator/Runner.app/PlugIns/OpenInDiscourse.appex/OpenInDiscourse
+
           # The package-owned channel is compiled into every app.
           LC_ALL=C grep -aRqsF 'org.discourse.native/voice_callkit' \
             build/ios/iphonesimulator/Runner.app
