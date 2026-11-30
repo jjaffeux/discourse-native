@@ -6,6 +6,7 @@ import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/found_user.dart';
 import 'package:discourse_native/src/models/group.dart';
 import 'package:discourse_native/src/models/group_route.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/plugin_api/plugin_registry.dart';
 import 'package:discourse_native/src/plugin_api/site_plugin_api.dart';
@@ -13,11 +14,13 @@ import 'package:discourse_native/src/shell/app_settings_controller.dart';
 import 'package:discourse_native/src/shell/avatar_image.dart';
 import 'package:discourse_native/src/shell/content_reading_lane.dart';
 import 'package:discourse_native/src/shell/group_page.dart';
+import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/name_policy_shell.dart';
 import 'support/native_ui_evidence.dart';
 import 'support/page_scrollbar.dart';
 import 'support/scroll_gestures.dart';
@@ -386,6 +389,44 @@ void main() {
       );
 
       expect(find.text(label), findsOneWidget);
+    });
+  }
+
+  for (final (config, first, second) in [
+    (const SiteConfig(), 'sam', 'Sam Example'),
+    (namesFirstExceptPostsConfig, 'Sam Example', '@sam'),
+  ]) {
+    testWidgets('members are named as ${config.namePolicy.name} does', (
+      tester,
+    ) async {
+      final shell = await shellWithSiteConfig(
+        tester,
+        site: 'https://meta.discourse.org',
+        config: config,
+      );
+      await _pump(
+        tester,
+        ShellScope(
+          controller: shell,
+          child: GroupPage(
+            siteUrl: 'https://meta.discourse.org',
+            route: GroupRoute.detail('support'),
+            registry: PluginRegistry.empty,
+            data: const GroupPageData(
+              detail: _detail,
+              members: GroupMembersPage(members: [_member], total: 1),
+            ),
+            onOpenMember: (_, _) {},
+          ),
+        ),
+      );
+
+      expect(find.text(first), findsOneWidget);
+      expect(find.text(second), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text(first)).dy,
+        lessThan(tester.getTopLeft(find.text(second)).dy),
+      );
     });
   }
 

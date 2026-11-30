@@ -66,7 +66,7 @@ sealed class AssignmentAssignee {
 
   int? get id;
   String get identifier;
-  String get displayName;
+  String labelFor(NamePolicy policy);
   String? get username;
   String? get groupName;
   String? get avatarUrl;
@@ -97,7 +97,8 @@ final class AssignmentUser extends AssignmentAssignee {
   String get identifier => username;
 
   @override
-  String get displayName => name ?? username;
+  String labelFor(NamePolicy policy) =>
+      policy.person(username: username, name: name);
 
   @override
   String? get groupName => null;
@@ -142,7 +143,7 @@ final class AssignmentGroup extends AssignmentAssignee {
   String get identifier => name;
 
   @override
-  String get displayName => fullName ?? name;
+  String labelFor(NamePolicy policy) => fullName ?? name;
 
   @override
   String? get username => null;

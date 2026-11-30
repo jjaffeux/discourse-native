@@ -1,6 +1,7 @@
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/notification_totals.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/models/user_card.dart';
 import 'package:discourse_native/src/plugin_api/reaction_presentation.dart';
 import 'package:discourse_native/src/shell/reaction_presentation.dart';
@@ -12,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
+import 'support/name_policy_shell.dart';
 
 const _siteUrl = 'https://meta.example';
 
@@ -43,10 +45,49 @@ void main() {
       ),
     );
 
-    expect(find.text('Sam Saffron'), findsOneWidget);
+    expect(find.text('sam'), findsOneWidget);
     expect(find.text('and 2 others'), findsOneWidget);
     expect(find.bySemanticsLabel('View profile for @sam'), findsOneWidget);
   });
+
+  for (final (config, shown) in [
+    (const SiteConfig(), 'sam'),
+    (namesFirstExceptPostsConfig, 'Sam Saffron'),
+  ]) {
+    testWidgets('reactors are named as ${config.namePolicy.name} does', (
+      tester,
+    ) async {
+      final source = ChangeNotifier();
+      addTearDown(source.dispose);
+      const page = _Page(
+        reactors: [
+          _User(id: 3, username: 'sam', name: 'Sam Saffron', reaction: 'clap'),
+        ],
+        total: 1,
+      );
+      final shell = await shellWithSiteConfig(
+        tester,
+        site: _siteUrl,
+        config: config,
+      );
+
+      await tester.pumpWidget(
+        namePolicyHost(
+          shell,
+          ReactionUsersList(
+            siteUrl: _siteUrl,
+            source: source,
+            query: const (target: 1, reaction: 'clap'),
+            select: () => (reactors: page, error: null),
+            load: () async {},
+          ),
+        ),
+      );
+
+      expect(find.text(shown), findsOneWidget);
+      expect(find.text(shown == 'sam' ? 'Sam Saffron' : 'sam'), findsNothing);
+    });
+  }
 
   testWidgets('resting on a reactor previews them inside the open panel', (
     tester,
@@ -117,7 +158,7 @@ void main() {
     expect(find.text('and 2 others'), findsOneWidget);
 
     // A reactor's profile preview opens from inside the panel's content.
-    await mouse.moveTo(tester.getCenter(find.text('Sam Saffron')));
+    await mouse.moveTo(tester.getCenter(find.text('sam')));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
     expect(api.cardsRequested, ['sam']);
@@ -149,9 +190,6 @@ final class _User implements ReactionUser {
 
   @override
   String? get avatarUrl => null;
-
-  @override
-  String get displayName => name ?? username;
 }
 
 final class _Page implements ReactionUsersPage {

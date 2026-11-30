@@ -11,6 +11,7 @@ import 'nested_replies_api.dart';
 import 'nested_replies_controller.dart';
 import 'nested_replies_data.dart';
 import 'nested_replies_reader_memory.dart';
+import 'nested_replies_services.dart';
 
 part 'nested_replies_reader_scroll.dart';
 part 'nested_replies_reader_loader.dart';

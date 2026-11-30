@@ -47,6 +47,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
+import 'support/name_policy_shell.dart';
 import 'support/page_scrollbar.dart';
 import 'support/user_metadata_plugin.dart';
 
@@ -182,6 +183,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(fixture.api.cardsRequested, isEmpty);
   });
+
+  for (final (config, first, second) in [
+    (const SiteConfig(), 'reader', 'Reader Example'),
+    (namesFirstExceptPostsConfig, 'Reader Example', '@reader'),
+  ]) {
+    testWidgets('profile names the reader as ${config.namePolicy.name} does', (
+      tester,
+    ) async {
+      await _pump(tester, siteConfig: config);
+      await _openSummaryFromMenu(tester);
+      final profile = find.byKey(const ValueKey('user-summary-profile'));
+      Finder inProfile(String text) =>
+          find.descendant(of: profile, matching: find.text(text));
+
+      expect(inProfile(first), findsOneWidget);
+      expect(inProfile(second), findsOneWidget);
+      expect(
+        tester.getTopLeft(inProfile(first)).dx,
+        lessThan(tester.getTopLeft(inProfile(second)).dx),
+      );
+    });
+  }
 
   testWidgets('metadata card failure does not prevent summary rendering', (
     tester,
@@ -599,7 +622,7 @@ void main() {
         await _selectSummaryTab(tester, 'Connections');
         await _captureReview(tester, 'connections');
         expect(
-          find.bySemanticsLabel('View profile for Sam Example, 4 replies'),
+          find.bySemanticsLabel('View profile for sam, 4 replies'),
           findsOneWidget,
         );
         await _selectSummaryTab(tester, 'Reading');
@@ -632,7 +655,7 @@ void main() {
       final profile = find.byKey(const ValueKey('user-summary-profile'));
       Finder fact(String text) =>
           find.descendant(of: profile, matching: find.text(text));
-      final handle = fact('@reader');
+      final handle = fact('Reader Example');
       final forum = fact('meta.discourse.org');
       final visits = fact('11 days visited');
 
@@ -870,6 +893,7 @@ Future<_Fixture> _pump(
   bool badgesEnabled = true,
   Map<String, UserCard> cards = const {},
   PluginManifest? pluginManifest,
+  SiteConfig? siteConfig,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -882,7 +906,7 @@ Future<_Fixture> _pump(
       name: 'Reader Example',
       hidePresence: false,
     ),
-    config: SiteConfig(badgesEnabled: badgesEnabled),
+    config: siteConfig ?? SiteConfig(badgesEnabled: badgesEnabled),
   );
   final api = FakeDiscourseApi(
     user: site.user,

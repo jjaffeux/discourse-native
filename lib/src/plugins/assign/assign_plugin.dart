@@ -13,6 +13,7 @@ import 'assign_notifications.dart';
 import 'assign_services.dart';
 import 'assign_user_menu.dart';
 import 'assigned_group_view.dart';
+import 'assignee_name.dart';
 import 'assignment.dart';
 import 'assignment_actions.dart';
 import 'assignment_sheet.dart';
@@ -229,6 +230,7 @@ final class AssignPlugin
                         assignment.isPostAssignment
                             ? _postLabel(assignment.postNumber)
                             : context.l10n.topic,
+                        assignNamePolicy(context, siteUrl),
                       ),
                     )
                     .join('; '),
@@ -241,7 +243,11 @@ final class AssignPlugin
                         assignee: group.first.assignee,
                         size: 20,
                       ),
-                      Text(group.first.assignee.displayName, style: style),
+                      AssigneeName(
+                        siteUrl: siteUrl,
+                        assignee: group.first.assignee,
+                        builder: (context, label) => Text(label, style: style),
+                      ),
                       if (group.first.assignee.isGroup)
                         Text(context.l10n.groupAssignplugin, style: style),
                       Text(
@@ -277,6 +283,7 @@ final class AssignPlugin
     if (assignments == null || !assignments.hasAssignments) return const [];
     return [
       AssignmentTopicListSummary(
+        siteUrl: siteUrl,
         assignments: assignments,
         onOpen: () => onOpen(property: context.l10n.assignments),
       ),
@@ -409,7 +416,9 @@ final class AssignPlugin
               : AssignmentAssigneeAvatar(assignee: first.assignee, size: 18),
           label: switch (all.length) {
             0 => appL10n.assignTopic,
-            1 => appL10n.assignedToName(first!.assignee.displayName),
+            1 => appL10n.assignedToName(
+              first!.assignee.labelFor(assignNamePolicy(context, siteUrl)),
+            ),
             final count => appL10n.assignmentCount(count),
           },
           onSelected: all.isEmpty ? assignTopic : null,
@@ -434,13 +443,21 @@ final class AssignPlugin
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
-                        child: Text(
-                          direct == null
-                              ? appL10n.assignTopic
-                              : direct.assignee.displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        child: direct == null
+                            ? Text(
+                                appL10n.assignTopic,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              )
+                            : AssigneeName(
+                                siteUrl: siteUrl,
+                                assignee: direct.assignee,
+                                builder: (context, label) => Text(
+                                  label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                       ),
                       if (direct != null) ...[
                         const SizedBox(width: 6),
@@ -450,7 +467,11 @@ final class AssignPlugin
                   ),
                   tooltip: direct == null
                       ? appL10n.assignTopic
-                      : appL10n.manageAssignmentTo(direct.assignee.displayName),
+                      : appL10n.manageAssignmentTo(
+                          direct.assignee.labelFor(
+                            assignNamePolicy(context, siteUrl),
+                          ),
+                        ),
                   size: DButtonSize.regular,
                   variant: DButtonVariant.outline,
                   onPressed: direct != null
@@ -518,7 +539,11 @@ final class AssignPlugin
           key: const Key('assign-topic-news'),
           icon: AssignmentAssigneeAvatar(assignee: direct.assignee, size: 30),
           tone: DTokens.of(context).foreground,
-          message: Text(appL10n.topicAssignedTo(direct.assignee.displayName)),
+          message: Text(
+            appL10n.topicAssignedTo(
+              direct.assignee.labelFor(assignNamePolicy(context, siteUrl)),
+            ),
+          ),
           body: details == null ? null : Text(details),
           action: canEdit
               ? DAlertAction(
@@ -768,7 +793,11 @@ class _TopicAssignmentRow extends StatelessWidget {
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      label: assignmentSummary(assignment, targetLabel),
+      label: assignmentSummary(
+        assignment,
+        targetLabel,
+        assignNamePolicy(context, siteUrl),
+      ),
       child: DItem(
         key: open == null || postId == null
             ? null
@@ -806,7 +835,7 @@ class _TopicAssignmentRow extends StatelessWidget {
               ),
               ExcludeSemantics(
                 child: Text(
-                  assigneeHandle(assignee),
+                  assigneeHandle(assignee, assignNamePolicy(context, siteUrl)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -853,14 +882,32 @@ class _TopicAssignmentRow extends StatelessWidget {
                         : Key('assign-post-$postId-remove'),
                     icon: const DIcon(DNativeIcons.userMinus),
                     tooltip: isPost
-                        ? appL10n.unassignNameFromPost(assignee.displayName)
-                        : appL10n.unassignFromTopic(assignee.displayName),
+                        ? appL10n.unassignNameFromPost(
+                            assignee.labelFor(
+                              assignNamePolicy(context, siteUrl),
+                            ),
+                          )
+                        : appL10n.unassignFromTopic(
+                            assignee.labelFor(
+                              assignNamePolicy(context, siteUrl),
+                            ),
+                          ),
                     semanticLabel: !isPost
-                        ? appL10n.unassignFromTopic(assignee.displayName)
+                        ? appL10n.unassignFromTopic(
+                            assignee.labelFor(
+                              assignNamePolicy(context, siteUrl),
+                            ),
+                          )
                         : number == null
-                        ? appL10n.unassignNameFromPost(assignee.displayName)
+                        ? appL10n.unassignNameFromPost(
+                            assignee.labelFor(
+                              assignNamePolicy(context, siteUrl),
+                            ),
+                          )
                         : appL10n.unassignNameFromPostNumber(
-                            assignee.displayName,
+                            assignee.labelFor(
+                              assignNamePolicy(context, siteUrl),
+                            ),
                             number,
                           ),
                     variant: DButtonVariant.destructive,

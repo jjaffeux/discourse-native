@@ -15,6 +15,7 @@ import 'event_date_stamp.dart';
 import 'event_export.dart';
 import 'event_navigation.dart';
 import 'event_participants.dart';
+import 'event_person_name.dart';
 import 'event_time.dart';
 
 /// Only a hydrated, authorized owner supplies interactive callbacks.
@@ -341,7 +342,12 @@ class _EventCardState extends State<EventCard> {
                                       site: siteUrl,
                                       size: 20,
                                     ),
-                                    Text(creator.name ?? creator.username),
+                                    EventPersonName(
+                                      siteUrl: siteUrl,
+                                      person: creator,
+                                      builder: (context, label, _) =>
+                                          Text(label),
+                                    ),
                                   ],
                                 ],
                               ),

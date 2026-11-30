@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'event_controller.dart';
 import 'event_data.dart';
 import 'event_participant_session.dart';
+import 'event_person_name.dart';
 
 final RegExp _whitespace = RegExp(r'\s+');
 
@@ -330,11 +331,20 @@ class _ParticipantRow extends StatelessWidget {
   final String siteUrl;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => EventPersonName(
+    siteUrl: siteUrl,
+    person: invitee.user,
+    builder: (context, label, secondary) =>
+        _row(context, label: label, secondary: secondary),
+  );
+
+  Widget _row(
+    BuildContext context, {
+    required String label,
+    required String? secondary,
+  }) {
     final user = invitee.user;
-    final name = user.name?.trim();
-    final displayName = name == null || name.isEmpty ? user.username : name;
-    final words = displayName.split(_whitespace);
+    final words = label.split(_whitespace);
     final initials = [
       words.first.characters.first,
       if (words.length > 1) words.last.characters.first,
@@ -364,8 +374,9 @@ class _ParticipantRow extends StatelessWidget {
         ),
         DItemContent(
           children: [
-            DItemTitle(maxLines: null, child: Text(displayName)),
-            DItemDescription(maxLines: null, child: Text('@${user.username}')),
+            DItemTitle(maxLines: null, child: Text(label)),
+            if (secondary != null)
+              DItemDescription(maxLines: null, child: Text(secondary)),
           ],
         ),
         DefaultTextStyle(

@@ -62,7 +62,7 @@ void main() {
         final name = tester.getRect(
           find.descendant(
             of: find.byKey(const ValueKey('user-summary-profile')),
-            matching: find.text('Reader Example'),
+            matching: find.text('reader'),
           ),
         );
         final decoration = tester.getRect(
@@ -202,7 +202,7 @@ void main() {
     await shell.refreshCurrentTab();
     await tester.pumpAndSettle();
     expect(api.cardsRequested, isEmpty);
-    expect(find.text('Reader Example'), findsOneWidget);
+    expect(find.text('reader'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

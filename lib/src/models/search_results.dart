@@ -276,8 +276,6 @@ class SearchPostHit extends SearchResult {
   final DateTime? createdAt;
   final SearchExcerpt excerpt;
 
-  String get displayName => name ?? username;
-
   @override
   SearchResultKind get kind => SearchResultKind.topic;
 

@@ -10,6 +10,7 @@ import 'package:discourse_native/src/models/badge.dart';
 import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/plugin_data.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/models/user_card.dart';
 import 'package:discourse_native/src/plugins/chat/chat_user_card.dart';
 import 'package:discourse_native/src/plugins/voice/voice_module.dart';
@@ -642,6 +643,75 @@ void main() {
     expect(action.focusNode!.hasFocus, isTrue);
   });
 
+  group('card names follow the site policy', () {
+    const namesFirst = SiteConfig(prioritizeUsernameInUx: false);
+
+    for (final mobile in [false, true]) {
+      final platform = mobile ? TargetPlatform.iOS : TargetPlatform.macOS;
+      testWidgets('usernames first puts the full name beneath ($platform)', (
+        tester,
+      ) async {
+        final api = await _pumpTarget(tester, platform: platform);
+        await _open(tester);
+        api.requests.single.complete(_profile);
+        await tester.pumpAndSettle();
+        final username = tester.getTopLeft(
+          find.descendant(of: _surface, matching: find.text('sam')),
+        );
+        final fullName = tester.getTopLeft(
+          find.descendant(of: _surface, matching: find.text('Sam Example')),
+        );
+        expect(username.dy, lessThan(fullName.dy));
+        expect(find.text('@sam'), findsNothing);
+      });
+
+      testWidgets('names first puts the username beneath ($platform)', (
+        tester,
+      ) async {
+        final api = await _pumpTarget(
+          tester,
+          platform: platform,
+          siteConfig: namesFirst,
+        );
+        await _open(tester);
+        api.requests.single.complete(_profile);
+        await tester.pumpAndSettle();
+        final fullName = tester.getTopLeft(
+          find.descendant(of: _surface, matching: find.text('Sam Example')),
+        );
+        final username = tester.getTopLeft(
+          find.descendant(of: _surface, matching: find.text('@sam')),
+        );
+        expect(fullName.dy, lessThan(username.dy));
+      });
+    }
+
+    testWidgets('a card with no distinct name has one line', (tester) async {
+      final api = await _pumpTarget(tester);
+      await _open(tester);
+      api.requests.single.complete(const UserCard(username: 'sam'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: _surface, matching: find.text('sam')),
+        findsOneWidget,
+      );
+      expect(find.text('@sam'), findsNothing);
+    });
+
+    testWidgets('names first titles the opened profile by the full name', (
+      tester,
+    ) async {
+      final api = await _pumpTarget(tester, siteConfig: namesFirst);
+      await _open(tester);
+      api.requests.single.complete(_profile);
+      await tester.pumpAndSettle();
+      final shell = ShellScope.read(tester.element(_surface));
+      await tester.tap(find.text('View profile'));
+      await tester.pumpAndSettle();
+      expect(shell.currentContent!.title, 'Sam Example');
+    });
+  });
+
   testWidgets(
     'View profile closes its own route and preserves a newer dialog',
     (tester) async {
@@ -677,7 +747,7 @@ void main() {
             .having((page) => page.page, 'page', CorePage.profile)
             .having((page) => page.username, 'username', 'sam'),
       );
-      expect(route.title, 'Sam Example');
+      expect(route.title, 'sam');
       expect(find.text('Newer dialog'), findsOneWidget);
       expect(_surface, findsNothing);
       navigator.pop();
@@ -896,10 +966,14 @@ Future<_CardApi> _pumpTarget(
   DiscourseUser? currentUser,
   double safeBottom = 0,
   InstalledPlugins? cardPlugins,
+  SiteConfig? siteConfig,
 }) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  final api = _CardApi(user: currentUser);
+  final api = _CardApi(
+    user: currentUser,
+    siteConfigs: siteConfig == null ? const {} : {_siteUrl: siteConfig},
+  );
   final controller = ShellController(
     instanceStore: FakeInstanceStore([
       instance('meta.example').copyWith(user: currentUser),
@@ -990,7 +1064,7 @@ Future<void> _pumpOpen(WidgetTester tester) async {
 }
 
 class _CardApi extends FakeDiscourseApi {
-  _CardApi({super.user});
+  _CardApi({super.user, super.siteConfigs});
   final requests = <Completer<UserCard>>[];
 
   @override

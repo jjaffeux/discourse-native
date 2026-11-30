@@ -215,8 +215,6 @@ final class UserDirectoryUser {
   final String? avatarUrl;
   final String? primaryGroupName;
   final Map<int, List<String>> userFields;
-
-  String get displayName => name ?? username;
 }
 
 @immutable

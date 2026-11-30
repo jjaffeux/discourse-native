@@ -285,8 +285,6 @@ class Post with Storable<Post> {
 
   bool get isWhisper => postType == whisperPostType;
 
-  String get displayName => name ?? username;
-
   @override
   Object get storeId => id;
 

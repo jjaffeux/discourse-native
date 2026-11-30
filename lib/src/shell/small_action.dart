@@ -7,6 +7,7 @@ import '../models/post.dart';
 import '../plugin_api/plugin_registry.dart';
 import '../plugin_api/plugin_scope.dart';
 import 'cooked_html.dart';
+import 'name_policy_builder.dart';
 import 'relative_time.dart';
 
 @immutable
@@ -182,10 +183,10 @@ class SmallActionLine extends StatelessWidget {
 }
 
 class SmallActionTile extends StatelessWidget {
-  const SmallActionTile({super.key, required this.post, this.siteUrl});
+  const SmallActionTile({super.key, required this.post, required this.siteUrl});
 
   final Post post;
-  final String? siteUrl;
+  final String siteUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -193,22 +194,28 @@ class SmallActionTile extends StatelessWidget {
       post,
       registry: PluginScope.maybeOf(context)?.registry,
     );
-    return SmallActionLine(
-      icon: description?.icon ?? SmallActionDescription.fallbackIcon,
-      said: [post.displayName, ?description?.phrase].join(' '),
-      more: switch (post.createdAt) {
-        final createdAt? => RelativeTimeText(createdAt),
-        null => null,
-      },
-      child: post.cooked.trim().isEmpty
-          ? null
-          : CookedHtml(
-              html: post.cooked,
-              textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: DAlert.postNoticeColorOf(context),
+    return NamePolicyBuilder(
+      siteUrl: siteUrl,
+      builder: (context, policy) => SmallActionLine(
+        icon: description?.icon ?? SmallActionDescription.fallbackIcon,
+        said: [
+          policy.author(username: post.username, name: post.name),
+          ?description?.phrase,
+        ].join(' '),
+        more: switch (post.createdAt) {
+          final createdAt? => RelativeTimeText(createdAt),
+          null => null,
+        },
+        child: post.cooked.trim().isEmpty
+            ? null
+            : CookedHtml(
+                html: post.cooked,
+                textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: DAlert.postNoticeColorOf(context),
+                ),
+                siteUrl: siteUrl,
               ),
-              siteUrl: siteUrl,
-            ),
+      ),
     );
   }
 }

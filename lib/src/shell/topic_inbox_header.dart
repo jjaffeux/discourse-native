@@ -19,6 +19,7 @@ import 'category_icon.dart';
 import 'content_reading_lane.dart';
 import 'forum_theme_surfaces.dart';
 import 'message_archive_button.dart';
+import 'name_policy_builder.dart';
 import 'open_link.dart';
 import 'relative_time.dart';
 import 'shell_controller.dart';
@@ -699,37 +700,46 @@ class TopicActivitySummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (participants.isNotEmpty || previewAvatars.isNotEmpty) ...[
-            DAvatarGroup(
-              size: DAvatarSize.sm,
-              children: [
-                for (final url in previewAvatars)
-                  DAvatar(
-                    child: AvatarImage(
-                      url: url,
-                      size: DAvatarSize.sm.dimension,
-                      fallback: const DAvatarFallback(child: Text('?')),
-                    ),
-                  ),
-                for (final participant in participants)
-                  DTooltip(
-                    message: participant.displayName,
-                    child: DAvatar(
-                      semanticLabel: participant.displayName,
+            NamePolicyBuilder(
+              siteUrl: siteUrl,
+              builder: (context, policy) => DAvatarGroup(
+                size: DAvatarSize.sm,
+                children: [
+                  for (final url in previewAvatars)
+                    DAvatar(
                       child: AvatarImage(
-                        url: participant.avatarUrl,
+                        url: url,
                         size: DAvatarSize.sm.dimension,
-                        fallback: DAvatarFallback(
-                          child: Text(
-                            participant.username.isEmpty
-                                ? '?'
-                                : participant.username.characters.first
-                                      .toUpperCase(),
+                        fallback: const DAvatarFallback(child: Text('?')),
+                      ),
+                    ),
+                  for (final participant in participants)
+                    DTooltip(
+                      message: policy.person(
+                        username: participant.username,
+                        name: participant.name,
+                      ),
+                      child: DAvatar(
+                        semanticLabel: policy.person(
+                          username: participant.username,
+                          name: participant.name,
+                        ),
+                        child: AvatarImage(
+                          url: participant.avatarUrl,
+                          size: DAvatarSize.sm.dimension,
+                          fallback: DAvatarFallback(
+                            child: Text(
+                              participant.username.isEmpty
+                                  ? '?'
+                                  : participant.username.characters.first
+                                        .toUpperCase(),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 12),
           ],

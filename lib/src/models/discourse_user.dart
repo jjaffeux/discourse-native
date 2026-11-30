@@ -256,8 +256,6 @@ class DiscourseUser {
     };
   }
 
-  String get displayName => (name?.isNotEmpty ?? false) ? name! : username;
-
   /// Replaces only category preferences, keeping live account state intact.
   DiscourseUser withCategoryNotificationPreferences({
     required List<int>? trackedCategoryIds,

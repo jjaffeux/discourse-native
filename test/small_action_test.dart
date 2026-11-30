@@ -1,12 +1,15 @@
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/post.dart';
+import 'package:discourse_native/src/models/site_config.dart';
+import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/shell/small_action.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/finders.dart';
+import 'support/name_policy_shell.dart';
 
 Post smallAction(
   String actionCode, {
@@ -29,11 +32,23 @@ Finder renderedText(String text) => find.byWidgetPredicate(
   description: 'rendered text containing "$text"',
 );
 
-Future<void> pumpAction(WidgetTester tester, Post post) async {
+const _site = 'https://meta.example';
+
+Future<void> pumpAction(
+  WidgetTester tester,
+  Post post, {
+  SiteConfig config = const SiteConfig(),
+}) async {
+  final shell = await shellWithSiteConfig(tester, site: _site, config: config);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.dark,
-      home: Scaffold(body: SmallActionTile(post: post)),
+    ShellScope(
+      controller: shell,
+      child: MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: SmallActionTile(post: post, siteUrl: _site),
+        ),
+      ),
     ),
   );
 }
@@ -125,23 +140,54 @@ void main() {
       expect(find.dIcon(DIcons.lock), findsOneWidget);
     });
 
+    for (final (config, said) in [
+      (const SiteConfig(), 'martin closed this topic'),
+      (namesFirstExceptPostsConfig, 'martin closed this topic'),
+      (namesFirstConfig, 'Martin Fowler closed this topic'),
+    ]) {
+      testWidgets('names the actor as ${config.namePolicy.name} does', (
+        tester,
+      ) async {
+        await pumpAction(
+          tester,
+          const Post(
+            id: 1,
+            postNumber: 2,
+            username: 'martin',
+            name: 'Martin Fowler',
+            cooked: '',
+            postType: Post.smallActionPostType,
+            actionCode: 'closed.enabled',
+          ),
+          config: config,
+        );
+
+        expect(renderedText(said), findsOneWidget);
+      });
+    }
+
     testWidgets('is a mark and one quiet line, with the time after a dot, '
         'keeping a post card\'s room', (tester) async {
+      final shell = await shellWithSiteConfig(tester, site: _site);
       await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: Scaffold(
-            body: Align(
-              alignment: Alignment.topCenter,
-              child: SmallActionTile(
-                post: Post(
-                  id: 1,
-                  postNumber: 2,
-                  username: 'martin',
-                  cooked: '',
-                  postType: Post.smallActionPostType,
-                  actionCode: 'closed.enabled',
-                  createdAt: DateTime.now().subtract(const Duration(days: 3)),
+        ShellScope(
+          controller: shell,
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            home: Scaffold(
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: SmallActionTile(
+                  siteUrl: _site,
+                  post: Post(
+                    id: 1,
+                    postNumber: 2,
+                    username: 'martin',
+                    cooked: '',
+                    postType: Post.smallActionPostType,
+                    actionCode: 'closed.enabled',
+                    createdAt: DateTime.now().subtract(const Duration(days: 3)),
+                  ),
                 ),
               ),
             ),

@@ -1079,7 +1079,10 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         connecting: shell.connecting,
         dimension: 22,
       ),
-      label: user?.displayName ?? username,
+      label: shell
+          .siteConfigFor(instance.url)
+          .namePolicy
+          .person(username: username, name: user?.name),
       ring: paused
           ? tokens.subtleMark
           : hidePresence == false
@@ -1127,6 +1130,9 @@ Object _mobileChromePresentation(ShellController shell) {
       instance?.config,
     ),
     account: shell.currentAccountIdentity,
+    namePolicy: instance == null
+        ? null
+        : shell.siteConfigFor(instance.url).namePolicy,
     connecting: shell.connecting,
     hidePresence: instance == null
         ? false

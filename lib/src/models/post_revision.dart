@@ -229,7 +229,9 @@ class PostRevision {
   final bool canEdit;
   final bool diffError;
 
-  String get editorDisplayName => actingUserName ?? displayUsername ?? username;
+  /// The editor's username as the server cases it; [actingUserName] is their
+  /// full name, which the site's name policy decides whether to lead with.
+  String get editorUsername => displayUsername ?? username;
 
   bool get diffHidden =>
       bodyChanges == null && !diffError && (previousHidden || currentHidden);

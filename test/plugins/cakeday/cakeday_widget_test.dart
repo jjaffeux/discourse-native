@@ -420,7 +420,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.getTopLeft(find.text('Member 1')).dy,
-        lessThan(tester.getTopLeft(find.text('member1')).dy),
+        lessThan(tester.getTopLeft(find.text('@member1')).dy),
       );
       f.controller.setForeground(false);
       await tester.pumpWidget(const SizedBox.shrink());

@@ -457,10 +457,15 @@ class _PostVotingCommentsState extends State<PostVotingComments> {
                               UserCardTarget(
                                 siteUrl: widget.siteUrl,
                                 username: username,
-                                child: Text(
-                                  comment.name?.isNotEmpty == true
-                                      ? comment.name!
-                                      : username,
+                                child: PluginNamePolicyBuilder(
+                                  siteState: widget.services.siteState,
+                                  site: widget.siteUrl,
+                                  builder: (context, policy) => Text(
+                                    policy.author(
+                                      username: username,
+                                      name: comment.name,
+                                    ),
+                                  ),
                                 ),
                               )
                             else

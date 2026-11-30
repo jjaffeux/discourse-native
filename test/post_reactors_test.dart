@@ -24,11 +24,11 @@ void main() {
 
     expect(reactors.reactors, hasLength(2));
     expect(reactors.reactors.first.username, 'sam');
-    expect(reactors.reactors.first.displayName, 'Sam Saffron');
+    expect(reactors.reactors.first.name, 'Sam Saffron');
     expect(reactors.reactors.first.avatarUrl, '$site/user_avatar/sam/90/1.png');
     expect(reactors.reactors.map((r) => r.reaction), ['heart', 'clap']);
     expect(reactors.reactors.last.name, isNull);
-    expect(reactors.reactors.last.displayName, 'codinghorror');
+    expect(reactors.reactors.last.username, 'codinghorror');
     expect(reactors.total, 12);
   });
 

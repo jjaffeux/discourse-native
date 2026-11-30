@@ -57,6 +57,6 @@ void main() {
           entry.key.startsWith('lib/src/plugins/') &&
           entry.value.contains(_sdk),
     );
-    expect(fullSdkPluginLibraries.length, 86);
+    expect(fullSdkPluginLibraries.length, 88);
   });
 }

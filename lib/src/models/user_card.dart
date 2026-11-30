@@ -138,8 +138,6 @@ class UserCard with Storable<UserCard> {
     status: status,
   );
 
-  String get displayName => name ?? username;
-
   @override
   Object get storeId => username.toLowerCase();
 

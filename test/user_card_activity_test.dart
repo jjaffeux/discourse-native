@@ -587,7 +587,7 @@ void main() {
       await tester.pumpAndSettle();
       final route = shell.currentContent!;
       expect((route.destination as PageDestination).username, 'sam');
-      expect(route.title, "Sam Example's activity");
+      expect(route.title, "sam's activity");
       expect(
         ContentRoute.fromJson(route.toJson()).destination.identity,
         route.destination.identity,
