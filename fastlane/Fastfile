@@ -15,6 +15,17 @@ FULL_PROFILE_ROOT = File.join(PROJECT_ROOT, "profiles", "full")
 TESTFLIGHT_OUTPUT = File.join(PROJECT_ROOT, "build", "testflight")
 GOOGLE_PLAY_OUTPUT = File.join(PROJECT_ROOT, "build", "google-play")
 
+# Every bundle each platform's archive signs, and the variable naming its
+# installed App Store profile. A manual export needs a profile for each of
+# them, and Xcode reports a missing one only after the archive is built.
+PROVISIONING_PROFILE_VARIABLES = {
+  ios: {
+    APP_IDENTIFIER => "FASTLANE_IOS_PROVISIONING_PROFILE",
+    "#{APP_IDENTIFIER}.OpenInDiscourse" => "FASTLANE_IOS_SHARE_EXTENSION_PROVISIONING_PROFILE"
+  },
+  macos: { APP_IDENTIFIER => "FASTLANE_MACOS_PROVISIONING_PROFILE" }
+}.freeze
+
 default_platform(:ios)
 
 before_all do
@@ -45,7 +56,24 @@ def required_api_key_path(options)
   expanded
 end
 
-def build_testflight_app(api_key_path:, provisioning_profile: nil, **options)
+def local_provisioning_profiles(platform)
+  variables = PROVISIONING_PROFILE_VARIABLES.fetch(platform)
+  profiles = variables.transform_values { |variable| ENV[variable].to_s.strip }
+  return {} if profiles.values.all?(&:empty?)
+
+  missing = profiles.select { |_, profile| profile.empty? }.keys
+  unless missing.empty?
+    UI.user_error!(
+      "Local #{platform} signing needs an App Store profile for every bundle in the archive. " \
+      "Set #{missing.map { |bundle| "#{variables.fetch(bundle)} (#{bundle})" }.join(', ')}, " \
+      "or clear #{(variables.values - variables.values_at(*missing)).join(', ')} " \
+      "to use Xcode's automatic signing."
+    )
+  end
+  profiles
+end
+
+def build_testflight_app(api_key_path:, provisioning_profiles: {}, **options)
   token = Spaceship::ConnectAPI::Token.from_json_file(api_key_path)
   if token.key_id.to_s.strip.empty? || token.issuer_id.to_s.strip.empty?
     UI.user_error!(
@@ -53,11 +81,11 @@ def build_testflight_app(api_key_path:, provisioning_profile: nil, **options)
     )
   end
 
-  unless provisioning_profile.to_s.strip.empty?
+  unless provisioning_profiles.empty?
     options[:export_options] = options.fetch(:export_options).merge(
       signingStyle: "manual",
       signingCertificate: "Apple Distribution",
-      provisioningProfiles: { APP_IDENTIFIER => provisioning_profile }
+      provisioningProfiles: provisioning_profiles
     )
   end
 
@@ -173,6 +201,8 @@ lane :beta do |options|
   api_key_path = required_api_key_path(options)
   json_key = google_play_key_path(options)
   prepare_android_signing!
+  ios_profiles = local_provisioning_profiles(:ios)
+  macos_profiles = local_provisioning_profiles(:macos)
   uses_non_exempt_encryption = required_encryption_answer(options)
   allow_dirty = boolean_option(options[:allow_dirty], name: "allow_dirty", default: false)
   skip_checks = boolean_option(options[:skip_checks], name: "skip_checks", default: false)
@@ -239,7 +269,7 @@ lane :beta do |options|
 
     ios_artifact = build_testflight_app(
       api_key_path: api_key_path,
-      provisioning_profile: ENV["FASTLANE_IOS_PROVISIONING_PROFILE"],
+      provisioning_profiles: ios_profiles,
       workspace: File.join(FULL_PROFILE_ROOT, "ios", "Runner.xcworkspace"),
       scheme: "Runner",
       configuration: "Release",
@@ -268,7 +298,7 @@ lane :beta do |options|
 
     macos_artifact = build_testflight_app(
       api_key_path: api_key_path,
-      provisioning_profile: ENV["FASTLANE_MACOS_PROVISIONING_PROFILE"],
+      provisioning_profiles: macos_profiles,
       workspace: File.join(FULL_PROFILE_ROOT, "macos", "Runner.xcworkspace"),
       scheme: "Runner",
       configuration: "Release",

@@ -31,7 +31,14 @@ Fastlane.load_actions
 SIGNING_FASTFILE = SigningFastfile.new(File.expand_path("../Fastfile", __dir__))
 
 class SigningTest < Minitest::Test
+  PROFILE_VARIABLES = %w[
+    FASTLANE_IOS_PROVISIONING_PROFILE
+    FASTLANE_IOS_SHARE_EXTENSION_PROVISIONING_PROFILE
+    FASTLANE_MACOS_PROVISIONING_PROFILE
+  ].freeze
+
   def setup
+    @original_profiles = PROFILE_VARIABLES.to_h { |name| [name, ENV.delete(name)] }
     @original_path = ENV["PATH"]
     @original_rustup_toolchain = ENV["RUSTUP_TOOLCHAIN"]
     @original_google_key = ENV["GOOGLE_PLAY_JSON_KEY_PATH"]
@@ -58,6 +65,7 @@ class SigningTest < Minitest::Test
     ENV["RUSTUP_TOOLCHAIN"] = @original_rustup_toolchain
     ENV["GOOGLE_PLAY_JSON_KEY_PATH"] = @original_google_key
     ENV["ANDROID_KEY_PROPERTIES"] = @original_android_signing
+    ENV.update(@original_profiles)
     FileUtils.remove_entry(@temporary_root)
   end
 
@@ -188,46 +196,85 @@ class SigningTest < Minitest::Test
     assert_match "team API key", error.message
   end
 
-  def test_selects_local_distribution_signing_when_a_profile_is_configured
-    export_options = {
-      method: "app-store",
-      signingStyle: "automatic",
-      teamID: "6T3LU73T8S",
-      uploadSymbols: true
-    }
-    build = lambda do |**options|
-      assert_equal export_options.merge(
-        signingStyle: "manual",
-        signingCertificate: "Apple Distribution",
-        provisioningProfiles: { "org.discourse.native" => "Local App Store profile" }
-      ), options.fetch(:export_options)
-      refute options.key?(:provisioning_profile)
-    end
+  def test_local_signing_names_a_profile_for_every_bundle_in_each_archive
+    ENV["FASTLANE_IOS_PROVISIONING_PROFILE"] = "iOS app profile"
+    ENV["FASTLANE_IOS_SHARE_EXTENSION_PROVISIONING_PROFILE"] = "iOS share extension profile"
+    ENV["FASTLANE_MACOS_PROVISIONING_PROFILE"] = "macOS app profile"
 
-    SIGNING_FASTFILE.stub(:build_app, build) do
-      SIGNING_FASTFILE.build_testflight_app(
-        api_key_path: @api_key_path,
-        provisioning_profile: "Local App Store profile",
-        export_options: export_options
-      )
-    end
-    assert_equal "automatic", export_options.fetch(:signingStyle)
+    ios, macos = beta_export_options
+
+    assert_equal "manual", ios.fetch(:signingStyle)
+    assert_equal "Apple Distribution", ios.fetch(:signingCertificate)
+    assert_equal(
+      {
+        "org.discourse.native" => "iOS app profile",
+        "org.discourse.native.OpenInDiscourse" => "iOS share extension profile"
+      },
+      ios.fetch(:provisioningProfiles)
+    )
+    assert_equal "manual", macos.fetch(:signingStyle)
+    assert_equal(
+      { "org.discourse.native" => "macOS app profile" },
+      macos.fetch(:provisioningProfiles)
+    )
   end
 
-  def test_preserves_automatic_signing_for_a_blank_local_profile
-    export_options = { signingStyle: "automatic" }
-    build = ->(**options) { assert_equal export_options, options.fetch(:export_options) }
+  def test_blank_profiles_keep_automatic_signing
+    PROFILE_VARIABLES.each { |name| ENV[name] = " " }
 
-    SIGNING_FASTFILE.stub(:build_app, build) do
-      SIGNING_FASTFILE.build_testflight_app(
-        api_key_path: @api_key_path,
-        provisioning_profile: " ",
-        export_options: export_options
-      )
+    beta_export_options.each do |export_options|
+      assert_equal "automatic", export_options.fetch(:signingStyle)
+      refute export_options.key?(:provisioningProfiles)
     end
+  end
+
+  def test_a_bundle_without_a_local_profile_fails_before_archiving
+    ENV["FASTLANE_IOS_PROVISIONING_PROFILE"] = "iOS app profile"
+
+    error = assert_raises(FastlaneCore::Interface::FastlaneError) do
+      SIGNING_FASTFILE.stub(:build_app, ->(**) { flunk "Must fail before archiving" }) do
+        run_beta
+      end
+    end
+    assert_match "FASTLANE_IOS_SHARE_EXTENSION_PROVISIONING_PROFILE", error.message
+    assert_match "org.discourse.native.OpenInDiscourse", error.message
+  end
+
+  def test_ios_profile_variables_cover_every_bundle_the_archive_signs
+    project = File.read(
+      File.expand_path("../../profiles/full/ios/Runner.xcodeproj/project.pbxproj", __dir__)
+    )
+    signed = project.scan(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/).flatten.uniq
+      .reject { |identifier| identifier.end_with?(".RunnerTests") }
+
+    variables = SIGNING_FASTFILE.singleton_class.const_get(:PROVISIONING_PROFILE_VARIABLES)
+    assert_equal signed.sort, variables.fetch(:ios).keys.sort
   end
 
   private
+
+  def run_beta
+    SIGNING_FASTFILE.runner.execute(:beta, nil, {
+      version: "1.1.0",
+      api_key_path: @api_key_path,
+      uses_non_exempt_encryption: false,
+      skip_checks: true,
+      allow_dirty: true,
+      wait_for_processing: false
+    })
+  end
+
+  def beta_export_options
+    export_options = []
+    build = lambda do |**options|
+      export_options << options.fetch(:export_options)
+      "Discourse"
+    end
+    SIGNING_FASTFILE.stub(:build_google_play_app, "Discourse.aab") do
+      SIGNING_FASTFILE.stub(:build_app, build) { run_beta }
+    end
+    export_options
+  end
 
   def write_api_key
     File.write(@api_key_path, JSON.generate(@key))
