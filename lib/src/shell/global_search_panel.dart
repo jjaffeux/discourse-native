@@ -11,6 +11,7 @@ import '../foundation/calendar_day.dart';
 import '../foundation/count_label.dart';
 import '../foundation/icons/d_icons.dart';
 import '../models/search_results.dart';
+import '../models/site_config.dart';
 import '../models/topic.dart';
 import '../plugin_api/global_search_filters.dart';
 import '../plugin_api/global_search_models.dart';
@@ -21,6 +22,7 @@ import 'category_icon.dart';
 import 'global_search_api.dart';
 import 'global_search_controller.dart';
 import 'keyboard_navigation.dart';
+import 'name_policy_builder.dart';
 import 'open_link.dart';
 import 'search_words.dart';
 import 'shell_scope.dart';
@@ -1736,10 +1738,22 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     );
   }
 
-  Widget _resultPill(BuildContext context, GlobalSearchResult result) {
+  Widget _resultPill(BuildContext context, GlobalSearchResult result) =>
+      NamePolicyBuilder(
+        siteUrl: widget.controller.siteUrl ?? '',
+        builder: (context, policy) => _resultPillFor(context, result, policy),
+      );
+
+  Widget _resultPillFor(
+    BuildContext context,
+    GlobalSearchResult result,
+    NamePolicy policy,
+  ) {
     final tokens = DTokens.of(context);
     final source = result.source;
-    final label = source is SearchGroupHit ? source.name : result.title;
+    final label = source is SearchGroupHit
+        ? source.name
+        : result.titleFor(policy);
     final color = source is SearchCategoryHit ? Color(source.colorValue) : null;
     final members = source is SearchGroupHit ? result.memberCount : null;
     final accessibleLabel = members == null
@@ -1766,9 +1780,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
               child: AvatarImage(
                 url: result.avatarUrl,
                 size: 18,
-                fallback: DAvatarFallback(
-                  child: Text(result.title.characters.first),
-                ),
+                fallback: DAvatarFallback(child: Text(label.characters.first)),
               ),
             )
           : color != null
@@ -2218,30 +2230,33 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     return KeyedSubtree(
       key: _resultKeys.putIfAbsent(result.id, GlobalKey.new),
       child: KeyedSubtree(
-        child: LinkTarget(
-          url: site == null
-              ? result.path
-              : resolveSiteRootPath(site, result.path),
-          siteUrl: site,
-          title: result.title,
-          child: Focus(
-            canRequestFocus: false,
-            onFocusChange: (focused) {
-              if (focused) widget.onSelect?.call(result.id);
-            },
-            // The shell notifies for every navigation and tracking event; only
-            // this row's category may change what the row draws.
-            child: ShellSelector<TopicCategory?>(
-              select: (shell) => shell.categoryFor(
-                result.categoryId,
-                siteUrl: controller.siteUrl,
+        child: NamePolicyBuilder(
+          siteUrl: site ?? '',
+          builder: (context, policy) => LinkTarget(
+            url: site == null
+                ? result.path
+                : resolveSiteRootPath(site, result.path),
+            siteUrl: site,
+            title: result.titleFor(policy),
+            child: Focus(
+              canRequestFocus: false,
+              onFocusChange: (focused) {
+                if (focused) widget.onSelect?.call(result.id);
+              },
+              // The shell notifies for every navigation and tracking event; only
+              // this row's category may change what the row draws.
+              child: ShellSelector<TopicCategory?>(
+                select: (shell) => shell.categoryFor(
+                  result.categoryId,
+                  siteUrl: controller.siteUrl,
+                ),
+                builder: (context, category, _) =>
+                    ValueListenableBuilder<String?>(
+                      valueListenable: _resultSelection,
+                      builder: (context, _, _) =>
+                          _resultItem(context, result, category),
+                    ),
               ),
-              builder: (context, category, _) =>
-                  ValueListenableBuilder<String?>(
-                    valueListenable: _resultSelection,
-                    builder: (context, _, _) =>
-                        _resultItem(context, result, category),
-                  ),
             ),
           ),
         ),
@@ -2253,6 +2268,17 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     BuildContext context,
     GlobalSearchResult result,
     TopicCategory? category,
+  ) => NamePolicyBuilder(
+    siteUrl: widget.controller.siteUrl ?? '',
+    builder: (context, policy) =>
+        _resultItemFor(context, result, category, policy),
+  );
+
+  Widget _resultItemFor(
+    BuildContext context,
+    GlobalSearchResult result,
+    TopicCategory? category,
+    NamePolicy policy,
   ) {
     final controller = widget.controller;
     final properties = controller.properties;
@@ -2647,7 +2673,10 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                             ? SiteEmojiText(
                                 [
                                   SiteEmojiTextRun(
-                                    result.username ?? '',
+                                    policy.author(
+                                      username: source.username,
+                                      name: source.name,
+                                    ),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -2668,7 +2697,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                               )
                             : _SearchHighlight(
                                 siteUrl: controller.siteUrl!,
-                                text: result.title,
+                                text: result.titleFor(policy),
                                 query: controller.query,
                                 style: const TextStyle(
                                   fontSize: DiscourseTypography.control,
@@ -2680,13 +2709,13 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                       if (properties.contains(
                             GlobalSearchDisplayProperty.excerpt,
                           ) &&
-                          result.excerpt.isNotEmpty)
+                          result.excerptFor(policy).isNotEmpty)
                         DItemDescription(
                           maxLines: message ? 2 : 1,
                           child: _SearchHighlight(
                             siteUrl: controller.siteUrl!,
                             text: searchSnippet(
-                              result.excerpt,
+                              result.excerptFor(policy),
                               controller.query,
                             ),
                             query: controller.query,

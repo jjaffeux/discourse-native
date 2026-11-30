@@ -1,3 +1,4 @@
+import 'package:discourse_native/discourse_plugin_contracts.dart';
 import 'package:discourse_native/src/models/search_results.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,7 +70,7 @@ void main() {
       expect(hit.bookmarked, isTrue);
       expect(hit.warning, isTrue);
       expect(hit.invisible, isTrue);
-      expect(hit.displayName, 'Sam Example');
+      expect(hit.name, 'Sam Example');
       expect(hit.avatarUrl, contains('/user_avatar/example.com/sam/'));
       expect(hit.excerpt.plainText, 'A useful & safe answer');
       expect(
@@ -505,6 +506,67 @@ void main() {
         results.sections[4].results.map((result) => result.id).toList(),
         List.generate(limit, (index) => 5000 + index),
       );
+    });
+  });
+
+  group('result labels by name policy', () {
+    const user = SearchUserHit(userId: 4, username: 'sam', name: 'Sam Example');
+    const person = GlobalSearchResult(
+      id: 'users:4',
+      scope: GlobalSearchScope.users,
+      title: 'sam',
+      path: '/u/sam',
+      username: 'sam',
+      source: user,
+    );
+
+    test('a person leads by the policy and the other name sits beneath', () {
+      expect(person.titleFor(NamePolicy.usernameFirst), 'sam');
+      expect(person.excerptFor(NamePolicy.usernameFirst), 'Sam Example');
+      expect(
+        person.titleFor(const NamePolicy(namesPeople: true)),
+        'Sam Example',
+      );
+      expect(person.excerptFor(const NamePolicy(namesPeople: true)), '@sam');
+    });
+
+    test('a directory title stays the line beneath a person', () {
+      const listed = GlobalSearchResult(
+        id: 'users:4',
+        scope: GlobalSearchScope.users,
+        title: 'sam',
+        path: '/u/sam',
+        excerpt: 'Community guide',
+        source: user,
+      );
+
+      expect(listed.titleFor(NamePolicy.nameFirst), 'Sam Example');
+      expect(listed.excerptFor(NamePolicy.nameFirst), 'Community guide');
+    });
+
+    test('a post inside a topic names its author as a post does', () {
+      const hit = SearchPostHit(
+        postId: 9,
+        topicId: 3,
+        postNumber: 2,
+        topicTitle: 'Topic',
+        topicSlug: 'topic',
+        username: 'sam',
+        excerpt: SearchExcerpt([]),
+        name: 'Sam Example',
+      );
+      const row = GlobalSearchResult(
+        id: 'forum:9',
+        scope: GlobalSearchScope.forum,
+        title: 'Topic',
+        path: '/t/3/2',
+        source: hit,
+      );
+      final inTopic = row.inTopic(hit);
+
+      expect(inTopic.titleFor(const NamePolicy(namesPeople: true)), 'sam · #2');
+      expect(inTopic.titleFor(NamePolicy.nameFirst), 'Sam Example · #2');
+      expect(row.titleFor(NamePolicy.nameFirst), 'Topic');
     });
   });
 }

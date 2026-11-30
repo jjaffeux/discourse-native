@@ -330,11 +330,20 @@ class _ParticipantRow extends StatelessWidget {
   final String siteUrl;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => EventPersonName(
+    siteUrl: siteUrl,
+    person: invitee.user,
+    builder: (context, label, secondary) =>
+        _row(context, label: label, secondary: secondary),
+  );
+
+  Widget _row(
+    BuildContext context, {
+    required String label,
+    required String? secondary,
+  }) {
     final user = invitee.user;
-    final name = user.name?.trim();
-    final displayName = name == null || name.isEmpty ? user.username : name;
-    final words = displayName.split(_whitespace);
+    final words = label.split(_whitespace);
     final initials = [
       words.first.characters.first,
       if (words.length > 1) words.last.characters.first,
@@ -364,8 +373,9 @@ class _ParticipantRow extends StatelessWidget {
         ),
         DItemContent(
           children: [
-            DItemTitle(maxLines: null, child: Text(displayName)),
-            DItemDescription(maxLines: null, child: Text('@${user.username}')),
+            DItemTitle(maxLines: null, child: Text(label)),
+            if (secondary != null)
+              DItemDescription(maxLines: null, child: Text(secondary)),
           ],
         ),
         DefaultTextStyle(
@@ -519,4 +529,42 @@ class _InvitationsState extends State<_Invitations> {
       ),
     ],
   );
+}
+
+/// Builds with [person]'s label and the line beneath it under the site's
+/// current name policy. Outside the plugin's services a person has core's
+/// default.
+class EventPersonName extends StatelessWidget {
+  const EventPersonName({
+    super.key,
+    required this.siteUrl,
+    required this.person,
+    required this.builder,
+  });
+
+  final String siteUrl;
+  final EventPerson person;
+  final Widget Function(BuildContext context, String label, String? secondary)
+  builder;
+
+  Widget _build(BuildContext context, NamePolicy policy) => builder(
+    context,
+    policy.person(username: person.username, name: person.name),
+    policy.personSecondary(username: person.username, name: person.name),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final siteState = PluginUiScope.maybe(
+      context,
+      eventControllerKey,
+    )?.siteState;
+    if (siteState == null) {
+      return _build(context, NamePolicy.usernameFirst);
+    }
+    return PluginNamePolicyBuilder(
+      siteConfig: siteState.siteConfigListenable(siteUrl),
+      builder: _build,
+    );
+  }
 }

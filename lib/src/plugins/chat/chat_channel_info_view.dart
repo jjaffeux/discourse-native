@@ -11,6 +11,7 @@ import 'chat_channel_editor.dart';
 import 'chat_channel_members_session.dart';
 import 'chat_channel_status.dart';
 import 'chat_controller.dart';
+import 'chat_name_policy_builder.dart';
 import 'chat_plugin_data.dart';
 import 'chat_route.dart';
 import 'chat_shell_service.dart';
@@ -980,50 +981,61 @@ class _ChannelMembersState extends State<_ChannelMembers> {
           );
         }
         final member = _session.members[index];
-        return Align(
-          alignment: lane.alignment,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: UserCardTarget(
-              username: member.username,
-              siteUrl: widget.siteUrl,
-              child: DItem(
-                key: ValueKey('chat-channel-member-${member.id}'),
-                padding: EdgeInsets.zero,
-                children: [
-                  DItemMedia(
-                    child: ChatUserAvatar(
-                      siteUrl: widget.siteUrl,
-                      userId: member.id,
-                      url: member.avatarUrl,
-                      size: 36,
-                      fallback: const DIcon(DIcons.user),
-                    ),
-                  ),
-                  DItemContent(
-                    children: [
-                      DItemTitle(child: Text(member.displayName)),
-                      if (member.name == null
-                              ? null
-                              : Text('@${member.username}')
-                          case final subtitle?)
-                        DItemDescription(child: subtitle),
-                    ],
-                  ),
-                  DItemActions(
-                    children: [
-                      UserStatusMessage(
+        return ChatNamePolicyBuilder(
+          siteUrl: widget.siteUrl,
+          builder: (context, policy) => Align(
+            alignment: lane.alignment,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: UserCardTarget(
+                username: member.username,
+                siteUrl: widget.siteUrl,
+                child: DItem(
+                  key: ValueKey('chat-channel-member-${member.id}'),
+                  padding: EdgeInsets.zero,
+                  children: [
+                    DItemMedia(
+                      child: ChatUserAvatar(
                         siteUrl: widget.siteUrl,
                         userId: member.id,
-                        status: member.status,
-                        showDescription: true,
-                        size: 16,
-                        style: Theme.of(context).textTheme.bodySmall,
-                        descriptionMaxWidth: 120,
+                        url: member.avatarUrl,
+                        size: 36,
+                        fallback: const DIcon(DIcons.user),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    DItemContent(
+                      children: [
+                        DItemTitle(
+                          child: Text(
+                            policy.person(
+                              username: member.username,
+                              name: member.name,
+                            ),
+                          ),
+                        ),
+                        if (policy.personSecondary(
+                              username: member.username,
+                              name: member.name,
+                            )
+                            case final detail?)
+                          DItemDescription(child: Text(detail)),
+                      ],
+                    ),
+                    DItemActions(
+                      children: [
+                        UserStatusMessage(
+                          siteUrl: widget.siteUrl,
+                          userId: member.id,
+                          status: member.status,
+                          showDescription: true,
+                          size: 16,
+                          style: Theme.of(context).textTheme.bodySmall,
+                          descriptionMaxWidth: 120,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

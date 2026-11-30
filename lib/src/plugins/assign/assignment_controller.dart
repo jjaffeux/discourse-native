@@ -89,6 +89,7 @@ class AssignmentController extends FrameSafeNotifier
     AssignmentPermissionReader? canAssign,
     AssignmentPermissionSnapshotReader? permissionSnapshot,
     AssignmentStatusOptionsReader? statusOptionsReader,
+    this.siteState,
     required AssignmentTopicReloader reloadTopic,
 
     AssignmentFallbackInvalidator? invalidateLegacyFallback,
@@ -106,6 +107,10 @@ class AssignmentController extends FrameSafeNotifier
   final AssignmentPermissionSnapshotReader? _permissionSnapshot;
 
   final AssignmentStatusOptionsReader? _statusOptionsReader;
+
+  /// Where the site's name policy is read from; without a host every site
+  /// has core's default.
+  final PluginSiteStateHost? siteState;
   final AssignmentTopicReloader _reloadTopic;
   final AssignmentFallbackInvalidator? _legacyInvalidator;
 
@@ -152,6 +157,9 @@ class AssignmentController extends FrameSafeNotifier
     }
     return _legacyCanAssign?.call(siteUrl, target) ?? false;
   }
+
+  NamePolicy namePolicy(String siteUrl) =>
+      siteState?.siteConfigFor(siteUrl).namePolicy ?? NamePolicy.usernameFirst;
 
   AssignmentStatusOptions statusOptions(String siteUrl) =>
       _statusOptionsReader?.call(siteUrl) ?? (enabled: false, values: const []);

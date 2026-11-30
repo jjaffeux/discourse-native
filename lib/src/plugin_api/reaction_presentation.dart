@@ -6,7 +6,6 @@ abstract interface class ReactionUser {
   String? get name;
   String? get avatarUrl;
   String get reaction;
-  String get displayName;
 }
 
 abstract interface class ReactionUsersPage {

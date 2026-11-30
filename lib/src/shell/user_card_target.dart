@@ -10,6 +10,7 @@ import '../models/user_card.dart';
 import '../plugin_api/plugin_scope.dart';
 import '../theme/app_theme.dart';
 import 'avatar_image.dart';
+import 'name_policy_builder.dart';
 import 'shell_controller.dart';
 import 'shell_scope.dart';
 import 'skeleton_fill.dart';
@@ -238,17 +239,34 @@ class _UserCardHoverContent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 2,
             children: [
-              Text(
-                card.displayName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              Text(
-                '@${card.username}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: tokens.mutedForeground),
+              NamePolicyBuilder(
+                siteUrl: siteUrl,
+                builder: (context, policy) {
+                  final secondary = policy.personSecondary(
+                    username: card.username,
+                    name: card.name,
+                  );
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        policy.person(username: card.username, name: card.name),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      if (secondary != null)
+                        Text(
+                          secondary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: tokens.mutedForeground),
+                        ),
+                    ],
+                  );
+                },
               ),
               if (card.title case final title?)
                 Padding(

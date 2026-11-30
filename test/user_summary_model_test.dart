@@ -174,7 +174,7 @@ void main() {
     expect(summary.replies.single.postNumber, 4);
     expect(summary.links.single.topic.id, 11);
     expect(summary.links.single.clicks, 10);
-    expect(summary.mostRepliedToUsers.single.displayName, 'Sam');
+    expect(summary.mostRepliedToUsers.single.name, 'Sam');
     expect(
       summary.mostRepliedToUsers.single.avatarUrl,
       '$_siteUrl/user_avatar/sam/90.png',

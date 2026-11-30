@@ -2,6 +2,7 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/post_revision.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/shell/post_actions.dart';
 import 'package:discourse_native/src/shell/post_revision_history.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
@@ -12,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
+import 'support/name_policy_shell.dart';
 
 const _siteUrl = 'https://meta.example';
 
@@ -63,7 +65,7 @@ void main() {
 
     expect(revision.previousRevision, 2);
     expect(revision.nextRevision, 4);
-    expect(revision.editorDisplayName, 'Sam Example');
+    expect(revision.actingUserName, 'Sam Example');
     expect(revision.bodyChanges?.inline, '<p>Body diff</p>');
     expect(revision.tagsChanges?.previous, ['old']);
     expect(revision.categoryIdChanges?.current, 3);
@@ -191,6 +193,61 @@ void main() {
     expect(find.text('Edit history'), findsOneWidget);
     expect(_richTextContaining('Changed body'), findsOneWidget);
   });
+
+  for (final (config, shown) in [
+    (const SiteConfig(), 'latest-editor'),
+    (namesFirstConfig, 'latest-editor'),
+    (const SiteConfig(prioritizeFullNameInUx: true), 'Latest Editor'),
+  ]) {
+    testWidgets('history names its editor as ${config.namePolicy.name} does', (
+      tester,
+    ) async {
+      final shell = await shellWithSiteConfig(
+        tester,
+        site: 'https://example.com',
+        config: config,
+      );
+      await tester.pumpWidget(
+        namePolicyHost(
+          shell,
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showPostRevisionHistory(
+                context: context,
+                siteUrl: 'https://example.com',
+                post: const Post(
+                  id: 42,
+                  postNumber: 1,
+                  username: 'sam',
+                  cooked: '',
+                  version: 3,
+                ),
+                loadRevision: (_) async => const PostRevision(
+                  postId: 42,
+                  currentRevision: 3,
+                  firstRevision: 2,
+                  lastRevision: 3,
+                  currentVersion: 3,
+                  versionCount: 3,
+                  username: 'latest-editor',
+                  actingUserName: 'Latest Editor',
+                ),
+              ),
+              child: const Text('History'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('History'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(shown), findsOneWidget);
+      expect(
+        find.text(shown == 'latest-editor' ? 'Latest Editor' : 'latest-editor'),
+        findsNothing,
+      );
+    });
+  }
 
   testWidgets('history renders the latest diff and follows server navigation', (
     tester,

@@ -88,9 +88,7 @@ class _VoiceIncomingCallBannerState extends State<VoiceIncomingCallBanner> {
         siteUrl: siteUrl,
         caller: caller,
         status: context.l10n.isCallingYouVoiceincomingcallValue,
-        announcement: context.l10n.isCallingYouVoiceincomingcall(
-          (caller.name ?? caller.username).toString(),
-        ),
+        announcement: context.l10n.isCallingYouVoiceincomingcall,
         answer: DButton(
           onPressed: _answering
               ? null
@@ -116,6 +114,32 @@ class _VoiceIncomingCallBannerState extends State<VoiceIncomingCallBanner> {
     BuildContext context, {
     required String siteUrl,
     required VoiceParticipant caller,
+    required String status,
+    required String Function(String name)? announcement,
+    required Widget answer,
+    required Widget dismiss,
+  }) => PluginNamePolicyBuilder(
+    siteConfig: widget.controller.siteConfigListenableFor(siteUrl),
+    builder: (context, policy) {
+      final name = policy.person(username: caller.username, name: caller.name);
+      return _bannerContent(
+        context,
+        siteUrl: siteUrl,
+        caller: caller,
+        name: name,
+        status: status,
+        announcement: announcement?.call(name),
+        answer: answer,
+        dismiss: dismiss,
+      );
+    },
+  );
+
+  Widget _bannerContent(
+    BuildContext context, {
+    required String siteUrl,
+    required VoiceParticipant caller,
+    required String name,
     required String status,
     required String? announcement,
     required Widget answer,
@@ -159,7 +183,7 @@ class _VoiceIncomingCallBannerState extends State<VoiceIncomingCallBanner> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            caller.name ?? caller.username,
+                            name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleSmall,

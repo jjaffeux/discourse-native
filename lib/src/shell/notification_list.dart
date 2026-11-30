@@ -7,6 +7,7 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 
 import '../foundation/icons/d_icons.dart';
 import '../models/json.dart';
+import '../models/site_config.dart';
 import '../plugin_api/notification_feed_host.dart';
 import '../plugin_api/notification_types.dart';
 import '../plugin_api/plugin_scope.dart';
@@ -15,6 +16,7 @@ import 'adaptive_dialog_action.dart';
 import 'avatar_image.dart';
 import 'desktop_header_menu.dart';
 import 'external_link.dart';
+import 'name_policy_builder.dart';
 import 'open_link.dart';
 import 'relative_time.dart';
 import 'shell_controller.dart';
@@ -22,38 +24,6 @@ import 'shell_scope.dart';
 import 'site_emoji_text.dart';
 import 'site_url.dart';
 import 'user_menu_message.dart';
-
-@immutable
-class NotificationDescription {
-  const NotificationDescription({
-    required this.icon,
-    required this.phrase,
-    this.actor,
-  });
-
-  factory NotificationDescription.of(
-    String siteUrl,
-    DiscourseNotification notification,
-  ) {
-    return NotificationDescription.fromPresentation(
-      resolveCoreNotification(siteUrl, notification).presentation,
-    );
-  }
-
-  factory NotificationDescription.fromPresentation(
-    NotificationPresentation presentation,
-  ) => NotificationDescription(
-    icon: presentation.icon,
-    actor: presentation.actor,
-    phrase: presentation.phrase,
-  );
-
-  final DIconData icon;
-
-  final String? actor;
-
-  final String phrase;
-}
 
 enum _NotificationFeedKind { all, replies, likes, messages, other }
 
@@ -480,7 +450,10 @@ class _PluginNotificationsSectionState
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) =>
+      NamePolicyBuilder(siteUrl: widget.siteUrl, builder: _feed);
+
+  Widget _feed(BuildContext context, NamePolicy names) => ListenableBuilder(
     listenable: widget.host.notificationFeedListenable(widget.source.id),
     builder: (context, _) {
       final feed = widget.host.notificationFeedFor(
@@ -516,14 +489,17 @@ class _PluginNotificationsSectionState
         final resolved =
             PluginScope.maybeOf(
               context,
-            )?.resolveNotification(widget.siteUrl, notification) ??
-            registry?.resolveNotification(widget.siteUrl, notification) ??
-            resolveCoreNotification(widget.siteUrl, notification);
+            )?.resolveNotification(widget.siteUrl, notification, names) ??
+            registry?.resolveNotification(
+              widget.siteUrl,
+              notification,
+              names,
+            ) ??
+            resolveCoreNotification(widget.siteUrl, notification, names);
         return NotificationRow(
           siteUrl: widget.siteUrl,
           notification: notification,
           resolved: resolved,
-          linkPath: resolved.path,
           onTap: () => _open(notification, resolved.path),
           onMiddleClick: () => _open(notification, resolved.path, newTab: true),
         );
@@ -607,7 +583,10 @@ class _NotificationSectionViewState extends State<_NotificationSectionView> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      NamePolicyBuilder(siteUrl: widget.siteUrl, builder: _feed);
+
+  Widget _feed(BuildContext context, NamePolicy names) {
     final controller = widget.controller;
     final (listenable, retry) = switch (widget.kind) {
       _NotificationFeedKind.all => (
@@ -681,12 +660,12 @@ class _NotificationSectionViewState extends State<_NotificationSectionView> {
             controller.plugins.registry,
             widget.siteUrl,
             notification,
+            names,
           );
           return NotificationRow(
             siteUrl: widget.siteUrl,
             notification: notification,
             resolved: resolved,
-            linkPath: resolved.path,
             onTap: () => _open(notification, resolved.path),
             onMiddleClick: () =>
                 _open(notification, resolved.path, newTab: true),
@@ -722,20 +701,16 @@ class NotificationRow extends StatelessWidget {
     super.key,
     required this.siteUrl,
     required this.notification,
+    required this.resolved,
     required this.onTap,
     this.onMiddleClick,
-    this.linkPath,
-    this.resolved,
   });
 
   final String siteUrl;
   final DiscourseNotification notification;
+  final ResolvedNotification resolved;
   final VoidCallback onTap;
   final VoidCallback? onMiddleClick;
-
-  /// Written from the forum root, as [ResolvedNotification.path] is.
-  final String? linkPath;
-  final ResolvedNotification? resolved;
 
   @override
   Widget build(BuildContext context) {
@@ -747,12 +722,10 @@ class NotificationRow extends StatelessWidget {
         identical(ShellScope.maybeRead(context), controller);
     final theme = Theme.of(context);
     final tokens = DTokens.of(context);
-    final description = resolved == null
-        ? NotificationDescription.of(siteUrl, notification)
-        : NotificationDescription.fromPresentation(resolved!.presentation);
-    final line = switch (description.actor) {
-      final actor? => '$actor ${description.phrase}',
-      null => description.phrase,
+    final presentation = resolved.presentation;
+    final line = switch (presentation.actor) {
+      final actor? => '$actor ${presentation.phrase}',
+      null => presentation.phrase,
     };
     final accessibilityLabel = notification.isUnread
         ? context.l10n.unreadNotificationlist((line).toString())
@@ -785,7 +758,7 @@ class NotificationRow extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 1),
                         child: DIcon(
-                          description.icon,
+                          presentation.icon,
                           size: 16,
                           color: notification.isUnread
                               ? tokens.primary
@@ -796,14 +769,14 @@ class NotificationRow extends StatelessWidget {
                       Expanded(
                         child: SiteEmojiText(
                           [
-                            if (description.actor case final actor?)
+                            if (presentation.actor case final actor?)
                               SiteEmojiTextRun(
                                 '$actor ',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            SiteEmojiTextRun(description.phrase),
+                            SiteEmojiTextRun(presentation.phrase),
                           ],
                           siteUrl: siteUrl,
                           maxLines: 2,
@@ -822,9 +795,6 @@ class NotificationRow extends StatelessWidget {
     );
     late final Widget row;
     if (DesktopHeaderMenu.isActiveOf(context)) {
-      final presentation =
-          resolved?.presentation ??
-          resolveCoreNotification(siteUrl, notification).presentation;
       final lead = presentation.menuLead ?? presentation.actor;
       final phrase = presentation.menuPhrase ?? presentation.phrase;
       final subject =
@@ -855,7 +825,9 @@ class NotificationRow extends StatelessWidget {
         child: actor != null && actor.isNotEmpty
             ? Text(actor.characters.first.toUpperCase())
             : DIcon(
-                presentation.menuLead != null ? DIcons.reply : description.icon,
+                presentation.menuLead != null
+                    ? DIcons.reply
+                    : presentation.icon,
                 size: inPhoneSheet ? 15.5 : 12,
               ),
       );
@@ -930,7 +902,7 @@ class NotificationRow extends StatelessWidget {
             },
       child: row,
     );
-    final path = linkPath;
+    final path = resolved.path;
     // Retire pending gestures with the account instead of letting them
     // adopt a repainted callback when the pointer is released.
     return KeyedSubtree(

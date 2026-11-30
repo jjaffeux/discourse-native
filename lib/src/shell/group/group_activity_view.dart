@@ -270,6 +270,7 @@ class _ActivityRows extends StatelessWidget {
 
 class _RequestsSection extends StatelessWidget {
   const _RequestsSection({
+    required this.siteUrl,
     required this.page,
     required this.loading,
     required this.loadingMore,
@@ -280,6 +281,7 @@ class _RequestsSection extends StatelessWidget {
     required this.hasMore,
   });
 
+  final String siteUrl;
   final GroupRequestersPage? page;
   final bool loading;
   final bool loadingMore;
@@ -338,15 +340,29 @@ class _RequestsSection extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        requester.name?.trim().isNotEmpty == true
-                            ? requester.name!
-                            : requester.username,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      NamePolicyBuilder(
+                        siteUrl: siteUrl,
+                        builder: (context, policy) {
+                          final secondary = policy.personSecondary(
+                            username: requester.username,
+                            name: requester.name,
+                          );
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                policy.person(
+                                  username: requester.username,
+                                  name: requester.name,
+                                ),
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              if (secondary != null) Text(secondary),
+                            ],
+                          );
+                        },
                       ),
-                      Text('@${requester.username}'),
                       if (requester.reason case final reason?
                           when reason.trim().isNotEmpty) ...[
                         const SizedBox(height: 8),

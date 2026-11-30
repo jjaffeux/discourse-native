@@ -50,6 +50,7 @@ import 'package:super_sliver_list/super_sliver_list.dart';
 
 import 'support/button_surface.dart';
 import 'support/fakes.dart';
+import 'support/name_policy_shell.dart';
 import 'support/page_scrollbar.dart';
 import 'support/topic_post_list.dart';
 
@@ -70,6 +71,40 @@ const _tag = TopicTag(id: 1, name: 'community');
 const _postFrameInset = 2.0;
 
 void main() {
+  for (final (config, label) in [
+    (const SiteConfig(), 'sam'),
+    (namesFirstExceptPostsConfig, 'Sam Example'),
+  ]) {
+    testWidgets('participants are named as ${config.namePolicy.name} does', (
+      tester,
+    ) async {
+      final shell = await shellWithSiteConfig(
+        tester,
+        site: 'https://meta.example',
+        config: config,
+      );
+      await tester.pumpWidget(
+        namePolicyHost(
+          shell,
+          const TopicActivitySummary(
+            siteUrl: 'https://meta.example',
+            topic: TopicDetail(
+              id: 7,
+              title: 'Topic',
+              stream: [],
+              participants: [
+                TopicParticipant(username: 'sam', name: 'Sam Example'),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip(label), findsOneWidget);
+    });
+  }
+
   setUpAll(() async {
     await (FontLoader('TopicHeaderOverflow')
           ..addFont(rootBundle.load('assets/fonts/Lato-Regular.ttf'))
@@ -1190,7 +1225,7 @@ void main() {
       await tester.pumpAndSettle();
       final assignment = find.byKey(const Key('assign-topic-header'));
       expect(assignment.hitTestable(), findsOneWidget);
-      expect(find.byTooltip('Assigned to Sam'), findsOneWidget);
+      expect(find.byTooltip('Assigned to sam'), findsOneWidget);
       await tester.tap(assignment);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('assign-topic-property')), findsOneWidget);

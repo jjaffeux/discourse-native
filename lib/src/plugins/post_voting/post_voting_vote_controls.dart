@@ -290,10 +290,15 @@ class _VotersState extends State<_Voters> {
                       ),
                     ),
                     Flexible(
-                      child: Text(
-                        item.user.name?.isNotEmpty == true
-                            ? item.user.name!
-                            : item.user.username,
+                      child: PluginNamePolicyBuilder(
+                        siteConfig: widget.services.siteState
+                            .siteConfigListenable(widget.reader.siteUrl),
+                        builder: (context, policy) => Text(
+                          policy.person(
+                            username: item.user.username,
+                            name: item.user.name,
+                          ),
+                        ),
                       ),
                     ),
                   ],

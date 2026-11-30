@@ -859,10 +859,9 @@ class GlobalSearchApi {
         SearchUserHit hit => GlobalSearchResult(
           id: 'users:${hit.id}',
           scope: GlobalSearchScope.users,
-          title: hit.name ?? hit.username,
+          title: hit.username,
           path: hit.path,
           username: hit.username,
-          excerpt: '@${hit.username}',
           avatarUrl: hit.avatarUrl,
           source: source,
           searchLogId: searchLogId,

@@ -272,8 +272,6 @@ final class UserSummaryUser {
   final bool admin;
   final bool moderator;
   final int trustLevel;
-
-  String get displayName => name ?? username;
 }
 
 @immutable

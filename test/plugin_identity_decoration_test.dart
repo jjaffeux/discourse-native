@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
+import 'support/name_policy_shell.dart';
 
 const _site = 'https://identity.example';
 const _post = Post(
@@ -29,10 +30,12 @@ void main() {
   testWidgets('absent contributions leave identities unchanged', (
     tester,
   ) async {
+    final shell = await _controller(_IdentityPlugin());
+    addTearDown(shell.dispose);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: Builder(
+      _host(
+        shell,
+        Builder(
           builder: (context) {
             expect(
               PluginRegistry.empty.postAuthorDecorations(context, _site, _post),
@@ -52,8 +55,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('author'), findsOneWidget);
     expect(find.text('Member'), findsOneWidget);
-    expect(find.text('@author'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -97,13 +100,50 @@ void main() {
       expect(find.text('card-owned'), findsOneWidget);
       await tester.tap(find.text('card-owned'));
       expect(plugin.activations, 1);
-      expect(find.text('Member'), findsOneWidget);
-      final name = tester.getRect(find.text('Member'));
+      expect(find.text('author'), findsOneWidget);
+      final name = tester.getRect(find.text('author'));
       final decoration = tester.getRect(find.text('card-owned'));
       expect(decoration.left, greaterThan(name.right));
       expect(decoration.center.dy, closeTo(name.center.dy, 1));
       expect(tester.takeException(), isNull);
     });
+  }
+
+  for (final (config, shown) in [
+    (const SiteConfig(), 'author'),
+    (const SiteConfig(prioritizeUsernameInUx: false), 'author'),
+    (
+      const SiteConfig(prioritizeUsernameInUx: false, displayNameOnPosts: true),
+      'Author Name',
+    ),
+  ]) {
+    testWidgets(
+      'post header names its author as ${config.namePolicy.name} does',
+      (tester) async {
+        final shell = await _controller(
+          _IdentityPlugin(),
+          siteConfig: config,
+          post: const Post(
+            id: 1,
+            postNumber: 1,
+            username: 'author',
+            name: 'Author Name',
+            cooked: '<p>Body</p>',
+          ),
+        );
+        addTearDown(shell.dispose);
+        await tester.pumpWidget(
+          _host(
+            shell,
+            const TopicPostPresentation(siteUrl: _site, topicId: 7, postId: 1),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final other = shown == 'author' ? 'Author Name' : 'author';
+        expect(find.text(shown), findsOneWidget);
+        expect(find.text(other), findsNothing);
+      },
+    );
   }
 
   for (final pluginReader in [false, true]) {
@@ -207,7 +247,11 @@ Widget _host(ShellController shell, Widget child, {bool mobile = false}) =>
       ),
     );
 
-Future<ShellController> _controller(_IdentityPlugin plugin) async {
+Future<ShellController> _controller(
+  _IdentityPlugin plugin, {
+  SiteConfig? siteConfig,
+  Post post = _post,
+}) async {
   final installed = PluginInstaller.install(
     PluginManifest([_IdentityModule(plugin)]),
   );
@@ -215,7 +259,9 @@ Future<ShellController> _controller(_IdentityPlugin plugin) async {
   final shell = ShellController(
     plugins: installed,
     instanceStore: FakeInstanceStore([instance('identity.example')]),
-    api: FakeDiscourseApi(),
+    api: FakeDiscourseApi(
+      siteConfigs: siteConfig == null ? const {} : {_site: siteConfig},
+    ),
     authenticator: FakeAuthenticator(),
     drafts: FakeDraftStore(),
     forumTabs: FakeForumTabStore(),
@@ -224,7 +270,7 @@ Future<ShellController> _controller(_IdentityPlugin plugin) async {
   );
   await shell.load();
   shell.store.put(_site, const TopicDetail(id: 7, title: 'Topic', stream: [1]));
-  shell.store.put(_site, _post);
+  shell.store.put(_site, post);
   shell.pushContent(
     ContentRoute.topic(topicId: 7, slug: 'topic', title: 'Topic'),
   );

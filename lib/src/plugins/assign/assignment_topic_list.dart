@@ -28,10 +28,12 @@ class AssignmentTopicListPill extends StatelessWidget {
 class AssignmentTopicListSummary extends StatelessWidget {
   const AssignmentTopicListSummary({
     super.key,
+    required this.siteUrl,
     required this.assignments,
     required this.onOpen,
   });
 
+  final String siteUrl;
   final Assignments assignments;
   final VoidCallback onOpen;
 
@@ -45,7 +47,9 @@ class AssignmentTopicListSummary extends StatelessWidget {
       runSpacing: DSpacing.xs,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        AssignmentTopicListPill(child: _Assignee(assignment: first)),
+        AssignmentTopicListPill(
+          child: _Assignee(siteUrl: siteUrl, assignment: first),
+        ),
         if (all.length > 1)
           DButton(
             onPressed: onOpen,
@@ -65,7 +69,8 @@ class AssignmentTopicListSummary extends StatelessWidget {
 }
 
 class _Assignee extends StatelessWidget {
-  const _Assignee({required this.assignment});
+  const _Assignee({required this.siteUrl, required this.assignment});
+  final String siteUrl;
   final Assignment assignment;
 
   @override
@@ -75,11 +80,16 @@ class _Assignee extends StatelessWidget {
               ? 'post'
               : '#${assignment.postNumber}'
         : 'topic';
+    final summary = assignmentSummary(
+      assignment,
+      target,
+      assignNamePolicy(context, siteUrl),
+    );
     return DTooltip(
-      message: assignmentSummary(assignment, target),
+      message: summary,
       child: Semantics(
         container: true,
-        label: assignmentSummary(assignment, target),
+        label: summary,
         child: ExcludeSemantics(
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -87,10 +97,14 @@ class _Assignee extends StatelessWidget {
               AssignmentAssigneeAvatar(assignee: assignment.assignee, size: 18),
               const SizedBox(width: DSpacing.xs),
               Flexible(
-                child: Text(
-                  assignment.assignee.displayName,
-                  softWrap: true,
-                  overflow: TextOverflow.visible,
+                child: AssigneeName(
+                  siteUrl: siteUrl,
+                  assignee: assignment.assignee,
+                  builder: (context, label) => Text(
+                    label,
+                    softWrap: true,
+                    overflow: TextOverflow.visible,
+                  ),
                 ),
               ),
               if (assignment.isPostAssignment) ...[

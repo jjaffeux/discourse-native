@@ -631,7 +631,7 @@ void main() {
       await tester.pumpAndSettle();
       tester.widget<EventCard>(find.byType(EventCard)).onParticipants!();
       await tester.pumpAndSettle();
-      expect(find.text('@lee'), findsOneWidget);
+      expect(find.text('lee'), findsOneWidget);
 
       forget();
       await pumpCard(tester, PostEvent.decode(current)!);
@@ -642,7 +642,7 @@ void main() {
             .onParticipants,
         isNotNull,
       );
-      expect(find.text('@lee'), findsNothing);
+      expect(find.text('lee'), findsNothing);
       expect(
         find.text('Participant details are no longer available.'),
         findsOneWidget,
@@ -651,7 +651,7 @@ void main() {
       await tester.tap(find.widgetWithText(DTabTrigger<String>, 'Interested'));
       await tester.pumpAndSettle();
       expect(ports.transport.reads, hasLength(reads));
-      expect(find.text('@lee'), findsNothing);
+      expect(find.text('lee'), findsNothing);
 
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();

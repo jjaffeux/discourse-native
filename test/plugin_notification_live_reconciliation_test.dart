@@ -4,6 +4,7 @@ import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/notification.dart';
 import 'package:discourse_native/src/models/notification_totals.dart';
 import 'package:discourse_native/src/models/notification_type_counts.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/plugin_runtime.dart';
 import 'package:discourse_native/src/plugin_api/site_plugin_api.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
@@ -422,4 +423,5 @@ final class _TestAlertPlugin
 ResolvedNotification? _ignoreNotification(
   String _,
   DiscourseNotification notification,
+  NamePolicy _,
 ) => null;

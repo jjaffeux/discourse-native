@@ -41,6 +41,7 @@ const assignNotificationTypes = <PluginNotificationType>[
 ResolvedNotification? _decodeAssignedNotification(
   String _,
   DiscourseNotification notification,
+  NamePolicy _,
 ) {
   if (notification.typeId.value != AssignNotificationTypes.assigned.wireId) {
     return null;

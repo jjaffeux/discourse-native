@@ -8,6 +8,7 @@ import '../foundation/icons/d_icons.dart';
 import '../models/discourse_instance.dart';
 import '../models/json.dart';
 import '../models/notification.dart';
+import '../models/site_config.dart';
 
 @immutable
 final class PluginNotificationTypeId {
@@ -107,6 +108,8 @@ final class ResolvedNotification {
 
 /// [siteUrl] is the forum [notification] came from, which a decoder needs
 /// only to forward a link the server wrote; see [ResolvedNotification.path].
+/// [names] is that forum's policy; a decoder that names the person a
+/// notification is about words them with [NamePolicy.actor].
 ///
 /// Returning null means the payload was not usable and asks core to render its
 /// safe fallback. The registry also isolates thrown decoder errors so one
@@ -115,6 +118,7 @@ typedef NotificationTypeDecoder =
     ResolvedNotification? Function(
       String siteUrl,
       DiscourseNotification notification,
+      NamePolicy names,
     );
 
 @immutable
@@ -364,10 +368,11 @@ const coreNotificationTypes = <PluginNotificationType>[
 ResolvedNotification resolveCoreNotification(
   String siteUrl,
   DiscourseNotification notification,
+  NamePolicy names,
 ) {
   for (final definition in coreNotificationTypes) {
     if (definition.wireType.wireId == notification.typeId.value) {
-      return definition.decode(siteUrl, notification) ??
+      return definition.decode(siteUrl, notification, names) ??
           fallbackNotification(notification);
     }
   }
@@ -396,16 +401,28 @@ String? notificationTopicPath(DiscourseNotification notification) {
   return postNumber != null && postNumber > 0 ? '$path/$postNumber' : path;
 }
 
+/// A row the server wrote without a username still shows whatever name it
+/// carries, since there is no other name to prefer.
+String? _actorLabel(
+  NamePolicy names, {
+  required String? username,
+  required String? name,
+}) => switch (username) {
+  final username? => names.actor(username: username, name: name),
+  null => name,
+};
+
 ResolvedNotification? _decodeCoreNotification(
   String siteUrl,
   DiscourseNotification notification,
+  NamePolicy names,
 ) {
   final type = notification.typeId.value;
   final data = notification.data;
   final title = _coreTopicTitle(notification);
   final group = jsonText(data['group_name']) ?? appL10n.aGroup;
   final count = jsonInt(data['count'] ?? data['inbox_count']);
-  final namesActor = switch (type) {
+  final hasActor = switch (type) {
     12 ||
     14 ||
     16 ||
@@ -420,18 +437,26 @@ ResolvedNotification? _decodeCoreNotification(
     42 => false,
     _ => true,
   };
-  final actingName = namesActor
-      ? notification.actingUserName ??
-            jsonText(
-              data['display_username'] ??
-                  data['username'] ??
-                  data['original_username'],
+  final actingName = hasActor
+      ? _actorLabel(
+              names,
+              username: jsonText(
+                data['display_username'] ??
+                    data['username'] ??
+                    data['original_username'],
+              ),
+              name:
+                  notification.actingUserName ?? jsonText(data['display_name']),
             ) ??
             appL10n.someone
       : null;
   // One `liked` row stands for every recent like on the post: `count` people,
   // the newest as the actor and the one before as `username2`.
-  final secondLiker = jsonText(data['name2'] ?? data['username2']);
+  final secondLiker = _actorLabel(
+    names,
+    username: jsonText(data['username2']),
+    name: jsonText(data['name2']),
+  );
   final actor = switch (actingName) {
     final name? when type == 5 && count == 2 && secondLiker != null =>
       appL10n.likedByTwoUsers(name, secondLiker),
@@ -533,7 +558,7 @@ ResolvedNotification? _decodeCoreNotification(
           : type == 18 || type == 24
           ? _reminderTitle(notification)
           : title,
-      avatarUrl: namesActor && !groupedReplies
+      avatarUrl: hasActor && !groupedReplies
           ? resolveAvatarUrl(notification.actingUserAvatarTemplate, siteUrl)
           : null,
     ),

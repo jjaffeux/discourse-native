@@ -430,6 +430,8 @@ class ChatController extends FrameSafeNotifier {
     PluginUserOptionsHost? userOptionsHost,
     DiscourseUser? Function(String siteUrl)? currentUserFor,
     SiteConfig Function(String siteUrl)? siteConfigFor,
+    ValueListenable<SiteConfig> Function(String siteUrl)?
+    siteConfigListenableFor,
     ChatPreviewEngine? previewEngine,
     PluginCookingHost? cookingHost,
     ChatCookingCoordinator? cookingScheduler,
@@ -457,6 +459,7 @@ class ChatController extends FrameSafeNotifier {
            _defaultCanonicalMessageBudget(store),
        _currentUserFor = currentUserFor ?? _noCurrentUser,
        _siteConfigFor = siteConfigFor ?? _unknownSiteConfig,
+       _siteConfigListenableFor = siteConfigListenableFor,
        _previewEngine = previewEngine ?? ChatPreviewEngine(),
        _timezoneHost = timezoneHost,
        _clock = clock ?? DateTime.now {
@@ -629,6 +632,8 @@ class ChatController extends FrameSafeNotifier {
   final int? _maxRetainedCanonicalMessageIdsPerSite;
   final DiscourseUser? Function(String siteUrl) _currentUserFor;
   final SiteConfig Function(String siteUrl) _siteConfigFor;
+  final ValueListenable<SiteConfig> Function(String siteUrl)?
+  _siteConfigListenableFor;
   final ChatPreviewEngine _previewEngine;
   final PluginTimezoneHost? _timezoneHost;
   ChatPreparedCooking? _preparedCooking;
@@ -649,6 +654,12 @@ class ChatController extends FrameSafeNotifier {
 
   DiscourseUser? currentUserFor(String siteUrl) => _currentUserFor(siteUrl);
   SiteConfig siteConfigFor(String siteUrl) => _siteConfigFor(siteUrl);
+
+  /// The site's configuration as it changes. Without a host listenable it
+  /// reads the current configuration and never announces a change.
+  ValueListenable<SiteConfig> siteConfigListenableFor(String siteUrl) =>
+      _siteConfigListenableFor?.call(siteUrl) ??
+      _CurrentSiteConfig(() => _siteConfigFor(siteUrl));
 
   static final Listenable _noTimeChanges = Listenable.merge(const []);
 
@@ -1033,7 +1044,7 @@ class ChatController extends FrameSafeNotifier {
         query: query,
         createdAt: channel.lastMessageAt,
         authorId: channel.lastMessageUserId,
-        authorName: channel.lastMessageUsername,
+        authorUsername: channel.lastMessageUsername,
       );
       lineMessages[channel.id] = channel.lastMessageId ?? 0;
     }
@@ -1065,7 +1076,8 @@ class ChatController extends FrameSafeNotifier {
         query: query,
         createdAt: message.createdAt,
         authorId: message.author.id,
-        authorName: message.author.displayName,
+        authorUsername: message.author.username,
+        authorName: message.author.name,
         authorAvatarUrl: message.author.avatarUrl,
       );
       lineMessages[message.channelId] = message.id;
@@ -4129,4 +4141,19 @@ final class _ChatThreadMetadataEvents implements ChatThreadMetadataEvents {
   @override
   void threadTitleStored(String siteUrl, int threadId) =>
       _controller._heldThreadCatalog(siteUrl)?.recordTitleChange(threadId);
+}
+
+final class _CurrentSiteConfig implements ValueListenable<SiteConfig> {
+  const _CurrentSiteConfig(this._read);
+
+  final SiteConfig Function() _read;
+
+  @override
+  SiteConfig get value => _read();
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
 }

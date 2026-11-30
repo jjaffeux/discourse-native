@@ -1,4 +1,6 @@
+import 'package:discourse_native/discourse_plugin_contracts.dart';
 import 'package:discourse_native/src/plugins/assign/assignment.dart';
+import 'package:discourse_native/src/plugins/assign/assignment_actions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -147,7 +149,10 @@ void main() {
       assignments.direct!.assignee,
       const AssignmentGroup(name: 'triage', fullName: 'Triage Team'),
     );
-    expect(assignments.direct!.assignee.displayName, 'Triage Team');
+    expect(
+      assignments.direct!.assignee.labelFor(NamePolicy.usernameFirst),
+      'Triage Team',
+    );
   });
 
   test('a post target never equals the topic target with its id', () {
@@ -337,5 +342,24 @@ void main() {
       () => suggestions.users.add(suggestions.users.first),
       throwsUnsupportedError,
     );
+  });
+
+  test('a person is labelled as prioritize_full_name_in_ux asks, as core '
+      'does, and a group by its name', () {
+    const sam = AssignmentAssignee.user(username: 'sam', name: 'Sam Example');
+    const team = AssignmentAssignee.group(name: 'team', fullName: 'The Team');
+
+    expect(sam.labelFor(NamePolicy.usernameFirst), 'sam');
+    expect(
+      sam.labelFor(const NamePolicy(namesPeople: true, namesAuthors: true)),
+      'sam',
+    );
+    expect(sam.labelFor(const NamePolicy(namesActors: true)), 'Sam Example');
+    expect(assigneeHandle(sam, const NamePolicy(namesPeople: true)), '@sam');
+    expect(team.labelFor(NamePolicy.usernameFirst), 'The Team');
+    expect(team.labelFor(NamePolicy.nameFirst), 'The Team');
+    expect(assigneeHandle(sam, NamePolicy.usernameFirst), '@sam');
+    expect(assigneeHandle(sam, NamePolicy.nameFirst), 'Sam Example');
+    expect(assigneeHandle(team, NamePolicy.nameFirst), 'team');
   });
 }

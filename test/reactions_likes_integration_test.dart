@@ -318,7 +318,7 @@ void _registerReactionAndLikeTests() {
         first: post(likeCount: 2),
         likersById: {
           1: const [
-            PostLiker(id: 3, username: 'sam', name: 'Sam Saffron'),
+            PostLiker(id: 3, username: 'samsaffron', name: 'Sam Saffron'),
             PostLiker(id: 4, username: 'codinghorror'),
           ],
         },
@@ -336,13 +336,13 @@ void _registerReactionAndLikeTests() {
       await tester.pumpAndSettle();
 
       expect(api.likersRequested, [1]);
-      expect(find.text('Sam Saffron'), findsOneWidget);
+      expect(find.text('samsaffron'), findsOneWidget);
       expect(find.text('codinghorror'), findsOneWidget);
 
       await gesture.moveTo(Offset.zero);
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
-      expect(find.text('Sam Saffron'), findsNothing);
+      expect(find.text('samsaffron'), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('a failed liker lookup explains that names are unavailable', (
@@ -368,7 +368,9 @@ void _registerReactionAndLikeTests() {
         tester,
         first: post(likeCount: 1),
         likersById: {
-          1: const [PostLiker(id: 3, username: 'sam', name: 'Sam Saffron')],
+          1: const [
+            PostLiker(id: 3, username: 'samsaffron', name: 'Sam Saffron'),
+          ],
         },
       );
 
@@ -376,7 +378,7 @@ void _registerReactionAndLikeTests() {
       await tester.pumpAndSettle();
 
       expect(find.text('1 like'), findsOneWidget);
-      expect(find.text('Sam Saffron'), findsOneWidget);
+      expect(find.text('samsaffron'), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     testWidgets('liking with the panel open leaves it saying something true', (
@@ -387,7 +389,7 @@ void _registerReactionAndLikeTests() {
         first: post(likeCount: 2),
         likersById: {
           1: const [
-            PostLiker(id: 3, username: 'sam', name: 'Sam Saffron'),
+            PostLiker(id: 3, username: 'samsaffron', name: 'Sam Saffron'),
             PostLiker(id: 4, username: 'codinghorror'),
           ],
         },
@@ -402,7 +404,7 @@ void _registerReactionAndLikeTests() {
       await gesture.moveTo(pill);
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
-      expect(find.text('Sam Saffron'), findsOneWidget);
+      expect(find.text('samsaffron'), findsOneWidget);
 
       await gesture.down(pill);
       await gesture.up();
@@ -411,7 +413,7 @@ void _registerReactionAndLikeTests() {
       expect(find.textContaining('Too fast'), findsOneWidget);
       expect(count('2'), findsOneWidget);
       expect(activityIndicators, findsNothing);
-      expect(find.text('Sam Saffron'), findsOneWidget);
+      expect(find.text('samsaffron'), findsOneWidget);
       expect(api.likersRequested, [1, 1]);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 

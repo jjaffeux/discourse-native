@@ -81,6 +81,7 @@ final class VoiceModule implements PluginModule {
               .firstOrNull
               ?.title,
           meshPrivacyWarningEnabledFor: meshPrivacyWarningEnabled,
+          siteConfigListenableFor: siteState.siteConfigListenableFor,
           // A call answered from the system's UI lands on its room page
           // when the app is next in front.
           onIncomingCallAnswered: (siteUrl, room) => shell.openRoom(

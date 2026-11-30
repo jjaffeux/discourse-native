@@ -20,6 +20,7 @@ import '../foundation/icons/d_icons.dart';
 import '../models/content_route.dart';
 import '../models/post.dart';
 import '../models/post_flag.dart';
+import '../models/site_config.dart';
 import '../models/topic.dart';
 import '../plugin_api/plugin_registry.dart';
 import '../plugin_api/plugin_scope.dart';
@@ -35,6 +36,7 @@ import 'forum_theme_surfaces.dart';
 import 'keyboard_navigation.dart';
 import 'list_boundary_shortcuts.dart';
 import 'message_archive_button.dart';
+import 'name_policy_builder.dart';
 import 'open_link.dart';
 import 'platform.dart';
 import 'post_actions.dart';
@@ -4437,19 +4439,22 @@ class _PostTileState extends State<_PostTile> {
           const SizedBox(width: 8),
         ],
         if (selection.enabled) ...[
-          DCheckbox(
-            key: ValueKey('topic-post-select-${post.id}'),
-            semanticLabel: context.l10n.selectPostBy(
-              (post.username).toString(),
+          NamePolicyBuilder(
+            siteUrl: widget.siteUrl,
+            builder: (context, policy) => DCheckbox(
+              key: ValueKey('topic-post-select-${post.id}'),
+              semanticLabel: context.l10n.selectPostBy(
+                policy.author(username: post.username, name: post.name),
+              ),
+              value: selection.selected,
+              onChanged: selection.busy
+                  ? null
+                  : (_) => ShellScope.read(context).toggleTopicPostSelected(
+                      widget.siteUrl,
+                      widget.topic.id,
+                      post.id,
+                    ),
             ),
-            value: selection.selected,
-            onChanged: selection.busy
-                ? null
-                : (_) => ShellScope.read(context).toggleTopicPostSelected(
-                    widget.siteUrl,
-                    widget.topic.id,
-                    post.id,
-                  ),
           ),
           const SizedBox(width: 4),
         ],
@@ -4468,19 +4473,22 @@ class _PostTileState extends State<_PostTile> {
                 child: UserCardTarget(
                   username: post.username,
                   siteUrl: widget.siteUrl,
-                  child: Text(
-                    post.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        (compact
-                                ? theme.textTheme.bodySmall
-                                : theme.textTheme.bodyMedium)
-                            ?.copyWith(
-                              fontWeight: compact
-                                  ? FontWeight.w400
-                                  : FontWeight.w700,
-                            ),
+                  child: NamePolicyBuilder(
+                    siteUrl: widget.siteUrl,
+                    builder: (context, policy) => Text(
+                      policy.author(username: post.username, name: post.name),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          (compact
+                                  ? theme.textTheme.bodySmall
+                                  : theme.textTheme.bodyMedium)
+                              ?.copyWith(
+                                fontWeight: compact
+                                    ? FontWeight.w400
+                                    : FontWeight.w700,
+                              ),
+                    ),
                   ),
                 ),
               ),
@@ -5220,8 +5228,12 @@ class _TopicParticipantsMenu extends StatelessWidget {
     Widget participantRow(
       BuildContext rowContext,
       TopicParticipant participant,
+      NamePolicy policy,
     ) {
-      final name = participant.displayName;
+      final name = policy.person(
+        username: participant.username,
+        name: participant.name,
+      );
       final count = participant.postCount > 0
           ? countLabel(participant.postCount, CountNoun.post)
           : null;
@@ -5267,7 +5279,11 @@ class _TopicParticipantsMenu extends StatelessWidget {
         children: [
           // The topic serializer returns these in descending post count.
           for (final participant in participants)
-            Builder(builder: (context) => participantRow(context, participant)),
+            NamePolicyBuilder(
+              siteUrl: siteUrl,
+              builder: (context, policy) =>
+                  participantRow(context, participant, policy),
+            ),
         ],
       ),
       child: DDropdownMenuTrigger(

@@ -194,7 +194,13 @@ class _EventDirectoryState extends State<_EventDirectoryBody> {
   }
 
   @override
-  Widget build(BuildContext context) => EventCalendar(
+  Widget build(BuildContext context) => PluginNamePolicyBuilder(
+    siteConfig: widget.controller.siteState.siteConfigListenable(widget.site),
+    builder: (context, policy) => _calendar(context, policy),
+  );
+
+  Widget _calendar(BuildContext context, NamePolicy policy) => EventCalendar(
+    namePolicy: policy,
     creatorAvatar: _creatorAvatar,
     page: _page,
     events: _events,

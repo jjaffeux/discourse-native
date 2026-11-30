@@ -52,7 +52,7 @@ void main() {
       final news = find.byKey(const Key('assign-topic-news'));
       final line = find.descendant(
         of: news,
-        matching: find.text('Topic assigned to Sam'),
+        matching: find.text('Topic assigned to sam'),
       );
       expect(line, findsOneWidget);
       final tokens = DTokens.of(tester.element(line));

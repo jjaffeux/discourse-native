@@ -1,5 +1,6 @@
 import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/notification.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/plugin_registry.dart';
 import 'package:discourse_native/src/plugins/reactions/reactions_plugin.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,7 @@ void main() {
           'count': 2,
         },
       }),
+      NamePolicy.usernameFirst,
     );
 
     expect(resolved.presentation.actor, 'sam, alex');
@@ -34,6 +36,36 @@ void main() {
     );
     expect(resolved.presentation.icon, DIcons.discourseEmojis);
     expect(resolved.path, '/t/better-image-handling/7/12');
+  });
+
+  test('reactors are named as prioritize_full_name_in_ux asks', () {
+    String? actor(NamePolicy names) => registry
+        .resolveNotification(
+          _siteUrl,
+          DiscourseNotification.fromJson(const {
+            'id': 6,
+            'notification_type': 25,
+            'topic_id': 7,
+            'post_number': 12,
+            'data': {
+              'topic_title': 'Better image handling',
+              'display_username': 'sam',
+              'display_name': 'Sam Saffron',
+              'username2': 'alex',
+              'name2': 'Alex Example',
+              'count': 2,
+            },
+          }),
+          names,
+        )
+        .presentation
+        .actor;
+
+    expect(actor(NamePolicy.usernameFirst), 'sam, alex');
+    expect(
+      actor(const NamePolicy(namesActors: true)),
+      'Sam Saffron, Alex Example',
+    );
   });
 
   test(
@@ -54,11 +86,25 @@ void main() {
           });
 
       expect(
-        registry.resolveNotification(_siteUrl, reactedBy(3)).presentation.actor,
+        registry
+            .resolveNotification(
+              _siteUrl,
+              reactedBy(3),
+              NamePolicy.usernameFirst,
+            )
+            .presentation
+            .actor,
         'sam and 2 others',
       );
       expect(
-        registry.resolveNotification(_siteUrl, reactedBy(1)).presentation.actor,
+        registry
+            .resolveNotification(
+              _siteUrl,
+              reactedBy(1),
+              NamePolicy.usernameFirst,
+            )
+            .presentation
+            .actor,
         'sam',
         reason: 'a single reaction names only its reactor',
       );
@@ -81,6 +127,7 @@ void main() {
           'count': 3,
         },
       }),
+      NamePolicy.usernameFirst,
     );
 
     expect(resolved.presentation.actor, 'Sam');

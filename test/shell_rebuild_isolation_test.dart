@@ -824,22 +824,25 @@ void main() {
     await mouse.addPointer(location: away);
 
     // Every hover-open of a like count fetches its likers again.
-    for (final name in ['Alex Liker', 'Blair Liker']) {
+    for (final (name, username) in [
+      ('Alex Liker', 'alex'),
+      ('Blair Liker', 'blair'),
+    ]) {
       await mouse.moveTo(tester.getCenter(find.text('1')));
       await tester.pump(HoverPanel.openDelay);
       await tester.pump();
       api.likerResponses.last.complete(
         PostLikers(
           postId: 1,
-          likers: [PostLiker(id: 2, username: 'liker', name: name)],
+          likers: [PostLiker(id: 2, username: username, name: name)],
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(name), findsOneWidget);
+      expect(find.text(username), findsOneWidget);
       await mouse.moveTo(away);
       await tester.pump(HoverPanel.closeDelay);
       await tester.pumpAndSettle();
-      expect(find.text(name), findsNothing);
+      expect(find.text(username), findsNothing);
     }
     expect(api.likerResponses, hasLength(2));
 

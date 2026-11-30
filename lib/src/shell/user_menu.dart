@@ -22,6 +22,7 @@ import 'desktop_header_menu.dart';
 import 'do_not_disturb_dialog.dart';
 import 'external_link.dart';
 import 'invite_list.dart';
+import 'name_policy_builder.dart';
 import 'notification_list.dart';
 import 'platform.dart';
 import 'shell_controller.dart';
@@ -1451,50 +1452,61 @@ class _OwnCardMenuEntry extends StatelessWidget {
       connecting: false,
       dimension: phoneSheet ? 42 : null,
     );
-    if (dropdown) {
-      return DDropdownMenuItem(
-        key: const ValueKey('user-menu-own-card'),
-        leading: avatar,
-        leadingGap: phoneSheet ? 13 : 10,
-        padding: phoneSheet
-            ? const EdgeInsets.all(10.5)
-            : const EdgeInsets.all(8),
-        semanticLabel: '${user.displayName}, @${user.username}',
-        onPressed: () => unawaited(open()),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              user.displayName,
-              style: TextStyle(
-                fontSize: phoneSheet ? 17.5 : DiscourseTypography.compact,
-                fontWeight: FontWeight.w600,
-                color: DTokens.of(context).foreground,
-              ),
+    return NamePolicyBuilder(
+      siteUrl: siteUrl,
+      builder: (context, policy) {
+        final person = policy.person(username: user.username, name: user.name);
+        final secondary = policy.personSecondary(
+          username: user.username,
+          name: user.name,
+        );
+        if (dropdown) {
+          return DDropdownMenuItem(
+            key: const ValueKey('user-menu-own-card'),
+            leading: avatar,
+            leadingGap: phoneSheet ? 13 : 10,
+            padding: phoneSheet
+                ? const EdgeInsets.all(10.5)
+                : const EdgeInsets.all(8),
+            semanticLabel: secondary == null ? person : '$person, $secondary',
+            onPressed: () => unawaited(open()),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  person,
+                  style: TextStyle(
+                    fontSize: phoneSheet ? 17.5 : DiscourseTypography.compact,
+                    fontWeight: FontWeight.w600,
+                    color: DTokens.of(context).foreground,
+                  ),
+                ),
+                if (secondary != null)
+                  Text(
+                    secondary,
+                    style: TextStyle(
+                      fontSize: DControlStyle.menuMetadataSizeOf(context),
+                      color: DTokens.of(context).mutedForeground,
+                    ),
+                  ),
+              ],
             ),
-            Text(
-              '@${user.username}',
-              style: TextStyle(
-                fontSize: DControlStyle.menuMetadataSizeOf(context),
-                color: DTokens.of(context).mutedForeground,
-              ),
+          );
+        }
+        return DItem(
+          key: const ValueKey('user-menu-own-card'),
+          onPressed: () => unawaited(open()),
+          children: [
+            DItemMedia(child: avatar),
+            DItemContent(
+              children: [
+                DItemTitle(child: Text(person)),
+                if (secondary != null) DItemDescription(child: Text(secondary)),
+              ],
             ),
           ],
-        ),
-      );
-    }
-    return DItem(
-      key: const ValueKey('user-menu-own-card'),
-      onPressed: () => unawaited(open()),
-      children: [
-        DItemMedia(child: avatar),
-        DItemContent(
-          children: [
-            DItemTitle(child: Text(user.name ?? user.username)),
-            DItemDescription(child: Text('@${user.username}')),
-          ],
-        ),
-      ],
+        );
+      },
     );
   }
 }

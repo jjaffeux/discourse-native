@@ -43,6 +43,7 @@ const chatNotificationTypes = <PluginNotificationType>[
 ResolvedNotification? _decodeChatNotification(
   String _,
   DiscourseNotification notification,
+  NamePolicy _,
 ) {
   final type = notification.typeId.value;
   if (type != ChatNotificationTypes.mention.wireId &&

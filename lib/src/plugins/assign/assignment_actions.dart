@@ -96,8 +96,12 @@ Future<void> pickAssignee({
   toast.add(
     DToastOptions(
       description: topic
-          ? appL10n.assignedTopicToName(assignee.displayName)
-          : appL10n.assignedToName(assignee.displayName),
+          ? appL10n.assignedTopicToName(
+              assignee.labelFor(controller.namePolicy(session.siteUrl)),
+            )
+          : appL10n.assignedToName(
+              assignee.labelFor(controller.namePolicy(session.siteUrl)),
+            ),
       type: DToastType.success,
     ),
   );
@@ -158,10 +162,17 @@ PersonPick personPickOf(AssignmentAssignee assignee) => switch (assignee) {
 
 /// Who an assignment is with as Discourse names them: a person by their
 /// handle, a group by its name.
-String assigneeHandle(AssignmentAssignee assignee) => switch (assignee) {
-  AssignmentUser(:final username) => '@$username',
-  AssignmentGroup(:final name) => name,
-};
+String assigneeHandle(AssignmentAssignee assignee, NamePolicy policy) =>
+    switch (assignee) {
+      AssignmentUser(:final username, :final name) => switch (policy.actor(
+        username: username,
+        name: name,
+      )) {
+        final person when person == username => '@$username',
+        final person => person,
+      },
+      AssignmentGroup(:final name) => name,
+    };
 
 /// What is said about an assignment past who has it, when anything is.
 String? assignmentDetails(Assignment assignment) {
@@ -193,7 +204,9 @@ class AssignmentEditButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topic = target.type == AssignmentTargetType.topic;
-    final name = assignment.assignee.displayName;
+    final name = assignment.assignee.labelFor(
+      assignNamePolicy(context, siteUrl),
+    );
     final statuses = PluginUiScope.maybe(
       context,
       assignmentControllerService,
@@ -308,6 +321,7 @@ class PostAssignmentNote extends StatelessWidget {
           semanticLabel: assignmentSummary(
             assignment,
             appL10n.postAssignplugin('$postNumber'),
+            assignNamePolicy(context, siteUrl),
           ),
           children: [
             DItemMedia(
@@ -321,7 +335,7 @@ class PostAssignmentNote extends StatelessWidget {
                   child: Text(
                     appL10n.postNumberAssignedTo(
                       postNumber,
-                      assignee.displayName,
+                      assignee.labelFor(assignNamePolicy(context, siteUrl)),
                     ),
                     style: TextStyle(
                       fontSize: DiscourseTypography.control,
@@ -331,7 +345,10 @@ class PostAssignmentNote extends StatelessWidget {
                 ),
                 ExcludeSemantics(
                   child: Text(
-                    assigneeHandle(assignee),
+                    assigneeHandle(
+                      assignee,
+                      assignNamePolicy(context, siteUrl),
+                    ),
                     style: TextStyle(
                       fontSize: DiscourseTypography.preview,
                       color: tokens.mutedForeground,

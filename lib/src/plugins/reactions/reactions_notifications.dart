@@ -20,6 +20,7 @@ const reactionsNotificationTypes = <PluginNotificationType>[
 ResolvedNotification? _decodeReactionNotification(
   String _,
   DiscourseNotification notification,
+  NamePolicy names,
 ) {
   if (notification.typeId.value != ReactionsNotificationTypes.reaction.wireId) {
     return null;
@@ -34,12 +35,18 @@ ResolvedNotification? _decodeReactionNotification(
   // newest as the actor and the one before as `username2`. A by-user
   // consolidated row counts posts instead and carries no `username2`.
   final secondReactor = jsonText(data['username2']);
-  final actor = switch (reactor) {
+  final reactorLabel = reactor == null
+      ? null
+      : names.actor(username: reactor, name: jsonText(data['display_name']));
+  final actor = switch (reactorLabel) {
     final name? when secondReactor != null && count == 2 =>
-      appL10n.likedByTwoUsers(name, secondReactor),
+      appL10n.likedByTwoUsers(
+        name,
+        names.actor(username: secondReactor, name: jsonText(data['name2'])),
+      ),
     final name? when secondReactor != null && count > 2 =>
       appL10n.likedByMultipleUsers(count - 1, name),
-    _ => reactor,
+    _ => reactorLabel,
   };
   final payloadTitle = data['topic_title'];
   final title = payloadTitle is String && payloadTitle.isNotEmpty

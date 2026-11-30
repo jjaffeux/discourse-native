@@ -181,6 +181,7 @@ void main() {
           'display_username': 'recipient',
           'message': 'discourse_post_event.notifications.before_event_reminder',
         }),
+        NamePolicy.usernameFirst,
       )!;
       expect(reminder.presentation.actor, isNull);
       expect(reminder.presentation.phrase, 'Planning is starting soon');
@@ -188,6 +189,7 @@ void main() {
       final invitation = eventNotificationTypes[1].decode(
         _siteUrl,
         row(28, {'event_name': 'Planning', 'display_username': 'sam'}),
+        NamePolicy.usernameFirst,
       )!;
       expect(invitation.presentation.actor, 'sam');
       expect(invitation.presentation.phrase, 'invited you to Planning');
@@ -199,6 +201,7 @@ void main() {
           'message':
               'discourse_post_event.notifications.invite_user_predefined_attendance_notification',
         }),
+        NamePolicy.usernameFirst,
       )!;
       expect(
         assigned.presentation.phrase,

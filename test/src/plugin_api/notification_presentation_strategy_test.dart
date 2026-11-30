@@ -32,19 +32,41 @@ void main() {
       final baseline = plugins.registry.resolveNotification(
         _site,
         _notification,
+        NamePolicy.usernameFirst,
       );
 
       expect(
-        first.resolveNotification(plugins.registry, _site, _notification).path,
+        first
+            .resolveNotification(
+              plugins.registry,
+              _site,
+              _notification,
+              NamePolicy.usernameFirst,
+            )
+            .path,
         baseline.path,
       );
       strategy.enabled = true;
       expect(
-        first.resolveNotification(plugins.registry, _site, _notification).path,
+        first
+            .resolveNotification(
+              plugins.registry,
+              _site,
+              _notification,
+              NamePolicy.usernameFirst,
+            )
+            .path,
         '/t/safe-topic/42/8?view=contributed',
       );
       expect(
-        second.resolveNotification(plugins.registry, _site, _notification).path,
+        second
+            .resolveNotification(
+              plugins.registry,
+              _site,
+              _notification,
+              NamePolicy.usernameFirst,
+            )
+            .path,
         baseline.path,
       );
       expect(
@@ -53,13 +75,21 @@ void main() {
               plugins.registry,
               'https://other.example',
               _notification,
+              NamePolicy.usernameFirst,
             )
             .path,
         baseline.path,
       );
       await first.close();
       expect(
-        first.resolveNotification(plugins.registry, _site, _notification).path,
+        first
+            .resolveNotification(
+              plugins.registry,
+              _site,
+              _notification,
+              NamePolicy.usernameFirst,
+            )
+            .path,
         baseline.path,
       );
     },
@@ -91,10 +121,16 @@ void main() {
         final baseline = plugins.registry.resolveNotification(
           _site,
           _notification,
+          NamePolicy.usernameFirst,
         );
         expect(
           session
-              .resolveNotification(plugins.registry, _site, _notification)
+              .resolveNotification(
+                plugins.registry,
+                _site,
+                _notification,
+                NamePolicy.usernameFirst,
+              )
               .path,
           baseline.path,
         );
@@ -114,7 +150,12 @@ void main() {
       addTearDown(session.close);
       expect(
         session
-            .resolveNotification(plugins.registry, _site, _notification)
+            .resolveNotification(
+              plugins.registry,
+              _site,
+              _notification,
+              NamePolicy.usernameFirst,
+            )
             .path,
         '/t/safe-topic/42/3',
       );
@@ -134,8 +175,12 @@ void main() {
       final session = plugins.openSession(const PluginHostBindings.empty());
       addTearDown(session.close);
       expect(
-        () =>
-            session.resolveNotification(plugins.registry, _site, _notification),
+        () => session.resolveNotification(
+          plugins.registry,
+          _site,
+          _notification,
+          NamePolicy.usernameFirst,
+        ),
         throwsStateError,
       );
     },
@@ -157,7 +202,14 @@ void main() {
     session = plugins.openSession(const PluginHostBindings.empty());
     addTearDown(session.close);
     expect(
-      session.resolveNotification(plugins.registry, _site, _notification).path,
+      session
+          .resolveNotification(
+            plugins.registry,
+            _site,
+            _notification,
+            NamePolicy.usernameFirst,
+          )
+          .path,
       '/t/safe-topic/42/3',
     );
   });

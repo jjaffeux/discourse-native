@@ -1,5 +1,6 @@
 import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/notification.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/plugin_registry.dart';
 import 'package:discourse_native/src/plugins/voice/voice_icons.dart';
 import 'package:discourse_native/src/plugins/voice/voice_plugin.dart';
@@ -29,6 +30,7 @@ void main() {
           'room_slug': 'team-room',
         },
       ),
+      NamePolicy.usernameFirst,
     );
 
     expect(resolved.presentation.actor, 'Sam');
@@ -48,6 +50,7 @@ void main() {
           'room_slug': 'call-1',
         },
       ),
+      NamePolicy.usernameFirst,
     );
 
     expect(resolved.presentation.actor, 'sam');
@@ -60,6 +63,7 @@ void main() {
     final resolved = registry.resolveNotification(
       _siteUrl,
       voiceNotification(data: const {'room_name': 'Team Room'}),
+      NamePolicy.usernameFirst,
     );
 
     expect(resolved.presentation.actor, 'Someone');

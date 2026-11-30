@@ -209,6 +209,7 @@ class StartChattingApi extends FakeDiscourseApi {
 Future<ShellController> startChattingShell(
   StartChattingApi api, {
   int maximumMembers = 10,
+  NamePolicy namePolicy = NamePolicy.usernameFirst,
 }) async {
   final shell = ShellController(
     plugins: installedPlugins,
@@ -216,6 +217,8 @@ Future<ShellController> startChattingShell(
       instance('chat-review.invalid').copyWith(
         user: startChattingUser,
         config: SiteConfig(
+          prioritizeUsernameInUx: namePolicy == NamePolicy.usernameFirst,
+          displayNameOnPosts: namePolicy == NamePolicy.nameFirst,
           plugins: PluginData.none.withValue(
             chatSettingsDataKey,
             ChatSettings(maximumDirectMessageUsers: maximumMembers),

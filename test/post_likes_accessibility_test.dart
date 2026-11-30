@@ -173,16 +173,16 @@ void main() {
         tester.getSemantics(target),
         isSemantics(isFocusable: true, isFocused: true),
       );
-      expect(find.text('Sam Saffron'), findsOneWidget);
+      expect(find.text('sam'), findsOneWidget);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
-      expect(find.text('Sam Saffron'), findsNothing);
+      expect(find.text('sam'), findsNothing);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
 
-      expect(find.text('Sam Saffron'), findsOneWidget);
+      expect(find.text('sam'), findsOneWidget);
       expect(api.likersRequested, [1, 1]);
       expect(api.liked, isEmpty);
       expect(api.unliked, isEmpty);

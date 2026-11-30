@@ -323,7 +323,10 @@ class _CardContent extends StatelessWidget {
           shell.openUserProfile(
             siteUrl,
             username: card.username,
-            displayName: card.displayName,
+            displayName: shell
+                .siteConfigFor(siteUrl)
+                .namePolicy
+                .person(username: card.username, name: card.name),
           );
         },
       ),
@@ -437,7 +440,10 @@ class _CardContent extends StatelessWidget {
                     shell.openUserActivity(
                       siteUrl,
                       username: card.username,
-                      displayName: card.displayName,
+                      displayName: shell
+                          .siteConfigFor(siteUrl)
+                          .namePolicy
+                          .person(username: card.username, name: card.name),
                     );
                   },
                 ),
@@ -519,7 +525,10 @@ class _MobileCardContent extends StatelessWidget {
       shell.openUserProfile(
         siteUrl,
         username: card.username,
-        displayName: card.displayName,
+        displayName: shell
+            .siteConfigFor(siteUrl)
+            .namePolicy
+            .person(username: card.username, name: card.name),
       );
     }
 

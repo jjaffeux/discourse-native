@@ -262,6 +262,25 @@ final class PluginSiteStateHost {
 
   /// Read-only access to category metadata already loaded by the host.
   final TopicCategory? Function(String siteUrl, int id)? categoryFor;
+
+  /// [siteUrl]'s configuration as it changes. A host that cannot announce
+  /// changes offers the configuration it has now.
+  ValueListenable<SiteConfig> siteConfigListenable(String siteUrl) =>
+      siteConfigListenableFor?.call(siteUrl) ??
+      _FixedSiteConfig(siteConfigFor(siteUrl));
+}
+
+final class _FixedSiteConfig implements ValueListenable<SiteConfig> {
+  const _FixedSiteConfig(this.value);
+
+  @override
+  final SiteConfig value;
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
 }
 
 final class PluginAccountEventsHost {

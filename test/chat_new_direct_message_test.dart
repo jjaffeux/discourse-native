@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:discourse_native/discourse_ui.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugins/chat/chat_direct_message_search.dart';
 import 'package:discourse_native/src/shell/relative_time.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
@@ -109,6 +110,27 @@ void main() {
       TargetPlatform.iOS,
     }),
   );
+
+  for (final (policy, title, detail) in [
+    (NamePolicy.usernameFirst, 'maya', 'Maya Chen'),
+    (const NamePolicy(namesPeople: true), 'Maya Chen', '@maya'),
+    (NamePolicy.nameFirst, 'Maya Chen', '@maya'),
+  ]) {
+    testWidgets('a person in the results reads as a $policy site sets it', (
+      tester,
+    ) async {
+      shell.dispose();
+      await shell.pluginTeardown;
+      shell = await startChattingShell(api, namePolicy: policy);
+      await pump(tester);
+      await query(tester, 'maya');
+
+      expect(
+        tester.widget<Text>(user('maya')).textSpan!.toPlainText(),
+        '$title  $detail',
+      );
+    });
+  }
 
   testWidgets(
     'group creation comes first, then recent chats and followed channels '

@@ -9,6 +9,7 @@ import '../plugin_api/plugin_registry.dart';
 import 'cooked_html.dart';
 import 'directory_skeleton.dart';
 import 'forum_theme_surfaces.dart';
+import 'name_policy_builder.dart';
 import 'shell_controller.dart';
 import 'shell_metrics.dart';
 import 'topic_list_view.dart';
@@ -191,7 +192,13 @@ Widget _topicBody(
       if (start == 1) DText(detail!.displayTitle, variant: DTextVariant.h3),
       for (final post in posts) ...[
         const SizedBox(height: 12),
-        DText(post.username, variant: DTextVariant.small),
+        NamePolicyBuilder(
+          siteUrl: siteUrl,
+          builder: (context, policy) => DText(
+            policy.author(username: post.username, name: post.name),
+            variant: DTextVariant.small,
+          ),
+        ),
         CookedHtml(html: post.cooked, siteUrl: siteUrl, transient: true),
         const DSeparator(),
       ],

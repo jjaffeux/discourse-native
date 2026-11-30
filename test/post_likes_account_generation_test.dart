@@ -41,19 +41,19 @@ void main() {
 
     api.responses.single.complete(_publicLikers);
     await _pumpFrames(tester);
-    expect(find.text('Public liker'), findsOneWidget);
+    expect(find.text('public'), findsOneWidget);
     expect(find.text('and 1 other'), findsOneWidget);
     expect(_sheetIndicators, findsNothing);
 
     await _completeSignIn(tester, shell, api, auth);
     expect(ModalRoute.of(tester.element(find.text('2 likes'))), same(route));
     expect(Navigator.of(tester.element(find.text('2 likes'))), same(navigator));
-    expect(find.text('Public liker'), findsNothing);
+    expect(find.text('public'), findsNothing);
     expect(_sheetLikers, findsNothing);
 
     api.responses.last.complete(_accountLikers);
     await tester.pumpAndSettle();
-    expect(find.text('Account liker'), findsOneWidget);
+    expect(find.text('account'), findsOneWidget);
     expect(find.text('and 1 other'), findsOneWidget);
     expect(_sheetIndicators, findsNothing);
     expect(api.apiKeys, [null, 'account-key']);
@@ -76,7 +76,7 @@ void main() {
           api.responses.first.complete(_publicLikers);
           await _pumpFrames(tester);
           expect(shell.likers(1, siteUrl: _site), isNull);
-          expect(find.text('Public liker'), findsNothing);
+          expect(find.text('public'), findsNothing);
           expect(_sheetLikers, findsNothing);
         }
 
@@ -88,8 +88,8 @@ void main() {
         }
 
         expect(shell.likers(1, siteUrl: _site), _accountLikers);
-        expect(find.text('Account liker'), findsOneWidget);
-        expect(find.text('Public liker'), findsNothing);
+        expect(find.text('account'), findsOneWidget);
+        expect(find.text('public'), findsNothing);
         expect(_sheetIndicators, findsNothing);
         expect(api.apiKeys, [null, 'account-key']);
         expect(tester.takeException(), isNull);
@@ -114,7 +114,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("Couldn't reach meta.discourse.org."), findsOneWidget);
-    expect(find.text('Public liker'), findsNothing);
+    expect(find.text('public'), findsNothing);
     expect(_sheetIndicators, findsNothing);
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
@@ -128,8 +128,7 @@ Finder get _sheetLikers => find.descendant(
   of: find.byType(BottomSheet),
   matching: find.byWidgetPredicate(
     (widget) =>
-        widget is Text &&
-        (widget.data == 'Public liker' || widget.data == 'Account liker'),
+        widget is Text && (widget.data == 'public' || widget.data == 'account'),
   ),
 );
 

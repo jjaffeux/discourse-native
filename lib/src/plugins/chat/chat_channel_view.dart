@@ -19,6 +19,7 @@ import 'chat_controller.dart';
 import 'chat_message.dart';
 import 'chat_message_body_staging.dart';
 import 'chat_message_tile.dart';
+import 'chat_name_policy_builder.dart';
 import 'chat_pinned_bar.dart';
 import 'chat_preview.dart';
 import 'chat_route.dart';
@@ -1928,7 +1929,10 @@ class _StreamState extends State<ChatMessageStream>
                     index: row,
                     onLayout: _noteDayRowLayout,
                     child: _showTyping
-                        ? _ChatTypingBubble(users: _typingUsers)
+                        ? _ChatTypingBubble(
+                            siteUrl: widget.siteUrl,
+                            users: _typingUsers,
+                          )
                         : const _LoadingNewerRow(),
                   );
                 }
@@ -2647,13 +2651,20 @@ class _JumpToPresent extends StatelessWidget {
 }
 
 class _ChatTypingBubble extends StatelessWidget {
-  const _ChatTypingBubble({required this.users});
+  const _ChatTypingBubble({required this.siteUrl, required this.users});
 
+  final String siteUrl;
   final List<FoundUser> users;
 
   @override
-  Widget build(BuildContext context) {
-    final names = users.map((user) => user.name ?? user.username).toList();
+  Widget build(BuildContext context) =>
+      ChatNamePolicyBuilder(siteUrl: siteUrl, builder: _bubble);
+
+  Widget _bubble(BuildContext context, NamePolicy policy) {
+    final names = [
+      for (final user in users)
+        policy.author(username: user.username, name: user.name),
+    ];
     final l10n = context.l10n;
     final label = switch (names) {
       [final name] => l10n.chatOnePersonTyping(name),

@@ -12,6 +12,7 @@ import '../models/post.dart';
 import '../models/post_revision.dart';
 import '../theme/app_theme.dart';
 import 'cooked_html.dart';
+import 'name_policy_builder.dart';
 import 'relative_time.dart';
 import 'route_aware_selection_area.dart';
 import 'shell_sheet.dart';
@@ -230,7 +231,7 @@ class _PostRevisionHistoryBodyState extends State<_PostRevisionHistoryBody> {
                   _InlineError(message: error),
                   const SizedBox(height: 12),
                 ],
-                _RevisionAttribution(revision: revision),
+                _RevisionAttribution(revision: revision, siteUrl: siteUrl),
                 if (!compact) ...[
                   const SizedBox(height: 16),
                   _RevisionModePicker(
@@ -718,9 +719,10 @@ List<({String previous, String current})> _markdownDiffRows(String? html) {
 }
 
 class _RevisionAttribution extends StatelessWidget {
-  const _RevisionAttribution({required this.revision});
+  const _RevisionAttribution({required this.revision, required this.siteUrl});
 
   final PostRevision revision;
+  final String siteUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -740,13 +742,22 @@ class _RevisionAttribution extends StatelessWidget {
             spacing: 8,
             runSpacing: 4,
             children: [
-              Text(
-                revision.editorDisplayName.isEmpty
-                    ? context.l10n.unknownEditor
-                    : revision.editorDisplayName,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              NamePolicyBuilder(
+                siteUrl: siteUrl,
+                builder: (context, policy) {
+                  final editor = revision.editorUsername.isEmpty
+                      ? ''
+                      : policy.actor(
+                          username: revision.editorUsername,
+                          name: revision.actingUserName,
+                        );
+                  return Text(
+                    editor.isEmpty ? context.l10n.unknownEditor : editor,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  );
+                },
               ),
               if (date != null)
                 RelativeTimeBuilder(

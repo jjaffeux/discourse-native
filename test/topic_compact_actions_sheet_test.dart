@@ -71,7 +71,7 @@ void topicCompactActionsSheetTests({
         matching: find.byType(DAvatar),
       );
       expect(tester.getSize(avatar), const Size.square(18));
-      expect(find.byTooltip('Assigned to Sam'), findsOneWidget);
+      expect(find.byTooltip('Assigned to sam'), findsOneWidget);
       await tester.tap(assignment);
       await tester.pumpAndSettle();
       expect(find.text('Assigned topic to').hitTestable(), findsOneWidget);

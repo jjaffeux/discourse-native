@@ -3,6 +3,7 @@ import 'dart:async';
 import '../data/cooking_plugin.dart';
 import '../models/bookmark.dart';
 import '../models/discourse_model_codec.dart';
+import '../models/site_config.dart';
 import 'plugin_manifest.dart';
 import 'plugin_registry.dart';
 import 'plugin_ui_scope.dart';
@@ -771,8 +772,9 @@ final class PluginSession implements PluginServiceDirectory {
     PluginRegistry registry,
     String siteUrl,
     DiscourseNotification notification,
+    NamePolicy names,
   ) {
-    final fallback = registry.resolveNotification(siteUrl, notification);
+    final fallback = registry.resolveNotification(siteUrl, notification, names);
     if (_closing || _closed) return fallback;
     final context = PluginNotificationPresentationContext(
       siteUrl: siteUrl,

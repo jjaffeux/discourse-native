@@ -59,6 +59,7 @@ void main() {
                     'discourse_post_event.notifications.${phase}_event_reminder',
               },
             ),
+            NamePolicy.usernameFirst,
           );
           expect(resolved.presentation.phrase, phrase);
           expect(resolved.presentation.actor, isNull);
@@ -78,6 +79,7 @@ void main() {
                   'discourse_post_event.notifications.before_event_reminder',
             },
           ),
+          NamePolicy.usernameFirst,
         );
         expect(resolved.presentation.phrase, 'Planning is starting soon');
       });
@@ -92,6 +94,7 @@ void main() {
           final resolved = plugins.registry.resolveNotification(
             _siteUrl,
             notification(data: {...data, 'message': 'future.reminder'}),
+            NamePolicy.usernameFirst,
           );
           expect(resolved.presentation.phrase, 'Reminder for $title');
           expect(resolved.presentation.icon, EventIcons.calendar);
@@ -109,11 +112,47 @@ void main() {
               'display_username': 'sam',
             },
           ),
+          NamePolicy.usernameFirst,
         );
         expect(resolved.presentation.actor, 'sam');
         expect(resolved.presentation.phrase, 'invited you to Planning');
         expect(resolved.presentation.icon, EventIcons.calendar);
         expect(resolved.path, '/t/planning/700/3');
+      });
+
+      test('an inviter is named as prioritize_full_name_in_ux asks', () {
+        String? actor(NamePolicy names, {String? message}) => plugins.registry
+            .resolveNotification(
+              _siteUrl,
+              DiscourseNotification.fromJson({
+                'id': 42,
+                'notification_type': 28,
+                'topic_id': 700,
+                'slug': 'planning',
+                'acting_user_name': 'Sam Saffron',
+                'data': {
+                  'event_name': 'Planning',
+                  'display_username': 'sam',
+                  'message': ?message,
+                },
+              }),
+              names,
+            )
+            .presentation
+            .actor;
+        const names = NamePolicy(namesActors: true);
+
+        expect(actor(NamePolicy.usernameFirst), 'sam');
+        expect(actor(names), 'Sam Saffron');
+        expect(
+          actor(
+            names,
+            message:
+                'discourse_post_event.notifications.invite_user_predefined_attendance_notification',
+          ),
+          'sam',
+          reason: 'core words the attendance phrase with the username',
+        );
       });
 
       test('routing requires a topic and tolerates absent slug and post', () {
@@ -123,6 +162,7 @@ void main() {
                 .resolveNotification(
                   _siteUrl,
                   notification(type: type, topicId: null),
+                  NamePolicy.usernameFirst,
                 )
                 .path,
             isNull,
@@ -132,6 +172,7 @@ void main() {
                 .resolveNotification(
                   _siteUrl,
                   notification(type: type, slug: '', postNumber: null),
+                  NamePolicy.usernameFirst,
                 )
                 .path,
             '/t/topic/700',

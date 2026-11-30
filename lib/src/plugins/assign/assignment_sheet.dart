@@ -75,6 +75,7 @@ Future<void> showAssignmentEditor({
   final editorKey = GlobalKey<_AssignmentEditorState>();
   bool canDismiss() => !(editorKey.currentState?._saving ?? false);
   Widget editor(VoidCallback close, {Widget? sheet}) => AssignmentEditor(
+    siteUrl: siteUrl,
     key: editorKey,
     title: title,
     drawer: drawer && sheet == null,
@@ -152,6 +153,7 @@ Future<void> showAssignmentEditor({
 class AssignmentEditor extends StatefulWidget {
   const AssignmentEditor({
     super.key,
+    required this.siteUrl,
     required this.loadSuggestions,
     required this.searchAssignees,
     required this.save,
@@ -167,6 +169,7 @@ class AssignmentEditor extends StatefulWidget {
     this.searchDebounce = const Duration(milliseconds: 300),
   }) : assert(!drawer || sheet == null);
 
+  final String siteUrl;
   final AssignmentSuggestionsLoader loadSuggestions;
   final AssignmentAssigneeSearch searchAssignees;
   final AssignmentSave save;
@@ -356,7 +359,10 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
     return [
       for (final assignee in _knownAssignees.values)
         if (assignee.identifier.toLowerCase().contains(query) ||
-            assignee.displayName.toLowerCase().contains(query))
+            assignee
+                .labelFor(NamePolicy.nameFirst)
+                .toLowerCase()
+                .contains(query))
           assignee,
     ];
   }
@@ -788,7 +794,9 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
                       card: true,
                       semanticLabel: appL10n.messageAssignmentsheet(
                         (assignee.isGroup).toString(),
-                        (assignee.displayName).toString(),
+                        assignee.labelFor(
+                          assignNamePolicy(context, widget.siteUrl),
+                        ),
                         (assignee.identifier).toString(),
                       ),
                       label: ExcludeSemantics(
@@ -804,7 +812,11 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
                                 children: [
                                   DItemTitle(
                                     maxLines: null,
-                                    child: Text(assignee.displayName),
+                                    child: AssigneeName(
+                                      siteUrl: widget.siteUrl,
+                                      assignee: assignee,
+                                      builder: (context, label) => Text(label),
+                                    ),
                                   ),
                                   DItemDescription(
                                     maxLines: null,
@@ -968,11 +980,13 @@ class AssignmentAssigneeAvatar extends StatelessWidget {
 class AssignmentDetailRow extends StatelessWidget {
   const AssignmentDetailRow({
     super.key,
+    required this.siteUrl,
     required this.assignment,
     required this.targetLabel,
     this.onTap,
   });
 
+  final String siteUrl;
   final Assignment assignment;
   final String targetLabel;
   final VoidCallback? onTap;
@@ -994,7 +1008,7 @@ class AssignmentDetailRow extends StatelessWidget {
     final label = [
       context.l10n.assignedTo(
         (targetLabel).toString(),
-        (assignment.assignee.displayName).toString(),
+        assignment.assignee.labelFor(assignNamePolicy(context, siteUrl)),
       ),
       ...subtitle,
       if (onTap != null) context.l10n.editAssignmentAssignmentsheet,
@@ -1019,10 +1033,11 @@ class AssignmentDetailRow extends StatelessWidget {
             DItemTitle(
               maxLines: null,
               child: ExcludeSemantics(
-                child: Text(
-                  context.l10n.assignedTo(
-                    (targetLabel).toString(),
-                    (assignment.assignee.displayName).toString(),
+                child: AssigneeName(
+                  siteUrl: siteUrl,
+                  assignee: assignment.assignee,
+                  builder: (context, label) => Text(
+                    context.l10n.assignedTo((targetLabel).toString(), label),
                   ),
                 ),
               ),
@@ -1040,7 +1055,11 @@ class AssignmentDetailRow extends StatelessWidget {
   }
 }
 
-String assignmentSummary(Assignment assignment, String targetLabel) {
+String assignmentSummary(
+  Assignment assignment,
+  String targetLabel,
+  NamePolicy policy,
+) {
   final identity = assignment.assignee.isGroup
       ? appL10n.groupAssignmentsheetValue(
           (assignment.assignee.groupName).toString(),
@@ -1049,7 +1068,7 @@ String assignmentSummary(Assignment assignment, String targetLabel) {
   final parts = <String>[
     appL10n.assignedTo(
       (targetLabel).toString(),
-      (assignment.assignee.displayName).toString(),
+      assignment.assignee.labelFor(policy),
     ),
     identity,
     if (_nullableText(assignment.status) case final status?)
@@ -1073,3 +1092,43 @@ String? _nullableText(String? value) {
 
 String _errorText(Object error) =>
     failureText(error, fallback: appL10n.assignmentRequestFailed);
+
+/// Builds with an assignee's label under the site's current name policy: a
+/// person leads by the site's setting, a group by its name.
+class AssigneeName extends StatelessWidget {
+  const AssigneeName({
+    super.key,
+    required this.siteUrl,
+    required this.assignee,
+    required this.builder,
+  });
+
+  final String siteUrl;
+  final AssignmentAssignee assignee;
+  final Widget Function(BuildContext context, String label) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final siteState = PluginUiScope.maybe(
+      context,
+      assignmentControllerService,
+    )?.siteState;
+    if (siteState == null) {
+      return builder(context, assignee.labelFor(NamePolicy.usernameFirst));
+    }
+    return PluginNamePolicyBuilder(
+      siteConfig: siteState.siteConfigListenable(siteUrl),
+      builder: (context, policy) => builder(context, assignee.labelFor(policy)),
+    );
+  }
+}
+
+/// The policy to word a string with at the moment it is built: a tooltip,
+/// a semantic label or a toast, none of which a config change needs to
+/// reword while it is on screen.
+NamePolicy assignNamePolicy(BuildContext context, String siteUrl) =>
+    PluginUiScope.maybe(
+      context,
+      assignmentControllerService,
+    )?.namePolicy(siteUrl) ??
+    NamePolicy.usernameFirst;

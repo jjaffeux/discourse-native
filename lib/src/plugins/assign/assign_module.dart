@@ -71,6 +71,7 @@ final class AssignModule implements PluginModule {
                   true,
             );
           },
+          siteState: siteState,
           statusOptionsReader: (siteUrl) {
             final config = siteState.siteConfigFor(siteUrl);
             return (

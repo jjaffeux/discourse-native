@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import 'chat_controller.dart';
+import 'chat_name_policy_builder.dart';
 import 'chat_route.dart';
 import 'chat_search.dart';
 import 'chat_search_controller.dart';
@@ -235,6 +236,7 @@ class _ChatSearchViewState extends State<ChatSearchView> {
             );
           }
           return _ChatSearchResult(
+            siteUrl: widget.siteUrl,
             hit: state.hits[index],
             onOpen: () => unawaited(_open(state.hits[index], activation)),
           );
@@ -483,18 +485,30 @@ class _SearchControls extends StatelessWidget {
 }
 
 class _ChatSearchResult extends StatelessWidget {
-  const _ChatSearchResult({required this.hit, required this.onOpen});
+  const _ChatSearchResult({
+    required this.siteUrl,
+    required this.hit,
+    required this.onOpen,
+  });
 
+  final String siteUrl;
   final ChatSearchHit hit;
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ChatNamePolicyBuilder(siteUrl: siteUrl, builder: _result);
+
+  Widget _result(BuildContext context, NamePolicy policy) {
     final theme = Theme.of(context);
+    final author = policy.author(
+      username: hit.message.author.username,
+      name: hit.message.author.name,
+    );
     final threadTitle = hit.threadTitle;
     final preview = SearchExcerpt.fromHtml(hit.excerpt ?? '').plainText.trim();
     final label = [
-      '${hit.message.author.displayName}:',
+      '$author:',
       if (preview.isNotEmpty) preview,
       if (threadTitle != null) context.l10n.inThread((threadTitle).toString()),
     ].join(' ');
@@ -506,7 +520,7 @@ class _ChatSearchResult extends StatelessWidget {
       children: [
         DItemContent(
           children: [
-            DItemTitle(child: SearchText(hit.message.author.displayName)),
+            DItemTitle(child: SearchText(author)),
             DItemDescription(
               maxLines: 2,
               child: SearchText(

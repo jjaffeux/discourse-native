@@ -13,6 +13,7 @@ import '../models/forum_workspace.dart';
 import '../models/notification.dart';
 import '../models/post.dart';
 import '../models/sidebar.dart';
+import '../models/site_config.dart';
 import '../models/topic.dart';
 import '../models/user_card.dart';
 import '../models/user_draft.dart';
@@ -830,17 +831,19 @@ final class PluginRegistry
             .where((definition) => definition.wireType.wireId == id.value)
             .firstOrNull;
 
-  /// [notification] as it reads on [siteUrl], the forum it came from.
+  /// [notification] as it reads on [siteUrl], the forum it came from, whose
+  /// policy is [names].
   ResolvedNotification resolveNotification(
     String siteUrl,
     DiscourseNotification notification,
+    NamePolicy names,
   ) {
     final definition = notificationType(notification.typeId);
     if (definition == null) {
-      return resolveCoreNotification(siteUrl, notification);
+      return resolveCoreNotification(siteUrl, notification, names);
     }
     try {
-      return definition.decode(siteUrl, notification) ??
+      return definition.decode(siteUrl, notification, names) ??
           fallbackNotification(notification);
     } catch (error) {
       return fallbackNotification(notification);

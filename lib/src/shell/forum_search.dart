@@ -1113,7 +1113,7 @@ class _ForumSearchState extends State<ForumSearch> {
         ? null
         : ContentRoute(
             destination: result.destination!,
-            title: result.title,
+            title: result.titleFor(shell.siteConfigFor(site).namePolicy),
             icon: DIcons.magnifyingGlass,
           );
     final preserveSearch =
@@ -1161,7 +1161,7 @@ class _ForumSearchState extends State<ForumSearch> {
       await openLink(
         context,
         resolveSiteRootPath(site, result.path),
-        title: result.title,
+        title: result.titleFor(shell.siteConfigFor(site).namePolicy),
         siteUrl: site,
         panel: shell.desktopPanelsEnabled ? ForumPanel.main : null,
         onNavigated: () {

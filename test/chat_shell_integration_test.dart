@@ -5178,9 +5178,14 @@ void _registerChatShellTests() {
         expect(api.chatReactorsRequested, [
           (channelId: 9, messageId: 1, filter: 'clap'),
         ]);
-        expect(find.byType(ReactionUsersList), findsOneWidget);
-        expect(find.text('Sam Saffron'), findsOneWidget);
-        expect(find.text('codinghorror'), findsOneWidget);
+        final reactors = find.byType(ReactionUsersList);
+        expect(reactors, findsOneWidget);
+        for (final username in ['sam', 'codinghorror']) {
+          expect(
+            find.descendant(of: reactors, matching: find.text(username)),
+            findsOneWidget,
+          );
+        }
         expect(api.reactorsRequested, isEmpty);
       }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 

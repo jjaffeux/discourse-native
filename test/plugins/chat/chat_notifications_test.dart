@@ -1,5 +1,6 @@
 import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/notification.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/plugin_registry.dart';
 import 'package:discourse_native/src/plugins/chat/chat_plugin.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,7 @@ void main() {
           'chat_message_id': 44,
         },
       ),
+      NamePolicy.usernameFirst,
     );
 
     expect(resolved.presentation.actor, 'sam');
@@ -53,13 +55,21 @@ void main() {
 
     expect(
       registry
-          .resolveNotification(_siteUrl, chatNotification(29, data: data))
+          .resolveNotification(
+            _siteUrl,
+            chatNotification(29, data: data),
+            NamePolicy.usernameFirst,
+          )
           .path,
       '/chat/c/-/9/t/3',
     );
     expect(
       registry
-          .resolveNotification(_siteUrl, chatNotification(40, data: data))
+          .resolveNotification(
+            _siteUrl,
+            chatNotification(40, data: data),
+            NamePolicy.usernameFirst,
+          )
           .path,
       '/chat/c/-/9/t/3/44',
     );
@@ -74,6 +84,7 @@ void main() {
               postNumber: 4,
               data: data,
             ),
+            NamePolicy.usernameFirst,
           )
           .path,
       '/t/chat-transcript/12/4',
@@ -91,6 +102,7 @@ void main() {
           'chat_channel_id': -1,
         },
       ),
+      NamePolicy.usernameFirst,
     );
 
     expect(resolved.presentation.actor, 'david');

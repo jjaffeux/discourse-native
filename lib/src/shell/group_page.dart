@@ -11,6 +11,7 @@ import '../foundation/icons/d_icons.dart';
 import '../models/found_user.dart';
 import '../models/group.dart';
 import '../models/group_route.dart';
+import '../models/site_config.dart';
 import '../plugin_api/plugin_registry.dart';
 import '../plugin_api/site_plugin_api.dart';
 import '../theme/app_theme.dart';
@@ -23,6 +24,7 @@ import 'group/group_manage_controller.dart';
 import 'group/group_members_controller.dart';
 import 'group/group_page_types.dart';
 import 'group_flair.dart';
+import 'name_policy_builder.dart';
 import 'relative_time.dart';
 import 'shell_sheet.dart';
 import 'skeleton_fill.dart';
@@ -230,6 +232,7 @@ class _GroupPageState extends State<GroupPage> {
         onLoadMore: widget.onLoadMore,
       ),
       GroupRoute.requests => _RequestsSection(
+        siteUrl: widget.siteUrl,
         page: widget.data.requesters,
         loading: widget.data.sectionLoading,
         loadingMore: widget.data.loadingMore,

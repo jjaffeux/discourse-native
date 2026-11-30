@@ -204,6 +204,8 @@ final class VoiceController extends ChangeNotifier {
     VoiceIdleTimerFactory? timerFactory,
     DateTime Function()? clock,
     VoiceSiteNameLookup? siteNameFor,
+    ValueListenable<SiteConfig> Function(String siteUrl)?
+    siteConfigListenableFor,
     VoiceSiteFlagReader? meshPrivacyWarningEnabledFor,
     VoiceIncomingCallAnswered? onIncomingCallAnswered,
     PluginPostFlagCatalogReader? postFlagCatalog,
@@ -218,6 +220,7 @@ final class VoiceController extends ChangeNotifier {
        _idleClock = idleClock,
        _clock = clock ?? DateTime.now,
        _siteNameFor = siteNameFor,
+       _siteConfigListenableFor = siteConfigListenableFor,
        _meshPrivacyWarningEnabledFor = meshPrivacyWarningEnabledFor,
        _onIncomingCallAnswered = onIncomingCallAnswered,
        _userIdFor = userIdFor,
@@ -254,6 +257,20 @@ final class VoiceController extends ChangeNotifier {
   final VoiceIdleTimerFactory _timerFactory;
   final DateTime Function() _clock;
   final VoiceSiteNameLookup? _siteNameFor;
+  final ValueListenable<SiteConfig> Function(String siteUrl)?
+  _siteConfigListenableFor;
+
+  static final ValueListenable<SiteConfig> _unknownSiteConfig = ValueNotifier(
+    const SiteConfig.unknown(),
+  );
+
+  /// The site's settings as they change, for what a site's name settings
+  /// decide on screen. A host that offers none leaves core's defaults.
+  ValueListenable<SiteConfig> siteConfigListenableFor(String siteUrl) =>
+      _siteConfigListenableFor?.call(siteUrl) ?? _unknownSiteConfig;
+
+  NamePolicy namePolicyFor(String siteUrl) =>
+      siteConfigListenableFor(siteUrl).value.namePolicy;
   final VoiceSiteFlagReader? _meshPrivacyWarningEnabledFor;
   final VoiceIncomingCallAnswered? _onIncomingCallAnswered;
   final Duration Function()? _idleClock;
@@ -262,6 +279,7 @@ final class VoiceController extends ChangeNotifier {
     calls: _calls,
     directoryFor: (siteUrl) => _roomDirectories[siteUrl],
     userIdFor: _userIdFor,
+    namePolicyFor: namePolicyFor,
     publish: () {
       _notifyRoomListChanged();
       notifyListeners();

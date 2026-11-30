@@ -10,6 +10,7 @@ import '../data/site_lifecycle.dart';
 import '../foundation/count_label.dart';
 import '../foundation/icons/d_icons.dart';
 import '../models/discourse_instance.dart';
+import '../models/site_config.dart';
 import '../models/user_card.dart';
 import '../models/user_summary.dart';
 import '../plugin_api/global_search_models.dart';
@@ -18,6 +19,7 @@ import '../theme/discourse_typography.dart';
 import 'avatar_image.dart';
 import 'category_icon.dart';
 import 'content_reading_lane.dart';
+import 'name_policy_builder.dart';
 import 'relative_time.dart';
 import 'shell_controller.dart';
 import 'shell_scope.dart';
@@ -554,17 +556,31 @@ class _ProfileCard extends StatelessWidget {
     );
   }
 
-  Widget _identity(BuildContext context, List<Widget> decorations) {
+  Widget _identity(BuildContext context, List<Widget> decorations) =>
+      NamePolicyBuilder(
+        siteUrl: instance.url,
+        builder: (context, policy) =>
+            _identityFor(context, decorations, policy),
+      );
+
+  Widget _identityFor(
+    BuildContext context,
+    List<Widget> decorations,
+    NamePolicy policy,
+  ) {
     final user = instance.user!;
-    final name = user.name?.trim();
-    final label = name == null || name.isEmpty ? user.username : name;
+    final label = policy.person(username: user.username, name: user.name);
+    final secondary = policy.personSecondary(
+      username: user.username,
+      name: user.name,
+    );
     final identity = Semantics(
       header: true,
       child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
     final facts = _ProfileFacts(
       facts: [
-        (icon: null, text: '@${user.username}'),
+        if (secondary != null) (icon: null, text: secondary),
         (icon: DIcons.globe, text: instance.title),
         if (summary.canSeeSummaryStats)
           (
@@ -1597,22 +1613,34 @@ class _UserRows extends StatelessWidget {
           rows: [
             for (final user in users)
               (
-                UserCardTarget(
-                  username: user.username,
+                NamePolicyBuilder(
                   siteUrl: siteUrl,
-                  semanticLabel: context.l10n.viewProfileForUsersummary(
-                    user.displayName,
-                    countLabel(user.count, noun),
-                  ),
-                  child: _RowName(
-                    mark: _SummaryAvatar(
+                  builder: (context, policy) {
+                    final person = policy.person(
                       username: user.username,
-                      avatarUrl: user.avatarUrl,
-                      dimension: 21,
-                    ),
-                    title: user.displayName,
-                    note: '@${user.username}',
-                  ),
+                      name: user.name,
+                    );
+                    return UserCardTarget(
+                      username: user.username,
+                      siteUrl: siteUrl,
+                      semanticLabel: context.l10n.viewProfileForUsersummary(
+                        person,
+                        countLabel(user.count, noun),
+                      ),
+                      child: _RowName(
+                        mark: _SummaryAvatar(
+                          username: user.username,
+                          avatarUrl: user.avatarUrl,
+                          dimension: 21,
+                        ),
+                        title: person,
+                        note: policy.personSecondary(
+                          username: user.username,
+                          name: user.name,
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 [Text(_number(user.count))],
               ),

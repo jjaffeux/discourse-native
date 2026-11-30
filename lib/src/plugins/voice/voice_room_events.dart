@@ -5,6 +5,7 @@ final class _VoiceRoomEvents {
     required this._calls,
     required this._directoryFor,
     required this._userIdFor,
+    required this._namePolicyFor,
     required this._publish,
     required this._notify,
     required this._observe,
@@ -16,6 +17,7 @@ final class _VoiceRoomEvents {
   final _VoiceCallManager _calls;
   final _VoiceRoomDirectory? Function(String) _directoryFor;
   final VoiceUserIdLookup _userIdFor;
+  final NamePolicy Function(String siteUrl) _namePolicyFor;
   final VoidCallback _publish;
   final void Function(String) _notify;
   final void Function(Future<void> Function()) _observe;
@@ -152,7 +154,9 @@ final class _VoiceRoomEvents {
       if (raiser != null) {
         _notify(
           appL10n.raisedTheirHandToSpeak(
-            (raiser.name ?? raiser.username).toString(),
+            _namePolicyFor(
+              siteUrl,
+            ).person(username: raiser.username, name: raiser.name).toString(),
           ),
         );
       }

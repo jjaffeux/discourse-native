@@ -347,7 +347,7 @@ void main() {
         expect(
           find.descendant(
             of: note,
-            matching: find.text('Post #2 assigned to Sam'),
+            matching: find.text('Post #2 assigned to sam'),
           ),
           findsOneWidget,
         );
@@ -436,7 +436,7 @@ void main() {
       expect(face.left, box.left + 8);
       expect(
         tester
-            .widget<Text>(find.text('Post #2 assigned to Sam'))
+            .widget<Text>(find.text('Post #2 assigned to sam'))
             .style
             ?.fontSize,
         13,
@@ -449,7 +449,7 @@ void main() {
       await tester.tap(pencil);
       await tester.pumpAndSettle();
       expect(find.text('Reassign post'), findsOneWidget);
-      expect(find.text('Unassign Sam from post'), findsOneWidget);
+      expect(find.text('Unassign sam from post'), findsOneWidget);
       expect(find.text('Add a note'), findsOneWidget);
     });
 
@@ -706,7 +706,7 @@ void main() {
           );
           expect(find.text('#3, #2'), findsOneWidget);
           expect(find.byType(AssignmentAssigneeAvatar), findsNWidgets(2));
-          expect(find.text('Sam'), findsOneWidget);
+          expect(find.text('sam'), findsOneWidget);
           expect(find.text('support'), findsOneWidget);
           expect(find.textContaining('Topic'), findsNothing);
           expect(find.text('· group'), findsOneWidget);
@@ -715,7 +715,7 @@ void main() {
           expect(find.textContaining('Hidden from'), findsNothing);
           expect(
             find.bySemanticsLabel(
-              'Topic assigned to Sam, user @sam, status In progress, '
+              'Topic assigned to sam, user @sam, status In progress, '
               'note Hidden from the compact token',
             ),
             findsOneWidget,
@@ -943,7 +943,7 @@ void main() {
         'can_assign': true,
         'indirectly_assigned_to': post,
       });
-      expect(one.compactAction?.label, 'Assigned to Zoe');
+      expect(one.compactAction?.label, 'Assigned to zoe');
       expect(one.compactAction?.onSelected, isNull);
       expect(one.actions, isEmpty);
       // Only posts are given out, so the topic can still be.
@@ -1140,7 +1140,7 @@ void main() {
         isFalse,
       );
       expect(tester.getSemantics(change).label, 'Reassign topic');
-      expect(tester.getSemantics(remove).label, 'Unassign Sam from topic');
+      expect(tester.getSemantics(remove).label, 'Unassign sam from topic');
       expect(tester.getRect(row).contains(tester.getCenter(change)), isTrue);
       expect(tester.getRect(row).contains(tester.getCenter(remove)), isTrue);
       expect(tester.takeException(), isNull);
@@ -1303,7 +1303,7 @@ void main() {
         expect(find.textContaining('deliberately long'), findsNothing);
         expect(
           tester.getSemantics(topicRow).label,
-          'Topic assigned to Sam, user @sam, '
+          'Topic assigned to sam, user @sam, '
           'note A deliberately long topic note',
         );
         expect(

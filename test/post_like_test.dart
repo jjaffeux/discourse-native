@@ -130,12 +130,12 @@ void main() {
 
       expect(likers.postId, 1);
       expect(likers.likers.map((l) => l.username), ['sam', 'codinghorror']);
-      expect(likers.likers.first.displayName, 'Sam Saffron');
+      expect(likers.likers.first.name, 'Sam Saffron');
       expect(
         likers.likers.first.avatarUrl,
         '$site/user_avatar/meta/sam/90/1_2.png',
       );
-      expect(likers.likers.last.displayName, 'codinghorror');
+      expect(likers.likers.last.username, 'codinghorror');
       expect(likers.likers.last.avatarUrl, isNull);
     });
 

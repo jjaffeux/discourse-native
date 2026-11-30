@@ -341,7 +341,12 @@ class _EventCardState extends State<EventCard> {
                                       site: siteUrl,
                                       size: 20,
                                     ),
-                                    Text(creator.name ?? creator.username),
+                                    EventPersonName(
+                                      siteUrl: siteUrl,
+                                      person: creator,
+                                      builder: (context, label, _) =>
+                                          Text(label),
+                                    ),
                                   ],
                                 ],
                               ),

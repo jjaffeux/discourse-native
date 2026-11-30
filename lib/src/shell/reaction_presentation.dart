@@ -8,6 +8,7 @@ import '../plugin_api/composer_sheet_header.dart';
 import '../plugin_api/reaction_presentation.dart';
 import '../theme/app_theme.dart';
 import 'avatar_image.dart';
+import 'name_policy_builder.dart';
 import 'platform.dart';
 import 'site_emoji_image.dart';
 import 'skeleton_fill.dart';
@@ -447,11 +448,14 @@ class _ReactorRow extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Flexible(
-              child: Text(
-                reactor.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium,
+              child: NamePolicyBuilder(
+                siteUrl: siteUrl,
+                builder: (context, policy) => Text(
+                  policy.person(username: reactor.username, name: reactor.name),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
+                ),
               ),
             ),
           ],

@@ -1,6 +1,8 @@
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/models/bookmark.dart';
 import 'package:discourse_native/src/models/notification.dart';
+import 'package:discourse_native/src/models/site_config.dart';
+import 'package:discourse_native/src/plugin_api/notification_types.dart';
 import 'package:discourse_native/src/shell/bookmark_list.dart';
 import 'package:discourse_native/src/shell/notification_list.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
@@ -15,14 +17,13 @@ void main() {
       var opens = 0;
       await _pumpRow(
         tester,
-        NotificationRow(
-          notification: const DiscourseNotification.test(
+        _row(
+          const DiscourseNotification.test(
             id: 1,
             typeId: NotificationTypeId(2),
             title: 'A useful topic',
             data: {'display_username': 'sam'},
           ),
-          siteUrl: 'https://meta.example',
           onTap: () => opens++,
         ),
       );
@@ -131,3 +132,17 @@ FocusNode _focusTarget(WidgetTester tester, Finder target) {
   focus.requestFocus();
   return focus;
 }
+
+NotificationRow _row(
+  DiscourseNotification notification, {
+  required VoidCallback onTap,
+}) => NotificationRow(
+  siteUrl: 'https://meta.example',
+  notification: notification,
+  resolved: resolveCoreNotification(
+    'https://meta.example',
+    notification,
+    NamePolicy.usernameFirst,
+  ),
+  onTap: onTap,
+);

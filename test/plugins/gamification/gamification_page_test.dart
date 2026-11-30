@@ -114,6 +114,41 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('a site changing its name settings relabels the leaderboard', (
+    tester,
+  ) async {
+    gameSize(tester, const Size(1200, 1000));
+    final f = GamificationFixture();
+    addTearDown(f.dispose);
+    f.publicResponse = gameResponse(
+      users: [
+        {...gameUser(score: 1234), 'name': 'Ada Lovelace', 'username': 'ada'},
+      ],
+    );
+    await tester.pumpWidget(gameApp(page(f)));
+    await tester.pumpAndSettle();
+    Finder member(String text) =>
+        find.descendant(of: find.byType(DTable), matching: find.text(text));
+
+    expect(member('ada'), findsOneWidget);
+    expect(member('Ada Lovelace'), findsOneWidget);
+    expect(
+      tester.getTopLeft(member('ada')).dy,
+      lessThan(tester.getTopLeft(member('Ada Lovelace')).dy),
+    );
+
+    f.config.value = SiteConfig(
+      prioritizeUsernameInUx: false,
+      plugins: f.config.value.plugins,
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(member('Ada Lovelace')).dy,
+      lessThan(tester.getTopLeft(member('@ada')).dy),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
   testWidgets(
     'pull refresh retains period and results until server data arrives',
     (tester) async {

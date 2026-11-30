@@ -16,13 +16,12 @@ String buildPostQuote({
   // The attribution is saved for every reader, so it follows the site's name
   // policy exactly as core's `buildQuote` does: a full name, kept attributable
   // by its `username:`, only where the site puts names first.
-  final fullName = post.name?.trim();
-  final usesFullName =
-      config.prioritizesFullName && fullName != null && fullName.isNotEmpty;
-  final quotedName = (usesFullName ? fullName : post.username).replaceAll(
-    RegExp(r'''["'‘’“”«»‹›]'''),
-    '',
+  final author = config.namePolicy.author(
+    username: post.username,
+    name: post.name,
   );
+  final usesFullName = author != post.username;
+  final quotedName = author.replaceAll(RegExp(r'''["'‘’“”«»‹›]'''), '');
   final params = <String>[
     quotedName,
     'post:${post.postNumber}',
