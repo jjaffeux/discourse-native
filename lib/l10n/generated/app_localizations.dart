@@ -12214,12 +12214,6 @@ abstract class AppLocalizations {
   /// English UI message used by shell/instance_actions.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'More Options'**
-  String get moreOptionsInstanceactions;
-
-  /// English UI message used by shell/instance_actions.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Forum actions'**
   String get forumActions;
 

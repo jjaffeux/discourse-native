@@ -28,7 +28,6 @@ import '../forum_theme_surfaces.dart';
 import '../platform.dart';
 import '../shell_metrics.dart';
 import '../shell_scope.dart';
-import '../shell_sheet.dart';
 import '../skeleton_fill.dart';
 import '../topic_category_selector.dart';
 import '../topic_tag_selector.dart';
@@ -4829,62 +4828,18 @@ class _ComposerUploadButton extends StatefulWidget {
 enum _ComposerUploadSource { files, photos }
 
 class _ComposerUploadButtonState extends State<_ComposerUploadButton> {
-  bool _choosingSource = false;
   bool _picking = false;
 
-  Future<_ComposerUploadSource?> _chooseSource() async {
-    setState(() => _choosingSource = true);
-    try {
-      return await showShellSheet<_ComposerUploadSource>(
-        context: context,
-        title: context.l10n.upload,
-        builder: (context) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DButton(
-              key: const ValueKey('composer-upload-files'),
-              label: Text(context.l10n.files),
-              icon: const DIcon(DIcons.fileLines),
-              variant: DButtonVariant.ghost,
-              alignment: AlignmentDirectional.centerStart,
-              onPressed: () =>
-                  DDialogClose.close(context, _ComposerUploadSource.files),
-            ),
-            DButton(
-              key: const ValueKey('composer-upload-photos'),
-              label: Text(context.l10n.photoLibrary),
-              icon: const DIcon(DNativeIcons.image),
-              variant: DButtonVariant.ghost,
-              alignment: AlignmentDirectional.centerStart,
-              onPressed: () =>
-                  DDialogClose.close(context, _ComposerUploadSource.photos),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _choosingSource = false);
-    }
-  }
-
-  Future<void> _pick([_ComposerUploadSource? source]) async {
+  Future<void> _pick(_ComposerUploadSource source) async {
     final composer = widget.composer;
-    if (!composer.canUpload || _choosingSource || _picking) return;
-    // Keep the insertion point from before a sheet or picker takes focus.
+    if (!composer.canUpload || _picking) return;
+    // Keep the insertion point from before the picker takes focus.
     final selection = composer.text.selection;
     final measuredAgainst = composer.text.text;
     final offset = selection.isValid
         ? selection.extentOffset
         : measuredAgainst.length;
-    final chosen = source ?? await _chooseSource();
-    if (chosen == null ||
-        !mounted ||
-        !identical(widget.composer, composer) ||
-        !composer.canUpload) {
-      return;
-    }
-    final photos = chosen == _ComposerUploadSource.photos;
+    final photos = source == _ComposerUploadSource.photos;
     final picker = photos
         ? widget.pickImages ?? _sitePhotoLibrary(context, composer)
         : widget.pickFiles;
@@ -4917,33 +4872,20 @@ class _ComposerUploadButtonState extends State<_ComposerUploadButton> {
     }
   }
 
-  Widget _trigger(BuildContext context, {DDropdownMenuTriggerState? menu}) =>
-      DButton.iconOnly(
-        key: const ValueKey('composer-upload'),
-        tooltip: context.l10n.upload,
-        onPressed: !widget.composer.canUpload || _picking
-            ? null
-            : menu?.toggle ?? () => unawaited(_pick()),
-        focusNode: menu?.focusNode,
-        hasPopup: true,
-        expanded: menu?.open ?? _choosingSource,
-        icon: const DIcon(DIcons.paperclip),
-        variant: _composerToolbarVariant(context),
-        foregroundColor: DTokens.of(context).mutedControlForeground,
-        size: _composerToolbarSize(context),
-      );
-
   @override
   Widget build(BuildContext context) {
-    if (context.isTouch) return _trigger(context);
     final canPick = widget.composer.canUpload && !_picking;
     return DDropdownMenu(
+      // On a phone the choice comes up as every other phone menu does.
+      sheetOnMobile: true,
+      mobileSheetVariant: DSheetVariant.adaptiveMenu,
       content: DDropdownMenuContent(
         semanticLabel: context.l10n.upload,
         side: DPopoverSide.top,
         children: [
           DDropdownMenuItem(
             key: const ValueKey('composer-upload-files'),
+            leading: const DIcon(DIcons.fileLines),
             onPressed: canPick
                 ? () => unawaited(_pick(_ComposerUploadSource.files))
                 : null,
@@ -4951,6 +4893,7 @@ class _ComposerUploadButtonState extends State<_ComposerUploadButton> {
           ),
           DDropdownMenuItem(
             key: const ValueKey('composer-upload-photos'),
+            leading: const DIcon(DNativeIcons.image),
             onPressed: canPick
                 ? () => unawaited(_pick(_ComposerUploadSource.photos))
                 : null,
@@ -4959,7 +4902,18 @@ class _ComposerUploadButtonState extends State<_ComposerUploadButton> {
         ],
       ),
       child: DDropdownMenuTrigger(
-        builder: (context, menu) => _trigger(context, menu: menu),
+        builder: (context, menu) => DButton.iconOnly(
+          key: const ValueKey('composer-upload'),
+          tooltip: context.l10n.upload,
+          onPressed: canPick ? menu.toggle : null,
+          focusNode: menu.focusNode,
+          hasPopup: true,
+          expanded: menu.open,
+          icon: const DIcon(DIcons.paperclip),
+          variant: _composerToolbarVariant(context),
+          foregroundColor: DTokens.of(context).mutedControlForeground,
+          size: _composerToolbarSize(context),
+        ),
       ),
     );
   }

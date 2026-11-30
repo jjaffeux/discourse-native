@@ -7189,9 +7189,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openForumInBrowser => 'Open forum in browser';
 
   @override
-  String get moreOptionsInstanceactions => 'More Options';
-
-  @override
   String get forumActions => 'Forum actions';
 
   @override

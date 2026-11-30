@@ -8,7 +8,6 @@ import '../models/discourse_instance.dart';
 import 'adaptive_dialog_action.dart';
 import 'platform.dart';
 import 'shell_scope.dart';
-import 'shell_sheet.dart';
 
 Future<void> confirmInstanceRemoval(
   BuildContext context,
@@ -76,102 +75,11 @@ class _InstanceActionsState extends State<InstanceActions> {
   final DContextMenuTriggerController _trigger =
       DContextMenuTriggerController();
 
-  void _open(Offset position) {
-    if (_menu.isOpen) {
-      _menu.close();
-      return;
-    }
-    _trigger.openAt(
-      position,
-      interaction: context.isTouch
-          ? DPopoverInteraction.touch
-          : DPopoverInteraction.mouse,
-    );
-  }
+  // A phone shows the same actions as every phone menu, from a long press.
+  final DDropdownMenuController _sheet = DDropdownMenuController();
 
   void _openFromKeyboard() {
-    if (_menu.isOpen) return;
-    _trigger.openFromKeyboard();
-  }
-
-  Future<void> _openSheet() async {
-    final asked = await showShellSheet<_InstanceSheetAction>(
-      context: context,
-      title: widget.instance.title,
-      builder: (sheetContext) {
-        final theme = Theme.of(sheetContext);
-
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              widget.instance.host,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 20),
-            if (widget.onMoveUp != null || widget.onMoveDown != null) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: DButton(
-                      label: Text(appL10n.moveUp),
-                      onPressed: widget.onMoveUp == null
-                          ? null
-                          : () => DDialogClose.close<_InstanceSheetAction>(
-                              sheetContext,
-                              _InstanceSheetAction.moveUp,
-                            ),
-                      icon: const DIcon(DIcons.arrowUp),
-                    ),
-                  ),
-                  const SizedBox(width: DSpacing.controlGap),
-                  Expanded(
-                    child: DButton(
-                      label: Text(appL10n.moveDown),
-                      onPressed: widget.onMoveDown == null
-                          ? null
-                          : () => DDialogClose.close<_InstanceSheetAction>(
-                              sheetContext,
-                              _InstanceSheetAction.moveDown,
-                            ),
-                      icon: const RotatedBox(
-                        quarterTurns: 2,
-                        child: DIcon(DIcons.arrowUp, size: 18),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-            ],
-            DButton(
-              label: Text(appL10n.removeForum),
-              onPressed: () => DDialogClose.close<_InstanceSheetAction>(
-                sheetContext,
-                _InstanceSheetAction.remove,
-              ),
-              icon: const DIcon(DIcons.trashCan),
-              variant: DButtonVariant.destructive,
-            ),
-          ],
-        );
-      },
-    );
-
-    if (!mounted) return;
-    switch (asked) {
-      case _InstanceSheetAction.moveUp:
-        widget.onMoveUp?.call();
-      case _InstanceSheetAction.moveDown:
-        widget.onMoveDown?.call();
-      case _InstanceSheetAction.remove:
-        await _confirmRemoval();
-      case null:
-        return;
-    }
+    if (!_menu.isOpen) _trigger.openFromKeyboard();
   }
 
   Future<void> _confirmRemoval() async {
@@ -181,61 +89,87 @@ class _InstanceActionsState extends State<InstanceActions> {
   @override
   void dispose() {
     _menu.dispose();
+    _sheet.dispose();
     super.dispose();
-  }
-
-  List<Widget> _items() {
-    if (context.isTouch) {
-      return [
-        DContextMenuItem(
-          leading: const DIcon(DIcons.ellipsis, size: 16),
-          onPressed: _openSheet,
-          child: Text(appL10n.moreOptionsInstanceactions),
-        ),
-      ];
-    }
-
-    return [
-      if (widget.onMoveUp != null)
-        DContextMenuItem(
-          leading: const DIcon(DIcons.arrowUp, size: 16),
-          onPressed: widget.onMoveUp,
-          child: Text(appL10n.moveUp),
-        ),
-      if (widget.onMoveDown != null)
-        DContextMenuItem(
-          leading: const RotatedBox(
-            quarterTurns: 2,
-            child: DIcon(DIcons.arrowUp, size: 16),
-          ),
-          onPressed: widget.onMoveDown,
-          child: Text(appL10n.moveDown),
-        ),
-      if (widget.onMoveUp != null || widget.onMoveDown != null)
-        const DContextMenuSeparator(),
-      DContextMenuItem(
-        leading: const DIcon(DIcons.trashCan, size: 16),
-        variant: DContextMenuItemVariant.destructive,
-        onPressed: _confirmRemoval,
-        child: Text(appL10n.removeForum),
-      ),
-    ];
   }
 
   @override
   Widget build(BuildContext context) {
-    final isTouch = context.isTouch;
-    final touchGestureBuilder = isTouch ? widget.touchGestureBuilder : null;
-    final interactionChild = touchGestureBuilder == null
-        ? widget.child
-        : touchGestureBuilder(widget.child, _open);
+    final moves = widget.onMoveUp != null || widget.onMoveDown != null;
+    if (context.isTouch) {
+      final open = _sheet.open;
+      final touchGestureBuilder = widget.touchGestureBuilder;
+      return DDropdownMenu(
+        controller: _sheet,
+        sheetOnMobile: true,
+        mobileSheetVariant: DSheetVariant.adaptiveMenu,
+        content: DDropdownMenuContent(
+          semanticLabel: context.l10n.forumActions,
+          children: [
+            if (widget.onMoveUp != null)
+              DDropdownMenuItem(
+                leading: const DIcon(DIcons.arrowUp, size: 16),
+                onPressed: widget.onMoveUp,
+                child: Text(appL10n.moveUp),
+              ),
+            if (widget.onMoveDown != null)
+              DDropdownMenuItem(
+                leading: const RotatedBox(
+                  quarterTurns: 2,
+                  child: DIcon(DIcons.arrowUp, size: 16),
+                ),
+                onPressed: widget.onMoveDown,
+                child: Text(appL10n.moveDown),
+              ),
+            if (moves) const DDropdownMenuSeparator(),
+            DDropdownMenuItem(
+              leading: const DIcon(DIcons.trashCan, size: 16),
+              variant: DDropdownMenuItemVariant.destructive,
+              onPressed: _confirmRemoval,
+              child: Text(appL10n.removeForum),
+            ),
+          ],
+        ),
+        child: MergeSemantics(
+          child: Semantics(
+            customSemanticsActions: {_showActions: open},
+            child: touchGestureBuilder == null
+                ? GestureDetector(onLongPress: open, child: widget.child)
+                : touchGestureBuilder(widget.child, (_) => open()),
+          ),
+        ),
+      );
+    }
 
     return DContextMenu(
       controller: _menu,
       content: DContextMenuContent(
         width: 176,
         semanticLabel: context.l10n.forumActions,
-        children: _items(),
+        children: [
+          if (widget.onMoveUp != null)
+            DContextMenuItem(
+              leading: const DIcon(DIcons.arrowUp, size: 16),
+              onPressed: widget.onMoveUp,
+              child: Text(appL10n.moveUp),
+            ),
+          if (widget.onMoveDown != null)
+            DContextMenuItem(
+              leading: const RotatedBox(
+                quarterTurns: 2,
+                child: DIcon(DIcons.arrowUp, size: 16),
+              ),
+              onPressed: widget.onMoveDown,
+              child: Text(appL10n.moveDown),
+            ),
+          if (moves) const DContextMenuSeparator(),
+          DContextMenuItem(
+            leading: const DIcon(DIcons.trashCan, size: 16),
+            variant: DContextMenuItemVariant.destructive,
+            onPressed: _confirmRemoval,
+            child: Text(appL10n.removeForum),
+          ),
+        ],
       ),
       child: MergeSemantics(
         child: Semantics(
@@ -243,13 +177,10 @@ class _InstanceActionsState extends State<InstanceActions> {
           child: DContextMenuTrigger(
             controller: _trigger,
             focusable: false,
-            longPressEnabled: touchGestureBuilder == null,
-            child: interactionChild,
+            child: widget.child,
           ),
         ),
       ),
     );
   }
 }
-
-enum _InstanceSheetAction { moveUp, moveDown, remove }

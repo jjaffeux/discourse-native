@@ -916,9 +916,10 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('composer-upload')));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
-        // A phone's upload sheet measures itself before it comes up.
-        await tester.pump(const Duration(milliseconds: 100));
-        await tester.pump(const Duration(milliseconds: 100));
+        // A phone menu measures itself before it comes up.
+        for (var frame = 0; frame < 4; frame++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
         await tester.tap(find.byKey(const ValueKey('composer-upload-photos')));
         await tester.pump();
 
@@ -1097,7 +1098,7 @@ void main() {
     );
 
     testWidgets(
-      'the titled phone upload sheet opens the chosen picker',
+      'the phone upload choice is the shared phone menu',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(390, 844);
@@ -1124,19 +1125,18 @@ void main() {
             return [];
           },
         );
+        final upload = find.byKey(const ValueKey('composer-upload'));
         for (final source in ['files', 'photos']) {
-          await tester.tap(find.byKey(const ValueKey('composer-upload')));
+          await tester.ensureVisible(upload);
+          await tester.pumpAndSettle();
+          await tester.tap(upload);
           await tester.pumpAndSettle();
           final sheet = find.byType(DSheetContent);
-          expect(sheet, findsOneWidget);
-          final heading = find.descendant(
-            of: sheet,
-            matching: find.byType(DSheetTitle),
-          );
           expect(
-            find.descendant(of: heading, matching: find.text('Upload')),
-            findsOneWidget,
+            tester.widget<DSheetContent>(sheet).variant,
+            DSheetVariant.adaptiveMenu,
           );
+          // Like every phone menu, it is put away by its grabber, untitled.
           expect(
             find.descendant(
               of: sheet,
@@ -1144,6 +1144,7 @@ void main() {
             ),
             findsOneWidget,
           );
+          expect(find.byType(DSheetTitle), findsNothing);
           await tester.tap(find.byKey(ValueKey('composer-upload-$source')));
           await tester.pumpAndSettle();
           expect(sheet, findsNothing);

@@ -2028,7 +2028,6 @@ void _registerShellNavigationTests() {
 
     final remove = find.widgetWithText(DContextMenuItem, 'Remove forum');
     expect(remove, findsOneWidget);
-    expect(find.text('More Options'), findsNothing);
 
     final button = tester.widget<DContextMenuItem>(remove);
     expect(button.variant, DContextMenuItemVariant.destructive);
@@ -2601,7 +2600,7 @@ void _registerShellNavigationTests() {
           expect(position.pixels, greaterThan(0));
           expect(dragFeedback('site-06.example'), findsNothing);
           expect(find.byKey(dropIndicator), findsNothing);
-          expect(find.text('More Options'), findsNothing);
+          expect(find.text('Remove forum'), findsNothing);
           expect(store.saveCount, 0);
 
           await touch.up();
@@ -2639,7 +2638,7 @@ void _registerShellNavigationTests() {
         await tester.pump(kLongPressTimeout);
 
         expect(dragFeedback('meta.discourse.org'), findsOneWidget);
-        expect(find.text('More Options'), findsNothing);
+        expect(find.text('Remove forum'), findsNothing);
         final pointer = Offset(teamRect.center.dx, teamRect.bottom - 4);
         await touch.moveTo(pointer);
         await tester.pump();
@@ -2658,14 +2657,14 @@ void _registerShellNavigationTests() {
         );
         expect(fadedSource.opacity, 0.3);
         expect(store.saveCount, 0);
-        expect(find.text('More Options'), findsNothing);
+        expect(find.text('Remove forum'), findsNothing);
 
         await touch.up();
         await tester.pumpAndSettle();
 
         expect(indicator, findsNothing);
         expect(dragFeedback('meta.discourse.org'), findsNothing);
-        expect(find.text('More Options'), findsNothing);
+        expect(find.text('Remove forum'), findsNothing);
         expect(store.saveCount, 1);
         expect((await store.load()).map((site) => site.url), [
           'https://team.discourse.org',
@@ -2704,7 +2703,7 @@ void _registerShellNavigationTests() {
 
       expect(find.byKey(dropIndicator), findsNothing);
       expect(dragFeedback('meta.discourse.org'), findsNothing);
-      expect(find.text('More Options'), findsNothing);
+      expect(find.text('Remove forum'), findsNothing);
       expect(store.saveCount, 0);
       expect((await store.load()).map((site) => site.url), [
         'https://meta.discourse.org',
@@ -2745,7 +2744,7 @@ void _registerShellNavigationTests() {
 
       expect(find.byKey(dropIndicator), findsNothing);
       expect(dragFeedback('meta.discourse.org'), findsNothing);
-      expect(find.text('More Options'), findsNothing);
+      expect(find.text('Remove forum'), findsNothing);
       expect(store.saveCount, 0);
       expect((await store.load()).map((site) => site.url), [
         'https://meta.discourse.org',
@@ -2954,7 +2953,7 @@ void _registerShellNavigationTests() {
       expect(position.pixels, stoppedPixels);
       expect(find.byKey(dropIndicator), findsNothing);
       expect(dragFeedback('site-00.example'), findsNothing);
-      expect(find.text('More Options'), findsNothing);
+      expect(find.text('Remove forum'), findsNothing);
       expect(store.saveCount, 0);
     });
 
@@ -2987,7 +2986,7 @@ void _registerShellNavigationTests() {
 
       expect(dragFeedback('meta.discourse.org'), findsNothing);
       expect(find.byKey(dropIndicator), findsNothing);
-      expect(find.text('More Options'), findsNothing);
+      expect(find.text('Remove forum'), findsNothing);
 
       await first.up();
       await second.up();
@@ -3001,7 +3000,7 @@ void _registerShellNavigationTests() {
 
       await tester.longPress(meta);
       await tester.pumpAndSettle();
-      expect(find.text('More Options'), findsOneWidget);
+      expect(find.text('Remove forum'), findsOneWidget);
     });
 
     testWidgets('one forum keeps its stationary touch actions', (tester) async {
@@ -3017,13 +3016,10 @@ void _registerShellNavigationTests() {
       await tester.longPress(railItem('only.example'));
       await tester.pumpAndSettle();
 
-      expect(find.text('More Options'), findsOneWidget);
       expect(find.byKey(dropIndicator), findsNothing);
       expect(dragFeedback('only.example'), findsNothing);
       expect(store.saveCount, 0);
 
-      await tester.tap(find.text('More Options'));
-      await tester.pumpAndSettle();
       expect(find.text('Move up'), findsNothing);
       expect(find.text('Move down'), findsNothing);
       expect(find.text('Remove forum'), findsOneWidget);
@@ -3052,11 +3048,9 @@ void _registerShellNavigationTests() {
       ]);
       expect(find.byKey(dropIndicator), findsNothing);
       expect(dragFeedback('meta.discourse.org'), findsNothing);
-      expect(find.text('More Options'), findsOneWidget);
-      await tester.tap(find.text('More Options'));
-      await tester.pumpAndSettle();
 
-      expect(find.text('Move up'), findsOneWidget);
+      // The first site has nowhere to move up to, as on a desktop.
+      expect(find.text('Move up'), findsNothing);
       expect(find.text('Move down'), findsOneWidget);
       await tester.tap(find.text('Move down'));
       await tester.pumpAndSettle();
@@ -3079,7 +3073,7 @@ void _registerShellNavigationTests() {
 
     final meta = railItem('meta.discourse.org');
 
-    testWidgets('a long press leads to the removal through a sheet', (
+    testWidgets('a long press offers the removal in the phone menu', (
       tester,
     ) async {
       final store = FakeInstanceStore(twoSites);
@@ -3091,12 +3085,6 @@ void _registerShellNavigationTests() {
       );
 
       await tester.longPress(meta);
-      await tester.pumpAndSettle();
-
-      expect(find.text('More Options'), findsOneWidget);
-      expect(find.text('Remove forum'), findsNothing);
-
-      await tester.tap(find.text('More Options'));
       await tester.pumpAndSettle();
 
       expect(find.text('Remove forum'), findsOneWidget);
@@ -3117,7 +3105,6 @@ void _registerShellNavigationTests() {
         await tester.pumpAndSettle();
 
         expect(find.text('Remove forum'), findsOneWidget);
-        expect(find.text('More Options'), findsNothing);
       } finally {
         debugDefaultTargetPlatformOverride = previous;
       }
@@ -3141,7 +3128,7 @@ void _registerShellNavigationTests() {
 
       // The tooltip's own long-press trigger would otherwise fire under the
       // menu, naming the site twice.
-      expect(find.text('More Options'), findsOneWidget);
+      expect(find.text('Remove forum'), findsOneWidget);
       expect(
         find.byKey(
           const ValueKey<String>(
@@ -3164,8 +3151,6 @@ void _registerShellNavigationTests() {
       );
 
       await tester.longPress(meta);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('More Options'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Remove forum'));
       await tester.pumpAndSettle();
@@ -3196,8 +3181,6 @@ void _registerShellNavigationTests() {
       );
 
       await tester.longPress(meta);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('More Options'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Remove forum'));
       await tester.pumpAndSettle();
@@ -3238,8 +3221,6 @@ void _registerShellNavigationTests() {
       );
 
       await tester.longPress(meta);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('More Options'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Remove forum'));
       await tester.pumpAndSettle();

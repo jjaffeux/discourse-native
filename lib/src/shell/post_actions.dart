@@ -843,77 +843,6 @@ class _PostActionsState extends State<PostActions> {
     DToast.show(context, error, type: DToastType.error);
   }
 
-  Future<void> _openSheet(List<PostAction> actions) async {
-    final shell = ShellScope.read(context);
-    final siteUrl = widget.siteUrl;
-    final lease = shell.lifecycle.capture(siteUrl);
-    final tab = ShellScope.tabOf(context);
-    final destinationIdentity = tab.currentContent?.destination.identity;
-    final postId = widget.post.id;
-    final selected = await showDSheet<PostAction>(
-      context: context,
-      side: DSheetSide.bottom,
-      builder: (sheetContext, sheet) => DSheetContent(
-        side: DSheetSide.bottom,
-        semanticLabel: widget.post.displayName,
-        topBottomMaxHeightFactor: .85,
-        children: [
-          DSheetHeader(
-            children: [DSheetTitle(child: Text(widget.post.displayName))],
-          ),
-          DSheetBody(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final action in actions)
-                  DItem(
-                    enabled: action.enabled,
-                    onPressed: action.enabled
-                        ? () => sheet.close(action)
-                        : null,
-                    children: [
-                      DItemMedia(
-                        variant: DItemMediaVariant.icon,
-                        child: Builder(
-                          builder: (context) => action.leading(
-                            context,
-                            size: IconTheme.of(context).size!,
-                            color:
-                                action.tint ??
-                                (action.destructive
-                                    ? DTokens.of(context).destructive
-                                    : null),
-                          ),
-                        ),
-                      ),
-                      DItemContent(
-                        children: [DItemTitle(child: Text(action.label))],
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-    if (selected == null ||
-        !mounted ||
-        !identical(ShellScope.maybeRead(context), shell) ||
-        !lease.isCurrent ||
-        widget.siteUrl != siteUrl ||
-        widget.post.id != postId ||
-        shell.currentInstance?.url != siteUrl ||
-        !tab.isCurrent ||
-        ShellScope.tabOf(context).tabId != tab.tabId ||
-        tab.currentContent?.destination.identity != destinationIdentity) {
-      return;
-    }
-    // Open any composer only after the sheet has returned its selection.
-    selected.onInvoke();
-  }
-
   @override
   void dispose() {
     _menu.dispose();
@@ -1049,10 +978,7 @@ class _PostActionsState extends State<PostActions> {
         ),
       );
       return context.isTouch && actions.isNotEmpty
-          ? GestureDetector(
-              onLongPress: () => _openSheet(actions),
-              child: child,
-            )
+          ? _PostLongPressMenu(actions: actions, onInvoke: invoke, child: child)
           : child;
     }
     if (actions.isEmpty) return widget.child;
@@ -1111,9 +1037,9 @@ class _PostActionsState extends State<PostActions> {
     // Long press is gated, though: on a desktop, holding the mouse down should
     // not open a sheet.
     if (!context.isTouch) return keyboardReachable;
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onLongPress: () => _openSheet(actions),
+    return _PostLongPressMenu(
+      actions: actions,
+      onInvoke: invoke,
       child: keyboardReachable,
     );
   }
@@ -1452,7 +1378,7 @@ class PostActionsFooter extends StatelessWidget {
 }
 
 /// A permanent, keyboard-reachable entry point to the same guarded actions
-/// used by the post toolbar and touch sheet.
+/// used by the post toolbar and its long-press menu.
 class PostMoreActionsButton extends StatelessWidget {
   const PostMoreActionsButton({super.key});
 
@@ -1489,40 +1415,12 @@ class PostMoreActionsButton extends StatelessWidget {
           semanticLabel: context.l10n.actions,
           width: 300,
           constraints: const BoxConstraints(maxHeight: 440),
-          children: [
-            for (final (index, action) in actions.indexed) ...[
-              if (index > 0 && actions[index - 1].group != action.group)
-                const DDropdownMenuSeparator(),
-              if (action.group == PostActionGroup.staff &&
-                  (index == 0 || actions[index - 1].group != action.group))
-                DDropdownMenuLabel(
-                  child: Text(context.l10n.staffChatmessagetile),
-                ),
-              DDropdownMenuItem(
-                focusNode:
-                    identical(
-                      action,
-                      actions.where((item) => item.enabled).firstOrNull,
-                    )
-                    ? scope.firstFocus
-                    : null,
-                onPressed: action.enabled
-                    ? () => scope.onInvoke(action, context)
-                    : null,
-                leading: DIcon(
-                  action.icon,
-                  size: 16,
-                  color: action.destructive
-                      ? Theme.of(context).colorScheme.error
-                      : action.tint,
-                ),
-                variant: action.destructive
-                    ? DDropdownMenuItemVariant.destructive
-                    : DDropdownMenuItemVariant.standard,
-                child: Text(action.label),
-              ),
-            ],
-          ],
+          children: _postMenuItems(
+            context,
+            actions,
+            onInvoke: scope.onInvoke,
+            firstFocus: scope.firstFocus,
+          ),
         ),
         child: DDropdownMenuTrigger(
           builder: (triggerContext, state) => DButton.iconOnly(
@@ -1546,4 +1444,86 @@ class PostMoreActionsButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A post's actions as menu rows, grouped as the web post menu groups them.
+List<Widget> _postMenuItems(
+  BuildContext context,
+  List<PostAction> actions, {
+  required void Function(PostAction, BuildContext) onInvoke,
+  FocusNode? firstFocus,
+}) => [
+  for (final (index, action) in actions.indexed) ...[
+    if (index > 0 && actions[index - 1].group != action.group)
+      const DDropdownMenuSeparator(),
+    if (action.group == PostActionGroup.staff &&
+        (index == 0 || actions[index - 1].group != action.group))
+      DDropdownMenuLabel(child: Text(context.l10n.staffChatmessagetile)),
+    DDropdownMenuItem(
+      focusNode:
+          identical(action, actions.where((item) => item.enabled).firstOrNull)
+          ? firstFocus
+          : null,
+      onPressed: action.enabled ? () => onInvoke(action, context) : null,
+      leading: DIcon(
+        action.icon,
+        size: 16,
+        color: action.destructive
+            ? Theme.of(context).colorScheme.error
+            : action.tint,
+      ),
+      variant: action.destructive
+          ? DDropdownMenuItemVariant.destructive
+          : DDropdownMenuItemVariant.standard,
+      child: Text(action.label),
+    ),
+  ],
+];
+
+/// A touch post's long press opens all of its actions as the phone menu.
+class _PostLongPressMenu extends StatefulWidget {
+  const _PostLongPressMenu({
+    required this.actions,
+    required this.onInvoke,
+    required this.child,
+  });
+
+  final List<PostAction> actions;
+  final void Function(PostAction, BuildContext) onInvoke;
+  final Widget child;
+
+  @override
+  State<_PostLongPressMenu> createState() => _PostLongPressMenuState();
+}
+
+class _PostLongPressMenuState extends State<_PostLongPressMenu> {
+  final DDropdownMenuController _menu = DDropdownMenuController();
+
+  @override
+  void dispose() {
+    _menu.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => DDropdownMenu(
+    controller: _menu,
+    sheetOnMobile: true,
+    mobileSheetVariant: DSheetVariant.adaptiveMenu,
+    content: DDropdownMenuContent(
+      semanticLabel: context.l10n.actions,
+      width: 300,
+      constraints: const BoxConstraints(maxHeight: 440),
+      children: _postMenuItems(
+        context,
+        widget.actions,
+        onInvoke: widget.onInvoke,
+      ),
+    ),
+    child: GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onLongPress: _menu.open,
+      child: widget.child,
+    ),
+  );
 }
