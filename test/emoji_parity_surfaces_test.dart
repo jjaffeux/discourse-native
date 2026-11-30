@@ -382,7 +382,10 @@ void main() {
             SiteEmojiGroup(
               id: 'animals',
               emojis: const [
-                SiteEmoji(name: 'cat', url: '/images/emoji/twitter/cat.png'),
+                SiteEmoji(
+                  name: 'cat',
+                  url: '$_site/images/emoji/twitter/cat.png',
+                ),
               ],
             ),
           ],
@@ -506,7 +509,7 @@ class _EmojiApi extends FakeDiscourseApi {
               for (final name in _names)
                 SiteEmoji(
                   name: name,
-                  url: '/images/emoji/twitter/$name.png',
+                  url: '$_site/images/emoji/twitter/$name.png',
                   tonable: name == 'waving_hand',
                 ),
             ],

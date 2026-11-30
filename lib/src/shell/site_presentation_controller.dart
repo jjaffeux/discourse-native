@@ -242,7 +242,8 @@ final class SitePresentationController extends FrameSafeNotifier
   String emojiUrlFor(String siteUrl, String name) {
     final custom = _customEmojis[siteUrl]?[name];
     if (custom != null) return _resolveUrl(siteUrl, custom);
-    return configFor(siteUrl).emojiUrl(name, siteUrl: siteUrl);
+    return _emojiCatalogs[siteUrl]?.urlFor(name) ??
+        configFor(siteUrl).emojiUrl(name, siteUrl: siteUrl);
   }
 
   String? emojiNameFor(String siteUrl, String name) {

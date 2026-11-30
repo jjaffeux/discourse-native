@@ -1928,7 +1928,7 @@ void main() {
         ),
       );
       addTearDown(fixture.shell.dispose);
-      await pipeline.emoji.load(fixture.shell.emojiUrlFor(_site, 'smile'));
+      await pipeline.emoji.load('https://cdn.example/smile.png');
       await tester.pumpWidget(_TestView(shell: fixture.shell));
       await tester.pumpAndSettle();
       await tester.enterText(_composerField(), ':smile:');
