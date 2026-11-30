@@ -193,16 +193,32 @@ void main() {
       },
     );
 
-    test('classifies a denied microphone permission during capture', () async {
+    test('joins without a microphone and retries on unmute', () async {
+      final peer = _FakePeerConnection();
+      final microphone = _FakeTrack('local-mic', 'audio');
+      var allowCapture = false;
       final media = _meshSession(
-        peer: _FakePeerConnection(),
+        peer: peer,
         audioPublishingAllowed: true,
-        getUserMedia: (_) async =>
-            throw StateError('NotAllowedError: Permission denied'),
+        getUserMedia: (_) async {
+          if (!allowCapture) {
+            throw StateError('NotAllowedError: Permission denied');
+          }
+          return _FakeStream('local-stream', [microphone]);
+        },
       );
+      addTearDown(media.dispose);
 
+      final failure = await media.connect();
+
+      expect(failure?.kind, VoiceMicrophoneFailureKind.permissionDenied);
+      expect(peer.mediaPlan, [
+        'transceiver:audio',
+        'transceiver:video',
+        'transceiver:audio',
+      ]);
       await expectLater(
-        media.connect(),
+        media.setMuted(false),
         throwsA(
           isA<VoiceMicrophoneException>().having(
             (error) => error.kind,
@@ -211,7 +227,14 @@ void main() {
           ),
         ),
       );
-      await media.dispose();
+      expect(peer.teardownCalls, isEmpty);
+      allowCapture = true;
+
+      await media.setMuted(false);
+
+      expect(peer.createdTransceivers.first.sender.track, same(microphone));
+      expect(microphone.enabled, isTrue);
+      expect(peer.teardownCalls, isEmpty);
     });
 
     test(
@@ -818,6 +841,46 @@ void main() {
         await media.dispose();
       },
     );
+
+    test('stage promotion allows unmuting after capture recovers', () async {
+      final listenerPeer = _FakePeerConnection();
+      final speakerPeer = _FakePeerConnection();
+      final peers = [listenerPeer, speakerPeer];
+      final microphone = _FakeTrack('promoted-mic', 'audio');
+      var allowCapture = false;
+      final media = MeshVoiceMediaSession(
+        join: _meshJoin(
+            localUserId: 10,
+            remoteUserId: 20,
+            roomType: VoiceRoomType.stage,
+            remoteRole: VoiceRole.speaker,
+          ),
+        localUserId: 10,
+        sendSignal: (_, _) async {},
+        audioPublishingAllowed: false,
+        createPeerConnection: (_) async => peers.removeAt(0),
+        getUserMedia: (_) async {
+          if (!allowCapture) throw StateError('No microphone');
+          return _FakeStream('promoted-stream', [microphone]);
+        },
+      );
+      addTearDown(media.dispose);
+      await media.setMuted(true);
+      await media.connect();
+
+      await media.setAudioPublishingAllowed(true);
+
+      expect(media.audioPublishingAllowed, isTrue);
+      expect(speakerPeer.createdTransceivers.first.sender.track, isNull);
+      allowCapture = true;
+      await media.setMuted(false);
+
+      expect(
+        speakerPeer.createdTransceivers.first.sender.track,
+        same(microphone),
+      );
+      expect(microphone.enabled, isTrue);
+    });
 
     test('failed stage promotion restores a receive-only peer', () async {
       final firstPeer = _FakePeerConnection();
@@ -3392,6 +3455,30 @@ void main() {
   });
 
   group('LiveKitVoiceMediaSession', () {
+    test('keeps the room connected when microphone publishing fails', () async {
+      final participant = _FakeLiveKitParticipant()
+        ..microphoneFailure = StateError('No microphone');
+      final adapter = _FakeLiveKitRoomAdapter(
+        room: _FakeLiveKitRoom(participant),
+      );
+      final media = _liveKitSession(adapter, audioPublishingAllowed: true);
+      addTearDown(media.dispose);
+
+      final failure = await media.connect();
+
+      expect(failure?.kind, VoiceMicrophoneFailureKind.unavailable);
+      expect(media.connectionState, VoiceMediaConnectionState.connected);
+      expect(media.shouldPublishMicrophone, isFalse);
+      expect(adapter.calls, ['listen', 'connect']);
+
+      participant.microphoneFailure = null;
+      await media.setMuted(false);
+
+      expect(media.shouldPublishMicrophone, isTrue);
+      expect(participant.microphoneRequests, [true, true]);
+      expect(adapter.calls, ['listen', 'connect']);
+    });
+
     test(
       'retains a capacity refusal after the ladder and recovers later',
       () async {
@@ -4070,6 +4157,7 @@ MeshVoiceMediaSession _meshSession({
 LiveKitVoiceMediaSession _liveKitSession(
   VoiceLiveKitRoomAdapter adapter, {
   String endpoint = 'wss://localhost:3000',
+  bool audioPublishingAllowed = false,
   Future<lk.LocalVideoTrack> Function(lk.CameraCaptureOptions)?
   createCameraTrack,
   VoiceTrackVolumeSetter? setTrackVolume,
@@ -4096,7 +4184,7 @@ LiveKitVoiceMediaSession _liveKitSession(
     livekit: VoiceLiveKitCredentials(url: endpoint, token: 'local-test-token'),
   ),
   localUserId: 10,
-  audioPublishingAllowed: false,
+  audioPublishingAllowed: audioPublishingAllowed,
   refreshCredentials:
       refreshCredentials ??
       () async => const VoiceLiveKitCredentials(
@@ -4565,6 +4653,19 @@ final class _FakeLiveKitParticipant implements lk.LocalParticipant {
   final List<String> removed = [];
   void Function()? onPublish;
   _FakeLiveKitPublication? publication;
+
+  final List<bool> microphoneRequests = [];
+  Object? microphoneFailure;
+
+  @override
+  Future<lk.LocalTrackPublication?> setMicrophoneEnabled(
+    bool enabled, {
+    lk.AudioCaptureOptions? audioCaptureOptions,
+  }) async {
+    microphoneRequests.add(enabled);
+    if (microphoneFailure case final failure?) throw failure;
+    return null;
+  }
 
   @override
   lk.LocalTrackPublication? getTrackPublicationBySource(

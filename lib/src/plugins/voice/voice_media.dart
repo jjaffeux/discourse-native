@@ -149,7 +149,8 @@ abstract interface class VoiceMediaSession implements Listenable {
   VoiceVideoHandle? videoTrackFor(int participantId);
   Set<int> get speakingParticipantIds;
 
-  Future<void> connect();
+  /// Connects the room and returns any recoverable microphone capture failure.
+  Future<VoiceMicrophoneException?> connect();
   Future<void> syncParticipants(List<VoiceParticipant> participants);
   Future<void> handleSignal(int senderId, Map<String, dynamic> data);
   Future<void> setAudioPublishingAllowed(bool allowed);
@@ -573,20 +574,23 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
   }
 
   @override
-  Future<void> connect() => _serialize(_connect);
-
-  Future<void> _connect() async {
-    try {
-      if (audioPublishingAllowed) await _ensureAudioTrack();
+  Future<VoiceMicrophoneException?> connect() async {
+    VoiceMicrophoneException? microphoneFailure;
+    await _serialize(() async {
+      try {
+        if (audioPublishingAllowed) await _ensureAudioTrack();
+      } on VoiceMicrophoneException catch (error) {
+        microphoneFailure = error;
+        _applyMuted(true);
+      }
       await _syncParticipants(join.room.participants);
       if (_closing || disposed) return;
       _speakingTimer = Timer.periodic(
         const Duration(milliseconds: 250),
         (_) => unawaited(_pollSpeakingLevels()),
       );
-    } catch (error) {
-      rethrow;
-    }
+    });
+    return microphoneFailure;
   }
 
   Future<void> _serialize(Future<void> Function() action) {
@@ -1272,14 +1276,18 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
   Future<void> _setAudioPublishingAllowed(bool allowed) async {
     final previous = audioPublishingAllowed;
     final sourceIsConsistent = allowed
-        ? _microphoneTrack != null
+        ? _muted || _microphoneTrack != null
         : _microphoneTrack == null;
     if (previous == allowed && sourceIsConsistent) return;
     final peerIds = _peers.keys.toList();
     try {
       audioPublishingAllowed = allowed;
       if (allowed) {
-        await _ensureAudioTrack(syncPeers: false);
+        try {
+          await _ensureAudioTrack(syncPeers: false);
+        } on VoiceMicrophoneException {
+          _applyMuted(true);
+        }
       } else {
         await _detachAndStopMicrophone();
       }
@@ -2100,8 +2108,8 @@ final class LiveKitVoiceMediaSession extends _VoiceMediaNotifier {
   }
 
   @override
-  Future<void> connect() async {
-    if (_closing || disposed) return;
+  Future<VoiceMicrophoneException?> connect() async {
+    if (_closing || disposed) return null;
     final credentials = join.livekit;
     if (credentials == null ||
         credentials.url.isEmpty ||
@@ -2133,24 +2141,27 @@ final class LiveKitVoiceMediaSession extends _VoiceMediaNotifier {
         }
       },
     );
-    try {
-      await _connectRoom(credentials);
-      if (_closing || disposed) return;
-      await _applyRemoteMedia();
-      if (_closing || disposed) return;
-      // A mute can land while connect is in flight, before a local participant
-      // exists; apply the latest state once the room is ready.
-      if (shouldPublishMicrophone) {
+    await _connectRoom(credentials);
+    if (_closing || disposed) return null;
+    await _applyRemoteMedia();
+    if (_closing || disposed) return null;
+    // A mute can land while connect is in flight, before a local participant
+    // exists; apply the latest state once the room is ready.
+    VoiceMicrophoneException? microphoneFailure;
+    if (shouldPublishMicrophone) {
+      try {
         await _withMicrophoneFailure(
           () async => _room.localParticipant?.setMicrophoneEnabled(true),
         );
-        if (_closing || disposed) return;
+      } on VoiceMicrophoneException catch (error) {
+        microphoneFailure = error;
+        _muted = true;
       }
-
-      changed();
-    } catch (error) {
-      rethrow;
+      if (_closing || disposed) return null;
     }
+
+    changed();
+    return microphoneFailure;
   }
 
   void _startReconnect({lk.DisconnectReason? reason}) {

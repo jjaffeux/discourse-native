@@ -4599,6 +4599,47 @@ void main() {
       expect(controller.errorFor(firstSite), 'Too fast — try again in 3600s.');
     });
 
+    test('reports a listen-only join as muted and can unmute later', () async {
+      mediaFactory.nextConnectMicrophoneFailure =
+          const VoiceMicrophoneException(
+            VoiceMicrophoneFailureKind.permissionDenied,
+          );
+      final notices = <VoiceNotice>[];
+      controller.notices.listen(notices.add);
+
+      await controller.join(
+        siteUrl: firstSite,
+        siteName: 'One',
+        room: VoiceRoom.fromJson(fixture('room')),
+      );
+
+      expect(controller.call?.status, VoiceCallStatus.connected);
+      expect(controller.call?.muted, isTrue);
+      expect(systemCall.systemMuted, isTrue);
+      expect(systemCall.connectedCalls, 1);
+      final state = transport.writes.lastWhere(
+        (write) => write.path.endsWith('/state.json'),
+      );
+      expect(state.body['muted'], isTrue);
+      await pumpEventQueue();
+      expect(notices.map((notice) => notice.message), [
+        'Microphone permission was denied.',
+      ]);
+
+      await controller.setMuted(false);
+
+      expect(controller.call?.muted, isFalse);
+      expect(systemCall.systemMuted, isFalse);
+      expect(
+        transport.writes.where((write) => write.path.endsWith('/join.json')),
+        hasLength(1),
+      );
+      expect(
+        transport.writes.where((write) => write.path.endsWith('/leave.json')),
+        isEmpty,
+      );
+    });
+
     test(
       'explains a denied microphone and leaves the partial server join',
       () async {

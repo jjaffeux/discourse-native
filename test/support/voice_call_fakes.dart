@@ -13,6 +13,7 @@ final class FakeVoiceMediaFactory implements VoiceMediaFactory {
 
   Completer<void>? nextConnectGate;
   Completer<void>? nextConnectStarted;
+  VoiceMicrophoneException? nextConnectMicrophoneFailure;
   Completer<void>? nextMuteGate;
   Completer<void>? nextMuteStarted;
   Object? nextAudioInputFailure;
@@ -36,6 +37,7 @@ final class FakeVoiceMediaFactory implements VoiceMediaFactory {
             connectGate: nextConnectGate,
             connectStarted: nextConnectStarted,
           )
+          ..connectMicrophoneFailure = nextConnectMicrophoneFailure
           ..muteGate = nextMuteGate
           ..muteStarted = nextMuteStarted
           ..audioInputFailure = nextAudioInputFailure
@@ -45,6 +47,7 @@ final class FakeVoiceMediaFactory implements VoiceMediaFactory {
           ..cameraFailure = nextCameraFailure;
     nextConnectGate = null;
     nextConnectStarted = null;
+    nextConnectMicrophoneFailure = null;
     nextMuteGate = null;
     nextMuteStarted = null;
     nextAudioInputFailure = null;
@@ -80,6 +83,7 @@ final class FakeVoiceMediaSession extends ChangeNotifier
       VoiceMediaConnectionState.connected;
   @override
   Object? connectionFailure;
+  VoiceMicrophoneException? connectMicrophoneFailure;
   int disposeCount = 0;
   bool muted = false;
   bool deafened = false;
@@ -133,11 +137,14 @@ final class FakeVoiceMediaSession extends ChangeNotifier
   VoiceVideoHandle? videoTrackFor(int participantId) => null;
 
   @override
-  Future<void> connect() async {
+  Future<VoiceMicrophoneException?> connect() async {
     if (connectStarted case final started? when !started.isCompleted) {
       started.complete();
     }
     await connectGate?.future;
+    final failure = connectMicrophoneFailure;
+    if (failure != null) muted = true;
+    return failure;
   }
 
   @override

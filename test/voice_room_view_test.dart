@@ -7149,10 +7149,11 @@ final class _MediaSession extends ChangeNotifier implements VoiceMediaSession {
   void notifyUnchanged() => notifyListeners();
 
   @override
-  Future<void> connect() async {
+  Future<VoiceMicrophoneException?> connect() async {
     connectCount++;
     await connectGate?.future;
     if (connectFailure case final failure?) throw failure;
+    return null;
   }
 
   @override

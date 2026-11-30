@@ -572,8 +572,9 @@ final class _MediaSession extends ChangeNotifier implements VoiceMediaSession {
   @override
   VoiceVideoHandle? videoTrackFor(int participantId) => null;
   @override
-  Future<void> connect() async {
+  Future<VoiceMicrophoneException?> connect() async {
     connected = true;
+    return null;
   }
 
   @override

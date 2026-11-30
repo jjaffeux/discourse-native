@@ -383,9 +383,14 @@ final class _VoiceCallSession {
 
       if (!isCurrent()) return;
 
-      await media.connect();
+      final microphoneFailure = await media.connect();
 
       if (!isCurrent()) return;
+      if (microphoneFailure != null) {
+        final muteControl = _mediaControls[_VoiceMediaSetting.muted];
+        muteControl?.accepted = true;
+        _call = _call?.copyWith(muted: muteControl?.value ?? true);
+      }
       Future<void>? inputSelection;
       if (controller._audioInputDeviceId case final deviceId?) {
         inputSelection = controller._selectSavedAudioDevice(
@@ -440,6 +445,9 @@ final class _VoiceCallSession {
 
       controller._notifyCallChanged();
       _restorePreferredCamera();
+      if (microphoneFailure != null) {
+        controller._notify(microphoneFailure.toString());
+      }
     } catch (error) {
       if (media != null) {
         await disposeMedia();
