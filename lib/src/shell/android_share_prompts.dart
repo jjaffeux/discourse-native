@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/android_shares.dart';
+import '../data/link_open_request.dart';
 import '../models/discourse_instance.dart';
 import 'shell_controller.dart';
 
@@ -101,6 +102,21 @@ class _AndroidSharePromptsState extends State<AndroidSharePrompts> {
     if (share.text == null && share.mediaUris.isEmpty) {
       showError(appL10n.androidShareCouldNotRead);
       return;
+    }
+    if (share.link case final link?) {
+      final outcome = await shell.openRequestedLink(
+        Uri(
+          scheme: linkOpenScheme,
+          host: linkOpenHost,
+          queryParameters: {linkOpenParameter: link.toString()},
+        ).toString(),
+      );
+      if (!context.mounted ||
+          !isCurrent() ||
+          outcome is RequestedLinkOpened ||
+          outcome is RequestedLinkSuperseded) {
+        return;
+      }
     }
     final forums = shell.instances
         .where((site) => site.user?.canCreateTopic == true)
