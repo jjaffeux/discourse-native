@@ -12,11 +12,25 @@ const _counter = PluginNotificationCounter(
   wireName: 'owner_alerts',
 );
 
+const _foreignCounter = PluginNotificationCounter(
+  id: PluginNotificationCounterId(owner: PluginId('other'), name: 'alerts'),
+  wireName: 'other_alerts',
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('registered counters update their site total', () {
     final (:host, :shell) = _fixture();
+
+    expect(
+      () => host.updateNotificationCounter(
+        'https://example.com',
+        const PluginNotificationCounterId(owner: _owner, name: 'unregistered'),
+        (current) => current + 1,
+      ),
+      throwsA(isA<PluginInstallationException>()),
+    );
 
     host.updateNotificationCounter(
       'https://example.com',
@@ -47,25 +61,15 @@ void main() {
       throwsA(isA<PluginInstallationException>()),
     );
   });
-
-  test('account events reject unregistered counter IDs', () {
-    final host = _fixture().host;
-
-    expect(
-      () => host.updateNotificationCounter(
-        'https://example.com',
-        const PluginNotificationCounterId(owner: _owner, name: 'unregistered'),
-        (current) => current + 1,
-      ),
-      throwsA(isA<PluginInstallationException>()),
-    );
-  });
 }
 
 ({PluginAccountEventsHost host, ShellController shell}) _fixture() {
   PluginAccountEventsHost? accountEvents;
   final installed = PluginInstaller.install(
-    PluginManifest([_CounterModule((host) => accountEvents = host)]),
+    PluginManifest([
+      _CounterModule(_counter, (host) => accountEvents = host),
+      const _CounterModule(_foreignCounter),
+    ]),
   );
   final shell = ShellController(
     instanceStore: FakeInstanceStore(),
@@ -83,16 +87,20 @@ void main() {
 }
 
 final class _CounterModule implements PluginModule {
-  const _CounterModule(this.capture);
+  const _CounterModule(this.counter, [this.capture]);
 
-  final void Function(PluginAccountEventsHost host) capture;
+  final PluginNotificationCounter counter;
+
+  final void Function(PluginAccountEventsHost host)? capture;
 
   @override
-  PluginDescriptor get descriptor => const PluginDescriptor(id: _owner);
+  PluginDescriptor get descriptor => PluginDescriptor(id: counter.id.owner);
 
   @override
   void register(PluginRegistrar registrar) {
-    registrar.addCapability(const _CounterCapability());
+    registrar.addCapability(_CounterCapability(counter));
+    final capture = this.capture;
+    if (capture == null) return;
     registrar.addSession((bindings, _) {
       capture(bindings.require(corePluginAccountEventsPort));
       return PluginSessionContribution(lifecycle: _CounterLifecycle());
@@ -102,13 +110,15 @@ final class _CounterModule implements PluginModule {
 
 final class _CounterCapability
     implements SitePlugin, NotificationCounterPlugin {
-  const _CounterCapability();
+  const _CounterCapability(this.counter);
+
+  final PluginNotificationCounter counter;
 
   @override
-  String get name => _owner.value;
+  String get name => counter.id.owner.value;
 
   @override
-  List<PluginNotificationCounter> get notificationCounters => const [_counter];
+  List<PluginNotificationCounter> get notificationCounters => [counter];
 }
 
 final class _CounterLifecycle extends PluginSessionLifecycle {}
