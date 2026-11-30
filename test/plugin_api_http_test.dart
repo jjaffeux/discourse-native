@@ -1324,9 +1324,11 @@ void main() {
     });
 
     test('closes a channel through core’s dedicated status route', () async {
+      var requests = 0;
       late http.Request sent;
       final api = DiscourseApi(
         client: MockClient((request) async {
+          requests++;
           sent = request;
           return http.Response(
             jsonEncode({
@@ -1343,6 +1345,17 @@ void main() {
         }),
       );
 
+      await expectLater(
+        ChatApiClient(api).updateChatChannelStatus(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+          channelId: 9,
+          status: ChatChannelStatus.archived,
+        ),
+        throwsArgumentError,
+      );
+      expect(requests, 0);
+
       final updated = await ChatApiClient(api).updateChatChannelStatus(
         siteUrl: 'https://example.com',
         apiKey: 'key',
@@ -1354,22 +1367,6 @@ void main() {
       expect(sent.url.path, '/chat/api/channels/9/status.json');
       expect(jsonDecode(sent.body), {'status': 'closed'});
       expect(updated.status, ChatChannelStatus.closed);
-    });
-
-    test('rejects archive states from the open-close route', () async {
-      final api = DiscourseApi(
-        client: MockClient((_) async => http.Response('{}', 200)),
-      );
-
-      await expectLater(
-        ChatApiClient(api).updateChatChannelStatus(
-          siteUrl: 'https://example.com',
-          apiKey: 'key',
-          channelId: 9,
-          status: ChatChannelStatus.archived,
-        ),
-        throwsArgumentError,
-      );
     });
   });
 
@@ -1541,9 +1538,11 @@ void main() {
 
   group('chatThreadMessages', () {
     test('requests an explicit target and bounded page size', () async {
+      var requests = 0;
       late Uri seen;
       final api = DiscourseApi(
         client: MockClient((request) async {
+          requests++;
           seen = request.url;
           return http.Response(
             jsonEncode({
@@ -1559,29 +1558,6 @@ void main() {
         }),
       );
 
-      final page = await ChatApiClient(api).chatThreadMessages(
-        siteUrl: 'https://example.com',
-        channelId: 9,
-        threadId: 22,
-        targetMessageId: 44,
-        pageSize: 20,
-      );
-
-      expect(seen.path, '/chat/api/channels/9/threads/22/messages.json');
-      expect(seen.queryParameters['target_message_id'], '44');
-      expect(seen.queryParameters['page_size'], '20');
-      expect(seen.queryParameters, isNot(contains('direction')));
-      expect(page.targetMessageId, 44);
-    });
-
-    test('rejects invalid identities and direction before transport', () async {
-      var requests = 0;
-      final api = DiscourseApi(
-        client: MockClient((_) async {
-          requests += 1;
-          return http.Response('{}', 200);
-        }),
-      );
       final invalidCalls = <Future<void> Function()>[
         () => ChatApiClient(api).chatThreadMessages(
           siteUrl: 'https://example.com',
@@ -1625,6 +1601,20 @@ void main() {
         await expectLater(call(), throwsArgumentError);
       }
       expect(requests, 0);
+
+      final page = await ChatApiClient(api).chatThreadMessages(
+        siteUrl: 'https://example.com',
+        channelId: 9,
+        threadId: 22,
+        targetMessageId: 44,
+        pageSize: 20,
+      );
+
+      expect(seen.path, '/chat/api/channels/9/threads/22/messages.json');
+      expect(seen.queryParameters['target_message_id'], '44');
+      expect(seen.queryParameters['page_size'], '20');
+      expect(seen.queryParameters, isNot(contains('direction')));
+      expect(page.targetMessageId, 44);
     });
   });
 
