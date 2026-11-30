@@ -11,6 +11,7 @@ import 'chat_controller.dart';
 import 'chat_conversation_avatar.dart';
 import 'chat_inbox_row.dart';
 import 'chat_message.dart';
+import 'chat_name_policy_builder.dart';
 import 'chat_reader_time.dart';
 import 'chat_route.dart';
 import 'chat_services.dart';
@@ -256,7 +257,10 @@ class ChatBrowseThreadRow extends StatelessWidget {
   final ChatThread thread;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ChatNamePolicyBuilder(siteUrl: siteUrl, builder: _row);
+
+  Widget _row(BuildContext context, NamePolicy policy) {
     final chat = PluginUiScope.require(context, chatControllerService);
     final tokens = DTokens.of(context);
     final channel = chat.channel(siteUrl, thread.channelId);
@@ -339,7 +343,10 @@ class ChatBrowseThreadRow extends StatelessWidget {
                 key: ValueKey('chat-my-thread-said-by-${thread.id}'),
                 siteUrl: siteUrl,
                 userId: author.id,
-                name: author.displayName,
+                name: policy.author(
+                  username: author.username,
+                  name: author.name,
+                ),
                 avatarUrl: author.avatarUrl ?? preview?.lastReplyAvatarUrl,
               ),
             Expanded(
@@ -386,7 +393,10 @@ class ChatThreadListRow extends StatelessWidget {
   final String keyPrefix;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ChatNamePolicyBuilder(siteUrl: siteUrl, builder: _row);
+
+  Widget _row(BuildContext context, NamePolicy policy) {
     final chat = PluginUiScope.require(context, chatControllerService);
     final channel = chat.channel(siteUrl, thread.channelId);
     final original = thread.originalMessage;
@@ -402,7 +412,7 @@ class ChatThreadListRow extends StatelessWidget {
         _text(original?.message) ??
         context.l10n.thread;
     final latestName =
-        _text(preview?.lastReplyUser?.displayName) ??
+        _text(_authorLabel(policy, preview?.lastReplyUser)) ??
         _text(preview?.lastReplyUsername);
     final latestExcerpt = _text(preview?.lastReplyExcerpt);
     Widget latestText(String? latestTime) {
@@ -462,7 +472,7 @@ class ChatThreadListRow extends StatelessWidget {
             url: author?.avatarUrl,
             flair: author?.flair,
             size: 40,
-            fallback: _AvatarFallback(name: author?.displayName),
+            fallback: _AvatarFallback(name: _authorLabel(policy, author)),
           ),
         ),
         DItemContent(
@@ -698,7 +708,10 @@ class _LatestReplyCard extends StatelessWidget {
   static const double _avatarSize = 40;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ChatNamePolicyBuilder(siteUrl: siteUrl, builder: _row);
+
+  Widget _row(BuildContext context, NamePolicy policy) {
     final original = thread.originalMessage;
     final originalAuthor = original?.author;
     final preview = thread.preview;
@@ -706,9 +719,9 @@ class _LatestReplyCard extends StatelessWidget {
     final fallbackAuthor = preview == null ? originalAuthor : null;
     final displayedUser = replyUser ?? fallbackAuthor;
     final latestName =
-        _text(replyUser?.displayName) ??
+        _text(_authorLabel(policy, replyUser)) ??
         _text(preview?.lastReplyUsername) ??
-        _text(fallbackAuthor?.displayName);
+        _text(_authorLabel(policy, fallbackAuthor));
     final latestExcerpt =
         _text(preview?.lastReplyExcerpt) ??
         (preview == null
@@ -912,7 +925,10 @@ class _ThreadParticipants extends StatelessWidget {
   static const double _avatarStep = 16;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ChatNamePolicyBuilder(siteUrl: siteUrl, builder: _row);
+
+  Widget _row(BuildContext context, NamePolicy policy) {
     final theme = Theme.of(context);
     final users = _visibleParticipants(preview.participantUsers);
     final hidden = (_participantTotal(preview) - users.length).clamp(
@@ -950,7 +966,12 @@ class _ThreadParticipants extends StatelessWidget {
                           url: user.avatarUrl,
                           flair: user.flair,
                           size: _avatarSize - 4,
-                          fallback: _AvatarFallback(name: user.displayName),
+                          fallback: _AvatarFallback(
+                            name: policy.author(
+                              username: user.username,
+                              name: user.name,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -1073,3 +1094,8 @@ class _ThreadUnreadBadge extends StatelessWidget {
     );
   }
 }
+
+String? _authorLabel(NamePolicy policy, ChatMessageAuthor? author) =>
+    author == null
+    ? null
+    : policy.author(username: author.username, name: author.name);

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'chat_channel.dart';
 import 'chat_controller.dart';
 import 'chat_direct_message_search.dart';
+import 'chat_name_policy_builder.dart';
 import 'chat_new_direct_message_session.dart';
 import 'chat_shell_service.dart';
 import 'chat_shortcuts.dart';
@@ -491,7 +492,13 @@ class _ChatNewDirectMessageDialogState
         ChatDirectMessageChannel(:final channel) => channel.title,
       };
 
-  Widget _buildResults({required bool fill}) {
+  Widget _buildResults({required bool fill}) => ChatNamePolicyBuilder(
+    chat: widget.chat,
+    siteUrl: widget.siteUrl,
+    builder: (_, policy) => _results(policy, fill: fill),
+  );
+
+  Widget _results(NamePolicy policy, {required bool fill}) {
     final generation = _editing.revision;
     final query = _search.text.trim();
     final results = [
@@ -524,7 +531,7 @@ class _ChatNewDirectMessageDialogState
       if (groups.isEmpty || groups.last.heading != heading) {
         groups.add((heading: heading, items: []));
       }
-      groups.last.items.add(_result(item));
+      groups.last.items.add(_result(item, policy));
     }
     return DCommandList<String>(
       key: const ValueKey('chat-new-direct-message-results'),
@@ -610,13 +617,19 @@ class _ChatNewDirectMessageDialogState
     );
   }
 
-  DCommandItem<String> _result(ChatDirectMessageSearchItem item) {
+  DCommandItem<String> _result(
+    ChatDirectMessageSearchItem item,
+    NamePolicy policy,
+  ) {
     final generation = _editing.revision;
     final (key, title, detail, leading) = switch (item) {
       final ChatDirectMessageUser user => (
         'chat-new-direct-message-user-${user.username}',
-        user.name ?? user.username,
-        !user.enabled ? appL10n.chatIsDisabledForThisUser : '@${user.username}',
+        policy.person(username: user.username, name: user.name),
+        !user.enabled
+            ? appL10n.chatIsDisabledForThisUser
+            : policy.personDetail(username: user.username, name: user.name) ??
+                  '',
         _ChatAvatar(username: user.username, url: user.avatarUrl),
       ),
       final ChatDirectMessageGroup group => (
@@ -631,7 +644,12 @@ class _ChatNewDirectMessageDialogState
         'chat-new-direct-message-channel-${channel.id}',
         channel.title,
         channel.isGroup
-            ? channel.users.map((user) => user.displayName).join(', ')
+            ? channel.users
+                  .map(
+                    (user) =>
+                        policy.author(username: user.username, name: user.name),
+                  )
+                  .join(', ')
             : '',
         _channelAvatar(channel),
       ),

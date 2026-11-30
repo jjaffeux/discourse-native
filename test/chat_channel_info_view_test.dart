@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:discourse_native/discourse_ui.dart' show DSpinner;
 import 'package:discourse_native/src/data/store.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/core_plugin_host.dart';
 import 'package:discourse_native/src/plugin_api/plugin_ui_scope.dart';
 import 'package:discourse_native/src/plugins/chat/chat_channel.dart';
@@ -45,6 +46,43 @@ void main() {
       expect(_visibleMembers(tester), ['member90']);
       expect(replacement.requests, [('', 0)]);
     });
+
+    for (final (label, config, title, detail) in [
+      ('usernames first', const SiteConfig(), 'mira', 'Mira Chen'),
+      (
+        'names first',
+        const SiteConfig(prioritizeUsernameInUx: false),
+        'Mira Chen',
+        '@mira',
+      ),
+    ]) {
+      testWidgets('a member reads as a site with $label sets it', (
+        tester,
+      ) async {
+        final api = _MemberApi({
+          _pageKey(): (
+            members: [
+              const ChatUser(id: 5, username: 'mira', name: 'Mira Chen'),
+            ],
+            rowCount: 1,
+            totalRows: 1,
+            canLoadMore: false,
+          ),
+        });
+        await _pumpMembers(tester, api, config: config);
+        await tester.pumpAndSettle();
+
+        final member = find.byKey(const ValueKey('chat-channel-member-5'));
+        expect(
+          find.descendant(of: member, matching: find.text(title)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: member, matching: find.text(detail)),
+          findsOneWidget,
+        );
+      });
+    }
 
     for (final replacement in ['site', 'channel']) {
       testWidgets(
@@ -486,6 +524,7 @@ Future<ShellController> _pumpMembers(
   _MemberApi api, {
   Size size = const Size(1000, 2400),
   List<String> sites = const [_site],
+  SiteConfig? config,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -494,7 +533,7 @@ Future<ShellController> _pumpMembers(
     plugins: installedPlugins,
     instanceStore: FakeInstanceStore([
       for (final site in sites)
-        instance(Uri.parse(site).host).copyWith(user: _user),
+        instance(Uri.parse(site).host).copyWith(user: _user, config: config),
     ]),
     api: api,
     authenticator: FakeAuthenticator()

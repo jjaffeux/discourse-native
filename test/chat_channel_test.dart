@@ -533,7 +533,7 @@ void main() {
 
       expect(channel.isDirectMessage, isTrue);
       expect(channel.users.single.username, 'hawk');
-      expect(channel.users.single.displayName, 'Hawk');
+      expect(channel.users.single.name, 'Hawk');
       expect(channel.users.single.avatarUrl, '$site/user_avatar/h/90.png');
       expect(channel.categoryColor, isNull);
       expect(channel.avatarUrl, '$site/user_avatar/h/90.png');

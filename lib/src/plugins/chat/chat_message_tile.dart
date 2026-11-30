@@ -17,6 +17,7 @@ import 'chat_emoji_usage.dart';
 import 'chat_message.dart';
 import 'chat_message_blocks.dart';
 import 'chat_message_blocks_view.dart';
+import 'chat_name_policy_builder.dart';
 import 'chat_plugin_data.dart';
 import 'chat_preview.dart';
 import 'chat_preview_body.dart';
@@ -182,15 +183,23 @@ class ChatMessageTile extends StatelessWidget {
             children: [
               SizedBox(
                 width: 52,
-                child: DCheckbox(
-                  key: ValueKey('chat-message-selector-${message.id}'),
-                  semanticLabel: context.l10n.selectMessageFrom(
-                    (message.author.displayName).toString(),
+                child: ChatNamePolicyBuilder(
+                  siteUrl: siteUrl,
+                  builder: (context, policy) => DCheckbox(
+                    key: ValueKey('chat-message-selector-${message.id}'),
+                    semanticLabel: context.l10n.selectMessageFrom(
+                      policy
+                          .author(
+                            username: message.author.username,
+                            name: message.author.name,
+                          )
+                          .toString(),
+                    ),
+                    value: selected,
+                    onChanged: onSelectedChanged == null
+                        ? null
+                        : (value) => onSelectedChanged!(value ?? false),
                   ),
-                  value: selected,
-                  onChanged: onSelectedChanged == null
-                      ? null
-                      : (value) => onSelectedChanged!(value ?? false),
                 ),
               ),
               Expanded(child: tile()),
@@ -1198,7 +1207,8 @@ class _Tile extends StatelessWidget {
   final VoidCallback? onQuickReact;
 
   @override
-  Widget build(BuildContext context) => _conversationMessage(context);
+  Widget build(BuildContext context) =>
+      ChatNamePolicyBuilder(siteUrl: siteUrl, builder: _conversationMessage);
 
   Widget? _body(
     BuildContext context, {
@@ -1265,7 +1275,7 @@ class _Tile extends StatelessWidget {
     };
   }
 
-  Widget _conversationMessage(BuildContext context) {
+  Widget _conversationMessage(BuildContext context, NamePolicy policy) {
     final theme = Theme.of(context);
     final reserveActions = message.isOptimistic && !context.isTouch;
     Widget? pendingAction(
@@ -1339,7 +1349,10 @@ class _Tile extends StatelessWidget {
         (context.isTouch && hasSurface && message.isOptimistic && offersReply);
     final chat = PluginUiScope.require(context, chatControllerService);
     final hideAuthor = chained || message.isAction;
-    final author = message.author.displayName;
+    final author = policy.author(
+      username: message.author.username,
+      name: message.author.name,
+    );
     final time = switch (message.createdAt) {
       final at? => clockTimeLabel(
         context,
@@ -1469,7 +1482,7 @@ class _Tile extends StatelessWidget {
                         flair: message.author.flair,
                         size: 28,
                         fallback: _AvatarFallback(
-                          name: message.author.displayName,
+                          name: author,
                           background: theme.shell.floating,
                         ),
                       ),
@@ -1919,13 +1932,16 @@ class _ThreadSummaryCard extends StatelessWidget {
   final VoidCallback? onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ChatNamePolicyBuilder(siteUrl: siteUrl, builder: _card);
+
+  Widget _card(BuildContext context, NamePolicy policy) {
     final content = DBubbleContent(
       compact: true,
       key: ChatMessageTile.threadPreviewKey(thread.threadId),
       action: DBubbleContentAction.link,
       onPressed: onOpen,
-      semanticLabel: _semanticsLabel,
+      semanticLabel: _semanticsLabel(policy),
       child: ExcludeSemantics(
         child: _ThreadSummaryContents(siteUrl: siteUrl, thread: thread),
       ),
@@ -1958,11 +1974,16 @@ class _ThreadSummaryCard extends StatelessWidget {
     );
   }
 
-  String get _semanticsLabel {
+  String _semanticsLabel(NamePolicy policy) {
     final replies = _replyCountLabel(thread.replyCount);
     final user = thread.lastReplyUser;
     final name =
-        _nonEmpty(user?.displayName) ?? _nonEmpty(thread.lastReplyUsername);
+        _nonEmpty(
+          user == null
+              ? null
+              : policy.author(username: user.username, name: user.name),
+        ) ??
+        _nonEmpty(thread.lastReplyUsername);
     final excerpt = _nonEmpty(thread.lastReplyExcerpt);
     final time = switch (thread.lastReplyAt) {
       final at? => relativeTime(at),
@@ -2045,28 +2066,34 @@ class _ThreadParticipants extends StatelessWidget {
   final ChatThreadPreview thread;
 
   @override
-  Widget build(BuildContext context) {
-    final users = _visibleParticipants(thread.participantUsers);
-    final hidden = (_participantTotal(thread) - users.length).clamp(0, 1 << 31);
-    return DAvatarGroup(
-      size: DAvatarSize.sm,
-      children: [
-        for (final user in users)
-          ChatUserAvatar(
-            siteUrl: siteUrl,
-            userId: user.id,
-            url: user.avatarUrl,
-            flair: user.flair,
-            size: 24,
-            fallback: _AvatarFallback(
-              name: user.displayName,
-              background: Theme.of(context).shell.floating,
+  Widget build(BuildContext context) => ChatNamePolicyBuilder(
+    siteUrl: siteUrl,
+    builder: (context, policy) {
+      final users = _visibleParticipants(thread.participantUsers);
+      final hidden = (_participantTotal(thread) - users.length).clamp(
+        0,
+        1 << 31,
+      );
+      return DAvatarGroup(
+        size: DAvatarSize.sm,
+        children: [
+          for (final user in users)
+            ChatUserAvatar(
+              siteUrl: siteUrl,
+              userId: user.id,
+              url: user.avatarUrl,
+              flair: user.flair,
+              size: 24,
+              fallback: _AvatarFallback(
+                name: policy.author(username: user.username, name: user.name),
+                background: Theme.of(context).shell.floating,
+              ),
             ),
-          ),
-        if (hidden > 0) DAvatarGroupCount(child: Text('+$hidden')),
-      ],
-    );
-  }
+          if (hidden > 0) DAvatarGroupCount(child: Text('+$hidden')),
+        ],
+      );
+    },
+  );
 }
 
 class _AvatarFallback extends StatelessWidget {

@@ -88,6 +88,7 @@ class _ChatPinnedBarState extends State<ChatPinnedBar> {
     unawaited(
       widget.chat.markPinnedMessagesRead(widget.siteUrl, widget.channel.id),
     );
+    final policy = widget.chat.siteConfigFor(widget.siteUrl).namePolicy;
     await showShellSheet<void>(
       context: context,
       title: appL10n.pinnedMessages,
@@ -98,7 +99,9 @@ class _ChatPinnedBarState extends State<ChatPinnedBar> {
         itemCount: ordered.length,
         itemBuilder: (context, index) {
           final pin = ordered[ordered.length - index - 1];
-          final by = pin.pinnedBy.displayName.trim();
+          final by = policy
+              .author(username: pin.pinnedBy.username, name: pin.pinnedBy.name)
+              .trim();
           Widget metadata(String? when) => Text(
             [
               if (by.isNotEmpty) appL10n.pinnedBy((by).toString()),
@@ -119,7 +122,12 @@ class _ChatPinnedBarState extends State<ChatPinnedBar> {
               DItemMedia(
                 child: Semantics(
                   label: appL10n.messageBy(
-                    (pin.message.author.displayName).toString(),
+                    policy
+                        .author(
+                          username: pin.message.author.username,
+                          name: pin.message.author.name,
+                        )
+                        .toString(),
                   ),
                   child: ChatUserAvatar(
                     siteUrl: widget.siteUrl,

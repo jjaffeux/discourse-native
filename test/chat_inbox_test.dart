@@ -119,7 +119,7 @@ void main() {
       expect(results.lines[1]!.text, 'Review the design sketches');
       expect(chat.findConversations(_site, 'design studio').lines, isEmpty);
       expect(results.lines[2]!.text, 'Older design note');
-      expect(results.lines[2]!.authorName, 'david');
+      expect(results.lines[2]!.authorUsername, 'david');
       expect(results.lines[2]!.query, 'design');
       final mira = chat.findConversations(_site, 'mira').lines[1]!;
       expect(mira.text, 'Release planning');

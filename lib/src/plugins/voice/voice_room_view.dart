@@ -19,6 +19,7 @@ import 'voice_incoming_call.dart';
 import 'voice_join.dart';
 import 'voice_media.dart';
 import 'voice_models.dart';
+import 'voice_name_policy_builder.dart';
 import 'voice_reaction_widgets.dart';
 import 'voice_room_editor.dart';
 import 'voice_services.dart';
@@ -422,7 +423,11 @@ class _VoiceRoomContentState extends State<VoiceRoomContent> {
                 currentUserId: currentUserId,
                 ringingTiles: [
                   for (final entry in ringing)
-                    _RingingTile(entry: entry, siteUrl: siteUrl),
+                    _RingingTile(
+                      entry: entry,
+                      siteUrl: siteUrl,
+                      controller: controller,
+                    ),
                 ],
                 tileBuilder: (participant) => _ParticipantTile(
                   key: ValueKey(('voice-participant', participant.id)),
@@ -525,16 +530,28 @@ VoiceRole? _stageRoleChange(
 /// A tile for someone being rung who has not picked up: styled apart from
 /// participant tiles so nobody mistakes them for present.
 class _RingingTile extends StatelessWidget {
-  const _RingingTile({required this.entry, required this.siteUrl});
+  const _RingingTile({
+    required this.entry,
+    required this.siteUrl,
+    required this.controller,
+  });
   final VoiceRingingEntry entry;
   final String siteUrl;
+  final VoiceController controller;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => VoiceNamePolicyBuilder(
+    controller: controller,
+    siteUrl: siteUrl,
+    builder: _tile,
+  );
+
+  Widget _tile(BuildContext context, NamePolicy policy) {
     final theme = Theme.of(context);
     final user = entry.user;
+    final name = policy.person(username: user.username, name: user.name);
     return Semantics(
-      label: context.l10n.calling((user.name ?? user.username).toString()),
+      label: context.l10n.calling(name.toString()),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerLow,
@@ -567,9 +584,7 @@ class _RingingTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  context.l10n.callingVoiceroomview(
-                    (user.name ?? user.username).toString(),
-                  ),
+                  context.l10n.callingVoiceroomview(name.toString()),
                   style: theme.textTheme.bodyMedium,
                 ),
               ],
@@ -826,9 +841,19 @@ class _ParticipantTileState extends State<_ParticipantTile> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => VoiceNamePolicyBuilder(
+    controller: widget.controller,
+    siteUrl: widget.siteUrl,
+    builder: _tile,
+  );
+
+  Widget _tile(BuildContext context, NamePolicy policy) {
     final controller = widget.controller;
     final participant = widget.participant;
+    final name = policy.person(
+      username: participant.username,
+      name: participant.name,
+    );
     final siteUrl = widget.siteUrl;
     final roomId = widget.roomId;
     final videoTrack = _videoTrack;
@@ -841,7 +866,7 @@ class _ParticipantTileState extends State<_ParticipantTile> {
     final theme = Theme.of(context);
     return Semantics(
       label: [
-        participant.name ?? participant.username,
+        name,
         if (speaking) 'speaking',
         if (participant.muted) 'muted',
         if (participant.handRaisedAt != null) context.l10n.handRaised,
@@ -893,10 +918,7 @@ class _ParticipantTileState extends State<_ParticipantTile> {
                         const SizedBox(width: DSpacing.xs),
                       ],
                       Expanded(
-                        child: Text(
-                          participant.name ?? participant.username,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        child: Text(name, overflow: TextOverflow.ellipsis),
                       ),
                       if (canManage && participant.handRaisedAt != null)
                         const Padding(
@@ -2322,7 +2344,18 @@ class _VoiceChatSheetState extends State<_VoiceChatSheet> {
           children: [
             DItemContent(
               children: [
-                DItemTitle(child: Text(message.author.displayName)),
+                DItemTitle(
+                  child: VoiceNamePolicyBuilder(
+                    controller: widget.controller,
+                    siteUrl: widget.siteUrl,
+                    builder: (context, policy) => Text(
+                      policy.author(
+                        username: message.author.username,
+                        name: message.author.name,
+                      ),
+                    ),
+                  ),
+                ),
                 DItemDescription(
                   child: CookedHtml(
                     html: message.cooked,
@@ -2363,8 +2396,13 @@ Future<void> _showVoiceMembers(
         await showDDialog<void>(
           context: context,
           useRootNavigator: true,
-          builder: (context, dialog) =>
-              _VoiceMembersDialog(editor: editor, room: room, dialog: dialog),
+          builder: (context, dialog) => _VoiceMembersDialog(
+            editor: editor,
+            room: room,
+            dialog: dialog,
+            controller: controller,
+            siteUrl: siteUrl,
+          ),
         );
       } finally {
         editor.retire();
@@ -2377,8 +2415,12 @@ class _VoiceMembersDialog extends StatefulWidget {
     required this.editor,
     required this.room,
     required this.dialog,
+    required this.controller,
+    required this.siteUrl,
   });
 
+  final VoiceController controller;
+  final String siteUrl;
   final VoiceMembershipEditor editor;
   final VoiceRoom room;
   final DDialogController<void> dialog;
@@ -2469,10 +2511,19 @@ class _VoiceMembersDialogState extends State<_VoiceMembersDialog> {
                   DItemContent(
                     children: [
                       DItemTitle(
-                        child: Text(
-                          membership.user?.name ??
-                              membership.user?.username ??
-                              context.l10n.user(membership.userId.toString()),
+                        child: VoiceNamePolicyBuilder(
+                          controller: widget.controller,
+                          siteUrl: widget.siteUrl,
+                          builder: (context, policy) =>
+                              Text(switch (membership.user) {
+                                final user? => policy.person(
+                                  username: user.username,
+                                  name: user.name,
+                                ),
+                                null => context.l10n.user(
+                                  membership.userId.toString(),
+                                ),
+                              }),
                         ),
                       ),
                       DItemDescription(child: Text(membership.role.name)),

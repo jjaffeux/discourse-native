@@ -111,6 +111,7 @@ final class ChatModule implements PluginModule {
           store: store,
           currentUserFor: siteState.currentUserFor,
           siteConfigFor: siteState.siteConfigFor,
+          siteConfigListenableFor: siteState.siteConfigListenableFor,
           cookingHost: bindings.require(corePluginCookingPort),
           timezoneHost: timezone,
 

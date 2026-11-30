@@ -40,6 +40,7 @@ final class ChatInboxFoundLine {
     required this.query,
     required this.createdAt,
     this.authorId,
+    this.authorUsername,
     this.authorName,
     this.authorAvatarUrl,
   });
@@ -48,6 +49,11 @@ final class ChatInboxFoundLine {
   final String query;
   final DateTime? createdAt;
   final int? authorId;
+
+  /// What the author goes by and their full name, as sent. Which of the two
+  /// leads is the site's [NamePolicy], applied when the row is drawn, so a
+  /// settings change relabels a line already found.
+  final String? authorUsername;
   final String? authorName;
   final String? authorAvatarUrl;
 
@@ -58,6 +64,7 @@ final class ChatInboxFoundLine {
       other.query == query &&
       other.createdAt == createdAt &&
       other.authorId == authorId &&
+      other.authorUsername == authorUsername &&
       other.authorName == authorName &&
       other.authorAvatarUrl == authorAvatarUrl;
 
@@ -67,6 +74,7 @@ final class ChatInboxFoundLine {
     query,
     createdAt,
     authorId,
+    authorUsername,
     authorName,
     authorAvatarUrl,
   );

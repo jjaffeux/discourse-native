@@ -124,8 +124,6 @@ class ChatMessageAuthor {
   final bool isStaff;
   final bool isBot;
 
-  String get displayName => name ?? username;
-
   @override
   bool operator ==(Object other) =>
       other is ChatMessageAuthor &&
