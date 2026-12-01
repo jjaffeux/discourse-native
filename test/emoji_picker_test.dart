@@ -83,7 +83,7 @@ void main() {
       );
       final cellBounds = tester.getRect(cell);
       final artworkBounds = tester.getRect(artwork);
-      expect(artworkBounds.size, const Size.square(25));
+      expect(artworkBounds.size, const Size.square(24));
       expect(skeleton, findsNothing);
       expect(
         find.descendant(of: cell, matching: find.byType(Image)),
@@ -115,7 +115,7 @@ void main() {
           tester.getSize(
             find.descendant(of: cell, matching: find.byType(Image)),
           ),
-          const Size.square(25),
+          artworkBounds.size,
         );
       } else {
         expect(
@@ -190,25 +190,18 @@ void main() {
     );
     expect(find.text('my_custom_group'), findsOneWidget);
     expect(find.text('Custom emojis'), findsOneWidget);
-    expect(
-      tester
-          .getTopLeft(
-            find.byKey(
-              const ValueKey('emoji-picker-category-smileys_&_emotion'),
-            ),
-          )
-          .dy,
-      lessThan(
-        tester
-            .getTopLeft(
-              find.byKey(
-                const ValueKey('emoji-picker-category-my_custom_group'),
-              ),
-            )
-            .dy,
-      ),
+    final smileysCategory = tester.getRect(
+      find.byKey(const ValueKey('emoji-picker-category-smileys_&_emotion')),
     );
-    expect(tester.getSize(find.bySemanticsLabel('Insert :wave:')).height, 44);
+    final customCategory = tester.getRect(
+      find.byKey(const ValueKey('emoji-picker-category-my_custom_group')),
+    );
+    final wave = tester.getRect(find.bySemanticsLabel('Insert :wave:'));
+    expect(smileysCategory.top, customCategory.top);
+    expect(customCategory.left - smileysCategory.right, 4);
+    expect(smileysCategory.height, 26);
+    expect(wave.top, greaterThan(smileysCategory.bottom));
+    expect(wave.size, const Size.square(34));
 
     await tester.tap(find.byKey(const ValueKey('emoji-picker-tone')));
     await tester.pumpAndSettle();
@@ -747,7 +740,7 @@ void main() {
       width: width,
       onPicked: (code) => selected = code,
     );
-    await tester.pumpWidget(picker(226));
+    await tester.pumpWidget(picker(156));
     await tester.tap(find.byKey(const ValueKey('emoji-picker-search')));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
@@ -756,7 +749,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect(selected, 'emoji_1');
 
-    await tester.pumpWidget(picker(182));
+    await tester.pumpWidget(picker(120));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -835,6 +828,13 @@ void main() {
     final grid = tester.widget<CustomScrollView>(
       find.byKey(const ValueKey('emoji-picker-groups')),
     );
+    Rect cell(int index) => tester.getRect(
+      find.byKey(ValueKey('emoji-picker-cell-first-$index-e$index')),
+    );
+    expect(cell(9).top, cell(0).top);
+    expect(cell(10).left, closeTo(cell(0).left, .01));
+    expect(cell(10).top - cell(0).bottom, 2);
+
     final heading = find.text('first').hitTestable();
     final top = tester.getTopLeft(heading);
     grid.controller!.jumpTo(73);
