@@ -581,32 +581,42 @@ class _EmojiPickerState extends State<EmojiPicker> {
           _cellOffsets.clear();
           _navigationPositions.clear();
         }
+        Widget sectionHeader(_PickerGroup group) => Padding(
+          padding: EdgeInsets.symmetric(horizontal: touch ? 18.5 : 0),
+          child: _SectionHeader(
+            label: group.label,
+            touch: touch,
+            frequent: group.id == _frequentGroup,
+            clearing: widget.controller.clearingHistory,
+            onClear: widget.controller.clearHistory,
+          ),
+        );
+
         final keys = prepareNavigation ? <String>[] : null;
         final slivers = <Widget>[];
         var offset = 0.0;
         var baseIndex = 0;
         var visualRow = 0;
 
-        for (final group in groups) {
-          if (prepareNavigation) _groupOffsets[group.id] = offset;
-          slivers.add(
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: headerExtent,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: touch ? 18.5 : 0),
-                  child: _SectionHeader(
-                    label: group.label,
-                    touch: touch,
-                    frequent: group.id == _frequentGroup,
-                    clearing: widget.controller.clearingHistory,
-                    onClear: widget.controller.clearHistory,
-                  ),
+        for (final (index, group) in groups.indexed) {
+          final headingInGrid = index > 0;
+          if (prepareNavigation) {
+            // A category jump stops at its first row. The heading above the
+            // grid supplies the label at that scroll position.
+            _groupOffsets[group.id] =
+                offset + (headingInGrid ? headerExtent : 0);
+          }
+          if (headingInGrid) {
+            slivers.add(
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: headerExtent,
+                  child: sectionHeader(group),
                 ),
               ),
-            ),
-          );
-          offset += headerExtent;
+            );
+            offset += headerExtent;
+          }
           if (keys != null) {
             for (var index = 0; index < group.choices.length; index++) {
               final globalIndex = baseIndex + index;
@@ -641,7 +651,7 @@ class _EmojiPickerState extends State<EmojiPicker> {
             (_) => _syncActiveGroup(),
           );
         }
-        return NotificationListener<ScrollMetricsNotification>(
+        final grid = NotificationListener<ScrollMetricsNotification>(
           onNotification: (notification) {
             if (notification.depth == 0) _syncActiveGroup();
             return false;
@@ -654,6 +664,32 @@ class _EmojiPickerState extends State<EmojiPicker> {
               const SliverToBoxAdapter(child: SizedBox(height: 16)),
             ],
           ),
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: math.min(headerExtent, constraints.maxHeight),
+              child: ValueListenableBuilder(
+                valueListenable: _activeGroup,
+                builder: (context, active, _) => sectionHeader(
+                  groups.firstWhere(
+                    (group) => group.id == active,
+                    orElse: () => groups.first,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: DScrollFadeScope(
+                topExtent: 10,
+                backdrop: DPhoneSheet.contains(context)
+                    ? DTokens.of(context).background.withValues(alpha: 1)
+                    : null,
+                child: grid,
+              ),
+            ),
+          ],
         );
       },
     );
@@ -888,7 +924,6 @@ class _EmojiPickerState extends State<EmojiPicker> {
   void _scrollToGroup(String id) {
     final offset = _groupOffsets[id];
     if (offset == null || !_scroll.hasClients) return;
-    _activeGroup.value = id;
     unawaited(
       _scroll.animateTo(
         offset.clamp(0.0, _scroll.position.maxScrollExtent).toDouble(),
@@ -1239,13 +1274,17 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            fontSize: touch ? 15 : null,
-            fontWeight: FontWeight.w600,
+        child: Semantics(
+          header: true,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: DTokens.of(context).mutedForeground,
+              fontSize: touch ? 15 : null,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),

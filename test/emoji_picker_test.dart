@@ -464,7 +464,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('mobile category bar follows grid scrolling in both directions', (
+  testWidgets('mobile category heading and bar follow the grid', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 600);
@@ -523,6 +523,16 @@ void main() {
     expect(cellBounds(6).right, closeTo(375.5, .01));
     expect(cellBounds(7).left, closeTo(first.left, .01));
     expect(cellBounds(7).top - first.bottom, closeTo(2.5, .01));
+    final firstHeading = find.text('group-0').hitTestable();
+    final headingPosition = tester.getTopLeft(firstHeading);
+    final thirdRow = cellBounds(14);
+    grid.controller!.jumpTo(73);
+    await tester.pumpAndSettle();
+    expect(cellBounds(14).top, closeTo(thirdRow.top - 73, .01));
+    expect(tester.getTopLeft(firstHeading), headingPosition);
+    grid.controller!.jumpTo(0);
+    await tester.pumpAndSettle();
+
     final bar = tester.state<ScrollableState>(
       find.descendant(of: navigation, matching: find.byType(Scrollable)),
     );
@@ -554,8 +564,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<DToggle>(category).pressed, isTrue);
-    expect(find.text('group-4').hitTestable(), findsOneWidget);
+    final chosenHeading = find.text('group-4').hitTestable();
+    expect(tester.getTopLeft(chosenHeading), headingPosition);
+    final chosenCell = find.byKey(
+      const ValueKey('emoji-picker-cell-group-4-0-emoji-4-0'),
+    );
+    expect(tester.getTopLeft(chosenCell).dy, closeTo(first.top, .01));
     expect(bar.position.pixels, 0);
+
+    final searchField = find.byKey(const ValueKey('emoji-picker-search'));
+    await tester.enterText(searchField, 'emoji-4-0');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(chosenHeading, findsNothing);
+    expect(navigation, findsNothing);
+    expect(find.bySemanticsLabel('Insert :emoji-4-0:'), findsOneWidget);
   });
 
   testWidgets('selects by keyboard before and after clearing search', (
@@ -783,6 +806,40 @@ void main() {
     await second.retry();
     await tester.pumpAndSettle();
     expect(artwork(), 'https://emoji.example/smile-three.png');
+  });
+
+  testWidgets('desktop category heading remains visible while scrolling', (
+    tester,
+  ) async {
+    final controller = _pickerController(
+      ({refresh = false}) async => SiteEmojiCatalog(
+        groups: [
+          SiteEmojiGroup(
+            id: 'first',
+            emojis: [
+              for (var index = 0; index < 120; index++)
+                SiteEmoji(
+                  name: 'e$index',
+                  url: 'https://emoji.example/$index.png',
+                ),
+            ],
+          ),
+          ..._catalog.groups,
+        ],
+      ),
+    );
+    addTearDown(controller.dispose);
+    await controller.load();
+    await tester.pumpWidget(_pickerHarness(controller, onPicked: (_) {}));
+
+    final grid = tester.widget<CustomScrollView>(
+      find.byKey(const ValueKey('emoji-picker-groups')),
+    );
+    final heading = find.text('first').hitTestable();
+    final top = tester.getTopLeft(heading);
+    grid.controller!.jumpTo(73);
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(heading), top);
   });
 
   testWidgets('grouped keyboard navigation preserves the nearest column', (
