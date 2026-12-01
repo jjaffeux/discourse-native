@@ -173,9 +173,10 @@ class _EmojiPickerAnchorPresence extends InheritedWidget {
       oldWidget.presence != presence;
 }
 
-const double _desktopPickerWidth = 405;
-const double _desktopPickerHeight = 360;
-const double _desktopCellExtent = 44;
+const double _desktopPickerWidth = 420;
+const double _desktopPickerHeight = 434;
+const double _desktopCellExtent = 34;
+const double _desktopGridInset = 6;
 const double _phoneCellExtent = 44.5;
 const double _phoneGridInset = 14.5;
 const String _frequentGroup = '__frequently-used';
@@ -191,20 +192,20 @@ typedef _EmojiGridLayout = ({
 
 _EmojiGridLayout _emojiGridLayout(double width, {required bool touch}) {
   final cellExtent = touch ? _phoneCellExtent : _desktopCellExtent;
-  final inset = touch ? _phoneGridInset : 0.0;
-  final rowGap = touch ? 2.5 : 0.0;
+  final inset = touch ? _phoneGridInset : _desktopGridInset;
+  final rowGap = touch ? 2.5 : 2.0;
   final usableWidth = width - inset * 2;
   final columns = math.max(
     1,
     ((usableWidth + rowGap) / (cellExtent + rowGap)).floor(),
   );
-  final columnGap = touch && columns > 1
+  final columnGap = columns > 1
       ? (usableWidth - columns * cellExtent) / (columns - 1)
       : 0.0;
   return (
     columns: columns,
     cellExtent: cellExtent,
-    artworkExtent: touch ? 31.5 : 25.0,
+    artworkExtent: touch ? 31.5 : 24.0,
     rowGap: rowGap,
     columnGap: columnGap,
     inset: inset,
@@ -421,7 +422,7 @@ class _EmojiPickerState extends State<EmojiPicker> {
                 ),
               ),
               const SizedBox(height: 8),
-              Expanded(child: touch ? _touchContent() : _desktopContent()),
+              Expanded(child: _pickerContent(touch: touch)),
             ],
           ),
         ),
@@ -429,55 +430,32 @@ class _EmojiPickerState extends State<EmojiPicker> {
     );
   }
 
-  Widget _desktopContent() {
-    final groups = widget.controller.hasQuery
-        ? const <_PickerGroup>[]
-        : _groups();
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (!widget.controller.hasQuery && groups.isNotEmpty) ...[
-          SizedBox(
-            width: _desktopCellExtent,
-            child: _categoryNavigation(groups, vertical: true),
-          ),
-          const SizedBox(width: 6),
-        ],
-        Expanded(child: _content(groups, touch: false)),
-      ],
-    );
-  }
-
-  Widget _touchContent() {
+  Widget _pickerContent({required bool touch}) {
     final groups = widget.controller.hasQuery
         ? const <_PickerGroup>[]
         : _groups();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!widget.controller.hasQuery && groups.isNotEmpty) ...[
-          _categoryNavigation(groups, vertical: false),
-          const SizedBox(height: 10.5),
+        if (groups.isNotEmpty) ...[
+          ValueListenableBuilder(
+            valueListenable: _activeGroup,
+            builder: (context, active, _) => _CategoryNavigation(
+              groups: groups,
+              activeGroup: groups
+                  .firstWhere(
+                    (group) => group.id == active,
+                    orElse: () => groups.first,
+                  )
+                  .id,
+              touch: touch,
+              onSelected: _scrollToGroup,
+            ),
+          ),
+          SizedBox(height: touch ? 10.5 : 8),
         ],
-        Expanded(child: _content(groups, touch: true)),
+        Expanded(child: _content(groups, touch: touch)),
       ],
-    );
-  }
-
-  Widget _categoryNavigation(
-    List<_PickerGroup> groups, {
-    required bool vertical,
-  }) {
-    return ValueListenableBuilder(
-      valueListenable: _activeGroup,
-      builder: (context, active, _) => _CategoryNavigation(
-        groups: groups,
-        activeGroup: active != null && groups.any((group) => group.id == active)
-            ? active
-            : groups.first.id,
-        vertical: vertical,
-        onSelected: _scrollToGroup,
-      ),
     );
   }
 
@@ -581,32 +559,42 @@ class _EmojiPickerState extends State<EmojiPicker> {
           _cellOffsets.clear();
           _navigationPositions.clear();
         }
+        Widget sectionHeader(_PickerGroup group) => Padding(
+          padding: EdgeInsets.symmetric(horizontal: touch ? 18.5 : 9),
+          child: _SectionHeader(
+            label: group.label,
+            touch: touch,
+            frequent: group.id == _frequentGroup,
+            clearing: widget.controller.clearingHistory,
+            onClear: widget.controller.clearHistory,
+          ),
+        );
+
         final keys = prepareNavigation ? <String>[] : null;
         final slivers = <Widget>[];
         var offset = 0.0;
         var baseIndex = 0;
         var visualRow = 0;
 
-        for (final group in groups) {
-          if (prepareNavigation) _groupOffsets[group.id] = offset;
-          slivers.add(
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: headerExtent,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: touch ? 18.5 : 0),
-                  child: _SectionHeader(
-                    label: group.label,
-                    touch: touch,
-                    frequent: group.id == _frequentGroup,
-                    clearing: widget.controller.clearingHistory,
-                    onClear: widget.controller.clearHistory,
-                  ),
+        for (final (index, group) in groups.indexed) {
+          final headingInGrid = index > 0;
+          if (prepareNavigation) {
+            // A category jump stops at its first row. The heading above the
+            // grid supplies the label at that scroll position.
+            _groupOffsets[group.id] =
+                offset + (headingInGrid ? headerExtent : 0);
+          }
+          if (headingInGrid) {
+            slivers.add(
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: headerExtent,
+                  child: sectionHeader(group),
                 ),
               ),
-            ),
-          );
-          offset += headerExtent;
+            );
+            offset += headerExtent;
+          }
           if (keys != null) {
             for (var index = 0; index < group.choices.length; index++) {
               final globalIndex = baseIndex + index;
@@ -641,7 +629,7 @@ class _EmojiPickerState extends State<EmojiPicker> {
             (_) => _syncActiveGroup(),
           );
         }
-        return NotificationListener<ScrollMetricsNotification>(
+        final grid = NotificationListener<ScrollMetricsNotification>(
           onNotification: (notification) {
             if (notification.depth == 0) _syncActiveGroup();
             return false;
@@ -655,6 +643,32 @@ class _EmojiPickerState extends State<EmojiPicker> {
             ],
           ),
         );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: math.min(headerExtent, constraints.maxHeight),
+              child: ValueListenableBuilder(
+                valueListenable: _activeGroup,
+                builder: (context, active, _) => sectionHeader(
+                  groups.firstWhere(
+                    (group) => group.id == active,
+                    orElse: () => groups.first,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: DScrollFadeScope(
+                topExtent: 10,
+                backdrop: DPhoneSheet.contains(context)
+                    ? DTokens.of(context).background.withValues(alpha: 1)
+                    : null,
+                child: grid,
+              ),
+            ),
+          ],
+        );
       },
     );
   }
@@ -665,39 +679,37 @@ class _EmojiPickerState extends State<EmojiPicker> {
     required int baseIndex,
     required _EmojiGridLayout layout,
   }) {
-    final grid = SliverGrid(
-      delegate: SliverChildBuilderDelegate((context, index) {
-        final choice = choices[index];
-        final navigationIndex = baseIndex + index;
-        final key = _cellKey(sectionId, index, choice.code);
-        final node = _cellFocus.putIfAbsent(
-          key,
-          () => FocusNode(debugLabel: 'emoji $key'),
-        );
-        final cell = _EmojiCell(
-          key: ValueKey('emoji-picker-cell-$key'),
-          choice: choice,
-          focusNode: node,
-          extent: layout.cellExtent,
-          artworkExtent: layout.artworkExtent,
-          onPicked: widget.onPicked,
-          onKey: (event) => _onCellKey(navigationIndex, event),
-        );
-        return layout.inset == 0 ? cell : Center(child: cell);
-      }, childCount: choices.length),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: layout.columns,
-        mainAxisExtent: layout.cellExtent,
-        mainAxisSpacing: layout.rowGap,
-        crossAxisSpacing: layout.columnGap,
+    return SliverPadding(
+      padding: EdgeInsets.symmetric(horizontal: layout.inset),
+      sliver: SliverGrid(
+        delegate: SliverChildBuilderDelegate((context, index) {
+          final choice = choices[index];
+          final navigationIndex = baseIndex + index;
+          final key = _cellKey(sectionId, index, choice.code);
+          final node = _cellFocus.putIfAbsent(
+            key,
+            () => FocusNode(debugLabel: 'emoji $key'),
+          );
+          return Center(
+            child: _EmojiCell(
+              key: ValueKey('emoji-picker-cell-$key'),
+              choice: choice,
+              focusNode: node,
+              extent: layout.cellExtent,
+              artworkExtent: layout.artworkExtent,
+              onPicked: widget.onPicked,
+              onKey: (event) => _onCellKey(navigationIndex, event),
+            ),
+          );
+        }, childCount: choices.length),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: layout.columns,
+          mainAxisExtent: layout.cellExtent,
+          mainAxisSpacing: layout.rowGap,
+          crossAxisSpacing: layout.columnGap,
+        ),
       ),
     );
-    return layout.inset == 0
-        ? grid
-        : SliverPadding(
-            padding: EdgeInsets.symmetric(horizontal: layout.inset),
-            sliver: grid,
-          );
   }
 
   void _prepareNavigation({
@@ -888,7 +900,6 @@ class _EmojiPickerState extends State<EmojiPicker> {
   void _scrollToGroup(String id) {
     final offset = _groupOffsets[id];
     if (offset == null || !_scroll.hasClients) return;
-    _activeGroup.value = id;
     unawaited(
       _scroll.animateTo(
         offset.clamp(0.0, _scroll.position.maxScrollExtent).toDouble(),
@@ -1089,13 +1100,13 @@ class _CategoryNavigation extends StatefulWidget {
   const _CategoryNavigation({
     required this.groups,
     required this.activeGroup,
-    required this.vertical,
+    required this.touch,
     required this.onSelected,
   });
 
   final List<_PickerGroup> groups;
   final String activeGroup;
-  final bool vertical;
+  final bool touch;
   final ValueChanged<String> onSelected;
 
   @override
@@ -1114,8 +1125,7 @@ class _CategoryNavigationState extends State<_CategoryNavigation> {
   @override
   void didUpdateWidget(_CategoryNavigation oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.activeGroup != widget.activeGroup ||
-        oldWidget.vertical != widget.vertical) {
+    if (oldWidget.activeGroup != widget.activeGroup) {
       _revealActiveCategory();
     }
   }
@@ -1154,22 +1164,19 @@ class _CategoryNavigationState extends State<_CategoryNavigation> {
           key: _categoryKeys.putIfAbsent(group.id, GlobalKey.new),
           group: group,
           selected: group.id == widget.activeGroup,
-          touch: !widget.vertical,
           onPressed: () => widget.onSelected(group.id),
         ),
     ];
-    if (widget.vertical) {
-      return SingleChildScrollView(
-        key: const ValueKey('emoji-picker-category-nav-desktop'),
-        child: Column(children: children),
-      );
-    }
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: _phoneGridInset),
+      padding: EdgeInsets.symmetric(
+        horizontal: widget.touch ? _phoneGridInset : _desktopGridInset,
+      ),
       child: SingleChildScrollView(
-        key: const ValueKey('emoji-picker-category-nav-touch'),
+        key: widget.touch
+            ? const ValueKey('emoji-picker-category-nav-touch')
+            : const ValueKey('emoji-picker-category-nav-desktop'),
         scrollDirection: Axis.horizontal,
-        child: Row(spacing: 5, children: children),
+        child: Row(spacing: widget.touch ? 5 : 4, children: children),
       ),
     );
   }
@@ -1180,13 +1187,11 @@ class _CategoryButton extends StatelessWidget {
     super.key,
     required this.group,
     required this.selected,
-    required this.touch,
     required this.onPressed,
   });
 
   final _PickerGroup group;
   final bool selected;
-  final bool touch;
   final VoidCallback onPressed;
 
   @override
@@ -1199,8 +1204,8 @@ class _CategoryButton extends StatelessWidget {
         semanticLabel: group.label,
         pressed: selected,
         onPressedChanged: (_) => onPressed(),
-        density: touch ? DToggleDensity.menuFilter : DToggleDensity.chrome,
-        size: touch ? DToggleSize.filter : DToggleSize.regular,
+        density: DToggleDensity.menuFilter,
+        size: DToggleSize.filter,
         visualStyle: const DToggleVisualStyle(
           borderRadius: BorderRadius.all(Radius.circular(DRadius.pill)),
         ),
@@ -1239,13 +1244,17 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            fontSize: touch ? 15 : null,
-            fontWeight: FontWeight.w600,
+        child: Semantics(
+          header: true,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: DTokens.of(context).mutedForeground,
+              fontSize: touch ? 15 : null,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),
