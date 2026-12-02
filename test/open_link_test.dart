@@ -85,39 +85,62 @@ void main() {
     }
   });
 
-  for (final (path, expectedTitle) in const [
-    ('/about', 'About this forum'),
-    ('/t/a-topic/42', 'A topic'),
-    ('/g/support', 'support'),
-    ('/badges', 'Clicked title'),
-    ('/c/support/5', 'Clicked title'),
-  ]) {
-    testWidgets('ordinary $path link preserves its title policy', (
+  testWidgets('ordinary links preserve each destination title policy', (
+    tester,
+  ) async {
+    const destinations = [
+      ('/about', 'About this forum'),
+      ('/g/support', 'support'),
+      ('/badges', 'Clicked title'),
+      ('/t/a-topic/42', 'A topic'),
+    ];
+    final gate = Completer<void>();
+    var navigated = 0;
+    final controller = await _pumpLink(
       tester,
-    ) async {
-      final gate = Completer<void>();
-      var navigated = 0;
-      final controller = await _pumpLink(
-        tester,
-        url: path,
-        title: 'Clicked title',
-        onNavigated: () => navigated++,
-        api: FakeDiscourseApi(
-          feeds: const {'/latest.json': [], '/c/support/5.json': []},
-          topics: {42: topicPayload(id: 42)},
-          topicGate: gate,
-        ),
-      );
-
-      await tester.tap(find.text('Open link'));
+      destinations: [for (final (path, _) in destinations) path],
+      title: 'Clicked title',
+      onNavigated: () => navigated++,
+      api: FakeDiscourseApi(
+        feeds: const {'/latest.json': []},
+        topics: {42: topicPayload(id: 42)},
+        topicGate: gate,
+      ),
+    );
+    final originalRoute = controller.currentContent;
+    for (final (index, (path, expectedTitle)) in destinations.indexed) {
+      await tester.tap(find.text('Open $path'));
       await tester.pumpAndSettle();
+      expect(controller.currentContent?.title, expectedTitle, reason: path);
+      expect(navigated, index + 1, reason: path);
+      if (index + 1 < destinations.length) {
+        expect(controller.handleBack(), isTrue, reason: path);
+        await tester.pumpAndSettle();
+        expect(controller.currentContent, originalRoute, reason: path);
+      }
+    }
+    gate.complete();
+    await tester.pumpAndSettle();
+  });
 
-      expect(controller.currentContent?.title, expectedTitle);
-      expect(navigated, 1);
-      gate.complete();
-      await tester.pumpAndSettle();
-    });
-  }
+  testWidgets('ordinary category link preserves its title policy', (
+    tester,
+  ) async {
+    var navigated = 0;
+    final controller = await _pumpLink(
+      tester,
+      url: '/c/support/5',
+      title: 'Clicked title',
+      onNavigated: () => navigated++,
+      api: FakeDiscourseApi(
+        feeds: const {'/latest.json': [], '/c/support/5.json': []},
+      ),
+    );
+    await tester.tap(find.text('Open link'));
+    await tester.pumpAndSettle();
+    expect(controller.currentContent?.title, 'Clicked title');
+    expect(navigated, 1);
+  });
 
   for (final (path, navigates) in const [
     ('/t/a-topic/42/3', true),
