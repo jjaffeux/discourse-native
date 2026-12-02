@@ -30,134 +30,144 @@ const _user = DiscourseUser(id: 7, username: 'author');
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final action in ['Delete', 'Make wiki', 'Reply']) {
-    for (final change in [
-      'forum',
-      'topic',
-      'same-key topic',
-      'tab',
-      'connect rollback',
-      'disconnect rollback',
-      'unchanged',
-      'counts',
+  const actions = ['Delete', 'Make wiki', 'Reply'];
+  for (final change in [
+    'forum',
+    'topic',
+    'same-key topic',
+    'tab',
+    'connect rollback',
+    'disconnect rollback',
+    'unchanged',
+    'counts',
+  ]) {
+    final valid = change == 'unchanged' || change == 'counts';
+    for (final (action, repaint) in [
+      for (final action in actions) (action, valid),
+      if (!valid) (null, true),
     ]) {
-      final valid = change == 'unchanged' || change == 'counts';
-      for (final repaint in valid ? [true] : [false, true]) {
-        testWidgets(
-          'mobile post menu $action keeps its owner across $change ${repaint ? 'after repaint' : 'before repaint'}',
-          (tester) async {
-            final fixture = await _Fixture.open(tester);
-            final shell = fixture.shell;
-            final post = find.ancestor(
-              of: renderedText('Original reply'),
-              matching: find.byType(PostActions),
-            );
-            await tester.longPress(
-              find.descendant(of: post, matching: find.text('author')),
-            );
-            await tester.pumpAndSettle();
-            expect(find.byType(DSheetContent), findsOneWidget);
+      final description = action == null
+          ? 'mobile post menu retires after $change repaint'
+          : 'mobile post menu $action keeps its owner across $change ${repaint ? 'after repaint' : 'before repaint'}';
+      testWidgets(
+        description,
+        (tester) async {
+          final fixture = await _Fixture.open(tester);
+          final shell = fixture.shell;
+          final post = find.ancestor(
+            of: renderedText('Original reply'),
+            matching: find.byType(PostActions),
+          );
+          await tester.longPress(
+            find.descendant(of: post, matching: find.text('author')),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(DSheetContent), findsOneWidget);
+          for (final item in action == null ? actions : [action]) {
             expect(
-              find.widgetWithText(DDropdownMenuItem, action).hitTestable(),
+              find.widgetWithText(DDropdownMenuItem, item).hitTestable(),
               findsOneWidget,
+              reason: item,
             );
-            final sheet = tester.element(find.byType(DSheetContent));
-            final opening = shell.lifecycle.capture(_siteA);
-            final originalTab = shell.activeTabId;
-            final originalRoute = shell.currentContent?.id;
-            switch (change) {
-              case 'forum':
-                shell.openTopicPost(siteUrl: _siteB, topicId: 7, postNumber: 2);
-              case 'topic':
-                shell.openTopicPost(siteUrl: _siteA, topicId: 8, postNumber: 1);
-              case 'same-key topic':
-                shell.pushContent(
-                  ContentRoute(
-                    destination: TopicDestination(
-                      topicId: 8,
-                      legacyKey: originalRoute,
-                    ),
-                    title: 'Replacement topic',
-                    icon: DIcons.comments,
+          }
+          final sheet = tester.element(find.byType(DSheetContent));
+          final opening = shell.lifecycle.capture(_siteA);
+          final originalTab = shell.activeTabId;
+          final originalRoute = shell.currentContent?.id;
+          switch (change) {
+            case 'forum':
+              shell.openTopicPost(siteUrl: _siteB, topicId: 7, postNumber: 2);
+            case 'topic':
+              shell.openTopicPost(siteUrl: _siteA, topicId: 8, postNumber: 1);
+            case 'same-key topic':
+              shell.pushContent(
+                ContentRoute(
+                  destination: TopicDestination(
+                    topicId: 8,
+                    legacyKey: originalRoute,
                   ),
-                );
-              case 'tab':
-                shell.createTab();
-                shell.openTopicPost(siteUrl: _siteA, topicId: 7, postNumber: 2);
-                expect(shell.activeTabId, isNot(originalTab));
-                expect(shell.currentContent?.id, originalRoute);
-              case 'connect rollback':
-                fixture.store.failSignedOut = true;
-                await tester.runAsync(shell.connectCurrentInstance);
-                expect(opening.isCurrent, isFalse);
-                expect(shell.activeTabId, originalTab);
-                expect(shell.currentContent?.id, originalRoute);
-              case 'disconnect rollback':
-                fixture.store.failSignedOut = true;
-                expect(
-                  await tester.runAsync(() => shell.disconnectInstance(_siteA)),
-                  isFalse,
-                );
-                expect(opening.isCurrent, isFalse);
-                expect(shell.activeTabId, originalTab);
-                expect(shell.currentContent?.id, originalRoute);
-              case 'counts':
-                FakeSiteTracker.built.last.deliverNotification(const {
-                  'all_unread_notifications_count': 4,
-                });
-                expect(opening.isCurrent, isTrue);
-              case 'unchanged':
-                break;
-            }
-            if (repaint) await _settle(tester);
-            // The menu belongs to its post: once the reader has moved or
-            // rolled its account back, it is gone. Until then, a choice is
-            // checked against the post's owner when it is made.
-            if (repaint && !valid) {
-              expect(find.byType(DSheetContent), findsNothing);
-            } else {
-              expect(tester.element(find.byType(DSheetContent)), same(sheet));
-              expect(find.text(action).hitTestable(), findsOneWidget);
-              await tester.runAsync(() async {
-                await tester.tap(find.text(action).hitTestable());
-                await pumpEventQueue();
+                  title: 'Replacement topic',
+                  icon: DIcons.comments,
+                ),
+              );
+            case 'tab':
+              shell.createTab();
+              shell.openTopicPost(siteUrl: _siteA, topicId: 7, postNumber: 2);
+              expect(shell.activeTabId, isNot(originalTab));
+              expect(shell.currentContent?.id, originalRoute);
+            case 'connect rollback':
+              fixture.store.failSignedOut = true;
+              await tester.runAsync(shell.connectCurrentInstance);
+              expect(opening.isCurrent, isFalse);
+              expect(shell.activeTabId, originalTab);
+              expect(shell.currentContent?.id, originalRoute);
+            case 'disconnect rollback':
+              fixture.store.failSignedOut = true;
+              expect(
+                await tester.runAsync(() => shell.disconnectInstance(_siteA)),
+                isFalse,
+              );
+              expect(opening.isCurrent, isFalse);
+              expect(shell.activeTabId, originalTab);
+              expect(shell.currentContent?.id, originalRoute);
+            case 'counts':
+              FakeSiteTracker.built.last.deliverNotification(const {
+                'all_unread_notifications_count': 4,
               });
+              expect(opening.isCurrent, isTrue);
+            case 'unchanged':
+              break;
+          }
+          if (repaint) await _settle(tester);
+          // The menu belongs to its post: once the reader has moved or
+          // rolled its account back, it is gone. Until then, a choice is
+          // checked against the post's owner when it is made.
+          if (action == null) {
+            expect(find.byType(DSheetContent), findsNothing);
+          } else {
+            expect(tester.element(find.byType(DSheetContent)), same(sheet));
+            expect(find.text(action).hitTestable(), findsOneWidget);
+            await tester.runAsync(() async {
+              await tester.tap(find.text(action).hitTestable());
+              await pumpEventQueue();
+            });
+          }
+          await _settle(tester);
+          if (action == null) {
+            expect(fixture.api.writes, isEmpty);
+            expect(shell.visibleComposer, isNull);
+          } else if (action == 'Reply') {
+            expect(shell.visibleComposer, valid ? isNotNull : isNull);
+            if (valid) {
+              expect(
+                (shell.visibleComposer!.target as ExistingTopicComposerTarget?)
+                    ?.topicId,
+                7,
+              );
+              expect(shell.visibleComposer!.target.replyToPostNumber, 2);
             }
-            await _settle(tester);
-            if (action == 'Reply') {
-              expect(shell.visibleComposer, valid ? isNotNull : isNull);
-              if (valid) {
-                expect(
-                  (shell.visibleComposer!.target
-                          as ExistingTopicComposerTarget?)
-                      ?.topicId,
-                  7,
-                );
-                expect(shell.visibleComposer!.target.replyToPostNumber, 2);
-              }
-              expect(fixture.api.writes, isEmpty);
-            } else {
-              expect(fixture.api.writes, hasLength(valid ? 1 : 0));
-              if (valid) {
-                final request = fixture.api.writes.single;
-                expect(request.url.origin, _siteA);
-                expect(request.headers['User-Api-Key'], 'a-key');
-                expect(
-                  request.url.path,
-                  '/posts/2${action == 'Delete' ? '' : '/wiki'}.json',
-                );
-                expect(request.method, action == 'Delete' ? 'DELETE' : 'PUT');
-              }
-              expect(shell.visibleComposer, isNull);
+            expect(fixture.api.writes, isEmpty);
+          } else {
+            expect(fixture.api.writes, hasLength(valid ? 1 : 0));
+            if (valid) {
+              final request = fixture.api.writes.single;
+              expect(request.url.origin, _siteA);
+              expect(request.headers['User-Api-Key'], 'a-key');
+              expect(
+                request.url.path,
+                '/posts/2${action == 'Delete' ? '' : '/wiki'}.json',
+              );
+              expect(request.method, action == 'Delete' ? 'DELETE' : 'PUT');
             }
-            expect(tester.takeException(), isNull);
-          },
-          variant: const TargetPlatformVariant({
-            TargetPlatform.iOS,
-            TargetPlatform.android,
-          }),
-        );
-      }
+            expect(shell.visibleComposer, isNull);
+          }
+          expect(tester.takeException(), isNull);
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.iOS,
+          TargetPlatform.android,
+        }),
+      );
     }
   }
   testWidgets(

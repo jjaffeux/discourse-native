@@ -38,55 +38,54 @@ void main() {
     }
   });
 
-  for (final (source, width, scale) in [
-    for (final source in ['forum', 'channel'])
-      for (final (width, scale) in const [
-        (320.0, 1.0),
-        (390.0, 1.0),
-        (320.0, 2.0),
-        (390.0, 2.0),
-      ])
-        (source, width, scale),
-    ('thread', 390.0, 1.0),
-    ('thread', 320.0, 2.0),
-  ]) {
-    testWidgets(
-      '$source contextual global search stays focused at $width and ${scale}x',
-      (tester) async {
+  for (final source in ['forum', 'channel', 'thread']) {
+    testWidgets('$source contextual global search stays focused across sizes', (
+      tester,
+    ) async {
+      final sizes = source == 'thread'
+          ? const [(390.0, 1.0), (320.0, 2.0)]
+          : const [(320.0, 1.0), (390.0, 1.0), (320.0, 2.0), (390.0, 2.0)];
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final wire = GlobalSearchFixtureApi();
+      final shell = createGlobalSearchFixtureController(
+        api: wire,
+        mobileNavigationEnabled: true,
+      );
+      addTearDown(shell.dispose);
+      await shell.load();
+      await shell.pluginSession
+          .require(chatControllerService)
+          .loadChannels(globalSearchFixtureSite);
+      if (source != 'forum') {
+        shell.pushContent(
+          ContentRoute(
+            destination: ExtensionDestination(
+              (source == 'thread'
+                      ? ChatRoute.thread(channelId: 2, threadId: 77)
+                      : ChatRoute.channel(2))
+                  .routeId,
+            ),
+            title: 'Design chat',
+            icon: DIcons.comment,
+          ),
+        );
+      }
+      final boundary = GlobalKey();
+      final (initialWidth, initialScale) = sizes.first;
+      tester.view.physicalSize = Size(initialWidth, 844);
+      tester.platformDispatcher.textScaleFactorTestValue = initialScale;
+      tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+      tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
+      await _mount(tester, shell, boundary);
+      final routeBefore = shell.currentContent;
+      for (final (width, scale) in sizes) {
         tester.view.physicalSize = Size(width, 844);
-        tester.view.devicePixelRatio = 1;
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
-        tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
-        addTearDown(tester.view.reset);
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        final wire = GlobalSearchFixtureApi();
-        final shell = createGlobalSearchFixtureController(
-          api: wire,
-          mobileNavigationEnabled: true,
-        );
-        addTearDown(shell.dispose);
-        await shell.load();
-        await shell.pluginSession
-            .require(chatControllerService)
-            .loadChannels(globalSearchFixtureSite);
-        if (source != 'forum') {
-          shell.pushContent(
-            ContentRoute(
-              destination: ExtensionDestination(
-                (source == 'thread'
-                        ? ChatRoute.thread(channelId: 2, threadId: 77)
-                        : ChatRoute.channel(2))
-                    .routeId,
-              ),
-              title: 'Design chat',
-              icon: DIcons.comment,
-            ),
-          );
-        }
-        final boundary = GlobalKey();
-        await _mount(tester, shell, boundary);
-        final routeBefore = shell.currentContent;
+        await tester.pumpAndSettle();
+        final requestStart = wire.requests.length;
         shell.globalSearch.setQuery('previous words category:support ');
         shell.toggleMobileSidebar();
         expect(shell.mobileNavigation.sidebarOpen, isTrue);
@@ -155,9 +154,11 @@ void main() {
           ),
           findsOneWidget,
         );
-        final request = wire.requests.lastWhere(
-          (request) => request.uri.path == '/chat/api/search.json',
-        );
+        final request = wire.requests
+            .skip(requestStart)
+            .lastWhere(
+              (request) => request.uri.path == '/chat/api/search.json',
+            );
         expect(request.uri.queryParameters['query'], 'search');
         expect(
           request.uri.queryParameters['channel_id'],
@@ -185,7 +186,7 @@ void main() {
           lessThanOrEqualTo(544),
         );
         expect(_editor(tester).focusNode.hasFocus, isTrue);
-        expect(tester.takeException(), isNull);
+        expect(tester.takeException(), isNull, reason: '$width at ${scale}x');
 
         if (source == 'forum') {
           await tester.tap(
@@ -210,9 +211,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(ForumSearch.panelKey), findsNothing);
         expect(shell.currentContent, same(routeBefore));
-        expect(tester.takeException(), isNull);
-      },
-    );
+        expect(tester.takeException(), isNull, reason: '$width at ${scale}x');
+      }
+    });
   }
 
   testWidgets('filter choices retain Chat section and return input focus', (
@@ -495,9 +496,8 @@ Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
     try {
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       await Directory(directory).create(recursive: true);
-      await File(
-        '$directory/$name.png',
-      ).writeAsBytes(bytes!.buffer.asUint8List());
+      await File('$directory/$name.png')
+          .writeAsBytes(bytes!.buffer.asUint8List());
     } finally {
       image.dispose();
     }
