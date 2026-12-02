@@ -54,45 +54,47 @@ void main() {
       );
 
   group('quote arrow navigation', () {
-    for (final (before, after) in [
-      ('> words\n> |', '> words|\n> '),
-      ('> words\n> |next', '> words|\n> next'),
-      ('> words\n> > |', '> words|\n> > '),
-      ('> words\n> \n> |', '> words\n> |\n> '),
-      ('Before\n> |words', 'Before|\n> words'),
-      ('> |words', '> |words'),
-      ('>| words', '> |words'),
-      ('> words\n|> next', '> words|\n> next'),
-      ('> words\n>| next', '> words|\n> next'),
-      ('>words\n>|next', '>words|\n>next'),
-      ('>|words', '>|words'),
-    ]) {
-      test('left from $before', () {
+    test('moves left across each quote boundary', () {
+      for (final (before, after) in [
+        ('> words\n> |', '> words|\n> '),
+        ('> words\n> |next', '> words|\n> next'),
+        ('> words\n> > |', '> words|\n> > '),
+        ('> words\n> \n> |', '> words\n> |\n> '),
+        ('Before\n> |words', 'Before|\n> words'),
+        ('> |words', '> |words'),
+        ('>| words', '> |words'),
+        ('> words\n|> next', '> words|\n> next'),
+        ('> words\n>| next', '> words|\n> next'),
+        ('>words\n>|next', '>words|\n>next'),
+        ('>|words', '>|words'),
+      ]) {
         expect(
           composerBlockquoteArrowOffset(_value(before), forward: false),
           _value(after).selection.extentOffset,
+          reason: before,
         );
-      });
-    }
+      }
+    });
 
-    for (final (before, after) in [
-      ('> words|\n> ', '> words\n> |'),
-      ('> words|\n> next', '> words\n> |next'),
-      ('> words|\n> > nested', '> words\n> > |nested'),
-      ('> words\n> |\n> ', '> words\n> \n> |'),
-      ('Before|\n> words', 'Before\n> |words'),
-      ('|> words', '> |words'),
-      ('>| words', '> |words'),
-      ('>words|\n>next', '>words\n>|next'),
-      ('|>words', '>|words'),
-    ]) {
-      test('right from $before', () {
+    test('moves right across each quote boundary', () {
+      for (final (before, after) in [
+        ('> words|\n> ', '> words\n> |'),
+        ('> words|\n> next', '> words\n> |next'),
+        ('> words|\n> > nested', '> words\n> > |nested'),
+        ('> words\n> |\n> ', '> words\n> \n> |'),
+        ('Before|\n> words', 'Before\n> |words'),
+        ('|> words', '> |words'),
+        ('>| words', '> |words'),
+        ('>words|\n>next', '>words\n>|next'),
+        ('|>words', '>|words'),
+      ]) {
         expect(
           composerBlockquoteArrowOffset(_value(before), forward: true),
           _value(after).selection.extentOffset,
+          reason: before,
         );
-      });
-    }
+      }
+    });
 
     test('keeps native movement in text and literal code', () {
       for (final source in [
@@ -142,27 +144,32 @@ void main() {
   });
 
   group('quote line-start selection', () {
-    for (final (before, proposed, expected) in [
-      ('> words\n> next|', '> words\n|> next', '> words\n> |next'),
-      ('> words\n> |', '> words\n|> ', '> words\n> |'),
-      ('> words|', '|> words', '> |words'),
-      ('  > > words|', '|  > > words', '  > > |words'),
-      ('>words|', '|>words', '>|words'),
-      ('>words\n>next|', '>words\n|>next', '>words\n>|next'),
-      ('> one two three|', '> one |two three', '> one |two three'),
-      ('Before\nPlain|', 'Before\n|Plain', 'Before\n|Plain'),
-      ('```\n> literal|\n```', '```\n|> literal\n```', '```\n|> literal\n```'),
-    ]) {
-      test(before, () {
+    test('adjusts line starts across quoted and ordinary text', () {
+      for (final (before, proposed, expected) in [
+        ('> words\n> next|', '> words\n|> next', '> words\n> |next'),
+        ('> words\n> |', '> words\n|> ', '> words\n> |'),
+        ('> words|', '|> words', '> |words'),
+        ('  > > words|', '|  > > words', '  > > |words'),
+        ('>words|', '|>words', '>|words'),
+        ('>words\n>next|', '>words\n|>next', '>words\n>|next'),
+        ('> one two three|', '> one |two three', '> one |two three'),
+        ('Before\nPlain|', 'Before\n|Plain', 'Before\n|Plain'),
+        (
+          '```\n> literal|\n```',
+          '```\n|> literal\n```',
+          '```\n|> literal\n```',
+        ),
+      ]) {
         expect(
           composerBlockquoteLineStartSelection(
             _value(before),
             _value(proposed),
           ),
           _value(expected).selection,
+          reason: before,
         );
-      });
-    }
+      }
+    });
 
     test('adjusts changed endpoints without moving existing anchors', () {
       for (final (oldBase, oldExtent, newBase, newExtent, base, extent) in [
@@ -213,36 +220,36 @@ void main() {
   });
 
   group('quote Backspace', () {
-    for (final (before, after) in [
-      ('> words\n> |', '> words|'),
-      ('> words\n> |continued', '> words|continued'),
-      ('> words\n> |\nAfter', '> words|\nAfter'),
-      ('> words\n> \n> |', '> words\n> |'),
-      ('> > nested\n> > |', '> > nested|'),
-      ('>> nested\n>> |', '>> nested|'),
-      ('>words\n>|continued', '>words|continued'),
-      ('>words\n> |', '>words|'),
-      ('  >>|words', '|words'),
-      ('>|words', '|words'),
-      ('  > words\n  > |', '  > words|'),
-      ('> words\n>\t|', '> words|'),
-      ('> |', '|'),
-      ('> |words', '|words'),
-      ('Before\n> |words', 'Before\n|words'),
-      ('> words\n\n> |', '> words\n\n|'),
-      ('> words\n|', '> words|'),
-      ('> words\n>  |', '> words\n> |'),
-      ('> words|', '> word|'),
-      ('x > |', 'x >|'),
-      ('\\> |', '\\>|'),
-      ('    > |', '    >|'),
-      ('```\n> |\n```', '```\n>|\n```'),
-      ('~~~\n> |', '~~~\n>|'),
-    ]) {
-      test(before, () {
-        expect(backspace(_value(before)), _value(after));
-      });
-    }
+    test('handles Backspace across quote and literal boundaries', () {
+      for (final (before, after) in [
+        ('> words\n> |', '> words|'),
+        ('> words\n> |continued', '> words|continued'),
+        ('> words\n> |\nAfter', '> words|\nAfter'),
+        ('> words\n> \n> |', '> words\n> |'),
+        ('> > nested\n> > |', '> > nested|'),
+        ('>> nested\n>> |', '>> nested|'),
+        ('>words\n>|continued', '>words|continued'),
+        ('>words\n> |', '>words|'),
+        ('  >>|words', '|words'),
+        ('>|words', '|words'),
+        ('  > words\n  > |', '  > words|'),
+        ('> words\n>\t|', '> words|'),
+        ('> |', '|'),
+        ('> |words', '|words'),
+        ('Before\n> |words', 'Before\n|words'),
+        ('> words\n\n> |', '> words\n\n|'),
+        ('> words\n|', '> words|'),
+        ('> words\n>  |', '> words\n> |'),
+        ('> words|', '> word|'),
+        ('x > |', 'x >|'),
+        ('\\> |', '\\>|'),
+        ('    > |', '    >|'),
+        ('```\n> |\n```', '```\n>|\n```'),
+        ('~~~\n> |', '~~~\n>|'),
+      ]) {
+        expect(backspace(_value(before)), _value(after), reason: before);
+      }
+    });
 
     test('removes repeated soft breaks one at a time and resumes typing', () {
       shift = true;
@@ -276,36 +283,29 @@ void main() {
   });
 
   group('quote continuation', () {
-    for (final (before, after) in [
-      ('> words|', '> words\n> |'),
-      ('>words|', '>words\n> |'),
-      ('>one|two', '>one\n> |two'),
-      ('>>nested|', '>>nested\n>> |'),
-      ('  > >nested|', '  > >nested\n  > > |'),
-      ('Before\n> words|', 'Before\n> words\n> |'),
-      ('> one |two', '> one \n> |two'),
-      ('> > nested|', '> > nested\n> > |'),
-      ('> words\n> |', '> words\n> \n> |'),
-      ('> |\nAfter', '> \n> |\nAfter'),
-      ('>  | ', '>  \n> | '),
-      ('plain|', 'plain\n|'),
-      ('x > words|', 'x > words\n|'),
-      ('\\> escaped|', '\\> escaped\n|'),
-      ('    > code|', '    > code\n|'),
-      ('```\n> code|\n```', '```\n> code\n|\n```'),
-      ('~~~\n> code|', '~~~\n> code\n|'),
-    ]) {
-      test(before, () {
-        final oldValue = _value(before);
-        final caret = oldValue.selection.extentOffset;
-        final proposed = TextEditingValue(
-          text: oldValue.text.replaceRange(caret, caret, '\n'),
-          selection: TextSelection.collapsed(offset: caret + 1),
-        );
-
-        expect(formatter.formatEditUpdate(oldValue, proposed), _value(after));
-      });
-    }
+    test('continues a quote only at its active boundary', () {
+      for (final (before, after) in [
+        ('> words|', '> words\n> |'),
+        ('>words|', '>words\n> |'),
+        ('>one|two', '>one\n> |two'),
+        ('>>nested|', '>>nested\n>> |'),
+        ('  > >nested|', '  > >nested\n  > > |'),
+        ('Before\n> words|', 'Before\n> words\n> |'),
+        ('> one |two', '> one \n> |two'),
+        ('> > nested|', '> > nested\n> > |'),
+        ('> words\n> |', '> words\n> \n> |'),
+        ('> |\nAfter', '> \n> |\nAfter'),
+        ('>  | ', '>  \n> | '),
+        ('plain|', 'plain\n|'),
+        ('x > words|', 'x > words\n|'),
+        ('\\> escaped|', '\\> escaped\n|'),
+        ('    > code|', '    > code\n|'),
+        ('```\n> code|\n```', '```\n> code\n|\n```'),
+        ('~~~\n> code|', '~~~\n> code\n|'),
+      ]) {
+        expect(enter(_value(before)), _value(after), reason: before);
+      }
+    });
 
     test('exits only after two consecutive plain Enters', () {
       final first = enter(_value('> words|'));
