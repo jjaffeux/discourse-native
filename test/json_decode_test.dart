@@ -81,25 +81,22 @@ void main() {
     });
   });
 
-  test('projects a small response in the requested worker isolate', () async {
-    final result = await decodeAndProjectJsonHttpResponse(
-      http.Response('{"value":42}', 200),
+  test('projects the same response on either side of the threshold', () async {
+    final response = http.Response('{"value":42}', 200);
+    final worker = await decodeAndProjectJsonHttpResponse(
+      response,
       project: _projectWithIsolate,
       backgroundThreshold: 0,
     );
-
-    expect(result.isolate, isNot(Isolate.current.controlPort));
-    expect(result.value, {'value': 42});
-  });
-
-  test('projects below the threshold on the caller isolate', () async {
-    final result = await decodeAndProjectJsonHttpResponse(
-      http.Response('{"value":42}', 200),
+    final caller = await decodeAndProjectJsonHttpResponse(
+      response,
       project: _projectWithIsolate,
     );
 
-    expect(result.isolate, Isolate.current.controlPort);
-    expect(result.value, {'value': 42});
+    expect(worker.isolate, isNot(Isolate.current.controlPort));
+    expect(worker.value, {'value': 42});
+    expect(caller.isolate, Isolate.current.controlPort);
+    expect(caller.value, {'value': 42});
   });
 
   test('projection preserves HTTP charset selection', () async {
