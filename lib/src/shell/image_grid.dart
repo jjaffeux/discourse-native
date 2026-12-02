@@ -744,7 +744,7 @@ class _Nav extends StatelessWidget {
   }
 }
 
-class _Dots extends StatelessWidget {
+class _Dots extends StatefulWidget {
   const _Dots({
     required this.index,
     required this.total,
@@ -756,6 +756,19 @@ class _Dots extends StatelessWidget {
   final void Function(int index) onSelect;
 
   @override
+  State<_Dots> createState() => _DotsState();
+}
+
+class _DotsState extends State<_Dots> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
@@ -763,26 +776,25 @@ class _Dots extends StatelessWidget {
       color: theme.shell.panel,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Padding(
-          padding: const EdgeInsets.all(DSpacing.sm),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: DSpacing.sm,
-            children: [
-              for (var dot = 0; dot < total; dot++)
-                _DotButton(
-                  index: dot,
-                  total: total,
-                  selected: dot == index,
-                  color: dot == index
-                      ? theme.colorScheme.onSurfaceVariant
-                      : theme.shell.divider,
-                  onTap: () => onSelect(dot),
-                ),
-            ],
-          ),
+      child: DScrollViewport(
+        controller: _scrollController,
+        axis: Axis.horizontal,
+        padding: const EdgeInsets.all(DSpacing.sm),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: DSpacing.sm,
+          children: [
+            for (var dot = 0; dot < widget.total; dot++)
+              _DotButton(
+                index: dot,
+                total: widget.total,
+                selected: dot == widget.index,
+                color: dot == widget.index
+                    ? theme.colorScheme.onSurfaceVariant
+                    : theme.shell.divider,
+                onTap: () => widget.onSelect(dot),
+              ),
+          ],
         ),
       ),
     );
