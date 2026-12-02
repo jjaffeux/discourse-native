@@ -295,20 +295,18 @@ void main() {
 
   group('notifications', () {
     test(
-      'opening the whole list tells core the review queue was seen',
+      'notification reads only mark the review queue on a full foreground read',
       () async {
         final urls = <Uri>[];
+        Map<String, Object?> response = {
+          'notifications': const <Object>[],
+          'seen_notification_id': 12,
+          'pending_reviewables': const <Object>[],
+        };
         final api = _accountApi(
           client: MockClient((request) async {
             urls.add(request.url);
-            return http.Response(
-              jsonEncode({
-                'notifications': const <Object>[],
-                'seen_notification_id': 12,
-                'pending_reviewables': const <Object>[],
-              }),
-              200,
-            );
+            return http.Response(jsonEncode(response), 200);
           }),
         );
 
@@ -316,43 +314,83 @@ void main() {
           siteUrl: 'https://meta.discourse.org',
           apiKey: 'the-key',
         );
+        expect(
+          urls.single.queryParameters['bump_last_seen_reviewable'],
+          'true',
+        );
+
+        response = {'notifications': const <Object>[]};
         await api.notifications(
+          siteUrl: 'https://meta.discourse.org',
+          apiKey: 'the-key',
+          background: true,
+        );
+
+        expect(
+          urls.last.queryParameters,
+          isNot(contains('bump_last_seen_reviewable')),
+        );
+        expect(urls, hasLength(2));
+
+        response = {
+          'notifications': [
+            {
+              'id': 12,
+              'notification_type': 2,
+              'data': {
+                'display_username': 'sam',
+                'topic_title': 'Better image handling',
+              },
+            },
+          ],
+        };
+        final replies = await api.notifications(
           siteUrl: 'https://meta.discourse.org',
           apiKey: 'the-key',
           filterByTypes: userMenuReplyNotificationTypes,
         );
 
-        expect(urls.first.queryParameters['bump_last_seen_reviewable'], 'true');
-        expect(
-          urls.last.queryParameters,
-          isNot(contains('bump_last_seen_reviewable')),
+        expect(urls.last.path, '/notifications.json');
+        expect(urls.last.queryParameters, {
+          'recent': 'true',
+          'limit': '30',
+          'filter_by_types': 'mentioned,group_mentioned,posted,quoted,replied',
+          'silent': 'true',
+        });
+        expect(replies.single.typeId, const NotificationTypeId(2));
+        expect(replies.single.data['display_username'], 'sam');
+        expect(urls, hasLength(3));
+
+        response = {
+          'notifications': [
+            {
+              'id': 13,
+              'notification_type': 4243,
+              'data': {'plugin_value': 'opaque'},
+            },
+          ],
+        };
+        final notifications = await api.notifications(
+          siteUrl: 'https://meta.discourse.org',
+          apiKey: 'the-key',
+          filterByTypes: const [
+            NotificationTypeName('future_alert'),
+            NotificationTypeName('plugin_ping'),
+          ],
         );
+
+        expect(urls.last.path, '/notifications.json');
+        expect(urls.last.queryParameters, {
+          'recent': 'true',
+          'limit': '30',
+          'filter_by_types': 'future_alert,plugin_ping',
+          'silent': 'true',
+        });
+        expect(notifications.single.typeId, const NotificationTypeId(4243));
+        expect(notifications.single.data['plugin_value'], 'opaque');
+        expect(urls, hasLength(4));
       },
     );
-
-    test('a background read does not count the review queue as seen', () async {
-      Uri? url;
-      final api = _accountApi(
-        client: MockClient((request) async {
-          url = request.url;
-          return http.Response(
-            jsonEncode({'notifications': const <Object>[]}),
-            200,
-          );
-        }),
-      );
-
-      await api.notifications(
-        siteUrl: 'https://meta.discourse.org',
-        apiKey: 'the-key',
-        background: true,
-      );
-
-      expect(
-        url!.queryParameters,
-        isNot(contains('bump_last_seen_reviewable')),
-      );
-    });
 
     test('reads the list the user menu shows', () async {
       Uri? url;
@@ -475,86 +513,6 @@ void main() {
       expect(notifications.single.title, isEmpty);
       expect(notifications.single.topicId, 9);
       expect(notifications.single.data, {'topic_title': 'From some plugin'});
-    });
-
-    test('reads Replies as a silent server-filtered list', () async {
-      Uri? url;
-      final api = _accountApi(
-        client: MockClient((request) async {
-          url = request.url;
-          return http.Response(
-            jsonEncode({
-              'notifications': [
-                {
-                  'id': 12,
-                  'notification_type': 2,
-                  'data': {
-                    'display_username': 'sam',
-                    'topic_title': 'Better image handling',
-                  },
-                },
-              ],
-            }),
-            200,
-          );
-        }),
-      );
-
-      final replies = await api.notifications(
-        siteUrl: 'https://meta.discourse.org',
-        apiKey: 'the-key',
-        filterByTypes: userMenuReplyNotificationTypes,
-      );
-
-      expect(url?.path, '/notifications.json');
-      expect(url?.queryParameters, {
-        'recent': 'true',
-        'limit': '30',
-        'filter_by_types': 'mentioned,group_mentioned,posted,quoted,replied',
-        'silent': 'true',
-      });
-      expect(replies.single.typeId, const NotificationTypeId(2));
-      expect(replies.single.data['display_username'], 'sam');
-    });
-
-    test('preserves arbitrary filter names in a silent request', () async {
-      Uri? url;
-      final api = _accountApi(
-        client: MockClient((request) async {
-          url = request.url;
-          return http.Response(
-            jsonEncode({
-              'notifications': [
-                {
-                  'id': 13,
-                  'notification_type': 4243,
-                  'data': {'plugin_value': 'opaque'},
-                },
-              ],
-            }),
-            200,
-          );
-        }),
-      );
-
-      final notifications = await api.notifications(
-        siteUrl: 'https://meta.discourse.org',
-        apiKey: 'the-key',
-        filterByTypes: const [
-          NotificationTypeName('future_alert'),
-          NotificationTypeName('plugin_ping'),
-        ],
-      );
-
-      expect(url?.path, '/notifications.json');
-      expect(url?.queryParameters, {
-        'recent': 'true',
-        'limit': '30',
-        'filter_by_types': 'future_alert,plugin_ping',
-        'silent': 'true',
-      });
-      expect(notifications.single.typeId, const NotificationTypeId(4243));
-      expect(notifications.single.data['plugin_value'], 'opaque');
     });
   });
 
@@ -682,45 +640,48 @@ void main() {
       },
     );
 
-    for (final limit in [1, 3, DiscourseApi.maximumUserActivityPageSize]) {
-      test(
-        'caps raw activity slots before filtering at limit $limit',
-        () async {
-          final api = _accountApi(
-            client: MockClient((request) async {
-              expect(request.url.queryParameters['limit'], '$limit');
-              return http.Response(
-                jsonEncode({
-                  'user_actions': [
-                    null,
-                    for (var id = 1; id <= limit + 1; id++)
-                      {
-                        'action_type': 4,
-                        'topic_id': id,
-                        'post_number': 1,
-                        'title': 'Topic $id',
-                      },
-                  ],
-                }),
-                200,
-              );
+    test('caps raw activity slots before filtering at each limit', () async {
+      var limit = 1;
+      final api = _accountApi(
+        client: MockClient((request) async {
+          expect(request.url.queryParameters['limit'], '$limit');
+          return http.Response(
+            jsonEncode({
+              'user_actions': [
+                null,
+                for (var id = 1; id <= limit + 1; id++)
+                  {
+                    'action_type': 4,
+                    'topic_id': id,
+                    'post_number': 1,
+                    'title': 'Topic $id',
+                  },
+              ],
             }),
+            200,
           );
-
-          final page = await api.userActivity(
-            siteUrl: 'https://example.com',
-            apiKey: 'k',
-            username: 'sam',
-            limit: limit,
-          );
-
-          expect(page.rawItemCount, limit);
-          expect(page.items.map((item) => item.topicId), [
-            for (var id = 1; id < limit; id++) id,
-          ]);
-        },
+        }),
       );
-    }
+
+      for (final requestedLimit in [
+        1,
+        3,
+        DiscourseApi.maximumUserActivityPageSize,
+      ]) {
+        limit = requestedLimit;
+        final page = await api.userActivity(
+          siteUrl: 'https://example.com',
+          apiKey: 'k',
+          username: 'sam',
+          limit: limit,
+        );
+
+        expect(page.rawItemCount, limit);
+        expect(page.items.map((item) => item.topicId), [
+          for (var id = 1; id < limit; id++) id,
+        ]);
+      }
+    });
   });
 
   group('bookmarks', () {
