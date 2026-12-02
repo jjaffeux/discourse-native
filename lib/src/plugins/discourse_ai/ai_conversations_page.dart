@@ -21,6 +21,7 @@ class AiConversationsPage extends StatefulWidget {
 }
 
 class _AiConversationsPageState extends State<AiConversationsPage> {
+  final _stateScrollController = ScrollController();
   AiConversationsSession? _session;
 
   AiConversationsState get _state => _session!.state;
@@ -69,6 +70,7 @@ class _AiConversationsPageState extends State<AiConversationsPage> {
   void dispose() {
     _session?.removeListener(_changed);
     _session?.dispose();
+    _stateScrollController.dispose();
     super.dispose();
   }
 
@@ -85,14 +87,18 @@ class _AiConversationsPageState extends State<AiConversationsPage> {
         onPressed: _loading ? null : _session!.refresh,
       ),
     ),
-    child: ContentReadingLaneBox(widthLimit: 820, child: _body(context)),
+    child: ContentReadingLaneBox(
+      widthLimit: 820,
+      child: Builder(builder: _body),
+    ),
   );
 
   Widget _body(BuildContext context) {
     final session = _session!;
     if (!widget.service.available(widget.siteUrl)) {
-      return SingleChildScrollView(
-        child: DEmpty(
+      return _stateViewport(
+        context,
+        DEmpty(
           children: [
             DEmptyHeader(
               children: [DEmptyTitle(context.l10n.aiConversationsUnavailable)],
@@ -111,8 +117,9 @@ class _AiConversationsPageState extends State<AiConversationsPage> {
     }
     if (_loading && _conversations.isEmpty) {
       return LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          child: DSkeletonRegion(
+        builder: (context, constraints) => _stateViewport(
+          context,
+          DSkeletonRegion(
             color: skeletonFill(context),
             semanticsLabel: context.l10n.aiConversationsLoading,
             child: Column(
@@ -136,8 +143,9 @@ class _AiConversationsPageState extends State<AiConversationsPage> {
       );
     }
     if ((_conversations.isEmpty && !_hasMore) || _unavailable) {
-      return SingleChildScrollView(
-        child: DEmpty(
+      return _stateViewport(
+        context,
+        DEmpty(
           children: [
             DEmptyHeader(
               children: [
@@ -233,5 +241,20 @@ class _AiConversationsPageState extends State<AiConversationsPage> {
         );
       },
     );
+  }
+
+  Widget _stateViewport(BuildContext context, Widget child) {
+    // Preserve the route's scroll shortcuts when its controller is inherited.
+    final primary =
+        PrimaryScrollController.shouldInherit(context, Axis.vertical)
+        ? PrimaryScrollController.maybeOf(context)
+        : null;
+    final viewport = DScrollViewport(
+      controller: primary ?? _stateScrollController,
+      child: child,
+    );
+    return primary == null
+        ? viewport
+        : PrimaryScrollController.none(child: viewport);
   }
 }
