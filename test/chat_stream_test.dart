@@ -410,17 +410,36 @@ void main() {
       ]);
     });
 
-    test('keeps the divider already drawn above a held unread row', () {
-      final held = [at(1), at(2, minute: 1), at(3, minute: 2)];
-      final arrived = [at(4, minute: 3)];
+    test('keeps or places the unread divider across the append seam', () {
+      final messages = [
+        at(1),
+        at(2, minute: 1),
+        at(3, minute: 2),
+        at(4, minute: 3),
+      ];
+      for (final (label, heldCount, fullCount, lastRead, dividerIndex) in [
+        ('held divider', 3, 4, 1, 2),
+        ('new divider', 2, 4, 2, 3),
+        ('sole newest unread', 2, 3, 2, -1),
+      ]) {
+        final held = messages.sublist(0, heldCount);
+        final arrived = messages.sublist(heldCount, fullCount);
+        final incremental = appended(held, arrived, lastRead: lastRead);
 
-      final incremental = appended(held, arrived, lastRead: 1);
-
-      expect(
-        incremental,
-        buildChatStream([...held, ...arrived], lastReadMessageId: 1),
-      );
-      expect(incremental!.indexOf(const ChatStreamNewDivider()), 2);
+        expect(
+          incremental,
+          buildChatStream(
+            messages.sublist(0, fullCount),
+            lastReadMessageId: lastRead,
+          ),
+          reason: label,
+        );
+        expect(
+          incremental!.indexOf(const ChatStreamNewDivider()),
+          dividerIndex,
+          reason: label,
+        );
+      }
     });
 
     test(
@@ -440,32 +459,6 @@ void main() {
         expect(appended(held, arrived, lastRead: 1), isNull);
       },
     );
-
-    test('draws the divider above an arriving first unread row', () {
-      final held = [at(1), at(2, minute: 1)];
-      final arrived = [at(3, minute: 2), at(4, minute: 3)];
-
-      final incremental = appended(held, arrived, lastRead: 2);
-
-      expect(
-        incremental,
-        buildChatStream([...held, ...arrived], lastReadMessageId: 2),
-      );
-      expect(incremental!.indexOf(const ChatStreamNewDivider()), 3);
-    });
-
-    test('omits the divider from a sole newest unread arrival', () {
-      final held = [at(1), at(2, minute: 1)];
-      final arrived = [at(3, minute: 2)];
-
-      final incremental = appended(held, arrived, lastRead: 2);
-
-      expect(
-        incremental,
-        buildChatStream([...held, ...arrived], lastReadMessageId: 2),
-      );
-      expect(incremental, isNot(contains(const ChatStreamNewDivider())));
-    });
 
     test('rebuilds the divider that sat above a trailing deleted run', () {
       final held = [
