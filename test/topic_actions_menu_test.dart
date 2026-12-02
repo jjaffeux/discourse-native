@@ -51,22 +51,7 @@ void main() {
   for (final mobile in [false, true]) {
     final surface = mobile ? 'phone sheet' : 'desktop ellipsis';
     final platform = mobile ? TargetPlatform.iOS : TargetPlatform.linux;
-    testWidgets('plugin action opens settings after $surface dismissal', (
-      tester,
-    ) async {
-      final plugin = _TopicMenuPlugin();
-      await _fixture(tester, _MenuApi(), menuPlugin: plugin, mobile: mobile);
-      await _open(tester, general: true);
-      expect(find.text('Plugin settings'), findsOneWidget);
-      await _choose(tester, 'Plugin settings');
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.pumpAndSettle();
-      expect(find.text('Settings opened'), findsOneWidget);
-      expect(plugin.selections, 1);
-      expect(tester.takeException(), isNull);
-    }, variant: TargetPlatformVariant.only(platform));
-
-    testWidgets('plugin action from $surface rejects a stale route', (
+    testWidgets('plugin action checks the topic after $surface dismissal', (
       tester,
     ) async {
       final plugin = _TopicMenuPlugin();
@@ -77,11 +62,24 @@ void main() {
         mobile: mobile,
       );
       await _open(tester, general: true);
+      expect(find.text('Plugin settings'), findsOneWidget);
+      await _choose(tester, 'Plugin settings');
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.text('Settings opened'), findsOneWidget);
+      expect(plugin.selections, 1);
+      expect(tester.takeException(), isNull);
+
+      Navigator.of(tester.element(find.text('Plugin controls'))).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Settings opened'), findsNothing);
+
+      await _open(tester, general: true);
       shell.openTopicPost(siteUrl: _site, topicId: 8, postNumber: 1);
       await _choose(tester, 'Plugin settings');
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
-      expect(plugin.selections, 0);
+      expect(plugin.selections, 1);
       expect(find.text('Settings opened'), findsNothing);
     }, variant: TargetPlatformVariant.only(platform));
   }
@@ -120,6 +118,8 @@ void main() {
   for (final status in TopicStatusProperty.values) {
     for (final enabled in [false, true]) {
       final readTimings = switch (status) {
+        // The dedicated accepted-close test covers a read started before closing.
+        TopicStatusProperty.closed when enabled => [true],
         TopicStatusProperty.closed => [false, true],
         TopicStatusProperty.archived => [enabled],
         TopicStatusProperty.visible => [!enabled],
