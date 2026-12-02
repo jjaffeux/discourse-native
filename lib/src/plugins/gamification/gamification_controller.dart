@@ -451,19 +451,22 @@ final class GamificationHandle extends FrameSafeNotifier {
       _invalidate();
       return Future.value();
     }
-    if (_read != null && state is GamificationLoading) return _read!;
+    final previous = state;
+    if (_read != null && previous is GamificationLoading) return _read!;
     _timer?.cancel();
     _timer = null;
     final generation = ++_generation;
     final lease = owner.requests.capture(site), revision = owner.revision(site);
     final selected = query, permissionRevision = owner._permissionRevision;
-    final held = state is GamificationReady
-        ? (state as GamificationReady).snapshot
-        : null;
+    final held = previous is GamificationReady ? previous : null;
+    final previousAppend = held?.append ?? GamificationAppend.idle;
+    final append = previousAppend == GamificationAppend.loading
+        ? GamificationAppend.idle
+        : previousAppend;
     _publish(
       held == null
           ? const GamificationLoading()
-          : GamificationReady(held, refreshing: true),
+          : GamificationReady(held.snapshot, refreshing: true, append: append),
     );
     bool current() =>
         !_released &&
@@ -533,7 +536,11 @@ final class GamificationHandle extends FrameSafeNotifier {
           _publish(
             held == null
                 ? GamificationFailed(error)
-                : GamificationReady(held, error: error),
+                : GamificationReady(
+                    held.snapshot,
+                    append: append,
+                    error: error,
+                  ),
           );
         }
       }

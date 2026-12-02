@@ -140,6 +140,62 @@ void main() {
       expect(f.controller.enabled(gameSite), isFalse);
     },
   );
+  group('failed leaderboard refresh', () {
+    const firstPage = 'GET /leaderboard/?format=json&page=0';
+    const nextPage = 'GET /leaderboard/?format=json&page=1';
+
+    test('keeps the failed page available for retry', () async {
+      final f = GamificationFixture();
+      addTearDown(f.dispose);
+      final h = f.controller.acquire(gameSite, const GamificationQuery());
+      addTearDown(h.release);
+      await h.refresh();
+      f.transport.failures[nextPage] = Exception('page unavailable');
+      await h.loadNextPage();
+      expect((h.state as GamificationReady).append, GamificationAppend.failed);
+
+      final refreshError = Exception('refresh unavailable');
+      f.transport.failures[firstPage] = refreshError;
+      await h.refresh();
+
+      final held = h.state as GamificationReady;
+      expect(held.error, same(refreshError));
+      expect(held.append, GamificationAppend.failed);
+      expect(held.snapshot.users.map((user) => user.id), [1, 2, 3]);
+
+      f.transport.failures.remove(nextPage);
+      f.transport.responders[nextPage] = (_) =>
+          gameResponse(users: [gameUser(id: 4, rank: 4)]);
+      await h.loadNextPage();
+      expect(f.transport.reads.last.path, '/leaderboard/?format=json&page=1');
+      final recovered = h.state as GamificationReady;
+      expect(recovered.error, isNull);
+      expect(recovered.snapshot.users.map((user) => user.id), [1, 2, 3, 4]);
+    });
+
+    test(
+      'keeps an exhausted leaderboard from requesting another page',
+      () async {
+        final f = GamificationFixture();
+        addTearDown(f.dispose);
+        final h = f.controller.acquire(gameSite, const GamificationQuery());
+        addTearDown(h.release);
+        await h.refresh();
+        await h.loadNextPage();
+        expect(
+          (h.state as GamificationReady).append,
+          GamificationAppend.exhausted,
+        );
+
+        f.transport.failures[firstPage] = Exception('refresh unavailable');
+        await h.refresh();
+
+        final reads = f.transport.reads.length;
+        await h.loadNextPage();
+        expect(f.transport.reads, hasLength(reads));
+      },
+    );
+  });
   test(
     'released snapshots cache for the account and forget retires them',
     () async {
