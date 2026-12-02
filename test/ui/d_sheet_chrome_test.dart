@@ -75,28 +75,27 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final variant in [
-      DSheetVariant.standard,
-      DSheetVariant.menu,
-      DSheetVariant.adaptiveMenu,
-    ]) {
-      for (final customHeader in [false, true]) {
-        testWidgets(
-          '$platform $variant custom=$customHeader keeps chrome at the sheet edge',
-          (tester) async {
-            tester.view.physicalSize = const Size(390, 844);
-            tester.view.devicePixelRatio = 1;
-            tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
-            tester.view.viewPadding = const FakeViewPadding(
-              top: 47,
-              bottom: 34,
-            );
-            addTearDown(tester.view.reset);
+    testWidgets(
+      'sheet variants keep their chrome at the edge on ${platform.name}',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+        tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
+        addTearDown(tester.view.reset);
+        for (final variant in [
+          DSheetVariant.standard,
+          DSheetVariant.menu,
+          DSheetVariant.adaptiveMenu,
+        ]) {
+          for (final customHeader in [false, true]) {
             for (final (scale, direction) in [
               (1.0, TextDirection.ltr),
               (2.0, TextDirection.ltr),
               (2.0, TextDirection.rtl),
             ]) {
+              final caseName =
+                  '${variant.name} custom=$customHeader ${direction.name} scale=$scale';
               await tester.pumpWidget(
                 MaterialApp(
                   debugShowCheckedModeBanner: false,
@@ -160,18 +159,40 @@ void main() {
               );
               final close = find.byTooltip('Close');
               final closeBounds = tester.getRect(close);
-              expect(handle.top - bounds.top, closeTo(8, .01));
-              expect(handle.center.dx, closeTo(bounds.center.dx, .01));
-              expect(closeBounds.top - bounds.top, closeTo(12, .01));
-              expect(bounds.right - closeBounds.right, closeTo(12, .01));
-              expect(closeBounds.width, closeTo(closeBounds.height, .01));
+              expect(
+                handle.top - bounds.top,
+                closeTo(8, .01),
+                reason: caseName,
+              );
+              expect(
+                handle.center.dx,
+                closeTo(bounds.center.dx, .01),
+                reason: caseName,
+              );
+              expect(
+                closeBounds.top - bounds.top,
+                closeTo(12, .01),
+                reason: caseName,
+              );
+              expect(
+                bounds.right - closeBounds.right,
+                closeTo(12, .01),
+                reason: caseName,
+              );
+              expect(
+                closeBounds.width,
+                closeTo(closeBounds.height, .01),
+                reason: caseName,
+              );
               expect(
                 closeBounds.width,
                 scale == 1 ? closeTo(44, .01) : greaterThan(44),
+                reason: caseName,
               );
               expect(
                 tester.getRect(find.byType(DSheetTitle)).right,
                 lessThan(closeBounds.left),
+                reason: caseName,
               );
               await _capture(
                 tester,
@@ -179,14 +200,18 @@ void main() {
               );
               await tester.tap(close);
               await tester.pumpAndSettle();
-              expect(find.byType(DSheetContent), findsNothing);
-              expect(tester.takeException(), isNull);
+              expect(
+                find.byType(DSheetContent),
+                findsNothing,
+                reason: caseName,
+              );
+              expect(tester.takeException(), isNull, reason: caseName);
             }
-          },
-          variant: TargetPlatformVariant.only(platform),
-        );
-      }
-    }
+          }
+        }
+      },
+      variant: TargetPlatformVariant.only(platform),
+    );
   }
 }
 
