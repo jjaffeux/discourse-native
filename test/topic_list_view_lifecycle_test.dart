@@ -733,7 +733,7 @@ void main() {
   }
 
   testWidgets(
-    'incoming button disappears immediately while loading and reveals updates',
+    'incoming topics hide during loading and remain available after failure',
     (tester) async {
       final api = _ControlledPagingApi();
       final controller = await _controlledShell(api, sites.first);
@@ -775,6 +775,16 @@ void main() {
       expect(scroll.pixels, greaterThan(600));
       expect(tester.getRect(button), buttonBounds);
 
+      await tester.tap(button);
+      await tester.pump();
+      expect(button, findsNothing);
+      expect(api.requests.last.path, '/latest.json?topic_ids=99');
+
+      api.requests.last.response.completeError(StateError('Request failed'));
+      await tester.pumpAndSettle();
+      expect(button, findsOneWidget);
+      expect(find.text(label), findsOneWidget);
+
       Focus.of(tester.element(find.text(label))).requestFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -784,7 +794,7 @@ void main() {
       expect(controller.currentFeed!.loadingIncoming, isTrue);
       expect(button, findsNothing);
       expect(find.text(label), findsNothing);
-      expect(api.requests, hasLength(2));
+      expect(api.requests, hasLength(3));
 
       FakeSiteTracker.built.single.deliver({
         'topic_id': 100,
@@ -807,43 +817,6 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-
-  testWidgets('incoming button returns after a failed request for retry', (
-    tester,
-  ) async {
-    final api = _ControlledPagingApi();
-    final controller = await _controlledShell(api, sites.first);
-    addTearDown(controller.dispose);
-    api.requests.single.response.complete(TopicList(topics: _topics(1, 40)));
-    await tester.pumpWidget(_LiveTestList(controller: controller));
-    await tester.pumpAndSettle();
-
-    FakeSiteTracker.built.single.deliver({
-      'topic_id': 99,
-      'message_type': 'new_topic',
-    });
-    await tester.pumpAndSettle();
-    final button = find.byKey(const ValueKey('incoming-topics-button'));
-    await tester.tap(button);
-    await tester.pump();
-    expect(button, findsNothing);
-    expect(api.requests.last.path, '/latest.json?topic_ids=99');
-
-    api.requests.last.response.completeError(StateError('Request failed'));
-    await tester.pumpAndSettle();
-    expect(button, findsOneWidget);
-    expect(find.text('See 1 new or updated topic'), findsOneWidget);
-
-    await tester.tap(button);
-    await tester.pump();
-    expect(button, findsNothing);
-    expect(api.requests, hasLength(3));
-    api.requests.last.response.complete(_page(99));
-    await tester.pumpAndSettle();
-    expect(find.text('Topic 99'), findsOneWidget);
-    expect(button, findsNothing);
-    expect(tester.takeException(), isNull);
-  });
 
   testWidgets(
     'incoming button wraps at large text in a narrow touch viewport',
