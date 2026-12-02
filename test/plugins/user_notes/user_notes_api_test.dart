@@ -110,50 +110,39 @@ void main() {
     },
   );
   test(
-    'malformed and foreign-subject records cannot create a valid list',
+    'rejects malformed, foreign, or duplicate list records and unrooted writes',
     () async {
-      for (final invalid in [
-        noteWire(userId: 8),
-        noteWire()..['created_at'] = 'invalid',
-        noteWire()..['id'] = 5,
+      const listRequest = 'GET /user_notes.json?user_id=7';
+      final transport = RecordingPluginTransport(
+        responses: {'POST /user_notes': noteWire()},
+      );
+      final api = UserNotesApiClient(transport);
+
+      for (final (label, records) in [
+        ('foreign user', [noteWire(userId: 8)]),
+        ('invalid timestamp', [noteWire()..['created_at'] = 'invalid']),
+        ('invalid ID type', [noteWire()..['id'] = 5]),
+        ('duplicate IDs', [noteWire(), noteWire()]),
       ]) {
-        final api = UserNotesApiClient(
-          RecordingPluginTransport(
-            responses: {
-              'GET /user_notes.json?user_id=7': notesPage([invalid]),
-            },
-          ),
-        );
+        transport.responses[listRequest] = notesPage(records);
         await expectLater(
           api.list(siteUrl: notesSite, userId: 7, credentials: _credentials),
           throwsFormatException,
+          reason: label,
         );
       }
+
+      await expectLater(
+        api.create(
+          siteUrl: notesSite,
+          userId: 7,
+          raw: 'note',
+          credentials: _credentials,
+        ),
+        throwsFormatException,
+      );
     },
   );
-  test('unrooted create records and duplicate list IDs are rejected', () async {
-    final api = UserNotesApiClient(
-      RecordingPluginTransport(
-        responses: {
-          'POST /user_notes': noteWire(),
-          'GET /user_notes.json?user_id=7': notesPage([noteWire(), noteWire()]),
-        },
-      ),
-    );
-    await expectLater(
-      api.create(
-        siteUrl: notesSite,
-        userId: 7,
-        raw: 'note',
-        credentials: _credentials,
-      ),
-      throwsFormatException,
-    );
-    await expectLater(
-      api.list(siteUrl: notesSite, userId: 7, credentials: _credentials),
-      throwsFormatException,
-    );
-  });
   test(
     'count presence differs from zero and settings persistence contains no private values',
     () {
