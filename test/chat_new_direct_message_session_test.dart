@@ -130,6 +130,19 @@ void main() {
           } else {
             if (action == _Action.user) {
               expect(_user('maya'), findsNothing);
+              expect(
+                tester.widget<DCommandInput<String>>(_search).controller!.text,
+                isEmpty,
+              );
+            } else {
+              expect(
+                find.byKey(const ValueKey('chat-new-group-member-u-2')),
+                findsNothing,
+              );
+              expect(
+                find.byKey(const ValueKey('chat-new-group-member-u-3')),
+                findsNothing,
+              );
             }
             oldSelection?.call('u-2');
             oldSave?.call();

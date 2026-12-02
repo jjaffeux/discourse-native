@@ -56,7 +56,7 @@ final class ChatNewDirectMessageSession extends ChangeNotifier {
     if (_lease.isCurrent || _activity is _Retired) return;
     _invalidate();
     _activity = const _Retired();
-    _results = const [];
+    _clearSearch();
     _error = appL10n.yourConnectionChangedReopenTheActionAndTryAgain;
     notifyListeners();
   }

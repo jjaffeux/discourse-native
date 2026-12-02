@@ -109,6 +109,7 @@ class _ChatNewDirectMessageDialogState
   );
 
   bool get _sessionIsCurrent => widget.session.isCurrent;
+  bool get _showGroupEditor => _sessionIsCurrent && _editing.composingGroup;
 
   @override
   void initState() {
@@ -149,7 +150,7 @@ class _ChatNewDirectMessageDialogState
     _search.clear();
     _command.highlight(null);
     _resettingSearch = false;
-    _searchFocus.requestFocus();
+    if (_sessionIsCurrent) _searchFocus.requestFocus();
   }
 
   void _startGroup(int revision) {
@@ -194,7 +195,7 @@ class _ChatNewDirectMessageDialogState
   Widget _buildSheet() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (_editing.composingGroup)
+      if (_showGroupEditor)
         Flexible(child: DScrollArea(child: _buildGroupFields())),
       // Keyed so the group fields appearing above do not remount the command.
       Expanded(
@@ -203,7 +204,7 @@ class _ChatNewDirectMessageDialogState
         child: _buildCommand(fill: true),
       ),
       ?_buildError(),
-      if (_editing.composingGroup)
+      if (_showGroupEditor)
         Padding(
           padding: const EdgeInsets.fromLTRB(
             DSpacing.lg,
@@ -242,7 +243,7 @@ class _ChatNewDirectMessageDialogState
                         DDialogTitle(child: Text(_title)),
                         DDialogDescription(
                           child: Text(
-                            _editing.composingGroup
+                            _showGroupEditor
                                 ? appL10n.bringAFewPeopleIntoTheConversation
                                 : appL10n.pickUpAConversationOrFindSomeoneNew,
                           ),
@@ -255,7 +256,7 @@ class _ChatNewDirectMessageDialogState
                 ],
               ),
             ),
-            if (_editing.composingGroup) _buildGroupFields(),
+            if (_showGroupEditor) _buildGroupFields(),
             _buildCommand(fill: false),
             ?_buildError(),
             DCardFooter(
@@ -272,11 +273,11 @@ class _ChatNewDirectMessageDialogState
                       constraints.maxWidth >=
                           MediaQuery.textScalerOf(
                             context,
-                          ).scale(_editing.composingGroup ? 420 : 280);
+                          ).scale(_showGroupEditor ? 420 : 280);
                   return Row(
                     children: [
                       if (showHints) Expanded(child: _keyboardHints()),
-                      if (_editing.composingGroup)
+                      if (_showGroupEditor)
                         Expanded(child: _groupActions())
                       else if (showHints)
                         _keyHint([DKbd(appL10n.esc)], 'close')
@@ -303,7 +304,7 @@ class _ChatNewDirectMessageDialogState
   }
 
   String get _title =>
-      _editing.composingGroup ? appL10n.newGroupChat : appL10n.startChatting;
+      _showGroupEditor ? appL10n.newGroupChat : appL10n.startChatting;
 
   Widget _closeButton() => DModalHeaderAction.close(
     onPressed: widget.dialog.close,
@@ -366,7 +367,7 @@ class _ChatNewDirectMessageDialogState
               focusNode: _searchFocus,
               enabled: !_editing.opening && _sessionIsCurrent,
               semanticLabel: appL10n.searchChatRecipients,
-              placeholder: _editing.composingGroup
+              placeholder: _showGroupEditor
                   ? appL10n.searchUsersOrGroups
                   : appL10n.searchUsersGroupsOrChannels,
             ),
@@ -417,7 +418,7 @@ class _ChatNewDirectMessageDialogState
     runSpacing: DSpacing.xs,
     children: [
       _keyHint(const [DKbd('↑'), DKbd('↓')], 'navigate'),
-      _keyHint(const [DKbd('↵')], _editing.composingGroup ? 'add' : 'open'),
+      _keyHint(const [DKbd('↵')], _showGroupEditor ? 'add' : 'open'),
     ],
   );
 
@@ -504,7 +505,7 @@ class _ChatNewDirectMessageDialogState
     final results = [
       if (!_editing.opening)
         for (final item in _editing.results)
-          if (!_editing.composingGroup ||
+          if (!_showGroupEditor ||
               (item is! ChatDirectMessageChannel &&
                   !_editing.members.any(
                     (member) => member.identifier == item.identifier,
@@ -512,7 +513,7 @@ class _ChatNewDirectMessageDialogState
             item,
     ];
     final showNewGroup =
-        !_editing.composingGroup &&
+        !_showGroupEditor &&
         query.isEmpty &&
         _editing.canUseGroupChat &&
         !_editing.opening &&
@@ -584,7 +585,7 @@ class _ChatNewDirectMessageDialogState
             _editing.error != null
                 ? appL10n.trySearchingAgain
                 : query.isEmpty
-                ? _editing.composingGroup
+                ? _showGroupEditor
                       ? appL10n.searchForPeopleOrGroupsToAdd
                       : appL10n.searchForAUserToStartADirectMessage
                 : appL10n.noMatchesFoundTryAnotherNameOrUsername,
@@ -660,14 +661,14 @@ class _ChatNewDirectMessageDialogState
     final enabled =
         !_editing.opening &&
         _sessionIsCurrent &&
-        (_editing.composingGroup ? _editing.canAddMember(item) : item.enabled);
+        (_showGroupEditor ? _editing.canAddMember(item) : item.enabled);
     return DCommandItem<String>(
       value: item.identifier,
       enabled: enabled,
       semanticLabel: [
         title,
         detail,
-        if (_editing.composingGroup && item.enabled && !enabled)
+        if (_showGroupEditor && item.enabled && !enabled)
           appL10n.groupMemberLimitReached,
       ].where((part) => part.isNotEmpty).join('. '),
       leading: _leadingSlot(leading),
@@ -677,7 +678,7 @@ class _ChatNewDirectMessageDialogState
             !DControlStyle.isTouch(context) &&
                 _command.value == item.identifier &&
                 enabled
-            ? DCommandShortcut(Text(_editing.composingGroup ? '+' : '↵'))
+            ? DCommandShortcut(Text(_showGroupEditor ? '+' : '↵'))
             : switch (item) {
                 ChatDirectMessageChannel(:final channel)
                     when channel.lastMessageAt != null =>
