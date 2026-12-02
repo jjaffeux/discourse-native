@@ -49,10 +49,10 @@ void main() {
     }
   });
 
-  for (final dark in [false, true]) {
-    testWidgets(
-      'post preset has flat mockup states and exact targets ($dark)',
-      (tester) async {
+  testWidgets(
+    'post preset has flat mockup states and exact targets in both palettes',
+    (tester) async {
+      for (final dark in [false, true]) {
         final theme = (dark ? AppTheme.dark : AppTheme.light).copyWith(
           platform: TargetPlatform.macOS,
           textTheme: (dark ? AppTheme.dark : AppTheme.light).textTheme.apply(
@@ -163,10 +163,13 @@ void main() {
         expect(taps, 1);
         await mount(scale: 2);
         expect(tester.getSize(toggle).height, greaterThan(30));
-        expect(tester.takeException(), isNull);
-      },
-    );
+        expect(tester.takeException(), isNull, reason: 'dark=$dark');
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+  );
 
+  for (final dark in [false, true]) {
     testWidgets(
       'post row ranks three pills, retains mine and opens overflow ($dark)',
       (tester) async {
@@ -189,9 +192,8 @@ void main() {
         final shell = ShellController(
           plugins: installedPlugins,
           instanceStore: FakeInstanceStore([
-            instance(
-              'meta.example',
-            ).copyWith(user: const DiscourseUser(username: 'reader')),
+            instance('meta.example')
+                .copyWith(user: const DiscourseUser(username: 'reader')),
           ]),
           api: FakeDiscourseApi(),
           authenticator: FakeAuthenticator()..keys[_site] = 'key',

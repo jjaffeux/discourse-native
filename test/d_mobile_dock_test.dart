@@ -762,55 +762,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   for (final direction in TextDirection.values) {
-    for (final (foot, scale, corner) in [
-      (34.0, 1.0, 13.3225),
-      (34.0, 2.0, 11.7116),
-      (0.0, 1.0, 6.0),
-    ]) {
-      testWidgets('the folded circle settles into the bottom-start corner '
-          '($direction, foot $foot, scale $scale)', (tester) async {
-        await tester.pumpWidget(
-          fixture(foot: foot, scale: scale, direction: direction),
-        );
-        await tester.pumpAndSettle();
-        final frame = tester.getRect(_frame);
-        final open = tester.getRect(_surface);
-        await tester.pumpWidget(
-          fixture(
-            foot: foot,
-            scale: scale,
-            direction: direction,
-            collapsed: true,
-          ),
-        );
-        expect(tester.getRect(_surface), open);
-        final widths = <double>[];
-        for (var step = 0; step < 15; step++) {
-          await tester.pump(const Duration(milliseconds: 30));
-          widths.add(tester.getRect(_surface).width);
+    testWidgets(
+      'the folded circle settles into the bottom-start corner in $direction',
+      (tester) async {
+        for (final (foot, scale, corner) in [
+          (34.0, 1.0, 13.3225),
+          (34.0, 2.0, 11.7116),
+          (0.0, 1.0, 6.0),
+        ]) {
+          final reason = 'foot $foot, scale $scale';
+          await tester.pumpWidget(
+            fixture(foot: foot, scale: scale, direction: direction),
+          );
+          await tester.pumpAndSettle();
+          final frame = tester.getRect(_frame);
+          final open = tester.getRect(_surface);
+          await tester.pumpWidget(
+            fixture(
+              foot: foot,
+              scale: scale,
+              direction: direction,
+              collapsed: true,
+            ),
+          );
+          expect(tester.getRect(_surface), open);
+          final widths = <double>[];
+          for (var step = 0; step < 15; step++) {
+            await tester.pump(const Duration(milliseconds: 30));
+            widths.add(tester.getRect(_surface).width);
+          }
+          await tester.pumpAndSettle();
+          final circle = tester.getRect(_surface);
+          final diameter = 48 + (scale - 1) * 11;
+          expect(circle.size, Size(diameter, diameter), reason: reason);
+          expect(circle.bottom, closeTo(frame.bottom - corner, .001));
+          if (direction == TextDirection.ltr) {
+            expect(circle.left, closeTo(frame.left + corner, .001));
+          } else {
+            expect(circle.right, closeTo(frame.right - corner, .001));
+          }
+          for (var i = 1; i < widths.length; i++) {
+            expect(widths[i], lessThanOrEqualTo(widths[i - 1] + .01));
+          }
+          expect(widths.toSet().length, greaterThan(3));
+          await tester.pumpWidget(
+            fixture(foot: foot, scale: scale, direction: direction),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.getRect(_surface), open);
+          expect(tester.takeException(), isNull, reason: reason);
+          await tester.pumpWidget(const SizedBox.shrink());
         }
-        await tester.pumpAndSettle();
-        final circle = tester.getRect(_surface);
-        final diameter = 48 + (scale - 1) * 11;
-        expect(circle.size, Size(diameter, diameter));
-        expect(circle.bottom, closeTo(frame.bottom - corner, .001));
-        if (direction == TextDirection.ltr) {
-          expect(circle.left, closeTo(frame.left + corner, .001));
-        } else {
-          expect(circle.right, closeTo(frame.right - corner, .001));
-        }
-        for (var i = 1; i < widths.length; i++) {
-          expect(widths[i], lessThanOrEqualTo(widths[i - 1] + .01));
-        }
-        expect(widths.toSet().length, greaterThan(3));
-        await tester.pumpWidget(
-          fixture(foot: foot, scale: scale, direction: direction),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.getRect(_surface), open);
-        expect(tester.takeException(), isNull);
-      });
-    }
+      },
+    );
   }
   for (final direction in TextDirection.values) {
     testWidgets('the current page past the bar\'s columns is added before '

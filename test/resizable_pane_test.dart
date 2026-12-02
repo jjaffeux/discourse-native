@@ -113,80 +113,82 @@ void main() {
   }
 
   for (final direction in TextDirection.values) {
-    for (final edge in ResizablePaneEdge.values) {
-      testWidgets('gutter resizes without covering content: $direction $edge', (
-        tester,
-      ) async {
-        final writes = <double>[];
-        final controller = _controller(writes: writes);
-        addTearDown(controller.dispose);
-        const contentKey = ValueKey('gutter-content');
-        await _pumpPane(
-          tester,
-          controller: controller,
-          direction: direction,
-          edge: edge,
-          gap: 12,
-          platform: TargetPlatform.macOS,
-          child: const SizedBox.expand(key: contentKey),
-        );
-        final handle = find.byKey(const ValueKey('shared-resize-handle'));
-        final content = find.byKey(contentKey);
-        final contentRect = tester.getRect(content);
-        final handleRect = tester.getRect(handle);
-        expect(handleRect.size, const Size(4, 36));
-        expect(contentRect.width, 228);
-        expect(contentRect.overlaps(handleRect), isFalse);
-        final growsRight =
-            (edge == ResizablePaneEdge.trailing) ==
-            (direction == TextDirection.ltr);
-        // Every corner of the visible grip resizes; the surrounding gutter
-        // does not own pointer input.
-        for (final fraction in [
-          const Offset(.05, .05),
-          const Offset(.95, .05),
-          const Offset(.05, .95),
-          const Offset(.95, .95),
-        ]) {
-          final rect = tester.getRect(handle);
-          final before = controller.value;
-          final gesture = await tester.startGesture(
-            Offset(
-              rect.left + rect.width * fraction.dx,
-              rect.top + rect.height * fraction.dy,
-            ),
+    testWidgets(
+      'gutter resizes without covering content on either edge: $direction',
+      (tester) async {
+        for (final edge in ResizablePaneEdge.values) {
+          final writes = <double>[];
+          final controller = _controller(writes: writes);
+          addTearDown(controller.dispose);
+          const contentKey = ValueKey('gutter-content');
+          await _pumpPane(
+            tester,
+            controller: controller,
+            direction: direction,
+            edge: edge,
+            gap: 12,
+            platform: TargetPlatform.macOS,
+            child: const SizedBox.expand(key: contentKey),
           );
-          await gesture.moveBy(Offset(growsRight ? 20 : -20, 0));
-          await gesture.moveBy(Offset(growsRight ? 20 : -20, 0));
-          await gesture.up();
+          final handle = find.byKey(const ValueKey('shared-resize-handle'));
+          final content = find.byKey(contentKey);
+          final contentRect = tester.getRect(content);
+          final handleRect = tester.getRect(handle);
+          expect(handleRect.size, const Size(4, 36));
+          expect(contentRect.width, 228);
+          expect(contentRect.overlaps(handleRect), isFalse);
+          final growsRight =
+              (edge == ResizablePaneEdge.trailing) ==
+              (direction == TextDirection.ltr);
+          // Every corner of the visible grip resizes; the surrounding gutter
+          // does not own pointer input.
+          for (final fraction in [
+            const Offset(.05, .05),
+            const Offset(.95, .05),
+            const Offset(.05, .95),
+            const Offset(.95, .95),
+          ]) {
+            final rect = tester.getRect(handle);
+            final before = controller.value;
+            final gesture = await tester.startGesture(
+              Offset(
+                rect.left + rect.width * fraction.dx,
+                rect.top + rect.height * fraction.dy,
+              ),
+            );
+            await gesture.moveBy(Offset(growsRight ? 20 : -20, 0));
+            await gesture.moveBy(Offset(growsRight ? 20 : -20, 0));
+            await gesture.up();
+            await tester.pumpAndSettle();
+            expect(controller.value, greaterThan(before));
+          }
+          expect(tester.getSize(content).width, greaterThan(228));
+          expect(
+            tester.getRect(content).overlaps(tester.getRect(handle)),
+            isFalse,
+          );
+          expect(writes, isNotEmpty);
+          final width = controller.value;
+          final outside = await tester.startGesture(
+            tester.getRect(handle).centerLeft - const Offset(1, 0),
+          );
+          await outside.moveBy(Offset(growsRight ? 40 : -40, 0));
+          await outside.up();
           await tester.pumpAndSettle();
-          expect(controller.value, greaterThan(before));
+          expect(controller.value, width);
+          await _requestResizeFocus(tester);
+          await tester.sendKeyEvent(
+            growsRight
+                ? LogicalKeyboardKey.arrowRight
+                : LogicalKeyboardKey.arrowLeft,
+          );
+          await tester.pumpAndSettle();
+          expect(controller.value, width + 16);
+          expect(tester.takeException(), isNull, reason: edge.name);
+          await tester.pumpWidget(const SizedBox.shrink());
         }
-        expect(tester.getSize(content).width, greaterThan(228));
-        expect(
-          tester.getRect(content).overlaps(tester.getRect(handle)),
-          isFalse,
-        );
-        expect(writes, isNotEmpty);
-        final width = controller.value;
-        final outside = await tester.startGesture(
-          tester.getRect(handle).centerLeft - const Offset(1, 0),
-        );
-        await outside.moveBy(Offset(growsRight ? 40 : -40, 0));
-        await outside.up();
-        await tester.pumpAndSettle();
-        expect(controller.value, width);
-        await _requestResizeFocus(tester);
-        await tester.sendKeyEvent(
-          growsRight
-              ? LogicalKeyboardKey.arrowRight
-              : LogicalKeyboardKey.arrowLeft,
-        );
-        await tester.pumpAndSettle();
-        expect(controller.value, width + 16);
-        expect(tester.takeException(), isNull);
-      });
-    }
+      },
+    );
   }
 
   for (final direction in TextDirection.values) {

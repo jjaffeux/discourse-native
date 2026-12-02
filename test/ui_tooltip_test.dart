@@ -150,47 +150,51 @@ void main() {
   );
 
   for (final direction in TextDirection.values) {
-    for (final side in DTooltipSide.values) {
-      if (direction == TextDirection.rtl &&
-          (side == DTooltipSide.left || side == DTooltipSide.right)) {
-        continue;
-      }
+    testWidgets(
+      'each tooltip side resolves in ${direction.name} with a 4px gap',
+      (tester) async {
+        for (final side in DTooltipSide.values) {
+          if (direction == TextDirection.rtl &&
+              (side == DTooltipSide.left || side == DTooltipSide.right)) {
+            continue;
+          }
 
-      testWidgets('${side.name} resolves in ${direction.name} with a 4px gap', (
-        tester,
-      ) async {
-        await _pump(
-          tester,
-          DTooltip(message: 'Information', side: side, child: _target),
-          direction: direction,
-          still: true,
-        );
-        await _mouse(tester, find.byType(DTooltip));
-        final anchor = tester.getRect(find.byType(DTooltip));
-        final popup = tester.getRect(_surface(_hint));
-        final actual = switch (side) {
-          DTooltipSide.inlineStart =>
-            direction == TextDirection.ltr
-                ? DTooltipSide.left
-                : DTooltipSide.right,
-          DTooltipSide.inlineEnd =>
-            direction == TextDirection.ltr
-                ? DTooltipSide.right
-                : DTooltipSide.left,
-          _ => side,
-        };
-        switch (actual) {
-          case DTooltipSide.top:
-            expect(anchor.top - popup.bottom, 4);
-          case DTooltipSide.bottom:
-            expect(popup.top - anchor.bottom, 4);
-          case DTooltipSide.left:
-            expect(anchor.left - popup.right, 4);
-          default:
-            expect(popup.left - anchor.right, 4);
+          final reason = side.name;
+          await _pump(
+            tester,
+            DTooltip(message: 'Information', side: side, child: _target),
+            direction: direction,
+            still: true,
+          );
+          final mouse = await _mouse(tester, find.byType(DTooltip));
+          final anchor = tester.getRect(find.byType(DTooltip));
+          final popup = tester.getRect(_surface(_hint));
+          final actual = switch (side) {
+            DTooltipSide.inlineStart =>
+              direction == TextDirection.ltr
+                  ? DTooltipSide.left
+                  : DTooltipSide.right,
+            DTooltipSide.inlineEnd =>
+              direction == TextDirection.ltr
+                  ? DTooltipSide.right
+                  : DTooltipSide.left,
+            _ => side,
+          };
+          switch (actual) {
+            case DTooltipSide.top:
+              expect(anchor.top - popup.bottom, 4, reason: reason);
+            case DTooltipSide.bottom:
+              expect(popup.top - anchor.bottom, 4, reason: reason);
+            case DTooltipSide.left:
+              expect(anchor.left - popup.right, 4, reason: reason);
+            default:
+              expect(popup.left - anchor.right, 4, reason: reason);
+          }
+          await mouse.moveTo(Offset.zero);
+          await tester.pumpWidget(const SizedBox.shrink());
         }
-      });
-    }
+      },
+    );
   }
 
   testWidgets(
@@ -207,8 +211,7 @@ void main() {
               builder: (_) => const Align(
                 alignment: Alignment.topLeft,
                 child: DTooltip(
-                  message:
-                      'A long explanation that wraps with enlarged accessible text without leaving this preview.',
+                  message: 'A long explanation that wraps with enlarged accessible text without leaving this preview.',
 
                   child: _target,
                 ),
