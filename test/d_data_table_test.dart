@@ -122,14 +122,13 @@ void main() {
     );
   });
 
-  testWidgets('external width update survives resizing another column', (
-    tester,
-  ) async {
-    Map<String, double> widths = {'first': 180, 'second': 180};
-    late StateSetter update;
-    await _pump(
-      tester,
-      StatefulBuilder(
+  testWidgets(
+    'resized columns keep stable widths through updates and remounts',
+    (tester) async {
+      Map<String, double> widths = {'first': 180, 'second': 180};
+      late StateSetter update;
+      var commits = 0;
+      Widget table() => StatefulBuilder(
         builder: (context, setState) {
           update = setState;
           return DDataTable<int>(
@@ -137,155 +136,121 @@ void main() {
             rowId: (row) => row,
             columnWidths: widths,
             onColumnWidthsChanged: (next) => setState(() => widths = next),
+            onColumnResizeEnd: () => commits++,
             columns: [
               for (final id in ['first', 'second'])
                 DDataTableColumn(
                   id: id,
                   label: id,
                   resizable: true,
+                  minWidth: 100,
+                  maxWidth: 300,
                   cellBuilder: (context, cell) => Text(id),
                 ),
             ],
           );
         },
-      ),
-    );
-    await tester.drag(find.byType(DResizableHandle).first, const Offset(25, 0));
-    await tester.pumpAndSettle();
-    update(() => widths = {...widths, 'first': 300});
-    await tester.pump();
-    await tester.drag(find.byType(DResizableHandle).last, const Offset(25, 0));
-    await tester.pumpAndSettle();
-    expect(widths['first'], 300);
-    expect(widths['second'], greaterThan(180));
-  });
+      );
+      await _pump(tester, table());
+      await tester.drag(
+        find.byType(DResizableHandle).first,
+        const Offset(25, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(widths.keys, unorderedEquals(['first', 'second']));
+      expect(widths['first'], greaterThan(180));
+      expect(commits, 1);
 
-  testWidgets('virtual rows build lazily, grow with text, and retain header', (
-    tester,
-  ) async {
-    final scroll = ScrollController();
-    var built = 0;
-    await _pump(
-      tester,
-      SizedBox(
-        height: 260,
-        child: MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-          child: DDataTable<int>(
-            data: List.generate(1000, (i) => i),
-            rowId: (row) => row,
-            operationMode: DDataTableOperationMode.manual,
-            virtualized: true,
-            verticalScrollController: scroll,
-            columns: [
-              DDataTableColumn(
-                id: 'name',
-                label: 'Name',
-                width: const FixedColumnWidth(240),
-                cellBuilder: (context, cell) {
-                  built++;
-                  return Text('Row ${cell.row}');
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    expect(built, lessThan(30));
-    expect(find.text('Row 999'), findsNothing);
-    final headerTop = tester.getTopLeft(find.text('Name'));
-    final rowHeight = tester.getSize(find.byType(DTableCell).first).height;
-    expect(rowHeight, greaterThan(40));
-    scroll.jumpTo(1500);
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.text('Name')), headerTop);
-    expect(find.text('Row 0'), findsNothing);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-    scroll.dispose();
-  });
+      update(() => widths = {...widths, 'first': 300});
+      await tester.pump();
+      await tester.drag(
+        find.byType(DResizableHandle).last,
+        const Offset(25, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(widths['first'], 300);
+      expect(widths['second'], greaterThan(180));
+      expect(commits, 2);
+      final saved = [widths['first'], widths['second']];
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, table());
+      expect(
+        tester
+            .widgetList<DResizableHandle>(find.byType(DResizableHandle))
+            .map((handle) => handle.value),
+        saved,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('virtual rows extend the scroll range when rows are appended', (
-    tester,
-  ) async {
-    final scroll = ScrollController();
-    addTearDown(scroll.dispose);
-    late StateSetter update;
-    var rows = List.generate(50, (i) => i);
-    final columns = [
-      DDataTableColumn<int>(
-        id: 'name',
-        label: 'Name',
-        width: const FixedColumnWidth(240),
-        cellBuilder: (context, cell) => Text('Row ${cell.row}'),
-      ),
-    ];
-    await _pump(
-      tester,
-      SizedBox(
-        height: 260,
-        child: StatefulBuilder(
-          builder: (context, setState) {
-            update = setState;
-            return DDataTable<int>(
-              data: rows,
-              rowId: (row) => row,
-              operationMode: DDataTableOperationMode.manual,
-              virtualized: true,
-              verticalScrollController: scroll,
-              columns: columns,
-            );
+  testWidgets(
+    'virtual rows stay lazy and grow their range when rows are appended',
+    (tester) async {
+      final scroll = ScrollController();
+      var built = 0;
+      late StateSetter update;
+      var rows = List.generate(1000, (i) => i);
+      var scale = 2.0;
+      final columns = <DDataTableColumn<int>>[
+        DDataTableColumn(
+          id: 'name',
+          label: 'Name',
+          width: const FixedColumnWidth(240),
+          cellBuilder: (context, cell) {
+            built++;
+            return Text('Row ${cell.row}');
           },
         ),
-      ),
-    );
-    final before = scroll.position.maxScrollExtent;
-
-    update(() => rows = List.generate(100, (i) => i));
-    await tester.pump();
-
-    expect(scroll.position.maxScrollExtent, greaterThan(before * 1.5));
-  });
-
-  testWidgets('column resize emits stable IDs and restores saved widths', (
-    tester,
-  ) async {
-    var widths = <String, double>{'name': 200};
-    var commits = 0;
-    Widget table() => StatefulBuilder(
-      builder: (context, update) => DDataTable<int>(
-        data: const [1],
-        rowId: (row) => row,
-        columnWidths: widths,
-        onColumnWidthsChanged: (next) => update(() => widths = next),
-        onColumnResizeEnd: () => commits++,
-        columns: [
-          DDataTableColumn(
-            id: 'name',
-            label: 'Name',
-            resizable: true,
-            minWidth: 100,
-            maxWidth: 300,
-            cellBuilder: (context, cell) => Text('Row ${cell.row}'),
+      ];
+      await _pump(
+        tester,
+        SizedBox(
+          height: 260,
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: DDataTable<int>(
+                  data: rows,
+                  rowId: (row) => row,
+                  operationMode: DDataTableOperationMode.manual,
+                  virtualized: true,
+                  verticalScrollController: scroll,
+                  columns: columns,
+                ),
+              );
+            },
           ),
-        ],
-      ),
-    );
-    await _pump(tester, table());
-    await tester.drag(find.byType(DResizableHandle), const Offset(45, 0));
-    await tester.pumpAndSettle();
-    expect(widths['name'], greaterThan(200));
-    expect(commits, 1);
-    final saved = widths['name'];
-    await tester.pumpWidget(const SizedBox());
-    await _pump(tester, table());
-    expect(
-      tester.widget<DResizableHandle>(find.byType(DResizableHandle)).value,
-      saved,
-    );
-    expect(tester.takeException(), isNull);
-  });
+        ),
+      );
+      expect(built, lessThan(30));
+      expect(find.text('Row 999'), findsNothing);
+      final headerTop = tester.getTopLeft(find.text('Name'));
+      final rowHeight = tester.getSize(find.byType(DTableCell).first).height;
+      expect(rowHeight, greaterThan(40));
+      scroll.jumpTo(1500);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Name')), headerTop);
+      expect(find.text('Row 0'), findsNothing);
+      expect(tester.takeException(), isNull);
+      scroll.jumpTo(0);
+      update(() {
+        rows = List.generate(50, (i) => i);
+        scale = 1;
+      });
+      await tester.pumpAndSettle();
+      final before = scroll.position.maxScrollExtent;
+
+      update(() => rows = List.generate(100, (i) => i));
+      await tester.pump();
+
+      expect(scroll.position.maxScrollExtent, greaterThan(before * 1.5));
+      await tester.pumpWidget(const SizedBox());
+      scroll.dispose();
+    },
+  );
 
   test('controller updates reset page and retain independent state', () {
     final controller = DDataTableController(
