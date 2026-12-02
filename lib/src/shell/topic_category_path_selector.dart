@@ -301,12 +301,35 @@ class TopicCategoryPathSelector extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: maximumWidth),
       child: shrinks
           ? IntrinsicWidth(child: group)
-          : SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: group,
-            ),
+          : _CategoryPathViewport(child: group),
     );
   }
+}
+
+class _CategoryPathViewport extends StatefulWidget {
+  const _CategoryPathViewport({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_CategoryPathViewport> createState() => _CategoryPathViewportState();
+}
+
+class _CategoryPathViewportState extends State<_CategoryPathViewport> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => DScrollViewport(
+    controller: _controller,
+    axis: Axis.horizontal,
+    child: widget.child,
+  );
 }
 
 /// How a path spends the room its row gives it.
