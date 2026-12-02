@@ -606,6 +606,8 @@ class TopicFilterController extends ChangeNotifier {
   }
 
   void dismiss() {
+    _timer?.cancel();
+    _timer = null;
     _suggestionSession++;
     _open = false;
     _suggestions = const [];

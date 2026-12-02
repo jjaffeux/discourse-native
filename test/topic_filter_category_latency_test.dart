@@ -199,4 +199,28 @@ void main() {
       expect(controller.menuRequested, isFalse);
     },
   );
+
+  testWidgets('dismissing category suggestions cancels the pending lookup', (
+    tester,
+  ) async {
+    final terms = <String>[];
+    final controller = _controller((term) async {
+      terms.add(term);
+      return const [_remote];
+    });
+    controller.text.text = 'category:remote';
+    controller.inputChanged(controller.text.text);
+    expect(controller.menuRequested, isTrue);
+    controller.dismiss();
+
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(terms, isEmpty);
+    expect(controller.suggestions, isEmpty);
+    expect(controller.menuRequested, isFalse);
+
+    await controller.openSuggestions();
+    expect(terms, ['remote']);
+    expect(_names(controller), ['category:remote-bugs']);
+    expect(controller.isOpen, isTrue);
+  });
 }
