@@ -134,11 +134,8 @@ void main() {
       );
     });
 
-    test('reads nothing back for a draft never written', () async {
-      expect(await store.read(siteUrl, draftKey), isNull);
-    });
-
     test('checked reads distinguish storage failure from no draft', () async {
+      expect(await store.read(siteUrl, draftKey), isNull);
       persistence.failReads = true;
 
       expect(await store.readChecked(siteUrl, draftKey), (
