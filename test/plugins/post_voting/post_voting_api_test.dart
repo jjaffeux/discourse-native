@@ -262,7 +262,7 @@ void main() {
   );
 
   test(
-    'comments always supply cursor zero and return all server remainder',
+    'comment paging supplies cursor zero and validates the server remainder',
     () async {
       final transport = RecordingPluginTransport(
         responses: {
@@ -291,12 +291,7 @@ void main() {
       );
       expect(more.comments.single.id, 9);
       expect(more.remainderLoaded, isTrue);
-    },
-  );
 
-  test(
-    'comment cursor response must increase and match the requested parent',
-    () async {
       for (final bad in [
         [_comment(4)],
         [_comment(6), _comment(5)],
@@ -304,15 +299,12 @@ void main() {
           {..._comment(5), 'post_id': 102},
         ],
       ]) {
-        final transport = RecordingPluginTransport(
-          responses: {
-            'GET /post_voting/comments.json?post_id=101&last_comment_id=4': {
-              'comments': bad,
-            },
-          },
-        );
+        transport
+            .responses['GET /post_voting/comments.json?post_id=101&last_comment_id=4'] = {
+          'comments': bad,
+        };
         await expectLater(
-          PostVotingApi(transport, const DiscourseModelCodec.core()).comments(
+          api.comments(
             siteUrl: _site,
             postId: 101,
             afterCommentId: 4,
