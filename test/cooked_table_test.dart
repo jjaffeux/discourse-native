@@ -466,95 +466,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('copy table copies complete Markdown beside Columns', (
-    tester,
-  ) async {
-    String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'Clipboard.setData') {
-          copied = (call.arguments as Map)['text'] as String;
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
-    await _pump(tester, _html);
-    expect(
-      tester
-          .widgetList<DDataTableColumnHeader>(
-            find.byType(DDataTableColumnHeader),
-          )
-          .map((header) => header.size),
-      everyElement(DControlSize.post),
-    );
-    expect(
-      tester
-          .widget<DDataTableColumnToggle<int>>(
-            find.byType(DDataTableColumnToggle<int>),
-          )
-          .size,
-      DControlSize.post,
-    );
-    expect(
-      tester
-          .widget<DButton>(
-            find.byWidgetPredicate(
-              (widget) => widget is DButton && widget.tooltip == 'Copy table',
-            ),
-          )
-          .size,
-      DButtonSize.post,
-    );
-    final copyButton = find.byWidgetPredicate(
-      (widget) => widget is DButton && widget.tooltip == 'Copy table',
-    );
-    expect(tester.getSize(copyButton), const Size(30, 30));
-    await _sort(tester, 'Days', 'ascending');
-    await tester.tap(find.text('Notes'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Hide column'));
-    await tester.pumpAndSettle();
-    final copy = find.byWidgetPredicate(
-      (w) => w is DButton && w.tooltip == 'Copy table',
-    );
-    expect(copy, findsOneWidget);
-    expect(find.text('Columns'), findsOneWidget);
-    await tester.tap(copy);
-    await tester.pump();
-    expect(
-      copied,
-      '| Who? | Days | Notes |\n| --- | --- | --- |\n| Zara | 10 | First note |\n| Abe | 2 | second |\n| Mina | 2 | Third note |',
-    );
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is DButton && w.tooltip == 'Table copied',
-      ),
-      findsOneWidget,
-    );
-    await tester.pump(const Duration(seconds: 2));
-    expect(copy, findsOneWidget);
-
-    await _pump(
-      tester,
-      r'<table><tr><th>Text</th></tr><tr><td>A|B<br>C\D</td></tr></table>',
-    );
-    await tester.tap(copy);
-    await tester.pump();
-    expect(
-      copied,
-      '| Text |\n| --- |\n'
-      r'| A\|B<br>C\\D |',
-    );
-    await tester.pump(const Duration(seconds: 2));
-  });
-
   testWidgets(
     'renders every row and keeps rich cells and the source link context',
     (tester) async {
@@ -599,9 +510,55 @@ void main() {
   );
 
   testWidgets(
-    'sorts numerically and stably, hides and restores columns, and resizes locally',
+    'sorts and resizes locally while copying the complete source table',
     (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
       await _pump(tester, _html);
+      expect(
+        tester
+            .widgetList<DDataTableColumnHeader>(
+              find.byType(DDataTableColumnHeader),
+            )
+            .map((header) => header.size),
+        everyElement(DControlSize.post),
+      );
+      expect(
+        tester
+            .widget<DDataTableColumnToggle<int>>(
+              find.byType(DDataTableColumnToggle<int>),
+            )
+            .size,
+        DControlSize.post,
+      );
+      expect(
+        tester
+            .widget<DButton>(
+              find.byWidgetPredicate(
+                (widget) => widget is DButton && widget.tooltip == 'Copy table',
+              ),
+            )
+            .size,
+        DButtonSize.post,
+      );
+      final copyButton = find.byWidgetPredicate(
+        (widget) => widget is DButton && widget.tooltip == 'Copy table',
+      );
+      expect(tester.getSize(copyButton), const Size(30, 30));
       await _sort(tester, 'Days', 'ascending');
       expect(
         tester.getTopLeft(_text('Abe')).dy,
@@ -634,6 +591,26 @@ void main() {
       await tester.tap(find.text('Hide column'));
       await tester.pumpAndSettle();
       expect(_text('First note'), findsNothing);
+      final copy = find.byWidgetPredicate(
+        (w) => w is DButton && w.tooltip == 'Copy table',
+      );
+      expect(copy, findsOneWidget);
+      expect(find.text('Columns'), findsOneWidget);
+      await tester.tap(copy);
+      await tester.pump();
+      expect(
+        copied,
+        '| Who? | Days | Notes |\n| --- | --- | --- |\n| Zara | 10 | First note |\n| Abe | 2 | second |\n| Mina | 2 | Third note |',
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is DButton && w.tooltip == 'Table copied',
+        ),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 2));
+      expect(copy, findsOneWidget);
+
       await tester.tap(find.text('Columns'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Notes'));
@@ -652,6 +629,19 @@ void main() {
         tester.getTopLeft(_text('Zara')).dy,
         lessThan(tester.getTopLeft(_text('Abe')).dy),
       );
+
+      await _pump(
+        tester,
+        r'<table><tr><th>Text</th></tr><tr><td>A|B<br>C\D</td></tr></table>',
+      );
+      await tester.tap(copy);
+      await tester.pump();
+      expect(
+        copied,
+        '| Text |\n| --- |\n'
+        r'| A\|B<br>C\\D |',
+      );
+      await tester.pump(const Duration(seconds: 2));
       expect(tester.takeException(), isNull);
     },
   );
