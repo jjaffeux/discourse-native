@@ -888,12 +888,14 @@ void main() {
     ) async {
       await _pump(tester, size: Size(width, 800));
       final search = find.byKey(const ValueKey('styleguide-search'));
-      var actions = 0;
-      for (final modifier in [
+      const modifiers = [
         LogicalKeyboardKey.metaLeft,
         LogicalKeyboardKey.controlLeft,
-      ]) {
-        for (final key in [LogicalKeyboardKey.keyF, LogicalKeyboardKey.keyK]) {
+      ];
+      const keys = [LogicalKeyboardKey.keyF, LogicalKeyboardKey.keyK];
+      var actions = 0;
+      for (final modifier in modifiers) {
+        for (final key in keys) {
           final reason = '${modifier.keyLabel} + ${key.keyLabel}';
           final action = find.widgetWithText(DButton, 'primary').first;
           await tester.ensureVisible(action);
@@ -922,9 +924,13 @@ void main() {
             reason: reason,
           );
 
-          await tester.enterText(search, '');
-          if (width < 900) await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-          await tester.pumpAndSettle();
+          if (actions < modifiers.length * keys.length) {
+            await tester.enterText(search, '');
+            if (width < 900) {
+              await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+            }
+            await tester.pumpAndSettle();
+          }
         }
       }
     });
