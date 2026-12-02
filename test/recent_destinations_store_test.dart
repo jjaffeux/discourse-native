@@ -366,33 +366,28 @@ void main() {
       },
     );
 
-    test('completed hydration permits a later explicit storage read', () async {
-      final persistence = _HeldRecentPersistence();
-      final store = RecentDestinationsStore(persistence: persistence);
-      final first = store.load();
-      await persistence.started.future;
-      persistence.response.complete(await document());
-      await first;
-      persistence.response = Completer<String?>();
-      final next = store.load();
-      await pumpEventQueue();
-      expect(persistence.reads, 2);
-      persistence.response.complete(null);
-      await next;
-      expect(store.hasVisits(_site, _account), isFalse);
-    });
+    test(
+      'loads share pending hydration and reread after it completes',
+      () async {
+        final persistence = _HeldRecentPersistence();
+        final store = RecentDestinationsStore(persistence: persistence);
+        final first = store.load();
+        await persistence.started.future;
+        final joined = store.load();
+        expect(joined, same(first));
+        persistence.response.complete(await document());
+        await Future.wait([first, joined]);
+        expect(persistence.reads, 1);
 
-    test('overlapping loads share one hydration result', () async {
-      final persistence = _HeldRecentPersistence();
-      final store = RecentDestinationsStore(persistence: persistence);
-      final loading = store.load();
-      await persistence.started.future;
-      final joined = store.load();
-      expect(joined, same(loading));
-      persistence.response.complete(await document());
-      await Future.wait([loading, joined]);
-      expect(persistence.reads, 1);
-    });
+        persistence.response = Completer<String?>();
+        final next = store.load();
+        await pumpEventQueue();
+        expect(persistence.reads, 2);
+        persistence.response.complete(null);
+        await next;
+        expect(store.hasVisits(_site, _account), isFalse);
+      },
+    );
 
     test('malformed hydration keeps visits made while reading', () async {
       final persistence = _HeldRecentPersistence();
