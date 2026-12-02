@@ -1908,6 +1908,54 @@ void main() {
     expect(find.byKey(const ValueKey('topic-card-7')), findsOneWidget);
   });
 
+  _mobileTest('the Chat tab returns to the channel left open', (tester) async {
+    const channelMessage = 'A message from the Support channel';
+    final shell = await pumpMobileShellFixture(
+      tester,
+      conversations: const ChatChannels(
+        public: [
+          ChatChannel(
+            id: 10,
+            title: 'Support',
+            kind: ChatChannelKind.category,
+            membership: ChatMembership(following: true),
+          ),
+        ],
+        direct: [],
+      ),
+      chatMessages: [
+        ChatMessage(
+          id: 1,
+          channelId: 10,
+          cooked: '<p>$channelMessage</p>',
+          author: const ChatMessageAuthor(id: 2, username: 'sam'),
+          createdAt: DateTime(2026, 10, 1),
+        ),
+      ],
+    );
+    final channel = find.byKey(const ValueKey('chat-inbox-channel-10'));
+    final message = find.text(channelMessage, findRichText: true);
+    await _tapDockTab(tester, 'panel/chat');
+    await tester.tap(channel);
+    await tester.pumpAndSettle();
+    expect(message.hitTestable(), findsOneWidget);
+
+    await _tapDockTab(tester, 'topics');
+    expect(
+      find.byKey(const ValueKey('topic-card-7')).hitTestable(),
+      findsOneWidget,
+    );
+    await _tapDockTab(tester, 'panel/chat');
+    expect(message.hitTestable(), findsOneWidget);
+
+    expect(shell.handleBack(), isTrue);
+    await tester.pumpAndSettle();
+    expect(channel.hitTestable(), findsOneWidget);
+    await _tapDockTab(tester, 'topics');
+    await _tapDockTab(tester, 'panel/chat');
+    expect(channel.hitTestable(), findsOneWidget);
+  });
+
   for (final bottom in [0.0, 34.0]) {
     _mobileTest(
       'all mobile roots keep their body above the platform bottom edge ($bottom)',

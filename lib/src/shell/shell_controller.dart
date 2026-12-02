@@ -8861,6 +8861,7 @@ class ShellController extends FrameSafeNotifier
 
   void _resetMobileOwnerFromDocument() {
     if (!mobileNavigationEnabled) return;
+    mobileNavigation.reset();
     mobileNavigation.startJourney(
       tab: MobileTab.topics,
       root: activeTab?.location,
@@ -8913,6 +8914,7 @@ class ShellController extends FrameSafeNotifier
 
   void selectMobilePanel(String? owner) {
     if (!mobileNavigationEnabled) return;
+    final reselecting = mobileNavigation.panelOwner == owner;
     if (currentWorkspace case final previous? when owner != null) {
       _workspace.clearDepartedTopicSearchWords(previous);
     }
@@ -8926,6 +8928,9 @@ class ShellController extends FrameSafeNotifier
         );
       }
       _mobilePane = MobilePane.content;
+    } else if (!reselecting && !mobileNavigation.atRoot) {
+      _restoreMobileLocation();
+      return;
     } else {
       mobileNavigation.returnToPanelRoot();
       _mobilePane = MobilePane.sidebar;

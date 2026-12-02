@@ -47,6 +47,7 @@ final class MobileNavigation {
   ];
   Object _historyId = Object();
   int _index = 0;
+  final _parkedPanels = <MobileTab, MobileNavigationState>{};
   String? _panelOwner;
   MobileTab _tab = MobileTab.topics;
   bool _sidebarOpen = false;
@@ -66,8 +67,14 @@ final class MobileNavigation {
     final tab = MobileTab.tryParse(state.place);
     if (tab == null) return false;
     closeSidebar();
+    _parkedPanels.clear();
     _tab = tab;
     _panelOwner = tab.panelOwner;
+    _restoreVisits(state);
+    return true;
+  }
+
+  void _restoreVisits(MobileNavigationState state) {
     // A null root is a real visit only when a panel owns it.
     final first =
         _panelOwner == null && state.index > 0 && state.visits.first == null
@@ -79,7 +86,6 @@ final class MobileNavigation {
     ];
     _index = state.index - first;
     _historyId = Object();
-    return true;
   }
 
   bool get sidebarOpen => _sidebarOpen;
@@ -267,20 +273,32 @@ final class MobileNavigation {
   void selectPanel(String? owner) {
     closeSidebar();
     if (_panelOwner == owner) return;
-    _panelOwner = owner;
-    _tab = owner == null ? MobileTab.topics : MobileTab.panel(owner);
-    _resetHistory();
+    _selectTab(
+      owner == null ? MobileTab.topics : MobileTab.panel(owner),
+      resumePanel: true,
+    );
   }
 
-  void selectTab(MobileTab tab) {
+  void selectTab(MobileTab tab) => _selectTab(tab, resumePanel: false);
+
+  void _selectTab(MobileTab tab, {required bool resumePanel}) {
     closeSidebar();
+    if (tab != _tab && _panelOwner != null && !atRoot) {
+      _parkedPanels[_tab] = state;
+    }
+    final parked = _parkedPanels.remove(tab);
     _tab = tab;
     _panelOwner = tab.panelOwner;
-    _resetHistory();
+    if (resumePanel && parked != null) {
+      _restoreVisits(parked);
+    } else {
+      _resetHistory();
+    }
   }
 
   void reset() {
     closeSidebar();
+    _parkedPanels.clear();
     _resetHistory();
     _panelOwner = null;
     _tab = MobileTab.topics;

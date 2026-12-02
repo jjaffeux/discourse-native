@@ -26,7 +26,7 @@ Search inside a scoped desktop panel uses that panel's document route.
 | Case | Result |
 | --- | --- |
 | Select Topics, Messages, Users, or another core destination | The selected destination becomes the first content visit in a new journey. |
-| Select a plugin panel | The plugin panel becomes the null root visit. Parked document content does not control its chrome. |
+| Switch to a plugin tab | The tab resumes its open page and visit history, or shows the panel root if no page was left open. |
 | Open a page from a plugin panel root | The page starts a content stack for that visit. Back returns to the panel root. |
 | Open search | Search becomes a content visit. Its own editor and Back control replace the normal header and tab bar. |
 | Open a topic, channel, or thread from search | Search remains beneath the child sheet, with its editor and result state retained. |
@@ -35,7 +35,7 @@ Search inside a scoped desktop panel uses that panel's document route.
 | Back or Forward | The history position changes, then the shell restores the selected visit. Restoring a visit does not append another visit. |
 | Open or close the sidebar | The current visit and its Back and Forward history remain unchanged. |
 | Navigate after Back | The new visit replaces the forward branch. A new page from a plugin root does not inherit its parked document stack. |
-| Switch tabs or reselect a core tab | The selected tab starts a new journey. Earlier visits from another tab are not Back destinations. |
+| Switch to or reselect a core tab | The selected tab starts a new journey. Earlier visits from another tab are not Back destinations. |
 | Reselect the current plugin panel | The panel root returns. Existing visits remain available through Forward. |
 | Change site or account | The shell changes the history owner and discards visits from the previous owner. |
 | Show a private or unavailable forum boundary | The boundary controls the displayed page. A parked search does not hide the boundary's navigation chrome. |
@@ -49,7 +49,7 @@ Metadata hydration explicitly refreshes the current visit, preserving its identi
 Notifications publish state without inferring navigation or correcting the foreground pane.
 Only explicit journey selection or owner restoration bootstraps visits from a document stack.
 Ordinary navigation records the visits the user actually made.
-`selectMobileDestination()` and `selectMobilePanel()` select tab roots.
+`selectMobileDestination()` selects a tab root. `selectMobilePanel()` can resume a plugin tab's open page.
 `handleBack()` and `handleForward()` use `MobileNavigation` and restore its selected location.
 Search controls and completed horizontal swipes call these same commands.
 

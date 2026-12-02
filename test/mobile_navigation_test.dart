@@ -119,6 +119,25 @@ void main() {
     expect(navigation.canGoForward, isFalse);
   });
 
+  test('changing the workspace clears parked panel visits', () {
+    final navigation = MobileNavigation();
+    final topics = navigation.state;
+    for (final changeWorkspace in [
+      navigation.reset,
+      () => navigation.restore(state: topics),
+    ]) {
+      navigation.selectPanel('chat');
+      navigation.push(page('channel'));
+      navigation.selectTab(MobileTab.topics);
+
+      changeWorkspace();
+      navigation.selectPanel('chat');
+
+      expect(navigation.atRoot, isTrue);
+      expect(navigation.canGoForward, isFalse);
+    }
+  });
+
   test('hydrated display metadata updates without creating a visit', () {
     final navigation = MobileNavigation();
     navigation.push(page('topic'));
