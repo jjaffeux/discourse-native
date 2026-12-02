@@ -60,69 +60,37 @@ void main() {
     expect(fragment.text, 'Design & keyboard designdesign');
   });
 
-  testWidgets('remote in-topic posts precede globally ordered result kinds', (
-    tester,
-  ) async {
-    final wire = _SearchWireApi();
-    final shell = createGlobalSearchFixtureController(api: wire);
-    addTearDown(shell.dispose);
-    await shell.load();
-    final controller = shell.globalSearch;
-    controller.configure(
-      siteUrl: globalSearchFixtureSite,
-      capabilities: const GlobalSearchCapabilities(authenticated: true),
-    );
-    await tester.pump(const Duration(milliseconds: 450));
-    await tester.pumpAndSettle();
-    controller.setPageContext(
-      preferredScope: GlobalSearchScope.users,
-      topicId: 1038,
-      topicTitle: 'Current topic',
-    );
-    controller.setQuery('design keyboard');
-    await tester.pump(const Duration(milliseconds: 450));
-    await tester.pumpAndSettle();
-    expect(controller.sections.first.topicId, 1038);
-    expect(controller.sections.first.topicTitle, 'Current topic');
-    expect(
-      controller.sections
-          .singleWhere((section) => section.scope == GlobalSearchScope.places)
-          .hasMore,
-      isTrue,
-    );
-    expect(
-      (controller.sections.first.results.single.source as SearchPostHit)
-          .postNumber,
-      7,
-    );
-    expect(controller.sections[1].scope, GlobalSearchScope.forum);
-    expect(controller.sections[2].scope, GlobalSearchScope.users);
-    expect(
-      controller.results.map((row) => row.scope),
-      containsAll([
-        GlobalSearchScope.forum,
-        GlobalSearchScope.places,
-        GlobalSearchScope.messages,
-      ]),
-    );
-    expect(
-      controller.results.map((row) => row.id).toSet().length,
-      controller.results.length,
-    );
-    expect(
-      wire.requests.any(
-        (request) =>
-            request.uri.queryParameters['search_context[id]'] == '1038',
-      ),
-      isTrue,
-    );
-    expect(
-      wire.requests.any(
-        (request) => request.uri.queryParameters['term'] == 'design keyboard',
-      ),
-      isTrue,
-    );
-  });
+  testWidgets(
+    'topic search returns the scoped section with its title and post number',
+    (tester) async {
+      final wire = _SearchWireApi();
+      final shell = createGlobalSearchFixtureController(api: wire);
+      addTearDown(shell.dispose);
+      await shell.load();
+      final controller = shell.globalSearch;
+      controller.configure(
+        siteUrl: globalSearchFixtureSite,
+        capabilities: const GlobalSearchCapabilities(authenticated: true),
+      );
+      controller.setPageContext(topicId: 1038, topicTitle: 'Current topic');
+      controller.setContext(
+        const GlobalSearchContext(
+          scope: GlobalSearchScope.forum,
+          condition: GlobalSearchCondition(
+            filterId: 'topicId',
+            value: ['1038'],
+          ),
+        ),
+      );
+      controller.setQuery('design keyboard');
+      controller.submit();
+      await tester.pumpAndSettle();
+      final section = controller.sections.single;
+      expect(section.topicId, 1038);
+      expect(section.topicTitle, 'Current topic');
+      expect((section.results.single.source as SearchPostHit).postNumber, 7);
+    },
+  );
 
   for (final tagging in [true, false]) {
     testWidgets('combined category/tag search respects tagging=$tagging', (
@@ -200,7 +168,7 @@ void main() {
   );
 
   testWidgets(
-    'Enter applies words to the focused list and closes the one sheet',
+    'Applying search adds words to the focused list and closes the one sheet',
     (tester) async {
       final shell = createGlobalSearchFixtureController();
       addTearDown(shell.dispose);
@@ -231,7 +199,9 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 450));
       await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      tester
+          .widget<GlobalSearchPanel>(find.byType(GlobalSearchPanel))
+          .onApply!();
       await tester.pump(const Duration(milliseconds: 450));
       await tester.pumpAndSettle();
       expect(find.byKey(ForumSearch.panelKey), findsNothing);
@@ -388,6 +358,8 @@ void main() {
         'design keyboard',
       );
       await tester.pump(const Duration(milliseconds: 450));
+      await tester.pumpAndSettle();
+      shell.globalSearch.submit();
       await tester.pumpAndSettle();
       expect(find.byType(GlobalSearchPanel), findsOneWidget);
       expect(find.text('See all'), findsNothing);
@@ -633,49 +605,54 @@ class _SearchWireApi extends GlobalSearchFixtureApi {
     final personal =
         (uri.queryParameters['term'] ?? uri.queryParameters['q'] ?? '')
             .contains('in:personal') ||
-        uri.queryParameters['type_filter'] == 'private_messages';
-    final inTopic = uri.queryParameters.containsKey('search_context[id]');
+        uri.queryParameters['type_filter'] == 'private_messages' ||
+        uri.queryParameters['search_context[type]'] == 'private_messages';
+    final inTopic = uri.queryParameters['search_context[type]'] == 'topic';
+    final suggestions =
+        uri.queryParameters['type_filter'] == 'exclude_topics' && !personal;
     return {
-      'posts': [
-        {
-          'id': inTopic
-              ? 77
-              : personal
-              ? 88
-              : 99,
-          'topic_id': personal ? 1040 : 1038,
-          'post_number': inTopic ? 7 : 1,
-          'username': 'sam',
-          'blurb': 'Design a keyboard flow.',
-        },
-        if (multipleTopics && !personal && !inTopic)
+      if (!suggestions)
+        'posts': [
           {
-            'id': 101,
-            'topic_id': 1041,
-            'post_number': 1,
+            'id': inTopic
+                ? 77
+                : personal
+                ? 88
+                : 99,
+            'topic_id': personal ? 1040 : 1038,
+            'post_number': inTopic ? 7 : 1,
             'username': 'sam',
-            'blurb': 'A second design for the keyboard.',
+            'blurb': 'Design a keyboard flow.',
           },
-      ],
-      'topics': [
-        {
-          'id': personal ? 1040 : 1038,
-          'title': personal
-              ? 'Design keyboard message'
-              : 'Design keyboard topic',
-          'slug': 'design',
-          'archetype': personal ? 'private_message' : 'regular',
-          'posts_count': 12,
-        },
-        if (multipleTopics && !personal && !inTopic)
+          if (multipleTopics && !personal && !inTopic)
+            {
+              'id': 101,
+              'topic_id': 1041,
+              'post_number': 1,
+              'username': 'sam',
+              'blurb': 'A second design for the keyboard.',
+            },
+        ],
+      if (!suggestions)
+        'topics': [
           {
-            'id': 1041,
-            'title': 'Another keyboard design',
-            'slug': 'another-design',
-            'archetype': 'regular',
-            'posts_count': 3,
+            'id': personal ? 1040 : 1038,
+            'title': personal
+                ? 'Design keyboard message'
+                : 'Design keyboard topic',
+            'slug': 'design',
+            'archetype': personal ? 'private_message' : 'regular',
+            'posts_count': 12,
           },
-      ],
+          if (multipleTopics && !personal && !inTopic)
+            {
+              'id': 1041,
+              'title': 'Another keyboard design',
+              'slug': 'another-design',
+              'archetype': 'regular',
+              'posts_count': 3,
+            },
+        ],
       if (!personal && !inTopic)
         'users': [
           {'id': 7, 'username': 'design_keyboard', 'name': 'Design Keyboard'},

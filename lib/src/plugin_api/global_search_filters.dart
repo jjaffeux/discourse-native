@@ -985,15 +985,19 @@ String globalSearchConditionToken(
   return '$key:${value.contains(' ') ? '"$value"' : value}';
 }
 
-String globalSearchTerm(GlobalSearchRequest r) {
+String globalSearchTerm(
+  GlobalSearchRequest r, {
+  bool includeTopicFilter = true,
+}) {
   final parts = [
     r.query.trim(),
     for (final f in r.conditions)
-      globalSearchConditionToken(
-        f,
-        username: r.capabilities.username,
-        capabilities: r.capabilities,
-      ),
+      if (includeTopicFilter || f.filterId != 'topicId')
+        globalSearchConditionToken(
+          f,
+          username: r.capabilities.username,
+          capabilities: r.capabilities,
+        ),
     if (r.scope == GlobalSearchScope.forum &&
         r.conditions.any((condition) => condition.filterId == 'author') &&
         !r.conditions.any((condition) => condition.filterId == 'searchIn'))

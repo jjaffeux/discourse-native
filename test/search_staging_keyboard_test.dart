@@ -13,6 +13,74 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/global_search_fixtures.dart';
 
 void main() {
+  testWidgets(
+    'typing suggests, first Enter searches, and second Enter opens the list',
+    (tester) async {
+      final api = GlobalSearchFixtureApi();
+      final shell = createGlobalSearchFixtureController(api: api);
+      addTearDown(shell.dispose);
+      await shell.load();
+      shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
+      await tester.pumpWidget(
+        ShellScope(
+          controller: shell,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const Scaffold(
+              body: SizedBox(
+                width: 600,
+                child: ForumSearch(showNavigationControls: false),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ForumSearch.inputKey));
+      await tester.pumpAndSettle();
+
+      final checks = api.requests.length;
+      Iterable<Uri> previews() => api.requests
+          .skip(checks)
+          .map((request) => request.uri)
+          .where((uri) => uri.path == '/search/query.json');
+      await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(previews().single.queryParameters, {
+        'term': 'keyboard',
+        'type_filter': 'exclude_topics',
+      });
+      expect(shell.globalSearch.results, isNotEmpty);
+      expect(
+        shell.globalSearch.results.any(
+          (result) => result.scope == GlobalSearchScope.forum,
+        ),
+        isFalse,
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(previews().map((uri) => uri.queryParameters), [
+        {'term': 'keyboard', 'type_filter': 'exclude_topics'},
+        {'term': 'keyboard'},
+      ]);
+      expect(find.byKey(ForumSearch.panelKey), findsOneWidget);
+      expect(
+        shell.globalSearch.results.any(
+          (result) => result.scope == GlobalSearchScope.forum,
+        ),
+        isTrue,
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(previews(), hasLength(2));
+      expect(shell.currentContent?.isSearchList, isTrue);
+      expect(find.byKey(ForumSearch.panelKey), findsNothing);
+    },
+  );
+
   for (final action in [
     'remember',
     'result',
@@ -167,6 +235,7 @@ void main() {
       await tester.tap(find.byKey(ForumSearch.inputKey));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
+      if (action == 'result') shell.globalSearch.submit();
       await tester.pump(const Duration(milliseconds: 450));
       await tester.pumpAndSettle();
       final panel = tester.widget<GlobalSearchPanel>(
@@ -535,7 +604,7 @@ void main() {
     print('PERF_PROOF search-unchanged tag_lookups=${tagLookups()}');
     expect(shell.globalSearch.phase, GlobalSearchPhase.results);
     expect(find.byType(GlobalSearchPanel), findsOneWidget);
-    expect(searches(), 3);
+    expect(searches(), 1);
     expect(trailingSpace, 0);
     expect(rebuilt, lessThanOrEqualTo(828));
     expect(tagLookups(), 1);

@@ -26,11 +26,6 @@ final class _GlobalSearchExecution {
   String? error;
   bool hasMore = false, loadingMore = false;
 
-  Topic? topicRow(int id) {
-    final run = _run;
-    return run != null && _current(run) ? run.topicRows[id] : null;
-  }
-
   void _cancel() {
     _debounce?.cancel();
     _queued = null;
@@ -136,39 +131,27 @@ final class _GlobalSearchExecution {
 
   Future<void> _execute(_SearchAttempt attempt) async {
     final run = attempt.run, request = attempt.request;
-    Future<(AccountRequestCredentials, GlobalSearchPage)?> readPage() async {
+    Future<GlobalSearchPage?> readPage() async {
       final auth = await AccountRequestSession(
         run.site,
         run.lease,
       ).credentials(credentials);
       if (!_accepts(attempt)) return null;
       final key = auth.apiKey;
-      final page = await auth.run(
+      return auth.run(
         () => api.search(
           siteUrl: run.site,
           apiKey: key,
           clientId: key == null ? null : auth.clientId,
           request: request,
           abortTrigger: attempt.abort.future,
-          onProgress: request.scope == GlobalSearchScope.all && !attempt.append
-              ? (progress) {
-                  if (!_accepts(attempt)) return;
-                  sections = progress;
-                  error = _sectionError;
-                  phase = GlobalSearchPhase.loading;
-                  notify();
-                }
-              : null,
         ),
       );
-      return (auth, page);
     }
 
     try {
-      final read = await readPage().timeout(_searchDeadline);
-      if (read == null || !_accepts(attempt)) return;
-      final (auth, page) = read;
-      final key = auth.apiKey;
+      final page = await readPage().timeout(_searchDeadline);
+      if (page == null || !_accepts(attempt)) return;
       if (attempt.append) {
         final all = <GlobalSearchScope, GlobalSearchSection>{
           for (final section in sections) section.scope: section,
@@ -205,62 +188,6 @@ final class _GlobalSearchExecution {
           ? GlobalSearchPhase.failed
           : GlobalSearchPhase.empty;
       notify();
-      if (!_accepts(attempt) ||
-          request.conditions.any(
-            (condition) => condition.filterId == 'author',
-          )) {
-        return;
-      }
-      final publicIds = <int>{};
-      final privateIds = <int>{};
-      for (final section in page.sections) {
-        if (section.topicId != null) continue;
-        for (final row in section.results) {
-          if (row.source case final SearchPostHit hit
-              when row.topic == null &&
-                  run.requestedTopicIds.add(hit.topicId)) {
-            if (hit.privateMessage) {
-              if (key != null) privateIds.add(hit.topicId);
-            } else {
-              publicIds.add(hit.topicId);
-            }
-          }
-        }
-      }
-      if (publicIds.isEmpty && privateIds.isEmpty) return;
-      Future<void> publish(Future<List<Topic>> pending) async {
-        final topics = await pending;
-        if (!_accepts(attempt) || topics.isEmpty) return;
-        run.topicRows.addEntries(
-          topics.map((topic) => MapEntry(topic.id, topic)),
-        );
-        notify();
-      }
-
-      await auth.run(
-        () => Future.wait([
-          if (publicIds.isNotEmpty)
-            publish(
-              api.topicRows(
-                siteUrl: run.site,
-                apiKey: key,
-                clientId: key == null ? null : auth.clientId,
-                topicIds: publicIds,
-                abortTrigger: attempt.abort.future,
-              ),
-            ),
-          if (key != null && privateIds.isNotEmpty)
-            publish(
-              api.privateMessageRows(
-                siteUrl: run.site,
-                apiKey: key,
-                clientId: auth.clientId,
-                topicIds: privateIds,
-                abortTrigger: attempt.abort.future,
-              ),
-            ),
-        ]),
-      );
     } catch (exception) {
       if (!_accepts(attempt)) return;
       if (exception is TimeoutException) attempt.abort.complete();
@@ -301,8 +228,6 @@ final class _SearchRun {
   final SiteLease lease;
   final GlobalSearchRequest request;
   final GlobalSearchRequest Function(int page, int offset) prepare;
-  final requestedTopicIds = <int>{};
-  final topicRows = <int, Topic>{};
 }
 
 final class _SearchAttempt {

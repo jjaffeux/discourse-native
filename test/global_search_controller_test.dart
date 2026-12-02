@@ -47,51 +47,6 @@ const _caps = GlobalSearchCapabilities(
 );
 
 void main() {
-  test(
-    'private poster lookup accepts only the requested private topics',
-    () async {
-      const topic = {
-        'id': 11,
-        'archetype': 'private_message',
-        'title': 'Team notes',
-        'details': {
-          'created_by': {'id': 7, 'username': 'creator'},
-          'last_poster': {'id': 9, 'username': 'latest'},
-          'participants': [
-            {'id': 8, 'username': 'contributor'},
-            {'id': 9, 'username': 'latest'},
-          ],
-        },
-      };
-      final transport = _Transport()
-        ..responses = {
-          '/t/11.json': topic,
-          '/t/12.json': topic,
-          '/t/13.json': {...topic, 'id': 13, 'archetype': 'regular'},
-        };
-      final topics = await GlobalSearchApi(transport: transport)
-          .privateMessageRows(
-            siteUrl: _site,
-            apiKey: 'key',
-            clientId: 'client',
-            topicIds: {11, 12, 13},
-            abortTrigger: Completer<void>().future,
-          );
-      expect(topics.map((topic) => topic.id), [11]);
-      expect(topics.single.posters.map((poster) => poster.username), [
-        'creator',
-        'contributor',
-        'latest',
-      ]);
-      expect(topics.single.posters.last.latest, isTrue);
-      expect(transport.paths.map((uri) => uri.toString()), [
-        '/t/11.json',
-        '/t/12.json',
-        '/t/13.json',
-      ]);
-    },
-  );
-
   for (final replaceAccount in [false, true]) {
     testWidgets(
       'selection analytics retain the admitted account $replaceAccount',
@@ -983,63 +938,6 @@ void main() {
       'channel_id': '12',
     });
   });
-
-  test(
-    'All reports a forum timeout while retaining successful chat results',
-    () async {
-      final transport = _Transport()
-        ..failures['/search/query.json'] = SiteLookupException(
-          SiteLookupFailure.unreachable,
-          _site,
-          cause: TimeoutException('private request details'),
-        )
-        ..responses['/chat/api/search.json'] = {
-          'messages': [
-            {
-              'id': 9,
-              'chat_channel_id': 3,
-              'channel': {'id': 3, 'slug': 'design'},
-              'user': {'username': 'mira'},
-              'message': 'A matching chat message',
-            },
-          ],
-        };
-      final api = GlobalSearchApi(transport: transport);
-      const request = GlobalSearchRequest(
-        scope: GlobalSearchScope.all,
-        query: 'test',
-        capabilities: _caps,
-      );
-      final page = await api.search(
-        siteUrl: _site,
-        apiKey: 'key',
-        request: request,
-      );
-      expect(
-        page.sections.first.error,
-        'The search timed out. Please try again.',
-      );
-      expect(page.sections.last.results.single.id, 'chat:9');
-
-      transport.failures.clear();
-      transport.responses['/search/query.json'] = {
-        'posts': [
-          {'id': 1, 'topic_id': 2, 'post_number': 1, 'blurb': 'A test result'},
-        ],
-        'topics': [
-          {'id': 2, 'title': 'Test result', 'slug': 'test-result'},
-        ],
-      };
-      final retry = await api.search(
-        siteUrl: _site,
-        apiKey: 'key',
-        request: request,
-      );
-      expect(retry.sections.where((section) => section.error != null), isEmpty);
-      expect(retry.sections.first.results.single.title, 'Test result');
-      expect(retry.sections.last.results.single.id, 'chat:9');
-    },
-  );
 
   testWidgets(
     'dedicated search reports a timeout and retry replaces the error',
@@ -2942,10 +2840,6 @@ void main() {
               ),
             ),
           ),
-          (
-            'topic',
-            (search) => search.setPageContext(topicId: 9, topicTitle: 'Nine'),
-          ),
         ]) {
       testWidgets('is not what a new $label asks', (tester) async {
         final (api, controller) = await answered(
@@ -3164,7 +3058,6 @@ class _EngineApi extends GlobalSearchApi {
     String? clientId,
     required GlobalSearchRequest request,
     Future<void>? abortTrigger,
-    void Function(List<GlobalSearchSection> sections)? onProgress,
   }) async {
     requests.add(request);
     clientIds.add(clientId);

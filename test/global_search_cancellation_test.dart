@@ -239,35 +239,113 @@ void main() {
     expect(controller.results.single.title, 'Retried result');
   });
 
-  testWidgets('all core and contributed scope reads share owner cancellation', (
+  testWidgets('typing and submitting All each send one core request', (
+    tester,
+  ) async {
+    final client = _SearchClient();
+    final api = DiscourseApi(client: client);
+    addTearDown(api.close);
+    final controller =
+        _controller(
+            api,
+            chat: true,
+            debounceDuration: const Duration(milliseconds: 400),
+          )
+          ..setPageContext(topicId: 42, topicTitle: 'Current topic')
+          ..setQuery('firs');
+    addTearDown(controller.dispose);
+
+    await tester.pump(const Duration(milliseconds: 399));
+    expect(client.requests, isEmpty);
+    controller.setQuery('first');
+    await tester.pump(const Duration(milliseconds: 399));
+    expect(client.requests, isEmpty);
+    await tester.pump(const Duration(milliseconds: 1));
+    final suggestions = client.requests.single;
+    expect(suggestions.request.url.path, '/search/query.json');
+    expect(suggestions.request.url.queryParameters, {
+      'term': 'first',
+      'type_filter': 'exclude_topics',
+    });
+
+    controller.submit();
+    await tester.pump();
+    expect(suggestions.aborted, isTrue);
+    expect(client.requests, hasLength(2));
+    final content = client.requests.last;
+    expect(content.request.url.path, '/search/query.json');
+    expect(content.request.url.queryParameters, {'term': 'first'});
+    content.complete(_result('Forum match'));
+    await tester.pump();
+    expect(controller.results.single.title, 'Forum match');
+    expect(client.requests, hasLength(2));
+    expect(client.rowLookups, isEmpty);
+  });
+
+  testWidgets(
+    'topic context waits for submit and sends one contextual lookup',
+    (tester) async {
+      final client = _SearchClient();
+      final api = DiscourseApi(client: client);
+      addTearDown(api.close);
+      final controller = _controller(api, chat: true)
+        ..setContext(
+          const GlobalSearchContext(
+            scope: GlobalSearchScope.forum,
+            condition: GlobalSearchCondition(
+              filterId: 'topicId',
+              value: ['42'],
+            ),
+          ),
+        )
+        ..setQuery('needle');
+      addTearDown(controller.dispose);
+      await tester.pump(const Duration(seconds: 1));
+      expect(client.requests, isEmpty);
+
+      controller.submit();
+      await tester.pump();
+      final request = client.requests.single;
+      expect(request.request.url.path, '/search/query.json');
+      expect(request.request.url.queryParameters, {
+        'term': 'needle',
+        'search_context[type]': 'topic',
+        'search_context[id]': '42',
+      });
+      request.complete(_result('Scoped result'));
+      await tester.pump();
+      expect(controller.sections.single.topicId, 42);
+      expect(controller.results.single.id, startsWith('in-topic:'));
+      expect(client.rowLookups, isEmpty);
+    },
+  );
+
+  testWidgets('typing in Messages sends only a PM-context request', (
     tester,
   ) async {
     final client = _SearchClient();
     final api = DiscourseApi(client: client);
     addTearDown(api.close);
     final controller = _controller(api, chat: true)
-      ..setPageContext(topicId: 42, topicTitle: 'Current topic')
-      ..setQuery('first');
+      ..setScope(GlobalSearchScope.messages)
+      ..setQuery('needle');
     addTearDown(controller.dispose);
     await tester.pump(const Duration(milliseconds: 10));
-    final old = client.requests.toList();
-    expect(
-      old.map((r) => r.request.url.path),
-      contains('/chat/api/search.json'),
-    );
-    expect(old, hasLength(4));
-
-    controller.setQuery('newest');
-    await tester.pump(const Duration(milliseconds: 10));
-    expect(old.every((r) => r.aborted), isTrue);
-    final newest = client.requests.skip(old.length).toList();
-    expect(newest, hasLength(4));
-    for (final request in newest) {
-      request.complete({});
-    }
+    final request = client.requests.single;
+    expect(request.request.url.path, '/search/query.json');
+    expect(request.request.url.queryParameters, {
+      'term': 'needle',
+      'type_filter': 'exclude_topics',
+      'search_context[type]': 'private_messages',
+      'search_context[id]': 'mira',
+    });
+    final body = _result('PM match');
+    (body['topics'] as List<Map<String, Object>>).single['archetype'] =
+        'private_message';
+    request.complete(body);
     await tester.pump();
-    expect(controller.phase, GlobalSearchPhase.empty);
-    expect(controller.error, isNull);
+    expect(controller.results.single.title, 'PM match');
+    expect(client.rowLookups, isEmpty);
   });
 
   testWidgets('superseding a pending page aborts it and resets pagination', (
@@ -305,56 +383,44 @@ void main() {
   // SearchController#show runs a :full_page search, and
   // Search::GroupedSearchResults#add reports a truncated page of one as
   // more_full_page_results; more_posts belongs to the header search only.
-  for (final scope in [GlobalSearchScope.forum, GlobalSearchScope.messages]) {
-    testWidgets('${scope.name} search offers the next page the server has', (
-      tester,
-    ) async {
-      final client = _SearchClient();
-      final api = DiscourseApi(client: client);
-      addTearDown(api.close);
-      final controller = _controller(api)
-        ..setScope(scope)
-        ..setQuery('first');
-      addTearDown(controller.dispose);
-      await tester.pump(const Duration(milliseconds: 10));
-      expect(client.requests.single.request.url.path, '/search.json');
-      final body = _result('First page');
-      (body['topics'] as List)
-          .cast<Map<String, dynamic>>()
-          .single['archetype'] = scope == GlobalSearchScope.messages
-          ? 'private_message'
-          : 'regular';
-      client.requests.single.complete({
-        ...body,
-        'grouped_search_result': {
-          'term': 'first',
-          'more_full_page_results': true,
-          'can_create_topic': true,
-          'extra': <String, Object?>{},
-        },
-      });
-      await tester.pump();
-
-      expect(controller.results.single.title, 'First page');
-      expect(controller.hasMore, isTrue);
-      expect(client.rowLookups.map((url) => '${url.path}?${url.query}'), [
-        scope == GlobalSearchScope.messages
-            ? '/t/42.json?'
-            : '/filter.json?q=topic%3A42',
-      ]);
-
-      controller.loadMore();
-      await tester.pump();
-      expect(client.requests.last.request.url.queryParameters['page'], '2');
-      client.requests.last.complete({
-        'posts': <Object?>[],
-        'topics': <Object?>[],
-        'grouped_search_result': <String, Object?>{},
-      });
-      await tester.pump();
+  testWidgets('forum search offers the next page the server has', (
+    tester,
+  ) async {
+    final client = _SearchClient();
+    final api = DiscourseApi(client: client);
+    addTearDown(api.close);
+    final controller = _controller(api)
+      ..setScope(GlobalSearchScope.forum)
+      ..setQuery('first');
+    addTearDown(controller.dispose);
+    await tester.pump(const Duration(milliseconds: 10));
+    expect(client.requests.single.request.url.path, '/search.json');
+    final body = _result('First page');
+    client.requests.single.complete({
+      ...body,
+      'grouped_search_result': {
+        'term': 'first',
+        'more_full_page_results': true,
+        'can_create_topic': true,
+        'extra': <String, Object?>{},
+      },
     });
-  }
+    await tester.pump();
 
+    expect(controller.results.single.title, 'First page');
+    expect(controller.hasMore, isTrue);
+    expect(client.rowLookups, isEmpty);
+
+    controller.loadMore();
+    await tester.pump();
+    expect(client.requests.last.request.url.queryParameters['page'], '2');
+    client.requests.last.complete({
+      'posts': <Object?>[],
+      'topics': <Object?>[],
+      'grouped_search_result': <String, Object?>{},
+    });
+    await tester.pump();
+  });
   testWidgets('cancellable forum reads retain the search timeout', (
     tester,
   ) async {
@@ -457,17 +523,19 @@ GlobalSearchController _controller(
   SiteLifecycle? lifecycle,
   GlobalSearchApi? searchApi,
   FakeApiCredentialReader? credentials,
+  Duration debounceDuration = const Duration(milliseconds: 1),
 }) =>
     GlobalSearchController(
       api: searchApi ?? GlobalSearchApi(transport: api),
       credentials:
           credentials ?? (FakeApiCredentialReader()..keys[_site] = 'key'),
       lifecycle: lifecycle ?? SiteLifecycle(),
-      debounceDuration: const Duration(milliseconds: 1),
+      debounceDuration: debounceDuration,
     )..configure(
       siteUrl: _site,
       capabilities: GlobalSearchCapabilities(
         authenticated: true,
+        username: 'mira',
         contributions: [if (chat) const ChatGlobalSearch()],
         enabledContributions: {if (chat) 'chat'},
       ),

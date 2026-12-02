@@ -5,9 +5,7 @@ import 'package:discourse_native/l10n/strings.dart';
 import '../data/plugin_transport.dart';
 import '../data/site_lookup_failure.dart';
 import '../data/topic_feeds_api.dart';
-import '../models/discourse_model_codec.dart';
 import '../models/json.dart';
-import '../models/plugin_data.dart';
 import '../models/search_results.dart';
 import '../models/topic.dart';
 import '../plugin_api/global_search.dart';
@@ -150,16 +148,12 @@ class GlobalSearchApi {
     return next;
   }
 
-  /// All-scope progress replaces sections while peers remain pending. The future
-  /// alone signals completion. A consumer exception stops progress delivery and
-  /// is rethrown after all started source reads drain.
   Future<GlobalSearchPage> search({
     required String siteUrl,
     required String? apiKey,
     String? clientId,
     required GlobalSearchRequest request,
     Future<void>? abortTrigger,
-    void Function(List<GlobalSearchSection> sections)? onProgress,
   }) async {
     final r = request, c = r.capabilities;
     if (!c.scopes.contains(r.scope)) {
@@ -199,219 +193,59 @@ class GlobalSearchApi {
         clientId: clientId,
       );
     }
-    if (r.scope == GlobalSearchScope.all) {
-      final sources = <Future<List<GlobalSearchSection>> Function()>[];
-      void source(
-        GlobalSearchScope scope,
-        Future<List<GlobalSearchSection>> Function() read, {
-        String? fallback,
-        int? topicId,
-        String? topicTitle,
-      }) {
-        sources.add(() async {
-          try {
-            return await read();
-          } catch (error) {
-            return [
-              GlobalSearchSection(
-                scope: scope,
-                topicId: topicId,
-                topicTitle: topicTitle,
-                error: failureMessage(error, fallback: fallback),
-              ),
-            ];
-          }
-        });
-      }
-
-      if (r.contextTopicId != null && r.query.trim().isNotEmpty) {
-        source(
-          GlobalSearchScope.forum,
-          () async {
-            final body = await _get(
-              siteUrl,
-              _path('/search/query.json', {
-                'term': r.query,
-                'search_context[type]': 'topic',
-                'search_context[id]': '${r.contextTopicId}',
-              }),
-              apiKey,
-              clientId,
-              abortTrigger: abortTrigger,
-            );
-            final page = _core(body, siteUrl, scope: GlobalSearchScope.forum);
-            final matches =
-                [
-                  for (final result in page.results)
-                    if (result.source is SearchPostHit &&
-                        (result.source as SearchPostHit).topicId ==
-                            r.contextTopicId)
-                      result.inTopic(result.source as SearchPostHit),
-                ]..sort(
-                  (a, b) => (a.source as SearchPostHit).postNumber.compareTo(
-                    (b.source as SearchPostHit).postNumber,
-                  ),
-                );
-            return [
-              GlobalSearchSection(
-                scope: GlobalSearchScope.forum,
-                topicId: r.contextTopicId,
-                topicTitle: r.contextTopicTitle,
-                results: matches,
-              ),
-            ];
+    if (r.scope == GlobalSearchScope.all || r.contextTopicId != null) {
+      final topicId = r.contextTopicId;
+      final body = await _get(
+        siteUrl,
+        _path('/search/query.json', {
+          'term': globalSearchTerm(r, includeTopicFilter: topicId == null),
+          if (r.suggestionsOnly) 'type_filter': 'exclude_topics',
+          if (topicId != null) ...{
+            'search_context[type]': 'topic',
+            'search_context[id]': '$topicId',
           },
-          topicId: r.contextTopicId,
-          topicTitle: r.contextTopicTitle,
-        );
-      }
-      if (c.authenticated && r.query.trim().isNotEmpty) {
-        source(GlobalSearchScope.messages, () async {
-          final body = await _get(
-            siteUrl,
-            _path('/search/query.json', {
-              'term': r.query,
-              'type_filter': 'private_messages',
-            }),
-            apiKey,
-            clientId,
-            abortTrigger: abortTrigger,
-          );
-          return _core(
-            body,
-            siteUrl,
-            scope: GlobalSearchScope.messages,
-          ).sections;
-        });
-      }
-      source(GlobalSearchScope.forum, () async {
-        final body = await _get(
-          siteUrl,
-          _path('/search/query.json', {'term': r.query}),
-          apiKey,
-          clientId,
-          abortTrigger: abortTrigger,
-        );
-        return _core(body, siteUrl, includeTags: c.tagging).sections;
-      }, fallback: appL10n.topicsUsersAndGroupsCouldNotLoad);
-      for (final contribution in c.contributions) {
-        if (!c.enabledContributions.contains(contribution.owner) ||
-            r.query.trim().isEmpty) {
-          continue;
-        }
-        for (final scope in contribution.scopes) {
-          source(scope, () async {
-            final page = await contribution.search(
-              _context(siteUrl, apiKey, clientId, abortTrigger: abortTrigger),
-              GlobalSearchRequest(
-                scope: scope,
-                query: r.query,
-                capabilities: c,
-              ),
-            );
-            return page.sections;
-          }, fallback: appL10n.searchCouldNotLoadGlobalsearchapi(scope.label));
-        }
-      }
-      final slots = List<List<GlobalSearchSection>?>.filled(
-        sources.length,
-        null,
+        }),
+        apiKey,
+        clientId,
+        abortTrigger: abortTrigger,
       );
-      GlobalSearchPage snapshot() {
-        final merged = <(String, int?), GlobalSearchSection>{};
-        for (final sections in slots) {
-          for (final section in sections ?? const <GlobalSearchSection>[]) {
-            final key = (section.scope.keyName, section.topicId);
-            final previous = merged[key];
-            merged[key] = GlobalSearchSection(
-              scope: section.scope,
-              topicId: section.topicId,
-              topicTitle: section.topicTitle,
-              results: List.unmodifiable(
-                {
-                  for (final row in [...?previous?.results, ...section.results])
-                    if (c.tagging || row.source is! SearchTagHit) row.id: row,
-                }.values,
-              ),
-              error: section.error ?? previous?.error,
-              hasMore: section.hasMore || previous?.hasMore == true,
-            );
-          }
-        }
-        final sections = merged.values
-            .where((section) => c.scopes.contains(section.scope))
-            .toList();
-        final positions = {
-          for (var i = 0; i < sections.length; i++) sections[i]: i,
-        };
-        sections.sort((a, b) {
-          final order = a.topicId != null
-              ? (b.topicId != null ? 0 : -1)
-              : b.topicId != null
-              ? 1
-              : c.scopes.indexOf(a.scope).compareTo(c.scopes.indexOf(b.scope));
-          return order != 0 ? order : positions[a]!.compareTo(positions[b]!);
-        });
-        return GlobalSearchPage(sections: List.unmodifiable(sections));
-      }
-
-      var pending = sources.length;
-      var aborted = false;
-      if (abortTrigger != null) {
-        unawaited(abortTrigger.then((_) => aborted = true));
-      }
-      (Object, StackTrace)? callbackFailure;
-      await Future.wait([
-        for (var i = 0; i < sources.length; i++)
-          (() async {
-            final sections = await sources[i]();
-            slots[i] = List.unmodifiable([
-              for (final section in sections)
-                GlobalSearchSection(
-                  scope: section.scope,
-                  topicId: section.topicId,
-                  topicTitle: section.topicTitle,
-                  results: List.unmodifiable(section.results),
-                  error: section.error,
-                  hasMore: section.hasMore,
-                ),
-            ]);
-            pending--;
-            if (pending > 0 &&
-                !aborted &&
-                callbackFailure == null &&
-                onProgress != null) {
-              try {
-                onProgress(snapshot().sections);
-              } catch (error, stack) {
-                callbackFailure = (error, stack);
-              }
-            }
-          })(),
-      ]);
-      if (callbackFailure case final failure?) {
-        Error.throwWithStackTrace(failure.$1, failure.$2);
-      }
-      return snapshot();
+      final page = _core(body, siteUrl, includeTags: c.tagging, canPage: false);
+      if (topicId == null) return page;
+      final matches = [
+        for (final result in page.results)
+          if (result.source case final SearchPostHit hit
+              when hit.topicId == topicId)
+            (result: result, hit: hit),
+      ]..sort((a, b) => a.hit.postNumber.compareTo(b.hit.postNumber));
+      return GlobalSearchPage(
+        sections: [
+          GlobalSearchSection(
+            scope: GlobalSearchScope.forum,
+            topicId: topicId,
+            topicTitle: r.contextTopicTitle,
+            results: [
+              for (final match in matches) match.result.inTopic(match.hit),
+            ],
+          ),
+        ],
+      );
     }
 
     if (r.scope == GlobalSearchScope.messages ||
         r.scope == GlobalSearchScope.places) {
+      final messages = r.scope == GlobalSearchScope.messages;
+      final username = messages ? c.username : null;
       final body = await _get(
         siteUrl,
-        _path(
-          r.scope == GlobalSearchScope.messages
-              ? '/search.json'
-              : '/search/query.json',
-          {
-            r.scope == GlobalSearchScope.messages
-                ? 'q'
-                : 'term': r.scope == GlobalSearchScope.messages
-                ? '${globalSearchTerm(r)} in:personal'
-                : r.query,
-            if (r.scope == GlobalSearchScope.messages) 'page': '${r.page + 1}',
+        _path('/search/query.json', {
+          'term': messages ? globalSearchTerm(r) : r.query,
+          if (messages && username == null) 'type_filter': 'private_messages',
+          if (username != null) ...{
+            if (r.suggestionsOnly) 'type_filter': 'exclude_topics',
+            'search_context[type]': 'private_messages',
+            'search_context[id]': username,
           },
-        ),
+        }),
         apiKey,
         clientId,
         abortTrigger: abortTrigger,
@@ -421,7 +255,7 @@ class GlobalSearchApi {
         siteUrl,
         scope: r.scope,
         includeTags: c.tagging,
-        canPage: r.scope == GlobalSearchScope.messages && r.page < 9,
+        canPage: false,
       );
     }
     if (!r.scope.isCore) {
@@ -622,87 +456,6 @@ class GlobalSearchApi {
       hasMore: canPage,
       consumedCount: list.topics.length,
     );
-  }
-
-  /// The search endpoint sends matching posts, not the topic's poster summary.
-  /// The list endpoint limits each response to 30 topics.
-  Future<List<Topic>> topicRows({
-    required String siteUrl,
-    required String? apiKey,
-    required String? clientId,
-    required Set<int> topicIds,
-    required Future<void> abortTrigger,
-  }) async {
-    const pageSize = 30;
-    final pages = await Future.wait([
-      for (var offset = 0; offset < topicIds.length; offset += pageSize)
-        () async {
-          final ids = topicIds.skip(offset).take(pageSize).toSet();
-          try {
-            final body = await _get(
-              siteUrl,
-              _path('/filter.json', {'q': 'topic:${ids.join(',')}'}),
-              apiKey,
-              clientId,
-              abortTrigger: abortTrigger,
-            );
-            return TopicList.fromJson(body, siteUrl).topics.where(
-              (topic) => ids.contains(topic.id) && !topic.privateMessage,
-            );
-          } on Exception {
-            // Results remain usable on sites without this filter or when it fails.
-            return const <Topic>[];
-          }
-        }(),
-    ]);
-    return [for (final page in pages) ...page];
-  }
-
-  /// Message lists are scoped to individual inbox folders. Reading the matched
-  /// topic by ID also works for archived and group messages, without a visit.
-  Future<List<Topic>> privateMessageRows({
-    required String siteUrl,
-    required String apiKey,
-    required String? clientId,
-    required Set<int> topicIds,
-    required Future<void> abortTrigger,
-  }) async {
-    const codec = DiscourseModelCodec(extensions: EmptyPluginDataDecoder());
-    Future<Topic?> read(int id) async {
-      try {
-        final body = await _get(
-          siteUrl,
-          '/t/$id.json',
-          apiKey,
-          clientId,
-          abortTrigger: abortTrigger,
-        );
-        if (jsonIntOrNull(body['id']) != id ||
-            body['archetype'] != 'private_message') {
-          return null;
-        }
-        final topic = codec.topicSummary(body, siteUrl);
-        return topic.posters.isEmpty ? null : topic;
-      } on Exception {
-        return null;
-      }
-    }
-
-    var aborted = false;
-    unawaited(abortTrigger.then((_) => aborted = true));
-    final topics = <Topic>[];
-    const concurrentReads = 4;
-    for (
-      var offset = 0;
-      offset < topicIds.length && !aborted;
-      offset += concurrentReads
-    ) {
-      final rows = await Future.wait(
-        topicIds.skip(offset).take(concurrentReads).map(read),
-      );
-      topics.addAll(rows.whereType<Topic>());
-    }
-    return topics;
   }
 
   GlobalSearchPage _core(

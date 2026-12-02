@@ -49,8 +49,6 @@ class _PreparedSearchResult {
   final GlobalSearchResult result;
   final VoidCallback open;
 
-  /// The row widget and the reads it was drawn from, kept while the result
-  /// stays in the list so a later source's answer does not redraw it.
   List<Object?>? reads;
   Widget? row;
 }
@@ -66,6 +64,7 @@ class GlobalSearchPanel extends StatefulWidget {
     this.onSelect,
     this.onOpenSection,
     this.onApply,
+    this.onSubmit,
     this.onRefocus,
     this.showConditions = true,
     this.showClearFilters = false,
@@ -84,7 +83,7 @@ class GlobalSearchPanel extends StatefulWidget {
   final String? selectedResultId;
   final ValueChanged<String>? onSelect;
   final ValueChanged<GlobalSearchSection>? onOpenSection;
-  final VoidCallback? onApply, onRefocus;
+  final VoidCallback? onApply, onSubmit, onRefocus;
 
   /// Includes the standalone condition toolbar; shell chips live in its input.
   final bool showConditions;
@@ -228,6 +227,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     }
     if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
+      final submit = widget.onSubmit ?? widget.onApply;
       if (current < 0 &&
           (widget.controller.stagedFilter != null ||
               widget.controller.hintedFilters.isNotEmpty ||
@@ -237,9 +237,8 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
       }
       if (current >= 0) {
         _actions[current].open();
-      } else if (widget.onApply != null &&
-          widget.controller.stagedFilter == null) {
-        widget.onApply!();
+      } else if (submit != null && widget.controller.stagedFilter == null) {
+        submit();
       } else {
         return false;
       }
@@ -1389,7 +1388,44 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
       return _stageBody(context, filter);
     }
     final phase = controller.phase;
-    if (phase == GlobalSearchPhase.idle) return _history(context);
+    final submit = widget.onSubmit;
+    Widget? searchAction;
+    if (submit != null &&
+        !controller.contentSubmitted &&
+        phase != GlobalSearchPhase.tooShort &&
+        phase != GlobalSearchPhase.loading &&
+        controller.wordsQuery.trim().isNotEmpty &&
+        controller.hintedFilters.isEmpty &&
+        (controller.scope == GlobalSearchScope.all || controller.topicScoped)) {
+      searchAction = _action(
+        'submit-search',
+        submit,
+        DItem(
+          key: const ValueKey('global-search-submit'),
+          size: DItemSize.sm,
+          selected: _showsKeyboardHighlight && _selected == 'submit-search',
+          showSelectionIndicator: false,
+          onPressed: submit,
+          children: [
+            const DItemMedia(child: DIcon(DIcons.magnifyingGlass)),
+            DItemContent(
+              children: [
+                DItemTitle(
+                  child: Text(
+                    controller.topicScoped
+                        ? context.l10n.inThisTopicSearch
+                        : context.l10n.search,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+    if (phase == GlobalSearchPhase.idle) {
+      return searchAction ?? _history(context);
+    }
     if (phase == GlobalSearchPhase.tooShort) {
       if (controller.availableFilters.any(
         (filter) =>
@@ -1417,7 +1453,9 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
         error: true,
       );
     }
-    if (phase == GlobalSearchPhase.empty && !controller.hasMore) {
+    if (phase == GlobalSearchPhase.empty &&
+        !controller.hasMore &&
+        searchAction == null) {
       if (widget.footerControls) {
         final query = [
           ...widget.feedFilterClauses,
@@ -1457,6 +1495,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     final phoneSheet = widget.footerControls;
     var sectionIndex = 0;
     final children = <Object>[
+      ?searchAction,
       if (controller.hintedFilters.isNotEmpty) ..._filterRows(context),
       for (final section in controller.sections.where(
         (section) =>
@@ -1843,7 +1882,9 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     final phoneSheet = widget.footerControls;
     final sheet = _inPhoneSheet(context);
     final id = 'section:${section.scope.keyName}:${section.topicId ?? ""}';
-    if (_initialSectionPending &&
+    if ((widget.onSubmit == null ||
+            !widget.controller.usesInlineContentSearch) &&
+        _initialSectionPending &&
         _selected == null &&
         _actions.isEmpty &&
         section.results.isNotEmpty) {
@@ -2214,7 +2255,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     final reads = [
       ..._rowReads,
       widget.selectedResultId == row.result.id,
-      widget.controller.topicRowFor(row.result),
+      row.result.topic,
     ];
     if (row.row == null || !listEquals(reads, row.reads)) {
       row.reads = reads;
@@ -2506,7 +2547,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
             controller.conditions.any(
               (condition) => condition.filterId == 'author',
             );
-    final topicRow = controller.topicRowFor(result);
+    final topicRow = result.topic;
     final topic =
         topicRow ??
         (source is SearchPostHit

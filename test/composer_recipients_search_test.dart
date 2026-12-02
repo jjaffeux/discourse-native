@@ -412,9 +412,15 @@ void main() {
       findsOneWidget,
     );
     expect(find.byTooltip('team, 4 members'), findsOneWidget);
+    expect(api.groupReads, [(offset: 0, limit: 1)]);
     await tester.tap(group);
     await tester.pumpAndSettle();
     expect(composer.target.targetRecipients, 'sam,team');
+    expect(api.groupReads, [
+      (offset: 0, limit: 1),
+      (offset: 0, limit: 1000),
+      (offset: 2, limit: 1000),
+    ]);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     await tester.runAsync(() => _captureRecipient('group-reach'));
@@ -877,6 +883,7 @@ class _RecipientApi extends FakeDiscourseApi {
   final Completer<FoundUsersAndGroups>? defaults;
   final List<String> terms = [];
   final List<String> sites = [];
+  final groupReads = <({int offset, int limit})>[];
 
   @override
   Future<Map<String, dynamic>> pluginGetJson({
@@ -887,14 +894,19 @@ class _RecipientApi extends FakeDiscourseApi {
   }) {
     final uri = Uri.parse(path);
     if (uri.path == '/groups/team/members.json') {
+      final offset = int.parse(uri.queryParameters['offset']!);
+      final limit = int.parse(uri.queryParameters['limit']!);
+      groupReads.add((offset: offset, limit: limit));
+      const members = [
+        {'id': 1, 'username': 'sender'},
+        {'id': 2, 'username': 'sam'},
+        {'id': 3, 'username': 'mira'},
+        {'id': 4, 'username': 'lena'},
+      ];
+      final pageSize = limit == 1 ? 1 : 2;
       return Future.value({
-        'members': [
-          {'id': 1, 'username': 'sender'},
-          {'id': 2, 'username': 'sam'},
-          {'id': 3, 'username': 'mira'},
-          {'id': 4, 'username': 'lena'},
-        ],
-        'meta': {'total': 4, 'offset': 0, 'limit': 1000},
+        'members': members.skip(offset).take(pageSize).toList(),
+        'meta': {'total': members.length, 'offset': offset, 'limit': pageSize},
       });
     }
     return super.pluginGetJson(
