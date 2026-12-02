@@ -169,10 +169,7 @@ Future<void> requestComposerDiscard({
               ),
               child: Align(
                 alignment: AlignmentDirectional.bottomEnd,
-                child: SingleChildScrollView(
-                  primary: false,
-                  child: presentation.content,
-                ),
+                child: _DiscardDialogViewport(child: presentation.content),
               ),
             ),
           ),
@@ -184,6 +181,29 @@ Future<void> requestComposerDiscard({
   } finally {
     composer.finishDiscardPrompt();
   }
+}
+
+class _DiscardDialogViewport extends StatefulWidget {
+  const _DiscardDialogViewport({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_DiscardDialogViewport> createState() => _DiscardDialogViewportState();
+}
+
+class _DiscardDialogViewportState extends State<_DiscardDialogViewport> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      DScrollViewport(controller: _scrollController, child: widget.child);
 }
 
 String get _pendingOperationMessage =>
