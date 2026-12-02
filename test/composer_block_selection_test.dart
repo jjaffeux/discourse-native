@@ -127,18 +127,27 @@ void main() {
     await initializeDateFormatting('en');
   });
 
-  for (final entry in {
-    ..._blocks,
-    'date': '[date=2026-09-30 timezone=Etc/UTC]',
-    'date range':
-        '[date-range from=2026-09-30T09:00:00 to=2026-09-30T10:00:00 timezone=Etc/UTC]',
-    'link': '[Discourse](https://discourse.org)',
-  }.entries) {
-    testWidgets(
-      '${entry.key} rejects partial native replacement and composition',
-      (tester) async {
+  final phoneBlocks = [
+    for (final entry in _blocks.entries)
+      if (entry.key != 'table') entry,
+    const MapEntry('date', '[date=2026-09-30 timezone=Etc/UTC]'),
+    const MapEntry(
+      'date range',
+      '[date-range from=2026-09-30T09:00:00 to=2026-09-30T10:00:00 timezone=Etc/UTC]',
+    ),
+    const MapEntry('link', '[Discourse](https://discourse.org)'),
+    // Let the test teardown clear semantics for the mounted table.
+    const MapEntry('table', _table),
+  ];
+
+  testWidgets(
+    'each component rejects partial native replacement and composition',
+    (tester) async {
+      ComposerController? mounted;
+      for (final entry in phoneBlocks) {
         final source = 'Before\n\n${entry.value}\n\nAfter';
-        final composer = await _pump(tester, source);
+        final composer = await _pump(tester, source, existing: mounted);
+        mounted = composer;
         final caret = 8 + entry.value.length;
         composer.text.selection = TextSelection.collapsed(offset: caret);
         await tester.pump();
@@ -149,9 +158,13 @@ void main() {
           ),
         );
         await tester.pump();
-        expect(composer.text.text, source, reason: 'native replacement');
+        expect(
+          composer.text.text,
+          source,
+          reason: 'native replacement of ${entry.key}',
+        );
         expect(composer.text.collapsedComponents, isNotEmpty);
-        expect(tester.takeException(), isNull);
+        expect(tester.takeException(), isNull, reason: entry.key);
 
         composer.text.selection = TextSelection.collapsed(
           offset: source.length,
@@ -167,62 +180,68 @@ void main() {
         await tester.pump();
         expect(composer.text.value.composing, TextRange.empty);
         expect(composer.text.collapsedComponents, isNotEmpty);
-        expect(composer.text.text, source, reason: 'native composition');
-        expect(tester.takeException(), isNull);
-      },
-      variant: _phonePlatforms,
-    );
-
-    testWidgets(
-      '${entry.key} deletion removes the whole component with native composition',
-      (tester) async {
-        final source = 'Before\n\n${entry.value}\n\nAfter';
-        final composer = await _pump(tester, source);
-        final caret = 8 + entry.value.length;
-        final nativeBackspace = TextEditingValue(
-          text: source.replaceRange(caret - 1, caret, ''),
-          selection: TextSelection.collapsed(offset: caret - 1),
-          composing: TextRange(start: 8, end: caret - 1),
+        expect(
+          composer.text.text,
+          source,
+          reason: 'native composition over ${entry.key}',
         );
-        for (final active in [true, false]) {
-          composer.text.value = TextEditingValue(
-            text: source,
-            selection: TextSelection.collapsed(offset: caret),
-            composing: active
-                ? const TextRange(start: 0, end: 6)
-                : TextRange.empty,
-          );
-          composer.history.reset();
-          await tester.pump();
-          tester.testTextInput.updateEditingValue(nativeBackspace);
-          await tester.pump();
-          final reason = 'existing composition: $active';
-          expect(
-            composer.raw,
-            matches(RegExp(r'^Before\n+After$')),
-            reason: reason,
-          );
-          expect(
-            composer.text.value.composing,
-            TextRange.empty,
-            reason: reason,
-          );
-          if (active) {
-            composer.history.undo();
-            await tester.pump();
-            expect(composer.raw, source);
-          }
-          expect(tester.takeException(), isNull, reason: reason);
-        }
-      },
-      variant: _phonePlatforms,
-    );
+        expect(tester.takeException(), isNull, reason: entry.key);
+      }
+    },
+    variant: _phonePlatforms,
+  );
 
-    testWidgets(
-      '${entry.key} expands backward and forward native range deletion',
-      (tester) async {
+  testWidgets('deletion removes each whole component with native composition', (
+    tester,
+  ) async {
+    ComposerController? mounted;
+    for (final entry in phoneBlocks) {
+      final source = 'Before\n\n${entry.value}\n\nAfter';
+      final composer = await _pump(tester, source, existing: mounted);
+      mounted = composer;
+      final caret = 8 + entry.value.length;
+      final nativeBackspace = TextEditingValue(
+        text: source.replaceRange(caret - 1, caret, ''),
+        selection: TextSelection.collapsed(offset: caret - 1),
+        composing: TextRange(start: 8, end: caret - 1),
+      );
+      for (final active in [true, false]) {
+        composer.text.value = TextEditingValue(
+          text: source,
+          selection: TextSelection.collapsed(offset: caret),
+          composing: active
+              ? const TextRange(start: 0, end: 6)
+              : TextRange.empty,
+        );
+        composer.history.reset();
+        await tester.pump();
+        tester.testTextInput.updateEditingValue(nativeBackspace);
+        await tester.pump();
+        final reason = '${entry.key} with existing composition: $active';
+        expect(
+          composer.raw,
+          matches(RegExp(r'^Before\n+After$')),
+          reason: reason,
+        );
+        expect(composer.text.value.composing, TextRange.empty, reason: reason);
+        if (active) {
+          composer.history.undo();
+          await tester.pump();
+          expect(composer.raw, source);
+        }
+        expect(tester.takeException(), isNull, reason: reason);
+      }
+    }
+  }, variant: _phonePlatforms);
+
+  testWidgets(
+    'each component expands backward and forward native range deletion',
+    (tester) async {
+      ComposerController? mounted;
+      for (final entry in phoneBlocks) {
         final source = 'Before\n\n${entry.value}\n\nAfter';
-        final composer = await _pump(tester, source);
+        final composer = await _pump(tester, source, existing: mounted);
+        mounted = composer;
         final start = 8 + entry.value.length - 2;
         final end = source.length;
 
@@ -239,7 +258,7 @@ void main() {
             ),
           );
           await tester.pump();
-          final reason = 'backward range with selected component: $selected';
+          final reason = 'backward range of ${entry.key}; selected: $selected';
           expect(composer.raw, 'Before', reason: reason);
           expect(
             composer.text.value.composing,
@@ -265,21 +284,29 @@ void main() {
         expect(
           composer.raw,
           entry.key == 'quote' ? 'After' : '\n\nAfter',
-          reason: 'forward range',
+          reason: 'forward range of ${entry.key}',
         );
         composer.history.undo();
         await tester.pump();
-        expect(composer.raw, source, reason: 'forward range');
-        expect(tester.takeException(), isNull, reason: 'forward range');
-      },
-      variant: _phonePlatforms,
-    );
+        expect(composer.raw, source, reason: 'forward range of ${entry.key}');
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'forward range of ${entry.key}',
+        );
+      }
+    },
+    variant: _phonePlatforms,
+  );
 
-    testWidgets(
-      '${entry.key} mobile backspace deletes a selected component with a collapsed native caret',
-      (tester) async {
+  testWidgets(
+    'mobile backspace deletes each selected component with a collapsed native caret',
+    (tester) async {
+      ComposerController? mounted;
+      for (final entry in phoneBlocks) {
         final source = 'Before\n\n${entry.value}\n\nAfter';
-        final composer = await _pump(tester, source);
+        final composer = await _pump(tester, source, existing: mounted);
+        mounted = composer;
         final caret = 8 + entry.value.length;
         composer.text.selection = TextSelection.collapsed(offset: caret);
         await tester.pump();
@@ -308,20 +335,24 @@ void main() {
         composer.history.undo();
         await tester.pump();
         expect(composer.raw, source);
-        expect(tester.takeException(), isNull);
-      },
-      variant: _phonePlatforms,
-    );
+        expect(tester.takeException(), isNull, reason: entry.key);
+      }
+    },
+    variant: _phonePlatforms,
+  );
 
-    testWidgets(
-      '${entry.key} mobile backspace removes the whole component',
-      (tester) async {
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'mobile backspace removes each whole component',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      ComposerController? mounted;
+      for (final entry in phoneBlocks) {
         final source = 'Before\n\n${entry.value}\n\nAfter';
-        final composer = await _pump(tester, source);
+        final composer = await _pump(tester, source, existing: mounted);
+        mounted = composer;
         final caret = 8 + entry.value.length;
         composer.text.selection = TextSelection.collapsed(offset: caret);
         await tester.pump();
@@ -340,14 +371,14 @@ void main() {
         composer.history.undo();
         await tester.pump();
         expect(composer.raw, source);
-        expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.android,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+        expect(tester.takeException(), isNull, reason: entry.key);
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 
   testWidgets('phone image controls remove a tapped image', (tester) async {
     final source = 'Before\n\n${_blocks['image']}\n\nAfter';
