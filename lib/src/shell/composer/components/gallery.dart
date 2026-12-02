@@ -497,7 +497,7 @@ class _GalleryBorder extends CustomPainter {
 
 enum _GalleryAddChoice { upload, existing }
 
-class ComposerGalleryMenu extends StatelessWidget {
+class ComposerGalleryMenu extends StatefulWidget {
   static double controlExtent(BuildContext context) =>
       DControlStyle.scaledHeight(
         DControlSize.regular,
@@ -531,10 +531,26 @@ class ComposerGalleryMenu extends StatelessWidget {
   final VoidCallback onDismiss;
 
   @override
+  State<ComposerGalleryMenu> createState() => _ComposerGalleryMenuState();
+}
+
+class _ComposerGalleryMenuState extends State<ComposerGalleryMenu> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final controlExtent = ComposerGalleryMenu.controlExtent(context);
     return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): onDismiss},
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): widget.onDismiss,
+      },
       child: TextFieldTapRegion(
         child: Material(
           key: const ValueKey('composer-gallery-toolbar'),
@@ -543,20 +559,21 @@ class ComposerGalleryMenu extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           clipBehavior: Clip.antiAlias,
           child: SizedBox(
-            width: width,
-            height: controlExtent(context),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            width: widget.width,
+            height: controlExtent,
+            child: DScrollViewport(
+              controller: _scrollController,
+              axis: Axis.horizontal,
               child: SizedBox(
-                width: controlExtent(context) * 4,
-                height: controlExtent(context),
+                width: controlExtent * 4,
+                height: controlExtent,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     DToggleGroup<ComposerGalleryMode>(
-                      values: [gallery.mode],
+                      values: [widget.gallery.mode],
                       onChanged: (values) {
-                        if (values case [final mode]) onMode(mode);
+                        if (values case [final mode]) widget.onMode(mode);
                       },
                       allowEmptySelection: false,
                       spacing: 0,
@@ -588,9 +605,9 @@ class ComposerGalleryMenu extends StatelessWidget {
                         void onSelect(Object? choice) {
                           switch (choice) {
                             case _GalleryAddChoice.upload:
-                              onUploadImages();
+                              widget.onUploadImages();
                             case _GalleryAddChoice.existing:
-                              onAddExistingImages();
+                              widget.onAddExistingImages();
                           }
                         }
 
@@ -603,14 +620,14 @@ class ComposerGalleryMenu extends StatelessWidget {
                               width: 280,
                               children: [
                                 DDropdownMenuItem(
-                                  onPressed: canUpload
+                                  onPressed: widget.canUpload
                                       ? () => onSelect(_GalleryAddChoice.upload)
                                       : null,
                                   leading: const DIcon(DIcons.upload),
                                   child: Text(context.l10n.uploadNewImages),
                                 ),
                                 DDropdownMenuItem(
-                                  onPressed: hasStandaloneImages
+                                  onPressed: widget.hasStandaloneImages
                                       ? () =>
                                             onSelect(_GalleryAddChoice.existing)
                                       : null,
@@ -626,7 +643,7 @@ class ComposerGalleryMenu extends StatelessWidget {
                                   DButton.iconOnly(
                                     tooltip: context.l10n.addImagesToGallery,
                                     variant: DButtonVariant.ghost,
-                                    icon: pickingImages
+                                    icon: widget.pickingImages
                                         ? const SizedBox.square(
                                             dimension: 18,
                                             child: DSpinner(),
@@ -638,7 +655,7 @@ class ComposerGalleryMenu extends StatelessWidget {
                                     focusNode: state.focusNode,
                                     hasPopup: true,
                                     expanded: state.open,
-                                    onPressed: !pickingImages
+                                    onPressed: !widget.pickingImages
                                         ? state.toggle
                                         : null,
                                   ),
@@ -648,7 +665,7 @@ class ComposerGalleryMenu extends StatelessWidget {
                       },
                     ),
                     DButton.iconOnly(
-                      onPressed: onUnwrap,
+                      onPressed: widget.onUnwrap,
                       variant: DButtonVariant.ghost,
                       tooltip: context.l10n.removeGalleryKeepImages,
                       icon: const DIcon(DNativeIcons.objectUngroup),
