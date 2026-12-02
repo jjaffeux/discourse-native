@@ -19,7 +19,6 @@ import '../foundation/joined_control.dart';
 import '../foundation/touch_target.dart';
 import 'd_popover.dart';
 import 'd_scroll_area.dart';
-import 'd_sheet.dart';
 
 typedef DSelectSize = DControlSize;
 
@@ -242,7 +241,7 @@ class DSelect<T> extends FormField<T> {
   final DSelectValueBuilder<T>? valueBuilder;
   final DSelectTriggerBuilder<T>? triggerBuilder;
 
-  /// Shows icon or color choices in a desktop row or phone menu sheet.
+  /// Shows icon or color choices in a horizontal popover.
   /// Each entry supplies artwork and a name through [DSelectItem.textValue].
   final bool swatches;
 
@@ -1469,18 +1468,10 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
         scrollable: false,
         child: Focus(
           onKeyEvent: (_, event) => _popupKey(event),
-          child: touch
-              ? SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: swatches,
-                  ),
-                )
-              : SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(spacing: gap, children: swatches),
-                ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(spacing: gap, children: swatches),
+          ),
         ),
       );
     }
@@ -1838,9 +1829,6 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
           open: _isOpen,
           controller: _popover,
           focusContentOnOpen: false,
-          sheetOnMobile: widget.swatches,
-          mobileSheetVariant: DSheetVariant.adaptiveMenu,
-          mobileSheetAvoidKeyboard: false,
           onOpenChange: _openChanged,
           onOpenChangeComplete: widget.onOpenChangeComplete,
           content: _popup(
