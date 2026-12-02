@@ -21,16 +21,16 @@ Matcher _near(Color expected) => isA<Color>().having(
 
 void main() {
   for (final brightness in Brightness.values) {
-    for (final start in DSheetReaderStart.values) {
-      testWidgets(
-        'page sheet has one continuous rim in ${brightness.name} at ${start.name}',
-        (tester) async {
-          tester.view.physicalSize = const Size(390, 844);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
-          final fill = brightness == Brightness.dark
-              ? const Color(0xff262626)
-              : const Color(0xfff7f7f7);
+    testWidgets(
+      'page sheet has one continuous rim in ${brightness.name} at each start',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final fill = brightness == Brightness.dark
+            ? const Color(0xff262626)
+            : const Color(0xfff7f7f7);
+        for (final start in DSheetReaderStart.values) {
           late BuildContext readerContext;
           await tester.pumpWidget(
             MaterialApp(
@@ -91,9 +91,8 @@ void main() {
                 final png = await image.toByteData(
                   format: ui.ImageByteFormat.png,
                 );
-                await File(
-                  '$directory/${brightness.name}-${start.name}.png',
-                ).writeAsBytes(png!.buffer.asUint8List());
+                await File('$directory/${brightness.name}-${start.name}.png')
+                    .writeAsBytes(png!.buffer.asUint8List());
               }
               final bytes = (await image.toByteData(
                 format: ui.ImageByteFormat.rawRgba,
@@ -130,10 +129,11 @@ void main() {
                   'below the rounded top must have one coat.',
             );
           }
-          expect(tester.takeException(), isNull);
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-      );
-    }
+          expect(tester.takeException(), isNull, reason: start.name);
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
   }
 }

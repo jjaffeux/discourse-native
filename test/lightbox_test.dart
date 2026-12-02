@@ -352,13 +352,14 @@ void main() {
   });
 
   group('LightboxImage.galleryFor', () {
-    for (final boundary in const [
-      ('div', 'class="spoiler"'),
-      ('span', 'class="hidden"'),
-      ('details', ''),
-      ('details', 'open'),
-    ]) {
-      test('excludes ${boundary.$1} ${boundary.$2} descendants', () {
+    test('excludes descendants behind each gallery boundary', () {
+      for (final boundary in const [
+        ('div', 'class="spoiler"'),
+        ('span', 'class="hidden"'),
+        ('details', ''),
+        ('details', 'open'),
+      ]) {
+        final reason = '${boundary.$1} ${boundary.$2}';
         final document = html.parseFragment(
           '${galleryImage('before')}'
           '<${boundary.$1} ${boundary.$2}>'
@@ -371,14 +372,16 @@ void main() {
         expect(
           LightboxImage.galleryFor(anchors.first).map((image) => image.title),
           ['before', 'after'],
+          reason: reason,
         );
-        expect(LightboxImage.galleryFor(anchors[1]), isEmpty);
+        expect(LightboxImage.galleryFor(anchors[1]), isEmpty, reason: reason);
         expect(
           LightboxImage.galleryFor(anchors.last).map((image) => image.title),
           ['before', 'after'],
+          reason: reason,
         );
-      });
-    }
+      }
+    });
 
     test('keeps an ordinary detached anchor as its own gallery', () {
       final anchor = anchorIn(singleImage).clone(true);
@@ -1251,9 +1254,8 @@ void main() {
       tester.view.physicalSize = const Size(320, 600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final mediaQuery = MediaQueryData.fromView(
-        tester.view,
-      ).copyWith(textScaler: const TextScaler.linear(2));
+      final mediaQuery = MediaQueryData.fromView(tester.view)
+          .copyWith(textScaler: const TextScaler.linear(2));
 
       await tester.pumpWidget(
         MaterialApp(
