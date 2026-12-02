@@ -566,48 +566,52 @@ void main() {
     },
   );
 
-  testWidgets('disabled item and disabled trigger ignore activation', (
+  testWidgets('disabled trigger and option block activation and skip focus', (
     tester,
   ) async {
     String? value = 'apple';
+    late StateSetter update;
     await _mount(
       tester,
       StatefulBuilder(
-        builder: (context, setState) => Column(
-          children: [
-            DSelect<String>(
-              value: 'locked',
-              enabled: false,
-              semanticLabel: 'Locked',
-              entries: const [
-                DSelectOption(
-                  value: 'locked',
-                  label: 'Locked',
-                  child: Text('Locked'),
-                ),
-              ],
-              onChanged: (next) => setState(() => value = next),
-            ),
-            DSelect<String>(
-              value: value,
-              semanticLabel: 'Fruit',
-              entries: const [
-                DSelectOption(
-                  value: 'apple',
-                  label: 'Apple',
-                  child: Text('Apple'),
-                ),
-                DSelectOption(
-                  value: 'banana',
-                  label: 'Banana unavailable',
-                  enabled: false,
-                  child: Text('Banana unavailable'),
-                ),
-              ],
-              onChanged: (next) => setState(() => value = next),
-            ),
-          ],
-        ),
+        builder: (context, setState) {
+          update = setState;
+          return Column(
+            children: [
+              DSelect<String>(
+                value: 'locked',
+                enabled: false,
+                semanticLabel: 'Locked',
+                entries: const [
+                  DSelectOption(
+                    value: 'locked',
+                    label: 'Locked',
+                    child: Text('Locked'),
+                  ),
+                ],
+                onChanged: (next) => setState(() => value = next),
+              ),
+              DSelect<String>(
+                value: value,
+                semanticLabel: 'Fruit',
+                entries: const [
+                  DSelectOption(
+                    value: 'apple',
+                    label: 'Apple',
+                    child: Text('Apple'),
+                  ),
+                  DSelectOption(
+                    value: 'banana',
+                    label: 'Banana unavailable',
+                    enabled: false,
+                    child: Text('Banana unavailable'),
+                  ),
+                ],
+                onChanged: (next) => setState(() => value = next),
+              ),
+            ],
+          );
+        },
       ),
     );
 
@@ -618,6 +622,17 @@ void main() {
     await tester.tap(find.text('Apple'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Banana unavailable').last);
+    await tester.pumpAndSettle();
+    expect(value, 'apple');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(DPopoverContent), findsNothing);
+
+    update(() => value = 'banana');
+    await tester.pump();
+    await tester.tap(find.text('Banana unavailable'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(value, 'apple');
   });
@@ -870,43 +885,6 @@ void main() {
     expect(values, ['dart', 'ruby']);
     expect(find.text('Dart (+1 more)'), findsOneWidget);
   });
-
-  testWidgets(
-    'disabled selected option falls back to an enabled focus target',
-    (tester) async {
-      String? value = 'grapes';
-      await _mount(
-        tester,
-        StatefulBuilder(
-          builder: (context, setState) => DSelect<String>.controlled(
-            value: value,
-            semanticLabel: 'Fruit',
-            entries: const [
-              DSelectOption(
-                value: 'apple',
-                label: 'Apple',
-                child: Text('Apple'),
-              ),
-              DSelectOption(
-                value: 'grapes',
-                label: 'Grapes',
-                enabled: false,
-                child: Text('Grapes'),
-              ),
-            ],
-            onChanged: (next) => setState(() => value = next),
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Grapes'));
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-
-      expect(value, 'apple');
-    },
-  );
 
   testWidgets('repeated-letter typeahead cycles enabled matching options', (
     tester,
