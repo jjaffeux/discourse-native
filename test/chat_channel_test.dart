@@ -506,28 +506,6 @@ void main() {
       }
     });
 
-    test('retains pin count and the reader’s unseen-pin state', () {
-      final channel = channelFrom(
-        categoryChannel(
-          pinnedMessagesCount: 3,
-          hasUnseenPins: true,
-          lastViewedPinsAt: '2026-08-25T09:00:00.000Z',
-        ),
-      );
-
-      expect(channel.hasPinnedMessages, isTrue);
-      expect(channel.pinnedMessagesCount, 3);
-      expect(channel.membership.hasUnseenPins, isTrue);
-      expect(channel.membership.lastViewedPinsAt, DateTime.utc(2026, 8, 25, 9));
-      expect(
-        channel
-            .withPinsViewed(DateTime.utc(2026, 8, 25, 10))
-            .membership
-            .hasUnseenPins,
-        isFalse,
-      );
-    });
-
     test('reads the participant and presentation of a direct channel', () {
       final channel = channelFrom(directChannel());
 
@@ -556,12 +534,6 @@ void main() {
       expect(channel.kind, ChatChannelKind.other);
       expect(channel.isDirectMessage, isFalse);
       expect(channel.isCategoryChannel, isFalse);
-    });
-
-    test('remembers where the reader left off, for the unread divider', () {
-      final channel = channelFrom(categoryChannel(lastReadMessageId: 42));
-
-      expect(channel.membership.lastReadMessageId, 42);
     });
 
     test('reads the reader’s channel push-notification preference', () {
@@ -599,63 +571,76 @@ void main() {
       expect(channelFrom(json).membership.starred, isFalse);
     });
 
-    test('includes the starred preference in channel identity', () {
-      expect(
-        channelFrom(categoryChannel(starred: true)),
-        isNot(channelFrom(categoryChannel())),
-      );
-    });
+    test(
+      'preserves pin, unread and notification state through membership changes',
+      () {
+        ChatChannel readChannel({required bool starred}) => channelFrom(
+          categoryChannel(
+            muted: true,
+            starred: starred,
+            notificationLevel: 'never',
+            lastReadMessageId: 42,
+            pinnedMessagesCount: 3,
+            hasUnseenPins: true,
+            lastViewedPinsAt: '2026-08-25T09:00:00.000Z',
+          ),
+        );
+        final channel = readChannel(starred: true);
+        final unstarred = readChannel(starred: false);
 
-    test('keeps a channel starred when its last-read position moves', () {
-      final channel = channelFrom(categoryChannel(starred: true));
-      expect(channel.membership.starred, isTrue);
+        expect(channel.membership.lastReadMessageId, 42);
+        expect(channel.hasPinnedMessages, isTrue);
+        expect(channel.pinnedMessagesCount, 3);
+        expect(channel.membership.hasUnseenPins, isTrue);
+        expect(
+          channel.membership.lastViewedPinsAt,
+          DateTime.utc(2026, 8, 25, 9),
+        );
+        expect(
+          channel
+              .withPinsViewed(DateTime.utc(2026, 8, 25, 10))
+              .membership
+              .hasUnseenPins,
+          isFalse,
+        );
 
-      expect(
-        channel.withLastRead(42, caughtUp: true).membership.starred,
-        isTrue,
-      );
-    });
+        expect(channel, isNot(unstarred));
+        expect(channel.membership.starred, isTrue);
+        expect(
+          channel.withLastRead(43, caughtUp: true).membership.starred,
+          isTrue,
+        );
+        final starred = unstarred.withStarred(true);
+        expect(starred.membership.starred, isTrue);
+        expect(starred.membership.following, unstarred.membership.following);
+        expect(starred.membership.muted, unstarred.membership.muted);
+        expect(starred.title, unstarred.title);
+        expect(starred.withStarred(false), unstarred);
+        expect(starred, channel);
 
-    test('updates only the reader’s starred membership preference', () {
-      final channel = channelFrom(categoryChannel(starred: false));
-      final starred = channel.withStarred(true);
-
-      expect(starred.membership.starred, isTrue);
-      expect(starred.membership.following, channel.membership.following);
-      expect(starred.membership.muted, channel.membership.muted);
-      expect(starred.title, channel.title);
-      expect(starred.withStarred(false), channel);
-    });
-
-    test('changes notification fields without dropping membership state', () {
-      final channel = channelFrom(
-        categoryChannel(
-          muted: true,
-          starred: true,
-          notificationLevel: 'never',
-          lastReadMessageId: 42,
-        ),
-      );
-      final changed = channel.withMembership(
-        channel.membership.withNotifications(
-          muted: false,
-          notificationLevel: ChatChannelNotificationLevel.always,
-        ),
-      );
-
-      expect(changed.membership.muted, isFalse);
-      expect(
-        changed.membership.notificationLevel,
-        ChatChannelNotificationLevel.always,
-      );
-      expect(changed.membership.starred, isTrue);
-      expect(changed.membership.lastReadMessageId, 42);
-      expect(changed.title, channel.title);
-      expect(
-        changed.withLastRead(43, caughtUp: false).membership.notificationLevel,
-        ChatChannelNotificationLevel.always,
-      );
-    });
+        final changed = channel.withMembership(
+          channel.membership.withNotifications(
+            muted: false,
+            notificationLevel: ChatChannelNotificationLevel.always,
+          ),
+        );
+        expect(changed.membership.muted, isFalse);
+        expect(
+          changed.membership.notificationLevel,
+          ChatChannelNotificationLevel.always,
+        );
+        expect(changed.membership.starred, isTrue);
+        expect(changed.membership.lastReadMessageId, 42);
+        expect(changed.title, channel.title);
+        expect(
+          changed
+              .withLastRead(43, caughtUp: false)
+              .membership
+              .notificationLevel,
+          ChatChannelNotificationLevel.always,
+        );
+      },
+    );
 
     test('reads a channel with no membership row as following nothing', () {
       final channel = channelFrom({'id': 1, 'title': 'x'});

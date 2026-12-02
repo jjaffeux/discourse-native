@@ -20,55 +20,39 @@ void main() {
     expect(jsonHtmlText('<b>hel</b><i>lo</i>'), 'hello');
   });
 
-  group('jsonInt', () {
-    test('passes numbers through, rounding down a double', () {
-      expect(jsonInt(7), 7);
-      expect(jsonInt(7.9), 7);
+  group('JSON integers', () {
+    test('converts counts and defaults invalid values consistently', () {
+      for (final (source, expected) in const <(Object?, int?)>[
+        (7, 7),
+        (7.9, 7),
+        ('7', 7),
+        ('not a number', null),
+        (null, null),
+        (true, null),
+        (<String, dynamic>{}, null),
+        (double.nan, null),
+        (double.infinity, null),
+        (double.negativeInfinity, null),
+      ]) {
+        expect(jsonInt(source), expected ?? 0, reason: '$source');
+        expect(jsonIntOrNull(source), expected, reason: '$source');
+      }
     });
 
-    test('parses the strings Discourse sends for some counts', () {
-      expect(jsonInt('7'), 7);
-      expect(jsonInt('not a number'), 0);
-    });
+    test('bounds numeric text before both integer conversions', () {
+      for (final (source, expected) in const [
+        ('-9223372036854775808', -9223372036854775808),
+        ('9223372036854775807', 9223372036854775807),
+      ]) {
+        expect(jsonInt(source), expected, reason: source);
+        expect(jsonIntOrNull(source), expected, reason: source);
+      }
 
-    test('bounds numeric text before parsing', () {
-      expect(jsonInt('-9223372036854775808'), -9223372036854775808);
-      expect(
-        jsonInt(List.filled(maximumJsonIntegerCodeUnits + 1, '9').join()),
-        0,
-      );
-      expect(jsonInt(List.filled(200000, '9').join()), 0);
-    });
-
-    test('answers silence with zero', () {
-      expect(jsonInt(null), 0);
-      expect(jsonInt(true), 0);
-      expect(jsonInt(const <String, dynamic>{}), 0);
-    });
-
-    test('answers non-finite numbers with zero', () {
-      expect(jsonInt(double.nan), 0);
-      expect(jsonInt(double.infinity), 0);
-      expect(jsonInt(double.negativeInfinity), 0);
-    });
-  });
-
-  group('jsonIntOrNull', () {
-    test('parses like jsonInt, but answers silence with null', () {
-      expect(jsonIntOrNull(7), 7);
-      expect(jsonIntOrNull('7'), 7);
-      expect(jsonIntOrNull('not a number'), isNull);
-      expect(jsonIntOrNull(null), isNull);
-      expect(jsonIntOrNull(double.nan), isNull);
-    });
-
-    test('bounds numeric text before nullable parsing', () {
-      expect(jsonIntOrNull('9223372036854775807'), 9223372036854775807);
-      expect(
-        jsonIntOrNull(List.filled(maximumJsonIntegerCodeUnits + 1, '9').join()),
-        isNull,
-      );
-      expect(jsonIntOrNull(List.filled(200000, '9').join()), isNull);
+      for (final size in [maximumJsonIntegerCodeUnits + 1, 200000]) {
+        final source = List.filled(size, '9').join();
+        expect(jsonInt(source), 0, reason: '$size code units');
+        expect(jsonIntOrNull(source), isNull, reason: '$size code units');
+      }
     });
   });
 
@@ -129,40 +113,25 @@ void main() {
         '<img src="/images/emoji/twitter/heart.png?v=12" title=":heart:" '
         'class="emoji" alt=":heart:" loading="lazy" width="20" height="20">';
 
-    test('writes a kept emoji image as its shortcode, as core excerpts do', () {
-      expect(
-        jsonHtmlText('<p>Great work $heart team</p>'),
-        'Great work :heart: team',
-      );
-      expect(jsonHtmlText('<p>$heart$heart</p>'), ':heart::heart:');
-    });
-
-    test('keeps an emoji-only excerpt from reading as empty', () {
-      expect(
-        jsonHtmlText(
+    test('keeps emoji shortcodes and omits other images from excerpts', () {
+      for (final (source, expected) in [
+        ('<p>Great work $heart team</p>', 'Great work :heart: team'),
+        ('<p>$heart$heart</p>', ':heart::heart:'),
+        (
           '<p><img src="/images/emoji/twitter/+1.png?v=12" title=":+1:" '
-          'class="emoji only-emoji" alt=":+1:"></p>',
+              'class="emoji only-emoji" alt=":+1:"></p>',
+          ':+1:',
         ),
-        ':+1:',
-      );
-    });
-
-    test('falls back to the title of an emoji without alt text', () {
-      expect(
-        jsonHtmlText(
+        (
           '<p>Go <img src="/uploads/parrot.gif" title=":parrot:" '
-          'class="emoji emoji-custom"></p>',
+              'class="emoji emoji-custom"></p>',
+          'Go :parrot:',
         ),
-        'Go :parrot:',
-      );
-      expect(jsonHtmlText('<p><img src="e.png" class="emoji"></p>'), isNull);
-    });
-
-    test('leaves other images out of the text', () {
-      expect(
-        jsonHtmlText('<p>See <img src="/uploads/chart.png" alt="chart"></p>'),
-        'See',
-      );
+        ('<p><img src="e.png" class="emoji"></p>', null),
+        ('<p>See <img src="/uploads/chart.png" alt="chart"></p>', 'See'),
+      ]) {
+        expect(jsonHtmlText(source), expected, reason: source);
+      }
     });
 
     test('answers null for what has no text', () {

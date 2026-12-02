@@ -211,15 +211,33 @@ void main() {
       expect(() => payload.posts.clear(), throwsUnsupportedError);
     });
 
-    test('reads canCreatePost from the topic details', () {
-      final payload = TopicDetail.parse(const {
-        'id': 7,
-        'title': 'A real topic',
-        'details': {'can_create_post': true},
-      }, site);
+    test(
+      'reads topic and selected-post capabilities from one details payload',
+      () {
+        TopicDetail parse(Map<String, Object?>? details) => TopicDetail.parse({
+          'id': 7,
+          'title': 'A real topic',
+          'details': ?details,
+        }, site).detail;
 
-      expect(payload.detail.canCreatePost, isTrue);
-    });
+        final detail = parse(const {
+          'can_create_post': true,
+          'can_reply_as_new_topic': true,
+          'can_invite_to': true,
+          'can_move_posts': true,
+          'can_split_merge_topic': true,
+        });
+        expect(detail.canCreatePost, isTrue);
+        expect(detail.canReplyAsNewTopic, isTrue);
+        expect(detail.canInviteTo, isTrue);
+        expect(detail.canMovePosts, isTrue);
+        expect(detail.canSplitMergeTopic, isTrue);
+        expect(detail.copyWith(closed: true).canMovePosts, isTrue);
+        expect(detail.withPlugins(PluginData.none).canSplitMergeTopic, isTrue);
+        expect(parse(const {}).canInviteTo, isFalse);
+        expect(parse(null).canCreatePost, isFalse);
+      },
+    );
 
     test('retains personalized topic flag actions and consumes one', () {
       final payload = TopicDetail.parse(const {
@@ -239,43 +257,6 @@ void main() {
       expect(flagged.canFlagWith(8), isFalse);
       expect(flagged.topicActions.last.count, 3);
       expect(flagged.topicActions.last.acted, isTrue);
-    });
-
-    test('reads the guardian reply-as-new-topic capability', () {
-      final payload = TopicDetail.parse(const {
-        'id': 7,
-        'title': 'A real topic',
-        'details': {'can_reply_as_new_topic': true},
-      }, site);
-
-      expect(payload.detail.canReplyAsNewTopic, isTrue);
-    });
-
-    test('reads the guardian invite capability, absent meaning no', () {
-      TopicDetail parse(Map<String, Object?> details) => TopicDetail.parse({
-        'id': 7,
-        'title': 'A real topic',
-        'details': details,
-      }, site).detail;
-
-      expect(parse(const {'can_invite_to': true}).canInviteTo, isTrue);
-      expect(parse(const {}).canInviteTo, isFalse);
-    });
-
-    test('reads and preserves the selected-post guardian capabilities', () {
-      final payload = TopicDetail.parse(const {
-        'id': 7,
-        'title': 'A moderated topic',
-        'details': {'can_move_posts': true, 'can_split_merge_topic': true},
-      }, site);
-
-      expect(payload.detail.canMovePosts, isTrue);
-      expect(payload.detail.canSplitMergeTopic, isTrue);
-      expect(payload.detail.copyWith(closed: true).canMovePosts, isTrue);
-      expect(
-        payload.detail.withPlugins(PluginData.none).canSplitMergeTopic,
-        isTrue,
-      );
     });
 
     test('reads the topic map summary and details', () {
@@ -525,15 +506,6 @@ void main() {
         TopicNotificationLevel.fromJson(99),
         TopicNotificationLevel.normal,
       );
-    });
-
-    test('withholds topic creation when the payload has no details', () {
-      final payload = TopicDetail.parse(const {
-        'id': 7,
-        'title': 'A real topic',
-      }, site);
-
-      expect(payload.detail.canCreatePost, isFalse);
     });
 
     test('core reads suggestions and ignores uninstalled sources', () {
