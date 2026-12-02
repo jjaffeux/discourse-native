@@ -310,62 +310,68 @@ void main() {
 
   group('send shortcut preference', () {
     for (final shortcut in ChatSendShortcut.values) {
-      for (final key in [
-        LogicalKeyboardKey.enter,
-        LogicalKeyboardKey.numpadEnter,
-      ]) {
-        for (final modifier in <LogicalKeyboardKey?>[
-          null,
-          if (key == LogicalKeyboardKey.enter) ...[
-            LogicalKeyboardKey.shiftLeft,
-            LogicalKeyboardKey.controlLeft,
-            LogicalKeyboardKey.metaLeft,
-          ],
+      testWidgets('${shortcut.name} handles Enter and its modifiers', (
+        tester,
+      ) async {
+        final fixture = await _fixture(
+          pages: {FakeDiscourseApi.chatMessagesKey(9): _emptyPage},
+          sessionUser: DiscourseUser(
+            id: 2,
+            username: 'sam',
+            plugins: PluginData.none.withValue(
+              chatCurrentUserDataKey,
+              ChatCurrentUser(canChat: true, sendShortcut: shortcut),
+            ),
+          ),
+        );
+        addTearDown(fixture.shell.dispose);
+        await tester.pumpWidget(_TestView(shell: fixture.shell));
+        await tester.pumpAndSettle();
+        for (final key in [
+          LogicalKeyboardKey.enter,
+          LogicalKeyboardKey.numpadEnter,
         ]) {
-          testWidgets(
-            '${shortcut.name} with ${modifier?.keyLabel} + ${key.keyLabel}',
-            (tester) async {
-              final fixture = await _fixture(
-                pages: {FakeDiscourseApi.chatMessagesKey(9): _emptyPage},
-                sessionUser: DiscourseUser(
-                  id: 2,
-                  username: 'sam',
-                  plugins: PluginData.none.withValue(
-                    chatCurrentUserDataKey,
-                    ChatCurrentUser(canChat: true, sendShortcut: shortcut),
-                  ),
-                ),
-              );
-              addTearDown(fixture.shell.dispose);
-              await tester.pumpWidget(_TestView(shell: fixture.shell));
-              await tester.pumpAndSettle();
-              await tester.enterText(_composerField(), 'hello');
-              await tester.pump();
-              if (modifier != null) await tester.sendKeyDownEvent(modifier);
-              await tester.sendKeyEvent(key);
-              if (modifier != null) await tester.sendKeyUpEvent(modifier);
-              await tester.pumpAndSettle();
-              final sends =
-                  modifier == LogicalKeyboardKey.controlLeft ||
-                  modifier == LogicalKeyboardKey.metaLeft ||
-                  (shortcut == ChatSendShortcut.enter && modifier == null);
-              expect(fixture.api.chatMessagesSent, hasLength(sends ? 1 : 0));
-              final text = tester
-                  .widget<TextField>(_composerField())
-                  .controller!
-                  .text;
-              expect(
-                text,
-                sends
-                    ? isEmpty
-                    : modifier == null
-                    ? 'hello\n\n'
-                    : 'hello\n',
-              );
-            },
-          );
+          for (final modifier in <LogicalKeyboardKey?>[
+            null,
+            if (key == LogicalKeyboardKey.enter) ...[
+              LogicalKeyboardKey.shiftLeft,
+              LogicalKeyboardKey.controlLeft,
+              LogicalKeyboardKey.metaLeft,
+            ],
+          ]) {
+            final sentBefore = fixture.api.chatMessagesSent.length;
+            await tester.enterText(_composerField(), 'hello');
+            await tester.pump();
+            if (modifier != null) await tester.sendKeyDownEvent(modifier);
+            await tester.sendKeyEvent(key);
+            if (modifier != null) await tester.sendKeyUpEvent(modifier);
+            await tester.pumpAndSettle();
+            final sends =
+                modifier == LogicalKeyboardKey.controlLeft ||
+                modifier == LogicalKeyboardKey.metaLeft ||
+                (shortcut == ChatSendShortcut.enter && modifier == null);
+            final reason = '${modifier?.keyLabel} + ${key.keyLabel}';
+            expect(
+              fixture.api.chatMessagesSent,
+              hasLength(sentBefore + (sends ? 1 : 0)),
+              reason: reason,
+            );
+            final text = tester
+                .widget<TextField>(_composerField())
+                .controller!
+                .text;
+            expect(
+              text,
+              sends
+                  ? isEmpty
+                  : modifier == null
+                  ? 'hello\n\n'
+                  : 'hello\n',
+              reason: reason,
+            );
+          }
         }
-      }
+      });
     }
   });
 

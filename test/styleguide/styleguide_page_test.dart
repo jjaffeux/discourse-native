@@ -883,41 +883,51 @@ void main() {
   });
 
   for (final width in [1200.0, 390.0]) {
-    for (final modifier in [
-      LogicalKeyboardKey.metaLeft,
-      LogicalKeyboardKey.controlLeft,
-    ]) {
-      for (final key in [LogicalKeyboardKey.keyF, LogicalKeyboardKey.keyK]) {
-        testWidgets(
-          'search shortcut $modifier + $key focuses search at width $width',
-          (tester) async {
-            await _pump(tester, size: Size(width, 800));
-            final action = find.widgetWithText(DButton, 'primary').first;
-            await tester.ensureVisible(action);
-            await tester.tap(action);
-            await tester.pump();
-            await tester.sendKeyDownEvent(modifier);
-            await tester.sendKeyEvent(key);
-            await tester.sendKeyUpEvent(modifier);
-            await tester.pumpAndSettle();
-            final search = tester.widget<DInput>(
-              find.byKey(const ValueKey('styleguide-search')),
-            );
-            expect(search.focusNode!.hasFocus, true);
-            await tester.enterText(
-              find.byKey(const ValueKey('styleguide-search')),
-              'kbd',
-            );
-            await tester.pump();
-            expect(
-              find.byKey(const ValueKey('styleguide-component-kbd')),
-              findsOneWidget,
-            );
-            expect(find.text('Actions: 1'), findsOneWidget);
-          },
-        );
+    testWidgets('search shortcut combinations move focus at width $width', (
+      tester,
+    ) async {
+      await _pump(tester, size: Size(width, 800));
+      final search = find.byKey(const ValueKey('styleguide-search'));
+      var actions = 0;
+      for (final modifier in [
+        LogicalKeyboardKey.metaLeft,
+        LogicalKeyboardKey.controlLeft,
+      ]) {
+        for (final key in [LogicalKeyboardKey.keyF, LogicalKeyboardKey.keyK]) {
+          final reason = '${modifier.keyLabel} + ${key.keyLabel}';
+          final action = find.widgetWithText(DButton, 'primary').first;
+          await tester.ensureVisible(action);
+          await tester.tap(action);
+          await tester.pump();
+          actions++;
+          await tester.sendKeyDownEvent(modifier);
+          await tester.sendKeyEvent(key);
+          await tester.sendKeyUpEvent(modifier);
+          await tester.pumpAndSettle();
+          expect(
+            tester.widget<DInput>(search).focusNode!.hasFocus,
+            isTrue,
+            reason: reason,
+          );
+          await tester.enterText(search, 'kbd');
+          await tester.pump();
+          expect(
+            find.byKey(const ValueKey('styleguide-component-kbd')),
+            findsOneWidget,
+            reason: reason,
+          );
+          expect(
+            find.text('Actions: $actions'),
+            findsOneWidget,
+            reason: reason,
+          );
+
+          await tester.enterText(search, '');
+          if (width < 900) await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+        }
       }
-    }
+    });
   }
 
   testWidgets(
