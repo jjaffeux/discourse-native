@@ -41,6 +41,7 @@ class _Participants extends StatefulWidget {
 class _ParticipantsState extends State<_Participants> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
+  final _statusScroll = ScrollController();
   late EventParticipantSession _session;
 
   @override
@@ -75,6 +76,7 @@ class _ParticipantsState extends State<_Participants> {
     _session.dispose();
     _search.dispose();
     _searchFocus.dispose();
+    _statusScroll.dispose();
     super.dispose();
   }
 
@@ -163,7 +165,7 @@ class _ParticipantsState extends State<_Participants> {
               ),
               child: SizedBox(
                 height: math.min(336, MediaQuery.sizeOf(context).height * .5),
-                child: _buildResults(context),
+                child: Builder(builder: _buildResults),
               ),
             ),
           ],
@@ -214,13 +216,19 @@ class _ParticipantsState extends State<_Participants> {
   }
 
   Widget _buildResults(BuildContext context) {
+    final primary =
+        PrimaryScrollController.shouldInherit(context, Axis.vertical)
+        ? PrimaryScrollController.maybeOf(context)
+        : null;
+    final controller = primary ?? _statusScroll;
     if (_session.loading) {
-      return const _ParticipantSkeleton();
+      return _ParticipantSkeleton(controller: controller);
     }
     if (_session.error != null || _session.rows?.isEmpty != false) {
       final searching = _search.text.trim().isNotEmpty;
       return Center(
-        child: SingleChildScrollView(
+        child: DScrollViewport(
+          controller: controller,
           child: DEmpty(
             children: [
               DEmptyHeader(
@@ -278,12 +286,15 @@ class _ParticipantsState extends State<_Participants> {
 }
 
 class _ParticipantSkeleton extends StatelessWidget {
-  const _ParticipantSkeleton();
+  const _ParticipantSkeleton({required this.controller});
+
+  final ScrollController controller;
 
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    return SingleChildScrollView(
+    return DScrollViewport(
+      controller: controller,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: DSkeletonRegion(
         semanticsLabel: context.l10n.loadingParticipants,
