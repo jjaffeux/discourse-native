@@ -34,6 +34,9 @@ enum DToggleDensity {
   /// Use [DControlSize.filter] for the 36px phone pill. The 48px phone
   /// composer tools use [DControlSize.large] and the quiet control surface.
   menuFilter,
+
+  /// Category chips with 12-point artwork and 11-point side insets.
+  pickerCategory,
   chatReaction,
 
   /// Flat 30px post pills with 14px emoji, 12.5px counts and accent selection.
@@ -290,7 +293,9 @@ class _DToggleState extends State<DToggle> {
 
     final disclosure = widget.density == DToggleDensity.disclosure;
     final postReaction = widget.density == DToggleDensity.postReaction;
-    final menuFilter = widget.density == DToggleDensity.menuFilter;
+    final pickerCategory = widget.density == DToggleDensity.pickerCategory;
+    final menuFilter =
+        pickerCategory || widget.density == DToggleDensity.menuFilter;
     final sheetMenuFilter = menuFilter && DPhoneSheet.contains(context);
     final touchFilter =
         menuFilter &&
@@ -363,7 +368,7 @@ class _DToggleState extends State<DToggle> {
         : chatReaction
         ? (scaler.scale(12) * 1.5 + 6).clamp(24.0, double.infinity)
         : (DControlStyle.scaledHeight(widget.size, scaler, context: context));
-    final visualWidth = visualDimension;
+    final visualWidth = pickerCategory ? 0.0 : visualDimension;
     final iconDimension = disclosure
         ? 10.0
         : postReaction
@@ -374,7 +379,7 @@ class _DToggleState extends State<DToggle> {
         ? 18.0
         : tile
         ? 20.0
-        : chatReaction
+        : pickerCategory || chatReaction
         ? 12.0
         : DControlStyle.iconDimension(widget.size, context: context);
     final fontSize = postReaction
@@ -544,7 +549,8 @@ class _DToggleState extends State<DToggle> {
       child: content,
     );
 
-    if (postReaction ||
+    if (pickerCategory ||
+        postReaction ||
         splitView ||
         chrome ||
         DControlStyle.isApplicationSize(widget.size)) {
@@ -622,7 +628,11 @@ class _DToggleState extends State<DToggle> {
         minWidth: visualWidth,
         minHeight: visualDimension,
       ),
-      padding: (widget._iconOnly
+      padding: (pickerCategory
+          ? const EdgeInsets.symmetric(
+              horizontal: 11 - DControlDecoration.borderWidth,
+            )
+          : widget._iconOnly
           ? EdgeInsets.zero
           : tile
           ? const EdgeInsets.symmetric(horizontal: 4, vertical: 7)

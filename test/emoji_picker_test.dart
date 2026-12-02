@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/data/emoji_picker_store.dart';
+import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/emoji_usage.dart';
 import 'package:discourse_native/src/models/site_emoji.dart';
 import 'package:discourse_native/src/plugins/chat/chat_emoji_usage.dart';
@@ -211,13 +212,44 @@ void main() {
     expect(smileysCategory.top, customCategory.top);
     expect(customCategory.left - smileysCategory.right, 4);
     expect(smileysCategory.height, 26);
+    expect(smileysCategory.width, 34);
+    final smileysIcon = find.descendant(
+      of: find.byKey(const ValueKey('emoji-picker-category-smileys_&_emotion')),
+      matching: find.byType(DIcon),
+    );
+    expect(tester.widget<DIcon>(smileysIcon).icon, DIcons.faceSmile);
+    expect(tester.getSize(smileysIcon).height, 12);
     expect(wave.top, greaterThan(smileysCategory.bottom));
     expect(wave.size, const Size.square(34));
 
     await tester.tap(find.byKey(const ValueKey('emoji-picker-tone')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('emoji-picker-tone-t4')));
+    final swatches = [
+      for (final tone in EmojiSkinTone.values)
+        find.byKey(ValueKey<(String, EmojiSkinTone?)>(('d-select-item', tone))),
+    ];
+    final firstTone = tester.getRect(swatches.first);
+    final lastTone = tester.getRect(swatches.last);
+    expect(firstTone.size, const Size.square(30));
+    expect(lastTone.top, firstTone.top);
+    expect(lastTone.left - firstTone.left, 5 * 32);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+    expect(swatches.first, findsNothing);
+    expect(
+      find.byKey(const ValueKey('emoji-picker-desktop-popover')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('emoji-picker-tone')));
+    await tester.pumpAndSettle();
+    for (var index = 0; index < 3; index++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(swatches.first, findsNothing);
 
     await tester.enterText(editor, 'unknown emoji');
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -322,6 +354,10 @@ void main() {
         );
         expect(tonePreview.url, 'https://emoji.example/clap.png');
         expect(tonePreview.size, 23.5);
+        final smileysCategory = find.byKey(
+          const ValueKey('emoji-picker-category-smileys_&_emotion'),
+        );
+        expect(tester.getSize(smileysCategory), const Size(34, 36));
         final search = find.byType(DInputGroup);
         expect(tester.widget<DInputGroup>(search).borderless, isTrue);
         expect(tester.widget<EditableText>(input).style.fontSize, 17);
@@ -400,6 +436,24 @@ void main() {
         await tester.tap(find.text('Open emoji'));
         await tester.pumpAndSettle();
         expect(tester.widget<EditableText>(input).controller.text, isEmpty);
+        await tester.tap(find.byKey(const ValueKey('emoji-picker-tone')));
+        await tester.pumpAndSettle();
+        final swatches = [
+          for (final tone in EmojiSkinTone.values)
+            find.byKey(
+              ValueKey<(String, EmojiSkinTone?)>(('d-select-item', tone)),
+            ),
+        ];
+        final firstTone = tester.getRect(swatches.first);
+        final lastTone = tester.getRect(swatches.last);
+        expect(firstTone.size, const Size.square(39));
+        expect(lastTone.left, firstTone.left);
+        expect(lastTone.top - firstTone.top, 5 * 39);
+        expect(sheet, findsNWidgets(2));
+        await tester.tap(swatches.first);
+        await tester.pumpAndSettle();
+        expect(swatches.first, findsNothing);
+        expect(sheet, findsOneWidget);
         final grabber = find.byKey(const ValueKey('sheet-drag-handle'));
         await tester.drag(grabber, const Offset(0, -250));
         await tester.pumpAndSettle();
