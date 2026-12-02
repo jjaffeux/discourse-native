@@ -443,29 +443,47 @@ void main() {
     );
   }
 
-  for (final newTab in [false, true]) {
-    testWidgets('opens the forum users URL natively (new tab: $newTab)', (
+  for (final (path, expectedRoute) in [
+    ('/u', 'users'),
+    ('/latest', 'latest'),
+  ]) {
+    testWidgets('opens $path in the active tab and in a new tab', (
       tester,
     ) async {
       final launched = watchBrowser(tester);
-      final controller = await _pumpLink(tester, url: 'https://one.example/u');
+      final controller = await _pumpLink(
+        tester,
+        url: 'https://one.example$path',
+      );
       controller.pushContent(ContentRoute.topicList(TopicListMode.latest));
       await tester.pumpAndSettle();
+      final originalTab = controller.activeTabId;
 
-      await tester.tap(
-        find.text('Open link'),
-        kind: PointerDeviceKind.mouse,
-        buttons: newTab ? kMiddleMouseButton : kPrimaryMouseButton,
-      );
-      await tester.pumpAndSettle();
-
-      expect(launched, isEmpty);
-      if (newTab) {
-        expect(controller.tabsForCurrentForum, hasLength(2));
-        controller.selectTab(controller.tabsForCurrentForum.last.id);
+      for (final newTab in [false, true]) {
+        await tester.tap(
+          find.text('Open link'),
+          kind: PointerDeviceKind.mouse,
+          buttons: newTab ? kMiddleMouseButton : kPrimaryMouseButton,
+        );
         await tester.pumpAndSettle();
+
+        expect(launched, isEmpty);
+        expect(controller.activeTabId, originalTab);
+        expect(controller.tabsForCurrentForum, hasLength(newTab ? 2 : 1));
+        if (newTab) {
+          controller.selectTab(controller.tabsForCurrentForum.last.id);
+          await tester.pumpAndSettle();
+        }
+        expect(controller.currentContent?.id, expectedRoute);
+        if (expectedRoute == 'latest') {
+          expect(controller.currentFeedId, 'latest');
+        }
+        if (!newTab && expectedRoute == 'users') {
+          controller.handleBack();
+          await tester.pumpAndSettle();
+          expect(controller.currentContent?.id, 'latest');
+        }
       }
-      expect(controller.currentContent?.id, 'users');
     });
   }
 
@@ -581,36 +599,6 @@ void main() {
     });
   }
 
-  for (final newTab in [false, true]) {
-    testWidgets('opens the forum latest URL natively (new tab: $newTab)', (
-      tester,
-    ) async {
-      final launched = watchBrowser(tester);
-      final controller = await _pumpLink(
-        tester,
-        url: 'https://one.example/latest',
-      );
-      controller.pushContent(ContentRoute.topicList(TopicListMode.latest));
-      await tester.pumpAndSettle();
-
-      await tester.tap(
-        find.text('Open link'),
-        kind: PointerDeviceKind.mouse,
-        buttons: newTab ? kMiddleMouseButton : kPrimaryMouseButton,
-      );
-      await tester.pumpAndSettle();
-
-      expect(launched, isEmpty);
-      if (newTab) {
-        expect(controller.tabsForCurrentForum, hasLength(2));
-        controller.selectTab(controller.tabsForCurrentForum.last.id);
-        await tester.pumpAndSettle();
-      }
-      expect(controller.currentContent?.id, 'latest');
-      expect(controller.currentFeedId, 'latest');
-    });
-  }
-
   for (final (path, id, feed, newTabModes)
       in <(String, String, String?, List<bool>)>[
         (
@@ -686,29 +674,26 @@ void main() {
     }
   }
 
-  for (final newTab in [false, true]) {
-    testWidgets(
-      'a signed-out /unread link opens the browser (new tab: $newTab)',
-      (tester) async {
-        final launched = watchBrowser(tester);
-        final controller = await _pumpLink(
-          tester,
-          url: 'https://one.example/unread',
-        );
+  testWidgets('signed-out /unread clicks open the browser', (tester) async {
+    const url = 'https://one.example/unread';
+    final launched = watchBrowser(tester);
+    final controller = await _pumpLink(tester, url: url);
+    final expectedLaunches = <String>[];
 
-        await tester.tap(
-          find.text('Open link'),
-          kind: PointerDeviceKind.mouse,
-          buttons: newTab ? kMiddleMouseButton : kPrimaryMouseButton,
-        );
-        await tester.pumpAndSettle();
+    for (final button in [kPrimaryMouseButton, kMiddleMouseButton]) {
+      await tester.tap(
+        find.text('Open link'),
+        kind: PointerDeviceKind.mouse,
+        buttons: button,
+      );
+      await tester.pumpAndSettle();
 
-        expect(launched, ['https://one.example/unread']);
-        expect(controller.tabsForCurrentForum, hasLength(1));
-        expect(controller.currentContent?.id, isNot('unread'));
-      },
-    );
-  }
+      expectedLaunches.add(url);
+      expect(launched, expectedLaunches);
+      expect(controller.tabsForCurrentForum, hasLength(1));
+      expect(controller.currentContent?.id, isNot('unread'));
+    }
+  });
 
   testWidgets('a link to the list on screen does not stack it again', (
     tester,
