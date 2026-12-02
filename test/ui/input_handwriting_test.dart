@@ -4,30 +4,33 @@ import 'package:discourse_native/src/ui/foundation/input_handwriting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final (model, enabled) in [
-    ('iPhone', false),
-    ('iPad', true),
-    ('iPod touch', true),
-    ('', true),
-    ('Unknown', true),
-  ]) {
-    test('native model "$model" keeps handwriting=$enabled', () async {
-      var requests = 0;
-      final handwriting = InputHandwriting(
-        loadIosModel: () async {
-          requests++;
-          return model;
-        },
-      );
-      addTearDown(handwriting.dispose);
+  test(
+    'queries each native model once and applies its handwriting setting',
+    () async {
+      for (final (model, enabled) in const [
+        ('iPhone', false),
+        ('iPad', true),
+        ('iPod touch', true),
+        ('', true),
+        ('Unknown', true),
+      ]) {
+        var requests = 0;
+        final handwriting = InputHandwriting(
+          loadIosModel: () async {
+            requests++;
+            return model;
+          },
+        );
+        addTearDown(handwriting.dispose);
 
-      expect(handwriting.value, isTrue);
-      await handwriting.ensureLoaded();
-      expect(handwriting.value, enabled);
-      await handwriting.ensureLoaded();
-      expect(requests, 1);
-    });
-  }
+        expect(handwriting.value, isTrue);
+        await handwriting.ensureLoaded();
+        expect(handwriting.value, enabled, reason: model);
+        await handwriting.ensureLoaded();
+        expect(requests, 1);
+      }
+    },
+  );
 
   test(
     'a failed native query preserves handwriting and is not repeated',

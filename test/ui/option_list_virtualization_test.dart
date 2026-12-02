@@ -660,10 +660,10 @@ void optionListVirtualizationTests() {
       );
     }
   }
-  for (final scale in [1.0, 2.0]) {
-    testWidgets('long grouped select mounts bounded options at ${scale}x', (
-      tester,
-    ) async {
+  testWidgets('long grouped select mounts bounded options at both scales', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 2.0]) {
       await tester.pumpWidget(_app(_select(), scale: scale));
       await tester.tap(find.byKey(const Key('d-select-trigger-visual')));
       await tester.pumpAndSettle();
@@ -680,11 +680,14 @@ void optionListVirtualizationTests() {
       expect(mounted, lessThan(40));
       expect(mounted, greaterThan(0));
       expect(find.byKey(const ValueKey<int>(0)).hitTestable(), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-    testWidgets('long combobox builds bounded options at ${scale}x', (
-      tester,
-    ) async {
+      expect(tester.takeException(), isNull, reason: 'scale $scale');
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+  testWidgets('long combobox builds bounded options at both scales', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 2.0]) {
       var builds = 0;
       final builtOptions = <int>{};
       await tester.pumpWidget(
@@ -719,9 +722,10 @@ void optionListVirtualizationTests() {
       expect(builtOptions.length, lessThan(40));
       expect(builtOptions, contains(0));
       expect(find.text('Option 0').hitTestable(), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  }
+      expect(tester.takeException(), isNull, reason: 'scale $scale');
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
 }
 
 Widget _app(

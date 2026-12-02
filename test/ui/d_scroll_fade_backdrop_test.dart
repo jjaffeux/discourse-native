@@ -117,20 +117,23 @@ int _shaderMasks(WidgetTester tester) {
 }
 
 void main() {
-  for (final foot in [0.0, 80.0]) {
-    testWidgets('an opaque backdrop draws the same edge fades without a mask'
-        '${foot > 0 ? ' under a floating foot' : ''}', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(400, 640));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-
+  testWidgets('an opaque backdrop draws the same edge fades without a mask', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    for (final foot in [0.0, 80.0]) {
       final masked = await _render(tester, backdrop: null, foot: foot);
-      expect(_shaderMasks(tester), 1);
+      expect(_shaderMasks(tester), 1, reason: 'foot $foot');
       final covered = await _render(tester, backdrop: _fill, foot: foot);
-      expect(_shaderMasks(tester), 0);
-
-      expect(_largestDifference(masked, covered), lessThanOrEqualTo(_rounding));
-    });
-  }
+      expect(_shaderMasks(tester), 0, reason: 'foot $foot');
+      expect(
+        _largestDifference(masked, covered),
+        lessThanOrEqualTo(_rounding),
+        reason: 'foot $foot',
+      );
+    }
+  });
 
   testWidgets('a translucent backdrop keeps the mask', (tester) async {
     await _render(tester, backdrop: _fill.withValues(alpha: .9), foot: 0);
