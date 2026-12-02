@@ -57,32 +57,32 @@ void main() {
     },
   );
 
-  for (final encodedData in [false, true]) {
-    test(
-      'transfers lossless ${encodedData ? 'string' : 'map'} resume data and bounded Unicode excerpt',
-      () async {
-        final reply =
-            '${'a' * 508}👩\u200d💻${'😀 e\u0301 paragraph\n' * 2500}end';
-        final data = <String, Object?>{
-          'reply': reply,
-          'action': 'privateMessage',
-          'title': 'A full draft',
-          'categoryId': 5,
-          'tags': [
-            {'id': 2, 'name': 'drafts'},
-            {'name': 'unicode'},
-          ],
-          'archetypeId': 'private_message',
-          'recipients': 'sam,alex',
-          'reply_to_post_number': 7,
-          'reply_to_user': {'username': 'sam'},
-          'whisper': true,
-          'typingTime': 1234,
-          'composerTime': 5678,
-        };
-        final api = _api(
-          _jsonResponse({
-            'drafts': [
+  test(
+    'transfers map and string resume data with bounded Unicode excerpts',
+    () async {
+      final reply =
+          '${'a' * 508}👩\u200d💻${'😀 e\u0301 paragraph\n' * 2500}end';
+      final data = <String, Object?>{
+        'reply': reply,
+        'action': 'privateMessage',
+        'title': 'A full draft',
+        'categoryId': 5,
+        'tags': [
+          {'id': 2, 'name': 'drafts'},
+          {'name': 'unicode'},
+        ],
+        'archetypeId': 'private_message',
+        'recipients': 'sam,alex',
+        'reply_to_post_number': 7,
+        'reply_to_user': {'username': 'sam'},
+        'whisper': true,
+        'typingTime': 1234,
+        'composerTime': 5678,
+      };
+      final api = _api(
+        _jsonResponse({
+          'drafts': [
+            for (final encodedData in [false, true])
               {
                 'draft_key': 'topic_12',
                 'sequence': 4,
@@ -94,14 +94,14 @@ void main() {
                 'archetype': 'private_message',
                 'data': encodedData ? jsonEncode(data) : data,
               },
-            ],
-          }),
-        );
+          ],
+        }),
+      );
 
-        final page = await api.userDrafts(siteUrl: _siteUrl, apiKey: 'key');
-        final draft = page.drafts.single;
-
-        expect(page.rawItemCount, 1);
+      final page = await api.userDrafts(siteUrl: _siteUrl, apiKey: 'key');
+      expect(page.rawItemCount, 2);
+      expect(page.drafts, hasLength(2));
+      for (final draft in page.drafts) {
         expect(draft.data?.toJson(), data);
         expect(draft.data?.reply, endsWith('end'));
         expect(draft.excerpt, 'a' * 508);
@@ -114,9 +114,9 @@ void main() {
         expect(draft.categoryId, 8);
         expect(draft.archetype, 'private_message');
         expect(draft.canResume, isTrue);
-      },
-    );
-  }
+      }
+    },
+  );
 
   test('malformed nested data leaves valid sibling drafts available', () async {
     final api = _api(
@@ -202,9 +202,13 @@ void main() {
     },
   );
 
-  for (final source in ['{', '[]']) {
-    test('outer failure $source retains its cause, stack and site', () async {
-      final api = _api(http.Response(source, 200));
+  test('invalid draft documents retain cause, stack and site', () async {
+    final client = _ResourceClient(http.Response('', 200));
+    final api = DiscourseApi(client: client);
+    addTearDown(api.close);
+
+    for (final source in ['{', '[]']) {
+      client.response = http.Response(source, 200);
 
       await expectLater(
         api.userDrafts(siteUrl: _siteUrl, apiKey: 'key'),
@@ -237,42 +241,47 @@ void main() {
           ),
         );
       }
-    });
-  }
+    }
+  });
 
-  for (final status in [403, 503]) {
-    test('HTTP $status retains transport status and site provenance', () async {
-      final api = _api(
-        http.Response(
+  test(
+    'draft HTTP failures retain transport status and site provenance',
+    () async {
+      final client = _ResourceClient(http.Response('', 200));
+      final api = DiscourseApi(client: client);
+      addTearDown(api.close);
+
+      for (final status in [403, 503]) {
+        client.response = http.Response(
           '{"error_type":"invalid_access"}',
           status,
           headers: {'content-type': 'application/json'},
-        ),
-      );
+        );
 
-      await expectLater(
-        api.userDrafts(siteUrl: _siteUrl, apiKey: 'key'),
-        throwsA(
-          isA<SiteLookupException>()
-              .having(
-                (error) => error.failure,
-                'failure',
-                status == 403
-                    ? SiteLookupFailure.notDiscourse
-                    : SiteLookupFailure.unreachable,
-              )
-              .having((error) => error.term, 'site', _siteUrl)
-              .having((error) => error.statusCode, 'status', status)
-              .having(
-                (error) => error.errorType,
-                'error type',
-                status == 403 ? 'invalid_access' : isNull,
-              )
-              .having((error) => error.cause, 'cause', isNull),
-        ),
-      );
-    });
-  }
+        await expectLater(
+          api.userDrafts(siteUrl: _siteUrl, apiKey: 'key'),
+          throwsA(
+            isA<SiteLookupException>()
+                .having(
+                  (error) => error.failure,
+                  'failure',
+                  status == 403
+                      ? SiteLookupFailure.notDiscourse
+                      : SiteLookupFailure.unreachable,
+                )
+                .having((error) => error.term, 'site', _siteUrl)
+                .having((error) => error.statusCode, 'status', status)
+                .having(
+                  (error) => error.errorType,
+                  'error type',
+                  status == 403 ? 'invalid_access' : isNull,
+                )
+                .having((error) => error.cause, 'cause', isNull),
+          ),
+        );
+      }
+    },
+  );
 }
 
 http.Response _jsonResponse(Object value) => http.Response(
@@ -290,7 +299,7 @@ DiscourseApi _api(http.Response response) {
 final class _ResourceClient extends http.BaseClient {
   _ResourceClient(this.response);
 
-  final http.Response response;
+  http.Response response;
   final RawReceivePort _unsendableResource = RawReceivePort();
   final List<http.BaseRequest> requests = [];
 
