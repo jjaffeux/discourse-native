@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/models/forum_workspace.dart';
@@ -17,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
+import 'support/users_directory_fixture.dart';
 
 const _site = 'https://users.example';
 const _users = ContentRoute(
@@ -82,6 +84,56 @@ void main() {
       hasLength(2),
     );
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Users retries a failed next page and keeps the loaded rows', (
+    tester,
+  ) async {
+    var failNextPage = true;
+    final fixture = await pumpUsersDirectoryFixture(
+      tester,
+      size: const Size(393, 852),
+      platform: TargetPlatform.iOS,
+      totalRows: usersDirectoryPageSize + 1,
+      beforeRead: (path) async {
+        if (Uri.parse(path).queryParameters['page'] == '1' && failNextPage) {
+          failNextPage = false;
+          throw StateError('The next page is temporarily unavailable');
+        }
+      },
+    );
+    await tester.pumpAndSettle();
+    final table = find.byType(DDataTable<UserDirectoryItem>);
+    List<int> rowIds() => [
+      for (final item
+          in tester.widget<DDataTable<UserDirectoryItem>>(table).data)
+        item.id,
+    ];
+    List<String?> pageRequests() => [
+      for (final path in fixture.api.reads)
+        if (Uri.parse(path) case final uri
+            when uri.path == '/directory_items.json')
+          uri.queryParameters['page'],
+    ];
+    final firstPage = rowIds();
+    expect(firstPage, hasLength(usersDirectoryPageSize));
+    final position = tester
+        .widget<DDataTable<UserDirectoryItem>>(table)
+        .verticalScrollController!
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+
+    expect(pageRequests(), [null, '1']);
+    expect(rowIds(), firstPage);
+    final error = find.text("Couldn't load more users.");
+    expect(error, findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(pageRequests(), [null, '1', '1']);
+    expect(rowIds(), [...firstPage, firstPage.last + 1]);
+    expect(error, findsNothing);
   });
 
   testWidgets('unfocused displayed Users pane owns its search', (tester) async {

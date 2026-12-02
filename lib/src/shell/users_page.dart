@@ -720,6 +720,9 @@ class _UsersPageState extends State<UsersPage> {
   @override
   Widget build(BuildContext context) {
     final data = widget.data;
+    final paginationError = data.pageError && data.items.isNotEmpty
+        ? data.error
+        : null;
     _scheduleLoadMoreCheck();
     final columns = _columns(context);
     final tokens = DTokens.of(context);
@@ -735,6 +738,23 @@ class _UsersPageState extends State<UsersPage> {
                 : context.l10n.searchWordsInUsers(data.words),
           ),
           controls: DReferenceTextScale(child: _toolbar(context, columns)),
+          secondaryControls: paginationError == null
+              ? null
+              : DAlert(
+                  variant: DAlertVariant.destructive,
+                  icon: const DIcon(DIcons.triangleExclamation),
+                  description: DAlertDescription(child: Text(paginationError)),
+                  action: widget.onLoadMore == null
+                      ? null
+                      : DAlertAction(
+                          child: DButton(
+                            label: Text(context.l10n.tryAgain),
+                            onPressed: widget.onLoadMore,
+                            size: DButtonSize.small,
+                            variant: DButtonVariant.link,
+                          ),
+                        ),
+                ),
           child: KeyedSubtree(
             key: const ValueKey('users-table'),
             child: data.error != null && data.items.isEmpty
