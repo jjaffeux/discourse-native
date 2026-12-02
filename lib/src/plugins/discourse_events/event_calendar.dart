@@ -872,7 +872,7 @@ final class _EventCalendarState extends State<EventCalendar> {
                           weeks * (_dayHeaderHeight + 4 * monthTileHeight);
                       return DScrollBar(
                         controller: _monthScroll,
-                        child: SingleChildScrollView(
+                        child: DScrollViewport(
                           controller: _monthScroll,
                           child: SizedBox(height: height, child: monthBody),
                         ),
