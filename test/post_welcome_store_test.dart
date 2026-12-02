@@ -233,74 +233,79 @@ void main() {
     );
   });
 
-  for (final (name, createdAt, current, allowed) in [
-    (
-      'just before one month',
-      DateTime.utc(2026, 10, 2, 12),
-      DateTime.utc(2026, 11, 2, 11, 59, 59, 999, 999),
-      true,
-    ),
-    (
-      'exactly one month',
-      DateTime.utc(2026, 10, 2, 12),
-      DateTime.utc(2026, 11, 2, 12),
-      true,
-    ),
-    (
-      'just beyond one month',
-      DateTime.utc(2026, 10, 2, 12),
-      DateTime.utc(2026, 11, 2, 12, 0, 0, 0, 1),
-      false,
-    ),
-    (
-      'month end clamps to February',
-      DateTime.utc(2026, 1, 31, 12),
-      DateTime.utc(2026, 2, 28, 12),
-      true,
-    ),
-    (
-      'after the February month-end anniversary',
-      DateTime.utc(2026, 1, 31, 12),
-      DateTime.utc(2026, 2, 28, 12, 0, 0, 0, 1),
-      false,
-    ),
-    (
-      'leap-year month end',
-      DateTime.utc(2024, 1, 31, 12),
-      DateTime.utc(2024, 2, 29, 12),
-      true,
-    ),
-    (
-      'February to March uses the creation-day anniversary',
-      DateTime.utc(2026, 2, 28, 12),
-      DateTime.utc(2026, 3, 29, 12),
-      false,
-    ),
-    (
-      'year boundary',
-      DateTime.utc(2025, 12, 31, 12),
-      DateTime.utc(2026, 1, 31, 12),
-      true,
-    ),
-    (
-      'timestamp offsets represent the same instant',
-      DateTime.parse('2026-10-02T14:00:00+02:00'),
-      DateTime.utc(2026, 11, 2, 12),
-      true,
-    ),
-    ('missing creation date', null, DateTime.utc(2026, 11, 2, 12), false),
-  ]) {
-    test('welcome age eligibility at $name', () async {
-      final store = PostWelcomeStore(clock: () => current);
+  test('welcome age eligibility follows the UTC calendar boundary', () async {
+    late DateTime current;
+    final store = PostWelcomeStore(clock: () => current);
+    final preferences = await SharedPreferences.getInstance();
+    for (final (name, createdAt, testedAt, allowed) in [
+      (
+        'just before one month',
+        DateTime.utc(2026, 10, 2, 12),
+        DateTime.utc(2026, 11, 2, 11, 59, 59, 999, 999),
+        true,
+      ),
+      (
+        'exactly one month',
+        DateTime.utc(2026, 10, 2, 12),
+        DateTime.utc(2026, 11, 2, 12),
+        true,
+      ),
+      (
+        'just beyond one month',
+        DateTime.utc(2026, 10, 2, 12),
+        DateTime.utc(2026, 11, 2, 12, 0, 0, 0, 1),
+        false,
+      ),
+      (
+        'month end clamps to February',
+        DateTime.utc(2026, 1, 31, 12),
+        DateTime.utc(2026, 2, 28, 12),
+        true,
+      ),
+      (
+        'after the February month-end anniversary',
+        DateTime.utc(2026, 1, 31, 12),
+        DateTime.utc(2026, 2, 28, 12, 0, 0, 0, 1),
+        false,
+      ),
+      (
+        'leap-year month end',
+        DateTime.utc(2024, 1, 31, 12),
+        DateTime.utc(2024, 2, 29, 12),
+        true,
+      ),
+      (
+        'February to March uses the creation-day anniversary',
+        DateTime.utc(2026, 2, 28, 12),
+        DateTime.utc(2026, 3, 29, 12),
+        false,
+      ),
+      (
+        'year boundary',
+        DateTime.utc(2025, 12, 31, 12),
+        DateTime.utc(2026, 1, 31, 12),
+        true,
+      ),
+      (
+        'timestamp offsets represent the same instant',
+        DateTime.parse('2026-10-02T14:00:00+02:00'),
+        DateTime.utc(2026, 11, 2, 12),
+        true,
+      ),
+      ('missing creation date', null, DateTime.utc(2026, 11, 2, 12), false),
+    ]) {
+      current = testedAt;
       expect(
         await store.claim('https://forum.example', 9, 42, createdAt: createdAt),
         allowed,
+        reason: name,
       );
       if (!allowed) {
-        expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
+        expect(preferences.getKeys(), isEmpty, reason: name);
       }
-    });
-  }
+      if (allowed) await preferences.clear();
+    }
+  });
 
   test(
     'checks age when claiming rather than when creating the store',

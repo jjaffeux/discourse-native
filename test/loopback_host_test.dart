@@ -31,29 +31,29 @@ void main() {
       expect(isLoopbackHost('::1'), isTrue);
     });
 
-    for (final host in [
-      '0127.0.0.1',
-      '00127.0.0.1',
-      '0x7f.0.0.1',
-      '+127.0.0.1',
-      '127.00.0.1',
-      '127.0.01.1',
-      '127.0.0.01',
-      '127.0x0.0.1',
-      '127.0.0.0x1',
-      '127.+0.0.1',
-      '127.0.-0.1',
-      '127.0.0.+1',
-      '127.1',
-      '127.0.1',
-      '2130706433',
-      '0x7f000001',
-      '017700000001',
-    ]) {
-      test('rejects noncanonical IPv4 spelling $host', () {
-        expect(isLoopbackHost(host), isFalse);
-      });
-    }
+    test('rejects each noncanonical IPv4 spelling', () {
+      for (final host in [
+        '0127.0.0.1',
+        '00127.0.0.1',
+        '0x7f.0.0.1',
+        '+127.0.0.1',
+        '127.00.0.1',
+        '127.0.01.1',
+        '127.0.0.01',
+        '127.0x0.0.1',
+        '127.0.0.0x1',
+        '127.+0.0.1',
+        '127.0.-0.1',
+        '127.0.0.+1',
+        '127.1',
+        '127.0.1',
+        '2130706433',
+        '0x7f000001',
+        '017700000001',
+      ]) {
+        expect(isLoopbackHost(host), isFalse, reason: host);
+      }
+    });
 
     test('rejects a root dot on numeric addresses', () {
       for (final host in ['127.0.0.1.', '127.255.255.255.', '::1.']) {

@@ -179,42 +179,43 @@ void main() {
   });
 
   group('SafeHttpClient', () {
-    for (final url in [
-      for (final host in [
-        '0127.0.0.1',
-        '00127.0.0.1',
-        '0x7f.0.0.1',
-        '+127.0.0.1',
-        '127.00.0.1',
-        '127.0.0.01',
-        '127.0x0.0.1',
-        '127.0.0.+1',
-        '127.0.0.1.',
-        '127.1',
-        '2130706433',
-      ])
-        'http://$host/',
-      'http://forum.example/',
-      'https://reader:password@forum.example/path',
-    ]) {
-      test('rejects unsafe request $url before delegation', () async {
-        final delegated = <Uri>[];
-        final client = SafeHttpClient.owned(
-          _Client((request) async {
-            delegated.add(request.url);
-            return _response(request);
-          }),
-        );
-        addTearDown(client.close);
+    test('rejects each unsafe request before delegation', () async {
+      final delegated = <Uri>[];
+      final client = SafeHttpClient.owned(
+        _Client((request) async {
+          delegated.add(request.url);
+          return _response(request);
+        }),
+      );
+      addTearDown(client.close);
 
+      for (final url in [
+        for (final host in [
+          '0127.0.0.1',
+          '00127.0.0.1',
+          '0x7f.0.0.1',
+          '+127.0.0.1',
+          '127.00.0.1',
+          '127.0.0.01',
+          '127.0x0.0.1',
+          '127.0.0.+1',
+          '127.0.0.1.',
+          '127.1',
+          '2130706433',
+        ])
+          'http://$host/',
+        'http://forum.example/',
+        'https://reader:password@forum.example/path',
+      ]) {
         await expectLater(
           () => client.send(http.Request('GET', Uri.parse(url))),
           throwsA(isA<UnsafeHttpTransportException>()),
+          reason: url,
         );
 
-        expect(delegated, isEmpty);
-      });
-    }
+        expect(delegated, isEmpty, reason: url);
+      }
+    });
 
     test('delegates canonical HTTP loopback requests', () async {
       final delegated = <Uri>[];
