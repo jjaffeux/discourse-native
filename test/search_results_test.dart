@@ -35,6 +35,7 @@ void main() {
             'is_warning': true,
             'visible': false,
           },
+          {'id': 42, 'title': 'A topic', 'slug': 'a-topic'},
         ],
         'posts': [
           {
@@ -50,12 +51,15 @@ void main() {
             'blurb':
                 'A <span class="search-highlight">useful &amp; safe</span> answer',
           },
+          {'id': 92, 'topic_id': 42, 'post_number': 1, 'username': 'sam'},
         ],
         'grouped_search_result': {'error': null, 'search_log_id': 44},
       }, 'https://example.com');
 
-      expect(results.hits, hasLength(1));
-      final hit = results.hits.single;
+      expect(results.hits, hasLength(2));
+      final hit = results.hits.first;
+      expect(hit.path, '/t/useful-topic/12/4');
+      expect(results.hits.last.path, '/t/a-topic/42');
       expect(hit.topicId, 12);
       expect(hit.postNumber, 4);
       expect(hit.topicTitle, 'A useful & safe topic');
@@ -80,19 +84,6 @@ void main() {
         ['useful & safe'],
       );
       expect(results.searchLogId, 44);
-    });
-
-    test('omits the redundant first-post suffix from topic paths', () {
-      final results = SearchResults.fromJson(const {
-        'topics': [
-          {'id': 12, 'title': 'A topic', 'slug': 'a-topic'},
-        ],
-        'posts': [
-          {'id': 91, 'topic_id': 12, 'post_number': 1, 'username': 'sam'},
-        ],
-      }, 'https://example.com');
-
-      expect(results.hits.single.path, '/t/a-topic/12');
     });
 
     test('skips malformed and orphaned posts without losing server errors', () {

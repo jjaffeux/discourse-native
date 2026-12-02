@@ -38,26 +38,21 @@ void main() {
     expect(reopened.preference, TopicPresentation.split);
   });
 
-  test('legacy sheet and dock modes migrate to merged and split', () async {
+  test('legacy modes migrate and invalid modes fall back to split', () async {
     for (final (stored, expected) in [
       ('sheet', TopicPresentation.merged),
       ('docked', TopicPresentation.split),
+      ('unknown', TopicPresentation.split),
     ]) {
       SharedPreferences.setMockInitialValues({
         TopicPresentationStore.storageKey: stored,
       });
-      expect(await const TopicPresentationStore().read(), expected);
+      expect(
+        await const TopicPresentationStore().read(),
+        expected,
+        reason: stored,
+      );
     }
-  });
-
-  test('invalid stored mode uses the split default', () async {
-    SharedPreferences.setMockInitialValues({
-      TopicPresentationStore.storageKey: 'unknown',
-    });
-    expect(
-      await const TopicPresentationStore().read(),
-      TopicPresentation.split,
-    );
   });
 
   test(
