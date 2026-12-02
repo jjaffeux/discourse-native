@@ -711,18 +711,6 @@ void main() {
       ]);
     });
 
-    test('reuses a persisted key without repeated platform reads', () async {
-      final storage = _FakeStorage({
-        'api_key::https://meta.discourse.org': 'api-key',
-      });
-      final store = SecureStore(storage: storage);
-
-      expect(await store.readApiKey('https://meta.discourse.org'), 'api-key');
-      expect(await store.readApiKey('https://meta.discourse.org'), 'api-key');
-
-      expect(storage.events, ['read:api_key::https://meta.discourse.org']);
-    });
-
     test('coalesces simultaneous platform reads for one site', () async {
       final gate = Completer<void>();
       final started = Completer<void>();
@@ -742,21 +730,26 @@ void main() {
       expect(storage.events, ['read:api_key::https://meta.discourse.org']);
     });
 
-    test('a successful write replaces the cached key', () async {
-      final storage = _FakeStorage({
-        'api_key::https://meta.discourse.org': 'old-key',
-      });
-      final store = SecureStore(storage: storage);
-      expect(await store.readApiKey('https://meta.discourse.org'), 'old-key');
+    test(
+      'caches a platform read until a successful write replaces it',
+      () async {
+        final storage = _FakeStorage({
+          'api_key::https://meta.discourse.org': 'old-key',
+        });
+        final store = SecureStore(storage: storage);
+        expect(await store.readApiKey('https://meta.discourse.org'), 'old-key');
+        expect(await store.readApiKey('https://meta.discourse.org'), 'old-key');
+        expect(storage.events, ['read:api_key::https://meta.discourse.org']);
 
-      await store.writeApiKey('https://meta.discourse.org', 'new-key');
+        await store.writeApiKey('https://meta.discourse.org', 'new-key');
 
-      expect(await store.readApiKey('https://meta.discourse.org'), 'new-key');
-      expect(storage.events, [
-        'read:api_key::https://meta.discourse.org',
-        'write:api_key::https://meta.discourse.org',
-      ]);
-    });
+        expect(await store.readApiKey('https://meta.discourse.org'), 'new-key');
+        expect(storage.events, [
+          'read:api_key::https://meta.discourse.org',
+          'write:api_key::https://meta.discourse.org',
+        ]);
+      },
+    );
 
     test('a replacement store invalidates another store cached key', () async {
       const siteUrl = 'https://meta.discourse.org';
@@ -1102,27 +1095,28 @@ void main() {
       );
     }
 
-    test('asks storage for an idempotent deletion of a missing key', () async {
-      final storage = _FakeStorage();
-      final store = SecureStore(storage: storage);
+    test(
+      'deletes existing and missing keys without a preflight read',
+      () async {
+        final storage = _FakeStorage({
+          'api_key::https://meta.discourse.org': 'api-key',
+        });
+        final store = SecureStore(storage: storage);
 
-      await store.deleteApiKey('https://missing.example');
+        await store.deleteApiKey('https://meta.discourse.org');
 
-      expect(storage.events, ['delete:api_key::https://missing.example']);
-    });
+        expect(storage.values, isEmpty);
+        expect(await store.readApiKey('https://meta.discourse.org'), isNull);
+        expect(storage.events, ['delete:api_key::https://meta.discourse.org']);
 
-    test('deletes an existing key without a stale preflight read', () async {
-      final storage = _FakeStorage({
-        'api_key::https://meta.discourse.org': 'api-key',
-      });
-      final store = SecureStore(storage: storage);
+        await store.deleteApiKey('https://missing.example');
 
-      await store.deleteApiKey('https://meta.discourse.org');
-
-      expect(storage.values, isEmpty);
-      expect(await store.readApiKey('https://meta.discourse.org'), isNull);
-      expect(storage.events, ['delete:api_key::https://meta.discourse.org']);
-    });
+        expect(storage.events, [
+          'delete:api_key::https://meta.discourse.org',
+          'delete:api_key::https://missing.example',
+        ]);
+      },
+    );
 
     test('propagates deletion failures', () async {
       final error = StateError('keychain unavailable');
