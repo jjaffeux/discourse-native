@@ -433,19 +433,25 @@ void main() {
       'poll',
       'code',
     }.contains(entry.key);
-    for (final gap in [
-      '\n',
-      if (variedGaps) ...['\r\n', '\n\n'],
-    ]) {
-      testWidgets(
-        '${entry.key} mobile backspace across ${gap.length} gap characters '
-        'selects before deleting',
-        (tester) async {
-          final source = 'Before\n\n${entry.value}${gap}After';
-          final composer = await _pump(tester, source);
+    testWidgets(
+      '${entry.key} mobile backspace across block gaps selects before deleting',
+      (tester) async {
+        String draft(String gap) => 'Before\n\n${entry.value}${gap}After';
+        final composer = await _pump(tester, draft('\n'));
+
+        for (final gap in [
+          '\n',
+          if (variedGaps) ...['\r\n', '\n\n'],
+        ]) {
+          final source = draft(gap);
           final caret = source.indexOf('After');
-          composer.text.selection = TextSelection.collapsed(offset: caret);
-          await tester.pump();
+          final reason = 'gap code units: ${gap.codeUnits}';
+          composer.text.value = TextEditingValue(
+            text: source,
+            selection: TextSelection.collapsed(offset: caret),
+          );
+          composer.history.reset();
+          await tester.pumpAndSettle();
           tester.testTextInput.updateEditingValue(
             TextEditingValue(
               text: source.replaceRange(caret - 1, caret, ''),
@@ -453,8 +459,12 @@ void main() {
             ),
           );
           await tester.pump();
-          expect(composer.raw, source);
-          expect(composer.text.keyboardSelectedProjection, isNotNull);
+          expect(composer.raw, source, reason: reason);
+          expect(
+            composer.text.keyboardSelectedProjection,
+            isNotNull,
+            reason: reason,
+          );
 
           final selection = composer.text.selection;
           tester.testTextInput.updateEditingValue(
@@ -467,16 +477,18 @@ void main() {
           expect(
             composer.raw,
             source.replaceRange(selection.start, selection.end, '').trim(),
+            reason: reason,
           );
-          expect(composer.text.keyboardSelectedProjection, isNull);
-          expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.android,
-          TargetPlatform.iOS,
-        }),
-      );
-    }
+          expect(
+            composer.text.keyboardSelectedProjection,
+            isNull,
+            reason: reason,
+          );
+          expect(tester.takeException(), isNull, reason: reason);
+        }
+      },
+      variant: _phonePlatforms,
+    );
   }
 
   testWidgets(
