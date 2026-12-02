@@ -17,69 +17,77 @@ import 'package:http/testing.dart';
 import 'support/invite_fixtures.dart';
 
 void main() {
-  for (final (description, message, hideMessage, hideEmail, invalid) in [
-    ('e\u0301' * 60, '', false, false, 'Description (optional)'),
-    ('', 'a' * 1001, false, false, 'Custom message (optional)'),
-    ('', 'e\u0301' * 501, false, false, 'Custom message (optional)'),
-    ('', 'a' * 1001, true, false, null),
-    ('', 'a' * 1001, true, true, null),
-    ('e\u0301' * 50, 'e\u0301' * 500, false, false, null),
-    ('𐐀' * 100, '𐐀' * 1000, false, false, null),
-    ('  Team  ', '  Welcome  ', false, false, null),
-    ('Team', '  ${'𐐀' * 1000}  ', false, false, null),
-  ]) {
-    testWidgets(
-      'invite description ${description.runes.length} message ${message.runes.length}, hidden $hideMessage/$hideEmail, validates $invalid',
-      (tester) async {
-        final requests = <http.Request>[];
-        final api = DiscourseApi(
-          client: MockClient((request) async {
-            if (request.method == 'GET') {
-              return http.Response(jsonEncode(invitePage([])), 200);
-            }
-            requests.add(request);
-            final body = jsonDecode(request.body) as Map<String, dynamic>;
-            final description = body['description'] as String? ?? '';
-            final message = body['custom_message'] as String? ?? '';
-            final field = description.runes.length > 100
-                ? 'Description'
-                : message.runes.length > 1000
-                ? 'Custom message'
-                : null;
-            if (field != null) {
-              return http.Response(
-                jsonEncode({
-                  'errors': ['$field is too long'],
-                }),
-                422,
-              );
-            }
-            return http.Response(jsonEncode(inviteRow(99)), 200);
-          }),
-        );
-        addTearDown(api.close);
-        final controller = InvitesController(
-          api: InvitesApi(api),
-          credentials: InviteCredentials(),
-          instance: inviteSite,
-          lifecycle: SiteLifecycle(),
-        );
-        addTearDown(controller.dispose);
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        await controller.load();
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light.copyWith(platform: defaultTargetPlatform),
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: InviteList(controller: controller, onManage: () {}),
-              ),
+  testWidgets(
+    'invite fields validate each length and visibility case',
+    (tester) async {
+      final cases = [
+        ('e\u0301' * 60, '', false, false, 'Description (optional)'),
+        ('', 'a' * 1001, false, false, 'Custom message (optional)'),
+        ('', 'e\u0301' * 501, false, false, 'Custom message (optional)'),
+        ('', 'a' * 1001, true, false, null),
+        ('', 'a' * 1001, true, true, null),
+        ('e\u0301' * 50, 'e\u0301' * 500, false, false, null),
+        ('𐐀' * 100, '𐐀' * 1000, false, false, null),
+        ('  Team  ', '  Welcome  ', false, false, null),
+        ('Team', '  ${'𐐀' * 1000}  ', false, false, null),
+      ];
+      final requests = <http.Request>[];
+      final api = DiscourseApi(
+        client: MockClient((request) async {
+          if (request.method == 'GET') {
+            return http.Response(jsonEncode(invitePage([])), 200);
+          }
+          requests.add(request);
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final description = body['description'] as String? ?? '';
+          final message = body['custom_message'] as String? ?? '';
+          final field = description.runes.length > 100
+              ? 'Description'
+              : message.runes.length > 1000
+              ? 'Custom message'
+              : null;
+          if (field != null) {
+            return http.Response(
+              jsonEncode({
+                'errors': ['$field is too long'],
+              }),
+              422,
+            );
+          }
+          return http.Response(jsonEncode(inviteRow(99)), 200);
+        }),
+      );
+      addTearDown(api.close);
+      final controller = InvitesController(
+        api: InvitesApi(api),
+        credentials: InviteCredentials(),
+        instance: inviteSite,
+        lifecycle: SiteLifecycle(),
+      );
+      addTearDown(controller.dispose);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await controller.load();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light.copyWith(platform: defaultTargetPlatform),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: InviteList(controller: controller, onManage: () {}),
             ),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final (
+            index,
+            (description, message, hideMessage, hideEmail, invalid),
+          )
+          in cases.indexed) {
+        final reason =
+            'description ${description.runes.length}, message ${message.runes.length}, hidden $hideMessage/$hideEmail';
+        requests.clear();
         await _tap(tester, find.text('Create invite'));
         expect(find.byType(InviteEditor), findsOneWidget);
         await tester.enterText(_input('Description (optional)'), description);
@@ -119,7 +127,7 @@ void main() {
           ),
         );
         if (invalid != null) {
-          expect(requests, isEmpty);
+          expect(requests, isEmpty, reason: reason);
           final field = invalid == 'Custom message (optional)'
               ? find.byType(DTextarea)
               : _input(invalid);
@@ -144,6 +152,7 @@ void main() {
             ),
           );
         }
+        expect(requests, hasLength(1), reason: reason);
         final request = requests.single;
         expect(request.method, 'POST');
         expect(request.url.path, '/community/invites.json');
@@ -175,14 +184,18 @@ void main() {
         }
         expect(controller.actionError, isNull);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        if (index + 1 < cases.length) {
+          await _tap(tester, find.text('Back to invites'));
+          expect(find.byType(InviteEditor), findsNothing, reason: reason);
+        }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 Finder _input(String label) => find.byWidgetPredicate(

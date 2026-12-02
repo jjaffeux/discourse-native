@@ -56,127 +56,132 @@ void main() {
     expect(temporary.listSync(), isEmpty);
   });
 
-  for (final (
-        description,
-        bytes,
-        contentType,
-        title,
-        expectedName,
-        expectedMime,
-      )
-      in [
-        (
-          'PNG without a header',
-          _pngBytes,
-          null,
-          'Screenshot',
-          'Screenshot.png',
-          'image/png',
-        ),
-        (
-          'PNG with a generic header',
-          _pngBytes,
-          'application/octet-stream',
-          'Screenshot.jpg',
-          'Screenshot.png',
-          'image/png',
-        ),
-        (
-          'PNG with a conflicting header',
-          _pngBytes,
-          'image/jpeg',
-          'Screenshot.jpeg',
-          'Screenshot.png',
-          'image/png',
-        ),
-        (
-          'PNG with a false SVG header',
-          _pngBytes,
-          'image/svg+xml',
-          'Screenshot.svg',
-          'Screenshot.png',
-          'image/png',
-        ),
-        (
-          'PNG with a parameterized header',
-          _pngBytes,
-          'IMAGE/PNG; charset=binary',
-          'Screenshot.PNG',
-          'Screenshot.PNG',
-          'image/png',
-        ),
-        (
-          'a supported header-only format',
-          image.encodeBmp(image.Image(width: 1, height: 1)),
-          'IMAGE/BMP; charset=binary',
-          'Screenshot',
-          'Screenshot.bmp',
-          'image/bmp',
-        ),
-        (
-          'SVG markup without a header',
-          Uint8List.fromList(
-            utf8.encode(
-              '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>',
-            ),
-          ),
-          null,
-          'Diagram.jpg',
-          'Diagram.svg',
-          'image/svg+xml',
-        ),
-        (
-          'SVG with a parameterized header',
-          Uint8List.fromList(
-            utf8.encode('<svg xmlns="http://www.w3.org/2000/svg"/>'),
-          ),
-          'IMAGE/SVG+XML; charset=utf-8',
-          'Diagram',
-          'Diagram.svg',
-          'image/svg+xml',
-        ),
-        (
-          'unknown bytes with an image name',
-          Uint8List.fromList([1, 2, 3]),
-          'text/plain',
-          'Screenshot.png',
-          'Screenshot.png',
-          'application/octet-stream',
-        ),
-        (
-          'a non-image signature with an image header',
-          Uint8List.fromList(utf8.encode('%PDF-1.7')),
-          'image/png',
-          'Screenshot.png',
-          'Screenshot.png',
-          'application/octet-stream',
-        ),
-      ]) {
-    test('shares $description with its response type', () async {
-      final repository = _repository(
-        (_) async => http.Response.bytes(
-          bytes,
-          200,
-          headers: {'content-type': ?contentType},
-        ),
+  test('shares each image with its detected response type', () async {
+    late List<int> responseBytes;
+    String? responseType;
+    var requests = 0;
+    final repository = _repository((_) async {
+      requests++;
+      return http.Response.bytes(
+        responseBytes,
+        200,
+        headers: {'content-type': ?responseType},
       );
-      addTearDown(repository.dispose);
-      final environment = _FakeImageDownloadEnvironment(temporary);
-      await NativeLightboxImageDownloader(
-        platform: TargetPlatform.iOS,
-        environment: environment,
-      ).download(
-        url: '/image?id=9&signature=private',
+    });
+    addTearDown(repository.dispose);
+    final environment = _FakeImageDownloadEnvironment(temporary);
+    final downloader = NativeLightboxImageDownloader(
+      platform: TargetPlatform.iOS,
+      environment: environment,
+    );
+    for (final (
+          index,
+          (description, bytes, contentType, title, expectedName, expectedMime),
+        )
+        in [
+          (
+            'PNG without a header',
+            _pngBytes,
+            null,
+            'Screenshot',
+            'Screenshot.png',
+            'image/png',
+          ),
+          (
+            'PNG with a generic header',
+            _pngBytes,
+            'application/octet-stream',
+            'Screenshot.jpg',
+            'Screenshot.png',
+            'image/png',
+          ),
+          (
+            'PNG with a conflicting header',
+            _pngBytes,
+            'image/jpeg',
+            'Screenshot.jpeg',
+            'Screenshot.png',
+            'image/png',
+          ),
+          (
+            'PNG with a false SVG header',
+            _pngBytes,
+            'image/svg+xml',
+            'Screenshot.svg',
+            'Screenshot.png',
+            'image/png',
+          ),
+          (
+            'PNG with a parameterized header',
+            _pngBytes,
+            'IMAGE/PNG; charset=binary',
+            'Screenshot.PNG',
+            'Screenshot.PNG',
+            'image/png',
+          ),
+          (
+            'a supported header-only format',
+            image.encodeBmp(image.Image(width: 1, height: 1)),
+            'IMAGE/BMP; charset=binary',
+            'Screenshot',
+            'Screenshot.bmp',
+            'image/bmp',
+          ),
+          (
+            'SVG markup without a header',
+            Uint8List.fromList(
+              utf8.encode(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"></svg>',
+              ),
+            ),
+            null,
+            'Diagram.jpg',
+            'Diagram.svg',
+            'image/svg+xml',
+          ),
+          (
+            'SVG with a parameterized header',
+            Uint8List.fromList(
+              utf8.encode('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+            ),
+            'IMAGE/SVG+XML; charset=utf-8',
+            'Diagram',
+            'Diagram.svg',
+            'image/svg+xml',
+          ),
+          (
+            'unknown bytes with an image name',
+            Uint8List.fromList([1, 2, 3]),
+            'text/plain',
+            'Screenshot.png',
+            'Screenshot.png',
+            'application/octet-stream',
+          ),
+          (
+            'a non-image signature with an image header',
+            Uint8List.fromList(utf8.encode('%PDF-1.7')),
+            'image/png',
+            'Screenshot.png',
+            'Screenshot.png',
+            'application/octet-stream',
+          ),
+        ].indexed) {
+      responseBytes = bytes;
+      responseType = contentType;
+      await downloader.download(
+        url: '/image?id=9&signature=private&case=$index',
         title: title,
         siteUrl: siteUrl,
         repository: repository,
       );
-      expect(environment.mimeType, expectedMime);
-      expect(environment.filename, expectedName);
-      expect(environment.bytes, orderedEquals(bytes));
-      expect(temporary.listSync(), isEmpty);
-    });
-  }
+      expect(environment.mimeType, expectedMime, reason: description);
+      expect(environment.filename, expectedName, reason: description);
+      expect(environment.bytes, orderedEquals(bytes), reason: description);
+      expect(environment.shareCalls, index + 1, reason: description);
+      expect(requests, index + 1, reason: description);
+      expect(temporary.listSync(), isEmpty, reason: description);
+    }
+  });
 
   test('cached images keep their response type when shared again', () async {
     var requests = 0;
