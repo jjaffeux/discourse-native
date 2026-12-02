@@ -81,7 +81,7 @@ void _sectionTests() {
   });
 
   testWidgets(
-    'middle-click opens a plugin notification in a background tab and marks it read without dismissing',
+    'middle-click on the row opens a plugin notification in a background tab and marks it read',
     (tester) async {
       final controller = ShellController(
         instanceStore: FakeInstanceStore([instance('forum.example')]),
@@ -118,8 +118,19 @@ void _sectionTests() {
         onOpened: () => dismissals++,
       );
 
+      final row = find.byKey(const ValueKey('notification-row-1'));
+      final rowBounds = tester.getRect(row);
+      await tester.tapAt(
+        rowBounds.centerLeft.translate(-1, 0),
+        kind: PointerDeviceKind.mouse,
+        buttons: kMiddleMouseButton,
+      );
+      await tester.pumpAndSettle();
+      expect(host.readNotifications, isEmpty);
+      expect(controller.tabsForCurrentForum, hasLength(1));
+
       await tester.tap(
-        find.byKey(const ValueKey('notification-row-1')),
+        row,
         kind: PointerDeviceKind.mouse,
         buttons: kMiddleMouseButton,
       );

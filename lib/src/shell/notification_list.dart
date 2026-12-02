@@ -892,27 +892,30 @@ class NotificationRow extends StatelessWidget {
     } else {
       row = standardRow();
     }
-    final interactive = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
-      onTertiaryTapUp: onMiddleClick == null
-          ? null
-          : (_) {
-              if (ownsSource()) onMiddleClick!();
-            },
-      child: row,
-    );
+    final middleClick = onMiddleClick;
+    final VoidCallback? openInBackground = middleClick == null
+        ? null
+        : () {
+            if (ownsSource()) middleClick();
+          };
     final path = resolved.path;
     // Retire pending gestures with the account instead of letting them
     // adopt a repainted callback when the pointer is released.
     return KeyedSubtree(
       key: ValueKey((controller, siteUrl, lease?.session, notification.id)),
-      child: path == null
-          ? interactive
-          : LinkTarget(
+      child: path != null
+          ? LinkTarget(
               url: resolveSiteRootPath(siteUrl, path),
               siteUrl: siteUrl,
-              child: interactive,
+              onMiddleClick: openInBackground,
+              child: row,
+            )
+          : openInBackground == null
+          ? row
+          : DLinkInteraction(
+              shiftPrimaryEnabled: false,
+              onActivate: (_) => openInBackground(),
+              child: row,
             ),
     );
   }

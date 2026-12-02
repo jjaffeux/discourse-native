@@ -120,6 +120,7 @@ class LinkTarget extends StatefulWidget {
     this.bookmarkUrl,
     this.targetBookmark,
     this.siteUrl,
+    this.onMiddleClick,
     this.longPressEnabled = true,
     this.contextMenuItems = const [],
   }) : content = null,
@@ -136,6 +137,7 @@ class LinkTarget extends StatefulWidget {
        bookmarkUrl = null,
        targetBookmark = null,
        title = null,
+       onMiddleClick = null,
        action = null;
 
   const LinkTarget.action({
@@ -149,6 +151,7 @@ class LinkTarget extends StatefulWidget {
        targetBookmark = null,
        title = null,
        siteUrl = null,
+       onMiddleClick = null,
        content = null;
 
   /// The item identity when its navigation URL includes a reading position.
@@ -160,6 +163,10 @@ class LinkTarget extends StatefulWidget {
   final ContentRoute? content;
   final void Function({required bool newTab, ForumPanel? panel})? action;
   final Widget child;
+
+  /// Overrides middle-click navigation for a row that owns its background-tab
+  /// action, including when Shift is held.
+  final VoidCallback? onMiddleClick;
 
   /// Additional actions after the standard navigation and bookmark actions.
   final List<Widget> contextMenuItems;
@@ -410,14 +417,22 @@ class _LinkTargetState extends State<LinkTarget> {
         longPressEnabled: widget.longPressEnabled,
         child: DLinkInteraction(
           shiftPrimaryEnabled: shell?.desktopPanelsEnabled == true,
-          onActivate: (activation) => activate(
-            newTab: activation != DLinkActivation.shiftedPrimary,
-            panel:
-                shell?.desktopPanelsEnabled == true &&
-                    activation != DLinkActivation.middle
-                ? ForumPanel.secondary
-                : null,
-          ),
+          onActivate: (activation) {
+            final middleClick = widget.onMiddleClick;
+            if (middleClick != null &&
+                activation != DLinkActivation.shiftedPrimary) {
+              middleClick();
+              return;
+            }
+            activate(
+              newTab: activation != DLinkActivation.shiftedPrimary,
+              panel:
+                  shell?.desktopPanelsEnabled == true &&
+                      activation != DLinkActivation.middle
+                  ? ForumPanel.secondary
+                  : null,
+            );
+          },
           child: widget.child,
         ),
       ),

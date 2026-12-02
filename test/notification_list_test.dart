@@ -19,6 +19,7 @@ import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
@@ -363,6 +364,53 @@ void main() {
     expect(controller.currentContent?.topicId, 42);
     expect(controller.activeTab?.panel, ForumPanel.secondary);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('Shift-click opens a notification in the secondary panel', (
+    tester,
+  ) async {
+    final (controller, api) = await _pumpMenu(tester);
+    controller.desktopTopicTabs = true;
+    await tester.pumpAndSettle();
+    final originalTabId = controller.activeTabId;
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.tap(find.byKey(_rowKey), kind: PointerDeviceKind.mouse);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+
+    expect(controller.selectedTabIn(ForumPanel.main)?.id, originalTabId);
+    expect(controller.activeTab?.panel, ForumPanel.secondary);
+    expect(controller.currentContent?.topicId, 42);
+    expect(api.markedRead, isEmpty);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets(
+    'Shift-middle-click marks read and opens a secondary background tab',
+    (tester) async {
+      final (controller, api) = await _pumpMenu(tester);
+      controller.desktopTopicTabs = true;
+      await tester.pumpAndSettle();
+      final originalTabId = controller.activeTabId;
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.tap(
+        find.byKey(_rowKey),
+        kind: PointerDeviceKind.mouse,
+        buttons: kMiddleMouseButton,
+      );
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+
+      expect(controller.activeTabId, originalTabId);
+      final opened = controller.tabsForCurrentForum.last;
+      expect(opened.panel, ForumPanel.secondary);
+      expect(opened.currentContent.topicId, 42);
+      expect(opened.currentContent.postNumber, 7);
+      expect(api.markedRead, [1]);
+      expect(find.byType(UserMenuPanel), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets(
     'middle-button drags and cancelled clicks leave notifications unread',
