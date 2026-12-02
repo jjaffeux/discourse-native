@@ -226,6 +226,46 @@ void main() {
       expect(attempts, 2);
     });
 
+    test('a late search failure keeps the member submission error', () async {
+      final pendingSearch = Completer<List<FoundUser>>();
+      final searches = <String>[];
+      final submissions = <List<String>>[];
+      final controller = GroupMemberAdditionController(
+        searchDebounce: Duration.zero,
+        searchUsers: (query) {
+          searches.add(query);
+          return pendingSearch.future;
+        },
+        addMembers: (usernames, _) async {
+          submissions.add(usernames);
+          if (submissions.length == 1) {
+            throw StateError('failed to add members');
+          }
+          return const GroupMembershipMutationResult();
+        },
+      );
+      addTearDown(controller.dispose);
+      controller.toggleUsername('sam', selected: true);
+      controller.search('alice');
+      await _flushTimers();
+      expect(searches, ['alice']);
+
+      expect(await controller.save(), isFalse);
+      expect(controller.error, 'The selected members could not be added.');
+      pendingSearch.completeError(StateError('failed to search members'));
+      await _flushTimers();
+
+      expect(controller.searching, isFalse);
+      expect(controller.error, 'The selected members could not be added.');
+      expect(controller.selectedUsernames, {'sam'});
+      expect(await controller.save(), isTrue);
+      expect(controller.error, isNull);
+      expect(submissions, [
+        ['sam'],
+        ['sam'],
+      ]);
+    });
+
     test(
       'a save uses the selection accepted before progress is announced',
       () async {

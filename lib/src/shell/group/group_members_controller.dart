@@ -81,7 +81,8 @@ final class GroupMemberAdditionController extends ChangeNotifier {
         },
         onError: (_, _) {
           _results = const [];
-          _error = appL10n.membersCouldNotBeSearchedTryAgain;
+          // A failed submission takes precedence over a pending search.
+          _error ??= appL10n.membersCouldNotBeSearchedTryAgain;
           _searching = false;
           notifyListeners();
         },
