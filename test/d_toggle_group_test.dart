@@ -17,77 +17,72 @@ void main() {
     TargetPlatform.iOS,
     TargetPlatform.android,
   ]) {
-    for (final dark in [false, true]) {
-      testWidgets(
-        'segment preset matches the view-switch on $platform, dark $dark',
-        (tester) async {
-          final controller = DToggleGroupController<String>(
-            values: ['suggested'],
-          );
-          addTearDown(controller.dispose);
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: AppTheme.forBrightness(
-                dark ? Brightness.dark : Brightness.light,
-              ).copyWith(platform: platform),
-              home: Scaffold(
-                body: Center(
-                  child: DToggleGroup<String>(
-                    controller: controller,
-                    size: DControlSize.segment,
-                    inset: true,
-                    allowEmptySelection: false,
-                    items: const [
-                      DToggleGroupItem(
-                        value: 'suggested',
-                        child: Text('Suggested'),
-                      ),
-                      DToggleGroupItem(
-                        value: 'related',
-                        child: Text('Related'),
-                      ),
-                    ],
-                  ),
+    testWidgets('segments match the view-switch in both themes on $platform', (
+      tester,
+    ) async {
+      final controller = DToggleGroupController<String>(values: ['suggested']);
+      addTearDown(controller.dispose);
+      for (final dark in [false, true]) {
+        controller.setValues(['suggested']);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.forBrightness(
+              dark ? Brightness.dark : Brightness.light,
+            ).copyWith(platform: platform),
+            home: Scaffold(
+              body: Center(
+                child: DToggleGroup<String>(
+                  controller: controller,
+                  size: DControlSize.segment,
+                  inset: true,
+                  allowEmptySelection: false,
+                  items: const [
+                    DToggleGroupItem(
+                      value: 'suggested',
+                      child: Text('Suggested'),
+                    ),
+                    DToggleGroupItem(value: 'related', child: Text('Related')),
+                  ],
                 ),
               ),
             ),
-          );
-          await tester.pumpAndSettle();
-          final group = find.byType(DToggleGroup<String>);
-          final toggles = find.descendant(
-            of: group,
-            matching: find.byType(DToggle),
-          );
-          final touch = platform != TargetPlatform.macOS;
-          expect(tester.getSize(group).height, touch ? 48 : 30);
-          expect(tester.getSize(toggles.first).height, touch ? 44 : 26);
-          expect(
-            DefaultTextStyle.of(
-              tester.element(find.text('Suggested')),
-            ).style.fontSize,
-            touch ? 14 : 12.5,
-          );
-          final selectedSurface = find
-              .descendant(
-                of: toggles.first,
-                matching: find.byType(AnimatedContainer),
-              )
-              .first;
-          final decoration =
-              tester.widget<AnimatedContainer>(selectedSurface).decoration!
-                  as BoxDecoration;
-          expect(decoration.borderRadius, BorderRadius.circular(999));
-          expect(decoration.color, Colors.transparent);
-          await tester.tap(find.text('Related'));
-          await tester.pumpAndSettle();
-          expect(controller.values, ['related']);
-          await tester.tap(find.text('Related'));
-          await tester.pumpAndSettle();
-          expect(controller.values, ['related']);
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          ),
+        );
+        await tester.pumpAndSettle();
+        final group = find.byType(DToggleGroup<String>);
+        final toggles = find.descendant(
+          of: group,
+          matching: find.byType(DToggle),
+        );
+        final touch = platform != TargetPlatform.macOS;
+        expect(tester.getSize(group).height, touch ? 48 : 30);
+        expect(tester.getSize(toggles.first).height, touch ? 44 : 26);
+        expect(
+          DefaultTextStyle.of(
+            tester.element(find.text('Suggested')),
+          ).style.fontSize,
+          touch ? 14 : 12.5,
+        );
+        final selectedSurface = find
+            .descendant(
+              of: toggles.first,
+              matching: find.byType(AnimatedContainer),
+            )
+            .first;
+        final decoration =
+            tester.widget<AnimatedContainer>(selectedSurface).decoration!
+                as BoxDecoration;
+        expect(decoration.borderRadius, BorderRadius.circular(999));
+        expect(decoration.color, Colors.transparent);
+        await tester.tap(find.text('Related'));
+        await tester.pumpAndSettle();
+        expect(controller.values, ['related']);
+        await tester.tap(find.text('Related'));
+        await tester.pumpAndSettle();
+        expect(controller.values, ['related']);
+        expect(tester.takeException(), isNull);
+      }
+    });
   }
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
@@ -185,68 +180,64 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final reduced in [false, true]) {
-    testWidgets(
-      'text selection thumb moves across equal halves, reduced=$reduced',
-      (tester) async {
-        final controller = DToggleGroupController<String>(values: ['recent']);
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light.copyWith(platform: TargetPlatform.macOS),
-            home: MediaQuery(
-              data: MediaQueryData(disableAnimations: reduced),
-              child: Scaffold(
-                body: Center(
-                  child: DToggleGroup<String>(
-                    controller: controller,
-                    size: DControlSize.segment,
-                    inset: true,
-                    allowEmptySelection: false,
-                    items: const [
-                      DToggleGroupItem(value: 'recent', child: Text('Recent')),
-                      DToggleGroupItem(
-                        value: 'unread',
-                        child: Text('Unread conversations'),
-                      ),
-                    ],
-                  ),
+  testWidgets('the selection thumb honors normal and reduced motion', (
+    tester,
+  ) async {
+    final controller = DToggleGroupController<String>(values: ['recent']);
+    addTearDown(controller.dispose);
+    for (final reduced in [false, true]) {
+      controller.setValues(['recent']);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light.copyWith(platform: TargetPlatform.macOS),
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: reduced),
+            child: Scaffold(
+              body: Center(
+                child: DToggleGroup<String>(
+                  controller: controller,
+                  size: DControlSize.segment,
+                  inset: true,
+                  allowEmptySelection: false,
+                  items: const [
+                    DToggleGroupItem(value: 'recent', child: Text('Recent')),
+                    DToggleGroupItem(
+                      value: 'unread',
+                      child: Text('Unread conversations'),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-        );
-        await tester.pumpAndSettle();
-        final first = find.byKey(
-          const ValueKey(('toggle-group-item', 'recent')),
-        );
-        final last = find.byKey(
-          const ValueKey(('toggle-group-item', 'unread')),
-        );
-        expect(tester.getSize(first).width, tester.getSize(last).width);
-        final indicator = find.byKey(
-          const ValueKey('toggle-group-sliding-indicator'),
-        );
-        expect(tester.getRect(indicator), tester.getRect(first));
-        final start = tester.getRect(indicator).left;
-        await tester.tap(find.text('Unread conversations'));
-        await tester.pump();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 120));
-        final middle = tester.getRect(indicator).left;
-        if (reduced) {
-          expect(middle, tester.getRect(last).left);
-        } else {
-          expect(middle, greaterThan(start));
-          expect(middle, lessThan(tester.getRect(last).left));
-        }
-        await tester.pumpAndSettle();
-        expect(tester.getRect(indicator), tester.getRect(last));
-        expect(controller.values, ['unread']);
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
+        ),
+      );
+      await tester.pumpAndSettle();
+      final first = find.byKey(const ValueKey(('toggle-group-item', 'recent')));
+      final last = find.byKey(const ValueKey(('toggle-group-item', 'unread')));
+      expect(tester.getSize(first).width, tester.getSize(last).width);
+      final indicator = find.byKey(
+        const ValueKey('toggle-group-sliding-indicator'),
+      );
+      expect(tester.getRect(indicator), tester.getRect(first));
+      final start = tester.getRect(indicator).left;
+      await tester.tap(find.text('Unread conversations'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      final middle = tester.getRect(indicator).left;
+      if (reduced) {
+        expect(middle, tester.getRect(last).left);
+      } else {
+        expect(middle, greaterThan(start));
+        expect(middle, lessThan(tester.getRect(last).left));
+      }
+      await tester.pumpAndSettle();
+      expect(tester.getRect(indicator), tester.getRect(last));
+      expect(controller.values, ['unread']);
+      expect(tester.takeException(), isNull);
+    }
+  });
 
   for (final direction in TextDirection.values) {
     testWidgets(
