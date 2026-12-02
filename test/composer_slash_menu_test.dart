@@ -295,34 +295,36 @@ void main() {
     expect(composer.text.text, isNot(contains('/table')));
   });
 
-  for (final closeButton in [false, true]) {
-    for (final query in [if (closeButton) '', 'bold']) {
-      testWidgets(
-        '${closeButton ? 'Close button' : 'Escape'} removes only a bare slash ($query)',
-        (tester) async {
-          final composer = await pump(tester);
-          final source = 'Before /$query\nAfter';
-          composer.text.value = TextEditingValue(
-            text: source,
-            selection: TextSelection.collapsed(offset: 8 + query.length),
-          );
-          composer.focus.requestFocus();
-          await tester.pumpAndSettle();
-          expect(find.text('Close menu'), findsOneWidget);
-          if (closeButton) {
-            await tester.tap(find.text('Close menu'));
-          } else {
-            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-          }
-          await tester.pumpAndSettle();
-          expect(composer.text.text, query.isEmpty ? 'Before \nAfter' : source);
-          expect(composer.text.selection.extentOffset, query.isEmpty ? 7 : 12);
-          expect(find.text('Close menu'), findsNothing);
-          expect(composer.focus.hasFocus, isTrue);
-        },
+  testWidgets('dismissal removes a bare slash and preserves command text', (
+    tester,
+  ) async {
+    final composer = await pump(tester);
+    for (final (closeButton, query) in [
+      (false, 'bold'),
+      (true, ''),
+      (true, 'bold'),
+    ]) {
+      await type(tester, '');
+      final source = 'Before /$query\nAfter';
+      composer.text.value = TextEditingValue(
+        text: source,
+        selection: TextSelection.collapsed(offset: 8 + query.length),
       );
+      composer.focus.requestFocus();
+      await tester.pumpAndSettle();
+      expect(find.text('Close menu'), findsOneWidget);
+      if (closeButton) {
+        await tester.tap(find.text('Close menu'));
+      } else {
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      }
+      await tester.pumpAndSettle();
+      expect(composer.text.text, query.isEmpty ? 'Before \nAfter' : source);
+      expect(composer.text.selection.extentOffset, query.isEmpty ? 7 : 12);
+      expect(find.text('Close menu'), findsNothing);
+      expect(composer.focus.hasFocus, isTrue);
     }
-  }
+  });
 
   testWidgets('Space closes the slash menu while preserving literal text', (
     tester,
@@ -347,14 +349,15 @@ void main() {
     expect(find.text('Close menu'), findsNothing);
   });
 
-  for (final (dismissal, key) in [
-    ('backspace', LogicalKeyboardKey.backspace),
-    ('escape', LogicalKeyboardKey.escape),
-  ]) {
-    testWidgets('$dismissal keeps slash menu geometry during exit', (
-      tester,
-    ) async {
-      await pump(tester);
+  testWidgets('slash menu geometry stays put during keyboard exit', (
+    tester,
+  ) async {
+    await pump(tester);
+    for (final key in [
+      LogicalKeyboardKey.backspace,
+      LogicalKeyboardKey.escape,
+    ]) {
+      await type(tester, '');
       await type(tester, 'First line\nSome text /');
       final anchor = find.descendant(
         of: find.byType(ComposerSlashMenu),
@@ -366,7 +369,11 @@ void main() {
       await tester.sendKeyEvent(key);
       for (var frame = 0; frame < 6; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
-        expect(tester.getTopLeft(anchor), position);
+        expect(
+          tester.getTopLeft(anchor),
+          position,
+          reason: '$key, frame $frame',
+        );
         if (menu.evaluate().isNotEmpty) {
           expect(tester.getSize(menu), size);
           expect(find.text('Bold'), findsOneWidget);
@@ -375,8 +382,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Close menu'), findsNothing);
       expect(tester.takeException(), isNull);
-    });
-  }
+    }
+  });
 
   testWidgets('narrow scaled popup fits and dismisses outside', (tester) async {
     tester.view.physicalSize = const Size(360, 700);
