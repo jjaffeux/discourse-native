@@ -109,24 +109,18 @@ void main() {
       expect(ids, [4, 1, 2, 3]);
     });
 
-    test('orders a directional page with equal wire dates by ID', () {
+    test('orders a directional page by wire date and then ID', () {
       final ids = ChatMessageTimeline.merge(
         held: snapshot([5], [message(5, minute: 5)]),
-        arrived: [message(4, minute: 1), message(3, minute: 1)],
+        arrived: [
+          message(4, minute: 1),
+          message(2, minute: 2),
+          message(3, minute: 1),
+        ],
         mode: ChatTimelineMergeMode.prependPage,
       );
 
-      expect(ids, [3, 4, 5]);
-    });
-
-    test('orders a directional page by wire date before ID', () {
-      final ids = ChatMessageTimeline.merge(
-        held: snapshot([5], [message(5, minute: 5)]),
-        arrived: [message(3, minute: 2), message(4, minute: 1)],
-        mode: ChatTimelineMergeMode.prependPage,
-      );
-
-      expect(ids, [4, 3, 5]);
+      expect(ids, [3, 4, 2, 5]);
     });
 
     test('lets an arriving record re-date a held message', () {
