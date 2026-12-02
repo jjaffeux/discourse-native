@@ -217,7 +217,7 @@ void main() {
   });
 
   group('server page boundaries', () {
-    test('invalid raw rows do not hide subsequent valid drafts', () async {
+    test('empty and mixed raw pages keep valid drafts reachable', () async {
       final offsets = <int>[];
       final api = DiscourseApi(
         client: MockClient((request) async {
@@ -225,19 +225,22 @@ void main() {
           offsets.add(offset);
           return http.Response(
             jsonEncode({
-              'drafts': offset == 0
-                  ? [
-                      null,
-                      false,
-                      'not a draft',
-                      <String, Object?>{},
-                      {'draft_key': ''},
-                      for (var index = 5; index < 30; index++)
-                        {'draft_key': 'topic_$index', 'sequence': 1},
-                    ]
-                  : [
-                      {'draft_key': 'topic_30', 'sequence': 1},
-                    ],
+              'drafts': switch (offset) {
+                0 => List<Object?>.filled(30, null),
+                30 => [
+                  null,
+                  false,
+                  'not a draft',
+                  <String, Object?>{},
+                  {'draft_key': ''},
+                  for (var index = 5; index < 30; index++)
+                    {'draft_key': 'topic_$index', 'sequence': 1},
+                ],
+                60 => [
+                  {'draft_key': 'topic_30', 'sequence': 1},
+                ],
+                _ => throw StateError('Unexpected draft offset: $offset'),
+              },
             }),
             200,
           );
@@ -252,59 +255,30 @@ void main() {
 
       await controller.load(_instance);
 
+      final emptyPage = controller.feedFor(_siteUrl);
+      expect(emptyPage.drafts, isEmpty);
+      expect(
+        emptyPage.isEmpty,
+        isFalse,
+        reason: 'the view must still offer Load more',
+      );
+      expect(emptyPage.hasMore, isTrue);
+      expect(emptyPage.nextOffset, 30);
+
+      await controller.load(_instance);
+      expect(offsets, [0, 30]);
       expect(controller.feedFor(_siteUrl).drafts.map((draft) => draft.key), [
         for (var index = 5; index < 30; index++) 'topic_$index',
       ]);
       expect(controller.feedFor(_siteUrl).hasMore, isTrue);
-      expect(controller.feedFor(_siteUrl).nextOffset, 30);
+      expect(controller.feedFor(_siteUrl).nextOffset, 60);
 
       await controller.load(_instance);
-      expect(offsets, [0, 30]);
+      expect(offsets, [0, 30, 60]);
       expect(controller.feedFor(_siteUrl).drafts.last.key, 'topic_30');
       expect(controller.feedFor(_siteUrl).hasMore, isFalse);
       await controller.load(_instance);
-      expect(offsets, [0, 30]);
-    });
-
-    test('an entirely invalid full page keeps load more available', () async {
-      final offsets = <int>[];
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          final offset = int.parse(request.url.queryParameters['offset']!);
-          offsets.add(offset);
-          return http.Response(
-            jsonEncode({
-              'drafts': offset == 0
-                  ? List<Object?>.filled(30, null)
-                  : [
-                      {'draft_key': 'topic_30', 'sequence': 1},
-                    ],
-            }),
-            200,
-          );
-        }),
-      );
-      final controller = DraftListController(
-        api: api,
-        credentials: _ReadyApiKeys(),
-        lifecycle: SiteLifecycle(),
-      );
-      addTearDown(controller.dispose);
-
-      await controller.load(_instance);
-
-      final feed = controller.feedFor(_siteUrl);
-      expect(feed.drafts, isEmpty);
-      expect(
-        feed.isEmpty,
-        isFalse,
-        reason: 'the view must still offer Load more',
-      );
-      expect(feed.hasMore, isTrue);
-      await controller.load(_instance);
-      expect(offsets, [0, 30]);
-      expect(controller.feedFor(_siteUrl).drafts.single.key, 'topic_30');
-      expect(controller.feedFor(_siteUrl).hasMore, isFalse);
+      expect(offsets, [0, 30, 60]);
     });
 
     test(
