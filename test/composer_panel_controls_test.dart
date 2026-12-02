@@ -2043,10 +2043,11 @@ void main() {
         expect(composer.raw, raw);
         expect(composer.focus.hasFocus, isTrue);
 
-        final position = tester
-            .widget<SingleChildScrollView>(viewport)
-            .controller!
-            .position;
+        final scrollable = find.descendant(
+          of: viewport,
+          matching: find.byType(Scrollable),
+        );
+        final position = tester.state<ScrollableState>(scrollable).position;
         expect(position.maxScrollExtent, greaterThan(0));
         expect(
           tester

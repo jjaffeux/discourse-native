@@ -4682,10 +4682,10 @@ class _ComposerToolbarOverflowState extends State<_ComposerToolbarOverflow> {
     _scheduleOverflowUpdate();
     final textDirection = DDirection.of(context);
     final phone = context.isTouch;
-    final scroll = SingleChildScrollView(
+    final scroll = DScrollViewport(
       key: const ValueKey('composer-toolbar-scroll'),
       controller: _controller,
-      scrollDirection: Axis.horizontal,
+      axis: Axis.horizontal,
       padding: phone
           ? const EdgeInsets.symmetric(
               horizontal: 2 * DMobileDockGeometry.inset,
