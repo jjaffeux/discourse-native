@@ -110,15 +110,16 @@ final inputOTPExamples = ComponentExamples(
     StyleguideExample(
       title: 'Form',
       description:
-          'The reference verification card uses final Card, Field and Button owners.',
+          'Six large verification-code slots scroll horizontally in narrow previews.',
       states: const ['Form', 'Required', 'Save', 'Reset', 'Large slots'],
       code: '''Form(key: formKey, child: DCard(children: [
   DCardHeader(title: DCardTitle(child: Text('Verify your login'))),
   DCardContent(child: DField(children: [
     DFieldLabel(focusNode: focus, child: Text('Verification code')),
     DFieldControl(label: 'Verification code', required: true,
-      child: DInputOTP(maxLength: 6, focusNode: focus,
-        validator: (value) => value?.length == 6 ? null : 'Enter all six digits')),
+      child: DScrollViewport(controller: codeScrollController, axis: Axis.horizontal,
+        child: DInputOTP(maxLength: 6, focusNode: focus, children: largeSlots,
+          validator: (value) => value?.length == 6 ? null : 'Enter all six digits'))),
   ])),
 ]));''',
       builder: (_) => const _OTPFormExample(),
@@ -299,12 +300,14 @@ class _OTPFormExample extends StatefulWidget {
 class _OTPFormExampleState extends State<_OTPFormExample> {
   final _formKey = GlobalKey<FormState>();
   final _focus = FocusNode();
+  final _codeScrollController = ScrollController();
   String? _error;
   String? _saved;
   int _resends = 0;
 
   @override
   void dispose() {
+    _codeScrollController.dispose();
     _focus.dispose();
     super.dispose();
   }
@@ -361,8 +364,9 @@ class _OTPFormExampleState extends State<_OTPFormExample> {
                   description: 'Enter the six-character code from your email.',
                   errors: [_error],
                   required: true,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
+                  child: DScrollViewport(
+                    controller: _codeScrollController,
+                    axis: Axis.horizontal,
                     child: DInputOTP(
                       maxLength: 6,
                       focusNode: _focus,

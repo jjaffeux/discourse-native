@@ -2,7 +2,9 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/styleguide/component_examples.dart';
 import 'package:discourse_native/src/styleguide/examples/input_otp_examples.dart';
 import 'package:discourse_native/src/styleguide/styleguide_example.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -103,6 +105,56 @@ void main() {
     await tester.tap(find.widgetWithText(DButton, 'Reset'));
     await tester.pump();
     expect(find.text('Verified 654321'), findsNothing);
+  });
+
+  testWidgets('narrow Form scrolls to the last slot and keeps keyboard order', (
+    tester,
+  ) async {
+    final form = inputOTPExamples.examples.singleWhere(
+      (example) => example.title == 'Form',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.macOS),
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(width: 260, child: Builder(builder: form.builder)),
+          ),
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab); // Resend Code.
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+
+    final editor = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editor.focusNode.hasPrimaryFocus, isTrue);
+    tester.testTextInput.enterText('654321');
+    await tester.pumpAndSettle();
+
+    final viewport = find.ancestor(
+      of: find.byType(DInputOTP),
+      matching: find.byType(Scrollable),
+    );
+    final lastSlot = find.byType(DInputOTPSlot).last;
+    final viewportBounds = tester.getRect(viewport);
+    expect(tester.getRect(lastSlot).right, greaterThan(viewportBounds.right));
+    await tester.sendEventToBinding(
+      PointerScrollEvent(
+        position: viewportBounds.center,
+        scrollDelta: const Offset(160, 0),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getRect(lastSlot).right, closeTo(viewportBounds.right, 1));
+    expect(editor.focusNode.hasPrimaryFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Verified 654321'), findsOneWidget);
   });
 
   testWidgets('alphanumeric example requests a keyboard with letters', (
