@@ -66,36 +66,35 @@ void main() {
       expect(page.members.single.joined!.year, 2020);
     },
   );
-  for (final continuation in [
-    'https://evil.example/cakeday/birthdays?page=1&filter=today',
-    '/other?page=1&filter=today',
-    '/cakeday/anniversaries?page=1&filter=today',
-    '/cakeday/birthdays?page=0&filter=today',
-    '/cakeday/birthdays?page=1&filter=tomorrow',
-    '/cakeday/birthdays?page=1&page=2&filter=today',
-    'javascript:/cakeday/birthdays?page=1&filter=today',
-  ]) {
-    test('rejects continuation $continuation', () async {
-      final transport = RecordingPluginTransport(
-        responders: {
-          'GET /cakeday/birthdays.json?page=0&filter=today': (_) => {
-            'birthdays': [member(1)],
-            'total_rows_birthdays': 100,
-            'load_more_birthdays': continuation,
-          },
-        },
-      );
+  test('rejects invalid continuation responses for this query', () async {
+    const path = '/cakeday/birthdays.json?page=0&filter=today';
+    const query = CakedayQuery(CakedayKind.birthdays, CakedayPeriod.today);
+    final transport = RecordingPluginTransport();
+    final api = CakedayApi(transport);
+    final members = [member(1)];
+
+    for (final continuation in [
+      'https://evil.example/cakeday/birthdays?page=1&filter=today',
+      '/other?page=1&filter=today',
+      '/cakeday/anniversaries?page=1&filter=today',
+      '/cakeday/birthdays?page=0&filter=today',
+      '/cakeday/birthdays?page=1&filter=tomorrow',
+      '/cakeday/birthdays?page=1&page=2&filter=today',
+      'javascript:/cakeday/birthdays?page=1&filter=today',
+    ]) {
+      transport.responses['GET $path'] = {
+        'birthdays': members,
+        'total_rows_birthdays': 100,
+        'load_more_birthdays': continuation,
+      };
       await expectLater(
-        CakedayApi(transport).load(
-          site,
-          const CakedayQuery(CakedayKind.birthdays, CakedayPeriod.today),
-          0,
-          credentials,
-        ),
+        api.load(site, query, 0, credentials),
         throwsFormatException,
+        reason: continuation,
       );
-    });
-  }
+    }
+  });
+
   test(
     'malformed successful response is a protocol failure rather than empty results',
     () async {
