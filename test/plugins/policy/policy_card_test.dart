@@ -232,6 +232,40 @@ void main() {
       expect(find.text('Participant list is unavailable'), findsOneWidget);
     },
   );
+  testWidgets(
+    'a failed participant page reports the list error and can retry',
+    (tester) async {
+      final offsets = <int>[];
+      await mount(
+        tester,
+        state: data(),
+        load: (list, offset) async {
+          expect(list, PolicyParticipantList.accepted);
+          offsets.add(offset);
+          if (offsets.length == 1) {
+            throw const SiteLookupException(
+              SiteLookupFailure.unreachable,
+              'forum.example',
+              statusCode: 500,
+            );
+          }
+          return PolicyUsersPage(users: [user(2)], receivedCount: 1);
+        },
+      );
+
+      await tester.tap(find.byKey(const ValueKey('policy-participants-more')));
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't reach the site."), findsNothing);
+      expect(find.text('Participant list is unavailable'), findsOneWidget);
+      expect(find.byTooltip('member1'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(DButton, 'Retry'));
+      await tester.pumpAndSettle();
+      expect(offsets, [1, 1]);
+      expect(find.byTooltip('member2'), findsOneWidget);
+      expect(find.text('Participant list is unavailable'), findsNothing);
+    },
+  );
   testWidgets('privacy loss drops a pending page instead of restoring names', (
     tester,
   ) async {

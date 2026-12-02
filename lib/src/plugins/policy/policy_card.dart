@@ -493,7 +493,14 @@ class _InlineParticipantsState extends State<_InlineParticipants> {
         if (page.error case final error?)
           DAlert(
             variant: DAlertVariant.destructive,
-            description: DAlertDescription(child: Text(_errorMessage(error))),
+            description: DAlertDescription(
+              child: Text(
+                failureText(
+                  error,
+                  fallback: context.l10n.policyParticipantsUnavailable,
+                ),
+              ),
+            ),
             action: DAlertAction(
               child: DButton(
                 label: Text(context.l10n.retry),
