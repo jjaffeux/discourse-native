@@ -2582,9 +2582,7 @@ class _TopicPostSelectionToolbar extends StatelessWidget {
             ),
             child: SizedBox(
               height: 52,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: _TopicPostSelectionViewport(
                 child: Row(
                   children: [
                     if (state.busy) ...[
@@ -2697,6 +2695,35 @@ class _TopicPostSelectionToolbar extends StatelessWidget {
       },
     );
   }
+}
+
+class _TopicPostSelectionViewport extends StatefulWidget {
+  const _TopicPostSelectionViewport({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_TopicPostSelectionViewport> createState() =>
+      _TopicPostSelectionViewportState();
+}
+
+class _TopicPostSelectionViewportState
+    extends State<_TopicPostSelectionViewport> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => DScrollViewport(
+    controller: _scrollController,
+    axis: Axis.horizontal,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: widget.child,
+  );
 }
 
 class TopicLoadingSkeleton extends StatelessWidget {
