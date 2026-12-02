@@ -111,31 +111,12 @@ void main() {
     }
   });
 
-  test('excluded subtrees and existing marks keep their contents', () {
+  test('highlighting preserves excluded and concealed markup', () {
     const html =
         '<script>needle</script><style>.needle {}</style>'
         '<code><span>needle</span></code><pre><b>needle</b></pre>'
         '<mark class="existing" data-token="needle"><i>needle</i></mark>'
-        '<p>needle</p>';
-
-    for (var repeat = 0; repeat < 2; repeat++) {
-      final fragment = html_parser.parseFragment(
-        highlightSearchHtml(html, 'needle'),
-      );
-      expect(fragment.querySelector('script')!.innerHtml, 'needle');
-      expect(fragment.querySelector('style')!.innerHtml, '.needle {}');
-      expect(fragment.querySelector('code')!.innerHtml, '<span>needle</span>');
-      expect(fragment.querySelector('pre')!.innerHtml, '<b>needle</b>');
-      final existing = fragment.querySelector('mark.existing')!;
-      expect(existing.attributes['data-token'], 'needle');
-      expect(existing.innerHtml, '<i>needle</i>');
-      expect(fragment.querySelectorAll('mark.native-search-hit').length, 1);
-      expect(fragment.querySelector('p mark')!.text, 'needle');
-    }
-  });
-
-  test('nested concealed markup and checklist attributes remain intact', () {
-    const html =
+        '<p>needle</p>'
         '<details data-state="closed"><summary>needle summary</summary>'
         '<div class="spoiler" data-spoiler="needle" aria-hidden="true">'
         '<span class="chcklst-box checked" data-native-checklist-index="7" '
@@ -148,6 +129,16 @@ void main() {
       final fragment = html_parser.parseFragment(
         highlightSearchHtml(html, 'needle'),
       );
+      expect(fragment.querySelector('script')!.innerHtml, 'needle');
+      expect(fragment.querySelector('style')!.innerHtml, '.needle {}');
+      expect(fragment.querySelector('code')!.innerHtml, '<span>needle</span>');
+      expect(fragment.querySelector('pre')!.innerHtml, '<b>needle</b>');
+      final existing = fragment.querySelector('mark.existing')!;
+      expect(existing.attributes['data-token'], 'needle');
+      expect(existing.innerHtml, '<i>needle</i>');
+      expect(fragment.querySelectorAll('mark.native-search-hit').length, 4);
+      expect(fragment.querySelector('p mark')!.text, 'needle');
+
       final details = fragment.querySelector('details')!;
       expect(details.attributes, {'data-state': 'closed'});
       expect(details.querySelector('summary mark')!.text, 'needle');
