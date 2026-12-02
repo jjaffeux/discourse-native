@@ -217,13 +217,23 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final first = DestinationBookmarksStore();
       await first.load();
-      for (final route in [_page, _category, _chat]) {
-        await first.set(
-          _site,
-          _account,
-          DestinationBookmark.fromRoute(route)!,
-          bookmarked: true,
-        );
+      final routes = [
+        _page,
+        _category,
+        _chat,
+        ContentRoute.searchList(
+          'status:open',
+          groupName: 'team',
+          messageMode: MessageListMode.inbox,
+        ),
+        ContentRoute.messages(
+          groupName: 'team',
+        ).withTopicListSearch('important'),
+      ];
+      for (final route in routes) {
+        final bookmark = DestinationBookmark.fromRoute(route)!;
+        expect(bookmark.route, route);
+        await first.set(_site, _account, bookmark, bookmarked: true);
       }
       await first.set(
         _site,
@@ -241,7 +251,7 @@ void main() {
       await restarted.load();
       expect(
         restarted.entriesFor(_site, _account).map((entry) => entry.route),
-        [_chat, _category, _page],
+        routes.reversed,
       );
       expect(restarted.entriesFor(_site, 'user:other').single.route, _page);
       expect(
@@ -330,36 +340,6 @@ void main() {
       final restarted = DestinationBookmarksStore(persistence: persistence);
       await restarted.load();
       expect(restarted.entriesFor(_site, _account).single.route, _category);
-    },
-  );
-
-  test(
-    'filtered group inbox destinations preserve their original filters across restart',
-    () async {
-      final persistence = MemoryDestinationBookmarksPersistence();
-      final store = DestinationBookmarksStore(persistence: persistence);
-      await store.load();
-      final routes = [
-        ContentRoute.searchList(
-          'status:open',
-          groupName: 'team',
-          messageMode: MessageListMode.inbox,
-        ),
-        ContentRoute.messages(
-          groupName: 'team',
-        ).withTopicListSearch('important'),
-      ];
-      for (final route in routes) {
-        final bookmark = DestinationBookmark.fromRoute(route)!;
-        expect(bookmark.route, route);
-        await store.set(_site, _account, bookmark, bookmarked: true);
-      }
-      final restarted = DestinationBookmarksStore(persistence: persistence);
-      await restarted.load();
-      expect(
-        restarted.entriesFor(_site, _account).map((entry) => entry.route),
-        routes.reversed,
-      );
     },
   );
 
