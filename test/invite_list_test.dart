@@ -187,6 +187,35 @@ void main() {
     );
   });
 
+  testWidgets('refresh runs a pending invite search only once', (tester) async {
+    transport.onGet = (request) {
+      final query = Uri.parse(request.path).queryParameters;
+      return query['search'] == 'sam'
+          ? invitePage([])
+          : invitePage([inviteRow(1)]);
+    };
+    await controller.load();
+    await pumpList(tester);
+    expect(find.text('Invite 1'), findsOneWidget);
+
+    await tester.enterText(field('Search invites'), 'sam');
+    await tester.tap(find.text('Refresh'));
+    await tester.pump();
+    expect(find.text('No matching invites.'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      transport.requests.map(
+        (request) => Uri.parse(request.path).queryParameters,
+      ),
+      [
+        {'filter': 'pending', 'offset': '0'},
+        {'filter': 'pending', 'offset': '0', 'search': 'sam'},
+      ],
+    );
+    expect(find.text('No matching invites.'), findsOneWidget);
+  });
+
   testWidgets('applies a pending search after closing the invite editor', (
     tester,
   ) async {

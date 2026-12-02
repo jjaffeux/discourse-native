@@ -216,7 +216,10 @@ class _InviteListState extends State<InviteList> {
                   variant: DButtonVariant.ghost,
                   onPressed: controller.loading || controller.writing
                       ? null
-                      : () => unawaited(controller.load(search: _search.text)),
+                      : () {
+                          _searchTimer?.cancel();
+                          unawaited(controller.load(search: _search.text));
+                        },
                 ),
               ],
             ),
