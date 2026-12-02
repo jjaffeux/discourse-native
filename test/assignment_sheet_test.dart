@@ -129,9 +129,8 @@ void main() {
       expect(note.hintText, 'Add context for the assignee…');
 
       final unassignFinder = find.byKey(const Key('assignment-unassign'));
-      final destructive = DTokens.of(
-        tester.element(unassignFinder),
-      ).destructive;
+      final destructive = DTokens.of(tester.element(unassignFinder))
+          .destructive;
       expect(
         buttonSurface(tester, of: unassignFinder).color,
         destructive.withValues(alpha: destructive.a * .1),
@@ -555,8 +554,7 @@ void main() {
         expect(
           tester.getSemantics(empty),
           isSemantics(
-            label:
-                'No matching users or groups.\nTry a different name or username.',
+            label: 'No matching users or groups.\nTry a different name or username.',
             isLiveRegion: true,
           ),
         );
@@ -603,56 +601,63 @@ void main() {
 
   group('assignment mutations', () {
     for (final remove in [false, true]) {
-      for (final result in const [
-        AssignmentWriteResult.inactive(),
-        AssignmentWriteResult.acceptedRetired(),
-        AssignmentWriteResult.busy(),
-        AssignmentWriteResult.acceptedRefreshFailed(
-          WriteException(WriteFailure.unreachable),
-        ),
-        AssignmentWriteResult.uncertain(
-          WriteException(WriteFailure.unreachable),
-        ),
-      ]) {
-        testWidgets(
-          'does not dismiss ${remove ? 'remove' : 'save'} for ${result.kind}',
-          (tester) async {
-            var completions = 0;
-            await tester.pumpWidget(
-              _editor(
-                suggestions: AssignmentSuggestions(users: const [_sam]),
-                existing: remove ? const Assignment(assignee: _sam) : null,
-                save: (_, {note, status}) async => result,
-                remove: remove ? () async => result : null,
-                onComplete: () => completions++,
-              ),
-            );
-            await tester.pumpAndSettle();
-            if (!remove) {
-              await tester.tap(
-                find.byKey(const Key('assignment-assignee-user:sam')),
-              );
-              await tester.pump();
-            }
-            await tester.tap(
-              find.byKey(
-                Key(remove ? 'assignment-unassign' : 'assignment-save'),
-              ),
-            );
-            await tester.pumpAndSettle();
-            expect(completions, 0);
-            expect(find.byType(AssignmentEditor), findsOneWidget);
-            if (result.kind == AssignmentWriteKind.acceptedRefreshFailed) {
-              expect(
-                find.text(
-                  const WriteException(WriteFailure.unreachable).message,
-                ),
-                findsOneWidget,
-              );
-            }
-          },
+      final action = remove ? 'remove' : 'save';
+      testWidgets('does not dismiss $action after unapplied writes', (
+        tester,
+      ) async {
+        late AssignmentWriteResult result;
+        var completions = 0;
+        var writes = 0;
+        Future<AssignmentWriteResult> write() async {
+          writes++;
+          return result;
+        }
+
+        await tester.pumpWidget(
+          _editor(
+            suggestions: AssignmentSuggestions(users: const [_sam]),
+            existing: remove ? const Assignment(assignee: _sam) : null,
+            save: (_, {note, status}) => write(),
+            remove: remove ? write : null,
+            onComplete: () => completions++,
+          ),
         );
-      }
+        await tester.pumpAndSettle();
+        if (!remove) {
+          await tester.tap(
+            find.byKey(const Key('assignment-assignee-user:sam')),
+          );
+          await tester.pump();
+        }
+        final button = find.byKey(
+          Key(remove ? 'assignment-unassign' : 'assignment-save'),
+        );
+        const unreachable = WriteException(WriteFailure.unreachable);
+        const results = [
+          AssignmentWriteResult.inactive(),
+          AssignmentWriteResult.acceptedRetired(),
+          AssignmentWriteResult.busy(),
+          AssignmentWriteResult.uncertain(unreachable),
+          AssignmentWriteResult.acceptedRefreshFailed(unreachable),
+        ];
+        for (final (index, outcome) in results.indexed) {
+          result = outcome;
+          final reason = '$action returned ${outcome.kind}';
+          await tester.ensureVisible(button);
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(writes, index + 1, reason: reason);
+          expect(completions, 0, reason: reason);
+          expect(find.byType(AssignmentEditor), findsOneWidget, reason: reason);
+          if (outcome.kind == AssignmentWriteKind.acceptedRefreshFailed) {
+            expect(
+              find.text(unreachable.message),
+              findsOneWidget,
+              reason: reason,
+            );
+          }
+        }
+      });
     }
 
     testWidgets('keeps the optional note through collapse and a failed save', (

@@ -48,79 +48,81 @@ void main() {
       (ComposerMark.bold, '**'),
       (ComposerMark.italic, '*'),
     ]) {
-      for (final (label, source, marked) in [
-        (
-          'paragraphs',
-          'one\n\ntwo',
-          '${marker}one$marker\n\n${marker}two$marker',
-        ),
-        ('lines', 'one\ntwo', '${marker}one$marker\n${marker}two$marker'),
-        (
-          'indented lines',
-          'one \n  two',
-          '${marker}one$marker \n  ${marker}two$marker',
-        ),
-      ]) {
-        test('${mark.name} marks each of several $label on its own', () {
-          open(source);
-          composer.text.selection = TextSelection(
-            baseOffset: 0,
-            extentOffset: source.length,
-          );
-
-          composer.toggleMark(mark);
-          expect(composer.text.text, marked);
-
-          composer.toggleMark(mark);
-          expect(composer.text.text, source);
-        });
-      }
-    }
-
-    for (final mark in [ComposerMark.bold, ComposerMark.italic]) {
-      for (final (leading, trailing) in [
-        (' ', ''),
-        ('', ' '),
-        (' ', ' '),
-        ('\t', '\t'),
-        ('\n', '\n'),
-      ]) {
-        test('${mark.name} leaves boundary ${jsonEncode([leading, trailing])} '
-            'outside repeated toggles', () {
-          final source = 'say ${leading}hello$trailing now';
-          open(source);
-          composer.text.selection = TextSelection(
-            baseOffset: 4,
-            extentOffset: source.length - 4,
-          );
-
-          composer.toggleMark(mark);
-
-          expect(
-            composer.text.text,
-            'say $leading${mark.marker}hello${mark.marker}$trailing now',
-          );
-          final contentStart = 4 + leading.length + mark.marker.length;
-          expect(
-            composer.text.selection,
-            TextSelection(
-              baseOffset: contentStart,
-              extentOffset: contentStart + 5,
+      test('${mark.name} marks paragraphs and lines independently', () {
+        open('');
+        for (final (source, marked) in [
+          ('one\n\ntwo', '${marker}one$marker\n\n${marker}two$marker'),
+          ('one\ntwo', '${marker}one$marker\n${marker}two$marker'),
+          ('one \n  two', '${marker}one$marker \n  ${marker}two$marker'),
+        ]) {
+          composer.text.value = TextEditingValue(
+            text: source,
+            selection: TextSelection(
+              baseOffset: 0,
+              extentOffset: source.length,
             ),
           );
+          composer.history.reset();
+          final reason = jsonEncode(source);
 
           composer.toggleMark(mark);
+          expect(composer.text.text, marked, reason: reason);
+          composer.toggleMark(mark);
+          expect(composer.text.text, source, reason: reason);
+        }
+      });
 
-          expect(composer.text.text, source);
-          expect(
-            composer.text.selection,
-            TextSelection(
-              baseOffset: 4 + leading.length,
-              extentOffset: 9 + leading.length,
-            ),
-          );
-        });
-      }
+      test(
+        '${mark.name} leaves boundary whitespace outside repeated toggles',
+        () {
+          open('');
+          for (final (leading, trailing) in [
+            (' ', ''),
+            ('', ' '),
+            (' ', ' '),
+            ('\t', '\t'),
+            ('\n', '\n'),
+          ]) {
+            final source = 'say ${leading}hello$trailing now';
+            final reason = jsonEncode([leading, trailing]);
+            composer.text.value = TextEditingValue(
+              text: source,
+              selection: TextSelection(
+                baseOffset: 4,
+                extentOffset: source.length - 4,
+              ),
+            );
+            composer.history.reset();
+
+            composer.toggleMark(mark);
+            expect(
+              composer.text.text,
+              'say $leading${mark.marker}hello${mark.marker}$trailing now',
+              reason: reason,
+            );
+            final contentStart = 4 + leading.length + mark.marker.length;
+            expect(
+              composer.text.selection,
+              TextSelection(
+                baseOffset: contentStart,
+                extentOffset: contentStart + 5,
+              ),
+              reason: reason,
+            );
+
+            composer.toggleMark(mark);
+            expect(composer.text.text, source, reason: reason);
+            expect(
+              composer.text.selection,
+              TextSelection(
+                baseOffset: 4 + leading.length,
+                extentOffset: 9 + leading.length,
+              ),
+              reason: reason,
+            );
+          }
+        },
+      );
     }
 
     test('composes multiple marks inside selected boundary whitespace', () {
