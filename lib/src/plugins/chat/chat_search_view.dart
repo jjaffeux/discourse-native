@@ -204,7 +204,7 @@ class _ChatSearchViewState extends State<ChatSearchView> {
     final content = ContentReadingLane(
       basePadding: const EdgeInsets.symmetric(vertical: 8),
       builder: (context, lane) => ListView.separated(
-        key: const PageStorageKey('chat-search-results'),
+        key: ValueKey((_resultsRef, state.query, state.sort)),
         padding: lane.padding,
         itemCount: state.hits.length + (hasFooter ? 1 : 0),
         separatorBuilder: (_, _) => const DSeparator(space: 1),

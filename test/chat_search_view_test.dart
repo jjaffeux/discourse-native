@@ -223,6 +223,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a new chat query starts at its first result', (tester) async {
+    final api = FakeDiscourseApi(
+      user: _user,
+      chatSearchPagesByKey: {
+        FakeDiscourseApi.chatSearchKey('deploy'): ChatSearchPage(
+          hits: [for (var id = 1; id <= 20; id++) _hit(id)],
+        ),
+        FakeDiscourseApi.chatSearchKey('release'): ChatSearchPage(
+          hits: [for (var id = 101; id <= 120; id++) _hit(id)],
+        ),
+      },
+    );
+    await _pump(tester, api);
+    final field = find.byKey(const ValueKey('chat-search-field'));
+    await tester.enterText(field, 'deploy');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    final list = find.byType(ListView);
+    await tester.fling(list, const Offset(0, -6000), 6000);
+    await tester.pumpAndSettle();
+    expect(find.text('deploy 20', findRichText: true), findsOneWidget);
+    expect(find.text('deploy 1', findRichText: true), findsNothing);
+
+    await tester.enterText(field, 'release');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('deploy 101', findRichText: true), findsOneWidget);
+  });
+
   testWidgets('a failed page waits for Try again instead of scrolling', (
     tester,
   ) async {
@@ -246,7 +277,7 @@ void main() {
         api.chatSearchesRequested.map((request) => request.offset);
     expect(offsets(), [0]);
 
-    final list = find.byKey(const PageStorageKey('chat-search-results'));
+    final list = find.byType(ListView);
     await tester.fling(list, const Offset(0, -6000), 6000);
     await tester.pumpAndSettle();
     for (var drag = 0; drag < 5; drag++) {
