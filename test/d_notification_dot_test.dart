@@ -108,60 +108,53 @@ void main() {
     }
   });
 
-  testWidgets(
-    'an overlapping dot does not intercept its button or duplicate semantics',
-    (tester) async {
-      final semantics = tester.ensureSemantics();
-      try {
-        var taps = 0;
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Center(
-              child: Stack(
-                children: [
-                  DButton.iconOnly(
-                    tooltip: 'Chat, unread messages',
-                    icon: const Icon(Icons.chat),
-                    onPressed: () => taps++,
-                  ),
-                  const PositionedDirectional(
-                    top: 4,
-                    end: 4,
-                    child: DNotificationDot.overlay(),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-        await tester.tapAt(tester.getCenter(find.byType(DNotificationDot)));
-        await tester.pump();
-        expect(taps, 1);
-        expect(find.bySemanticsLabel('Chat, unread messages'), findsOneWidget);
-        expect(
-          tester.getSemantics(find.byType(DButton)).label,
-          'Chat, unread messages',
-        );
-      } finally {
-        semantics.dispose();
-      }
-    },
-  );
-
-  testWidgets('a standalone dot announces its state without an action', (
+  testWidgets('standalone and overlapping dots preserve their semantics', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
     try {
+      var taps = 0;
+      const overlayKey = ValueKey('overlap');
+      const standaloneKey = ValueKey('standalone');
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Center(
-            child: DNotificationDot(semanticLabel: 'Unread messages'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  children: [
+                    DButton.iconOnly(
+                      tooltip: 'Chat, unread messages',
+                      icon: const Icon(Icons.chat),
+                      onPressed: () => taps++,
+                    ),
+                    const PositionedDirectional(
+                      top: 4,
+                      end: 4,
+                      child: DNotificationDot.overlay(key: overlayKey),
+                    ),
+                  ],
+                ),
+                const DNotificationDot(
+                  key: standaloneKey,
+                  semanticLabel: 'Unread messages',
+                ),
+              ],
+            ),
           ),
         ),
       );
+      await tester.tapAt(tester.getCenter(find.byKey(overlayKey)));
+      await tester.pump();
+      expect(taps, 1);
+      expect(find.bySemanticsLabel('Chat, unread messages'), findsOneWidget);
       expect(
-        tester.getSemantics(find.byType(DNotificationDot)),
+        tester.getSemantics(find.byType(DButton)).label,
+        'Chat, unread messages',
+      );
+      expect(
+        tester.getSemantics(find.byKey(standaloneKey)),
         isSemantics(label: 'Unread messages'),
       );
     } finally {
