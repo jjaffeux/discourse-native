@@ -436,7 +436,10 @@ void main() {
         await tester.tap(find.text('Open emoji'));
         await tester.pumpAndSettle();
         expect(tester.widget<EditableText>(input).controller.text, isEmpty);
-        await tester.tap(find.byKey(const ValueKey('emoji-picker-tone')));
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await tester.pumpAndSettle();
+        final toneTrigger = find.byKey(const ValueKey('emoji-picker-tone'));
+        await tester.tap(toneTrigger);
         await tester.pumpAndSettle();
         final swatches = [
           for (final tone in EmojiSkinTone.values)
@@ -447,13 +450,20 @@ void main() {
         final firstTone = tester.getRect(swatches.first);
         final lastTone = tester.getRect(swatches.last);
         expect(firstTone.size, const Size.square(39));
-        expect(lastTone.left, firstTone.left);
-        expect(lastTone.top - firstTone.top, 5 * 39);
-        expect(sheet, findsNWidgets(2));
-        await tester.tap(swatches.first);
+        expect(lastTone.top, firstTone.top);
+        expect(lastTone.left - firstTone.left, 5 * 41);
+        expect(firstTone.bottom, lessThanOrEqualTo(544));
+        expect(sheet, findsOneWidget);
+        await tester.tap(swatches[2].hitTestable());
         await tester.pumpAndSettle();
         expect(swatches.first, findsNothing);
+        expect(
+          tester.widget<DSelect<EmojiSkinTone>>(toneTrigger).value,
+          EmojiSkinTone.t3,
+        );
         expect(sheet, findsOneWidget);
+        tester.view.viewInsets = const FakeViewPadding();
+        await tester.pumpAndSettle();
         final grabber = find.byKey(const ValueKey('sheet-drag-handle'));
         await tester.drag(grabber, const Offset(0, -250));
         await tester.pumpAndSettle();
