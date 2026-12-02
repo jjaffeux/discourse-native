@@ -132,33 +132,37 @@ void main() {
     }
   });
 
-  for (final example in gradientBlurExamples.examples) {
-    testWidgets('${example.title} controls scroll through both blurred edges', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: Center(
-            child: SizedBox(
-              width: 320,
-              child: Builder(builder: example.builder),
+  testWidgets(
+    'each Gradient Blur example controls scroll through both blurred edges',
+    (tester) async {
+      for (final example in gradientBlurExamples.examples) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.dark,
+            home: Center(
+              child: SizedBox(
+                width: 320,
+                child: Builder(
+                  key: ValueKey(example.title),
+                  builder: example.builder,
+                ),
+              ),
             ),
           ),
-        ),
-      );
-      final scroll = tester
-          .widget<DScrollArea>(find.byType(DScrollArea))
-          .controller!;
-      await tester.tap(find.byTooltip('Scroll to bottom'));
-      await tester.pumpAndSettle();
-      expect(scroll.position.extentAfter, 0);
-      await tester.tap(find.byTooltip('Scroll to top'));
-      await tester.pumpAndSettle();
-      expect(scroll.offset, 0);
-      expect(tester.takeException(), isNull);
-    });
-  }
+        );
+        final scroll = tester
+            .widget<DScrollArea>(find.byType(DScrollArea))
+            .controller!;
+        await tester.tap(find.byTooltip('Scroll to bottom'));
+        await tester.pumpAndSettle();
+        expect(scroll.position.extentAfter, 0, reason: example.title);
+        await tester.tap(find.byTooltip('Scroll to top'));
+        await tester.pumpAndSettle();
+        expect(scroll.offset, 0, reason: example.title);
+        expect(tester.takeException(), isNull, reason: example.title);
+      }
+    },
+  );
 }
 
 Future<ByteData> _blurPixels(

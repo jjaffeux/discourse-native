@@ -1031,21 +1031,24 @@ void main() {
     },
   );
 
-  for (final example in switchExamples.examples) {
-    testWidgets('${example.title} wraps at narrow width large text and RTL', (
-      tester,
-    ) async {
+  testWidgets('each Switch example wraps at narrow width large text and RTL', (
+    tester,
+  ) async {
+    for (final example in switchExamples.examples) {
       await mount(
         tester,
-        SingleChildScrollView(child: Builder(builder: example.builder)),
+        SingleChildScrollView(
+          key: ValueKey(example.title),
+          child: Builder(builder: example.builder),
+        ),
         rtl: true,
         scale: 2,
         reduced: true,
       );
       await tester.pump();
-      expect(tester.takeException(), isNull);
-    });
-  }
+      expect(tester.takeException(), isNull, reason: example.title);
+    }
+  });
 
   double paintedScale(WidgetTester tester, Finder target) =>
       tester.getRect(target).width / tester.getSize(target).width;
