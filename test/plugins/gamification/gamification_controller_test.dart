@@ -217,6 +217,40 @@ void main() {
       expect(c.state, isA<GamificationReady>());
     },
   );
+  test('reopening a cached leaderboard skips its exhausted page', () async {
+    final f = GamificationFixture();
+    addTearDown(f.dispose);
+    const query = GamificationQuery();
+    const firstPage = '/leaderboard/?format=json&page=0';
+    const emptyPage = '/leaderboard/?format=json&page=1';
+    f.transport.responders['GET /leaderboard/?format=json&page=2'] = (_) =>
+        gameResponse(users: []);
+    final first = f.controller.acquire(gameSite, query);
+    await first.refresh();
+    await first.loadNextPage();
+    first.release();
+
+    final reopened = f.controller.acquire(gameSite, query);
+    addTearDown(reopened.release);
+    expect((reopened.state as GamificationReady).snapshot.users, hasLength(3));
+    await reopened.loadNextPage();
+    expect(f.transport.reads.map((r) => r.path), [firstPage, emptyPage]);
+
+    f.transport.responders['GET $emptyPage'] = (_) =>
+        gameResponse(users: [gameUser(id: 4, rank: 4)]);
+    await reopened.refresh();
+    await reopened.loadNextPage();
+    expect(f.transport.reads.map((r) => r.path), [
+      firstPage,
+      emptyPage,
+      firstPage,
+      emptyPage,
+    ]);
+    expect(
+      (reopened.state as GamificationReady).snapshot.users.map((u) => u.id),
+      [1, 2, 3, 4],
+    );
+  });
   test(
     'late admin reads and mutations cannot cross account retirement',
     () async {

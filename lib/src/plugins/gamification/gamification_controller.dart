@@ -117,8 +117,9 @@ final class GamificationController extends FrameSafeNotifier
       _deniedBoards[(site, board)] = revision;
     }
     _cache.removeWhere(
-      (key, snapshot) =>
-          key.$1 == site && (board == null || snapshot.board.id == board),
+      (key, cached) =>
+          key.$1 == site &&
+          (board == null || cached.snapshot.board.id == board),
     );
     for (final h
         in _handles
@@ -136,7 +137,7 @@ final class GamificationController extends FrameSafeNotifier
 
   final _settings = <String, (Listenable, VoidCallback)>{};
   final _channels = <String, PluginLiveChannelHandle>{};
-  final _cache = <(String, int, GamificationQuery), GamificationSnapshot>{};
+  final _cache = <(String, int, GamificationQuery), GamificationReady>{};
   bool _foreground = true;
   int revision(String site) => _revisions[site] ?? 0;
   bool installed(String site) =>
@@ -191,9 +192,11 @@ final class GamificationController extends FrameSafeNotifier
     final cached = previewUserLimit == null
         ? _cache[(site, revision(site), query)]
         : null;
-    if (enabled(site) && cached != null && _usableSnapshot(site, cached)) {
-      handle.state = GamificationReady(cached);
-      if (elapsedSince(cached.fetchedAt, now: now()) >=
+    if (enabled(site) &&
+        cached != null &&
+        _usableSnapshot(site, cached.snapshot)) {
+      handle.state = cached;
+      if (elapsedSince(cached.snapshot.fetchedAt, now: now()) >=
           const Duration(seconds: 60)) {
         unawaited(handle.refresh());
       }
@@ -223,7 +226,12 @@ final class GamificationController extends FrameSafeNotifier
     }
     final key = (handle.site, revision(handle.site), handle.query);
     _cache.remove(key);
-    _cache[key] = state.snapshot;
+    _cache[key] = GamificationReady(
+      state.snapshot,
+      append: state.append == GamificationAppend.exhausted
+          ? GamificationAppend.exhausted
+          : GamificationAppend.idle,
+    );
     while (_cache.length > 8) {
       _cache.remove(_cache.keys.first);
     }
