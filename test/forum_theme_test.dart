@@ -166,79 +166,75 @@ void main() {
     },
   );
 
-  test('a preview shows a draft and a mode without storing them, and only its '
-      'owner ends it', () async {
-    final settings = ForumSettingsController(
-      store: ForumSettingsStore.memory(),
-    );
-    addTearDown(settings.dispose);
-    final stored = ForumThemePreferences.preset('wcag');
-    await settings.setThemes(site, stored);
-    final saved = settings.appearanceFor(site, null);
-    var notified = 0;
-    settings.addListener(() => notified++);
-    final page = Object();
-    final other = Object();
-
-    settings.preview(site, page, brightness: Brightness.dark, draft: dracula);
-    expect(notified, 1);
-    expect(settings.previewBrightnessFor(site), Brightness.dark);
-    expect(
-      settings.appearanceFor(site, null)!.alternate!.tertiary,
-      draculaAccent,
-    );
-    settings.preview(site, page, brightness: Brightness.dark, draft: dracula);
-    expect(notified, 1, reason: 'an unchanged preview does not notify');
-    settings.preview(site, other);
-    expect(settings.previewBrightnessFor(site), Brightness.dark);
-    expect(notified, 1);
-
-    settings.preview(site, page, brightness: Brightness.dark);
-    expect(settings.appearanceFor(site, null), saved);
-    settings.preview(site, page);
-    expect(notified, 3);
-    expect(settings.previewBrightnessFor(site), isNull);
-    expect(settings.themesFor(site), stored);
-    expect(await settings.store.loadThemes(site), stored);
-  });
-
-  test('a new theme previews its own texture before it is saved', () async {
-    final settings = ForumSettingsController(
-      store: ForumSettingsStore.memory(),
-    );
-    addTearDown(settings.dispose);
-    const paper = ForumBackground.appearance(
-      effect: ForumBackgroundEffect.paper,
-      noiseIntensity: 1,
-    );
-    final draft = ForumTheme.fromJson({
-      ...dracula
-          .forBrightness(Brightness.light)
-          .copyWith(background: paper)
-          .toJson(),
-      'alternate': dracula
-          .forBrightness(Brightness.dark)
-          .copyWith(background: paper)
-          .toJson(),
-    }, id: 'custom-preview');
-    final owner = Object();
-
-    settings.preview(site, owner, draft: draft);
-    for (final mode in Brightness.values) {
-      expect(
-        settings
-            .appearanceFor(site, null)!
-            .paletteForBrightness(mode)!
-            .background,
-        paper,
+  test(
+    'theme previews show unsaved appearance and respect ownership',
+    () async {
+      final settings = ForumSettingsController(
+        store: ForumSettingsStore.memory(),
       );
-    }
+      addTearDown(settings.dispose);
+      const paper = ForumBackground.appearance(
+        effect: ForumBackgroundEffect.paper,
+        noiseIntensity: 1,
+      );
+      final draft = ForumTheme.fromJson({
+        ...dracula
+            .forBrightness(Brightness.light)
+            .copyWith(background: paper)
+            .toJson(),
+        'alternate': dracula
+            .forBrightness(Brightness.dark)
+            .copyWith(background: paper)
+            .toJson(),
+      }, id: 'custom-preview');
+      final owner = Object();
 
-    settings.preview(site, owner);
-    expect(settings.appearanceFor(site, null), isNull);
-    await settings.setThemes(site, ForumThemePreferences().save(draft));
-    expect(settings.appearanceFor(site, null)!.base!.background, paper);
-  });
+      settings.preview(site, owner, draft: draft);
+      for (final mode in Brightness.values) {
+        expect(
+          settings
+              .appearanceFor(site, null)!
+              .paletteForBrightness(mode)!
+              .background,
+          paper,
+        );
+      }
+
+      settings.preview(site, owner);
+      expect(settings.appearanceFor(site, null), isNull);
+      await settings.setThemes(site, ForumThemePreferences().save(draft));
+      expect(settings.appearanceFor(site, null)!.base!.background, paper);
+
+      final stored = ForumThemePreferences.preset('wcag');
+      await settings.setThemes(site, stored);
+      final saved = settings.appearanceFor(site, null);
+      var notified = 0;
+      settings.addListener(() => notified++);
+      final page = Object();
+      final other = Object();
+
+      settings.preview(site, page, brightness: Brightness.dark, draft: dracula);
+      expect(notified, 1);
+      expect(settings.previewBrightnessFor(site), Brightness.dark);
+      expect(
+        settings.appearanceFor(site, null)!.alternate!.tertiary,
+        draculaAccent,
+      );
+      settings.preview(site, page, brightness: Brightness.dark, draft: dracula);
+      expect(notified, 1, reason: 'an unchanged preview does not notify');
+      settings.preview(site, other);
+      expect(settings.previewBrightnessFor(site), Brightness.dark);
+      expect(notified, 1);
+
+      settings.preview(site, page, brightness: Brightness.dark);
+      expect(settings.appearanceFor(site, null), saved);
+      settings.preview(site, page);
+      expect(notified, 3);
+      expect(settings.previewBrightnessFor(site), isNull);
+      expect(settings.themesFor(site), stored);
+      expect(await settings.store.loadThemes(site), stored);
+    },
+  );
 
   test('live palettes are visible before persistence completes', () async {
     final persistence = _Persistence()..gate = Completer<void>();
