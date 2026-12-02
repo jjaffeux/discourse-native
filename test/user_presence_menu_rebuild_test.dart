@@ -158,36 +158,31 @@ void main() {
       expect(tester.takeException(), isNull);
     }, variant: surface.variant);
 
-    testWidgets('$name: the label follows the presence setting', (
-      tester,
-    ) async {
-      final shell = await _pumpShell(tester, surface.size);
-      expect(_presenceLabel(tester), _labelFor('Online'));
+    testWidgets(
+      '$name: the label follows the presence setting and selected account',
+      (tester) async {
+        final shell = await _pumpShell(tester, surface.size, team: _hidden);
+        expect(_presenceLabel(tester), _labelFor('Online'));
 
-      await shell.toggleHidePresence(_meta);
-      await tester.pumpAndSettle();
-      expect(_presenceLabel(tester), _labelFor('Offline'));
+        await shell.toggleHidePresence(_meta);
+        await tester.pumpAndSettle();
+        expect(_presenceLabel(tester), _labelFor('Offline'));
 
-      await shell.toggleHidePresence(_meta);
-      await tester.pumpAndSettle();
-      expect(_presenceLabel(tester), _labelFor('Online'));
-      expect(tester.takeException(), isNull);
-    }, variant: surface.variant);
+        await shell.toggleHidePresence(_meta);
+        await tester.pumpAndSettle();
+        expect(_presenceLabel(tester), _labelFor('Online'));
+        expect(tester.takeException(), isNull);
 
-    testWidgets('$name: the label follows the selected account', (
-      tester,
-    ) async {
-      final shell = await _pumpShell(tester, surface.size, team: _hidden);
-      expect(_presenceLabel(tester), _labelFor('Online'));
+        shell.selectInstance(1);
+        await tester.pumpAndSettle();
+        expect(_presenceLabel(tester), _labelFor('Offline'));
 
-      shell.selectInstance(1);
-      await tester.pumpAndSettle();
-      expect(_presenceLabel(tester), _labelFor('Offline'));
-
-      shell.selectInstance(0);
-      await tester.pumpAndSettle();
-      expect(_presenceLabel(tester), _labelFor('Online'));
-      expect(tester.takeException(), isNull);
-    }, variant: surface.variant);
+        shell.selectInstance(0);
+        await tester.pumpAndSettle();
+        expect(_presenceLabel(tester), _labelFor('Online'));
+        expect(tester.takeException(), isNull);
+      },
+      variant: surface.variant,
+    );
   }
 }

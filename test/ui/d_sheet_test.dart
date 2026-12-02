@@ -951,78 +951,81 @@ void main() {
       );
     }
 
-    for (final (speed, origin) in [
-      (400.0, 'header'),
-      (4000.0, 'header'),
-      (1800.0, 'scroll'),
-      (1800.0, 'helper'),
-    ]) {
-      testWidgets('swipe exit retains $speed px/s from $origin on $platform', (
-        tester,
-      ) async {
-        final scroll = ScrollController();
-        addTearDown(scroll.dispose);
-        await openSwipeSheet(
-          tester,
-          platform: platform,
-          scroll: scroll,
-          imperative: origin == 'helper',
-          retained: origin.startsWith('retained'),
-        );
-        final sheet = find.byType(DSheetContent);
-        final gesture = await tester.startGesture(
-          tester.getCenter(
-            origin.endsWith('scroll')
-                ? find.byType(ListView)
-                : find.text('Swipe sheet'),
-          ),
-        );
-        var elapsed = Duration.zero;
-        final sampleDuration = Duration(
-          microseconds: (12 / speed * 1e6).round(),
-        );
-        // Build a real velocity history instead of a drag with zero timestamps.
-        for (var step = 0; step < 24; step++) {
-          elapsed += sampleDuration;
-          await gesture.moveBy(const Offset(0, 12), timeStamp: elapsed);
-          await tester.pump(sampleDuration);
-        }
-        final releaseTop = tester.getTopLeft(sheet).dy;
-        var previousOpacity = backdropOpacity(tester);
-        expect(previousOpacity, inExclusiveRange(0, 1));
-        await gesture.up(timeStamp: elapsed);
-        await tester.pump();
-
-        var previousTop = releaseTop;
-        var previousSpeed = speed;
-        for (var frame = 0; frame < 22; frame++) {
-          await tester.pump(const Duration(milliseconds: 16));
-          if (sheet.evaluate().isEmpty) break;
-          final top = tester.getTopLeft(sheet).dy;
-          final opacity = backdropOpacity(tester);
-          expect(opacity, lessThanOrEqualTo(previousOpacity));
-          expect(visibleOpacity(tester, sheet), 1);
-          previousOpacity = opacity;
-          final frameSpeed = (top - previousTop) / .016;
-          expect(
-            frameSpeed,
-            greaterThanOrEqualTo(previousSpeed - 5),
-            reason: 'A dismissing swipe must not lose speed (frame $frame).',
+    testWidgets(
+      'swipe exit retains release speed from each origin on $platform',
+      (tester) async {
+        for (final (speed, origin) in [
+          (400.0, 'header'),
+          (4000.0, 'header'),
+          (1800.0, 'scroll'),
+          (1800.0, 'helper'),
+        ]) {
+          final scroll = ScrollController();
+          addTearDown(scroll.dispose);
+          await openSwipeSheet(
+            tester,
+            platform: platform,
+            scroll: scroll,
+            imperative: origin == 'helper',
+            retained: origin.startsWith('retained'),
           );
-          previousTop = top;
-          previousSpeed = frameSpeed;
+          final sheet = find.byType(DSheetContent);
+          final gesture = await tester.startGesture(
+            tester.getCenter(
+              origin.endsWith('scroll')
+                  ? find.byType(ListView)
+                  : find.text('Swipe sheet'),
+            ),
+          );
+          var elapsed = Duration.zero;
+          final sampleDuration = Duration(
+            microseconds: (12 / speed * 1e6).round(),
+          );
+          // Build a real velocity history instead of a drag with zero timestamps.
+          for (var step = 0; step < 24; step++) {
+            elapsed += sampleDuration;
+            await gesture.moveBy(const Offset(0, 12), timeStamp: elapsed);
+            await tester.pump(sampleDuration);
+          }
+          final releaseTop = tester.getTopLeft(sheet).dy;
+          var previousOpacity = backdropOpacity(tester);
+          expect(previousOpacity, inExclusiveRange(0, 1));
+          await gesture.up(timeStamp: elapsed);
+          await tester.pump();
+
+          var previousTop = releaseTop;
+          var previousSpeed = speed;
+          for (var frame = 0; frame < 22; frame++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            if (sheet.evaluate().isEmpty) break;
+            final top = tester.getTopLeft(sheet).dy;
+            final opacity = backdropOpacity(tester);
+            expect(opacity, lessThanOrEqualTo(previousOpacity));
+            expect(visibleOpacity(tester, sheet), 1);
+            previousOpacity = opacity;
+            final frameSpeed = (top - previousTop) / .016;
+            expect(
+              frameSpeed,
+              greaterThanOrEqualTo(previousSpeed - 5),
+              reason: '$origin at $speed px/s, frame $frame',
+            );
+            previousTop = top;
+            previousSpeed = frameSpeed;
+          }
+          expect(sheet, findsNothing, reason: '$origin at $speed px/s');
+          expect(previousOpacity, lessThan(.15));
+          expect(
+            previousTop + previousSpeed * .032,
+            greaterThanOrEqualTo(844),
+            reason:
+                'The sheet should travel offscreen instead of fading in place.',
+          );
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
         }
-        expect(sheet, findsNothing);
-        expect(previousOpacity, lessThan(.15));
-        expect(
-          previousTop + previousSpeed * .032,
-          greaterThanOrEqualTo(844),
-          reason:
-              'The sheet should travel offscreen instead of fading in place.',
-        );
-        expect(tester.takeException(), isNull);
-      });
-    }
+      },
+    );
 
     testWidgets(
       'swipe scrolls normally then dismisses at the top on $platform',
