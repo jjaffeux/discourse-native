@@ -207,6 +207,43 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a clipped tooltip group scrolls by keyboard and keeps its shortcuts',
+    (tester) async {
+      final theme = ValueNotifier(
+        AppTheme.light.copyWith(platform: TargetPlatform.macOS),
+      );
+      addTearDown(theme.dispose);
+      await _pumpLive(
+        tester,
+        theme,
+        const Align(
+          alignment: AlignmentDirectional.topStart,
+          child: SizedBox(width: 116, child: KbdTooltipSample()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final viewport = find.descendant(
+        of: find.byType(KbdTooltipSample),
+        matching: find.byType(Scrollable),
+      );
+      final position = tester.state<ScrollableState>(viewport).position;
+      expect(position.maxScrollExtent, greaterThan(0));
+      expect(position.pixels, 0);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(position.pixels, greaterThan(0));
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      expect(find.text('Printed document.'), findsOneWidget);
+    },
+  );
+
   for (final platform in [
     TargetPlatform.macOS,
     TargetPlatform.iOS,
