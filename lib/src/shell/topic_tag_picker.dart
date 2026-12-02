@@ -439,6 +439,16 @@ class _TopicTagPickerState extends State<TopicTagPicker> {
     ];
   }
 
+  Widget _withTagNavigation(TopicTag tag, Widget row) {
+    final navigate = widget.onTagNavigate;
+    if (navigate == null) return row;
+    return DLinkInteraction(
+      shiftPrimaryEnabled: false,
+      onActivate: (_) => navigate(tag, newTab: true),
+      child: row,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final newTag = _newTag;
@@ -469,13 +479,9 @@ class _TopicTagPickerState extends State<TopicTagPicker> {
         if (_result.explanation case final message? when !_loading)
           TopicTaxonomyPickerMessage(message, error: true),
         for (final tag in _visibleResults)
-          GestureDetector(
-            behavior: HitTestBehavior.deferToChild,
-            excludeFromSemantics: true,
-            onTertiaryTapUp: widget.onTagNavigate == null
-                ? null
-                : (_) => widget.onTagNavigate!(tag, newTab: true),
-            child: Padding(
+          _withTagNavigation(
+            tag,
+            Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: DItem(
                 size: DItemSize.xs,
