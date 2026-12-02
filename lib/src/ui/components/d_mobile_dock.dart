@@ -153,6 +153,13 @@ class DMobileDockGrowthScope extends InheritedWidget {
 /// lifted as for its peek, the words where its hint goes, for [sayFor],
 /// then settled. Whoever keeps it disposes it.
 final class DMobileDockPeek {
+  /// Creates a peek controller for a phone shell.
+  ///
+  /// [showHintOnce] can gate the first peek on storage. It receives a function
+  /// that returns whether the dock was able to show the hint.
+  DMobileDockPeek({this._showHintOnce});
+
+  final Future<void> Function(bool Function() show)? _showHintOnce;
   bool _taken = false;
   bool _disposed = false;
 
@@ -731,7 +738,7 @@ class _DMobileDockState extends State<DMobileDock>
     if (peek == null || peek._taken || !_hasPanel) return;
     if (_peekNext != null || _peek != _Peek.none) return;
     peek._taken = true;
-    _peekNext = Timer(DMobileDock.peekAfter, _peekUp);
+    _peekNext = Timer(DMobileDock.peekAfter, () => _peekUp(peek));
   }
 
   /// A dock given another session's peek, or taken out of the tree, leaves
@@ -746,19 +753,28 @@ class _DMobileDockState extends State<DMobileDock>
     }
   }
 
-  /// Due, the bar lifts unless it cannot grow, the footer is away, it is
-  /// already growing under a finger or out, or already lifted to say
-  /// something, which spends the peek.
-  void _peekUp() {
+  void _peekUp(DMobileDockPeek peek) {
     _peekNext = null;
-    if (!_grows ||
+    final showHintOnce = peek._showHintOnce;
+    if (showHintOnce == null) {
+      _showPeek(peek);
+    } else {
+      unawaited(showHintOnce(() => _showPeek(peek)));
+    }
+  }
+
+  bool _showPeek(DMobileDockPeek peek) {
+    if (!mounted ||
+        !identical(peek._dock, this) ||
+        !_grows ||
         DScrollChrome.footerAwayOf(context) ||
         _out ||
         _peek != _Peek.none) {
-      return;
+      return false;
     }
     _raise(DMobileDock.peekFor);
     if (!MediaQuery.disableAnimationsOf(context)) _peekClock.forward(from: 0);
+    return true;
   }
 
   /// Lifts the bar off its panel, or keeps it up, for [hold], then lowers it.

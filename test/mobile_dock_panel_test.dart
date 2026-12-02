@@ -7,6 +7,7 @@ import 'package:discourse_native/src/shell/user_menu.dart';
 import 'package:discourse_native/src/shell/user_menu_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'mobile_shell_test.dart' as fixture;
 import 'support/dock_panel.dart';
@@ -15,6 +16,8 @@ import 'support/dock_panel.dart';
 /// alone while it moves, and what the shell leaves to it.
 void main() {
   final panel = find.byKey(DMobileDock.panelKey);
+
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('on a phone a plain toast is said by the bar, and one with '
       'something to press is a card', (tester) async {
@@ -250,6 +253,24 @@ void main() {
       expect(hint, findsNothing);
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the swipe hint stays dismissed after a fresh launch', (
+    tester,
+  ) async {
+    final hint = find.text('Swipe up for more');
+
+    await fixture.pumpMobileShellFixture(tester);
+    await tester.pump(DMobileDock.peekAfter);
+    await tester.pump(DMobileDock.settleDuration);
+    expect(hint, findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    SharedPreferences.resetStatic();
+    await fixture.pumpMobileShellFixture(tester);
+    await tester.pump(DMobileDock.peekAfter);
+    await tester.pump(DMobileDock.settleDuration);
+    expect(hint, findsNothing);
   });
 
   testWidgets('notifications paused recolours the you tile\'s ring without '
