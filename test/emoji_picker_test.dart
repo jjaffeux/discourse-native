@@ -867,6 +867,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(heading), top);
     expect(tester.layers.whereType<ShaderMaskLayer>(), hasLength(1));
+
+    tester.view.physicalSize = const Size(800, 160);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.enterText(
+      find.byKey(const ValueKey('emoji-picker-search')),
+      'e',
+    );
+    await tester.pumpAndSettle();
+    expect(heading, findsNothing);
+    final results = tester.widget<CustomScrollView>(
+      find.byKey(const ValueKey('emoji-picker-search-results')),
+    );
+    final maxScrollExtent = results.controller!.position.maxScrollExtent;
+    expect(maxScrollExtent, greaterThan(20));
+    results.controller!.jumpTo(maxScrollExtent / 2);
+    await tester.pumpAndSettle();
+    expect(tester.layers.whereType<ShaderMaskLayer>(), isEmpty);
   });
 
   testWidgets('grouped keyboard navigation preserves the nearest column', (

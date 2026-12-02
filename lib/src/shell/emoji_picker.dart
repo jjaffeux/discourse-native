@@ -556,18 +556,22 @@ class _EmojiPickerState extends State<EmojiPicker> {
             _EmojiChoice(emoji: emoji, tone: controller.tone),
         ];
         _prepareNavigation(choices: choices, layout: layout);
-        return CustomScrollView(
-          key: const ValueKey('emoji-picker-search-results'),
-          controller: _scroll,
-          slivers: [
-            _emojiGrid(
-              choices,
-              sectionId: 'search',
-              baseIndex: 0,
-              layout: layout,
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
-          ],
+        return DScrollFadeScope(
+          topExtent: 0,
+          bottomExtent: 0,
+          child: CustomScrollView(
+            key: const ValueKey('emoji-picker-search-results'),
+            controller: _scroll,
+            slivers: [
+              _emojiGrid(
+                choices,
+                sectionId: 'search',
+                baseIndex: 0,
+                layout: layout,
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 16)),
+            ],
+          ),
         );
       },
     );
