@@ -222,71 +222,125 @@ void main() {
     expect(widths, [768, 768, 768, 832]);
   });
 
-  testWidgets('fitted memory images share one key for every bound beyond '
-      'the source', (tester) async {
-    PaintingBinding.instance.imageCache.clear();
-    addTearDown(PaintingBinding.instance.imageCache.clear);
-    final bytes = await _pngBytes(tester, width: 640, height: 427);
-    Future<FittedMemoryImage> keyFor(int width) => FittedMemoryImage(
-      bytes,
-      width: width,
-    ).obtainKey(ImageConfiguration.empty);
-    final source = FittedMemoryImage(bytes, width: 640);
+  testWidgets(
+    'fitted and covered image keys use their effective decode bounds',
+    (tester) async {
+      PaintingBinding.instance.imageCache.clear();
+      addTearDown(PaintingBinding.instance.imageCache.clear);
+      final bytes = await _pngBytes(tester, width: 640, height: 427);
+      Future<FittedMemoryImage> fittedKeyFor(int width) => FittedMemoryImage(
+        bytes,
+        width: width,
+      ).obtainKey(ImageConfiguration.empty);
+      final fittedSource = FittedMemoryImage(bytes, width: 640);
 
-    // Only the first key waits, to read the encoded header.
-    expect(await tester.runAsync(() => keyFor(2304)), source);
-    for (final width in [640, 700, 1000, 2304, 5000]) {
-      expect(keyFor(width), isA<SynchronousFuture<FittedMemoryImage>>());
-      expect(await keyFor(width), source);
-    }
-    final wide = await _decode(tester, FittedMemoryImage(bytes, width: 5000));
-    expect(wide, (width: 640, height: 427), reason: 'never upscaled');
+      // Only the first key waits, to read the encoded header.
+      expect(await tester.runAsync(() => fittedKeyFor(2304)), fittedSource);
+      for (final width in [640, 700, 1000, 2304, 5000]) {
+        expect(
+          fittedKeyFor(width),
+          isA<SynchronousFuture<FittedMemoryImage>>(),
+        );
+        expect(await fittedKeyFor(width), fittedSource);
+      }
+      final wide = await _decode(tester, FittedMemoryImage(bytes, width: 5000));
+      expect(wide, (width: 640, height: 427), reason: 'never upscaled');
 
-    final narrow = FittedMemoryImage(bytes, width: 500);
-    expect(await keyFor(500), narrow);
-    expect(await _decode(tester, narrow), (
-      width: 500,
-      height: 333,
-    ), reason: 'never narrower than the bound');
-  });
+      final narrow = FittedMemoryImage(bytes, width: 500);
+      expect(await fittedKeyFor(500), narrow);
+      expect(await _decode(tester, narrow), (
+        width: 500,
+        height: 333,
+      ), reason: 'never narrower than the bound');
 
-  testWidgets('fitted memory images refuse a source over the pixel cap '
-      'without decoding it', (tester) async {
+      // Use the same PNG with a new identity so cover also reads a cold header.
+      PaintingBinding.instance.imageCache.clear();
+      final coveredBytes = Uint8List.fromList(bytes);
+      Future<CoveredMemoryImage> coveredKeyFor(int width, int height) =>
+          CoveredMemoryImage(
+            coveredBytes,
+            width: width,
+            height: height,
+          ).obtainKey(ImageConfiguration.empty);
+
+      // Only the first key waits, to read the encoded header.
+      final source = (await tester.runAsync(() => coveredKeyFor(2304, 1296)))!;
+      for (final (width, height) in [(640, 427), (5000, 100), (100, 5000)]) {
+        expect(
+          coveredKeyFor(width, height),
+          isA<SynchronousFuture<CoveredMemoryImage>>(),
+        );
+        expect(
+          await coveredKeyFor(width, height),
+          source,
+          reason: '${width}x$height',
+        );
+      }
+      expect(await _decode(tester, source), (
+        width: 640,
+        height: 427,
+      ), reason: 'never upscaled');
+
+      final byWidth = await coveredKeyFor(500, 100);
+      expect(await coveredKeyFor(500, 300), byWidth);
+      expect(await _decode(tester, byWidth), (width: 500, height: 333));
+
+      final byHeight = await coveredKeyFor(100, 400);
+      expect(byHeight, isNot(byWidth));
+      expect(await _decode(tester, byHeight), (width: 600, height: 400));
+      expect(PaintingBinding.instance.imageCache.currentSize, 3);
+    },
+  );
+
+  testWidgets('fitted and covered images reject sources over the pixel cap', (
+    tester,
+  ) async {
     const width = 8000;
     // One row over the cap. Decoding it would allocate 200 MB.
     const height = maximumFittedImagePixels ~/ width + 1;
-    final provider = FittedMemoryImage(
-      blankPng(width: width, height: height),
-      width: 100,
-    );
+    final bytes = blankPng(width: width, height: height);
+    final providers = <ImageProvider<Object>>[
+      FittedMemoryImage(bytes, width: 100),
+      CoveredMemoryImage(Uint8List.fromList(bytes), width: 100, height: 100),
+    ];
 
-    await tester.runAsync(
-      () => expectLater(
-        _firstFrameSize(provider),
-        throwsA(
-          isA<ImageTooLargeException>().having(
-            (error) => (error.width, error.height),
-            'size',
-            (width, height),
+    for (final provider in providers) {
+      await tester.runAsync(
+        () => expectLater(
+          _firstFrameSize(provider),
+          throwsA(
+            isA<ImageTooLargeException>().having(
+              (error) => (error.width, error.height),
+              'size',
+              (width, height),
+            ),
           ),
+          reason: provider.runtimeType.toString(),
         ),
-      ),
-    );
+      );
+    }
   });
 
-  testWidgets('unreadable bytes keep their requested bound as the key', (
-    tester,
-  ) async {
-    final provider = FittedMemoryImage(
-      Uint8List.fromList([1, 2, 3]),
-      width: 10,
-    );
+  testWidgets(
+    'unreadable fitted and covered bytes keep their requested bounds',
+    (tester) async {
+      final bytes = Uint8List.fromList([1, 2, 3]);
+      final providers = <ImageProvider<Object>>[
+        FittedMemoryImage(bytes, width: 10),
+        CoveredMemoryImage(Uint8List.fromList(bytes), width: 10, height: 10),
+      ];
 
-    expect(
-      await tester.runAsync(() => provider.obtainKey(ImageConfiguration.empty)),
-      provider,
-    );
-  });
+      for (final provider in providers) {
+        expect(
+          await tester.runAsync(
+            () => provider.obtainKey(ImageConfiguration.empty),
+          ),
+          provider,
+          reason: provider.runtimeType.toString(),
+        );
+      }
+    },
+  );
 
   testWidgets('cover bounds are coarse physical sizes', (tester) async {
     tester.view.devicePixelRatio = 2;
@@ -318,80 +372,6 @@ void main() {
     // 1201x600 and 1280x640 physical pixels share the bound 1280x640.
     expect(covers.first, covers.last);
     expect((memory.width, memory.height), (1280, 640));
-  });
-
-  testWidgets('covered memory images key on the dimension their decode is '
-      'sized by, clamped to the source', (tester) async {
-    PaintingBinding.instance.imageCache.clear();
-    addTearDown(PaintingBinding.instance.imageCache.clear);
-    final bytes = await _pngBytes(tester, width: 640, height: 427);
-    Future<CoveredMemoryImage> keyFor(int width, int height) =>
-        CoveredMemoryImage(
-          bytes,
-          width: width,
-          height: height,
-        ).obtainKey(ImageConfiguration.empty);
-
-    // Only the first key waits, to read the encoded header.
-    final source = (await tester.runAsync(() => keyFor(2304, 1296)))!;
-    for (final (width, height) in [(640, 427), (5000, 100), (100, 5000)]) {
-      expect(
-        keyFor(width, height),
-        isA<SynchronousFuture<CoveredMemoryImage>>(),
-      );
-      expect(await keyFor(width, height), source, reason: '${width}x$height');
-    }
-    expect(await _decode(tester, source), (
-      width: 640,
-      height: 427,
-    ), reason: 'never upscaled');
-
-    final byWidth = await keyFor(500, 100);
-    expect(await keyFor(500, 300), byWidth);
-    expect(await _decode(tester, byWidth), (width: 500, height: 333));
-
-    final byHeight = await keyFor(100, 400);
-    expect(byHeight, isNot(byWidth));
-    expect(await _decode(tester, byHeight), (width: 600, height: 400));
-    expect(PaintingBinding.instance.imageCache.currentSize, 3);
-  });
-
-  testWidgets('covered memory images refuse a source over the pixel cap '
-      'without decoding it', (tester) async {
-    const width = 8000;
-    const height = maximumFittedImagePixels ~/ width + 1;
-    final provider = CoveredMemoryImage(
-      blankPng(width: width, height: height),
-      width: 100,
-      height: 100,
-    );
-
-    await tester.runAsync(
-      () => expectLater(
-        _firstFrameSize(provider),
-        throwsA(
-          isA<ImageTooLargeException>().having(
-            (error) => (error.width, error.height),
-            'size',
-            (width, height),
-          ),
-        ),
-      ),
-    );
-  });
-
-  testWidgets('unreadable covered bytes keep their requested bound as the '
-      'key', (tester) async {
-    final provider = CoveredMemoryImage(
-      Uint8List.fromList([1, 2, 3]),
-      width: 10,
-      height: 10,
-    );
-
-    expect(
-      await tester.runAsync(() => provider.obtainKey(ImageConfiguration.empty)),
-      provider,
-    );
   });
 
   testWidgets('chat thumbnails decode no wider than their layout', (
