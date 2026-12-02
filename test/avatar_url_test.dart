@@ -34,37 +34,33 @@ void main() {
   );
 
   group('resolveAvatarUrl', () {
-    test('letter avatars resolve against the origin of a subfolder forum', () {
-      expect(
-        resolveAvatarUrl(_letter, '$_site/'),
-        'https://forum.example/community/letter_avatar/sam/90/1.png',
-      );
-    });
-
-    test('a root path need not start with the forum directory', () {
-      expect(
-        resolveAvatarUrl('/letter_avatar/sam/{size}/1.png', _site),
-        'https://forum.example/letter_avatar/sam/90/1.png',
-      );
-    });
-
-    test('keeps relative paths under the whole forum directory', () {
-      for (final site in ['$_site/nested', '$_site/nested/']) {
+    test('resolves root and relative avatars on root and subfolder forums', () {
+      for (final (template, site, expected) in [
+        (_letter, '$_site/', '$_site/letter_avatar/sam/90/1.png'),
+        (
+          '/letter_avatar/sam/{size}/1.png',
+          _site,
+          'https://forum.example/letter_avatar/sam/90/1.png',
+        ),
+        for (final site in ['$_site/nested', '$_site/nested/'])
+          (
+            'user_avatar/sam/{size}/1.png',
+            site,
+            '$_site/nested/user_avatar/sam/90/1.png',
+          ),
+        for (final site in ['https://forum.example', 'https://forum.example/'])
+          for (final prefix in ['', '/'])
+            (
+              '${prefix}user_avatar/sam/{size}/1.png',
+              site,
+              'https://forum.example/user_avatar/sam/90/1.png',
+            ),
+      ]) {
         expect(
-          resolveAvatarUrl('user_avatar/sam/{size}/1.png', site),
-          '$_site/nested/user_avatar/sam/90/1.png',
+          resolveAvatarUrl(template, site),
+          expected,
+          reason: '$site with $template',
         );
-      }
-    });
-
-    test('resolves both path forms on root forums', () {
-      for (final site in ['https://forum.example', 'https://forum.example/']) {
-        for (final prefix in ['', '/']) {
-          expect(
-            resolveAvatarUrl('${prefix}user_avatar/sam/{size}/1.png', site),
-            'https://forum.example/user_avatar/sam/90/1.png',
-          );
-        }
       }
     });
 
@@ -194,7 +190,7 @@ void main() {
     final expected =
         'https://forum.example${template.replaceAll('{size}', '90')}';
 
-    test('ChatMessage decodes its nested author with $template', () {
+    test('decodes shared avatar template at chat and user card sizes', () {
       final message = ChatMessage.fromJson({
         'id': 42,
         'chat_channel_id': 9,
@@ -202,9 +198,7 @@ void main() {
         'user': user,
       }, _site);
       expect(message.author.avatarUrl, expected);
-    });
 
-    test('UserCard decodes $template at its larger size', () {
       final card = UserCard.fromJson(user, _site);
       expect(
         card.avatarUrl,

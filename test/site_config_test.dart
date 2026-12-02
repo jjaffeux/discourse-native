@@ -197,30 +197,47 @@ void main() {
   });
 
   group('fromSettings', () {
-    test('reads the emoji set the site draws with', () {
-      expect(
-        SiteConfig.fromSettings(settings(emojiSet: 'google')).emojiSet,
-        'google',
+    test('reads editor and directory settings through one core round trip', () {
+      final config = SiteConfig.fromSettings(
+        settings(
+          emojiSet: 'google',
+          emojiEnabled: false,
+          fastEditEnabled: false,
+          enableAutoGridImages: false,
+          enableMarkdownLinkify: false,
+          markdownLinkifyTlds: 'fr|dev',
+          groupDirectoryEnabled: false,
+          userDirectoryEnabled: false,
+          mentionsEnabled: false,
+          smtpEnabled: true,
+        ),
       );
-    });
+      expect(config.emojiSet, 'google');
+      expect(config.emojiEnabled, isFalse);
+      expect(config.fastEditEnabled, isFalse);
+      expect(config.enableAutoGridImages, isFalse);
+      expect(config.enableMarkdownLinkify, isFalse);
+      expect(config.markdownLinkifyTlds, ['fr', 'dev']);
+      expect(config.groupDirectoryEnabled, isFalse);
+      expect(config.userDirectoryEnabled, isFalse);
+      expect(config.mentionsEnabled, isFalse);
+      expect(config.smtpEnabled, isTrue);
+      final restored = SiteConfig.fromJson(config.toJson());
+      expect(restored, config);
+      expect(restored.fastEditEnabled, isFalse);
+      expect(restored.enableAutoGridImages, isFalse);
+      expect(restored.groupDirectoryEnabled, isFalse);
+      expect(restored.userDirectoryEnabled, isFalse);
+      expect(restored.mentionsEnabled, isFalse);
+      expect(restored.smtpEnabled, isTrue);
+      final withPlugins = config.withPlugins(config.plugins);
+      expect(withPlugins, config);
+      expect(withPlugins.fastEditEnabled, isFalse);
+      expect(withPlugins.enableAutoGridImages, isFalse);
 
-    test('reads the emoji authoring gate and defaults it on', () {
-      expect(SiteConfig.fromSettings(const {}).emojiEnabled, isTrue);
-      expect(
-        SiteConfig.fromSettings(settings(emojiEnabled: false)).emojiEnabled,
-        isFalse,
-      );
-    });
-
-    test('reads and preserves the fast edit gate', () {
-      final disabled = SiteConfig.fromSettings(
-        settings(fastEditEnabled: false),
-      );
-
-      expect(disabled.fastEditEnabled, isFalse);
-      expect(SiteConfig.fromJson(disabled.toJson()).fastEditEnabled, isFalse);
-      expect(disabled.withPlugins(disabled.plugins).fastEditEnabled, isFalse);
-      expect(SiteConfig.fromSettings(const {}).fastEditEnabled, isTrue);
+      final defaults = SiteConfig.fromSettings(const {});
+      expect(defaults.emojiEnabled, isTrue);
+      expect(defaults.fastEditEnabled, isTrue);
       expect(SiteConfig.fromJson(const {}).fastEditEnabled, isTrue);
     });
 
@@ -276,20 +293,6 @@ void main() {
       }
     });
 
-    test('reads and preserves the automatic image gallery gate', () {
-      final disabled = SiteConfig.fromSettings(
-        settings(enableAutoGridImages: false),
-      );
-      final restored = SiteConfig.fromJson(disabled.toJson());
-
-      expect(disabled.enableAutoGridImages, isFalse);
-      expect(restored.enableAutoGridImages, isFalse);
-      expect(
-        disabled.withPlugins(disabled.plugins).enableAutoGridImages,
-        isFalse,
-      );
-    });
-
     test('reads, validates, and preserves the Top page default period', () {
       final monthly = SiteConfig.fromSettings(
         settings(topPageDefaultPeriod: 'monthly'),
@@ -306,39 +309,6 @@ void main() {
         ).topPageDefaultPeriod,
         SiteConfig.defaultTopPagePeriod,
       );
-    });
-
-    test('reads and preserves the core linkify settings', () {
-      final config = SiteConfig.fromSettings(
-        settings(enableMarkdownLinkify: false, markdownLinkifyTlds: 'fr|dev'),
-      );
-      final restored = SiteConfig.fromJson(config.toJson());
-
-      expect(config.enableMarkdownLinkify, isFalse);
-      expect(config.markdownLinkifyTlds, ['fr', 'dev']);
-      expect(restored, config);
-      expect(config.withPlugins(config.plugins), config);
-    });
-
-    test('reads and persists the core group surface settings', () {
-      final config = SiteConfig.fromSettings(
-        settings(
-          groupDirectoryEnabled: false,
-          userDirectoryEnabled: false,
-          mentionsEnabled: false,
-          smtpEnabled: true,
-        ),
-      );
-
-      expect(config.groupDirectoryEnabled, isFalse);
-      expect(config.userDirectoryEnabled, isFalse);
-      expect(config.mentionsEnabled, isFalse);
-      expect(config.smtpEnabled, isTrue);
-      final restored = SiteConfig.fromJson(config.toJson());
-      expect(restored.groupDirectoryEnabled, isFalse);
-      expect(restored.userDirectoryEnabled, isFalse);
-      expect(restored.mentionsEnabled, isFalse);
-      expect(restored.smtpEnabled, isTrue);
     });
 
     test('falls back to core defaults for everything absent', () {
@@ -474,36 +444,31 @@ void main() {
       expect(config.usePgHeadlinesForExcerpt, isTrue);
     });
 
-    test('enables chat search only from an explicit true setting', () {
-      expect(pluginSettings(const {}).chatSearchEnabled, isFalse);
-      expect(
-        pluginSettings(settings(chatSearchEnabled: true)).chatSearchEnabled,
-        isTrue,
-      );
-      expect(
-        pluginSettings(settings(chatSearchEnabled: false)).chatSearchEnabled,
-        isFalse,
-      );
-      final enabled = pluginSettings(settings(chatSearchEnabled: true));
-      expect(restorePluginSettings(enabled), enabled);
-    });
+    test(
+      'reads chat search and retention settings through one plugin round trip',
+      () {
+        final config = pluginSettings(
+          settings(
+            chatSearchEnabled: true,
+            chatChannelRetentionDays: 180,
+            chatDmRetentionDays: 30,
+          ),
+        );
+        expect(config.chatSearchEnabled, isTrue);
+        expect(config.chatChannelRetentionDays, 180);
+        expect(config.chatDmRetentionDays, 30);
+        expect(restorePluginSettings(config), config);
 
-    test('retains the chat history periods shown in channel settings', () {
-      final config = pluginSettings(
-        settings(chatChannelRetentionDays: 180, chatDmRetentionDays: 30),
-      );
-
-      expect(config.chatChannelRetentionDays, 180);
-      expect(config.chatDmRetentionDays, 30);
-      expect(restorePluginSettings(config), config);
-      expect(pluginSettings(const {}).chatChannelRetentionDays, 0);
-      expect(
-        pluginSettings(
-          settings(chatChannelRetentionDays: -1),
-        ).chatChannelRetentionDays,
-        0,
-      );
-    });
+        final defaults = pluginSettings(const {});
+        expect(defaults.chatSearchEnabled, isFalse);
+        expect(defaults.chatChannelRetentionDays, 0);
+        final disabled = pluginSettings(
+          settings(chatSearchEnabled: false, chatChannelRetentionDays: -1),
+        );
+        expect(disabled.chatSearchEnabled, isFalse);
+        expect(disabled.chatChannelRetentionDays, 0);
+      },
+    );
 
     test('reads and bounds the post time-gap threshold', () {
       expect(
