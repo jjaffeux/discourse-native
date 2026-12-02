@@ -369,8 +369,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the panel is put away with the bar, by the sidebar or a '
-      'composer', (tester) async {
+  testWidgets('the sidebar and composer dismiss the dock panel', (
+    tester,
+  ) async {
     final shell = await fixture.pumpMobileShellFixture(tester);
     await openDockPanel(tester);
     expect(panel, findsOneWidget);
@@ -380,8 +381,15 @@ void main() {
     shell.closeMobileSidebar();
     await tester.pumpAndSettle();
     expect(panel, findsNothing);
-    // The action in the panel's head does what it does, and the composer it
-    // opens puts the bar, and the panel with it, away the frame it arrives.
+    // After the sidebar dismisses the dock, Back belongs to the shell.
+    await tester.tap(find.byKey(const ValueKey('topic-card-7')));
+    await tester.pumpAndSettle();
+    expect(shell.currentContent?.isTopic, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(shell.currentContent?.isTopic, isFalse);
+
+    // Opening the composer hides the dock as soon as the composer appears.
     await openDockPanel(tester);
     await tester.tap(find.byKey(const ValueKey('mobile-new-topic')));
     final composer = find.byKey(const ValueKey('composer-topic-title'));
@@ -392,25 +400,6 @@ void main() {
     expect(panel, findsNothing);
     await tester.pumpAndSettle();
     expect(panel, findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('the back is the shell\'s again once the sidebar has taken the '
-      'bar away with the panel out', (tester) async {
-    final shell = await fixture.pumpMobileShellFixture(tester);
-    await openDockPanel(tester);
-    expect(panel, findsOneWidget);
-    shell.toggleMobileSidebar();
-    await tester.pumpAndSettle();
-    expect(panel, findsNothing);
-    shell.closeMobileSidebar();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('topic-card-7')));
-    await tester.pumpAndSettle();
-    expect(shell.currentContent?.isTopic, isTrue);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(shell.currentContent?.isTopic, isFalse);
     expect(tester.takeException(), isNull);
   });
 
