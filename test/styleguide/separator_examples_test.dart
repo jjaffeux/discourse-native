@@ -259,10 +259,9 @@ void main() {
     },
   );
 
-  for (final example in separatorExamples.examples) {
-    testWidgets('${example.title} fits scaled RTL layouts in every palette', (
-      tester,
-    ) async {
+  testWidgets(
+    'all Separator examples fit scaled RTL layouts in every palette',
+    (tester) async {
       for (final palette in [
         StyleguideTheme.light,
         StyleguideTheme.dark,
@@ -271,25 +270,31 @@ void main() {
       ]) {
         final theme = ValueNotifier(palette.resolve(AppTheme.light));
         addTearDown(theme.dispose);
-        for (final width in [320.0, 768.0]) {
-          await _pump(
-            tester,
-            example,
-            theme: theme,
-            width: width,
-            textScale: 2,
-            direction: TextDirection.rtl,
-          );
-          expect(find.byType(DSeparator), findsWidgets);
-          expect(
-            tester.takeException(),
-            isNull,
-            reason: '${palette.name} / $width',
-          );
+        for (final example in separatorExamples.examples) {
+          for (final width in [320.0, 768.0]) {
+            await _pump(
+              tester,
+              example,
+              theme: theme,
+              width: width,
+              textScale: 2,
+              direction: TextDirection.rtl,
+            );
+            expect(
+              find.byType(DSeparator),
+              findsWidgets,
+              reason: example.title,
+            );
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: '${example.title} in ${palette.name} at $width',
+            );
+          }
         }
       }
-    });
-  }
+    },
+  );
 
   testWidgets('catalogue search opens the real Separator examples', (
     tester,
@@ -378,6 +383,7 @@ Future<void> _pump(
                 child: SizedBox(
                   width: width,
                   child: SingleChildScrollView(
+                    key: ValueKey(example.title),
                     child: Center(child: Builder(builder: example.builder)),
                   ),
                 ),

@@ -6,14 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final example in checkboxExamples.examples) {
-    testWidgets(
-      '${example.title} renders real controls in all themes at 200% RTL',
-      (tester) async {
-        for (final theme in StyleguideTheme.values) {
+  testWidgets(
+    'all Checkbox examples render real controls in all themes at 200% RTL',
+    (tester) async {
+      for (final palette in StyleguideTheme.values) {
+        final theme = palette.resolve(AppTheme.light);
+        for (final example in checkboxExamples.examples) {
+          final reason = '${example.title} in ${palette.name}';
           await tester.pumpWidget(
             MaterialApp(
-              theme: theme.resolve(AppTheme.light),
+              theme: theme,
               home: Scaffold(
                 body: MediaQuery(
                   data: const MediaQueryData(
@@ -23,6 +25,7 @@ void main() {
                   child: Directionality(
                     textDirection: TextDirection.rtl,
                     child: SingleChildScrollView(
+                      key: ValueKey(example.title),
                       child: SizedBox(
                         width: 360,
                         child: Builder(builder: example.builder),
@@ -34,12 +37,12 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.byType(DCheckbox), findsWidgets);
-          expect(tester.takeException(), null);
+          expect(find.byType(DCheckbox), findsWidgets, reason: reason);
+          expect(tester.takeException(), isNull, reason: reason);
         }
-      },
-    );
-  }
+      }
+    },
+  );
   testWidgets('table partial/all/none and form recovery work', (tester) async {
     Future<void> show(String title) => tester.pumpWidget(
       MaterialApp(

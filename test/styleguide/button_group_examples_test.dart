@@ -35,20 +35,20 @@ void main() {
     );
   });
 
-  for (final example in buttonGroupExamples.examples) {
-    testWidgets('${example.title} fits a narrow RTL large-text preview', (
-      tester,
-    ) async {
+  testWidgets('all Button Group examples fit a narrow RTL large-text preview', (
+    tester,
+  ) async {
+    for (final example in buttonGroupExamples.examples) {
       await _pump(
         tester,
         example.title,
         direction: TextDirection.rtl,
         textScale: 2,
       );
-      expect(find.byType(DButtonGroup), findsWidgets);
-      expect(tester.takeException(), isNull);
-    });
-  }
+      expect(find.byType(DButtonGroup), findsWidgets, reason: example.title);
+      expect(tester.takeException(), isNull, reason: example.title);
+    }
+  });
 
   testWidgets(
     'input and controlled fixture state survives a live theme change',
@@ -212,6 +212,7 @@ Future<void> _pump(
           child: MediaQuery(
             data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
             child: SingleChildScrollView(
+              key: ValueKey(title),
               padding: const EdgeInsets.all(16),
               child: Builder(
                 builder: buttonGroupExamples.examples
