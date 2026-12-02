@@ -316,10 +316,11 @@ void main() {
 
   group('cooked selection reconstruction', () {
     test(
-      'quotes literal Markdown without changing its cooked meaning',
+      'quotes complete and partial literal Markdown with exact cooked output',
       () async {
         final cooker = OfflineCookingService();
         addTearDown(cooker.dispose);
+        final snapshot = CookingSnapshot(siteId: 'test', accountId: 'test');
         const cooked = '<p>Use *literal* markers and `ticks`.</p>';
         final resolver = PostQuoteSelectionResolver(cooked);
         for (final contents in [
@@ -327,13 +328,25 @@ void main() {
           resolver.entirePost,
         ]) {
           final result = await cooker.cook(
-            CookingRequest(
-              raw: contents,
-              snapshot: CookingSnapshot(siteId: 'test', accountId: 'test'),
-            ),
+            CookingRequest(raw: contents, snapshot: snapshot),
           );
-          expect(result.html, cooked);
+          expect(result.html, cooked, reason: contents);
         }
+
+        final partial = PostQuoteSelectionResolver(
+          '<p>Before *literal* <strong>and _more_</strong> '
+          '<code>a`b</code> after.</p>',
+        );
+        final result = await cooker.cook(
+          CookingRequest(
+            raw: partial.contentsFor('*literal* and _more_ a`b'),
+            snapshot: snapshot,
+          ),
+        );
+        expect(
+          result.html,
+          '<p>*literal* <strong>and _more_</strong> <code>a`b</code></p>',
+        );
       },
     );
 
@@ -417,28 +430,6 @@ void main() {
         '[quote]\n*literal* and `ticks`\n[/quote]',
       );
     });
-
-    test(
-      'round trips a partial selection across literal prose, marks, and code',
-      () async {
-        final cooker = OfflineCookingService();
-        addTearDown(cooker.dispose);
-        final resolver = PostQuoteSelectionResolver(
-          '<p>Before *literal* <strong>and _more_</strong> '
-          '<code>a`b</code> after.</p>',
-        );
-        final result = await cooker.cook(
-          CookingRequest(
-            raw: resolver.contentsFor('*literal* and _more_ a`b'),
-            snapshot: CookingSnapshot(siteId: 'test', accountId: 'test'),
-          ),
-        );
-        expect(
-          result.html,
-          '<p>*literal* <strong>and _more_</strong> <code>a`b</code></p>',
-        );
-      },
-    );
 
     test('keeps unmatched composer quote Markdown unchanged', () {
       final resolver = PostQuoteSelectionResolver('<p>*literal*</p>');

@@ -1356,70 +1356,75 @@ void main() {
     }
   }
 
-  for (final page in [false, true]) {
-    for (final missingCredentials in [false, true]) {
-      test(
-        'member ${page ? 'page' : 'refresh'} retains results after '
-        '${missingCredentials ? 'missing credentials' : 'failure'}',
-        () async {
-          final credentials = FakeApiCredentialReader()..keys[_site] = 'key';
+  test(
+    'member refresh and paging retain results through failures and retry',
+    () async {
+      final credentials = FakeApiCredentialReader();
+      final api = _ControlledAssignedGroupApi();
+      final controller = AssignedGroupController(
+        api: api,
+        requests: FakePluginRequestHost(credentials: credentials),
+      );
+      addTearDown(controller.dispose);
+
+      for (final page in [false, true]) {
+        for (final missingCredentials in [false, true]) {
+          final group =
+              '${page ? "page" : "refresh"}-${missingCredentials ? "no-key" : "offline"}';
+          credentials.keys[_site] = 'key';
           final failure = Completer<AssignedGroupMembersPage>();
-          final api = _ControlledAssignedGroupApi()
-            ..memberResults.addAll([
-              _completed(_members(1, hasMore: true)),
-              if (!missingCredentials) failure,
-            ]);
-          final controller = AssignedGroupController(
-            api: api,
-            requests: FakePluginRequestHost(credentials: credentials),
-          );
-          addTearDown(controller.dispose);
+          api.memberResults.addAll([
+            _completed(_members(1, hasMore: true)),
+            if (!missingCredentials) failure,
+          ]);
           Future<void> load() => page
-              ? controller.loadMoreMembers(siteUrl: _site, groupName: 'support')
+              ? controller.loadMoreMembers(siteUrl: _site, groupName: group)
               : controller.loadMembers(
                   siteUrl: _site,
-                  groupName: 'support',
+                  groupName: group,
                   refresh: true,
                 );
-          await controller.loadMembers(siteUrl: _site, groupName: 'support');
+          await controller.loadMembers(siteUrl: _site, groupName: group);
           if (missingCredentials) credentials.keys.clear();
           final failedLoad = load();
           await pumpEventQueue();
           if (!missingCredentials) failure.completeError(StateError('offline'));
           await failedLoad;
-          final state = controller.membersStateFor(_site, 'support');
-          expect(state.members.single.id, 1);
-          expect(state.assignmentCount, 10);
-          expect(state.nextOffset, 50);
-          expect(state.hasMore, isTrue);
-          expect(state.error, isNotNull);
-          expect(state.pageError, page);
-          expect(state.loading, isFalse);
-          expect(state.loadingMore, isFalse);
+          final state = controller.membersStateFor(_site, group);
+          expect(state.members.single.id, 1, reason: group);
+          expect(state.assignmentCount, 10, reason: group);
+          expect(state.nextOffset, 50, reason: group);
+          expect(state.hasMore, isTrue, reason: group);
+          expect(state.error, isNotNull, reason: group);
+          expect(state.pageError, page, reason: group);
+          expect(state.loading, isFalse, reason: group);
+          expect(state.loadingMore, isFalse, reason: group);
           final calls = api.memberCalls.length;
           if (!page) {
-            await controller.loadMoreMembers(
-              siteUrl: _site,
-              groupName: 'support',
-            );
-            expect(api.memberCalls, hasLength(calls));
+            await controller.loadMoreMembers(siteUrl: _site, groupName: group);
+            expect(api.memberCalls, hasLength(calls), reason: group);
           }
           credentials.keys[_site] = 'restored';
           api.memberResults.add(_completed(_members(2, offset: page ? 50 : 0)));
           await load();
-          expect(api.memberCalls.last.offset, page ? 50 : 0);
-          expect(controller.membersStateFor(_site, 'support').error, isNull);
+          expect(api.memberCalls.last.offset, page ? 50 : 0, reason: group);
+          expect(
+            controller.membersStateFor(_site, group).error,
+            isNull,
+            reason: group,
+          );
           expect(
             controller
-                .membersStateFor(_site, 'support')
+                .membersStateFor(_site, group)
                 .members
                 .map((member) => member.id),
             page ? [1, 2] : [2],
+            reason: group,
           );
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   for (final dispose in [false, true]) {
     test('member loading listener ${dispose ? 'disposes' : 'forgets'} '
