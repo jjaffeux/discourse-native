@@ -28,6 +28,88 @@ void main() {
     PaintingBinding.instance.imageCache.clear();
     addTearDown(PaintingBinding.instance.imageCache.clear);
   });
+  Future<void> checkPosterCrop(
+    WidgetTester tester, {
+    required Uint8List bytes,
+    required bool youtube,
+    required String name,
+    required Size source,
+    required Size expected,
+  }) async {
+    final harness = _PosterHarness(bytes);
+    await tester.pumpWidget(harness.app(youtube: youtube));
+    await _waitForImage(tester, expected: expected);
+    final raw = tester.widget<RawImage>(find.byType(RawImage));
+    expect(raw.fit, BoxFit.cover);
+    final viewport = tester.getSize(find.byType(RawImage));
+    final originalCrop = applyBoxFit(BoxFit.cover, source, viewport);
+    final decodedCrop = applyBoxFit(raw.fit!, expected, viewport);
+    expect(
+      decodedCrop.source.width / expected.width,
+      closeTo(originalCrop.source.width / source.width, 0.002),
+    );
+    expect(
+      decodedCrop.source.height / expected.height,
+      closeTo(originalCrop.source.height / source.height, 0.002),
+    );
+    expect(decodedCrop.destination, viewport);
+    expect(
+      PaintingBinding.instance.imageCache.currentSizeBytes,
+      expected.width * expected.height * 4,
+    );
+    debugPrint(
+      'CONTROL ${youtube ? 'YouTube' : 'uploaded'} $name source=$source decoded=$expected',
+    );
+    expect(harness.playerBuilds, 0);
+    expect(tester.takeException(), isNull);
+  }
+
+  for (final sample in const [
+    (
+      name: 'normal',
+      source: Size(1280, 720),
+      uploaded: Size(683, 384),
+      youtube: Size(740, 416),
+    ),
+    (
+      name: 'very wide',
+      source: Size(6400, 800),
+      uploaded: Size(3072, 384),
+      youtube: Size(3328, 416),
+    ),
+  ]) {
+    testWidgets(
+      '${sample.name} poster preserves cover crop without decoding an upscale for both sources',
+      (tester) async {
+        tester.view.devicePixelRatio = 2;
+        addTearDown(tester.view.reset);
+        final bytes = await _pngBytes(tester, sample.source);
+        await checkPosterCrop(
+          tester,
+          bytes: bytes,
+          youtube: false,
+          name: sample.name,
+          source: sample.source,
+          expected: sample.uploaded,
+        );
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        final cache = PaintingBinding.instance.imageCache;
+        cache.clear();
+        cache.clearLiveImages();
+        await checkPosterCrop(
+          tester,
+          bytes: bytes,
+          youtube: true,
+          name: sample.name,
+          source: sample.source,
+          expected: sample.youtube,
+        );
+      },
+    );
+  }
+
   for (final youtube in [false, true]) {
     for (final cached in [false, if (youtube) true]) {
       testWidgets(
@@ -124,18 +206,6 @@ void main() {
     }
 
     for (final sample in [
-      (
-        name: 'normal',
-        source: const Size(1280, 720),
-        uploaded: const Size(683, 384),
-        youtube: const Size(740, 416),
-      ),
-      (
-        name: 'very wide',
-        source: const Size(6400, 800),
-        uploaded: const Size(3072, 384),
-        youtube: const Size(3328, 416),
-      ),
       if (!youtube)
         (
           name: 'very tall',
@@ -166,43 +236,18 @@ void main() {
         ),
     ]) {
       testWidgets(
-        '${youtube ? 'YouTube' : 'uploaded'} ${sample.name} poster preserves cover crop without decoding an upscale',
+        '${youtube ? "YouTube" : "uploaded"} ${sample.name} poster preserves cover crop without decoding an upscale',
         (tester) async {
           tester.view.devicePixelRatio = 2;
           addTearDown(tester.view.reset);
-          final harness = _PosterHarness(
-            await _pngBytes(tester, sample.source),
+          await checkPosterCrop(
+            tester,
+            bytes: await _pngBytes(tester, sample.source),
+            youtube: youtube,
+            name: sample.name,
+            source: sample.source,
+            expected: youtube ? sample.youtube : sample.uploaded,
           );
-          await tester.pumpWidget(harness.app(youtube: youtube));
-          final expected = youtube ? sample.youtube : sample.uploaded;
-          await _waitForImage(tester, expected: expected);
-          final raw = tester.widget<RawImage>(find.byType(RawImage));
-          expect(raw.fit, BoxFit.cover);
-          final viewport = tester.getSize(find.byType(RawImage));
-          final originalCrop = applyBoxFit(
-            BoxFit.cover,
-            sample.source,
-            viewport,
-          );
-          final decodedCrop = applyBoxFit(raw.fit!, expected, viewport);
-          expect(
-            decodedCrop.source.width / expected.width,
-            closeTo(originalCrop.source.width / sample.source.width, 0.002),
-          );
-          expect(
-            decodedCrop.source.height / expected.height,
-            closeTo(originalCrop.source.height / sample.source.height, 0.002),
-          );
-          expect(decodedCrop.destination, viewport);
-          expect(
-            PaintingBinding.instance.imageCache.currentSizeBytes,
-            expected.width * expected.height * 4,
-          );
-          debugPrint(
-            'CONTROL ${youtube ? 'YouTube' : 'uploaded'} ${sample.name} source=${sample.source} decoded=$expected',
-          );
-          expect(harness.playerBuilds, 0);
-          expect(tester.takeException(), isNull);
         },
       );
     }
