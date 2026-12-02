@@ -120,7 +120,7 @@ void main() {
         return fixture;
       }
 
-      testWidgets('notifications about something else rebuild no row', (
+      testWidgets('unrelated updates and filter typing rebuild no row', (
         tester,
       ) async {
         final fixture = await open(tester);
@@ -142,15 +142,10 @@ void main() {
           await tester.pump();
         }, (element) => _isPage(element) || _isBodyCell(element));
 
-        expect(rebuilds, 0);
-      });
+        expect(rebuilds, 0, reason: 'unrelated updates');
+        expect(_fieldText(tester), isEmpty);
 
-      testWidgets('typing in the filter rebuilds only the field', (
-        tester,
-      ) async {
-        await open(tester);
-
-        final rebuilds = await _rebuildsDuring(
+        final filterRebuilds = await _rebuildsDuring(
           () async {
             _type(tester, 'sam');
             await tester.pump();
@@ -159,7 +154,7 @@ void main() {
               _isPage(element) || _isTable(element) || _isBodyCell(element),
         );
 
-        expect(rebuilds, 0);
+        expect(filterRebuilds, 0, reason: 'filter typing');
         expect(_fieldText(tester), 'sam');
       });
 

@@ -2849,56 +2849,35 @@ void main() {
       },
     );
 
-    test(
-      'apply a directory event without re-subscribing the directory channel',
-      () async {
-        final counting = _CountingTracker();
-        firstTracker = counting;
-        await controller.ensureLoaded(firstSite);
-        expect(counting.subscribeCounts, {
-          '/voice/rooms/index': 1,
-          '/voice/call-ring/1': 1,
-          '/voice/rooms/7': 1,
-        });
+    test('directory loads and events reuse live subscriptions', () async {
+      final counting = _CountingTracker();
+      firstTracker = counting;
+      const subscriptions = {
+        '/voice/rooms/index': 1,
+        '/voice/call-ring/1': 1,
+        '/voice/rooms/7': 1,
+      };
 
-        counting.deliver(
-          '/voice/rooms/index',
-          renamedRoomEvent(),
-          messageId: 145,
-        );
+      await controller.ensureLoaded(firstSite);
+      expect(counting.subscribeCounts, subscriptions, reason: 'initial load');
+      await controller.ensureLoaded(firstSite);
+      expect(counting.subscribeCounts, subscriptions, reason: 'repeated load');
+      await controller.ensureLoaded(firstSite, force: true);
+      expect(counting.subscribeCounts, subscriptions, reason: 'forced load');
 
-        expect(controller.room(firstSite, 7)?.name, 'Renamed Room');
-        expect(counting.subscribeCounts, {
-          '/voice/rooms/index': 1,
-          '/voice/call-ring/1': 1,
-          '/voice/rooms/7': 1,
-        });
-        expect(counting.subscriberCount('/voice/rooms/index'), 1);
-      },
-    );
-
-    test(
-      'reuse live subscriptions across repeated and forced directory loads',
-      () async {
-        final counting = _CountingTracker();
-        firstTracker = counting;
-        await controller.ensureLoaded(firstSite);
-
-        await controller.ensureLoaded(firstSite);
-        expect(counting.subscribeCounts, {
-          '/voice/rooms/index': 1,
-          '/voice/call-ring/1': 1,
-          '/voice/rooms/7': 1,
-        });
-
-        await controller.ensureLoaded(firstSite, force: true);
-        expect(counting.subscribeCounts, {
-          '/voice/rooms/index': 1,
-          '/voice/call-ring/1': 1,
-          '/voice/rooms/7': 1,
-        });
-      },
-    );
+      counting.deliver(
+        '/voice/rooms/index',
+        renamedRoomEvent(),
+        messageId: 145,
+      );
+      expect(controller.room(firstSite, 7)?.name, 'Renamed Room');
+      expect(
+        counting.subscribeCounts,
+        subscriptions,
+        reason: 'directory event',
+      );
+      expect(counting.subscriberCount('/voice/rooms/index'), 1);
+    });
 
     test('reuse live subscriptions across a join', () async {
       final counting = _CountingTracker();
