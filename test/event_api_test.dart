@@ -125,51 +125,66 @@ void main() {
     },
   );
 
-  group('event list date bounds', () {
-    for (final (name, upcoming, after, before, dates) in [
-      (
-        'unbounded requests retain historical events',
-        false,
-        null,
-        null,
-        <String, String>{},
-      ),
-      (
-        'upcoming requests use an ISO timestamp and retain an upper bound',
-        true,
-        null,
-        DateTime.parse('2100-02-01T12:00:00+02:00'),
-        {
-          'after': '2026-09-08T08:00:00.000Z',
-          'before': '2100-02-01T10:00:00.000Z',
-        },
-      ),
-      (
-        'historical ranges retain both UTC bounds',
-        false,
-        DateTime.parse('2000-01-01T12:00:00+02:00'),
-        DateTime.parse('2000-02-01T12:00:00+02:00'),
-        {
-          'after': '2000-01-01T10:00:00.000Z',
-          'before': '2000-02-01T10:00:00.000Z',
-        },
-      ),
-      (
-        'an explicit lower bound takes precedence over upcoming',
-        true,
-        DateTime.parse('2000-01-01T12:00:00+02:00'),
-        null,
-        {'after': '2000-01-01T10:00:00.000Z'},
-      ),
-      (
-        'an upper bound does not introduce an upcoming lower bound',
-        false,
-        null,
-        DateTime.parse('2000-02-01T12:00:00+02:00'),
-        {'before': '2000-02-01T10:00:00.000Z'},
-      ),
-    ]) {
-      test(name, () async {
+  test(
+    'event list serializes date bounds and preserves server results',
+    () async {
+      final transport = RecordingPluginTransport();
+      final api = DiscourseEventApi(transport, clock: eventTestNow);
+      final response = {
+        'events': [
+          eventJson(
+            overrides: {
+              'recurrence': null,
+              'starts_at': '2000-01-02T10:00:00Z',
+              'ends_at': '2000-01-02T11:00:00Z',
+            },
+          ),
+        ],
+      };
+
+      for (final (name, upcoming, after, before, dates) in [
+        (
+          'unbounded requests retain historical events',
+          false,
+          null,
+          null,
+          <String, String>{},
+        ),
+        (
+          'upcoming requests use an ISO timestamp and retain an upper bound',
+          true,
+          null,
+          DateTime.parse('2100-02-01T12:00:00+02:00'),
+          {
+            'after': '2026-09-08T08:00:00.000Z',
+            'before': '2100-02-01T10:00:00.000Z',
+          },
+        ),
+        (
+          'historical ranges retain both UTC bounds',
+          false,
+          DateTime.parse('2000-01-01T12:00:00+02:00'),
+          DateTime.parse('2000-02-01T12:00:00+02:00'),
+          {
+            'after': '2000-01-01T10:00:00.000Z',
+            'before': '2000-02-01T10:00:00.000Z',
+          },
+        ),
+        (
+          'an explicit lower bound takes precedence over upcoming',
+          true,
+          DateTime.parse('2000-01-01T12:00:00+02:00'),
+          null,
+          {'after': '2000-01-01T10:00:00.000Z'},
+        ),
+        (
+          'an upper bound does not introduce an upcoming lower bound',
+          false,
+          null,
+          DateTime.parse('2000-02-01T12:00:00+02:00'),
+          {'before': '2000-02-01T10:00:00.000Z'},
+        ),
+      ]) {
         final path = Uri(
           path: '/discourse-post-event/events.json',
           queryParameters: {
@@ -180,36 +195,25 @@ void main() {
             ...dates,
           },
         ).toString();
-        final transport = RecordingPluginTransport(
-          responses: {
-            'GET $path': {
-              'events': [
-                eventJson(
-                  overrides: {
-                    'recurrence': null,
-                    'starts_at': '2000-01-02T10:00:00Z',
-                    'ends_at': '2000-01-02T11:00:00Z',
-                  },
-                ),
-              ],
-            },
-          },
+        transport.responses['GET $path'] = response;
+        final requestsBefore = transport.requests.length;
+        final result = await api.list(
+          eventSite,
+          credentials,
+          upcoming: upcoming,
+          after: after,
+          before: before,
         );
 
-        final result = await DiscourseEventApi(transport, clock: eventTestNow)
-            .list(
-              eventSite,
-              credentials,
-              upcoming: upcoming,
-              after: after,
-              before: before,
-            );
-
-        expect(result.map((event) => event.id), [42]);
-        expect(transport.requests.map((r) => (r.method, r.path)), [
-          ('GET', path),
-        ]);
-      });
-    }
-  });
+        expect(result.map((event) => event.id), [42], reason: name);
+        expect(
+          transport.requests
+              .skip(requestsBefore)
+              .map((request) => (request.method, request.path)),
+          [('GET', path)],
+          reason: name,
+        );
+      }
+    },
+  );
 }

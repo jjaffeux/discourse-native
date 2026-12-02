@@ -9,31 +9,29 @@ import 'package:http/testing.dart';
 void main() {
   group('GIF proxy API', () {
     test(
-      'accepts initial position zero and consumes terminal next zero',
+      'validates search and preserves initial, opaque, and terminal cursors',
       () async {
         var requests = 0;
         late http.Request sent;
+        var response = {
+          'results': [
+            {
+              'title': 'Last cat',
+              'media_formats': {
+                'webp': {
+                  'url': 'https://cdn.example/last-cat.webp',
+                  'dims': [320, 180],
+                },
+              },
+            },
+          ],
+          'next': '0',
+        };
         final api = DiscourseApi(
           client: MockClient((request) async {
             requests++;
             sent = request;
-            return http.Response(
-              jsonEncode({
-                'results': [
-                  {
-                    'title': 'Last cat',
-                    'media_formats': {
-                      'webp': {
-                        'url': 'https://cdn.example/last-cat.webp',
-                        'dims': [320, 180],
-                      },
-                    },
-                  },
-                ],
-                'next': '0',
-              }),
-              200,
-            );
+            return http.Response(jsonEncode(response), 200);
           }),
         );
         addTearDown(api.close);
@@ -72,6 +70,45 @@ void main() {
         expect(page.results.single.title, 'Last cat');
         expect(page.nextPosition, isNull);
         expect(page.hasMore, isFalse);
+
+        response = {
+          'results': [
+            {
+              'title': 'Dancing cat',
+              'media_formats': {
+                'webp': {
+                  'url': 'https://cdn.example/cat.webp',
+                  'dims': [320, 180],
+                },
+                'gif': {
+                  'url': 'https://cdn.example/cat.gif',
+                  'dims': [640, 360],
+                },
+              },
+            },
+            {'title': 'Missing format'},
+          ],
+          'next': ' next/48 ',
+        };
+        final nextPage = await GifsApiClient(api).searchGifs(
+          siteUrl: 'https://forum.example',
+          apiKey: 'secret',
+          clientId: 'native-client',
+          query: ' dancing cat ',
+          fileDetail: 'gif',
+          position: ' cursor/24 ',
+        );
+
+        expect(sent.url.path, '/gifs/search.json');
+        expect(sent.url.queryParameters, {
+          'q': 'dancing cat',
+          'pos': 'cursor/24',
+        });
+        expect(sent.headers['User-Api-Key'], 'secret');
+        expect(nextPage.results, hasLength(1));
+        expect(nextPage.results.single.url, 'https://cdn.example/cat.gif');
+        expect(nextPage.results.single.width, 640);
+        expect(nextPage.nextPosition, 'next/48');
       },
     );
 
@@ -111,61 +148,6 @@ void main() {
         expect(categories, hasLength(1));
         expect(categories.single.title, 'Celebrate');
         expect(categories.single.searchTerm, 'celebration');
-      },
-    );
-
-    test(
-      'searches with the opaque cursor and selects the requested format',
-      () async {
-        late http.Request sent;
-        final api = DiscourseApi(
-          client: MockClient((request) async {
-            sent = request;
-            return http.Response(
-              jsonEncode({
-                'results': [
-                  {
-                    'title': 'Dancing cat',
-                    'media_formats': {
-                      'webp': {
-                        'url': 'https://cdn.example/cat.webp',
-                        'dims': [320, 180],
-                      },
-                      'gif': {
-                        'url': 'https://cdn.example/cat.gif',
-                        'dims': [640, 360],
-                      },
-                    },
-                  },
-                  {'title': 'Missing format'},
-                ],
-                'next': ' next/48 ',
-              }),
-              200,
-            );
-          }),
-        );
-        addTearDown(api.close);
-
-        final page = await GifsApiClient(api).searchGifs(
-          siteUrl: 'https://forum.example',
-          apiKey: 'secret',
-          clientId: 'native-client',
-          query: ' dancing cat ',
-          fileDetail: 'gif',
-          position: ' cursor/24 ',
-        );
-
-        expect(sent.url.path, '/gifs/search.json');
-        expect(sent.url.queryParameters, {
-          'q': 'dancing cat',
-          'pos': 'cursor/24',
-        });
-        expect(sent.headers['User-Api-Key'], 'secret');
-        expect(page.results, hasLength(1));
-        expect(page.results.single.url, 'https://cdn.example/cat.gif');
-        expect(page.results.single.width, 640);
-        expect(page.nextPosition, 'next/48');
       },
     );
 
