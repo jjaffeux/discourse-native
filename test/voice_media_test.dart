@@ -2032,6 +2032,73 @@ void main() {
       },
     );
 
+    test(
+      'end-of-candidates does not start a peer for a resuming member',
+      () async {
+        final peer = _FakePeerConnection();
+        final response = _meshJoin(localUserId: 10, remoteUserId: 20);
+        final sentTypes = <Object?>[];
+        final media = MeshVoiceMediaSession(
+          join: join(roomType: VoiceRoomType.open, role: VoiceRole.participant),
+          localUserId: 10,
+          sendSignal: (_, event) async => sentTypes.add(event['type']),
+          audioPublishingAllowed: false,
+          createPeerConnection: (_) async => peer,
+        );
+        addTearDown(media.dispose);
+        await media.connect();
+        await media.syncParticipants(
+          response.room.participants,
+          resumingIds: {20},
+        );
+
+        for (final marker in [null, '']) {
+          await media.handleSignal(20, {
+            'type': 'candidate',
+            'candidate': {'candidate': marker},
+          });
+        }
+        expect(sentTypes, isEmpty);
+
+        await media.handleSignal(20, {'type': 'offer', 'sdp': 'resume-offer'});
+        expect(sentTypes, ['answer']);
+      },
+    );
+
+    test(
+      'sends real local ICE candidates without completion markers',
+      () async {
+        final sent = Completer<Map<String, Object?>>();
+        final peer = _FakePeerConnection();
+        final media = _meshSession(
+          peer: peer,
+          localUserId: 20,
+          remoteUserId: 10,
+          audioPublishingAllowed: false,
+          sendSignal: (_, event) async => sent.complete(event),
+        );
+        addTearDown(media.dispose);
+        await media.connect();
+
+        const candidate =
+            'candidate:1 1 UDP 2122260223 2001:db8::1 54321 typ host';
+        for (final value in [null, '', candidate]) {
+          peer.onIceCandidate?.call(rtc.RTCIceCandidate(value, '0', 0));
+        }
+        final batch = await sent.future.timeout(const Duration(seconds: 2));
+        expect(batch['events'], [
+          {
+            'type': 'candidate',
+            'candidate': {
+              'candidate': candidate,
+              'sdpMid': '0',
+              'sdpMLineIndex': 0,
+            },
+          },
+        ]);
+      },
+    );
+
     test('drops oversized SDP and candidate fields without throwing', () async {
       final peer = _FakePeerConnection();
       final media = _meshSession(

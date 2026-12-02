@@ -282,13 +282,9 @@ final class _MeshCandidateSignal extends _MeshInboundSignal {
     required this.sdpMLineIndex,
   });
 
-  final String? candidate;
+  final String candidate;
   final String? sdpMid;
   final int? sdpMLineIndex;
-}
-
-final class _MeshEndOfCandidatesSignal extends _MeshInboundSignal {
-  const _MeshEndOfCandidatesSignal();
 }
 
 _MeshInboundSignal? _parseMeshInboundSignal(Map<String, dynamic> data) {
@@ -304,13 +300,10 @@ _MeshInboundSignal? _parseMeshInboundSignal(Map<String, dynamic> data) {
       final raw = data['candidate'];
       if (raw is! Map) return null;
       final candidate = raw['candidate'];
-      if (candidate != null && candidate is! String) return null;
-      if (candidate is String &&
+      if (candidate is! String ||
+          candidate.isEmpty ||
           candidate.length > _maxMeshCandidateCodeUnits) {
         return null;
-      }
-      if (candidate == null || (candidate is String && candidate.isEmpty)) {
-        return const _MeshEndOfCandidatesSignal();
       }
       final sdpMid = raw['sdpMid'];
       if (sdpMid != null && sdpMid is! String) return null;
@@ -334,7 +327,7 @@ _MeshInboundSignal? _parseMeshInboundSignal(Map<String, dynamic> data) {
         return null;
       }
       return _MeshCandidateSignal(
-        candidate: candidate as String?,
+        candidate: candidate,
         sdpMid: sdpMid as String?,
         sdpMLineIndex: sdpMLineIndex,
       );
@@ -857,7 +850,8 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
     var setupSucceeded = false;
     try {
       peer.onIceCandidate = (candidate) {
-        if (!identical(_peers[peerId], peer) || candidate.candidate == null) {
+        if (!identical(_peers[peerId], peer) ||
+            candidate.candidate?.isNotEmpty != true) {
           return;
         }
 
@@ -1089,8 +1083,6 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
         } else {
           await peer.addCandidate(parsed);
         }
-      case _MeshEndOfCandidatesSignal():
-        {}
     }
   }
 
