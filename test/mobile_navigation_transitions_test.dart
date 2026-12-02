@@ -410,75 +410,85 @@ void main() {
     }, variant: _platforms);
   }
 
-  for (final departure in [
-    'push',
-    'replace',
-    'topic',
-    'topic link',
-    'topic post',
-    'page link',
-    'channel',
-  ]) {
-    testWidgets('chat root starts a fresh $departure after returning to root', (
-      tester,
-    ) async {
-      final shell = await pumpMobileShellFixture(tester);
-      shell.selectMobilePanel('chat');
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
-      await tester.pumpAndSettle();
-      shell.handleBack();
-      await tester.pumpAndSettle();
-      if (departure.startsWith('topic')) {
-        shell.openTopic(
-          const Topic(id: 7, title: 'Shared topic card', slug: 'shared'),
-        );
+  for (final topicDepartures in [false, true]) {
+    final destinations = topicDepartures
+        ? const ['topic', 'topic link', 'topic post']
+        : const ['push', 'replace', 'page link', 'channel'];
+    testWidgets(
+      'chat root starts fresh ${topicDepartures ? 'topic' : 'non-topic'} departures',
+      (tester) async {
+        final shell = await pumpMobileShellFixture(tester);
+        shell.selectMobilePanel('chat');
         await tester.pumpAndSettle();
-        shell.handleBack();
-        await tester.pumpAndSettle();
-        expect(shell.activeTab!.currentContent.topicId, 7);
-      }
-      expect(shell.currentContent, isNull);
-      _expectChrome();
-      switch (departure) {
-        case 'push':
-          shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
-        case 'replace':
-          shell.replaceCurrentContent(
-            ContentRoute.topicList(TopicListMode.latest),
-          );
-        case 'topic':
-          shell.openTopic(
-            const Topic(id: 7, title: 'Shared topic card', slug: 'shared'),
-          );
-        case 'topic link':
+        for (final departure in destinations) {
+          await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
+          await tester.pumpAndSettle();
+          shell.handleBack();
+          await tester.pumpAndSettle();
+          if (topicDepartures) {
+            shell.openTopic(
+              const Topic(id: 7, title: 'Shared topic card', slug: 'shared'),
+            );
+            await tester.pumpAndSettle();
+            shell.handleBack();
+            await tester.pumpAndSettle();
+            expect(shell.activeTab!.currentContent.topicId, 7);
+          }
+          expect(shell.currentContent, isNull);
+          _expectChrome();
+          switch (departure) {
+            case 'push':
+              shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
+            case 'replace':
+              shell.replaceCurrentContent(
+                ContentRoute.topicList(TopicListMode.latest),
+              );
+            case 'topic':
+              shell.openTopic(
+                const Topic(id: 7, title: 'Shared topic card', slug: 'shared'),
+              );
+            case 'topic link':
+              expect(
+                shell.openTopicUrl('https://meta.discourse.org/t/shared/7'),
+                isTrue,
+              );
+            case 'topic post':
+              shell.openTopicPost(
+                siteUrl: 'https://meta.discourse.org',
+                topicId: 7,
+                postNumber: 1,
+              );
+            case 'page link':
+              expect(
+                shell.openCorePageUrl('https://meta.discourse.org/u'),
+                isTrue,
+              );
+            case 'channel':
+              expect(shell.openChatChannel(10), isTrue);
+          }
+          await tester.pumpAndSettle();
+          expect(shell.mobilePane, MobilePane.content);
+          expect(shell.currentContent, isNotNull);
           expect(
-            shell.openTopicUrl('https://meta.discourse.org/t/shared/7'),
-            isTrue,
+            shell.activeTab!.contentStack,
+            hasLength(1),
+            reason: departure,
           );
-        case 'topic post':
-          shell.openTopicPost(
-            siteUrl: 'https://meta.discourse.org',
-            topicId: 7,
-            postNumber: 1,
+          expect(
+            shell.mobileNavigation.canGoForward,
+            isFalse,
+            reason: departure,
           );
-        case 'page link':
-          expect(shell.openCorePageUrl('https://meta.discourse.org/u'), isTrue);
-        case 'channel':
-          expect(shell.openChatChannel(10), isTrue);
-      }
-      await tester.pumpAndSettle();
-      expect(shell.mobilePane, MobilePane.content);
-      expect(shell.currentContent, isNotNull);
-      expect(shell.activeTab!.contentStack, hasLength(1));
-      expect(shell.mobileNavigation.canGoForward, isFalse);
-      expect(shell.handleBack(), isTrue);
-      await tester.pumpAndSettle();
-      expect(shell.currentContent, isNull);
-      expect(find.byType(ChatMobileSidebar), findsOneWidget);
-      _expectChrome();
-      expect(tester.takeException(), isNull);
-    }, variant: _platforms);
+          expect(shell.handleBack(), isTrue);
+          await tester.pumpAndSettle();
+          expect(shell.currentContent, isNull);
+          expect(find.byType(ChatMobileSidebar), findsOneWidget);
+          _expectChrome();
+          expect(tester.takeException(), isNull, reason: departure);
+        }
+      },
+      variant: _platforms,
+    );
   }
   testWidgets('plugin content opened from Chat is visible until covered', (
     tester,

@@ -282,15 +282,9 @@ void main() {
   setUpAll(LocalDateEnvironment.instance.ensureDatabase);
   setUp(() => LocalDateEnvironment.instance.setDeviceTimezone('Etc/UTC'));
 
-  for (final entered in [
-    '2027-01-32T12:00',
-    '2027-01-30T25:61',
-    '2027-01-32T12:00Z',
-    '2027-01-30T25:61Z',
-  ]) {
-    testWidgets('Poll close rejects overflowing input $entered', (
-      tester,
-    ) async {
+  testWidgets(
+    'Poll close rejects each overflowing input and accepts correction',
+    (tester) async {
       final sent = <http.Request>[];
       final client = MockClient((request) async {
         sent.add(request);
@@ -349,16 +343,23 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Automatic close'));
       await tester.pumpAndSettle();
-      await tester.enterText(_pollSheetField('Close date and time'), entered);
-      await _applyPollSheet(tester);
+      for (final entered in [
+        '2027-01-32T12:00',
+        '2027-01-30T25:61',
+        '2027-01-32T12:00Z',
+        '2027-01-30T25:61Z',
+      ]) {
+        await tester.enterText(_pollSheetField('Close date and time'), entered);
+        await _applyPollSheet(tester);
 
-      expect(
-        find.text('Automatic close must be a valid ISO-8601 date and time.'),
-        findsOneWidget,
-        reason: composer.raw,
-      );
-      expect(composer.raw, before);
-      expect(sent, isEmpty);
+        expect(
+          find.text('Automatic close must be a valid ISO-8601 date and time.'),
+          findsOneWidget,
+          reason: entered,
+        );
+        expect(composer.raw, before);
+        expect(sent, isEmpty);
+      }
 
       const corrected = '2028-02-29T12:00+05:30';
       await tester.enterText(_pollSheetField('Close date and time'), corrected);
@@ -386,8 +387,8 @@ void main() {
       expect((jsonDecode(write.body) as Map<String, dynamic>)['raw'], raw);
       expect(shell.visibleComposer, isNull);
       expect(tester.takeException(), isNull);
-    });
-  }
+    },
+  );
 
   for (final poll in [true, false]) {
     testWidgets(
@@ -1323,133 +1324,107 @@ void main() {
   // caret left on it would put typed text between the poll and the next
   // paragraph and join that text to the paragraph.
   group('poll sheet caret placement', () {
-    for (final lineEnding in const {'LF': '\n', 'CRLF': '\r\n'}.entries) {
-      final newline = lineEnding.value;
-
+    for (final action in ['added', 'edited']) {
       testWidgets(
-        'typing after an added poll continues the next ${lineEnding.key} '
-        'paragraph',
+        'typing after an $action poll continues the next LF or CRLF paragraph',
         (tester) async {
-          final source = 'Before the poll.$newline${newline}After the poll.';
           final shell = await _openComposer();
           addTearDown(shell.dispose);
           final composer = shell.visibleComposer!;
-          composer.text.value = TextEditingValue(
-            text: source,
-            selection: const TextSelection.collapsed(
-              offset: 'Before the poll.'.length,
-            ),
-          );
-
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: AppTheme.dark,
-              home: ShellScope(
-                controller: shell,
-                child: Scaffold(
-                  body: ComposerPanel(composer: composer, height: 500),
-                ),
+          for (final newline in ['\n', '\r\n']) {
+            if (composer.text.text.isNotEmpty) {
+              FocusManager.instance.primaryFocus?.unfocus();
+              composer.text.value = const TextEditingValue();
+              await tester.pumpAndSettle();
+            }
+            final pollSource = [
+              '[poll name=lunch]',
+              '# Lunch',
+              '* Soup',
+              '* Salad',
+              '[/poll]',
+            ].join(newline);
+            final original = action == 'added'
+                ? 'Before the poll.$newline${newline}After the poll.'
+                : 'Before the poll.$newline$newline$pollSource$newline$newline'
+                      'After the poll.';
+            composer.text.value = TextEditingValue(
+              text: original,
+              selection: TextSelection.collapsed(
+                offset: action == 'added'
+                    ? 'Before the poll.'.length
+                    : original.length,
               ),
-            ),
-          );
-          composer.focus.requestFocus();
-          await tester.pump();
+            );
+            composer.history.reset();
 
-          await tester.tap(find.byKey(const ValueKey('composer-insert')));
-          await tester.pumpAndSettle();
-          await tester.tap(find.text('Add poll').hitTestable());
-          await tester.pumpAndSettle();
-          await tester.enterText(_pollSheetField('Option 1'), 'Soup');
-          await tester.enterText(_pollSheetField('Option 2'), 'Salad');
-          await _applyPollSheet(tester);
-
-          final poll = composer.text.pollBlocks.single;
-          expect(
-            composer.text.text,
-            'Before the poll.$newline$newline${poll.source}$newline$newline'
-            'After the poll.',
-          );
-          expect(
-            composer.text.selection,
-            TextSelection.collapsed(
-              offset: composer.text.text.indexOf('After the poll.'),
-            ),
-          );
-
-          await _typeAtSelection(tester, composer.text, 'Then ');
-          expect(
-            composer.text.text,
-            'Before the poll.$newline$newline${poll.source}$newline$newline'
-            'Then After the poll.',
-          );
-          expect(composer.text.pollBlocks.single.source, poll.source);
-          expect(find.byType(PollComposerPill), findsOneWidget);
-          await _closeComposerAfterAssertions(tester, shell);
-        },
-      );
-
-      testWidgets(
-        'typing after an edited poll continues the next ${lineEnding.key} '
-        'paragraph',
-        (tester) async {
-          final pollSource = [
-            '[poll name=lunch]',
-            '# Lunch',
-            '* Soup',
-            '* Salad',
-            '[/poll]',
-          ].join(newline);
-          final original =
-              'Before the poll.$newline$newline$pollSource$newline$newline'
-              'After the poll.';
-          final shell = await _openComposer();
-          addTearDown(shell.dispose);
-          final composer = shell.visibleComposer!;
-          composer.text.value = TextEditingValue(
-            text: original,
-            selection: TextSelection.collapsed(offset: original.length),
-          );
-
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: AppTheme.dark,
-              home: ShellScope(
-                controller: shell,
-                child: Scaffold(
-                  body: ComposerPanel(composer: composer, height: 500),
+            if (newline == '\n') {
+              await tester.pumpWidget(
+                MaterialApp(
+                  theme: AppTheme.dark,
+                  home: ShellScope(
+                    controller: shell,
+                    child: Scaffold(
+                      body: ComposerPanel(composer: composer, height: 500),
+                    ),
+                  ),
                 ),
+              );
+            }
+            if (action == 'added') {
+              composer.focus.requestFocus();
+              await tester.pump();
+              await tester.tap(find.byKey(const ValueKey('composer-insert')));
+              await tester.pumpAndSettle();
+              await tester.tap(find.text('Add poll').hitTestable());
+              await tester.pumpAndSettle();
+              await tester.enterText(_pollSheetField('Option 1'), 'Soup');
+              await tester.enterText(_pollSheetField('Option 2'), 'Salad');
+            } else {
+              await tester.pumpAndSettle();
+              await tester.tap(find.byType(PollComposerPill));
+              await tester.pumpAndSettle();
+              expect(find.text('Edit poll'), findsOneWidget);
+              await tester.enterText(_pollSheetField('Option 2'), 'Pasta');
+            }
+            await _applyPollSheet(tester);
+
+            final reason = '$action with a ${newline.length}-character newline';
+            final poll = composer.text.pollBlocks.single;
+            if (action == 'edited') {
+              expect(poll.optionSources, ['Soup', 'Pasta'], reason: reason);
+            }
+            expect(
+              composer.text.text,
+              'Before the poll.$newline$newline${poll.source}$newline$newline'
+              'After the poll.',
+              reason: reason,
+            );
+            expect(
+              composer.text.selection,
+              TextSelection.collapsed(
+                offset: composer.text.text.indexOf('After the poll.'),
               ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          await tester.tap(find.byType(PollComposerPill));
-          await tester.pumpAndSettle();
-          expect(find.text('Edit poll'), findsOneWidget);
-          await tester.enterText(_pollSheetField('Option 2'), 'Pasta');
-          await _applyPollSheet(tester);
-
-          final poll = composer.text.pollBlocks.single;
-          expect(poll.optionSources, ['Soup', 'Pasta']);
-          expect(
-            composer.text.text,
-            'Before the poll.$newline$newline${poll.source}$newline$newline'
-            'After the poll.',
-          );
-          expect(
-            composer.text.selection,
-            TextSelection.collapsed(
-              offset: composer.text.text.indexOf('After the poll.'),
-            ),
-          );
-
-          await _typeAtSelection(tester, composer.text, 'Then ');
-          expect(
-            composer.text.text,
-            'Before the poll.$newline$newline${poll.source}$newline$newline'
-            'Then After the poll.',
-          );
-          expect(composer.text.pollBlocks.single.source, poll.source);
-          expect(find.byType(PollComposerPill), findsOneWidget);
+              reason: reason,
+            );
+            await _typeAtSelection(tester, composer.text, 'Then ');
+            expect(
+              composer.text.text,
+              'Before the poll.$newline$newline${poll.source}$newline$newline'
+              'Then After the poll.',
+              reason: reason,
+            );
+            expect(
+              composer.text.pollBlocks.single.source,
+              poll.source,
+              reason: reason,
+            );
+            expect(
+              find.byType(PollComposerPill),
+              findsOneWidget,
+              reason: reason,
+            );
+          }
           await _closeComposerAfterAssertions(tester, shell);
         },
       );
