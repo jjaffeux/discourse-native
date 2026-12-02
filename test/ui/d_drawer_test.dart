@@ -427,25 +427,7 @@ void main() {
     expect(closes, [DDrawerChangeReason.swipe]);
   });
 
-  testWidgets('touch swipe dismisses and reports swipe reason', (tester) async {
-    DDrawerChangeDetails<void>? close;
-    await tester.pumpWidget(
-      _host(
-        _drawer<void>(
-          open: true,
-          onOpenChanged: (details) {
-            if (!details.open) close = details;
-          },
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(DDrawerSwipeHandle), const Offset(0, 350));
-    await tester.pumpAndSettle();
-    expect(close?.reason, DDrawerChangeReason.swipe);
-  });
-
-  testWidgets('a shallow slow swipe rebounds instead of dismissing', (
+  testWidgets('a shallow handle swipe rebounds before a long swipe closes', (
     tester,
   ) async {
     DDrawerChangeDetails<void>? close;
@@ -468,6 +450,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(close, isNull);
     expect(find.text('Example drawer'), findsOneWidget);
+    await tester.drag(find.byType(DDrawerSwipeHandle), const Offset(0, 350));
+    await tester.pumpAndSettle();
+    expect(close?.reason, DDrawerChangeReason.swipe);
   });
 
   testWidgets('snap points settle sequentially and remain controllable', (

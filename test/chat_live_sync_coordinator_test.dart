@@ -275,42 +275,55 @@ void main() {
     for (final threadStream in [false, true]) {
       final stream = threadStream ? '/chat/9/thread/22' : '/chat/9';
       final target = threadStream ? _threadTarget : const ChatChannelTarget(9);
-      for (final type in ['sent', 'processed', 'edit', 'refresh', 'restore']) {
-        test('$stream applies $type with its staged reconciliation order', () {
+      test(
+        '$stream applies every message type in staged reconciliation order',
+        () {
           final fixture = _Fixture();
           final tracker = _viewStreams(fixture);
-          final event = _messageEvent(type, threadId: threadStream ? 22 : null)
-            ..['staged_id'] = 'draft-1';
+          for (final (index, type) in [
+            'sent',
+            'processed',
+            'edit',
+            'refresh',
+            'restore',
+          ].indexed) {
+            fixture.effects.clear();
+            fixture.liveMessages.clear();
+            final event = _messageEvent(
+              type,
+              threadId: threadStream ? 22 : null,
+            )..['staged_id'] = 'draft-1';
 
-          tracker.deliver(stream, event, messageId: 100);
+            tracker.deliver(stream, event, messageId: 100 + index);
 
-          expect(fixture.effects, [
-            ['put', 101, true],
-            if (threadStream && type == 'restore') ['bump', 101],
-            if (type == 'sent' || type == 'restore') ['admit', target, 101],
-            ['reconcile', target, event],
-            if (!threadStream && type == 'restore') ...[
-              ['bump', 101],
-              ['originalDeleted', 9, 101, null, true],
-            ],
-          ]);
-          expect(fixture.liveMessages.single.channelId, 9);
-          expect(
-            fixture.liveMessages.single.threadId,
-            threadStream ? 22 : null,
-          );
-          expect(fixture.liveMessages.single.cooked, '<p>101</p>');
-          expect(
-            identical(
-              fixture.effects
-                  .firstWhere((effect) => effect.first == 'reconcile')
-                  .last,
-              event,
-            ),
-            isTrue,
-          );
-        });
-      }
+            expect(fixture.effects, [
+              ['put', 101, true],
+              if (threadStream && type == 'restore') ['bump', 101],
+              if (type == 'sent' || type == 'restore') ['admit', target, 101],
+              ['reconcile', target, event],
+              if (!threadStream && type == 'restore') ...[
+                ['bump', 101],
+                ['originalDeleted', 9, 101, null, true],
+              ],
+            ], reason: type);
+            expect(fixture.liveMessages.single.channelId, 9);
+            expect(
+              fixture.liveMessages.single.threadId,
+              threadStream ? 22 : null,
+            );
+            expect(fixture.liveMessages.single.cooked, '<p>101</p>');
+            expect(
+              identical(
+                fixture.effects
+                    .firstWhere((effect) => effect.first == 'reconcile')
+                    .last,
+                event,
+              ),
+              isTrue,
+            );
+          }
+        },
+      );
 
       test(
         '$stream admits sent only when absent and ignores non-string staged ids',
