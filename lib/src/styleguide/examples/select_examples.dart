@@ -180,13 +180,19 @@ final selectExamples = ComponentExamples(
     StyleguideExample(
       title: 'Button Group composition',
       description:
-          'The trigger remains an independent control beside adjacent actions; the popup is outside joined geometry.',
+          'The trigger stays independent beside adjacent actions and opens '
+          'its popup outside the group. The Native viewport lets the row '
+          'scroll in narrow previews.',
       states: const ['Adjacent actions', 'Overlay outside group', 'Focus'],
-      code: '''DButtonGroup(semanticLabel: 'Range navigation', children: [
-  DButton(label: const Text('Back'), onPressed: previous),
-  DSelect<String>(value: mode, entries: modes, onChanged: selectMode),
-  DButton(label: const Text('Next'), onPressed: next),
-])''',
+      code: '''DScrollViewport(
+  controller: rangeScrollController,
+  axis: Axis.horizontal,
+  child: DButtonGroup(semanticLabel: 'Range navigation', children: [
+    DButton(label: const Text('Back'), onPressed: previous),
+    DSelect<String>(value: mode, entries: modes, onChanged: selectMode),
+    DButton(label: const Text('Next'), onPressed: next),
+  ]),
+)''',
       builder: (_) => const _ButtonGroupSelectDemo(),
     ),
   ],
@@ -663,15 +669,23 @@ class _MultipleSelectDemoState extends State<_MultipleSelectDemo> {
 }
 
 class _ButtonGroupSelectDemoState extends State<_ButtonGroupSelectDemo> {
+  final _rangeScrollController = ScrollController();
   String? _mode = 'week';
   int _actions = 0;
+
+  @override
+  void dispose() {
+    _rangeScrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      DScrollViewport(
+        controller: _rangeScrollController,
+        axis: Axis.horizontal,
         child: DButtonGroup(
           semanticLabel: 'Range navigation',
           children: [
