@@ -1,11 +1,160 @@
+import 'package:discourse_native/src/plugins/chat/chat_channel.dart';
+import 'package:discourse_native/src/plugins/chat/chat_thread.dart';
 import 'package:discourse_native/src/shell/composer/panel.dart';
 import 'package:discourse_native/src/shell/mobile_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'mobile_shell_test.dart' as fixture;
+import 'support/chat_shell.dart';
 
 void main() {
+  testWidgets(
+    'chat history swipes keep the composer in place during keyboard dismissal',
+    (tester) async {
+      final shell = await fixture.pumpMobileShellFixture(
+        tester,
+        conversations: const ChatChannels(
+          public: [
+            ChatChannel(
+              id: 10,
+              title: 'Support',
+              kind: ChatChannelKind.category,
+              membership: ChatMembership(following: true),
+              threadingEnabled: true,
+            ),
+          ],
+          direct: [],
+        ),
+        chatThread: const ChatThread(
+          id: 3,
+          channelId: 10,
+          title: 'Support thread',
+          status: 'open',
+          replyCount: 0,
+        ),
+      );
+      tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      addTearDown(tester.view.resetViewPadding);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewInsets);
+
+      final composer = find.byKey(const ValueKey('chat-composer')).last;
+      final dock = find.byKey(const ValueKey('mobile-dock-surface'));
+      double composerGap() =>
+          tester.getTopLeft(dock).dy - tester.getBottomLeft(composer).dy;
+
+      await tester.tap(find.byKey(const ValueKey('mobile-mode-panel/chat')));
+      await tester.pumpAndSettle();
+      shell.openChatChannel(10);
+      await tester.pumpAndSettle();
+      final channelVisit = shell.mobileNavigation.entryId;
+      final channelGap = composerGap();
+      shell.openChatThread(
+        siteUrl: shell.currentInstance!.url,
+        channelId: 10,
+        threadId: 3,
+      );
+      await tester.pumpAndSettle();
+      final threadVisit = shell.mobileNavigation.entryId;
+      final threadComposer = tester.getRect(composer);
+      final isIos =
+          Theme.of(tester.element(composer)).platform == TargetPlatform.iOS;
+      final backPreview = find.descendant(
+        of: find.byKey(const ValueKey('history-previous-preview')),
+        matching: find.byType(RawImage),
+      );
+      Future<void> startBackSwipe() async {
+        await tester.flingFrom(
+          const Offset(4, 240),
+          const Offset(160, 0),
+          1200,
+        );
+        await tester.pump();
+      }
+
+      await startBackSwipe();
+      // Android consumes the bottom safe area outside the history viewport.
+      // Its keyboard changes the viewport geometry and can evict the image.
+      final channelPreview = isIos
+          ? tester.widget<RawImage>(backPreview).image!.clone()
+          : null;
+      if (channelPreview != null) addTearDown(channelPreview.dispose);
+      await tester.pumpAndSettle();
+      expect(shell.mobileNavigation.entryId, same(channelVisit));
+
+      final editor = find.descendant(
+        of: composer,
+        matching: find.byType(EditableText),
+      );
+      await tester.tap(editor);
+      tester.view.padding = const FakeViewPadding();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(
+        tester.getBottomLeft(composer).dy,
+        lessThan(threadComposer.bottom),
+      );
+
+      final width =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      Future<void> waitForVisit(Object visit) async {
+        for (
+          var frame = 0;
+          frame < 24 && shell.mobileNavigation.entryId != visit;
+          frame++
+        ) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(shell.mobileNavigation.entryId, same(visit));
+        await tester.pump();
+      }
+
+      await tester.flingFrom(
+        Offset(width - 4, 240),
+        const Offset(-160, 0),
+        1200,
+      );
+      await waitForVisit(threadVisit);
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(tester.getRect(composer), threadComposer);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 150);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getRect(composer), threadComposer);
+      await startBackSwipe();
+      if (channelPreview != null) {
+        expect(
+          tester.widget<RawImage>(backPreview).image!.isCloneOf(channelPreview),
+          isTrue,
+          reason:
+              'Back should preview the channel with its composer over the dock.',
+        );
+      }
+      await waitForVisit(channelVisit);
+      expect(composerGap(), closeTo(channelGap, .5));
+      await tester.pumpAndSettle();
+      final restingComposerBottom = tester.getBottomLeft(composer).dy;
+      await tester.tap(editor);
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(
+        tester.getBottomLeft(composer).dy,
+        lessThan(restingComposerBottom),
+      );
+      tester.widget<EditableText>(editor).focusNode.unfocus();
+      tester.view.viewInsets = const FakeViewPadding();
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      await tester.pumpAndSettle();
+      expect(composerGap(), closeTo(channelGap, .5));
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
   testWidgets(
     'tapping away from Find a chat dismisses the keyboard',
     (tester) async {

@@ -543,22 +543,47 @@ class _ShellScaffold extends StatefulWidget {
 }
 
 class _ShellScaffoldState extends State<_ShellScaffold> {
-  // The sheet's keyboard outlives the sheet: a swipe or close removes the
-  // sheet first and the keyboard retracts after. Until that keyboard is gone,
-  // or rises again for a shell field, the shell lays out as if there were no
-  // keyboard. Avoiding it would lift the dock onto its top edge for the whole
-  // retraction, and keyboard-aware chrome such as the chat composer would
-  // move under the sheet and move back after it.
-  double? _sheetKeyboard;
+  // A dismissed sheet or replaced composer can leave the keyboard retracting
+  // over the next page. Keep that page and its dock at their resting positions
+  // until the inset clears or starts rising for a new input.
+  double? _detachedKeyboard;
+  Object? _composerVisit;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_restoreKeyboardForInput);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_restoreKeyboardForInput);
+    super.dispose();
+  }
+
+  void _restoreKeyboardForInput() {
+    if (_detachedKeyboard == null) return;
+    final editor = FocusManager.instance.primaryFocus?.context
+        ?.findAncestorStateOfType<EditableTextState>();
+    if (editor == null ||
+        editor.widget.readOnly ||
+        editor.context.findAncestorStateOfType<_ShellScaffoldState>() != this) {
+      return;
+    }
+    // The IME can be claimed by another input before it reports a new inset.
+    setState(() => _detachedKeyboard = null);
+  }
 
   @override
   Widget build(BuildContext context) => ShellSelector(
     select: (shell) => (
       route: shell.currentContent,
       sidebarOpen: shell.mobileNavigation.sidebarOpen,
+      visit: shell.mobileNavigation.entryId,
     ),
     builder: (context, state, _) {
       final route = state.route;
+      final registry = PluginScope.of(context).registry;
       final pageSheet =
           widget.mobile &&
           !state.sidebarOpen &&
@@ -567,13 +592,19 @@ class _ShellScaffoldState extends State<_ShellScaffold> {
               route.isTopic ||
               route.isPage(CorePage.dashboard) ||
               route.isPage(CorePage.review) ||
-              PluginScope.of(
-                context,
-              ).registry.usesMobilePageSheet(context, route));
+              registry.usesMobilePageSheet(context, route));
+      final composerVisit =
+          pageSheet && registry.ownsMobileComposer(context, route)
+          ? state.visit
+          : null;
+      final leftComposer =
+          _composerVisit != null && _composerVisit != composerVisit;
+      _composerVisit = composerVisit;
       return _buildScaffold(
         context,
         pageSheet: pageSheet,
         searchOwnsKeyboard: pageSheet && route.isGlobalSearch,
+        leftComposer: leftComposer,
       );
     },
   );
@@ -582,22 +613,24 @@ class _ShellScaffoldState extends State<_ShellScaffold> {
     BuildContext context, {
     required bool pageSheet,
     required bool searchOwnsKeyboard,
+    required bool leftComposer,
   }) {
     final media = MediaQuery.of(context);
     if (widget.mobile) {
       final keyboard = media.viewInsets.bottom;
-      final retracting = keyboard > 0 && keyboard <= (_sheetKeyboard ?? 0);
-      _sheetKeyboard =
+      final retracting = keyboard > 0 && keyboard <= (_detachedKeyboard ?? 0);
+      _detachedKeyboard =
           searchOwnsKeyboard ||
               ComposerPresentationScope.hasMobileSheetOf(context) ||
+              leftComposer && keyboard > 0 ||
               retracting
           ? keyboard
           : null;
     } else {
-      _sheetKeyboard = null;
+      _detachedKeyboard = null;
     }
     return MediaQuery(
-      data: _sheetKeyboard == null
+      data: _detachedKeyboard == null
           ? media
           : media.copyWith(
               viewInsets: media.viewInsets.copyWith(bottom: 0),
@@ -611,7 +644,7 @@ class _ShellScaffoldState extends State<_ShellScaffold> {
             bottom:
                 widget.mobile &&
                     !pageSheet &&
-                    _sheetKeyboard == null &&
+                    _detachedKeyboard == null &&
                     media.viewInsets.bottom > 0
                 ? 1
                 : 0,

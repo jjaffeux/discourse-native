@@ -129,11 +129,9 @@ class _DComposerDockState extends State<DComposerDock> {
     }
     final safeBottom = MediaQuery.paddingOf(context).bottom;
     final geometry = DComposerDock.geometryOf(context);
-    // The bar measures shorter under a keyboard and regains its height only
-    // near the end of a retraction, too late to aim the composer by.
-    final room = _keyboardLeaving
-        ? math.max(measuredRoom, geometry.footerExtent)
-        : measuredRoom;
+    // The measured bar can still be the shorter one from the last keyboard
+    // frame. Reserve at least the resting bar's room from the first frame.
+    final room = math.max(measuredRoom, geometry.footerExtent);
     // Beside the folded circle, level with it: past its width and a gap, and
     // as far in from the other side as the circle is from its own.
     final corner = geometry.cornerAt(geometry.circle);
@@ -164,9 +162,7 @@ class _DComposerDockState extends State<DComposerDock> {
               ? safeBottom + 6
               // The shell's measured footer includes the bar's upper margin.
               // The visible bar and composer are separated by 8px.
-              : (room > 0 ? room : geometry.footerExtent) +
-                    8 -
-                    geometry.margin.top,
+              : room + 8 - geometry.margin.top,
         ),
         child: reduced
             ? content

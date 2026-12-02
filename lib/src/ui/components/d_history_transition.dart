@@ -312,6 +312,7 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
   bool _switchingNavigation = false;
   bool _clipTab = false;
   bool _animatePageEntrance = true;
+  bool _pageHadKeyboard = false;
   double _tabSign = 1;
   int _generation = 0;
 
@@ -450,9 +451,11 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
       _clear();
     } else if (oldWidget.entry != widget.entry) {
       // The descendant still contains the outgoing page's last painted frame.
-      // Capture it before rebuilding that one live renderer for the new entry.
+      // Reuse earlier artwork if the outgoing frame was laid out for a
+      // keyboard. Its composer would sit above a gap on the return swipe.
       final boundary = _boundary.currentContext?.findRenderObject();
       if (!wasNavigation &&
+          (!_pageHadKeyboard || _navigationOpen) &&
           !_coveringPage &&
           boundary is _HistoryRepaintBoundary) {
         final image = boundary.snapshot(MediaQuery.devicePixelRatioOf(context));
@@ -831,6 +834,7 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      _pageHadKeyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
       _gestureWidth = constraints.maxWidth;
       if (_frameSize != constraints.biggest) {
         final widthChanged = _frameSize.width != constraints.maxWidth;
