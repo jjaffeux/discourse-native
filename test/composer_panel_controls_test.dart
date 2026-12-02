@@ -1119,72 +1119,85 @@ void main() {
       }),
     );
 
-    for (final modifier in [
+    const modifiers = [
       LogicalKeyboardKey.controlLeft,
       LogicalKeyboardKey.metaLeft,
-    ]) {
-      for (final field in ['title', 'recipients']) {
-        for (final key in [
-          LogicalKeyboardKey.keyB,
-          LogicalKeyboardKey.keyI,
-          LogicalKeyboardKey.keyE,
-          LogicalKeyboardKey.keyL,
-          LogicalKeyboardKey.period,
-        ]) {
-          testWidgets(
-            '$field focus keeps body shortcuts out of the retained editor with ${modifier.keyLabel} ${key.keyLabel}',
-            (tester) async {
-              final composer = ComposerController(
-                field == 'title'
-                    ? _newTopicTarget
-                    : _privateMessageTarget.withRecipients(''),
-                syntaxPolicies: [
-                  LocalDateComposerSyntaxPolicy(
-                    environment: LocalDateEnvironment.instance,
-                    settings: const LocalDatesSettings(enabled: true),
-                  ),
-                ],
-              );
-              final shell = await _shell(localDates: true);
-              addTearDown(composer.dispose);
-              addTearDown(shell.dispose);
-              await _pumpPanel(tester, shell, composer);
+    ];
+    for (final field in ['title', 'recipients']) {
+      testWidgets(
+        '$field focus keeps body shortcuts out of the retained editor',
+        (tester) async {
+          final composer = ComposerController(
+            field == 'title'
+                ? _newTopicTarget
+                : _privateMessageTarget.withRecipients(''),
+            syntaxPolicies: [
+              LocalDateComposerSyntaxPolicy(
+                environment: LocalDateEnvironment.instance,
+                settings: const LocalDatesSettings(enabled: true),
+              ),
+            ],
+          );
+          final shell = await _shell(localDates: true);
+          addTearDown(composer.dispose);
+          addTearDown(shell.dispose);
+          await _pumpPanel(tester, shell, composer);
+          final input = find
+              .byKey(
+                ValueKey(
+                  field == 'title'
+                      ? 'composer-topic-title'
+                      : 'composer-recipients-input',
+                ),
+              )
+              .first;
+          for (final modifier in modifiers) {
+            for (final key in [
+              LogicalKeyboardKey.keyB,
+              LogicalKeyboardKey.keyI,
+              LogicalKeyboardKey.keyE,
+              LogicalKeyboardKey.keyL,
+              LogicalKeyboardKey.period,
+            ]) {
+              final reason = '${modifier.keyLabel} + ${key.keyLabel}';
               composer.text.value = const TextEditingValue(
                 text: 'body content',
                 selection: TextSelection(baseOffset: 0, extentOffset: 4),
               );
               composer.focus.requestFocus();
               await tester.pump();
-              final input = find
-                  .byKey(
-                    ValueKey(
-                      field == 'title'
-                          ? 'composer-topic-title'
-                          : 'composer-recipients-input',
-                    ),
-                  )
-                  .first;
               await tester.tap(input);
               await tester.pump();
               final editable = tester.widget<EditableText>(
                 find.descendant(of: input, matching: find.byType(EditableText)),
               );
-              expect(editable.focusNode.hasPrimaryFocus, isTrue);
-              expect(composer.activeEditor, same(composer));
+              expect(
+                editable.focusNode.hasPrimaryFocus,
+                isTrue,
+                reason: reason,
+              );
+              expect(composer.activeEditor, same(composer), reason: reason);
 
               await _pressBodyShortcut(tester, modifier, key);
-              expect(composer.raw, 'body content', reason: '$key');
-              expect(editable.focusNode.hasPrimaryFocus, isTrue);
+              expect(composer.raw, 'body content', reason: reason);
+              expect(
+                editable.focusNode.hasPrimaryFocus,
+                isTrue,
+                reason: reason,
+              );
               expect(
                 find.byKey(const ValueKey('composer-link-dialog')),
                 findsNothing,
+                reason: reason,
               );
-              expect(tester.takeException(), isNull);
-            },
-          );
-        }
-      }
+              expect(tester.takeException(), isNull, reason: reason);
+            }
+          }
+        },
+      );
+    }
 
+    for (final modifier in modifiers) {
       testWidgets('focused body accepts the date shortcut with $modifier', (
         tester,
       ) async {
