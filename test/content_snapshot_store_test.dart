@@ -66,10 +66,13 @@ void main() {
   );
 
   group('round trip', () {
-    test('a later launch reads back what this one saved', () async {
+    test('a snapshot is readable before flush and after reopening', () async {
       final first = open();
-      saveFeed(first, 'latest', '{"topic_list":"é ☃"}');
       saveTopic(first, 7, '{"id":7}');
+      expect(await first.readTopic(_site, _alice, 7), '{"id":7}');
+      expect(await fileFor(_site).exists(), isFalse);
+
+      saveFeed(first, 'latest', '{"topic_list":"é ☃"}');
       await first.flush();
 
       final second = open();
@@ -91,14 +94,6 @@ void main() {
         await second.readFeed(_site, _alice, 'category-4', '/c/4/l/top.json'),
         isNull,
       );
-    });
-
-    test('a save is readable before it is written', () async {
-      final store = open();
-      saveTopic(store, 7, '{"id":7}');
-
-      expect(await store.readTopic(_site, _alice, 7), '{"id":7}');
-      expect(await fileFor(_site).exists(), isFalse);
     });
 
     test(
@@ -213,71 +208,60 @@ void main() {
   });
 
   group('account scoping', () {
-    test('one account never reads what another saved', () async {
+    test('another account can replace a snapshot it cannot read', () async {
       final first = open();
       saveFeed(first, 'messages', '{"private":true}');
       saveTopic(first, 7, '{"id":7}');
       await first.flush();
 
-      final second = open();
+      final reader = open();
       expect(
-        await second.readFeed(_site, _bob, 'messages', '/latest.json'),
+        await reader.readFeed(_site, _bob, 'messages', '/latest.json'),
         isNull,
       );
-      expect(await second.readTopic(_site, _bob, 7), isNull);
-      expect(await second.readTopic(_site, 'anonymous', 7), isNull);
-    });
+      expect(await reader.readTopic(_site, _bob, 7), isNull);
+      expect(await reader.readTopic(_site, 'anonymous', 7), isNull);
 
-    test("another account's save replaces the document", () async {
-      final first = open();
-      saveFeed(first, 'messages', '{"private":true}');
-      saveTopic(first, 7, '{"id":7}');
-      await first.flush();
-
-      final second = open();
-      saveTopic(second, 8, '{"id":8}', account: _bob);
-      await second.flush();
+      final writer = open();
+      saveTopic(writer, 8, '{"id":8}', account: _bob);
+      await writer.flush();
 
       expect(await fileFor(_site).readAsString(), isNot(contains('private')));
-      final third = open();
-      expect(await third.readTopic(_site, _alice, 7), isNull);
-      expect(await third.readTopic(_site, _bob, 8), '{"id":8}');
-    });
-
-    test('forums do not share a document', () async {
-      final store = open();
-      saveFeed(store, 'latest', '{"site":"a"}');
-      saveFeed(store, 'latest', '{"site":"b"}', siteUrl: _otherSite);
-      await store.flush();
-
       final reopened = open();
-      expect(
-        await reopened.readFeed(_site, _alice, 'latest', '/latest.json'),
-        '{"site":"a"}',
-      );
-      expect(
-        await reopened.readFeed(_otherSite, _alice, 'latest', '/latest.json'),
-        '{"site":"b"}',
-      );
+      expect(await reopened.readTopic(_site, _alice, 7), isNull);
+      expect(await reopened.readTopic(_site, _bob, 8), '{"id":8}');
     });
   });
 
   group('deletion', () {
-    test('forgetting a forum deletes its file and leaves the others', () async {
-      final store = open();
-      saveFeed(store, 'latest', '{"site":"a"}');
-      saveFeed(store, 'latest', '{"site":"b"}', siteUrl: _otherSite);
-      await store.flush();
+    test(
+      'forums keep separate snapshots when reopened and forgotten',
+      () async {
+        final store = open();
+        saveFeed(store, 'latest', '{"site":"a"}');
+        saveFeed(store, 'latest', '{"site":"b"}', siteUrl: _otherSite);
+        await store.flush();
 
-      await store.forget(_site);
+        final reopened = open();
+        expect(
+          await reopened.readFeed(_site, _alice, 'latest', '/latest.json'),
+          '{"site":"a"}',
+        );
+        expect(
+          await reopened.readFeed(_otherSite, _alice, 'latest', '/latest.json'),
+          '{"site":"b"}',
+        );
 
-      expect(await fileFor(_site).exists(), isFalse);
-      expect(await fileFor(_otherSite).exists(), isTrue);
-      expect(
-        await store.readFeed(_site, _alice, 'latest', '/latest.json'),
-        isNull,
-      );
-    });
+        await store.forget(_site);
+
+        expect(await fileFor(_site).exists(), isFalse);
+        expect(await fileFor(_otherSite).exists(), isTrue);
+        expect(
+          await store.readFeed(_site, _alice, 'latest', '/latest.json'),
+          isNull,
+        );
+      },
+    );
 
     test(
       'a save still waiting on the delay is not written afterwards',
