@@ -32,6 +32,7 @@ final class ChatChannelMembersSession extends ChangeNotifier {
   bool get loading => _query.request != null;
   bool get loaded => _query.loaded;
   bool get canLoadMore => _query.canLoadMore;
+  bool get canPrefetch => canLoadMore && _searchTimer == null;
 
   void bind({
     required ChatController chat,
@@ -54,12 +55,17 @@ final class ChatChannelMembersSession extends ChangeNotifier {
 
   void filterChanged(String value) {
     if (_disposed) return;
+    final filter = value.trim();
+    final wasPending = _searchTimer != null;
     _searchTimer?.cancel();
-    _searchTimer = Timer(const Duration(milliseconds: 300), () {
-      final filter = value.trim();
-      if (_disposed || filter == _query.filter) return;
-      unawaited(_restart(filter: filter));
-    });
+    final pending = filter != _query.filter;
+    _searchTimer = pending
+        ? Timer(const Duration(milliseconds: 300), () {
+            _searchTimer = null;
+            unawaited(_restart(filter: filter));
+          })
+        : null;
+    if (pending != wasPending) _notify();
   }
 
   Future<void> refresh() => _restart();
@@ -83,6 +89,7 @@ final class ChatChannelMembersSession extends ChangeNotifier {
       target.detach?.call();
       target.detach = null;
       _searchTimer?.cancel();
+      _searchTimer = null;
       _query = _MemberQuery(target, _query.filter)..canLoadMore = false;
       _notify();
     });
@@ -92,7 +99,7 @@ final class ChatChannelMembersSession extends ChangeNotifier {
     if (_disposed) return;
     final query = _query;
     final paging = ScrollPagingGate(
-      hasMore: query.canLoadMore,
+      hasMore: prefetch ? canPrefetch : query.canLoadMore,
       busy: query.request != null,
       lastPageFailed: prefetch && query.error != null,
     );

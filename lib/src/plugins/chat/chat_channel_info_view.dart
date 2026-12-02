@@ -952,7 +952,7 @@ class _ChannelMembersState extends State<_ChannelMembers> {
           final error = _session.error;
           if (error == null && !_session.loading) {
             return ScrollPageTrigger(
-              enabled: _session.canLoadMore,
+              enabled: _session.canPrefetch,
               onLoad: () => unawaited(_session.loadMore(prefetch: true)),
               child: const SizedBox.shrink(),
             );

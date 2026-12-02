@@ -316,6 +316,43 @@ void main() {
       expect(find.text('Load more'), findsNothing);
     });
 
+    for (final cancelSearch in [false, true]) {
+      testWidgets(
+        cancelSearch
+            ? 'scroll paging resumes when the pending member search is cleared'
+            : 'scroll paging waits for the pending member search',
+        (tester) async {
+          final api = _MemberApi({
+            _pageKey(): _page(_ids(1, 20), more: true),
+            _pageKey(offset: 20): _page([21]),
+            _pageKey(username: 'new'): _page([90], rowCount: 20, more: true),
+            _pageKey(username: 'new', offset: 20): _page([91]),
+          });
+          await _pumpMembers(tester, api, size: const Size(1000, 800));
+
+          await tester.enterText(_filter, 'new');
+          await _scrollToEnd(tester, settle: false);
+          await tester.pump(const Duration(milliseconds: 299));
+          expect(_requests(api), [('', 0)]);
+
+          if (cancelSearch) await tester.enterText(_filter, '');
+          await tester.pump(const Duration(milliseconds: 1));
+          await tester.pumpAndSettle();
+          expect(
+            _requests(api),
+            cancelSearch
+                ? [('', 0), ('', 20)]
+                : [('', 0), ('new', 0), ('new', 20)],
+          );
+          if (cancelSearch) await _scrollToEnd(tester);
+          expect(
+            _visibleMembers(tester),
+            contains(cancelSearch ? 'member21' : 'member91'),
+          );
+        },
+      );
+    }
+
     for (final staleFailure in [false, true]) {
       final outcome = staleFailure ? 'failure' : 'success';
       testWidgets('search resets paging and ignores an older page $outcome', (
@@ -506,7 +543,7 @@ ChatChannel _channel({int membershipsCount = 100, int id = 9}) => ChatChannel(
   membershipsCount: membershipsCount,
 );
 
-Future<void> _scrollToEnd(WidgetTester tester) async {
+Future<void> _scrollToEnd(WidgetTester tester, {bool settle = true}) async {
   final scroll = tester
       .state<ScrollableState>(
         find.descendant(
@@ -516,7 +553,11 @@ Future<void> _scrollToEnd(WidgetTester tester) async {
       )
       .position;
   scroll.jumpTo(scroll.maxScrollExtent);
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
 }
 
 Future<ShellController> _pumpMembers(
