@@ -488,40 +488,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a failed page keeps its rows and is retried from its row', (
-    tester,
-  ) async {
-    final api = _FailingPageApi(bookmarkList: _numbered(30));
-    final shell = await _shell(api: api);
-    addTearDown(shell.dispose);
-    await _pumpPage(tester, shell);
+  for (final (failure, status, message) in [
+    ('a connection failure', null, "Couldn't reach meta.example."),
+    ('HTTP 503', 503, "Couldn't load bookmarks from meta.example."),
+  ]) {
+    testWidgets(
+      'a failed bookmark page keeps its rows and retries after $failure',
+      (tester) async {
+        final api = _FailingPageApi(
+          bookmarkList: _numbered(30),
+          statusCode: status,
+        );
+        final shell = await _shell(api: api);
+        addTearDown(shell.dispose);
+        await _pumpPage(tester, shell);
 
-    await tester.scrollUntilVisible(
-      find.text('Retry'),
-      400,
-      scrollable: _pageScrollable,
+        await tester.scrollUntilVisible(
+          find.text('Retry'),
+          400,
+          scrollable: _pageScrollable,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        expect(find.byKey(const ValueKey('bookmark-row-20')), findsOneWidget);
+
+        // Reaching the end again does not resend a failed page by itself.
+        await tester.drag(_pageScrollable, const Offset(0, -400));
+        await tester.pumpAndSettle();
+        expect(api.bookmarkListRequests.map((request) => request.page), [0, 1]);
+
+        await tester.tap(find.text('Retry'));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('bookmark-row-30')),
+          400,
+          scrollable: _pageScrollable,
+        );
+
+        expect(find.text('Retry'), findsNothing);
+        expect(api.bookmarkListRequests.map((request) => request.page), [
+          0,
+          1,
+          1,
+        ]);
+        expect(tester.takeException(), isNull);
+      },
     );
-    await tester.pumpAndSettle();
-    expect(find.textContaining("Couldn't reach"), findsOneWidget);
-    expect(find.byKey(const ValueKey('bookmark-row-20')), findsOneWidget);
-
-    // Reaching the end again does not resend a failed page by itself.
-    await tester.drag(_pageScrollable, const Offset(0, -400));
-    await tester.pumpAndSettle();
-    expect(api.bookmarkListRequests.map((request) => request.page), [0, 1]);
-
-    await tester.tap(find.text('Retry'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('bookmark-row-30')),
-      400,
-      scrollable: _pageScrollable,
-    );
-
-    expect(find.text('Retry'), findsNothing);
-    expect(api.bookmarkListRequests.map((request) => request.page), [0, 1, 1]);
-    expect(tester.takeException(), isNull);
-  });
+  }
 
   test(
     'chat presentation uses the bookmark site and handles unknown channels',
@@ -848,10 +861,12 @@ List<Bookmark> _numbered(int count, {Set<int> reminders = const {}}) => [
     ),
 ];
 
-/// Answers the first request for a second page as an unreachable site.
+/// Fails the first request beyond the initial page.
 final class _FailingPageApi extends FakeDiscourseApi {
-  _FailingPageApi({super.bookmarkList}) : super(user: _user);
+  _FailingPageApi({super.bookmarkList, required this.statusCode})
+    : super(user: _user);
 
+  final int? statusCode;
   var _failed = false;
 
   @override
@@ -874,7 +889,11 @@ final class _FailingPageApi extends FakeDiscourseApi {
     _failed = true;
     bookmarkListRequests.add((username: username, page: page));
     return Future.error(
-      SiteLookupException(SiteLookupFailure.unreachable, siteUrl),
+      SiteLookupException(
+        SiteLookupFailure.unreachable,
+        siteUrl,
+        statusCode: statusCode,
+      ),
     );
   }
 }
