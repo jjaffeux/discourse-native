@@ -136,6 +136,36 @@ void main() {
     expect(session.error, isNull);
   });
 
+  testWidgets('account refresh stops a roster read awaiting credentials', (
+    tester,
+  ) async {
+    final session = EventParticipantSession(handle);
+    addTearDown(session.dispose);
+    await tester.pump();
+    expect(session.rows, isNotEmpty);
+
+    var filteredReads = 0;
+    ports.transport.responders['$roster=sam'] = (_) {
+      filteredReads++;
+      return {'invitees': <Object>[]};
+    };
+    final reread = Completer<Map<String, dynamic>>();
+    ports.transport.responders[read] = (_) => reread.future;
+    session.changeSearch('sam', immediately: true);
+    expect(filteredReads, 0);
+    ports.controller.pluginCurrentUserRefreshed(eventSite);
+    await tester.pump();
+    expect(session.available, isFalse);
+    expect(session.rows, isNull);
+    expect(filteredReads, 0);
+
+    reread.complete({'event': current});
+    await tester.pump();
+    expect(session.available, isTrue);
+    expect(session.rows, isEmpty);
+    expect(filteredReads, 1);
+  });
+
   testWidgets('choosing all statuses drops the type filter', (tester) async {
     final session = EventParticipantSession(handle, type: 'going');
     addTearDown(session.dispose);

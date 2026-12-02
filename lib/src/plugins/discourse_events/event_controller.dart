@@ -382,15 +382,16 @@ final class EventController extends FrameSafeNotifier
     String? type,
   }) async {
     final entry = handle._entry;
-    if (!handle.isCurrent ||
-        !_current(entry) ||
-        entry.value?.displayInvitees != true ||
-        !entry.authoritative) {
+    bool canRead() =>
+        handle.authoritative && entry.value?.displayInvitees == true;
+    if (!canRead()) {
       throw const WriteException(WriteFailure.forbidden);
     }
     final lease = requests.capture(entry.site);
     final credentials = await requests.credentialsFor(entry.site);
-    if (!lease.isCurrent) throw const WriteException(WriteFailure.forbidden);
+    if (!lease.isCurrent || !canRead()) {
+      throw const WriteException(WriteFailure.forbidden);
+    }
     final rows = await credentials.run(
       () => api.invitees(
         entry.site,
@@ -400,9 +401,7 @@ final class EventController extends FrameSafeNotifier
         type: type,
       ),
     );
-    if (!_current(entry) ||
-        !lease.isCurrent ||
-        entry.value?.displayInvitees != true) {
+    if (!lease.isCurrent || !canRead()) {
       throw const WriteException(WriteFailure.forbidden);
     }
     return rows;
