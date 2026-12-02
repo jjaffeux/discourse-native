@@ -31,23 +31,23 @@ Widget host(
 );
 
 void main() {
-  for (final example in fieldExamples.examples) {
-    testWidgets('${example.title} wraps at 280px with 200% RTL text', (
-      tester,
-    ) async {
+  testWidgets('all Field examples wrap at 280px with 200% RTL text', (
+    tester,
+  ) async {
+    for (final example in fieldExamples.examples) {
       await tester.pumpWidget(
         host(
-          Builder(builder: example.builder),
+          Builder(key: ValueKey(example.title), builder: example.builder),
           width: 280,
           scale: 2,
           rtl: true,
         ),
       );
       await tester.pump();
-      expect(tester.takeException(), isNull);
-      expect(example.code, contains('void main()'));
-    });
-  }
+      expect(tester.takeException(), isNull, reason: example.title);
+      expect(example.code, contains('void main()'), reason: example.title);
+    }
+  });
   testWidgets(
     'merged Input label focuses and retains the editable name and help',
     (tester) async {

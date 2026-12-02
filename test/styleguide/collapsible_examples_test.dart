@@ -6,10 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final example in collapsibleExamples.examples) {
-    testWidgets('${example.title} renders at narrow RTL large text', (
-      tester,
-    ) async {
+  testWidgets('all Collapsible examples render at narrow RTL large text', (
+    tester,
+  ) async {
+    for (final example in collapsibleExamples.examples) {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.dark,
@@ -22,6 +22,7 @@ void main() {
               child: Directionality(
                 textDirection: TextDirection.rtl,
                 child: SingleChildScrollView(
+                  key: ValueKey(example.title),
                   child: SizedBox(
                     width: 240,
                     child: Builder(builder: example.builder),
@@ -33,9 +34,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
-  }
+      expect(tester.takeException(), isNull, reason: example.title);
+    }
+  });
   testWidgets('styled triggers use the reference focus treatment', (
     tester,
   ) async {

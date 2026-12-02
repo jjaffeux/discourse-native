@@ -151,12 +151,19 @@ void main() {
     },
   );
 
-  for (final example in labelExamples.examples) {
-    testWidgets(
-      '${example.title} stays readable at 200% in narrow and wide themes',
-      (tester) async {
-        final theme = ValueNotifier(AppTheme.light);
-        addTearDown(theme.dispose);
+  testWidgets(
+    'all Label examples stay readable at 200% in narrow and wide themes',
+    (tester) async {
+      final palettes = [
+        AppTheme.light,
+        AppTheme.dark,
+        StyleguideTheme.forest.resolve(AppTheme.light),
+        StyleguideTheme.plum.resolve(AppTheme.light),
+      ];
+      final theme = ValueNotifier(AppTheme.light);
+      addTearDown(theme.dispose);
+      for (final example in labelExamples.examples) {
+        theme.value = AppTheme.light;
         for (final width in [216.0, 720.0]) {
           await _pump(
             tester,
@@ -165,12 +172,7 @@ void main() {
             textScale: 2,
             theme: theme,
           );
-          for (final value in [
-            AppTheme.light,
-            AppTheme.dark,
-            StyleguideTheme.forest.resolve(AppTheme.light),
-            StyleguideTheme.plum.resolve(AppTheme.light),
-          ]) {
+          for (final value in palettes) {
             theme.value = value;
             await tester.pumpAndSettle();
             for (final richText
@@ -184,15 +186,16 @@ void main() {
               expect(
                 paragraph.didExceedMaxLines,
                 isFalse,
-                reason: '$width: ${paragraph.text.toPlainText()}',
+                reason:
+                    '${example.title} at $width: ${paragraph.text.toPlainText()}',
               );
             }
-            expect(tester.takeException(), isNull);
+            expect(tester.takeException(), isNull, reason: example.title);
           }
         }
-      },
-    );
-  }
+      }
+    },
+  );
 
   testWidgets(
     'styleguide preview controls preserve Label state and reset clears it',
@@ -272,6 +275,7 @@ Future<void> _pump(
               child: SizedBox(
                 width: width,
                 child: SingleChildScrollView(
+                  key: ValueKey(example.title),
                   child: Builder(builder: example.builder),
                 ),
               ),

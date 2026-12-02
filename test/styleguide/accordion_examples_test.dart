@@ -35,10 +35,10 @@ void main() {
     );
   });
 
-  for (final example in accordionExamples.examples) {
-    testWidgets('${example.title} renders at 240px and 200% text', (
-      tester,
-    ) async {
+  testWidgets('all Accordion examples render at 240px and 200% text', (
+    tester,
+  ) async {
+    for (final example in accordionExamples.examples) {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.dark,
@@ -51,6 +51,7 @@ void main() {
               child: Directionality(
                 textDirection: TextDirection.rtl,
                 child: SingleChildScrollView(
+                  key: ValueKey(example.title),
                   child: SizedBox(
                     width: 240,
                     child: Builder(builder: example.builder),
@@ -62,9 +63,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
-  }
+      expect(tester.takeException(), isNull, reason: example.title);
+    }
+  });
 
   testWidgets(
     'controlled example preserves draft through reorder and collapse',
