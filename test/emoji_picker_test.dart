@@ -177,7 +177,17 @@ void main() {
     final search = tester.widget<DInput>(
       find.byKey(const ValueKey('emoji-picker-search')),
     );
-    expect(find.byType(DInputGroup), findsNothing);
+    final searchGroup = find.ancestor(
+      of: find.byKey(const ValueKey('emoji-picker-search')),
+      matching: find.byType(DInputGroup),
+    );
+    final editor = find.descendant(
+      of: searchGroup,
+      matching: find.byType(EditableText),
+    );
+    expect(searchGroup, findsOneWidget);
+    expect(tester.widget<DInputGroup>(searchGroup).borderless, isTrue);
+    expect(tester.widget<EditableText>(editor).style.fontSize, 13);
     expect(search.focusNode, isNotNull);
     expect(search.focusNode!.hasFocus, isTrue);
     expect(
@@ -208,8 +218,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('emoji-picker-tone-t4')));
     await tester.pumpAndSettle();
 
-    expect(find.bySemanticsLabel('Insert :wave:t4:'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Insert :wave:t4:'));
+    await tester.enterText(editor, 'unknown emoji');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(selected, isNull);
+    expect(search.focusNode!.hasFocus, isTrue);
+
+    await tester.enterText(editor, 'wave');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
     expect(selected, 'wave:t4');
