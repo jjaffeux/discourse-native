@@ -245,34 +245,33 @@ void main() {
       },
     );
 
-    for (final unrelatedForum in [false, true]) {
-      testWidgets(
-        '${unrelatedForum ? 'forgetting another forum' : 'clearing the panel'} preserves current history',
-        (tester) async {
-          final api = _SearchApi()..recent = const ['remembered'];
-          final credentials = FakeApiCredentialReader()..keys[site] = 'secret';
-          final search = _search(
-            api: api,
-            credentials: credentials,
-            lifecycle: SiteLifecycle(),
-          )..selectSite(site);
-          addTearDown(search.dispose);
-          search.openPanel();
-          await tester.pump();
+    testWidgets(
+      'clearing the panel and forgetting another forum keep history',
+      (tester) async {
+        final api = _SearchApi()..recent = const ['remembered'];
+        final credentials = FakeApiCredentialReader()..keys[site] = 'secret';
+        final search = _search(
+          api: api,
+          credentials: credentials,
+          lifecycle: SiteLifecycle(),
+        )..selectSite(site);
+        addTearDown(search.dispose);
+        search.openPanel();
+        await tester.pump();
 
-          if (unrelatedForum) {
-            search.forget('https://unrelated.example');
-          } else {
-            search.clear();
-          }
-          search.openPanel();
-          await tester.pump();
+        search.clear();
+        search.openPanel();
+        await tester.pump();
+        expect(search.recentSearches, ['remembered']);
+        expect(api.recentSites, [site]);
 
-          expect(search.recentSearches, ['remembered']);
-          expect(api.recentSites, [site]);
-        },
-      );
-    }
+        search.forget('https://unrelated.example');
+        search.openPanel();
+        await tester.pump();
+        expect(search.recentSearches, ['remembered']);
+        expect(api.recentSites, [site]);
+      },
+    );
 
     testWidgets('loads authenticated searches once and reuses them', (
       tester,
