@@ -11,6 +11,11 @@ void main() {
             displayNameOnPosts: displayNameOnPosts,
             prioritizeFullNameInUx: prioritizeFullNameInUx,
           );
+          if (prioritizeUsernameInUx &&
+              displayNameOnPosts &&
+              !prioritizeFullNameInUx) {
+            expect(policy, NamePolicy.usernameFirst);
+          }
           String label(bool namesFirst) => namesFirst ? 'Sam Saffron' : 'sam';
           expect(
             (
@@ -31,17 +36,6 @@ void main() {
         }
       }
     }
-  });
-
-  test('settings that name nobody differently are the same policy', () {
-    expect(
-      NamePolicy.of(
-        prioritizeUsernameInUx: true,
-        displayNameOnPosts: true,
-        prioritizeFullNameInUx: false,
-      ),
-      NamePolicy.usernameFirst,
-    );
   });
 
   test('falls back to the username without a usable name', () {
