@@ -141,36 +141,38 @@ void main() {
 
   popoverBackdropTests();
 
-  for (final remove in [false, true]) {
-    testWidgets(
-      'unopened popovers allocate no animations during ${remove ? 'disposal' : 'rebuild'}',
-      (tester) async {
-        Widget popover(String label) => DPopover(
-          content: DPopoverContent(child: Text(label)),
-          child: const Text('Closed trigger'),
-        );
-        await tester.pumpWidget(_app(popover('First content')));
-        await tester.pumpAndSettle();
-        var allocations = 0;
-        void track(ObjectEvent event) {
-          if (event case ObjectCreated(object: AnimationController())) {
-            allocations++;
-          }
+  testWidgets(
+    'unopened popovers allocate no animations on rebuild or disposal',
+    (tester) async {
+      Widget popover(String label) => DPopover(
+        content: DPopoverContent(child: Text(label)),
+        child: const Text('Closed trigger'),
+      );
+      await tester.pumpWidget(_app(popover('First content')));
+      await tester.pumpAndSettle();
+      var allocations = 0;
+      void track(ObjectEvent event) {
+        if (event case ObjectCreated(object: AnimationController())) {
+          allocations++;
         }
+      }
 
-        FlutterMemoryAllocations.instance.addListener(track);
-        addTearDown(
-          () => FlutterMemoryAllocations.instance.removeListener(track),
-        );
-        await tester.pumpWidget(
-          _app(remove ? const SizedBox.shrink() : popover('Updated content')),
-        );
-        await tester.pumpAndSettle();
-        expect(allocations, 0);
-        expect(find.byType(DPopoverContent), findsNothing);
-      },
-    );
-  }
+      FlutterMemoryAllocations.instance.addListener(track);
+      addTearDown(
+        () => FlutterMemoryAllocations.instance.removeListener(track),
+      );
+
+      await tester.pumpWidget(_app(popover('Updated content')));
+      await tester.pumpAndSettle();
+      expect(allocations, 0, reason: 'during rebuild');
+      expect(find.byType(DPopoverContent), findsNothing);
+
+      await tester.pumpWidget(_app(const SizedBox.shrink()));
+      await tester.pumpAndSettle();
+      expect(allocations, 0, reason: 'during disposal');
+      expect(find.byType(DPopoverContent), findsNothing);
+    },
+  );
 
   testWidgets(
     'a phone menu uses 17 point type with app and accessibility scaling',
