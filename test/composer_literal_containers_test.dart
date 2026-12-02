@@ -183,50 +183,49 @@ void main() {
     },
   );
 
+  final snapshot = CookingSnapshot(
+    siteId: 'test-site',
+    accountId: 'test-account',
+  );
+  Future<CookingResult> cook(OfflineCookingService service, String raw) =>
+      service.cook(CookingRequest(raw: raw, snapshot: snapshot));
+
   for (final (context, prefix, continuation, suffix) in [
     ('plain', 'prose\n    ', '', '\n'),
     ('list', '- prose\n      ', '  ', '\n\n'),
     ('quote', '> prose\n>     ', '> ', '\n\n'),
   ]) {
-    for (final (name, literal) in [
-      ('multiline comment', '<!--\n![hidden](https://example.test/a.png)\n-->'),
-      ('same-line comment', '<!-- ![hidden](https://example.test/a.png) -->'),
-      ('inline BBCode', '[code]![hidden](https://example.test/a.png)[/code]'),
-      (
-        'multiline BBCode',
-        '[code]\n![hidden](https://example.test/a.png)\n[/code]',
-      ),
-    ]) {
-      test(
-        'four-space paragraph continuation in $context owns $name inline',
-        () async {
-          const active = '![active](https://example.test/b.png)';
-          final source =
-              '$prefix${literal.replaceAll('\n', '\n$continuation')}$suffix$active';
-          final service = OfflineCookingService();
-          addTearDown(service.dispose);
-          final result = await service.cook(
-            CookingRequest(
-              raw: source,
-              snapshot: CookingSnapshot(
-                siteId: 'test-site',
-                accountId: 'test-account',
-              ),
-            ),
-          );
-          expect(result.failure, isNull);
-          expect(result.html, isNot(contains('alt="hidden"')));
-          expect(result.html, contains('alt="active"'));
-          final images = parseComposerImages(source);
-          expect(images.map((block) => block.alt), ['active']);
-          expect(images.single.start, source.indexOf(active));
-          expect(images.single.source, active);
-          final containers = ComposerLiteralContainers(source);
-          expect(containers.contains(prefix.length), isTrue);
-          expect(containers.containsBlock(prefix.length), isFalse);
-        },
-      );
-    }
+    test('four-space continuation in $context owns inline literals', () async {
+      final service = OfflineCookingService();
+      addTearDown(service.dispose);
+      for (final (name, literal) in [
+        (
+          'multiline comment',
+          '<!--\n![hidden](https://example.test/a.png)\n-->',
+        ),
+        ('same-line comment', '<!-- ![hidden](https://example.test/a.png) -->'),
+        ('inline BBCode', '[code]![hidden](https://example.test/a.png)[/code]'),
+        (
+          'multiline BBCode',
+          '[code]\n![hidden](https://example.test/a.png)\n[/code]',
+        ),
+      ]) {
+        const active = '![active](https://example.test/b.png)';
+        final source =
+            '$prefix${literal.replaceAll('\n', '\n$continuation')}$suffix$active';
+        final result = await cook(service, source);
+        expect(result.failure, isNull, reason: name);
+        expect(result.html, isNot(contains('alt="hidden"')), reason: name);
+        expect(result.html, contains('alt="active"'), reason: name);
+        final images = parseComposerImages(source);
+        expect(images.map((block) => block.alt), ['active'], reason: name);
+        expect(images.single.start, source.indexOf(active), reason: name);
+        expect(images.single.source, active, reason: name);
+        final containers = ComposerLiteralContainers(source);
+        expect(containers.contains(prefix.length), isTrue, reason: name);
+        expect(containers.containsBlock(prefix.length), isFalse, reason: name);
+      }
+    });
   }
 
   for (final (name, literal) in [
@@ -288,137 +287,132 @@ void main() {
     },
   );
 
-  for (final (name, prefix, indentation, tail) in [
-    ('document start', '', '    ', '\n'),
-    ('blank line', 'prose\n\n', '    ', '\n'),
-    ('new list', 'prose\n', '-     ', '\n\n'),
-    ('new quote', 'prose\n', '>     ', '\n\n'),
-    ('quote separator', '> prose\n>\n', '>     ', '\n\n'),
-    ('heading', '# Heading\n', '    ', '\n'),
-    ('thematic break', '---\n', '    ', '\n'),
-    ('spaced star break', '* * *\n', '    ', '\n'),
-    ('spaced dash break', '- - -\n', '    ', '\n'),
-    ('closed fence', '```\ncode\n```\n', '    ', '\n'),
-    ('closed comment', '<!-- closed -->\n', '    ', '\n'),
-    ('closed BBCode', '[code]code[/code]\n', '    ', '\n'),
-  ]) {
-    test(
-      'four-space paragraph continuation preserves code after $name',
-      () async {
+  test(
+    'four-space continuation preserves code after a block boundary',
+    () async {
+      final service = OfflineCookingService();
+      addTearDown(service.dispose);
+      for (final (name, prefix, indentation, tail) in [
+        ('document start', '', '    ', '\n'),
+        ('blank line', 'prose\n\n', '    ', '\n'),
+        ('new list', 'prose\n', '-     ', '\n\n'),
+        ('new quote', 'prose\n', '>     ', '\n\n'),
+        ('quote separator', '> prose\n>\n', '>     ', '\n\n'),
+        ('heading', '# Heading\n', '    ', '\n'),
+        ('thematic break', '---\n', '    ', '\n'),
+        ('spaced star break', '* * *\n', '    ', '\n'),
+        ('spaced dash break', '- - -\n', '    ', '\n'),
+        ('closed fence', '```\ncode\n```\n', '    ', '\n'),
+        ('closed comment', '<!-- closed -->\n', '    ', '\n'),
+        ('closed BBCode', '[code]code[/code]\n', '    ', '\n'),
+      ]) {
         const active = '![active](https://example.test/b.png)';
         final source = '$prefix$indentation<!--$tail$active\n-->';
+        final result = await cook(service, source);
+        expect(result.failure, isNull, reason: name);
+        expect(result.html, contains('<pre><code>&lt;!--'), reason: name);
+        expect(result.html, contains('alt="active"'), reason: name);
+        final images = parseComposerImages(source);
+        expect(images.map((block) => block.alt), ['active'], reason: name);
+        expect(images.single.start, source.indexOf(active), reason: name);
+        expect(images.single.source, active, reason: name);
+      }
+    },
+  );
+
+  for (final (newline, lineEnding) in [('\n', 'LF'), ('\r\n', 'CRLF')]) {
+    test(
+      'post-block indented comments match parser and cooker for $lineEnding',
+      () async {
         final service = OfflineCookingService();
         addTearDown(service.dispose);
-        final result = await service.cook(
-          CookingRequest(
-            raw: source,
-            snapshot: CookingSnapshot(
-              siteId: 'test-site',
-              accountId: 'test-account',
-            ),
+        for (final (name, prefix, active) in [
+          ('table with body', '| A | B |\n| --- | --- |\n| x | y |', true),
+          ('table without body', '| A | B |\n| --- | --- |', true),
+          ('single column table', '| A |\n| --- |', true),
+          ('nonpipe table body', '| A | B |\n| --- | --- |\nplain body', true),
+          (
+            'escaped header pipe',
+            r'A\|B'
+                '\n---',
+            true,
           ),
-        );
-        expect(result.failure, isNull);
-        expect(result.html, contains('<pre><code>&lt;!--'));
-        expect(result.html, contains('alt="active"'));
-        final images = parseComposerImages(source);
-        expect(images.map((block) => block.alt), ['active']);
-        expect(images.single.start, source.indexOf(active));
-        expect(images.single.source, active);
+          (
+            'double escaped header pipe',
+            r'| A\\|B |'
+                '\n| --- |',
+            true,
+          ),
+          (
+            'image header pipe',
+            '| ![a|20x20](https://example.test/a.png) |\n| --- |',
+            true,
+          ),
+          (
+            'link header pipe',
+            '| [a|b](https://example.test/a) |\n| --- |',
+            true,
+          ),
+          ('reference header pipe', '| [a|b][id] |\n| --- |', true),
+          ('malformed reference header', '| [a|b][ |\n| --- |', false),
+          ('unpaired label header', '| [a|b] |\n| --- |', false),
+          ('mismatched table columns', '| A | B |\n| --- |', false),
+          ('empty grid', '[grid]\n[/grid]', true),
+          ('indented empty grid', '   [grid]\n   [/grid]', true),
+          ('carousel grid', '[grid mode=carousel]\n[/grid]', true),
+          ('cooker grid attribute', '[grid mode=other]\n[/grid]', true),
+          ('grid with prose', '[grid]\nprose\n[/grid]', true),
+          ('nested grid', '[grid]\n[grid]\n[/grid]\n[/grid]', true),
+          ('same-line grid', '[grid]one[/grid]', true),
+          ('malformed grid closer', '[grid]\n[/grid ]', false),
+          ('trailing grid text', '[grid]\n[/grid] trailing', false),
+          ('unclosed grid', '[grid]\nprose', false),
+          ('orphan grid closer', 'prose\n[/grid]', false),
+          ('inline code grid opener', '`[grid]`\n[/grid]', false),
+          ('comment grid opener', '<!--\n[grid]\n-->\n[/grid]', false),
+          ('plain details tags', '[details=x]\nbody\n[/details]', false),
+          (
+            'prose after table and code',
+            '| A |\n| --- |\n[code]\nx\n[/code]\nprose',
+            false,
+          ),
+          (
+            'prose after table and grid',
+            '| A |\n| --- |\n[grid]\n[/grid]\nprose',
+            false,
+          ),
+          (
+            'prose after table and unclosed grid',
+            '| A |\n| --- |\n[grid]\nprose',
+            false,
+          ),
+          ('prose after table', '| A |\n| --- |\n\nprose', false),
+          ('prose after grid', '[grid]\n[/grid]\nprose', false),
+        ]) {
+          const image = '![active](https://example.test/b.png)';
+          final source = '$prefix\n    <!--\n$image\n-->'.replaceAll(
+            '\n',
+            newline,
+          );
+          final result = await cook(service, source);
+          expect(result.failure, isNull, reason: name);
+          expect(result.html.contains('alt="active"'), active, reason: name);
+          expect(
+            result.html.contains('<pre><code>&lt;!--'),
+            active,
+            reason: name,
+          );
+          final images = parseComposerImages(
+            source,
+          ).where((block) => block.alt == 'active');
+          expect(images, hasLength(active ? 1 : 0), reason: name);
+          if (active) {
+            expect(images.single.start, source.indexOf(image), reason: name);
+            expect(images.single.source, image, reason: name);
+          }
+        }
       },
     );
-  }
-
-  for (final (name, prefix, active) in [
-    ('table with body', '| A | B |\n| --- | --- |\n| x | y |', true),
-    ('table without body', '| A | B |\n| --- | --- |', true),
-    ('single column table', '| A |\n| --- |', true),
-    ('nonpipe table body', '| A | B |\n| --- | --- |\nplain body', true),
-    (
-      'escaped header pipe',
-      r'A\|B'
-          '\n---',
-      true,
-    ),
-    (
-      'double escaped header pipe',
-      r'| A\\|B |'
-          '\n| --- |',
-      true,
-    ),
-    (
-      'image header pipe',
-      '| ![a|20x20](https://example.test/a.png) |\n| --- |',
-      true,
-    ),
-    ('link header pipe', '| [a|b](https://example.test/a) |\n| --- |', true),
-    ('reference header pipe', '| [a|b][id] |\n| --- |', true),
-    ('malformed reference header', '| [a|b][ |\n| --- |', false),
-    ('unpaired label header', '| [a|b] |\n| --- |', false),
-    ('mismatched table columns', '| A | B |\n| --- |', false),
-    ('empty grid', '[grid]\n[/grid]', true),
-    ('indented empty grid', '   [grid]\n   [/grid]', true),
-    ('carousel grid', '[grid mode=carousel]\n[/grid]', true),
-    ('cooker grid attribute', '[grid mode=other]\n[/grid]', true),
-    ('grid with prose', '[grid]\nprose\n[/grid]', true),
-    ('nested grid', '[grid]\n[grid]\n[/grid]\n[/grid]', true),
-    ('same-line grid', '[grid]one[/grid]', true),
-    ('malformed grid closer', '[grid]\n[/grid ]', false),
-    ('trailing grid text', '[grid]\n[/grid] trailing', false),
-    ('unclosed grid', '[grid]\nprose', false),
-    ('orphan grid closer', 'prose\n[/grid]', false),
-    ('inline code grid opener', '`[grid]`\n[/grid]', false),
-    ('comment grid opener', '<!--\n[grid]\n-->\n[/grid]', false),
-    ('plain details tags', '[details=x]\nbody\n[/details]', false),
-    (
-      'prose after table and code',
-      '| A |\n| --- |\n[code]\nx\n[/code]\nprose',
-      false,
-    ),
-    (
-      'prose after table and grid',
-      '| A |\n| --- |\n[grid]\n[/grid]\nprose',
-      false,
-    ),
-    (
-      'prose after table and unclosed grid',
-      '| A |\n| --- |\n[grid]\nprose',
-      false,
-    ),
-    ('prose after table', '| A |\n| --- |\n\nprose', false),
-    ('prose after grid', '[grid]\n[/grid]\nprose', false),
-  ]) {
-    for (final newline in ['\n', '\r\n']) {
-      test('post-block indented comment after $name with $newline', () async {
-        const image = '![active](https://example.test/b.png)';
-        final source = '$prefix\n    <!--\n$image\n-->'.replaceAll(
-          '\n',
-          newline,
-        );
-        final service = OfflineCookingService();
-        addTearDown(service.dispose);
-        final result = await service.cook(
-          CookingRequest(
-            raw: source,
-            snapshot: CookingSnapshot(
-              siteId: 'test-site',
-              accountId: 'test-account',
-            ),
-          ),
-        );
-        expect(result.failure, isNull);
-        expect(result.html.contains('alt="active"'), active);
-        expect(result.html.contains('<pre><code>&lt;!--'), active);
-        final images = parseComposerImages(
-          source,
-        ).where((block) => block.alt == 'active');
-        expect(images, hasLength(active ? 1 : 0));
-        if (active) {
-          expect(images.single.start, source.indexOf(image));
-          expect(images.single.source, image);
-        }
-      });
-    }
   }
 
   for (final (name, prefix, continuation, indentation) in [
