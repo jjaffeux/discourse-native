@@ -80,13 +80,14 @@ void main() {
     }),
   );
 
-  for (final postNumber in [1, 2]) {
-    testWidgets(
-      'search result at post $postNumber keeps the topic edge aligned',
-      (tester) async {
-        final shell = await pumpTopicSheetScrollFixture(tester);
+  testWidgets(
+    'search results at the first and second post keep the topic edge aligned',
+    (tester) async {
+      final shell = await pumpTopicSheetScrollFixture(tester);
+      for (final postNumber in [1, 2]) {
         shell.handleBack();
         await tester.pumpAndSettle();
+        expect(shell.currentContent?.isTopic, isFalse);
         shell.openSearchResult(
           SearchPostHit(
             postId: postNumber,
@@ -134,11 +135,11 @@ void main() {
           closeTo(tester.getRect(header).bottom + 6, 1),
         );
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 }
