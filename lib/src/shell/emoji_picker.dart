@@ -372,6 +372,8 @@ class EmojiPicker extends StatefulWidget {
 }
 
 class _EmojiPickerState extends State<EmojiPicker> {
+  static const _headingFadeExtent = 10.0;
+
   late final TextEditingController _search;
   final FocusNode _ownedSearchFocus = FocusNode(
     debugLabel: 'emoji picker search',
@@ -580,6 +582,8 @@ class _EmojiPickerState extends State<EmojiPicker> {
         final headerExtent = touch
             ? math.max(42.0, MediaQuery.textScalerOf(context).scale(15) + 12)
             : 32.0;
+        final headerHeight = math.min(headerExtent, constraints.maxHeight);
+        final fadeExtent = math.min(_headingFadeExtent, headerHeight);
         final prepareNavigation =
             !identical(_navigationGroups, groups) ||
             columns != _navigationLayout?.columns ||
@@ -672,16 +676,32 @@ class _EmojiPickerState extends State<EmojiPicker> {
             key: const ValueKey('emoji-picker-groups'),
             controller: _scroll,
             slivers: [
+              SliverToBoxAdapter(child: SizedBox(height: fadeExtent)),
               ...slivers,
               const SliverToBoxAdapter(child: SizedBox(height: 16)),
             ],
           ),
         );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        return Stack(
+          fit: StackFit.expand,
           children: [
-            SizedBox(
-              height: math.min(headerExtent, constraints.maxHeight),
+            // Fade the scrolling cells in the last part of the fixed heading.
+            Positioned.fill(
+              top: headerHeight - fadeExtent,
+              child: DScrollFadeScope(
+                topExtent: fadeExtent,
+                bottomExtent: 0,
+                backdrop: DPhoneSheet.contains(context)
+                    ? DTokens.of(context).background.withValues(alpha: 1)
+                    : null,
+                child: grid,
+              ),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: headerHeight,
               child: ValueListenableBuilder(
                 valueListenable: _activeGroup,
                 builder: (context, active, _) => sectionHeader(
@@ -690,15 +710,6 @@ class _EmojiPickerState extends State<EmojiPicker> {
                     orElse: () => groups.first,
                   ),
                 ),
-              ),
-            ),
-            Expanded(
-              child: DScrollFadeScope(
-                topExtent: 10,
-                backdrop: DPhoneSheet.contains(context)
-                    ? DTokens.of(context).background.withValues(alpha: 1)
-                    : null,
-                child: grid,
               ),
             ),
           ],
@@ -913,7 +924,11 @@ class _EmojiPickerState extends State<EmojiPicker> {
     final offset = _cellOffsets[index];
     final layout = _navigationLayout;
     if (offset != null && layout != null && _scroll.hasClients) {
-      final viewport = _scroll.position.viewportDimension;
+      final viewportExtent = _scroll.position.viewportDimension;
+      final fadeExtent = _navigationGroups == null
+          ? 0.0
+          : math.min(_headingFadeExtent, viewportExtent);
+      final viewport = viewportExtent - fadeExtent;
       final current = _scroll.offset;
       if (offset < current || offset + layout.cellExtent > current + viewport) {
         _scroll.jumpTo(
