@@ -9,12 +9,22 @@ import 'shell_sheet.dart';
 
 Future<void> showKeyboardShortcuts(BuildContext context) async {
   if (DControlStyle.isTouch(context)) return;
+  const viewportMargin = EdgeInsets.fromLTRB(
+    DSpacing.xs,
+    0,
+    DSpacing.xs,
+    DSpacing.xs,
+  );
   await showShellSheet<void>(
     context: context,
     title: appL10n.keyboardShortcuts,
     dialogOnDesktop: true,
-    builder: (context) => SingleChildScrollView(
+    scrollBody: false,
+    padding: viewportMargin,
+    builder: (context) => DScrollArea(
       key: const ValueKey('keyboard-shortcuts-help'),
+      padding: shellDesktopBodyPadding - viewportMargin,
+      thumbVisibility: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

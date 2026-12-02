@@ -89,6 +89,12 @@ dismissal.
 
 See the Corner actions example in the Sheet styleguide.
 
+For a desktop dialog with a keyboard-scrollable body, set `scrollBody: false`
+on `showShellSheet` and return a `DScrollArea` from its builder. The sheet
+keeps the header and footer outside the scroll area. Put the content insets
+inside the viewport to leave room for the scrollbar. Tab to the body when its
+content overflows. See the Scroll Area styleguide for the supported keys.
+
 For a phone identity card with content below it, use an adaptive menu sheet with
 `restAt` pointing to the card's `GlobalKey` and `scrollWholeSheet: true`.
 Pass the same key to `showDSheet` when using the imperative helper.

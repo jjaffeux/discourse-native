@@ -177,11 +177,12 @@ const _SheetInsets _phoneInsets = (
   footer: EdgeInsets.fromLTRB(21, 15.5, 21, 21),
 );
 
-/// A desktop dialog's: 16 inside its 1px rim, with its actions 16 under what
-/// it holds.
+/// Default body padding inside a desktop dialog's 1px rim.
+const shellDesktopBodyPadding = EdgeInsets.fromLTRB(17, 0, 17, 16);
+
 const _SheetInsets _pointerInsets = (
   heading: 17 - DSpacing.md,
-  body: EdgeInsets.fromLTRB(17, 0, 17, 16),
+  body: shellDesktopBodyPadding,
   footer: EdgeInsets.fromLTRB(17, 0, 17, 17),
 );
 

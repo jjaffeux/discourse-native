@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   for (final width in [320.0, 1000.0]) {
     testWidgets(
-      'shortcut help wraps at $width px with 200 percent text and restores focus on Escape',
+      'shortcut help wraps at $width px at 200 percent text, scrolls and restores focus',
       (tester) async {
         tester.view.physicalSize = Size(width, 800);
         tester.view.devicePixelRatio = 1;
@@ -18,6 +18,7 @@ void main() {
         addTearDown(focus.dispose);
         await tester.pumpWidget(
           MaterialApp(
+            scrollBehavior: const DScrollBehavior(),
             theme: AppTheme.dark.copyWith(platform: TargetPlatform.macOS),
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(
@@ -69,6 +70,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.getTopLeft(firstRow).dy, lessThan(beforeScroll - 50));
         expect(tester.takeException(), isNull);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.home);
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(firstRow).dy, closeTo(beforeScroll, 1));
+        await tester.sendKeyEvent(LogicalKeyboardKey.end);
+        await tester.pumpAndSettle();
+        expect(find.text('Contextual search').hitTestable(), findsOneWidget);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(
