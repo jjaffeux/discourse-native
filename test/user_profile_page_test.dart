@@ -291,6 +291,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  _desktopTest('a profile server error names the profile and can be retried', (
+    tester,
+  ) async {
+    var attempts = 0;
+    final (shell, api) = await _pump(
+      tester,
+      profile: (siteUrl, _) async => ++attempts == 1
+          ? throw SiteLookupException(
+              SiteLookupFailure.unreachable,
+              siteUrl,
+              statusCode: 503,
+            )
+          : _profile,
+    );
+
+    _open(shell);
+    await tester.pumpAndSettle();
+    expect(_within(find.text("Couldn't reach meta.example.")), findsNothing);
+    expect(_within(find.text("Couldn't load @sam.")), findsOneWidget);
+
+    await tester.tap(_within(find.text('Try again')));
+    await tester.pumpAndSettle();
+
+    expect(api.profilesRequested, ['sam', 'sam']);
+    expect(
+      _within(harness.renderedText('The whole biography')),
+      findsOneWidget,
+    );
+    expect(_within(find.text("Couldn't load @sam.")), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   _desktopTest('a visitor reads the profile and is asked to connect for more', (
     tester,
   ) async {

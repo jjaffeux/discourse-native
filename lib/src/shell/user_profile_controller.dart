@@ -151,9 +151,12 @@ final class UserProfileController extends FrameSafeNotifier
           SiteLookupException(statusCode: 404) => const UserProfileMissing(),
           SiteLookupException(failure: SiteLookupFailure.notDiscourse) =>
             const UserProfileForbidden(),
-          // A refresh that could not reach the site leaves the page it had.
+          // A transient refresh failure leaves the page it had.
           _ when _showsProfile(entry.state) => entry.state,
-          _ => UserProfileFailed(appL10n.couldnTReach(instance.host)),
+          SiteLookupException(statusCode: null) => UserProfileFailed(
+            appL10n.couldnTReach(instance.host),
+          ),
+          _ => UserProfileFailed(appL10n.couldnTLoadShellcontroller(username)),
         };
       });
     } catch (_) {
