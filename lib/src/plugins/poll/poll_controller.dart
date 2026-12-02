@@ -132,11 +132,12 @@ class PollController extends FrameSafeNotifier
     if (!poll.isOpen) {
       return const PollVoteWriteResult._(PollVoteWriteKind.unchanged);
     }
+    const archivedTopic = PollVoteWriteResult._(
+      PollVoteWriteKind.refused,
+      refusalReason: PollVoteRefusalReason.archived,
+    );
     if (archived || _posts.topicArchived(siteUrl, topicId)) {
-      return const PollVoteWriteResult._(
-        PollVoteWriteKind.refused,
-        refusalReason: PollVoteRefusalReason.archived,
-      );
+      return archivedTopic;
     }
     final lease = _requests.capture(siteUrl);
     if (!_posts.beginWrite(siteUrl, post.id)) {
@@ -168,6 +169,7 @@ class PollController extends FrameSafeNotifier
       if (isDisposed || !lease.isCurrent) {
         return const PollVoteWriteResult._(PollVoteWriteKind.inactive);
       }
+      if (_posts.topicArchived(siteUrl, topicId)) return archivedTopic;
       if (credential.failure case final failure?) {
         return PollVoteWriteResult._(
           failure.failure == WriteFailure.unreachable

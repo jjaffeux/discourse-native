@@ -1358,6 +1358,54 @@ void main() {
   });
 
   group('vote admission', () {
+    for (final remove in [false, true]) {
+      final action = remove ? 'removing a vote' : 'voting';
+      test('stops $action if the topic is archived during lookup', () async {
+        final initialPoll = _poll();
+        final answered = _poll(selected: remove ? const [] : const ['b']);
+        final key = FakeDiscourseApi.pollVoteKey(11, initialPoll.name);
+        final api = _api(
+          initial: _post(poll: initialPoll),
+          voteResponses: {key: _answer(answered)},
+          removalResponses: {key: _answer(answered)},
+        );
+        final authenticator = _GatedPollAuthenticator();
+        final (:shell, tracker: _) = await _loadShell(
+          api,
+          authenticator: authenticator,
+        );
+        addTearDown(shell.dispose);
+        final gate = Completer<void>();
+        authenticator.gate = gate;
+        addTearDown(() {
+          if (!gate.isCompleted) gate.complete();
+        });
+
+        final post = shell.store.read<Post>(_site, 11)!;
+        final writing = remove
+            ? _removePollVote(shell, post, initialPoll)
+            : _castPollVote(shell, post, initialPoll, const ['b']);
+        await authenticator.started.future;
+        expect(shell.pluginPostWriteInFlight(_site, post.id), isTrue);
+        shell.store.update<TopicDetail>(
+          _site,
+          7,
+          (detail) => detail.copyWith(archived: true),
+        );
+        gate.complete();
+        final result = await writing;
+
+        expect((api.pollVotes.length, api.pollVotesRemoved.length), (0, 0));
+        expect(result.kind, PollVoteWriteKind.refused);
+        expect(result.refusalReason, PollVoteRefusalReason.archived);
+        expect(
+          shell.store.read<Post>(_site, post.id)?.polls?['poll'],
+          initialPoll,
+        );
+        expect(shell.pluginPostWriteInFlight(_site, post.id), isFalse);
+      });
+    }
+
     test('closed poll is unchanged without sending a vote', () async {
       final initialPoll = _poll(status: PollStatus.closed);
       final api = _api(initial: _post(poll: initialPoll));
