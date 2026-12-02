@@ -925,7 +925,7 @@ class _ChannelMembersState extends State<_ChannelMembers> {
             const SizedBox(height: 8),
             DButton(
               label: Text(appL10n.retry),
-              onPressed: () => unawaited(_session.refresh()),
+              onPressed: () => unawaited(_session.retry()),
             ),
           ],
         ),
@@ -972,7 +972,7 @@ class _ChannelMembersState extends State<_ChannelMembers> {
                           const SizedBox(height: 8),
                           DButton(
                             label: Text(appL10n.retry),
-                            onPressed: () => unawaited(_session.loadMore()),
+                            onPressed: () => unawaited(_session.retry()),
                           ),
                         ],
                       ),

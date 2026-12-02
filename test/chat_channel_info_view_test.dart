@@ -316,6 +316,40 @@ void main() {
       expect(find.text('Load more'), findsNothing);
     });
 
+    for (final failedOffset in [0, 20]) {
+      testWidgets(
+        'Retry uses the pending member filter after an error at $failedOffset',
+        (tester) async {
+          final api = _MemberApi({
+            _pageKey(): _page([1], rowCount: 20, more: true),
+            _pageKey(offset: 20): _page([21]),
+            _pageKey(username: 'new'): _page([90]),
+          })..failures[_pageKey(offset: failedOffset)] = StateError('offline');
+          await _pumpMembers(tester, api);
+          await tester.pumpAndSettle();
+          final priorRequests = [('', 0), if (failedOffset > 0) ('', 20)];
+          expect(_requests(api), priorRequests);
+          expect(find.text(_memberError), findsOneWidget);
+
+          await tester.enterText(_filter, ' new ');
+          await tester.pump();
+          final retry = find.text('Retry').hitTestable();
+          expect(retry, findsOneWidget);
+          expect(_requests(api), priorRequests);
+          await tester.tap(retry);
+          await tester.pump();
+
+          final expected = [...priorRequests, ('new', 0)];
+          expect(_requests(api), expected);
+          await tester.pump(const Duration(milliseconds: 300));
+          await tester.pumpAndSettle();
+          expect(_requests(api), expected);
+          expect(_visibleMembers(tester), ['member90']);
+          expect(find.text(_memberError), findsNothing);
+        },
+      );
+    }
+
     for (final cancelSearch in [false, true]) {
       testWidgets(
         cancelSearch

@@ -21,7 +21,7 @@ final class ChatChannelMembersSession extends ChangeNotifier {
 
   _MemberQuery _query;
   int _membershipsCount;
-  Timer? _searchTimer;
+  ({String filter, Timer timer})? _pendingSearch;
   bool _disposed = false;
   int _notificationDepth = 0;
 
@@ -32,7 +32,7 @@ final class ChatChannelMembersSession extends ChangeNotifier {
   bool get loading => _query.request != null;
   bool get loaded => _query.loaded;
   bool get canLoadMore => _query.canLoadMore;
-  bool get canPrefetch => canLoadMore && _searchTimer == null;
+  bool get canPrefetch => canLoadMore && _pendingSearch == null;
 
   void bind({
     required ChatController chat,
@@ -56,19 +56,37 @@ final class ChatChannelMembersSession extends ChangeNotifier {
   void filterChanged(String value) {
     if (_disposed) return;
     final filter = value.trim();
-    final wasPending = _searchTimer != null;
-    _searchTimer?.cancel();
+    final wasPending = _pendingSearch != null;
+    _cancelPendingSearch();
     final pending = filter != _query.filter;
-    _searchTimer = pending
-        ? Timer(const Duration(milliseconds: 300), () {
-            _searchTimer = null;
-            unawaited(_restart(filter: filter));
-          })
-        : null;
+    if (pending) {
+      _pendingSearch = (
+        filter: filter,
+        timer: Timer(const Duration(milliseconds: 300), () {
+          unawaited(_submitFilter(filter));
+        }),
+      );
+    }
     if (pending != wasPending) _notify();
   }
 
   Future<void> refresh() => _restart();
+
+  Future<void> retry() {
+    final pending = _pendingSearch;
+    if (pending != null) return _submitFilter(pending.filter);
+    return nextOffset == 0 ? refresh() : loadMore();
+  }
+
+  Future<void> _submitFilter(String filter) {
+    _cancelPendingSearch();
+    return _restart(filter: filter);
+  }
+
+  void _cancelPendingSearch() {
+    _pendingSearch?.timer.cancel();
+    _pendingSearch = null;
+  }
 
   Future<void> _restart({_MemberTarget? target, String? filter}) {
     if (_disposed) return Future.value();
@@ -88,8 +106,7 @@ final class ChatChannelMembersSession extends ChangeNotifier {
       if (_disposed || !identical(_query.target, target)) return;
       target.detach?.call();
       target.detach = null;
-      _searchTimer?.cancel();
-      _searchTimer = null;
+      _cancelPendingSearch();
       _query = _MemberQuery(target, _query.filter)..canLoadMore = false;
       _notify();
     });
@@ -152,7 +169,7 @@ final class ChatChannelMembersSession extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _searchTimer?.cancel();
+    _cancelPendingSearch();
     _query.target.detach?.call();
     _query.target.detach = null;
     if (_notificationDepth == 0) super.dispose();
