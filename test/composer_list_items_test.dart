@@ -149,6 +149,18 @@ void main() {
     }
   }
 
+  const bundledFont = 'assets/fonts/OpenSans.ttf';
+  const systemFont = '/System/Library/Fonts/SFNS.ttf';
+  final fonts = [bundledFont, if (Platform.isMacOS) systemFont];
+
+  Future<TextStyle> loadTodoFont(String font) async {
+    final bytes = font == bundledFont
+        ? rootBundle.load(font)
+        : Future.value(ByteData.sublistView(File(font).readAsBytesSync()));
+    await (FontLoader(font)..addFont(bytes)).load();
+    return AppTheme.light.textTheme.bodyLarge!.copyWith(fontFamily: font);
+  }
+
   final systemFontRows = {
     (1.0, '- [ ] ', ''),
     (2.0, '[ ] ', ''),
@@ -157,39 +169,30 @@ void main() {
     (1.0, '- [ ] ', 'A task that wraps onto several lines ' * 3),
     (2.0, '[ ] ', 'A task that wraps onto several lines ' * 3),
   };
-  for (final font in [
-    'assets/fonts/OpenSans.ttf',
-    if (Platform.isMacOS) '/System/Library/Fonts/SFNS.ttf',
-  ]) {
-    for (final scale in [1.0, 2.0]) {
-      for (final marker in ['- [ ] ', '[ ] ']) {
-        for (final label in [
-          '',
-          'dzadza',
-          'A task that wraps onto several lines ' * 3,
-        ]) {
-          if (!font.startsWith('assets/') &&
-              !systemFontRows.contains((scale, marker, label))) {
-            continue;
-          }
-          testWidgets('todo row parts align for $marker with $font '
-              'at $scale and ${label.length} characters', (tester) async {
-            await (FontLoader(font)..addFont(
-                  font.startsWith('assets/')
-                      ? rootBundle.load(font)
-                      : Future.value(
-                          ByteData.sublistView(File(font).readAsBytesSync()),
-                        ),
-                ))
-                .load();
+  for (final font in fonts) {
+    testWidgets('todo row controls align with the first line in $font', (
+      tester,
+    ) async {
+      final textStyle = await loadTodoFont(font);
+      for (final scale in [1.0, 2.0]) {
+        for (final marker in ['- [ ] ', '[ ] ']) {
+          for (final label in [
+            '',
+            'dzadza',
+            'A task that wraps onto several lines ' * 3,
+          ]) {
+            if (font == systemFont &&
+                !systemFontRows.contains((scale, marker, label))) {
+              continue;
+            }
+            final caseName =
+                '$marker at $scale with ${label.length} characters';
             final root = await pumpEditor(
               tester,
               '$marker$label',
               platform: TargetPlatform.macOS,
               scale: scale,
-              textStyle: AppTheme.light.textTheme.bodyLarge!.copyWith(
-                fontFamily: font,
-              ),
+              textStyle: textStyle,
             );
             final body = bodies(tester).firstOrNull ?? root;
             Rect line;
@@ -240,115 +243,115 @@ void main() {
             expect(
               add.center.dy,
               closeTo(line.center.dy, scale),
-              reason: 'Add action and first text line',
+              reason: 'Add action and first text line for $caseName',
             );
-            expect(handle.center.dy, add.center.dy);
+            expect(handle.center.dy, add.center.dy, reason: caseName);
             expect(
               artwork.center.dy,
               closeTo(line.center.dy, scale),
-              reason: 'Checkbox artwork and first text line',
+              reason: 'Checkbox artwork and first text line for $caseName',
             );
-            expect(tester.takeException(), isNull);
-          });
+            expect(tester.takeException(), isNull, reason: caseName);
+          }
         }
       }
-    }
-  }
-  for (final font in [
-    'assets/fonts/OpenSans.ttf',
-    if (Platform.isMacOS) '/System/Library/Fonts/SFNS.ttf',
-  ]) {
-    for (final platform in [TargetPlatform.macOS, TargetPlatform.android]) {
-      for (final scale in [1.0, 2.0]) {
-        testWidgets(
-          'uploading an image preserves task text position and line spacing '
-          'with $font on ${platform.name} at $scale',
-          (tester) async {
-            await (FontLoader(font)..addFont(
-                  font.startsWith('assets/')
-                      ? rootBundle.load(font)
-                      : Future.value(
-                          ByteData.sublistView(File(font).readAsBytesSync()),
-                        ),
-                ))
-                .load();
-            final upload = Completer<ComposerUploadResult>();
-            late void Function(double) progress;
-            final root = await pumpEditor(
-              tester,
-              '- [ ] Task',
-              platform: platform,
-              scale: scale,
-              width: scale == 2 ? 600 : 350,
-              textStyle: AppTheme.light.textTheme.bodyLarge!.copyWith(
-                fontFamily: font,
-              ),
-              imageUploader:
-                  (file, {required onProgress, required abortTrigger}) {
-                    progress = onProgress;
-                    return upload.future;
-                  },
-            );
-            Rect textRect() {
-              final render = tester
-                  .state<EditableTextState>(editable(bodies(tester).single))
-                  .renderEditable;
-              render.selectionHeightStyle = BoxHeightStyle.tight;
-              final box = render
-                  .getBoxesForSelection(
-                    const TextSelection(baseOffset: 0, extentOffset: 4),
-                  )
-                  .first
-                  .toRect();
-              return MatrixUtils.transformRect(
-                render.getTransformTo(null),
-                box,
-              );
-            }
+    });
 
-            final before = textRect();
-            final checkboxBefore = tester.getRect(find.byType(DCheckbox));
-            final body = bodies(tester).single;
-            body.addImages([
-              ComposerUploadFile(
-                name: 'photo.png',
-                length: () async => 1,
-                openRead: () => Stream.value([1]),
-              ),
-            ], body.text.text.length);
-            await tester.pump();
-            final pending = textRect();
-            progress(.42);
-            await tester.pump();
-            expect(find.text('Uploading · 42%'), findsOneWidget);
-            upload.complete(
-              const ComposerUploadResult(
-                id: 1,
-                originalFilename: 'photo.png',
-                shortUrl: 'upload://photo',
-                url: 'https://example.test/photo.png',
-                width: 100,
-                height: 80,
-              ),
-            );
-            await tester.pumpAndSettle();
-            final after = textRect();
-            final image = tester.getRect(find.byType(ComposerImagePreview));
-            final checkboxAfter = tester.getRect(find.byType(DCheckbox));
-            await tester.pumpWidget(const SizedBox());
-            expect(pending.top, closeTo(before.top, .1));
-            expect(after.top, closeTo(before.top, .1));
-            expect(after.left, closeTo(before.left, .1));
-            expect(after.size, before.size);
-            expect(checkboxAfter, checkboxBefore);
-            expect(image.left, closeTo(after.left, .1));
-            expect(image.top, greaterThanOrEqualTo(after.bottom));
-            expect(image.top - after.top, lessThanOrEqualTo(24 * scale));
-            expect(root.raw, '- [ ] Task\n  ![photo|100x80](upload://photo)');
-          },
-        );
+    testWidgets('uploading preserves task text and line spacing in $font', (
+      tester,
+    ) async {
+      final textStyle = await loadTodoFont(font);
+      for (final platform in [TargetPlatform.macOS, TargetPlatform.android]) {
+        for (final scale in [1.0, 2.0]) {
+          final caseName = '${platform.name} at $scale';
+          final upload = Completer<ComposerUploadResult>();
+          late void Function(double) progress;
+          final root = await pumpEditor(
+            tester,
+            '- [ ] Task',
+            platform: platform,
+            scale: scale,
+            width: scale == 2 ? 600 : 350,
+            textStyle: textStyle,
+            imageUploader:
+                (file, {required onProgress, required abortTrigger}) {
+                  progress = onProgress;
+                  return upload.future;
+                },
+          );
+          Rect textRect() {
+            final render = tester
+                .state<EditableTextState>(editable(bodies(tester).single))
+                .renderEditable;
+            render.selectionHeightStyle = BoxHeightStyle.tight;
+            final box = render
+                .getBoxesForSelection(
+                  const TextSelection(baseOffset: 0, extentOffset: 4),
+                )
+                .first
+                .toRect();
+            return MatrixUtils.transformRect(render.getTransformTo(null), box);
+          }
+
+          final before = textRect();
+          final checkboxBefore = tester.getRect(find.byType(DCheckbox));
+          final body = bodies(tester).single;
+          body.addImages([
+            ComposerUploadFile(
+              name: 'photo.png',
+              length: () async => 1,
+              openRead: () => Stream.value([1]),
+            ),
+          ], body.text.text.length);
+          await tester.pump();
+          final pending = textRect();
+          progress(.42);
+          await tester.pump();
+          expect(
+            find.text('Uploading · 42%'),
+            findsOneWidget,
+            reason: caseName,
+          );
+          upload.complete(
+            const ComposerUploadResult(
+              id: 1,
+              originalFilename: 'photo.png',
+              shortUrl: 'upload://photo',
+              url: 'https://example.test/photo.png',
+              width: 100,
+              height: 80,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final after = textRect();
+          final image = tester.getRect(find.byType(ComposerImagePreview));
+          final checkboxAfter = tester.getRect(find.byType(DCheckbox));
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpAndSettle();
+          expect(pending.top, closeTo(before.top, .1), reason: caseName);
+          expect(after.top, closeTo(before.top, .1), reason: caseName);
+          expect(after.left, closeTo(before.left, .1), reason: caseName);
+          expect(after.size, before.size, reason: caseName);
+          expect(checkboxAfter, checkboxBefore, reason: caseName);
+          expect(image.left, closeTo(after.left, .1), reason: caseName);
+          expect(
+            image.top,
+            greaterThanOrEqualTo(after.bottom),
+            reason: caseName,
+          );
+          expect(
+            image.top - after.top,
+            lessThanOrEqualTo(24 * scale),
+            reason: caseName,
+          );
+          expect(
+            root.raw,
+            '- [ ] Task\n  ![photo|100x80](upload://photo)',
+            reason: caseName,
+          );
+        }
       }
-    }
+    });
   }
 
   testWidgets('task images retain explicitly authored blank lines', (
@@ -656,35 +659,23 @@ void main() {
     (TargetPlatform.macOS, 2.0, '- [ ] '),
     (TargetPlatform.android, 2.0, '[ ] '),
   ];
-  for (final platform in [TargetPlatform.macOS, TargetPlatform.android]) {
-    for (final scale in [1.0, 1.5, 2.0]) {
-      for (final font in [
-        'assets/fonts/OpenSans.ttf',
-        if (Platform.isMacOS) '/System/Library/Fonts/SFNS.ttf',
-      ]) {
-        for (final marker in ['- [ ] ', '[ ] ']) {
-          if (!font.startsWith('assets/') &&
-              !systemFontHints.contains((platform, scale, marker))) {
-            continue;
-          }
-          testWidgets('todo hint matches typed glyphs for $marker with $font '
-              'on ${platform.name} at $scale', (tester) async {
-            await (FontLoader(font)..addFont(
-                  font.startsWith('assets/')
-                      ? rootBundle.load(font)
-                      : Future.value(
-                          ByteData.sublistView(File(font).readAsBytesSync()),
-                        ),
-                ))
-                .load();
+  for (final font in fonts) {
+    testWidgets('todo hint aligns with typed glyphs in $font', (tester) async {
+      final textStyle = await loadTodoFont(font);
+      for (final platform in [TargetPlatform.macOS, TargetPlatform.android]) {
+        for (final scale in [1.0, 1.5, 2.0]) {
+          for (final marker in ['- [ ] ', '[ ] ']) {
+            if (font == systemFont &&
+                !systemFontHints.contains((platform, scale, marker))) {
+              continue;
+            }
+            final caseName = '$marker on ${platform.name} at $scale';
             final root = await pumpEditor(
               tester,
               '${marker}Previous\n$marker',
               scale: scale,
               platform: platform,
-              textStyle: AppTheme.light.textTheme.bodyLarge!.copyWith(
-                fontFamily: font,
-              ),
+              textStyle: textStyle,
             );
             Rect hintRect() {
               final hint = tester.renderObject<RenderParagraph>(
@@ -733,14 +724,19 @@ void main() {
             final restored = hintRect();
             await tester.pumpWidget(const SizedBox());
             await tester.pumpAndSettle();
-            expect(after.left, closeTo(before.left, .1));
-            expect(after.top, closeTo(before.top, .1));
-            expect(after.width, closeTo(before.width, .1));
-            expect(after.height, closeTo(before.height, .1));
-            expect(restored, before);
-          });
+            expect(after.left, closeTo(before.left, .1), reason: caseName);
+            expect(after.top, closeTo(before.top, .1), reason: caseName);
+            expect(after.width, closeTo(before.width, .1), reason: caseName);
+            expect(after.height, closeTo(before.height, .1), reason: caseName);
+            expect(restored, before, reason: caseName);
+          }
         }
       }
+    });
+  }
+
+  for (final platform in [TargetPlatform.macOS, TargetPlatform.android]) {
+    for (final scale in [1.0, 1.5, 2.0]) {
       for (final prefix in ['', 'Before\n\n']) {
         testWidgets(
           'converting ${prefix.isEmpty ? "first" : "later"} line to a task '
