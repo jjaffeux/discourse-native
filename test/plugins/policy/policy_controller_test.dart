@@ -149,6 +149,60 @@ void main() {
     },
   );
 
+  for (final (action, previous, updated) in [
+    (PolicyAction.accept, openPolicy, acceptedPolicy),
+    (
+      PolicyAction.revoke,
+      acceptedPolicy,
+      const PolicyPostData(
+        canAccept: true,
+        canRevoke: false,
+        accepted: false,
+        revoked: true,
+        statistics: PolicyStatisticsHidden(),
+      ),
+    ),
+  ]) {
+    test(
+      'a lost ${action.name} response stays uncertain when the post is unchanged',
+      () async {
+        posts.records[site] = post(previous);
+        posts.afterRefresh = post(previous);
+        api.failure = const WriteException(WriteFailure.unreachable);
+        final lease = controller.captureSiteSession(site);
+
+        Future<PolicyMutationKind> act() => controller.act(
+          siteUrl: site,
+          topicId: 3,
+          postId: 7,
+          action: action,
+          lease: lease,
+        );
+
+        expect(await act(), PolicyMutationKind.uncertain);
+        expect(
+          controller.interaction(site, 7).phase,
+          PolicyWritePhase.uncertain,
+        );
+        expect(posts.records[site]!.plugins.policy, previous);
+        expect(posts.busy, isEmpty);
+        expect(await act(), PolicyMutationKind.busy);
+        expect(api.writes, 1);
+
+        posts.afterRefresh = post(updated);
+        await controller.checkStatus(
+          siteUrl: site,
+          topicId: 3,
+          postId: 7,
+          lease: lease,
+        );
+        expect(controller.interaction(site, 7).phase, PolicyWritePhase.idle);
+        expect(posts.records[site]!.plugins.policy, updated);
+        expect(api.writes, 1);
+      },
+    );
+  }
+
   test(
     'explicit disabled settings stop actions but stale config does not override post authority',
     () async {

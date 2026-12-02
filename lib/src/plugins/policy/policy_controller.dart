@@ -194,7 +194,12 @@ class PolicyController extends FrameSafeNotifier
           if (!_current(siteUrl, lease, epoch)) {
             return PolicyMutationKind.inactive;
           }
-          if (refreshed) {
+          final policy = readPost(siteUrl, postId)?.plugins.policy;
+          final confirmed = switch (action) {
+            PolicyAction.accept => policy?.accepted == true,
+            PolicyAction.revoke => policy?.revoked == true,
+          };
+          if (refreshed && confirmed) {
             _set(target, PolicyWritePhase.idle);
             return PolicyMutationKind.confirmed;
           }
