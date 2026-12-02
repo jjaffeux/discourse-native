@@ -136,6 +136,62 @@ void main() {
     expect(error, findsNothing);
   });
 
+  testWidgets('Users shows a failed refresh while keeping the loaded rows', (
+    tester,
+  ) async {
+    var failRefresh = false;
+    final pageRequests = <String?>[];
+    final fixture = await pumpUsersDirectoryFixture(
+      tester,
+      size: const Size(393, 852),
+      platform: TargetPlatform.iOS,
+      totalRows: 2 * usersDirectoryPageSize + 1,
+      beforeRead: (path) async {
+        final uri = Uri.parse(path);
+        if (uri.path != '/directory_items.json') return;
+        final page = uri.queryParameters['page'];
+        pageRequests.add(page);
+        if (failRefresh && page == null) {
+          failRefresh = false;
+          throw StateError('The directory refresh is temporarily unavailable');
+        }
+      },
+    );
+    await tester.pumpAndSettle();
+    final finder = find.byType(DDataTable<UserDirectoryItem>);
+    DDataTable<UserDirectoryItem> table() => tester.widget(finder);
+    final loadedRows = table().data;
+    expect(loadedRows.length, greaterThanOrEqualTo(usersDirectoryPageSize));
+    expect(loadedRows.length, lessThan(2 * usersDirectoryPageSize + 1));
+
+    pageRequests.clear();
+    failRefresh = true;
+    await fixture.shell.refreshCurrentTab();
+    await tester.pumpAndSettle();
+
+    expect(pageRequests, [null]);
+    final error = find.text("Couldn't load the user directory.");
+    expect(error, findsOneWidget);
+    expect(table().data, loadedRows);
+    final position = table().verticalScrollController!.position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(pageRequests, [null]);
+    expect(error, findsOneWidget);
+    position.jumpTo(0);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(pageRequests.take(2), [null, null]);
+    expect(
+      table().data.take(usersDirectoryPageSize).map((item) => item.id),
+      loadedRows.take(usersDirectoryPageSize).map((item) => item.id),
+    );
+    expect(error, findsNothing);
+  });
+
   testWidgets('unfocused displayed Users pane owns its search', (tester) async {
     final api = _DirectoryApi();
     final shell = ShellController(

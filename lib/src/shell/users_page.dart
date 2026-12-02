@@ -450,7 +450,7 @@ class _UsersPageState extends State<UsersPage> {
       hasMore: widget.data.hasMore,
       busy:
           _loadMoreRequested || widget.data.loading || widget.data.loadingMore,
-      lastPageFailed: widget.data.pageError,
+      lastPageFailed: widget.data.error != null,
     );
     if (widget.onLoadMore == null || !paging.admits) return;
     final position = _vertical.hasClients ? _vertical.position : null;
@@ -720,9 +720,12 @@ class _UsersPageState extends State<UsersPage> {
   @override
   Widget build(BuildContext context) {
     final data = widget.data;
-    final paginationError = data.pageError && data.items.isNotEmpty
-        ? data.error
-        : null;
+    final error = data.error;
+    final onRefresh = widget.onRefresh;
+    final VoidCallback? refresh = onRefresh == null
+        ? null
+        : () => unawaited(onRefresh());
+    final retry = data.pageError ? widget.onLoadMore : refresh;
     _scheduleLoadMoreCheck();
     final columns = _columns(context);
     final tokens = DTokens.of(context);
@@ -738,18 +741,18 @@ class _UsersPageState extends State<UsersPage> {
                 : context.l10n.searchWordsInUsers(data.words),
           ),
           controls: DReferenceTextScale(child: _toolbar(context, columns)),
-          secondaryControls: paginationError == null
+          secondaryControls: error == null || data.items.isEmpty
               ? null
               : DAlert(
                   variant: DAlertVariant.destructive,
                   icon: const DIcon(DIcons.triangleExclamation),
-                  description: DAlertDescription(child: Text(paginationError)),
-                  action: widget.onLoadMore == null
+                  description: DAlertDescription(child: Text(error)),
+                  action: retry == null
                       ? null
                       : DAlertAction(
                           child: DButton(
                             label: Text(context.l10n.tryAgain),
-                            onPressed: widget.onLoadMore,
+                            onPressed: retry,
                             size: DButtonSize.small,
                             variant: DButtonVariant.link,
                           ),
@@ -757,15 +760,13 @@ class _UsersPageState extends State<UsersPage> {
                 ),
           child: KeyedSubtree(
             key: const ValueKey('users-table'),
-            child: data.error != null && data.items.isEmpty
+            child: error != null && data.items.isEmpty
                 ? _DirectoryError(
                     key: const ValueKey('users-error'),
                     icon: DIcons.triangleExclamation,
                     title: context.l10n.directoryUnavailable,
-                    detail: data.error!,
-                    onRetry: widget.onRefresh == null
-                        ? null
-                        : () => unawaited(widget.onRefresh!()),
+                    detail: error,
+                    onRetry: refresh,
                   )
                 : !data.loaded && data.items.isEmpty
                 ? const DirectorySkeleton(
