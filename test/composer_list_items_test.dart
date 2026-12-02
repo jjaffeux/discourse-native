@@ -1021,16 +1021,32 @@ void main() {
     TargetPlatform.iOS,
     TargetPlatform.android,
   ]) {
-    for (final nested in [false, true]) {
-      for (final suffix in ['', 'Second']) {
-        testWidgets('Return never paints a caret below the new task '
-            '($platform, nested $nested, split ${suffix.isNotEmpty})', (
-          tester,
-        ) async {
+    testWidgets('Return never paints a caret below the new task ($platform)', (
+      tester,
+    ) async {
+      ComposerController? mounted;
+      for (final nested in [false, true]) {
+        for (final suffix in ['', 'Second']) {
           final prefix = nested ? '- [ ] Parent\n  ' : '';
           final indent = nested ? '  ' : '';
           final source = '$prefix- [x] First$suffix';
-          final root = await pumpEditor(tester, source, platform: platform);
+          if (mounted case final previous?) {
+            FocusManager.instance.primaryFocus?.unfocus();
+            await tester.pumpAndSettle();
+            previous.text.value = TextEditingValue(
+              text: source,
+              selection: TextSelection.collapsed(offset: source.length),
+            );
+            previous.history.reset();
+            await tester.pumpAndSettle();
+          }
+          final root = mounted ??= await pumpEditor(
+            tester,
+            source,
+            platform: platform,
+          );
+          final reason =
+              '$platform, nested $nested, split ${suffix.isNotEmpty}';
           final first = bodies(tester).last;
           final ancestors = [root, if (nested) bodies(tester).first];
           first.text.selection = const TextSelection.collapsed(offset: 5);
@@ -1076,7 +1092,11 @@ void main() {
               render.getLocalRectForCaret(const TextPosition(offset: 0)),
             );
             caret ??= rect;
-            expect(rect, caret, reason: 'The new task caret must stay put');
+            expect(
+              rect,
+              caret,
+              reason: 'The new task caret must stay put on $reason',
+            );
           }
           expect(root.text.text, '$prefix- [x] First\n$indent- [ ] $suffix');
           expect(
@@ -1093,11 +1113,11 @@ void main() {
           root.history.undo();
           root.history.undo();
           await tester.pumpAndSettle();
-          expect(root.text.text, source);
+          expect(root.text.text, source, reason: reason);
           expect(tester.takeException(), isNull);
-        }, variant: TargetPlatformVariant.only(platform));
+        }
       }
-    }
+    }, variant: TargetPlatformVariant.only(platform));
   }
 
   testWidgets(
