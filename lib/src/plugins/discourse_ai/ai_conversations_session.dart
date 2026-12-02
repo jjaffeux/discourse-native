@@ -85,11 +85,15 @@ final class AiConversationsSession extends FrameSafeNotifier {
     notifySafely();
     if (!_owns(request)) return;
     try {
-      final result = await _load(more ? held.page + 1 : 0);
+      final page = more ? held.page + 1 : 0;
+      final result = await _load(page);
       if (!_owns(request)) return;
       if (result == null) {
         _retire();
         return;
+      }
+      if (result.page != page) {
+        throw const FormatException('Unexpected AI conversation page');
       }
       final seen = <int>{};
       _state = AiConversationsState(

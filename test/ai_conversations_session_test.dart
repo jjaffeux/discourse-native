@@ -109,6 +109,40 @@ void main() {
       expect(session.state.hasMore, isFalse);
     },
   );
+
+  test('a repeated page stops automatic paging and can be retried', () async {
+    final source = _Source();
+    final requests = PluginTestRequestHost();
+    final session = AiConversationsSession(
+      account: requests.capture(_site),
+      load: source.load,
+      open: (_) {},
+    );
+    addTearDown(session.dispose);
+
+    final first = session.refresh();
+    source.requests.single.result.complete(
+      _page([_first], page: 0, more: true),
+    );
+    await first;
+
+    final more = session.loadMore();
+    expect(source.requests.last.page, 1);
+    source.requests.last.result.complete(_page([_first], page: 0, more: true));
+    await more;
+    expect(session.state.error, isTrue);
+    expect(session.state.conversations, [_first]);
+    expect(session.state.page, 0);
+
+    final retry = session.retry();
+    expect(source.requests.map((request) => request.page), [0, 1, 1]);
+    source.requests.last.result.complete(_page([_second], page: 1));
+    await retry;
+    expect(session.state.conversations, [_first, _second]);
+    expect(session.state.error, isFalse);
+    expect(session.state.hasMore, isFalse);
+    expect(session.state.page, 1);
+  });
 }
 
 AiConversationPage _page(
