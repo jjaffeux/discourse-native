@@ -110,6 +110,7 @@ final class SolvedController {
             : SolvedChangeResult.notSent(failure, isCurrent: current());
       }
       if (!current()) return const SolvedChangeResult.acceptedRetired();
+      var postsRefreshed = true;
       try {
         // The action was built with its post's tile, and a reply arriving
         // since does not rebuild that tile.
@@ -130,7 +131,7 @@ final class SolvedController {
         final ids = refreshIds.toList();
         for (var start = 0; start < ids.length; start += 4) {
           if (!current()) return const SolvedChangeResult.acceptedRetired();
-          await Future.wait([
+          final refreshed = await Future.wait([
             for (final id in ids.skip(start).take(4))
               if (current())
                 posts.refreshPost(
@@ -141,6 +142,7 @@ final class SolvedController {
                   lease: lease,
                 ),
           ]);
+          if (refreshed.contains(false)) postsRefreshed = false;
         }
         if (!current()) return const SolvedChangeResult.acceptedRetired();
         await topics.reloadTopic(siteUrl, topic.id);
@@ -159,9 +161,12 @@ final class SolvedController {
               )
             : const SolvedChangeResult.acceptedRetired();
       }
-      return current()
+      if (!current()) return const SolvedChangeResult.acceptedRetired();
+      return postsRefreshed
           ? const SolvedChangeResult.applied()
-          : const SolvedChangeResult.acceptedRetired();
+          : const SolvedChangeResult.acceptedRefreshFailed(
+              WriteException(WriteFailure.unreachable),
+            );
     } finally {
       lease.commit(() => posts.endWrite(siteUrl, postId));
     }

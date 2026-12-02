@@ -170,6 +170,26 @@ void main() {
     expect(f.readers.closed, 1);
   });
 
+  for (final (failedId, answer) in [(2, 'selected'), (3, 'previous')]) {
+    test(
+      'an unconfirmed refresh of the $answer answer retains acceptance',
+      () async {
+        final f = Fixture();
+        f.posts.records[3] = post(3, accepted: true);
+        f.posts.unconfirmedRefreshes.add(failedId);
+
+        final result = await f.change(true);
+
+        expect(result.kind, SolvedChangeKind.acceptedRefreshFailed);
+        expect(result.isCurrent, isTrue);
+        expect(f.api.calls.single.$1, '/solution/accept.json');
+        expect(f.posts.refreshed, [2, 3]);
+        expect(f.reloads, [7]);
+        expect(f.posts.busy, isFalse);
+      },
+    );
+  }
+
   test('server refusal does not invent accepted state', () async {
     final f = Fixture();
     f.api.solvedFailure = const WriteException(WriteFailure.forbidden);
@@ -398,6 +418,7 @@ class _Reader implements PluginTopicReader {
 class _Posts implements PluginPostHost {
   final records = <int, Post>{2: post(2)};
   final refreshed = <int>[];
+  final unconfirmedRefreshes = <int>{};
   bool busy = false;
   int ends = 0;
   Object? refreshFailure;
@@ -438,7 +459,7 @@ class _Posts implements PluginPostHost {
     refreshed.add(postId);
     onRefresh?.call();
     if (refreshFailure != null) throw refreshFailure!;
-    return lease.isCurrent;
+    return lease.isCurrent && !unconfirmedRefreshes.contains(postId);
   }
 }
 

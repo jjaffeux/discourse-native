@@ -210,7 +210,8 @@ extension on SolvedChangeResult {
   String? get message => !isCurrent
       ? null
       : switch (kind) {
-          SolvedChangeKind.acceptedRefreshFailed ||
+          SolvedChangeKind.acceptedRefreshFailed =>
+            appL10n.postMutationSavedRefreshNeeded,
           SolvedChangeKind.refused ||
           SolvedChangeKind.notSent ||
           SolvedChangeKind.uncertain => failure!.message,
