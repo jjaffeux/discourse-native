@@ -28,71 +28,75 @@ Offset position(Rect rect, double value, Axis axis, TextDirection direction) {
 
 void main() {
   for (final axis in Axis.values) {
-    for (final direction in TextDirection.values) {
-      if (axis == Axis.vertical && direction == TextDirection.rtl) continue;
-
-      testWidgets(
-        '$axis $direction swap follows accepted crossing with borrowed focus and semantic slots',
-        (tester) async {
-          var values = <double>[20, 40, 60];
-          final nodes = List.generate(3, (_) => FocusNode());
-          for (final node in nodes) {
-            addTearDown(node.dispose);
-          }
-          final semantics = tester.ensureSemantics();
-          await tester.pumpWidget(
-            host(
-              StatefulBuilder(
-                builder: (context, setState) => DMultiSlider(
-                  values: values,
-                  orientation: axis,
-                  focusNodes: nodes,
-                  step: 5,
-                  minStepsBetweenValues: 2,
-                  thumbCollisionBehavior: DSliderThumbCollisionBehavior.swap,
-                  semanticLabels: const ['Low', 'Middle', 'High'],
-                  onChanged: (next) => setState(() => values = next),
+    testWidgets(
+      '$axis swap follows crossing with borrowed focus and semantic slots',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          for (final direction in [
+            TextDirection.ltr,
+            if (axis == Axis.horizontal) TextDirection.rtl,
+          ]) {
+            var values = <double>[20, 40, 60];
+            final nodes = List.generate(3, (_) => FocusNode());
+            for (final node in nodes) {
+              addTearDown(node.dispose);
+            }
+            await tester.pumpWidget(
+              host(
+                StatefulBuilder(
+                  builder: (context, setState) => DMultiSlider(
+                    values: values,
+                    orientation: axis,
+                    focusNodes: nodes,
+                    step: 5,
+                    minStepsBetweenValues: 2,
+                    thumbCollisionBehavior: DSliderThumbCollisionBehavior.swap,
+                    semanticLabels: const ['Low', 'Middle', 'High'],
+                    onChanged: (next) => setState(() => values = next),
+                  ),
                 ),
+                axis,
+                direction,
               ),
-              axis,
-              direction,
-            ),
-          );
-          final rect = tester.getRect(find.byType(DMultiSlider));
-          final gesture = await tester.startGesture(
-            position(rect, 20, axis, direction),
-          );
-          await tester.pump();
-          expect(nodes[0].hasFocus, isTrue);
-          await gesture.moveTo(position(rect, 90, axis, direction));
-          await tester.pump();
-          expect(values, [40, 60, 90]);
-          expect(nodes[2].hasFocus, isTrue);
-          expect(nodes[0].hasFocus, isFalse);
-          expect(
-            tester
-                .getSemantics(find.bySemanticsLabel('High'))
-                .getSemanticsData()
-                .value,
-            '90.0',
-          );
-          await gesture.moveTo(position(rect, 10, axis, direction));
-          await tester.pump();
-          expect(values, [10, 40, 60]);
-          expect(nodes[0].hasFocus, isTrue);
-          await gesture.up();
-          await tester.pump();
-          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-          await tester.pump();
-          expect(nodes[1].hasFocus, isTrue);
-          await tester.pumpWidget(const SizedBox());
-          for (final node in nodes) {
-            expect(() => node.addListener(() {}), returnsNormally);
+            );
+            final rect = tester.getRect(find.byType(DMultiSlider));
+            final gesture = await tester.startGesture(
+              position(rect, 20, axis, direction),
+            );
+            await tester.pump();
+            expect(nodes[0].hasFocus, isTrue);
+            await gesture.moveTo(position(rect, 90, axis, direction));
+            await tester.pump();
+            expect(values, [40, 60, 90], reason: '$axis $direction');
+            expect(nodes[2].hasFocus, isTrue);
+            expect(nodes[0].hasFocus, isFalse);
+            expect(
+              tester
+                  .getSemantics(find.bySemanticsLabel('High'))
+                  .getSemanticsData()
+                  .value,
+              '90.0',
+            );
+            await gesture.moveTo(position(rect, 10, axis, direction));
+            await tester.pump();
+            expect(values, [10, 40, 60], reason: '$axis $direction');
+            expect(nodes[0].hasFocus, isTrue);
+            await gesture.up();
+            await tester.pump();
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pump();
+            expect(nodes[1].hasFocus, isTrue);
+            await tester.pumpWidget(const SizedBox());
+            for (final node in nodes) {
+              expect(() => node.addListener(() {}), returnsNormally);
+            }
           }
+        } finally {
           semantics.dispose();
-        },
-      );
-    }
+        }
+      },
+    );
   }
 
   testWidgets(

@@ -64,7 +64,18 @@ Future<ComposerController> _pump(
   WidgetTester tester,
   String source, {
   ThemeData? theme,
+  ComposerController? existing,
 }) async {
+  if (existing != null) {
+    existing.text.value = TextEditingValue(
+      text: source,
+      selection: TextSelection.collapsed(offset: source.length),
+    );
+    existing.history.reset();
+    existing.requestFocus();
+    await tester.pumpAndSettle();
+    return existing;
+  }
   late final ComposerController composer;
   composer = ComposerController(
     _target,
@@ -1042,15 +1053,18 @@ void main() {
       },
     );
     final lineEndings = ['\n', if (variedBoundaries) '\r\n'];
-    for (final newline in lineEndings) {
-      testWidgets(
-        '${entry.key} gap before another component cannot hold a caret (${newline.length})',
-        (tester) async {
+    testWidgets(
+      '${entry.key} gap before another component cannot hold a caret at either line ending',
+      (tester) async {
+        ComposerController? mounted;
+        for (final newline in lineEndings) {
           const second = '![Second|100x100](upload://second)';
           final composer = await _pump(
             tester,
             '${entry.value}$newline$newline$second',
+            existing: mounted,
           );
+          mounted = composer;
           final rendered = tester
               .state<EditableTextState>(_field(composer))
               .renderEditable;
@@ -1093,15 +1107,17 @@ void main() {
             hasLength(1),
           );
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
-    for (final suffix in lineEndings) {
-      testWidgets(
-        '${entry.key} Backspace selects before deleting after ${suffix.length} line-ending characters',
-        (tester) async {
+        }
+      },
+    );
+    testWidgets(
+      '${entry.key} Backspace selects before deleting after each line ending',
+      (tester) async {
+        ComposerController? mounted;
+        for (final suffix in lineEndings) {
           final source = 'Before\n\n${entry.value}$suffix';
-          final composer = await _pump(tester, source);
+          final composer = await _pump(tester, source, existing: mounted);
+          mounted = composer;
           await tester.sendKeyDownEvent(LogicalKeyboardKey.backspace);
           await tester.pump();
           expect(composer.raw, 'Before\n\n${entry.value}');
@@ -1138,15 +1154,17 @@ void main() {
           await tester.pump();
           expect(composer.raw.trim(), 'Before');
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
-    for (final gap in ['\n', if (variedBoundaries) '\n\n']) {
-      testWidgets(
-        '${entry.key} Backspace preserves following text with ${gap.length} newlines',
-        (tester) async {
+        }
+      },
+    );
+    testWidgets(
+      '${entry.key} Backspace preserves following text across newline gaps',
+      (tester) async {
+        ComposerController? mounted;
+        for (final gap in ['\n', if (variedBoundaries) '\n\n']) {
           final source = 'Before\n\n${entry.value}${gap}After';
-          final composer = await _pump(tester, source);
+          final composer = await _pump(tester, source, existing: mounted);
+          mounted = composer;
           composer.text.selection = TextSelection.collapsed(
             offset: source.indexOf('After'),
           );
@@ -1162,16 +1180,17 @@ void main() {
               .toPlainText(includeSemanticsLabels: false);
           expect(painted.length, source.length);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
-    for (final prefix in [if (variedBoundaries) '', 'Before\n\n']) {
-      testWidgets(
-        '${entry.key} leading boundary selects and deletes the whole block '
-        'with ${prefix.isEmpty ? 'no' : 'preceding'} text',
-        (tester) async {
+        }
+      },
+    );
+    testWidgets(
+      '${entry.key} leading boundary selects and deletes the whole block',
+      (tester) async {
+        ComposerController? mounted;
+        for (final prefix in [if (variedBoundaries) '', 'Before\n\n']) {
           final source = '$prefix${entry.value}\n\nAfter';
-          final composer = await _pump(tester, source);
+          final composer = await _pump(tester, source, existing: mounted);
+          mounted = composer;
           tester.testTextInput.updateEditingValue(
             composer.text.value.copyWith(
               selection: TextSelection.collapsed(offset: prefix.length),
@@ -1202,9 +1221,9 @@ void main() {
           );
           expect(composer.text.keyboardSelectedProjection, isNull);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+        }
+      },
+    );
     testWidgets('${entry.key} supports native keyboard deletion', (
       tester,
     ) async {
