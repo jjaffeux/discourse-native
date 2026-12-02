@@ -12,17 +12,17 @@ import 'package:http/testing.dart';
 
 void main() {
   final now = DateTime.utc(2026, 4, 15, 12);
-  for (final reminder in [
-    now.subtract(const Duration(days: 1)),
-    now,
-    DateTime.utc(2036, 4, 15, 12, 0, 0, 0, 1),
-  ]) {
-    test('bookmark update preserves the stored instant $reminder', () async {
+  test(
+    'bookmark updates preserve unchanged reminders and reject invalid edits',
+    () async {
       final requests = <http.Request>[];
       final transport = DiscourseTransport.create(
         client: MockClient((request) async {
           requests.add(request);
-          return http.Response('{}', 200);
+          return http.Response(
+            request.method == 'POST' ? '{"id":81}' : '{}',
+            200,
+          );
         }),
       );
       addTearDown(transport.close);
@@ -31,58 +31,47 @@ void main() {
         const DiscourseModelCodec.core(),
         clock: () => now,
       );
-      await api.updateBookmark(
-        siteUrl: 'https://forum.example',
-        apiKey: 'secret',
-        bookmarkId: 81,
-        name: 'Updated note',
-        reminderAt: reminder.toLocal(),
-        originalReminderAt: reminder,
-        autoDeletePreference: BookmarkAutoDeletePreference.onOwnerReply,
-      );
-      expect(requests, hasLength(1));
-      expect(requests.single.method, 'PUT');
-      expect(jsonDecode(requests.single.body), {
-        'name': 'Updated note',
-        'reminder_at': reminder.toIso8601String(),
-        'auto_delete_preference': 2,
-      });
-      await expectLater(
-        api.updateBookmark(
+      for (final reminder in [
+        now.subtract(const Duration(days: 1)),
+        now,
+        DateTime.utc(2036, 4, 15, 12, 0, 0, 0, 1),
+      ]) {
+        await api.updateBookmark(
           siteUrl: 'https://forum.example',
           apiKey: 'secret',
           bookmarkId: 81,
-          name: List.filled(101, '🧵').join(),
-          reminderAt: reminder,
+          name: 'Updated note',
+          reminderAt: reminder.toLocal(),
           originalReminderAt: reminder,
-          autoDeletePreference: BookmarkAutoDeletePreference.never,
-        ),
-        throwsA(
-          isA<WriteException>().having((error) => error.errors, 'errors', [
-            'Bookmark notes must be 100 characters or fewer.',
-          ]),
-        ),
-      );
-      expect(requests, hasLength(1));
-    });
+          autoDeletePreference: BookmarkAutoDeletePreference.onOwnerReply,
+        );
+        expect(requests, hasLength(1));
+        expect(requests.single.method, 'PUT');
+        expect(jsonDecode(requests.single.body), {
+          'name': 'Updated note',
+          'reminder_at': reminder.toIso8601String(),
+          'auto_delete_preference': 2,
+        });
+        await expectLater(
+          api.updateBookmark(
+            siteUrl: 'https://forum.example',
+            apiKey: 'secret',
+            bookmarkId: 81,
+            name: List.filled(101, '🧵').join(),
+            reminderAt: reminder,
+            originalReminderAt: reminder,
+            autoDeletePreference: BookmarkAutoDeletePreference.never,
+          ),
+          throwsA(
+            isA<WriteException>().having((error) => error.errors, 'errors', [
+              'Bookmark notes must be 100 characters or fewer.',
+            ]),
+          ),
+        );
+        expect(requests, hasLength(1));
 
-    for (final create in [true, if (reminder == now) false]) {
-      test(
-        '${create ? 'create' : 'changed update'} rejects invalid reminder $reminder',
-        () async {
-          final requests = <http.Request>[];
-          final transport = DiscourseTransport.create(
-            client: MockClient((request) async {
-              requests.add(request);
-              return http.Response('{"id":81}', 200);
-            }),
-          );
-          addTearDown(transport.close);
-          final api = DiscourseAccountApi(
-            transport,
-            const DiscourseModelCodec.core(),
-            clock: () => now,
-          );
+        for (final create in [true, if (reminder == now) false]) {
+          requests.clear();
           final write = create
               ? api.createBookmark(
                   siteUrl: 'https://forum.example',
@@ -110,10 +99,10 @@ void main() {
             ),
           );
           expect(requests, isEmpty);
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   test('bookmark facade forwards the stored reminder for note edits', () async {
     final requests = <http.Request>[];
@@ -164,8 +153,25 @@ void main() {
     );
   });
 
-  for (final create in [true, false]) {
-    for (final scenario in [
+  test('bookmark write preflight honors the UTC calendar boundary', () async {
+    var clockTime = now;
+    final requests = <http.Request>[];
+    final transport = DiscourseTransport.create(
+      client: MockClient((request) async {
+        requests.add(request);
+        return http.Response(
+          request.method == 'POST' ? '{"id":81}' : '{}',
+          200,
+        );
+      }),
+    );
+    addTearDown(transport.close);
+    final api = DiscourseAccountApi(
+      transport,
+      const DiscourseModelCodec.core(),
+      clock: () => clockTime,
+    );
+    final scenarios = [
       (
         label: 'leap-day exact boundary',
         checkUpdate: false,
@@ -208,74 +214,62 @@ void main() {
         reminder: DateTime.parse('2034-02-28T14:00:00+02:00'),
         valid: true,
       ),
-    ]) {
-      // Creation covers the shared calendar validator; edits also pin
-      // rejection and UTC serialization at their own boundary.
-      if (!create && !scenario.checkUpdate) continue;
-      test(
-        '${create ? 'create' : 'update'} bookmark preflight matches ${scenario.label}',
-        () async {
-          final requests = <http.Request>[];
-          final transport = DiscourseTransport.create(
-            client: MockClient((request) async {
-              requests.add(request);
-              return http.Response(create ? '{"id":81}' : '{}', 200);
-            }),
+    ];
+
+    for (final create in [true, false]) {
+      for (final scenario in scenarios) {
+        // Creation covers the shared calendar validator; edits also pin
+        // rejection and UTC serialization at their own boundary.
+        if (!create && !scenario.checkUpdate) continue;
+        clockTime = scenario.now;
+        requests.clear();
+        final reason = '${create ? 'create' : 'update'} at ${scenario.label}';
+        final write = create
+            ? api.createBookmark(
+                siteUrl: 'https://forum.example',
+                apiKey: 'secret',
+                targetType: BookmarkTargetType.post,
+                targetId: 44,
+                reminderAt: scenario.reminder,
+              )
+            : api.updateBookmark(
+                siteUrl: 'https://forum.example',
+                apiKey: 'secret',
+                bookmarkId: 81,
+                reminderAt: scenario.reminder,
+                autoDeletePreference:
+                    BookmarkAutoDeletePreference.clearReminder,
+              );
+        if (scenario.valid) {
+          await write;
+          expect(requests, hasLength(1), reason: reason);
+          expect(requests.single.method, create ? 'POST' : 'PUT');
+          expect(requests.single.headers['User-Api-Key'], 'secret');
+          final body = jsonDecode(requests.single.body) as Map<String, dynamic>;
+          expect(
+            body['reminder_at'],
+            scenario.reminder.toUtc().toIso8601String(),
           );
-          addTearDown(transport.close);
-          final api = DiscourseAccountApi(
-            transport,
-            const DiscourseModelCodec.core(),
-            clock: () => scenario.now,
+        } else {
+          await expectLater(
+            write,
+            throwsA(
+              isA<WriteException>()
+                  .having(
+                    (error) => error.failure,
+                    'failure',
+                    WriteFailure.validation,
+                  )
+                  .having((error) => error.errors, 'errors', [
+                    'Bookmark reminders cannot be more than 10 years away.',
+                  ]),
+            ),
           );
-          final write = create
-              ? api.createBookmark(
-                  siteUrl: 'https://forum.example',
-                  apiKey: 'secret',
-                  targetType: BookmarkTargetType.post,
-                  targetId: 44,
-                  reminderAt: scenario.reminder,
-                )
-              : api.updateBookmark(
-                  siteUrl: 'https://forum.example',
-                  apiKey: 'secret',
-                  bookmarkId: 81,
-                  reminderAt: scenario.reminder,
-                  autoDeletePreference:
-                      BookmarkAutoDeletePreference.clearReminder,
-                );
-          if (scenario.valid) {
-            await write;
-            expect(requests, hasLength(1));
-            expect(requests.single.method, create ? 'POST' : 'PUT');
-            expect(requests.single.headers['User-Api-Key'], 'secret');
-            final body =
-                jsonDecode(requests.single.body) as Map<String, dynamic>;
-            expect(
-              body['reminder_at'],
-              scenario.reminder.toUtc().toIso8601String(),
-            );
-          } else {
-            await expectLater(
-              write,
-              throwsA(
-                isA<WriteException>()
-                    .having(
-                      (error) => error.failure,
-                      'failure',
-                      WriteFailure.validation,
-                    )
-                    .having((error) => error.errors, 'errors', [
-                      'Bookmark reminders cannot be more than 10 years away.',
-                    ]),
-              ),
-            );
-            expect(requests, isEmpty);
-          }
-        },
-      );
+          expect(requests, isEmpty, reason: reason);
+        }
+      }
     }
-  }
+  });
 
   test('bookmark writes use core routes and UTC wire fields', () async {
     final requests = <http.Request>[];
@@ -411,67 +405,68 @@ void main() {
     },
   );
 
-  for (final create in [true, false]) {
-    test(
-      'bookmark ${create ? 'creation' : 'update'} counts Unicode scalar values',
-      () async {
-        final requests = <http.Request>[];
-        final api = DiscourseApi(
-          client: MockClient((request) async {
-            requests.add(request);
-            return http.Response(create ? '{"id":81}' : '{}', 200);
-          }),
+  test('bookmark creation and update count Unicode scalar values', () async {
+    final requests = <http.Request>[];
+    final api = DiscourseApi(
+      client: MockClient((request) async {
+        requests.add(request);
+        return http.Response(
+          request.method == 'POST' ? '{"id":81}' : '{}',
+          200,
         );
-        addTearDown(api.close);
-        Future<void> write(String note) async {
-          if (create) {
-            await api.createBookmark(
-              siteUrl: 'https://forum.example',
-              apiKey: 'synthetic-key',
-              targetType: BookmarkTargetType.post,
-              targetId: 44,
-              name: note,
-            );
-          } else {
-            await api.updateBookmark(
-              siteUrl: 'https://forum.example',
-              apiKey: 'synthetic-key',
-              bookmarkId: 81,
-              name: note,
-              autoDeletePreference: BookmarkAutoDeletePreference.never,
-            );
-          }
-        }
-
-        for (final note in [
-          List.filled(100, '🧵').join(),
-          List.filled(50, 'e\u0301').join(),
-        ]) {
-          await write(note);
-          expect(
-            (jsonDecode(requests.last.body) as Map<String, dynamic>)['name'],
-            note,
-          );
-        }
-        for (final note in [
-          List.filled(101, '🧵').join(),
-          List.filled(51, 'e\u0301').join(),
-        ]) {
-          await expectLater(
-            write(note),
-            throwsA(
-              isA<WriteException>().having(
-                (error) => error.failure,
-                'failure',
-                WriteFailure.validation,
-              ),
-            ),
-          );
-        }
-        expect(requests, hasLength(2));
-      },
+      }),
     );
-  }
+    addTearDown(api.close);
+    for (final create in [true, false]) {
+      requests.clear();
+      Future<void> write(String note) async {
+        if (create) {
+          await api.createBookmark(
+            siteUrl: 'https://forum.example',
+            apiKey: 'synthetic-key',
+            targetType: BookmarkTargetType.post,
+            targetId: 44,
+            name: note,
+          );
+        } else {
+          await api.updateBookmark(
+            siteUrl: 'https://forum.example',
+            apiKey: 'synthetic-key',
+            bookmarkId: 81,
+            name: note,
+            autoDeletePreference: BookmarkAutoDeletePreference.never,
+          );
+        }
+      }
+
+      for (final note in [
+        List.filled(100, '🧵').join(),
+        List.filled(50, 'e\u0301').join(),
+      ]) {
+        await write(note);
+        expect(
+          (jsonDecode(requests.last.body) as Map<String, dynamic>)['name'],
+          note,
+        );
+      }
+      for (final note in [
+        List.filled(101, '🧵').join(),
+        List.filled(51, 'e\u0301').join(),
+      ]) {
+        await expectLater(
+          write(note),
+          throwsA(
+            isA<WriteException>().having(
+              (error) => error.failure,
+              'failure',
+              WriteFailure.validation,
+            ),
+          ),
+        );
+      }
+      expect(requests, hasLength(2));
+    }
+  });
 
   test('a malformed delete success is ambiguous', () async {
     final api = DiscourseApi(
