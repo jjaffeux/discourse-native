@@ -1109,20 +1109,8 @@ void main() {
       }
     });
 
-    testWidgets('disposes media on leave and restores the join action', (
-      tester,
-    ) async {
-      final harness = await _pumpJoinedManagedRoom(tester);
-
-      await tester.tap(find.text('Leave room'));
-      await tester.pumpAndSettle();
-      expect(harness.media.sessions.single.disposeCount, 1);
-      expect(harness.controller.call, isNull);
-      expect(find.text('Join room'), findsOneWidget);
-    });
-
     testWidgets(
-      'stops drawing released media while the leave request is pending',
+      'Leave releases media before the request returns and restores Join',
       (tester) async {
         final room = _room(
           participants: const [
@@ -1163,7 +1151,7 @@ void main() {
         await tester.pump();
         expect(find.byType(VoiceVideoSurface), findsOneWidget);
 
-        final leaving = harness.controller.leave();
+        await tester.tap(find.text('Leave room'));
         await tester.pump();
 
         expect(harness.controller.call?.status, VoiceCallStatus.leaving);
@@ -1185,7 +1173,6 @@ void main() {
         );
 
         leaveGate.complete({});
-        await leaving;
         await tester.pumpAndSettle();
         expect(harness.controller.call, isNull);
         expect(find.text('Join room'), findsOneWidget);
@@ -2060,15 +2047,16 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('holds Send while a message is in flight', (tester) async {
+    testWidgets('holds Send for local and conversation-reported sends', (
+      tester,
+    ) async {
+      final messages = _chatPage(id: 10, username: 'sam', name: 'Sam').messages;
       final conversations = FakeChatConversationCapability();
       final conversation = conversations.seed(
         siteUrl: _siteUrl,
         channelId: 42,
         threadId: 99,
-        snapshot: ChatConversationSnapshot(
-          messages: _chatPage(id: 10, username: 'sam', name: 'Sam').messages,
-        ),
+        snapshot: ChatConversationSnapshot(messages: messages),
       );
       final gate = conversation.sendGate = Completer<void>();
       addTearDown(() {
@@ -2108,46 +2096,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(conversation.sentMessages, ['hi', 'there']);
 
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
-    });
-
-    testWidgets('holds Send while the conversation reports a send', (
-      tester,
-    ) async {
-      final messages = _chatPage(id: 10, username: 'sam', name: 'Sam').messages;
-      final conversations = FakeChatConversationCapability();
-      final conversation = conversations.seed(
-        siteUrl: _siteUrl,
-        channelId: 42,
-        threadId: 99,
-        snapshot: ChatConversationSnapshot(messages: messages),
-      );
-      final harness = _Harness(
-        discourseApi: _roomChatTransport(),
-        chatConversations: conversations,
-      );
-      addTearDown(harness.dispose);
-
-      await _openRoomChat(tester, harness);
       conversation.setSnapshot(
         ChatConversationSnapshot(messages: messages, sending: true),
       );
       await tester.pump();
-      final composer = find.widgetWithText(TextField, 'Message the room');
-      final text = tester.widget<TextField>(composer).controller!;
       await tester.enterText(composer, 'later');
       await tester.tap(find.byTooltip('Send message'));
       await tester.pump();
 
-      expect(conversation.sentMessages, isEmpty);
+      expect(conversation.sentMessages, ['hi', 'there']);
       expect(text.text, 'later');
 
       conversation.setSnapshot(ChatConversationSnapshot(messages: messages));
       await tester.pump();
       await tester.tap(find.byTooltip('Send message'));
       await tester.pumpAndSettle();
-      expect(conversation.sentMessages, ['later']);
+      expect(conversation.sentMessages, ['hi', 'there', 'later']);
       expect(text.text, isEmpty);
 
       await tester.tap(find.byTooltip('Close'));
