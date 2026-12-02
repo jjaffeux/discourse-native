@@ -137,36 +137,35 @@ void main() {
 
     for (final marker in ['**', '*']) {
       group('$marker emphasis', () {
-        for (final (leading, trailing) in [
-          (' ', ''),
-          ('', ' '),
-          ('  ', '  '),
-          ('\t', ''),
-          ('', '\t'),
-          ('\t', '\t'),
-          ('\n', ''),
-          ('', '\n'),
-          ('\r\n', '\r\n'),
-          (' \t\n', '\n\t '),
-        ]) {
-          test(
-            'keeps boundary ${jsonEncode([leading, trailing])} outside toggles',
-            () {
-              final original = selected('say [${leading}hello$trailing] there');
+        test('keeps boundary whitespace outside toggles', () {
+          for (final (leading, trailing) in [
+            (' ', ''),
+            ('', ' '),
+            ('  ', '  '),
+            ('\t', ''),
+            ('', '\t'),
+            ('\t', '\t'),
+            ('\n', ''),
+            ('', '\n'),
+            ('\r\n', '\r\n'),
+            (' \t\n', '\n\t '),
+          ]) {
+            final reason = jsonEncode([leading, trailing]);
+            final original = selected('say [${leading}hello$trailing] there');
+            final once = toggleMarkdownMark(original, marker);
 
-              final once = toggleMarkdownMark(original, marker);
-
-              expect(
-                showSelection(once),
-                'say $leading$marker[hello]$marker$trailing there',
-              );
-              expect(
-                showSelection(toggleMarkdownMark(once, marker)),
-                'say $leading[hello]$trailing there',
-              );
-            },
-          );
-        }
+            expect(
+              showSelection(once),
+              'say $leading$marker[hello]$marker$trailing there',
+              reason: reason,
+            );
+            expect(
+              showSelection(toggleMarkdownMark(once, marker)),
+              'say $leading[hello]$trailing there',
+              reason: reason,
+            );
+          }
+        });
 
         test('preserves whitespace inside the selected prose', () {
           expectToggle(
