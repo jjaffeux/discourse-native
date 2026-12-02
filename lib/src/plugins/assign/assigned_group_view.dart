@@ -676,20 +676,18 @@ class _AssignedEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
-      child: DEmpty(
-        children: [
-          DEmptyHeader(
-            children: [
-              const DEmptyMedia(
-                variant: DEmptyMediaVariant.icon,
-                child: DIcon(DIcons.userPlus),
-              ),
-              DEmptyTitle(context.l10n.noActiveAssignmentsMatchThisFilter),
-            ],
-          ),
-        ],
-      ),
+    child: DEmpty(
+      children: [
+        DEmptyHeader(
+          children: [
+            const DEmptyMedia(
+              variant: DEmptyMediaVariant.icon,
+              child: DIcon(DIcons.userPlus),
+            ),
+            DEmptyTitle(context.l10n.noActiveAssignmentsMatchThisFilter),
+          ],
+        ),
+      ],
     ),
   );
 }
