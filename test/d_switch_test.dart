@@ -1059,7 +1059,7 @@ void main() {
     return press;
   }
 
-  testWidgets('a switch row gives under a press and springs back', (
+  testWidgets('only an editable switch row moves under a press', (
     tester,
   ) async {
     var changes = 0;
@@ -1085,38 +1085,29 @@ void main() {
 
     expect(paintedScale(tester, find.text('Show banners')), 1);
     expect(changes, 1);
-  });
 
-  for (final (name, row) in [
-    (
-      'read-only',
-      DSwitchTile(
-        value: false,
-        readOnly: true,
-        onChanged: (_) {},
-        title: const Text('Show banners'),
-      ),
-    ),
-    (
-      'disabled',
-      DSwitchTile(
-        value: false,
-        enabled: false,
-        onChanged: (_) {},
-        title: const Text('Show banners'),
-      ),
-    ),
-  ]) {
-    testWidgets('a $name switch row stays still under a press', (tester) async {
-      await mount(tester, row);
-
+    for (final (enabled, readOnly) in [(true, true), (false, false)]) {
+      await mount(
+        tester,
+        DSwitchTile(
+          value: false,
+          enabled: enabled,
+          readOnly: readOnly,
+          onChanged: (_) => changes++,
+          title: const Text('Show banners'),
+        ),
+      );
       final press = await holdDown(tester);
-
-      expect(paintedScale(tester, find.text('Show banners')), 1);
+      expect(
+        paintedScale(tester, find.text('Show banners')),
+        1,
+        reason: 'enabled=$enabled, readOnly=$readOnly',
+      );
       await press.up();
       await tester.pumpAndSettle();
-    });
-  }
+      expect(changes, 1);
+    }
+  });
 
   testWidgets('a bare switch stays still under a press', (tester) async {
     await mount(tester, DSwitch(value: false, onChanged: (_) {}));
