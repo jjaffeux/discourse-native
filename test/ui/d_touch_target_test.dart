@@ -121,45 +121,35 @@ void main() {
     expect(presses, isEmpty);
   });
 
-  testWidgets('a press on one control never goes to a neighbour', (
+  testWidgets('adjacent controls route visible and overlapping presses', (
     tester,
   ) async {
     final presses = <String>[];
+    final spacing = ValueNotifier(4.0);
+    addTearDown(spacing.dispose);
     await _pump(
       tester,
       Center(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 4,
-          children: [_Control('a', presses), _Control('b', presses)],
+        child: ValueListenableBuilder<double>(
+          valueListenable: spacing,
+          builder: (context, space, children) => Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: space,
+            children: [_Control('a', presses), _Control('b', presses)],
+          ),
         ),
       ),
     );
 
     await tester.tapAt(_rect(tester, 'a').centerRight.translate(-1, 0));
     await tester.tapAt(_rect(tester, 'b').centerLeft.translate(1, 0));
-
     expect(presses, ['a', 'b']);
-  });
 
-  testWidgets('where two areas overlap the later painted control takes it', (
-    tester,
-  ) async {
-    final presses = <String>[];
-    await _pump(
-      tester,
-      Center(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 6,
-          children: [_Control('a', presses), _Control('b', presses)],
-        ),
-      ),
-    );
-
+    presses.clear();
+    spacing.value = 6;
+    await tester.pump();
     await tester.tapAt(_rect(tester, 'a').centerRight.translate(2, 0));
     await tester.tapAt(_rect(tester, 'a').topRight.translate(2, -4));
-
     expect(presses, ['b', 'b']);
   });
 
