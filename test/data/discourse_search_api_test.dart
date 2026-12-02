@@ -35,11 +35,19 @@ void main() {
       expect(requestCount, 0);
     });
 
-    test("asks for facet suggestions with core's topic exclusion", () async {
+    test("search posts sends only the requested filters and context", () async {
       late http.Request sent;
       final api = _searchApi(
         client: MockClient((request) async {
           sent = request;
+          if (request.url.queryParameters['term'] != 'user:sam title words') {
+            return http.Response(
+              jsonEncode({
+                'grouped_search_result': {'error': null},
+              }),
+              200,
+            );
+          }
           return http.Response(
             jsonEncode({
               'topics': [
@@ -78,40 +86,10 @@ void main() {
       expect(sent.headers['User-Api-Client-Id'], 'client');
       expect(result, isA<SearchResults>());
       expect(result.hits.single.postNumber, 3);
-    });
-
-    test('omits the type filter for the Enter topic search', () async {
-      late http.Request sent;
-      final api = _searchApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response(
-            jsonEncode({
-              'grouped_search_result': {'error': null},
-            }),
-            200,
-          );
-        }),
-      );
 
       await api.searchPosts(siteUrl: 'https://example.com', term: '@sam test');
 
       expect(sent.url.queryParameters, {'term': '@sam test'});
-    });
-
-    test('sends the current topic as core search context', () async {
-      late http.Request sent;
-      final api = _searchApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response(
-            jsonEncode({
-              'grouped_search_result': {'error': null},
-            }),
-            200,
-          );
-        }),
-      );
 
       await api.searchPosts(
         siteUrl: 'https://example.com',
@@ -212,61 +190,60 @@ void main() {
     });
   });
   group('searchUsers', () {
-    test('asks with the term, the limit and the topic', () async {
-      Uri? asked;
-      final api = _searchApi(
-        client: MockClient((request) async {
-          asked = request.url;
-          return http.Response(
-            jsonEncode({
-              'users': [
-                {
-                  'username': 'sam',
-                  'name': 'Sam Saffron',
-                  'avatar_template': '/user_avatar/x/sam/{size}/1.png',
-                },
-                {'username': 'sally'},
-              ],
-            }),
-            200,
-          );
-        }),
-      );
+    test(
+      'user search scopes the query only when a topic is supplied',
+      () async {
+        Uri? asked;
+        final api = _searchApi(
+          client: MockClient((request) async {
+            asked = request.url;
+            if (!request.url.queryParameters.containsKey('topic_id')) {
+              return http.Response(
+                jsonEncode({'users': const <Object?>[]}),
+                200,
+              );
+            }
+            return http.Response(
+              jsonEncode({
+                'users': [
+                  {
+                    'username': 'sam',
+                    'name': 'Sam Saffron',
+                    'avatar_template': '/user_avatar/x/sam/{size}/1.png',
+                  },
+                  {'username': 'sally'},
+                ],
+              }),
+              200,
+            );
+          }),
+        );
 
-      final found = await api.searchUsers(
-        siteUrl: 'https://example.com',
-        term: 'sa',
-        topicId: 7,
-      );
+        final found = await api.searchUsers(
+          siteUrl: 'https://example.com',
+          term: 'sa',
+          topicId: 7,
+        );
 
-      expect(asked!.path, '/u/search/users.json');
-      expect(asked!.queryParameters, {
-        'term': 'sa',
-        'limit': '10',
-        // Discourse ranks people already in the topic first, so leaving this
-        // off would offer alphabetical strangers over the person being
-        // replied to.
-        'topic_id': '7',
-      });
-      expect(found.map((user) => user.username), ['sam', 'sally']);
-      expect(found.first.name, 'Sam Saffron');
-      expect(found.first.avatarUrl, contains('example.com'));
-      expect(found.last.name, isNull);
-    });
+        expect(asked!.path, '/u/search/users.json');
+        expect(asked!.queryParameters, {
+          'term': 'sa',
+          'limit': '10',
+          // Discourse ranks people already in the topic first, so leaving this
+          // off would offer alphabetical strangers over the person being
+          // replied to.
+          'topic_id': '7',
+        });
+        expect(found.map((user) => user.username), ['sam', 'sally']);
+        expect(found.first.name, 'Sam Saffron');
+        expect(found.first.avatarUrl, contains('example.com'));
+        expect(found.last.name, isNull);
 
-    test('leaves the topic out when there is not one', () async {
-      Uri? asked;
-      final api = _searchApi(
-        client: MockClient((request) async {
-          asked = request.url;
-          return http.Response(jsonEncode({'users': const <Object?>[]}), 200);
-        }),
-      );
+        await api.searchUsers(siteUrl: 'https://example.com', term: 'sa');
 
-      await api.searchUsers(siteUrl: 'https://example.com', term: 'sa');
-
-      expect(asked!.queryParameters.containsKey('topic_id'), isFalse);
-    });
+        expect(asked!.queryParameters.containsKey('topic_id'), isFalse);
+      },
+    );
 
     test('an answer it cannot read is a failure, not an empty list', () async {
       final api = _searchApi(

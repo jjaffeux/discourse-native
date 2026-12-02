@@ -56,40 +56,41 @@ void main() {
       expect(last.nextPagePath, isNull);
     },
   );
-  for (final prefix in ['', '/forum', '/caf%C3%A9']) {
-    test('search follows page two under site prefix "$prefix"', () async {
-      final requests = <Uri>[];
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          requests.add(request.url);
-          final page = int.parse(request.url.queryParameters['page']!);
-          return http.Response(
-            jsonEncode({
-              'posts': [
-                {
-                  'id': 70 + page,
-                  'topic_id': 7 + page,
-                  'post_number': 4,
-                  'username': 'sam',
-                  'blurb': 'Search excerpt $page.',
-                },
-              ],
-              'topics': [
-                {
-                  'id': 7 + page,
-                  'title': 'Search result $page',
-                  'slug': 'search-result-$page',
-                  'posts_count': 12,
-                  'category_id': 3,
-                },
-              ],
-              'grouped_search_result': {'more_full_page_results': page == 1},
-            }),
-            200,
-          );
-        }),
-      );
-      addTearDown(api.close);
+  test('search follows page two under each site prefix', () async {
+    final requests = <Uri>[];
+    final api = DiscourseApi(
+      client: MockClient((request) async {
+        requests.add(request.url);
+        final page = int.parse(request.url.queryParameters['page']!);
+        return http.Response(
+          jsonEncode({
+            'posts': [
+              {
+                'id': 70 + page,
+                'topic_id': 7 + page,
+                'post_number': 4,
+                'username': 'sam',
+                'blurb': 'Search excerpt $page.',
+              },
+            ],
+            'topics': [
+              {
+                'id': 7 + page,
+                'title': 'Search result $page',
+                'slug': 'search-result-$page',
+                'posts_count': 12,
+                'category_id': 3,
+              },
+            ],
+            'grouped_search_result': {'more_full_page_results': page == 1},
+          }),
+          200,
+        );
+      }),
+    );
+    addTearDown(api.close);
+    for (final prefix in ['', '/forum', '/caf%C3%A9']) {
+      requests.clear();
       final siteUrl = 'https://example.com$prefix';
       final path = Uri(
         path: '/search.json',
@@ -125,6 +126,6 @@ void main() {
       ]);
       expect(requests.first.queryParameters, Uri.parse(path).queryParameters);
       expect(requests.last.queryParameters, next.queryParameters);
-    });
-  }
+    }
+  });
 }
