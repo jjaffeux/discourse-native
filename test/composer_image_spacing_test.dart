@@ -294,53 +294,61 @@ void main() {
     final block = gallery
         ? '[grid]\n$_image\n$_image\n$_image\n[/grid]'
         : _image;
-    for (final (label, source, offset, expected) in [
-      ('end of draft', 'Before', 6, 'Before\n$block\nTyped'),
-      ('empty draft', '', 0, '$block\nTyped'),
-      ('before existing text', 'BeforeAfter', 6, 'Before\n$block\nTypedAfter'),
-      (
-        'before existing newline',
-        'Before\nAfter',
-        6,
-        'Before\n$block\nTypedAfter',
-      ),
-      (
-        'before blank line',
-        'Before\n\nAfter',
-        6,
-        gallery
-            ? 'Before\n$block\n\nTypedAfter'
-            : 'Before\n$block\nTyped\nAfter',
-      ),
-    ]) {
-      testWidgets('typing after ${gallery ? 'gallery' : 'image'} at $label', (
-        tester,
-      ) async {
-        final completion = Completer<ComposerUploadResult>();
+    testWidgets(
+      'typing after ${gallery ? 'gallery' : 'image'} placement preserves spacing',
+      (tester) async {
+        late Completer<ComposerUploadResult> completion;
         final composer = ComposerController(
           _target,
           imageUploader: (file, {required onProgress, required abortTrigger}) =>
               completion.future,
         );
         addTearDown(composer.dispose);
-        composer.text.value = TextEditingValue(
-          text: source,
-          selection: TextSelection.collapsed(offset: offset),
-        );
-        await _pumpEditor(tester, composer);
-        composer.addImages([
-          _file,
-          if (gallery) ...[_file, _file],
-        ], offset);
-        completion.complete(_result);
-        await tester.pumpAndSettle();
-        await _type(tester, composer, 'Typed');
+        for (final (label, source, offset, expected) in [
+          ('end of draft', 'Before', 6, 'Before\n$block\nTyped'),
+          ('empty draft', '', 0, '$block\nTyped'),
+          (
+            'before existing text',
+            'BeforeAfter',
+            6,
+            'Before\n$block\nTypedAfter',
+          ),
+          (
+            'before existing newline',
+            'Before\nAfter',
+            6,
+            'Before\n$block\nTypedAfter',
+          ),
+          (
+            'before blank line',
+            'Before\n\nAfter',
+            6,
+            gallery
+                ? 'Before\n$block\n\nTypedAfter'
+                : 'Before\n$block\nTyped\nAfter',
+          ),
+        ]) {
+          completion = Completer<ComposerUploadResult>();
+          composer.text.value = TextEditingValue(
+            text: source,
+            selection: TextSelection.collapsed(offset: offset),
+          );
+          composer.history.reset();
+          await _pumpEditor(tester, composer);
+          composer.addImages([
+            _file,
+            if (gallery) ...[_file, _file],
+          ], offset);
+          completion.complete(_result);
+          await tester.pumpAndSettle();
+          await _type(tester, composer, 'Typed');
 
-        expect(composer.raw, expected);
-        expect(composer.text.galleryBlocks, hasLength(gallery ? 1 : 0));
-        await tester.pumpWidget(const SizedBox.shrink());
-      });
-    }
+          expect(composer.raw, expected, reason: label);
+          expect(composer.text.galleryBlocks, hasLength(gallery ? 1 : 0));
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      },
+    );
   }
 }
 
