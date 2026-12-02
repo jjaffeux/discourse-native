@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:discourse_native/discourse_plugin_sdk.dart';
 import 'package:discourse_native/src/data/discourse_api.dart';
+import 'package:discourse_native/src/plugins/cakeday/cakeday_controller.dart';
 import 'package:discourse_native/src/plugins/cakeday/cakeday_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -179,6 +180,47 @@ void main() {
       );
     },
   );
+  test(
+    'a page of repeated members can be retried while the directory is incomplete',
+    () async {
+      final f = CakedayFixture();
+      addTearDown(f.dispose);
+      const firstPath = '/cakeday/birthdays.json?page=0&filter=today';
+      const nextPath = '/cakeday/birthdays.json?page=1&filter=today';
+      f.transport.responses['GET $firstPath'] = page(
+        [celebration(1), celebration(2)],
+        total: 3,
+        next: '/community$nextPath',
+      );
+      f.transport.responses['GET $nextPath'] = page(
+        [celebration(2), celebration(1)],
+        total: 3,
+        next: '/community/cakeday/birthdays?page=2&filter=today',
+      );
+
+      await f.controller.load(cakedaySite, birthdayQuery);
+      await f.controller.load(cakedaySite, birthdayQuery, more: true);
+
+      final failed = f.controller.state(cakedaySite, birthdayQuery);
+      expect(failed.members.map((member) => member.id), [1, 2]);
+      expect(failed.failure, CakedayFailure.request);
+      expect(failed.failedPage, 1);
+
+      f.transport.responses['GET $nextPath'] = page([celebration(3)], total: 3);
+      await f.controller.load(cakedaySite, birthdayQuery, more: true);
+
+      final recovered = f.controller.state(cakedaySite, birthdayQuery);
+      expect(recovered.members.map((member) => member.id), [1, 2, 3]);
+      expect(recovered.failure, isNull);
+      expect(recovered.nextPage, isNull);
+      expect(f.transport.reads.map((request) => request.path), [
+        firstPath,
+        nextPath,
+        nextPath,
+      ]);
+    },
+  );
+
   test(
     'an exhausted directory accepts a last page without a continuation',
     () async {

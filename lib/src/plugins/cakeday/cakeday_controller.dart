@@ -167,22 +167,20 @@ final class CakedayController extends FrameSafeNotifier
           for (final member in held.members) member.id: member,
         for (final member in result.members) member.id: member,
       };
-      if (result.members.isNotEmpty &&
-          rows.length < result.total &&
-          result.nextPage == null) {
-        throw const FormatException('Missing celebration continuation');
+      if (rows.length < result.total && result.members.isNotEmpty) {
+        if (result.nextPage == null) {
+          throw const FormatException('Missing celebration continuation');
+        }
+        if (more && rows.length == held.members.length) {
+          throw const FormatException('Celebration page added no members');
+        }
       }
       lease.commit(() {
         _states[key] = CakedayDirectoryState(
           members: List.unmodifiable(rows.values),
           total: result.total,
           loaded: true,
-          nextPage:
-              rows.length >= result.total ||
-                  result.members.isEmpty ||
-                  (more && rows.length == held.members.length)
-              ? null
-              : result.nextPage,
+          nextPage: rows.length >= result.total ? null : result.nextPage,
         );
       });
     } catch (error) {
