@@ -1504,7 +1504,11 @@ final class GroupsController extends FrameSafeNotifier with AccountScopedState {
         total: held.total,
         nextOffset: held.nextOffset,
         hasMore: held.hasMore,
+        loading: held.loading,
+        loadingMore: held.loadingMore,
         loaded: held.loaded,
+        error: held.error,
+        pageError: held.pageError,
       );
     });
     notifySafely();

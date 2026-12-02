@@ -2018,6 +2018,90 @@ void main() {
     },
   );
 
+  for (final pageAlreadyFailed in [false, true]) {
+    test(
+      'changing primary group preserves a ${pageAlreadyFailed ? 'failed' : 'loading'} member page',
+      () async {
+        const group = Group(id: 7, name: 'support');
+        final nextPage = Completer<Map<String, dynamic>>();
+        final transport = _ControlledGroupTransport()
+          ..objects.addAll([
+            _completed({
+              'members': [
+                {'id': 1, 'username': 'sam'},
+              ],
+              'meta': {'total': 2, 'limit': 1, 'offset': 0},
+            }),
+            nextPage,
+            _completed({
+              'members': [
+                {'id': 2, 'username': 'lee'},
+              ],
+              'meta': {'total': 2, 'limit': 1, 'offset': 1},
+            }),
+          ]);
+        final controller = _controller(
+          transport,
+          credentials: FakeApiCredentialReader()..keys[_site] = 'secret',
+        );
+        addTearDown(controller.dispose);
+
+        GroupMembersState state() => controller.membersState(_site, group.name);
+        await controller.loadMembers(_connectedInstance, group.name);
+        final member = state().members.single;
+        final pageLoad = controller.loadMembers(
+          _connectedInstance,
+          group.name,
+          more: true,
+        );
+        await pumpEventQueue();
+        expect(transport.gets, hasLength(2));
+        if (pageAlreadyFailed) {
+          nextPage.completeError(StateError('Next page unavailable'));
+          expect(await pageLoad, isFalse);
+        }
+        final beforeWrite = state();
+
+        final saved = await controller.setMemberPrimary(
+          _connectedInstance,
+          group,
+          member,
+          primary: true,
+        );
+        final afterWrite = state();
+        if (!pageAlreadyFailed) {
+          nextPage.completeError(StateError('Next page unavailable'));
+          expect(await pageLoad, isFalse);
+        }
+
+        expect(saved.canApplyLocally, isTrue);
+        expect(afterWrite.members.single.primary, isTrue);
+        expect(afterWrite.loadingMore, !pageAlreadyFailed);
+        expect(afterWrite.pageError, pageAlreadyFailed);
+        expect(afterWrite.error, beforeWrite.error);
+        expect(state().pageError, isTrue);
+
+        expect(
+          await controller.loadMembers(
+            _connectedInstance,
+            group.name,
+            more: true,
+          ),
+          isTrue,
+        );
+        expect(
+          transport.gets.map(
+            (request) => Uri.parse(request.path).queryParameters['offset'],
+          ),
+          ['0', '1', '1'],
+        );
+        expect(state().members.map((member) => member.id), [1, 2]);
+        expect(state().members.first.primary, isTrue);
+        expect(state().error, isNull);
+      },
+    );
+  }
+
   test('permissions remain available to an anonymous group visitor', () async {
     final transport = _ControlledGroupTransport()
       ..lists.add(
