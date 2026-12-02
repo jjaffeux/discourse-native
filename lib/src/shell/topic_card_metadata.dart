@@ -606,9 +606,9 @@ class _TopicCardTaxonomyState extends State<_TopicCardTaxonomy> {
     return DTooltip(
       message: tag.name,
       excludeFromSemantics: true,
-      child: GestureDetector(
-        excludeFromSemantics: true,
-        onTertiaryTapUp: (_) => shell?.openTopicTag(
+      child: DLinkInteraction(
+        shiftPrimaryEnabled: false,
+        onActivate: (_) => shell?.openTopicTag(
           tag,
           siteUrl: row.siteUrl,
           privateMessage: row.topic.privateMessage,
