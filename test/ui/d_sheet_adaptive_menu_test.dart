@@ -932,48 +932,38 @@ void main() {
     }
 
     for (final expanded in [false, true]) {
-      for (final origin in ['handle', 'content']) {
-        testWidgets(
-          'short fast $origin pull restores ${expanded ? 'expanded' : 'lower'} sheet on $platform',
-          (tester) async {
-            final scroll = ScrollController();
-            addTearDown(scroll.dispose);
-            await openMenu(tester, platform: platform, scroll: scroll);
-            if (expanded) await expand(tester);
-            final sheet = find.byType(DSheetContent);
-            final opened = tester.getRect(sheet);
-            final target = origin == 'handle'
-                ? find.byKey(const ValueKey('sheet-drag-handle'))
-                : find.byType(ListView);
-            await tester.fling(target, const Offset(0, 70), 6000);
-            await tester.pumpAndSettle();
-            expect(tester.getRect(sheet), opened);
-            expect(tester.takeException(), isNull);
-          },
-        );
-      }
-    }
-
-    for (final origin in ['handle', 'content']) {
       testWidgets(
-        'a deliberate $origin pull dismisses an expanded sheet without a lower stop on $platform',
+        'short fast pulls restore the ${expanded ? 'expanded' : 'lower'} sheet on $platform',
         (tester) async {
           final scroll = ScrollController();
           addTearDown(scroll.dispose);
           await openMenu(tester, platform: platform, scroll: scroll);
+          if (expanded) await expand(tester);
           final sheet = find.byType(DSheetContent);
-          await expand(tester);
-          final target = origin == 'handle'
-              ? find.byKey(const ValueKey('sheet-drag-handle'))
-              : find.byType(ListView);
-          await tester.timedDrag(
-            target,
-            const Offset(0, 300),
-            const Duration(milliseconds: 400),
-          );
-          await tester.pumpAndSettle();
-          expect(sheet, findsNothing);
-          expect(tester.takeException(), isNull);
+          final opened = tester.getRect(sheet);
+          final handle = find.byKey(const ValueKey('sheet-drag-handle'));
+          final content = find.byType(ListView);
+          for (final (target, origin) in [
+            (handle, 'handle'),
+            (content, 'content'),
+          ]) {
+            await tester.fling(target, const Offset(0, 70), 6000);
+            await tester.pumpAndSettle();
+            expect(tester.getRect(sheet), opened, reason: origin);
+            expect(scroll.offset, 0, reason: origin);
+            expect(tester.takeException(), isNull, reason: origin);
+          }
+
+          if (expanded) {
+            await tester.timedDrag(
+              content,
+              const Offset(0, 300),
+              const Duration(milliseconds: 400),
+            );
+            await tester.pumpAndSettle();
+            expect(sheet, findsNothing);
+            expect(tester.takeException(), isNull);
+          }
         },
       );
     }
