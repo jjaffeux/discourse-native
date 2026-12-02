@@ -68,107 +68,110 @@ String _prose(String text) => text.trim().replaceAll(RegExp(r'\s+'), ' ');
 
 void main() {
   for (final example in _cases) {
-    for (final newline in ['\n', '\r\n']) {
-      test(
-        '${example.name} preserves source and caret maps (${newline.length})',
-        () {
-          final source = example.source.replaceAll('\n', newline);
-          final chain = [composerListItems(source).single];
-          for (var i = 0; i < example.depth; i++) {
-            chain.add(chain.last.children.single);
-          }
-          for (final item in chain) {
-            expect(item.end, item.document.length);
-            expect(item.body.replace(item.body.text), item.source);
-            for (var offset = 0; offset <= item.body.text.length; offset++) {
-              expect(
-                item.body.localOffset(item.body.sourceOffset(offset)),
-                offset,
-              );
-            }
-          }
-          final leaf = chain.last;
-          expect(leaf.body.text, example.body);
-          for (var offset = 0; offset <= leaf.body.text.length; offset++) {
-            var mapped = offset;
-            for (final item in chain.reversed) {
-              mapped = item.body.sourceOffset(mapped);
-            }
-            if (offset < leaf.body.text.length &&
-                leaf.body.text[offset] != '\n') {
-              expect(source[mapped], leaf.body.text[offset]);
-            }
-          }
-          var replacement = leaf.body.replace(
-            leaf.body.text.replaceFirst('Tail', 'Edited tail'),
-          );
-          for (var i = chain.length - 2; i >= 0; i--) {
-            final child = chain[i + 1];
-            final parent = chain[i];
-            replacement = parent.body.replace(
-              parent.body.text.replaceRange(
-                child.start,
-                child.end,
-                replacement,
-              ),
+    test('${example.name} round-trips both newline styles', () {
+      for (final newline in ['\n', '\r\n']) {
+        final source = example.source.replaceAll('\n', newline);
+        final chain = [composerListItems(source).single];
+        for (var i = 0; i < example.depth; i++) {
+          chain.add(chain.last.children.single);
+        }
+        for (final item in chain) {
+          expect(item.end, item.document.length);
+          expect(item.body.replace(item.body.text), item.source);
+          for (var offset = 0; offset <= item.body.text.length; offset++) {
+            expect(
+              item.body.localOffset(item.body.sourceOffset(offset)),
+              offset,
             );
           }
-          expect(replacement, source.replaceFirst('Tail', 'Edited tail'));
-        },
-      );
-    }
-
-    test('${example.name} agrees with bundled Discourse cooking', () async {
-      final service = OfflineCookingService();
-      addTearDown(service.dispose);
-      final cooked = html.parseFragment(await _cook(service, example.source));
-      final items = cooked.querySelectorAll('li');
-      expect(items, hasLength(example.depth + 1));
-      expect(_prose(items.last.text), _prose(example.body));
+        }
+        final leaf = chain.last;
+        expect(leaf.body.text, example.body);
+        for (var offset = 0; offset <= leaf.body.text.length; offset++) {
+          var mapped = offset;
+          for (final item in chain.reversed) {
+            mapped = item.body.sourceOffset(mapped);
+          }
+          if (offset < leaf.body.text.length &&
+              leaf.body.text[offset] != '\n') {
+            expect(source[mapped], leaf.body.text[offset]);
+          }
+        }
+        var replacement = leaf.body.replace(
+          leaf.body.text.replaceFirst('Tail', 'Edited tail'),
+        );
+        for (var i = chain.length - 2; i >= 0; i--) {
+          final child = chain[i + 1];
+          final parent = chain[i];
+          replacement = parent.body.replace(
+            parent.body.text.replaceRange(child.start, child.end, replacement),
+          );
+        }
+        expect(
+          replacement,
+          source.replaceFirst('Tail', 'Edited tail'),
+          reason: '${example.name} with a ${newline.length}-character newline',
+        );
+      }
     });
   }
 
-  for (final boundary in [
-    '\nAfter',
-    '\n| Name | Count |\n| --- | --- |\n| Item | 1 |',
-    '# Heading',
-    '```text\nOutside\n```',
-    '> Quote',
-    '---',
-    '<div>Outside</div>',
-    '[details="Summary"]\nOutside\n[/details]',
-    '- [ ] Sibling',
-  ]) {
-    test('a following block ends nested lazy ownership: $boundary', () async {
+  test('nested lazy examples agree with bundled Discourse cooking', () async {
+    final service = OfflineCookingService();
+    addTearDown(service.dispose);
+    for (final example in _cases) {
+      final cooked = html.parseFragment(await _cook(service, example.source));
+      final items = cooked.querySelectorAll('li');
+      expect(items, hasLength(example.depth + 1), reason: example.name);
+      expect(
+        _prose(items.last.text),
+        _prose(example.body),
+        reason: example.name,
+      );
+    }
+  });
+
+  test('following blocks end nested lazy ownership', () async {
+    final service = OfflineCookingService();
+    addTearDown(service.dispose);
+    for (final boundary in [
+      '\nAfter',
+      '\n| Name | Count |\n| --- | --- |\n| Item | 1 |',
+      '# Heading',
+      '```text\nOutside\n```',
+      '> Quote',
+      '---',
+      '<div>Outside</div>',
+      '[details="Summary"]\nOutside\n[/details]',
+      '- [ ] Sibling',
+    ]) {
       const prefix = '- [ ] Parent\n  - [x] Child\nTail';
       final source = '$prefix\n$boundary';
       final parent = composerListItems(source).first;
-      expect(parent.source, prefix);
+      expect(parent.source, prefix, reason: boundary);
       expect(parent.children.single.body.text, 'Child\nTail');
-      final service = OfflineCookingService();
-      addTearDown(service.dispose);
       final cooked = html.parseFragment(await _cook(service, source));
       expect(_prose(cooked.querySelectorAll('li')[1].text), 'Child Tail');
-    });
-  }
+    }
+  });
 
-  for (final depth in [1, 2, 3]) {
-    for (final block in [
-      ['```text', 'Code', '```'],
-      ['# Heading'],
-      ['---'],
-    ]) {
-      test('nested ${block.first} ends paragraph state at depth $depth', () {
+  test('nested blocks end paragraph state at each depth', () {
+    for (final depth in [1, 2, 3]) {
+      for (final block in [
+        ['```text', 'Code', '```'],
+        ['# Heading'],
+        ['---'],
+      ]) {
         final prefix = [
           '- [ ] Parent',
           for (var i = 1; i <= depth; i++) '${'  ' * i}- [x] Child$i',
           for (final line in block) '${'  ' * (depth + 1)}$line',
         ].join('\n');
         final parent = composerListItems('$prefix\nOutside').single;
-        expect(parent.source, prefix);
-      });
+        expect(parent.source, prefix, reason: '${block.first} at depth $depth');
+      }
     }
-  }
+  });
 
   test(
     'blank lines return paragraph ownership to the appropriate ancestor',

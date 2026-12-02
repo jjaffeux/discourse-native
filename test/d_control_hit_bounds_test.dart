@@ -43,13 +43,13 @@ void main() {
     TargetPlatform.iOS,
     TargetPlatform.android,
   ]) {
-    for (final entry in controls.entries) {
-      testWidgets(
-        '${entry.key} only responds inside its artwork on $platform',
-        (tester) async {
-          var activations = 0;
-          final semantics = tester.ensureSemantics();
-          try {
+    testWidgets(
+      'control artwork limits pointer and semantic bounds on $platform',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        try {
+          for (final entry in controls.entries) {
+            var activations = 0;
             await tester.pumpWidget(
               MaterialApp(
                 theme: AppTheme.light.copyWith(platform: platform),
@@ -86,7 +86,7 @@ void main() {
             final node = tester.getSemantics(
               find.bySemanticsLabel(entry.key).last,
             );
-            expect(node.rect.size, bounds.size);
+            expect(node.rect.size, bounds.size, reason: entry.key);
             for (final outside in [
               bounds.centerLeft - const Offset(1, 0),
               bounds.centerRight + const Offset(1, 0),
@@ -95,17 +95,21 @@ void main() {
             ]) {
               await tester.tapAt(outside);
               await tester.pump();
-              expect(activations, 0, reason: 'Tap outside $bounds at $outside');
+              expect(
+                activations,
+                0,
+                reason: '${entry.key} outside $bounds at $outside',
+              );
             }
             await tester.tapAt(bounds.center);
             await tester.pump();
-            expect(activations, 1);
+            expect(activations, 1, reason: entry.key);
             expect(tester.takeException(), isNull);
-          } finally {
-            semantics.dispose();
           }
-        },
-      );
-    }
+        } finally {
+          semantics.dispose();
+        }
+      },
+    );
   }
 }
