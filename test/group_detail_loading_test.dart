@@ -25,83 +25,79 @@ const _group = {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final failFirst in [false, true]) {
-    testWidgets(
-      'directory opens a loading group then ${failFirst ? 'retries its error' : 'retains detail during refresh'}',
-      (tester) async {
-        final first = Completer<Map<String, dynamic>>();
-        final second = Completer<Map<String, dynamic>>();
-        addTearDown(() {
-          for (final pending in [first, second]) {
-            if (!pending.isCompleted) pending.complete({'group': _group});
-          }
-        });
-        final api = _GroupApi([first, second]);
-        await pumpShell(
-          tester,
-          defaultTargetPlatform == TargetPlatform.macOS ? desktop : phone,
-          instances: [instance('meta.discourse.org')],
-          api: api,
-        );
-        final shell = ShellScope.read(
-          tester.element(find.byType(MainContent, skipOffstage: false).first),
-        );
-        shell.selectDestination(
-          const SidebarDestination(
-            id: 'groups',
-            label: 'Groups',
-            icon: DIcons.users,
-          ),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('group-row-support')));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pump();
-
-        expect(find.byType(GroupPagesHost), findsOneWidget);
-        expect(shell.currentContent?.groupRoute?.groupName, 'support');
-        expect(api.detailRequests, 1);
-        expect(shell.groups.detailState(_site, 'support').loading, isTrue);
-        expect(find.byType(GroupPage), findsOneWidget);
-        await _expectLoading(tester);
-
-        if (failFirst) {
-          first.completeError(StateError('Group unavailable'));
-          await tester.pumpAndSettle();
-          expect(find.byType(DSkeletonRegion), findsNothing);
-          expect(find.text("Couldn't load this group."), findsOneWidget);
-          expect(tester.takeException(), isNull);
-          await tester.tap(find.widgetWithText(DButton, 'Try again'));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 300));
-          await _expectLoading(tester);
-        } else {
-          first.complete({'group': _group});
-          await tester.pumpAndSettle();
-          _expectReady(tester);
-          final page = tester.widget<GroupPage>(find.byType(GroupPage));
-          final refreshing = page.onRefresh!();
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 300));
-          expect(shell.groups.detailState(_site, 'support').loading, isTrue);
-          _expectReady(tester);
-          second.complete({'group': _group});
-          await refreshing;
+  testWidgets(
+    'group detail retries an initial error and keeps content during refresh',
+    (tester) async {
+      final first = Completer<Map<String, dynamic>>();
+      final retry = Completer<Map<String, dynamic>>();
+      final refresh = Completer<Map<String, dynamic>>();
+      addTearDown(() {
+        for (final pending in [first, retry, refresh]) {
+          if (!pending.isCompleted) pending.complete({'group': _group});
         }
+      });
+      final api = _GroupApi([first, retry, refresh]);
+      await pumpShell(
+        tester,
+        defaultTargetPlatform == TargetPlatform.macOS ? desktop : phone,
+        instances: [instance('meta.discourse.org')],
+        api: api,
+      );
+      final shell = ShellScope.read(
+        tester.element(find.byType(MainContent, skipOffstage: false).first),
+      );
+      shell.selectDestination(
+        const SidebarDestination(
+          id: 'groups',
+          label: 'Groups',
+          icon: DIcons.users,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('group-row-support')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
 
-        expect(api.detailRequests, 2);
-        if (failFirst) second.complete({'group': _group});
-        await tester.pumpAndSettle();
-        _expectReady(tester);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+      expect(find.byType(GroupPagesHost), findsOneWidget);
+      expect(shell.currentContent?.groupRoute?.groupName, 'support');
+      expect(api.detailRequests, 1);
+      expect(shell.groups.detailState(_site, 'support').loading, isTrue);
+      expect(find.byType(GroupPage), findsOneWidget);
+      await _expectLoading(tester);
+
+      first.completeError(StateError('Group unavailable'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DSkeletonRegion), findsNothing);
+      expect(find.text("Couldn't load this group."), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.widgetWithText(DButton, 'Try again'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _expectLoading(tester);
+      expect(api.detailRequests, 2);
+      retry.complete({'group': _group});
+      await tester.pumpAndSettle();
+      _expectReady(tester);
+
+      final page = tester.widget<GroupPage>(find.byType(GroupPage));
+      final refreshing = page.onRefresh!();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(api.detailRequests, 3);
+      expect(shell.groups.detailState(_site, 'support').loading, isTrue);
+      _expectReady(tester);
+      refresh.complete({'group': _group});
+      await refreshing;
+      await tester.pumpAndSettle();
+      _expectReady(tester);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 Future<void> _expectLoading(WidgetTester tester) async {
