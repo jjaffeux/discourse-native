@@ -629,13 +629,20 @@ void main() {
   });
 
   group('hashtag autocomplete', () {
-    testWidgets('waits out the debounce before asking', (tester) async {
+    testWidgets('debounces hashtags and keeps results after emoji refresh', (
+      tester,
+    ) async {
       popup.update(typed('see #ran'));
       expect(askedHashtags, isEmpty);
 
       await tester.pump(ComposerAutocomplete.debounce);
       expect(askedHashtags, ['ran']);
       expect(popup.suggestions.map((s) => s.value), ['random', 'random::tag']);
+
+      popup.refresh();
+
+      expect(popup.suggestions.map((s) => s.value), ['random', 'random::tag']);
+      expect(popup.isOpen, isTrue);
     });
 
     testWidgets('keeps searching past a subcategory colon', (tester) async {
@@ -668,19 +675,6 @@ void main() {
 
       expect(askedHashtags, ['ran']);
       expect(popup.suggestions.map((s) => s.value), ['random', 'random::tag']);
-    });
-
-    testWidgets('an emoji list landing does not blank the row', (tester) async {
-      // `refresh()` re-runs the synchronous half. A hashtag's answer came
-      // from the site and is not stale because a different list arrived.
-      popup.update(typed('see #ran'));
-      await tester.pump(ComposerAutocomplete.debounce);
-      expect(popup.suggestions, hasLength(2));
-
-      popup.refresh();
-
-      expect(popup.suggestions, hasLength(2));
-      expect(popup.isOpen, isTrue);
     });
   });
 
