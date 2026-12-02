@@ -163,6 +163,34 @@ void main() {
     );
   }
 
+  testWidgets(
+    'a failed directory refresh keeps badges visible and offers Retry',
+    (tester) async {
+      var retries = 0;
+      await _pump(
+        tester,
+        BadgesState(
+          catalog: BadgeCatalog.fromJson(badgeCatalogWire, _site),
+          loaded: true,
+          error: "Couldn't load badges.",
+        ),
+        size: const Size(390, 844),
+        platform: TargetPlatform.iOS,
+        onRefresh: () async {
+          retries++;
+        },
+      );
+
+      expect(
+        find.byKey(const ValueKey('badge-row-1')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(find.text("Couldn't load badges."), findsOneWidget);
+      await tester.tap(find.text('Retry'));
+      expect(retries, 1);
+    },
+  );
+
   for (final (width, scale, platform) in [
     (390.0, 1.0, TargetPlatform.macOS),
     (1100.0, 1.0, TargetPlatform.macOS),

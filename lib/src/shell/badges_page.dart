@@ -48,6 +48,8 @@ class BadgesPage extends StatelessWidget {
         key: ValueKey((siteUrl, currentUsername)),
         catalog: state.catalog!,
         siteUrl: siteUrl,
+        error: state.error,
+        onRetry: onRefresh,
         onOpenBadge: onOpenBadge,
       );
     }
@@ -301,11 +303,15 @@ class _BadgeDirectory extends StatefulWidget {
     super.key,
     required this.catalog,
     required this.siteUrl,
+    required this.error,
+    required this.onRetry,
     required this.onOpenBadge,
   });
 
   final BadgeCatalog catalog;
   final String siteUrl;
+  final String? error;
+  final VoidCallback onRetry;
   final ValueChanged<DiscourseBadge> onOpenBadge;
 
   @override
@@ -413,6 +419,16 @@ class _BadgeDirectoryState extends State<_BadgeDirectory> {
               ),
               sliver: SliverMainAxisGroup(
                 slivers: [
+                  if (widget.error case final message?)
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: SliverToBoxAdapter(
+                        child: _BadgeError(
+                          message: message,
+                          onRetry: widget.onRetry,
+                        ),
+                      ),
+                    ),
                   if (groups.isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
