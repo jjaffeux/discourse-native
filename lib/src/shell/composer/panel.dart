@@ -982,6 +982,33 @@ class _ComposerBodyLayout extends StatelessWidget {
       : Expanded(child: child);
 }
 
+class _TopicTaxonomyViewport extends StatefulWidget {
+  const _TopicTaxonomyViewport({required this.composer});
+
+  final ComposerController composer;
+
+  @override
+  State<_TopicTaxonomyViewport> createState() => _TopicTaxonomyViewportState();
+}
+
+class _TopicTaxonomyViewportState extends State<_TopicTaxonomyViewport> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => DScrollViewport(
+    key: const ValueKey('composer-taxonomy-scroll'),
+    controller: _scroll,
+    axis: Axis.horizontal,
+    child: _TopicTaxonomy(composer: widget.composer, inline: true),
+  );
+}
+
 class _TopicTaxonomy extends StatelessWidget {
   const _TopicTaxonomy({required this.composer, this.inline = false});
 
@@ -5101,14 +5128,7 @@ class _Footer extends StatelessWidget {
                         constraints: BoxConstraints(
                           maxWidth: constraints.maxWidth * .45,
                         ),
-                        child: SingleChildScrollView(
-                          key: const ValueKey('composer-taxonomy-scroll'),
-                          scrollDirection: Axis.horizontal,
-                          child: _TopicTaxonomy(
-                            composer: composer,
-                            inline: true,
-                          ),
-                        ),
+                        child: _TopicTaxonomyViewport(composer: composer),
                       ),
                     ],
                     const SizedBox(width: 8),
@@ -5157,11 +5177,7 @@ class _Footer extends StatelessWidget {
                 !inlineTaxonomy) ...[
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: SingleChildScrollView(
-                  key: const ValueKey('composer-taxonomy-scroll'),
-                  scrollDirection: Axis.horizontal,
-                  child: _TopicTaxonomy(composer: composer, inline: true),
-                ),
+                child: _TopicTaxonomyViewport(composer: composer),
               ),
               const SizedBox(height: DSpacing.controlGap),
             ],
