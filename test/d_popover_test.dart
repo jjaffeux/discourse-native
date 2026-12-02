@@ -1477,7 +1477,7 @@ void main() {
     expect(popup.top, greaterThanOrEqualTo(placement!.boundary.top));
   });
 
-  testWidgets('custom anchor moves while the open overlay tracks it', (
+  testWidgets('tracks custom anchor movement while open and after reopening', (
     tester,
   ) async {
     await tester.pumpWidget(_app(const _MovingAnchorTest()));
@@ -1494,18 +1494,10 @@ void main() {
     await tester.pumpAndSettle();
     final after = tester.getRect(find.byType(DPopoverContent));
     expect(after.left, greaterThan(before.left + 100));
-  });
 
-  testWidgets('reopening uses an anchor moved while the popover was closed', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_app(const _MovingAnchorTest()));
-    final state = tester.state<_MovingAnchorTestState>(
-      find.byType(_MovingAnchorTest),
-    );
-    state._controller.open();
+    state.moveLeft();
     await tester.pumpAndSettle();
-    final before = tester.getRect(find.byType(DPopoverContent));
+    expect(tester.getRect(find.byType(DPopoverContent)).left, before.left);
     state._controller.close();
     await tester.pumpAndSettle();
     state.moveRight();
@@ -1513,8 +1505,8 @@ void main() {
     expect(find.byType(DPopoverContent), findsNothing);
     state._controller.open();
     await tester.pumpAndSettle();
-    final after = tester.getRect(find.byType(DPopoverContent));
-    expect(after.left, greaterThan(before.left + 100));
+    final reopened = tester.getRect(find.byType(DPopoverContent));
+    expect(reopened.left, greaterThan(before.left + 100));
     expect(tester.takeException(), isNull);
   });
 
@@ -1929,6 +1921,8 @@ class _MovingAnchorTestState extends State<_MovingAnchorTest> {
   final _controller = DPopoverController();
 
   void moveRight() => setState(() => _right = true);
+
+  void moveLeft() => setState(() => _right = false);
 
   @override
   Widget build(BuildContext context) => SizedBox(
