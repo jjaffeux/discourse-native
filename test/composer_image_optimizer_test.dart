@@ -250,111 +250,109 @@ void main() {
     await result.dispose();
   });
 
-  for (final (name, segments) in [
-    (
-      'missing',
-      [
-        [1, 2, ..._displayP3().sublist(0, 300)],
-      ],
-    ),
-    (
-      'duplicate',
-      [
-        [1, 1, ..._displayP3()],
-        [1, 1, ..._displayP3()],
-      ],
-    ),
-    (
-      'conflicting',
-      [
-        [1, 2, ..._displayP3().sublist(0, 300)],
-        [2, 3, ..._displayP3().sublist(300)],
-      ],
-    ),
-    (
-      'zero-sequence',
-      [
-        [0, 1, ..._displayP3()],
-      ],
-    ),
-    (
-      'zero-count',
-      [
-        [1, 0, ..._displayP3()],
-      ],
-    ),
-    (
-      'out-of-range',
-      [
-        [2, 1, ..._displayP3()],
-      ],
-    ),
-    (
-      'missing-prefix',
-      [
-        [1],
-      ],
-    ),
-    (
-      'empty',
-      [
-        [1, 1],
-      ],
-    ),
-    (
-      'single-after-split',
-      [
-        [1, 2, ..._displayP3().sublist(0, 300)],
-        [1, 1, ..._displayP3()],
-      ],
-    ),
-  ]) {
-    test('a JPEG with a $name ICC sequence keeps the original', () async {
-      final source = _file('$name.jpg', _jpegWithIcc(_image(), segments));
+  test('a JPEG with a malformed ICC sequence keeps the original', () async {
+    final image = _image();
+    for (final (name, segments) in [
+      (
+        'missing',
+        [
+          [1, 2, ..._displayP3().sublist(0, 300)],
+        ],
+      ),
+      (
+        'duplicate',
+        [
+          [1, 1, ..._displayP3()],
+          [1, 1, ..._displayP3()],
+        ],
+      ),
+      (
+        'conflicting',
+        [
+          [1, 2, ..._displayP3().sublist(0, 300)],
+          [2, 3, ..._displayP3().sublist(300)],
+        ],
+      ),
+      (
+        'zero-sequence',
+        [
+          [0, 1, ..._displayP3()],
+        ],
+      ),
+      (
+        'zero-count',
+        [
+          [1, 0, ..._displayP3()],
+        ],
+      ),
+      (
+        'out-of-range',
+        [
+          [2, 1, ..._displayP3()],
+        ],
+      ),
+      (
+        'missing-prefix',
+        [
+          [1],
+        ],
+      ),
+      (
+        'empty',
+        [
+          [1, 1],
+        ],
+      ),
+      (
+        'single-after-split',
+        [
+          [1, 2, ..._displayP3().sublist(0, 300)],
+          [1, 1, ..._displayP3()],
+        ],
+      ),
+    ]) {
+      final source = _file('$name.jpg', _jpegWithIcc(image, segments));
       final result = await prepare(source);
-      expect(result.file, same(source));
-      expect(await temporary.list().length, 0);
+      expect(result.file, same(source), reason: name);
+      expect(await temporary.list().length, 0, reason: name);
       await result.dispose();
-    });
-  }
-
-  for (final length in [65519, 65520]) {
-    for (final format in ['png', 'jpg']) {
-      test(
-        'a $format with a $length-byte profile respects the JPEG limit',
-        () async {
-          final profile = _profile(length);
-          final bytes = format == 'png'
-              ? img.encodePng(
-                  _image()
-                    ..iccProfile = img.IccProfile(
-                      'Large P3',
-                      img.IccProfileCompression.none,
-                      profile,
-                    ),
-                  level: 0,
-                )
-              : _jpegWithIcc(_image(), [
-                  [1, 2, ...profile.sublist(0, 300)],
-                  [2, 2, ...profile.sublist(300)],
-                ]);
-          final source = _file('large.$format', bytes);
-          final result = await prepare(source);
-          if (length == 65519) {
-            expect(result.file.name, 'large.jpg');
-            expect(result.file, isNot(same(source)));
-            expect(_iccSegments(await _read(result.file)), [
-              [1, 1, ...profile],
-            ]);
-          } else {
-            expect(result.file, same(source));
-            expect(await temporary.list().length, 0);
-          }
-          await result.dispose();
-        },
-      );
     }
-  }
+  });
+
+  test('PNG and JPEG profiles respect the JPEG limit', () async {
+    for (final length in [65519, 65520]) {
+      final profile = _profile(length);
+      for (final format in ['png', 'jpg']) {
+        final bytes = format == 'png'
+            ? img.encodePng(
+                _image()
+                  ..iccProfile = img.IccProfile(
+                    'Large P3',
+                    img.IccProfileCompression.none,
+                    profile,
+                  ),
+                level: 0,
+              )
+            : _jpegWithIcc(_image(), [
+                [1, 2, ...profile.sublist(0, 300)],
+                [2, 2, ...profile.sublist(300)],
+              ]);
+        final source = _file('large.$format', bytes);
+        final result = await prepare(source);
+        if (length == 65519) {
+          expect(result.file.name, 'large.jpg');
+          expect(result.file, isNot(same(source)));
+          expect(_iccSegments(await _read(result.file)), [
+            [1, 1, ...profile],
+          ]);
+        } else {
+          expect(result.file, same(source));
+          expect(await temporary.list().length, 0);
+        }
+        await result.dispose();
+      }
+    }
+  });
 
   test(
     'JPEG orientation is baked before resizing and EXIF is removed',

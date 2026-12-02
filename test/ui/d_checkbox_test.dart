@@ -31,71 +31,74 @@ Widget host(
 
 void main() {
   for (final size in DCheckboxSize.values) {
-    for (final direction in TextDirection.values) {
-      if ((size == DCheckboxSize.compact && direction == TextDirection.rtl) ||
-          (size == DCheckboxSize.large && direction == TextDirection.ltr)) {
-        continue;
-      }
+    testWidgets(
+      '$size has matching artwork and hit bounds in both directions',
+      (tester) async {
+        for (final direction in TextDirection.values) {
+          if ((size == DCheckboxSize.compact &&
+                  direction == TextDirection.rtl) ||
+              (size == DCheckboxSize.large && direction == TextDirection.ltr)) {
+            continue;
+          }
 
-      testWidgets('$size has matching artwork and hit bounds in $direction', (
-        tester,
-      ) async {
-        var changes = 0;
-        await tester.pumpWidget(
-          host(
-            Center(
-              child: DCheckbox.defaultValue(
-                size: size,
-                inline: true,
-                onChanged: (_) => changes++,
+          var changes = 0;
+          await tester.pumpWidget(
+            host(
+              Center(
+                child: DCheckbox.defaultValue(
+                  size: size,
+                  inline: true,
+                  onChanged: (_) => changes++,
+                ),
               ),
+              platform: TargetPlatform.iOS,
+              direction: direction,
             ),
-            platform: TargetPlatform.iOS,
-            direction: direction,
-          ),
-        );
-        final artwork = tester.getRect(find.byType(AnimatedContainer));
-        final dimension = switch (size) {
-          DCheckboxSize.compact => 14.0,
-          DCheckboxSize.standard => 16.0,
-          DCheckboxSize.large => 24.0,
-        };
-        expect(artwork.size, Size.square(dimension));
-        expect(tester.getRect(find.byType(GestureDetector)), artwork);
-        final target = tester.getRect(find.byType(DCheckbox));
-        expect(target.size, Size(dimension + 8, dimension));
-        expect(
-          direction == TextDirection.ltr ? artwork.left : artwork.right,
-          direction == TextDirection.ltr ? target.left : target.right,
-        );
-        expect(
-          tester
-              .widget<AnimatedContainer>(find.byType(AnimatedContainer))
-              .constraints!
-              .maxWidth,
-          dimension,
-        );
-        for (final corner in [
-          artwork.topLeft + const Offset(1, 1),
-          artwork.bottomRight - const Offset(1, 1),
-        ]) {
-          await tester.tapAt(corner);
-          await tester.pumpAndSettle();
+          );
+          final artwork = tester.getRect(find.byType(AnimatedContainer));
+          final dimension = switch (size) {
+            DCheckboxSize.compact => 14.0,
+            DCheckboxSize.standard => 16.0,
+            DCheckboxSize.large => 24.0,
+          };
+          expect(artwork.size, Size.square(dimension));
+          expect(tester.getRect(find.byType(GestureDetector)), artwork);
+          final target = tester.getRect(find.byType(DCheckbox));
+          expect(target.size, Size(dimension + 8, dimension));
+          expect(
+            direction == TextDirection.ltr ? artwork.left : artwork.right,
+            direction == TextDirection.ltr ? target.left : target.right,
+          );
+          expect(
+            tester
+                .widget<AnimatedContainer>(find.byType(AnimatedContainer))
+                .constraints!
+                .maxWidth,
+            dimension,
+          );
+          for (final corner in [
+            artwork.topLeft + const Offset(1, 1),
+            artwork.bottomRight - const Offset(1, 1),
+          ]) {
+            await tester.tapAt(corner);
+            await tester.pumpAndSettle();
+          }
+          expect(changes, 2);
+          // The inline label gap and surrounding space are not part of the target.
+          for (final outside in [
+            Offset(artwork.left - 2, artwork.center.dy),
+            Offset(artwork.right + 2, artwork.center.dy),
+            Offset(artwork.center.dx, artwork.top - 2),
+            Offset(artwork.center.dx, artwork.bottom + 2),
+          ]) {
+            await tester.tapAt(outside);
+            await tester.pump();
+          }
+          expect(changes, 2, reason: direction.name);
+          await tester.pumpWidget(const SizedBox.shrink());
         }
-        expect(changes, 2);
-        // The inline label gap and surrounding space are not part of the target.
-        for (final outside in [
-          Offset(artwork.left - 2, artwork.center.dy),
-          Offset(artwork.right + 2, artwork.center.dy),
-          Offset(artwork.center.dx, artwork.top - 2),
-          Offset(artwork.center.dx, artwork.bottom + 2),
-        ]) {
-          await tester.tapAt(outside);
-          await tester.pump();
-        }
-        expect(changes, 2);
-      });
-    }
+      },
+    );
   }
 
   testWidgets('large inline checkbox aligns with scaled multiline text', (

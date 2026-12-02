@@ -108,9 +108,8 @@ void main() {
         );
         final context = tester.element(label);
         expect(
-          MediaQuery.textScalerOf(
-            context,
-          ).scale(DefaultTextStyle.of(context).style.fontSize!),
+          MediaQuery.textScalerOf(context)
+              .scale(DefaultTextStyle.of(context).style.fontSize!),
           textSize,
         );
         expect(tester.takeException(), isNull);
@@ -212,98 +211,100 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final value in <Object>[
-    'NaN',
-    'Infinity',
-    '-Infinity',
-    '1e999',
-    double.nan,
-    double.infinity,
-    double.negativeInfinity,
-    '123'.padLeft(maximumJsonIntegerCodeUnits + 1, '0'),
-    'not a number with all its original text',
-  ]) {
-    testWidgets(
-      'invalid directory ${value is String ? 'text' : 'number'} $value renders as plain text',
-      (tester) async {
-        const columns = [_timeRead, _likes, _solutions];
-        await _pump(
-          tester,
-          UsersPage(
-            siteUrl: 'https://example.com',
-            data: UsersPageData(
-              items: [
-                for (final (index, (username, metric)) in [
-                  ('invalid', value),
-                  ('half', '60'),
-                  ('full', 120),
-                ].indexed)
-                  UserDirectoryItem.fromWire({
-                    'user': {'id': index + 1, 'username': username},
-                    for (final column in columns) column.name: metric,
-                  }, 'https://example.com'),
-              ],
-              columns: columns,
-              loaded: true,
-            ),
-          ),
-        );
-
-        expect(tester.takeException(), isNull);
-        expect(find.text('$value'), findsNWidgets(columns.length));
-        expect(
-          find.descendant(
-            of: _metrics('invalid'),
-            matching: find.byType(DChartBar),
-          ),
-          findsNothing,
-        );
-      },
+  testWidgets('invalid directory values render as plain text without bars', (
+    tester,
+  ) async {
+    const columns = [_timeRead, _likes, _solutions];
+    final invalid = <Object>[
+      'NaN',
+      'Infinity',
+      '-Infinity',
+      '1e999',
+      double.nan,
+      double.infinity,
+      double.negativeInfinity,
+      '123'.padLeft(maximumJsonIntegerCodeUnits + 1, '0'),
+      'not a number with all its original text',
+    ];
+    await _pump(
+      tester,
+      UsersPage(
+        siteUrl: 'https://example.com',
+        data: UsersPageData(
+          items: [
+            for (final (index, (username, metric)) in [
+              for (final (index, value) in invalid.indexed)
+                ('invalid$index', value),
+              ('half', '60'),
+              ('full', 120),
+            ].indexed)
+              UserDirectoryItem.fromWire({
+                'user': {'id': index + 1, 'username': username},
+                for (final column in columns) column.name: metric,
+              }, 'https://example.com'),
+          ],
+          columns: columns,
+          loaded: true,
+        ),
+      ),
+      size: const Size(1000, 1100),
     );
-  }
+    expect(tester.takeException(), isNull);
+    for (final (index, value) in invalid.indexed) {
+      final metrics = _metrics('invalid$index');
+      expect(
+        find.descendant(of: metrics, matching: find.text('$value')),
+        findsNWidgets(columns.length),
+        reason: 'row $index',
+      );
+      expect(
+        find.descendant(of: metrics, matching: find.byType(DChartBar)),
+        findsNothing,
+        reason: 'row $index',
+      );
+    }
+  });
 
-  for (final value in <Object>[
-    9223372036855,
-    '9223372036855',
-    -9223372036855,
-    '-9223372036855',
-    9223372036854775807,
-    -9223372036854775808,
-    1e300,
-    '1e300',
-  ]) {
-    testWidgets(
-      'oversized directory time ${value is String ? 'text' : 'number'} $value renders without overflow',
-      (tester) async {
-        await _pump(
-          tester,
-          UsersPage(
-            siteUrl: 'https://example.com',
-            data: UsersPageData(
-              items: [
-                UserDirectoryItem.fromWire({
-                  'user': const {'id': 1, 'username': 'sam'},
-                  'time_read': value,
-                }, 'https://example.com'),
-              ],
-              columns: const [_timeRead],
-              loaded: true,
-            ),
+  testWidgets('oversized directory time renders without overflow', (
+    tester,
+  ) async {
+    for (final value in <Object>[
+      9223372036855,
+      '9223372036855',
+      -9223372036855,
+      '-9223372036855',
+      9223372036854775807,
+      -9223372036854775808,
+      1e300,
+      '1e300',
+    ]) {
+      await _pump(
+        tester,
+        UsersPage(
+          siteUrl: 'https://example.com',
+          data: UsersPageData(
+            items: [
+              UserDirectoryItem.fromWire({
+                'user': const {'id': 1, 'username': 'sam'},
+                'time_read': value,
+              }, 'https://example.com'),
+            ],
+            columns: const [_timeRead],
+            loaded: true,
           ),
-        );
-
-        expect(tester.takeException(), isNull);
-        final texts = tester.widgetList<Text>(
-          find.descendant(
-            of: _metrics('sam'),
-            matching: find.byType(Text),
-            matchRoot: true,
-          ),
-        );
-        expect(texts.map((text) => text.data), ['$value']);
-      },
-    );
-  }
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final texts = tester.widgetList<Text>(
+        find.descendant(
+          of: _metrics('sam'),
+          matching: find.byType(Text),
+          matchRoot: true,
+        ),
+      );
+      expect(texts.map((text) => text.data), ['$value']);
+    }
+  });
 
   testWidgets('directory keeps normal time and compact number formatting', (
     tester,
@@ -1176,9 +1177,8 @@ void main() {
         tester,
         Builder(
           builder: (context) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(2)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
             child: const UsersPage(
               siteUrl: 'https://example.com',
               data: UsersPageData(
