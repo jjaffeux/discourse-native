@@ -727,15 +727,16 @@ void main() {
         ),
       );
 
-      final scrollView = tester.widget<SingleChildScrollView>(
-        find.byType(SingleChildScrollView),
-      );
-      expect(scrollView.scrollDirection, Axis.horizontal);
-      expect(scrollView.controller!.position.maxScrollExtent, greaterThan(0));
+      final viewport = find.byType(Scrollable);
+      final position = tester.state<ScrollableState>(viewport).position;
+      expect(position.maxScrollExtent, greaterThan(0));
       expect(
         tester.widget<DScrollBar>(find.byType(DScrollBar)).thumbVisibility,
         isTrue,
       );
+      await tester.drag(viewport, const Offset(-160, 0));
+      await tester.pumpAndSettle();
+      expect(position.pixels, greaterThan(0));
     });
 
     testWidgets('copies the source without line-number markup', (tester) async {

@@ -409,9 +409,9 @@ class _CodeBlockState extends State<CodeBlock> {
                 axis: Axis.horizontal,
                 controller: _horizontal,
                 thumbVisibility: true,
-                child: SingleChildScrollView(
+                child: DScrollViewport(
                   controller: _horizontal,
-                  scrollDirection: Axis.horizontal,
+                  axis: Axis.horizontal,
                   padding: const EdgeInsets.only(
                     top: 4,
                     bottom: CodeBlock._scrollbarLane,
