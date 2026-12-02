@@ -362,15 +362,15 @@ void main() {
     );
 
     for (final zone in ['America/New_York', 'Australia/Lord_Howe']) {
-      for (final (startMonth, endMonth) in [(1, 7), (7, 12)]) {
-        test('resolves fine intervals across $zone $startMonth–$endMonth', () {
+      test('resolves fine intervals across both date ranges in $zone', () {
+        for (final (startMonth, endMonth) in [(1, 7), (7, 12)]) {
           final now = DateTime.utc(2026, endMonth);
           for (final unit in ['seconds', 'milliseconds']) {
             final date = '2026-${startMonth.toString().padLeft(2, '0')}-01';
             expect(
               resolve(date: date, zone: zone, recurring: '1.$unit', now: now),
               now,
-              reason: unit,
+              reason: '$startMonth-$endMonth, $unit',
             );
             expect(
               resolve(
@@ -384,11 +384,11 @@ void main() {
                     ? const Duration(seconds: 1)
                     : const Duration(milliseconds: 1),
               ),
-              reason: '$unit just after the boundary',
+              reason: '$startMonth-$endMonth, $unit just after the boundary',
             );
           }
-        });
-      }
+        }
+      });
     }
 
     test('keeps the first eligible wall recurrence across a spring gap', () {
@@ -542,85 +542,88 @@ void main() {
       );
     });
 
-    for (final (zone, date, transition, offsetChange) in [
-      (
-        'America/New_York',
-        '2026-03-07',
-        DateTime.utc(2026, 3, 8, 7),
-        const Duration(hours: 1),
-      ),
-      (
-        'America/New_York',
-        '2026-10-31',
-        DateTime.utc(2026, 11, 1, 6),
-        const Duration(hours: -1),
-      ),
-      (
-        'Australia/Lord_Howe',
-        '2026-10-03',
-        DateTime.utc(2026, 10, 3, 15, 30),
-        const Duration(minutes: 30),
-      ),
-      (
-        'Australia/Lord_Howe',
-        '2026-04-04',
-        DateTime.utc(2026, 4, 4, 15),
-        const Duration(minutes: -30),
-      ),
-      (
-        'Pacific/Apia',
-        '2011-12-29',
-        DateTime.utc(2011, 12, 30, 10),
-        const Duration(days: 1),
-      ),
-      (
-        'Pacific/Kwajalein',
-        '1969-09-29',
-        DateTime.utc(1969, 9, 30, 13),
-        const Duration(hours: -23),
-      ),
-    ]) {
-      test('matches sequential wall occurrences around $zone $date', () {
-        final location = tz.getLocation(zone);
-        // Guard the corpus: each named instant must still exercise its offset
-        // change in the bundled timezone database.
-        expect(
-          tz.TZDateTime.from(transition, location).timeZoneOffset -
-              tz.TZDateTime.from(
-                transition.subtract(const Duration(microseconds: 1)),
-                location,
-              ).timeZoneOffset,
-          offsetChange,
-        );
-        for (final minutes in [17, 40, 90]) {
-          for (final delta in const [
-            Duration(microseconds: -1),
-            Duration.zero,
-            Duration(microseconds: 1),
-            Duration(minutes: 30),
-            Duration(minutes: 90),
-            Duration(hours: 23),
-          ]) {
-            final now = transition.add(delta);
-            expect(
-              resolve(
-                date: date,
-                zone: zone,
-                recurring: '$minutes.minutes',
-                now: now,
-              ),
-              _firstWallOccurrence(
-                location,
-                DateTime.parse('${date}T00:00:00Z'),
-                Duration(minutes: minutes),
-                now,
-              ),
-              reason: '$minutes minutes, now=$now',
-            );
+    test(
+      'matches sequential wall occurrences across date and zone changes',
+      () {
+        for (final (zone, date, transition, offsetChange) in [
+          (
+            'America/New_York',
+            '2026-03-07',
+            DateTime.utc(2026, 3, 8, 7),
+            const Duration(hours: 1),
+          ),
+          (
+            'America/New_York',
+            '2026-10-31',
+            DateTime.utc(2026, 11, 1, 6),
+            const Duration(hours: -1),
+          ),
+          (
+            'Australia/Lord_Howe',
+            '2026-10-03',
+            DateTime.utc(2026, 10, 3, 15, 30),
+            const Duration(minutes: 30),
+          ),
+          (
+            'Australia/Lord_Howe',
+            '2026-04-04',
+            DateTime.utc(2026, 4, 4, 15),
+            const Duration(minutes: -30),
+          ),
+          (
+            'Pacific/Apia',
+            '2011-12-29',
+            DateTime.utc(2011, 12, 30, 10),
+            const Duration(days: 1),
+          ),
+          (
+            'Pacific/Kwajalein',
+            '1969-09-29',
+            DateTime.utc(1969, 9, 30, 13),
+            const Duration(hours: -23),
+          ),
+        ]) {
+          final location = tz.getLocation(zone);
+          // Guard the corpus: each named instant must still exercise its offset
+          // change in the bundled timezone database.
+          expect(
+            tz.TZDateTime.from(transition, location).timeZoneOffset -
+                tz.TZDateTime.from(
+                  transition.subtract(const Duration(microseconds: 1)),
+                  location,
+                ).timeZoneOffset,
+            offsetChange,
+          );
+          for (final minutes in [17, 40, 90]) {
+            for (final delta in const [
+              Duration(microseconds: -1),
+              Duration.zero,
+              Duration(microseconds: 1),
+              Duration(minutes: 30),
+              Duration(minutes: 90),
+              Duration(hours: 23),
+            ]) {
+              final now = transition.add(delta);
+              expect(
+                resolve(
+                  date: date,
+                  zone: zone,
+                  recurring: '$minutes.minutes',
+                  now: now,
+                ),
+                _firstWallOccurrence(
+                  location,
+                  DateTime.parse('${date}T00:00:00Z'),
+                  Duration(minutes: minutes),
+                  now,
+                ),
+                reason: '$zone, $date, $minutes minutes, now=$now',
+              );
+            }
           }
         }
-      });
-    }
+      },
+    );
 
     test('fine intervals do not scan every skipped DST millisecond', () {
       final now = DateTime.utc(2026, 7, 1);
@@ -651,20 +654,27 @@ void main() {
       123,
     );
 
-    for (final (locale, padded, compact) in const [
-      (Locale('en'), '01/05/2026', '1/5/2026'),
-      (Locale('en', 'GB'), '05/01/2026', '5/1/2026'),
-      (Locale('fr'), '05/01/2026', '5/1/2026'),
-      (Locale('de'), '05.01.2026', '5.1.2026'),
-      (Locale('zh', 'CN'), '2026/01/05', '2026/1/5'),
-    ]) {
-      test('numeric aliases preserve padding and locale order for $locale', () {
-        final date = DateTime.utc(2026, 1, 5);
-
-        expect(LocalDateFormatter.formatMoment(date, 'L', locale), padded);
-        expect(LocalDateFormatter.formatMoment(date, 'l', locale), compact);
-      });
-    }
+    test('numeric aliases preserve padding and order in each locale', () {
+      final date = DateTime.utc(2026, 1, 5);
+      for (final (locale, padded, compact) in const [
+        (Locale('en'), '01/05/2026', '1/5/2026'),
+        (Locale('en', 'GB'), '05/01/2026', '5/1/2026'),
+        (Locale('fr'), '05/01/2026', '5/1/2026'),
+        (Locale('de'), '05.01.2026', '5.1.2026'),
+        (Locale('zh', 'CN'), '2026/01/05', '2026/1/5'),
+      ]) {
+        expect(
+          LocalDateFormatter.formatMoment(date, 'L', locale),
+          padded,
+          reason: locale.toString(),
+        );
+        expect(
+          LocalDateFormatter.formatMoment(date, 'l', locale),
+          compact,
+          reason: locale.toString(),
+        );
+      }
+    });
 
     test('numeric aliases compose with time and preserve escaped literals', () {
       final date = DateTime.utc(2026, 1, 5, 13, 7);
@@ -814,81 +824,74 @@ void main() {
       }
     });
 
-    test(
-      'regional week rules override language defaults and normalize locale separators',
-      () {
-        final cases = [
-          (
-            const Locale('en', 'AU'),
-            DateTime.utc(2026, 1, 1),
-            '1 2026 1 2026 4',
-          ),
-          (
-            const Locale('en-au'),
-            DateTime.utc(2026, 12, 31),
-            '53 2026 53 2026 4',
-          ),
-          (
-            const Locale('en', 'AU'),
-            DateTime.utc(2027, 1, 1),
-            '53 2026 53 2026 5',
-          ),
-          (
-            const Locale('en', 'AU'),
-            DateTime.utc(2027, 1, 3),
-            '1 2027 53 2026 0',
-          ),
-          (
-            const Locale('en', 'GB'),
-            DateTime.utc(2025, 12, 28),
-            '52 2025 52 2025 6',
-          ),
-          (
-            const Locale('en', 'NZ'),
-            DateTime.utc(2025, 12, 28),
-            '52 2025 52 2025 6',
-          ),
-          (
-            const Locale('en', 'SG'),
-            DateTime.utc(2025, 12, 28),
-            '52 2025 52 2025 6',
-          ),
-          (
-            const Locale('zh', 'CN'),
-            DateTime.utc(2025, 12, 28),
-            '52 2025 52 2025 6',
-          ),
-          (
-            const Locale('fr', 'CA'),
-            DateTime.utc(2026, 12, 31),
-            '1 2027 53 2026 4',
-          ),
-          (
-            const Locale('fr', 'XX'),
-            DateTime.utc(2026, 12, 31),
-            '53 2026 53 2026 3',
-          ),
-          (
-            const Locale('unknown', 'XX'),
-            DateTime.utc(2026, 12, 31),
-            '1 2027 53 2026 4',
-          ),
-          (
-            const Locale('ar', 'KW'),
-            DateTime.utc(2026, 12, 31),
-            '2 2027 53 2026 4',
-          ),
-          (const Locale('dv'), DateTime.utc(2022, 1, 1), '53 2021 52 2021 6'),
-        ];
-        for (final (locale, date, expected) in cases) {
-          expect(
-            LocalDateFormatter.formatMoment(date, 'w gggg W GGGG e', locale),
-            expected,
-            reason: '$locale $date',
-          );
-        }
-      },
-    );
+    test('regional week rules override language defaults and normalize locale separators', () {
+      final cases = [
+        (const Locale('en', 'AU'), DateTime.utc(2026, 1, 1), '1 2026 1 2026 4'),
+        (
+          const Locale('en-au'),
+          DateTime.utc(2026, 12, 31),
+          '53 2026 53 2026 4',
+        ),
+        (
+          const Locale('en', 'AU'),
+          DateTime.utc(2027, 1, 1),
+          '53 2026 53 2026 5',
+        ),
+        (
+          const Locale('en', 'AU'),
+          DateTime.utc(2027, 1, 3),
+          '1 2027 53 2026 0',
+        ),
+        (
+          const Locale('en', 'GB'),
+          DateTime.utc(2025, 12, 28),
+          '52 2025 52 2025 6',
+        ),
+        (
+          const Locale('en', 'NZ'),
+          DateTime.utc(2025, 12, 28),
+          '52 2025 52 2025 6',
+        ),
+        (
+          const Locale('en', 'SG'),
+          DateTime.utc(2025, 12, 28),
+          '52 2025 52 2025 6',
+        ),
+        (
+          const Locale('zh', 'CN'),
+          DateTime.utc(2025, 12, 28),
+          '52 2025 52 2025 6',
+        ),
+        (
+          const Locale('fr', 'CA'),
+          DateTime.utc(2026, 12, 31),
+          '1 2027 53 2026 4',
+        ),
+        (
+          const Locale('fr', 'XX'),
+          DateTime.utc(2026, 12, 31),
+          '53 2026 53 2026 3',
+        ),
+        (
+          const Locale('unknown', 'XX'),
+          DateTime.utc(2026, 12, 31),
+          '1 2027 53 2026 4',
+        ),
+        (
+          const Locale('ar', 'KW'),
+          DateTime.utc(2026, 12, 31),
+          '2 2027 53 2026 4',
+        ),
+        (const Locale('dv'), DateTime.utc(2022, 1, 1), '53 2021 52 2021 6'),
+      ];
+      for (final (locale, date, expected) in cases) {
+        expect(
+          LocalDateFormatter.formatMoment(date, 'w gggg W GGGG e', locale),
+          expected,
+          reason: '$locale $date',
+        );
+      }
+    });
 
     test(
       'minimal and numeric weekdays retain their distinct locale meanings',
