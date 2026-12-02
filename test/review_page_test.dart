@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
+import 'package:discourse_native/src/data/review_api.dart';
+import 'package:discourse_native/src/data/site_lifecycle.dart';
 import 'package:discourse_native/src/models/reviewable.dart';
 import 'package:discourse_native/src/shell/review_controller.dart';
 import 'package:discourse_native/src/shell/review_page.dart';
@@ -7,6 +11,7 @@ import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/fakes.dart';
 import 'support/review_fixture.dart';
 
 const site = 'https://forum.example/discuss';
@@ -151,6 +156,75 @@ void main() {
       await tester.tap(find.text('Try again'));
       expect(retries, 1);
     });
+
+    for (final (label, offset) in [('refresh', 0), ('next page', 10)]) {
+      testWidgets('Try again repeats a failed $label with rows on screen', (
+        tester,
+      ) async {
+        const firstPath = '/review.json?status=pending';
+        const nextPath = '/review.json?status=pending&offset=10';
+        final responses = {'GET $firstPath': reviewListFixture()};
+        final transport = FakeDiscourseApi(pluginResponses: responses);
+        final credentials = FakeApiCredentialReader()..keys[site] = 'staff-key';
+        final controller = ReviewController(
+          api: DiscourseReviewApi(transport),
+          credentials: credentials,
+          lease: SiteLifecycle().capture(site),
+          siteUrl: site,
+          permitted: true,
+        );
+        addTearDown(controller.dispose);
+
+        await controller.refresh();
+        responses.clear();
+        final retryPath = offset == 0 ? firstPath : nextPath;
+        await (offset == 0 ? controller.refresh() : controller.loadMore());
+
+        await tester.pumpWidget(
+          app(
+            ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => ReviewQueuePage(
+                state: controller.state,
+                permitted: true,
+                siteUrl: site,
+                onRefresh: controller.refresh,
+                onLoadMore: () => unawaited(controller.loadMore()),
+                onFilters: (_) {},
+                onOpen: (_) {},
+              ),
+            ),
+          ),
+        );
+
+        expect(transport.pluginReadPaths, [firstPath, retryPath]);
+        expect(find.text('Dock lines'), findsOneWidget);
+        expect(
+          find.text('The review queue couldn’t be loaded.'),
+          findsOneWidget,
+        );
+
+        final replacement = reviewListFixture(more: false);
+        replacement['reviewables'] = [
+          {
+            'id': 91,
+            'type': 'ReviewableQueuedPost',
+            'payload': {'title': 'New submission'},
+          },
+        ];
+        responses['GET $retryPath'] = replacement;
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+
+        expect(transport.pluginReadPaths, [firstPath, retryPath, retryPath]);
+        expect(find.text('The review queue couldn’t be loaded.'), findsNothing);
+        expect(find.text('New submission'), findsOneWidget);
+        expect(
+          controller.state.items.map((row) => row.id),
+          offset == 0 ? [91] : [77, 78, 79, 80, 91],
+        );
+      });
+    }
 
     testWidgets('a refused queue offers no retry', (tester) async {
       await tester.pumpWidget(

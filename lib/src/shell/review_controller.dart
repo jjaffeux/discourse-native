@@ -266,7 +266,12 @@ final class ReviewController extends FrameSafeNotifier {
     } catch (error) {
       if (owns()) {
         _publish(
-          _state._with(loading: false, failure: () => _readFailure(error)),
+          _state._with(
+            loading: false,
+            // Keep the displayed rows, but retry the refresh before paging.
+            nextOffset: () => null,
+            failure: () => _readFailure(error),
+          ),
         );
       }
     }
