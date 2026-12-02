@@ -175,7 +175,7 @@ class _ReviewAvatar extends StatelessWidget {
 }
 
 /// A whole-page message: nothing to show, nothing allowed, or nothing loaded.
-class _ReviewStatePane extends StatelessWidget {
+class _ReviewStatePane extends StatefulWidget {
   const _ReviewStatePane({
     required this.icon,
     required this.title,
@@ -191,44 +191,68 @@ class _ReviewStatePane extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: constraints.maxHeight),
-        child: Semantics(
-          container: true,
-          liveRegion: true,
-          child: Center(
-            child: DEmpty(
-              children: [
-                DEmptyHeader(
-                  children: [
-                    DEmptyMedia(
-                      variant: DEmptyMediaVariant.icon,
-                      child: DIcon(icon),
-                    ),
-                    DEmptyTitle(title),
-                    if (body case final body?) DEmptyDescription(body),
-                  ],
-                ),
-                if (actionLabel case final label?)
-                  DEmptyContent(
+  State<_ReviewStatePane> createState() => _ReviewStatePaneState();
+}
+
+class _ReviewStatePaneState extends State<_ReviewStatePane> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep route-level keyboard scrolling on platforms that inherit it.
+    final primary =
+        PrimaryScrollController.shouldInherit(context, Axis.vertical)
+        ? PrimaryScrollController.maybeOf(context)
+        : null;
+    final viewport = LayoutBuilder(
+      builder: (context, constraints) => DScrollViewport(
+        controller: primary ?? _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Semantics(
+            container: true,
+            liveRegion: true,
+            child: Center(
+              child: DEmpty(
+                children: [
+                  DEmptyHeader(
                     children: [
-                      DButton(
-                        label: Text(label),
-                        variant: DButtonVariant.outline,
-                        onPressed: onAction,
+                      DEmptyMedia(
+                        variant: DEmptyMediaVariant.icon,
+                        child: DIcon(widget.icon),
                       ),
+                      DEmptyTitle(widget.title),
+                      if (widget.body case final body?) DEmptyDescription(body),
                     ],
                   ),
-              ],
+                  if (widget.actionLabel case final label?)
+                    DEmptyContent(
+                      children: [
+                        DButton(
+                          label: Text(label),
+                          variant: DButtonVariant.outline,
+                          onPressed: widget.onAction,
+                        ),
+                      ],
+                    ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+    return primary == null
+        ? viewport
+        : PrimaryScrollController.none(child: viewport);
+  }
 }
 
 Widget _retryAlert(String text, VoidCallback? onRetry) => DAlert(
