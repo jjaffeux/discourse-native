@@ -248,18 +248,20 @@ void main() {
       variant: TargetPlatformVariant.only(platform),
     );
 
-    for (final depth in [0, 1, 3]) {
-      for (final wholeBody in [false, true]) {
-        final selectionDirections = switch ((platform, wholeBody)) {
-          (TargetPlatform.android, false) ||
-          (TargetPlatform.iOS, true) => [false],
-          (TargetPlatform.android, true) ||
-          (TargetPlatform.iOS, false) => [true],
-          _ => [false, true],
-        };
-        for (final reversed in selectionDirections) {
-          testWidgets('selected Return on $platform depth=$depth '
-              'wholeBody=$wholeBody reversed=$reversed', (tester) async {
+    testWidgets('selected Return preserves caret and history on $platform', (
+      tester,
+    ) async {
+      ComposerController? mounted;
+      for (final depth in [0, 1, 3]) {
+        for (final wholeBody in [false, true]) {
+          final selectionDirections = switch ((platform, wholeBody)) {
+            (TargetPlatform.android, false) ||
+            (TargetPlatform.iOS, true) => [false],
+            (TargetPlatform.android, true) ||
+            (TargetPlatform.iOS, false) => [true],
+            _ => [false, true],
+          };
+          for (final reversed in selectionDirections) {
             final ancestors = [
               for (var i = 0; i < depth; i++) '${'  ' * i}- [ ] Parent$i',
             ];
@@ -268,7 +270,23 @@ void main() {
               ...ancestors,
               '$indent- [x] AlphaMiddleOmega',
             ].join('\n');
-            final root = await selectionEditor(tester, source, platform);
+            if (mounted case final previous?) {
+              FocusManager.instance.primaryFocus?.unfocus();
+              await tester.pumpAndSettle();
+              previous.text.value = TextEditingValue(
+                text: source,
+                selection: TextSelection.collapsed(offset: source.length),
+              );
+              previous.history.reset();
+              await tester.pumpAndSettle();
+            }
+            final root = mounted ??= await selectionEditor(
+              tester,
+              source,
+              platform,
+            );
+            final reason =
+                '$platform at depth $depth, whole body $wholeBody, reversed $reversed';
             final start = wholeBody ? 0 : 5;
             final end = wholeBody ? 16 : 11;
             final selection = TextSelection(
@@ -291,7 +309,7 @@ void main() {
                     '$indent- [x] Alpha',
                     '$indent- [ ] Omega',
                   ].join('\n');
-            expect(root.text.text, expected);
+            expect(root.text.text, expected, reason: reason);
             expect(root.activeEditor.text.text, wholeBody ? '' : 'Omega');
             expect(
               root.activeEditor.text.selection,
@@ -307,16 +325,16 @@ void main() {
             expect(
               root.text.text,
               source,
-              reason: 'One undo restores the edit',
+              reason: 'One undo restores the edit on $reason',
             );
             root.history.redo();
             await tester.pumpAndSettle();
-            expect(root.text.text, expected);
+            expect(root.text.text, expected, reason: reason);
             expect(tester.takeException(), isNull);
-          }, variant: TargetPlatformVariant.only(platform));
+          }
         }
       }
-    }
+    }, variant: TargetPlatformVariant.only(platform));
   }
 
   for (final nested in [false, true]) {
