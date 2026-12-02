@@ -401,7 +401,7 @@ void main() {
     );
 
     test(
-      'preserves omitted fields through roster copies and repeated merges',
+      'room updates preserve omitted fields and respect explicit clears',
       () {
         final held = VoiceRoom.fromJson(fixture('room'));
         final incoming = VoiceRoom.fromJson({
@@ -414,14 +414,8 @@ void main() {
         expect(merged.participants, held.participants);
         expect(userFields(merged), userFields(held));
         expect(userFields(incoming.mergeUserFields(merged)), userFields(held));
-      },
-    );
-
-    for (final value in [false, null]) {
-      test(
-        'accepts explicit $value permission revocations and nullable clears',
-        () {
-          final held = VoiceRoom.fromJson(fixture('room'));
+        final shared = VoiceRoom.fromJson({'id': held.id});
+        for (final value in [false, null]) {
           final revoked = VoiceRoom.fromJson({
             'id': held.id,
             'can_manage': value,
@@ -442,15 +436,14 @@ void main() {
             null,
             value,
           ));
-          final shared = VoiceRoom.fromJson({'id': held.id});
           expect(
             userFields(shared.mergeUserFields(revoked)),
             userFields(revoked),
           );
           expect(userFields(held.mergeUserFields(revoked)), userFields(held));
-        },
-      );
-    }
+        }
+      },
+    );
 
     test(
       'merges fields individually and treats explicit copy overrides as supplied',
@@ -1008,32 +1001,42 @@ void main() {
       }
     });
 
-    test('bounds and safely ignores malformed hand-raise dates', () {
-      for (final timestamp in <Object?>[
-        null,
-        true,
-        <String, Object?>{},
-        'invalid',
-        '+275760-09-13T00:00:00.001Z',
-        '-271821-04-19T23:59:59.999Z',
-      ]) {
+    test(
+      'malformed hand-raise dates clear timestamps while keeping the roster',
+      () {
+        final timestamps = <Object?>[
+          null,
+          true,
+          <String, Object?>{},
+          'invalid',
+          '+275760-09-13T00:00:00.001Z',
+          '-271821-04-19T23:59:59.999Z',
+          '2' * 200000,
+          ..._invalidTimestampSeconds,
+        ];
+        final room = VoiceRoom.fromJson({
+          'id': 7,
+          'active_participants': [
+            for (final (index, timestamp) in timestamps.indexed)
+              {
+                'id': index + 1,
+                'username': 'sam',
+                'role': 'participant',
+                'hand_raised_at': timestamp,
+              },
+          ],
+        });
         expect(
-          participant(timestamp).handRaisedAt,
-          isNull,
-          reason: '$timestamp',
+          room.participants.map(
+            (user) => (user.id, user.username, user.handRaisedAt),
+          ),
+          [
+            for (final (index, _) in timestamps.indexed)
+              (index + 1, 'sam', null),
+          ],
         );
-      }
-      expect(participant('2' * 200000).handRaisedAt, isNull);
-    });
-
-    for (final seconds in _invalidTimestampSeconds) {
-      test('clears an invalid participant timestamp of $seconds', () {
-        final user = participant(seconds);
-
-        expect((user.id, user.username), (1, 'sam'));
-        expect(user.handRaisedAt, isNull);
-      });
-    }
+      },
+    );
 
     test('drops rings and incoming calls with invalid required timestamps', () {
       for (final seconds in _invalidTimestampSeconds) {
