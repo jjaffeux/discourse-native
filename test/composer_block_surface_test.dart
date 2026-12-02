@@ -271,83 +271,90 @@ void main() {
     expect(find.byTooltip('Empty paragraph actions'), findsOneWidget);
   });
 
-  for (final scale in [1.0, 2.0]) {
-    for (final multiline in [if (scale == 1.0) false, true]) {
-      testWidgets(
-        'drop line splits the visible paragraph gap (scale: $scale, multiline: $multiline)',
-        (tester) async {
-          await (FontLoader(
-            'DropLineSans',
-          )..addFont(rootBundle.load('assets/fonts/OpenSans.ttf'))).load();
-          final paragraph = multiline
-              ? '${'A paragraph that wraps across the editor. ' * 5}\nA soft line break'
-              : 'dazdzad';
-          composer.text.value = TextEditingValue(
-            text: '$paragraph\n\ndzad azdz a\n\ndzadzad\n\ndazdazd',
-            selection: const TextSelection.collapsed(offset: 0),
-          );
-          await mount(
-            tester,
-            textScale: scale,
-            textStyle: AppTheme.light.textTheme.bodyLarge!.copyWith(
-              fontFamily: 'DropLineSans',
-            ),
-          );
-          await hoverSelection(tester);
-          final editable = tester
-              .state<EditableTextState>(find.byType(EditableText))
-              .renderEditable;
-          final blocks = composer.blocks.index.blocks;
-          final origin = editable.localToGlobal(Offset.zero);
-          final surface = tester.widget<ComposerBlockSurface>(
-            find.byType(ComposerBlockSurface),
-          );
-          final bottom = surface.blockRect(blocks[0])!.bottom;
-          final top = surface.blockRect(blocks[1])!.top;
-          expect(top, greaterThan(bottom));
-          final middle = (bottom + top) / 2;
-          final gesture = await tester.startGesture(
-            tester.getCenter(
-              find.byKey(ValueKey('composer-block-handle-${blocks.first.id}')),
-            ),
-            kind: PointerDeviceKind.mouse,
-          );
-          await gesture.moveBy(const Offset(0, 20));
-          await tester.pump();
-          await gesture.moveTo(Offset(origin.dx + 20, middle));
-          await tester.pumpAndSettle();
-          final indicator = tester.getRect(find.byType(DDropIndicator));
-          expect(indicator.center.dy, closeTo(middle, .01));
-          expect(indicator.top - bottom, closeTo(top - indicator.bottom, .01));
-          await gesture.cancel();
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
-  }
+  testWidgets('drop line splits the visible paragraph gap at each scale', (
+    tester,
+  ) async {
+    await (FontLoader(
+      'DropLineSans',
+    )..addFont(rootBundle.load('assets/fonts/OpenSans.ttf'))).load();
+    final textStyle = AppTheme.light.textTheme.bodyLarge!.copyWith(
+      fontFamily: 'DropLineSans',
+    );
 
-  for (final (scale, prefix) in [
-    (1.0, ''),
-    (1.5, '[ ] First task\n[ ] Second task\n\n'),
-  ]) {
-    testWidgets(
-      'paragraph actions align with production text after "$prefix" at $scale',
-      (tester) async {
-        await (FontLoader(
-          'AlignmentSans',
-        )..addFont(rootBundle.load('assets/fonts/OpenSans.ttf'))).load();
+    for (final scale in [1.0, 2.0]) {
+      for (final multiline in [if (scale == 1.0) false, true]) {
+        final caseName = 'scale=$scale multiline=$multiline';
+        final paragraph = multiline
+            ? '${'A paragraph that wraps across the editor. ' * 5}\nA soft line break'
+            : 'dazdzad';
+        composer.text.value = TextEditingValue(
+          text: '$paragraph\n\ndzad azdz a\n\ndzadzad\n\ndazdazd',
+          selection: const TextSelection.collapsed(offset: 0),
+        );
+        composer.history.reset();
+        await mount(tester, textScale: scale, textStyle: textStyle);
+        await hoverSelection(tester);
+        final editable = tester
+            .state<EditableTextState>(find.byType(EditableText))
+            .renderEditable;
+        final blocks = composer.blocks.index.blocks;
+        final origin = editable.localToGlobal(Offset.zero);
+        final surface = tester.widget<ComposerBlockSurface>(
+          find.byType(ComposerBlockSurface),
+        );
+        final bottom = surface.blockRect(blocks[0])!.bottom;
+        final top = surface.blockRect(blocks[1])!.top;
+        expect(top, greaterThan(bottom), reason: caseName);
+        final middle = (bottom + top) / 2;
+        final gesture = await tester.startGesture(
+          tester.getCenter(
+            find.byKey(ValueKey('composer-block-handle-${blocks.first.id}')),
+          ),
+          kind: PointerDeviceKind.mouse,
+        );
+        await gesture.moveBy(const Offset(0, 20));
+        await tester.pump();
+        await gesture.moveTo(Offset(origin.dx + 20, middle));
+        await tester.pumpAndSettle();
+        final indicator = tester.getRect(find.byType(DDropIndicator));
+        expect(indicator.center.dy, closeTo(middle, .01), reason: caseName);
+        expect(
+          indicator.top - bottom,
+          closeTo(top - indicator.bottom, .01),
+          reason: caseName,
+        );
+        await gesture.cancel();
+        await gesture.removePointer();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: caseName);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    }
+  });
+
+  testWidgets(
+    'paragraph actions align with production text with and without tasks',
+    (tester) async {
+      await (FontLoader(
+        'AlignmentSans',
+      )..addFont(rootBundle.load('assets/fonts/OpenSans.ttf'))).load();
+      final textStyle = AppTheme.light.textTheme.bodyLarge!.copyWith(
+        fontFamily: 'AlignmentSans',
+      );
+
+      for (final (scale, prefix) in [
+        (1.0, ''),
+        (1.5, '[ ] First task\n[ ] Second task\n\n'),
+      ]) {
+        final caseName =
+            'scale=$scale prefix=${prefix.isEmpty ? "empty" : "tasks"}';
         composer.text.value = TextEditingValue(
           text: '${prefix}dzadzadza',
           selection: TextSelection.collapsed(offset: prefix.length),
         );
-        await mount(
-          tester,
-          textScale: scale,
-          textStyle: AppTheme.light.textTheme.bodyLarge!.copyWith(
-            fontFamily: 'AlignmentSans',
-          ),
-        );
+        composer.history.reset();
+        await mount(tester, textScale: scale, textStyle: textStyle);
         final editable = tester
             .state<EditableTextState>(
               find.byWidgetPredicate(
@@ -372,13 +379,15 @@ void main() {
           find.byTooltip('Drag to move or click to open menu'),
         );
         // Allow pixel snapping and the real font's fractional leading.
-        expect(add.center.dy, closeTo(line.center.dy, 2));
-        expect(handle.center.dy, add.center.dy);
-        expect(tester.takeException(), isNull);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-    );
-  }
+        expect(add.center.dy, closeTo(line.center.dy, 2), reason: caseName);
+        expect(handle.center.dy, add.center.dy, reason: caseName);
+        expect(tester.takeException(), isNull, reason: caseName);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   for (final newline in ['\n', '\r\n']) {
     testWidgets('Enter creates a compact, atomic block gap ($newline)', (
@@ -1220,92 +1229,113 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final textScale in [1.0, 1.5]) {
-    for (final source in [
-      '',
-      if (textScale == 1.0) '\n\n' else 'First paragraph\n\n',
-    ]) {
-      testWidgets(
-        'typing keeps paragraph geometry stable at $textScale scale in "$source"',
-        (tester) async {
-          await (FontLoader('StableEditorMono')..addFont(
-                rootBundle.load('assets/fonts/JetBrainsMono-Regular.ttf'),
-              ))
-              .load();
-          composer.text.value = TextEditingValue(
-            text: source,
-            selection: TextSelection.collapsed(offset: source.length),
-          );
-          await mount(
-            tester,
-            textScale: textScale,
-            textStyle: const TextStyle(
-              fontFamily: 'StableEditorMono',
-              fontSize: 16,
-              height: 1.5,
-            ),
-          );
-          final editable = tester
-              .state<EditableTextState>(find.byType(EditableText))
-              .renderEditable;
-          final hint = source.isEmpty
-              ? tester.renderObject<RenderBox>(find.text('Write a reply…'))
-              : null;
-          final hintBaseline = hint?.getDryBaseline(
-            hint.constraints,
-            TextBaseline.alphabetic,
-          );
-          final add = tester.getRect(find.byTooltip('Add block'));
-          final handle = tester.getRect(
-            find.byTooltip('Empty paragraph actions'),
-          );
-          final caretPosition = TextPosition(offset: source.length);
-          final caret = editable.getLocalRectForCaret(caretPosition);
-          final editorBounds = tester.getRect(find.byType(ComposerEditor));
+  testWidgets('typing keeps empty and later paragraph geometry stable', (
+    tester,
+  ) async {
+    await (FontLoader('StableEditorMono')
+          ..addFont(rootBundle.load('assets/fonts/JetBrainsMono-Regular.ttf')))
+        .load();
+    const textStyle = TextStyle(
+      fontFamily: 'StableEditorMono',
+      fontSize: 16,
+      height: 1.5,
+    );
 
-          await tester.enterText(find.byType(EditableText), '${source}d');
-          await tester.pumpAndSettle();
-          expectActionsHidden();
-          expect(editable.getLocalRectForCaret(caretPosition), caret);
-          expect(tester.getRect(find.byType(ComposerEditor)), editorBounds);
-          await hoverSelection(tester);
-          expect(tester.getRect(find.byTooltip('Add block')), add);
+    for (final textScale in [1.0, 1.5]) {
+      for (final source in [
+        '',
+        if (textScale == 1.0) '\n\n' else 'First paragraph\n\n',
+      ]) {
+        final caseName =
+            'scale=$textScale source=${source.replaceAll("\n", "↵")}';
+        composer.text.value = TextEditingValue(
+          text: source,
+          selection: TextSelection.collapsed(offset: source.length),
+        );
+        composer.history.reset();
+        await mount(tester, textScale: textScale, textStyle: textStyle);
+        final editable = tester
+            .state<EditableTextState>(find.byType(EditableText))
+            .renderEditable;
+        final hint = source.isEmpty
+            ? tester.renderObject<RenderBox>(find.text('Write a reply…'))
+            : null;
+        final hintBaseline = hint?.getDryBaseline(
+          hint.constraints,
+          TextBaseline.alphabetic,
+        );
+        final add = tester.getRect(find.byTooltip('Add block'));
+        final handle = tester.getRect(
+          find.byTooltip('Empty paragraph actions'),
+        );
+        final caretPosition = TextPosition(offset: source.length);
+        final caret = editable.getLocalRectForCaret(caretPosition);
+        final editorBounds = tester.getRect(find.byType(ComposerEditor));
+
+        await tester.enterText(find.byType(EditableText), '${source}d');
+        await tester.pumpAndSettle();
+        expectActionsHidden();
+        expect(
+          editable.getLocalRectForCaret(caretPosition),
+          caret,
+          reason: caseName,
+        );
+        expect(
+          tester.getRect(find.byType(ComposerEditor)),
+          editorBounds,
+          reason: caseName,
+        );
+        await hoverSelection(tester);
+        expect(tester.getRect(find.byTooltip('Add block')), add);
+        expect(
+          tester.getRect(find.byTooltip('Drag to move or click to open menu')),
+          handle,
+        );
+        expect(
+          editable.getLocalRectForCaret(caretPosition),
+          caret,
+          reason: caseName,
+        );
+        expect(
+          tester.getRect(find.byType(ComposerEditor)),
+          editorBounds,
+          reason: caseName,
+        );
+        if (hintBaseline != null) {
           expect(
-            tester.getRect(
-              find.byTooltip('Drag to move or click to open menu'),
+            editable.getDryBaseline(
+              editable.constraints,
+              TextBaseline.alphabetic,
             ),
-            handle,
+            closeTo(hintBaseline, .001),
           );
-          expect(editable.getLocalRectForCaret(caretPosition), caret);
-          expect(tester.getRect(find.byType(ComposerEditor)), editorBounds);
-          if (hintBaseline != null) {
-            expect(
-              editable.getDryBaseline(
-                editable.constraints,
-                TextBaseline.alphabetic,
-              ),
-              closeTo(hintBaseline, .001),
-            );
-          }
-          await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-          await tester.pumpAndSettle();
-          expect(composer.text.text, source);
-          expectActionsHidden();
-          expect(tester.getRect(find.byType(ComposerEditor)), editorBounds);
-          await hoverSelection(tester);
-          expect(tester.getRect(find.byTooltip('Add block')), add);
-          expect(
-            tester.getRect(find.byTooltip('Empty paragraph actions')),
-            handle,
-          );
-          expect(tester.getRect(find.byType(ComposerEditor)), editorBounds);
-          expect(tester.takeException(), isNull);
-          await tester.pumpWidget(const SizedBox.shrink());
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-      );
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+        await tester.pumpAndSettle();
+        expect(composer.text.text, source, reason: caseName);
+        expectActionsHidden();
+        expect(
+          tester.getRect(find.byType(ComposerEditor)),
+          editorBounds,
+          reason: caseName,
+        );
+        await hoverSelection(tester);
+        expect(tester.getRect(find.byTooltip('Add block')), add);
+        expect(
+          tester.getRect(find.byTooltip('Empty paragraph actions')),
+          handle,
+        );
+        expect(
+          tester.getRect(find.byType(ComposerEditor)),
+          editorBounds,
+          reason: caseName,
+        );
+        expect(tester.takeException(), isNull, reason: caseName);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     }
-  }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('hovering an empty line targets it independently of the caret', (
     tester,
