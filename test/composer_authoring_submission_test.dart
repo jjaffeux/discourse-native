@@ -39,58 +39,52 @@ void main() {
 
   for (final editing in [false, true]) {
     final operation = editing ? 'updatePost' : 'createPost';
-    for (final (key, control) in [
-      (LogicalKeyboardKey.keyB, false),
-      (LogicalKeyboardKey.keyI, false),
-      (LogicalKeyboardKey.keyE, false),
-      (LogicalKeyboardKey.keyB, true),
-      (LogicalKeyboardKey.keyI, true),
-    ]) {
-      testWidgets(
-        '$operation rejects ${control ? 'Ctrl' : 'Meta'}+${key.keyLabel} after capture',
-        (tester) async {
-          final gate = Completer<void>();
-          final api = FakeDiscourseApi(
-            createPostGate: gate,
-            updatePostGate: gate,
-          );
-          final shell = await _openComposer(api, editing: editing);
-          final composer = shell.visibleComposer!;
-          await _pumpPanel(tester, shell);
-          composer.text.selection = const TextSelection(
-            baseOffset: 0,
-            extentOffset: 6,
-          );
-          composer.focus.requestFocus();
-          await tester.pumpAndSettle();
-
-          await _shortcut(tester, LogicalKeyboardKey.enter);
-          await tester.pump();
-          expect(composer.submitting, isTrue);
-          final writes = editing ? api.updated : api.created;
-          expect(writes.single['raw'], _body);
-          expect(
-            tester.widget<TextField>(find.byType(TextField)).readOnly,
-            isTrue,
-          );
-
-          final beforeShortcut = composer.value;
-          await _shortcut(tester, key, control: control);
-          await tester.pump();
-          final afterShortcut = composer.value;
-          gate.complete();
-          await tester.pumpAndSettle();
-          expect(shell.visibleComposer, isNull);
-          expect(composer.isDisposed, isTrue);
-          expect(writes.single['raw'], _body);
-          expect(
-            afterShortcut,
-            beforeShortcut,
-            reason: 'late formatting would be cleared unsent',
-          );
-        },
+    testWidgets('$operation rejects formatting shortcuts after capture', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final api = FakeDiscourseApi(createPostGate: gate, updatePostGate: gate);
+      final shell = await _openComposer(api, editing: editing);
+      final composer = shell.visibleComposer!;
+      await _pumpPanel(tester, shell);
+      composer.text.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 6,
       );
-    }
+      composer.focus.requestFocus();
+      await tester.pumpAndSettle();
+
+      await _shortcut(tester, LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(composer.submitting, isTrue);
+      final writes = editing ? api.updated : api.created;
+      expect(writes.single['raw'], _body);
+      expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
+
+      final captured = composer.value;
+      for (final (key, control) in [
+        (LogicalKeyboardKey.keyB, false),
+        (LogicalKeyboardKey.keyI, false),
+        (LogicalKeyboardKey.keyE, false),
+        (LogicalKeyboardKey.keyB, true),
+        (LogicalKeyboardKey.keyI, true),
+      ]) {
+        await _shortcut(tester, key, control: control);
+        await tester.pump();
+        expect(
+          composer.value,
+          captured,
+          reason:
+              '${control ? 'Ctrl' : 'Meta'}+${key.keyLabel} would be cleared unsent',
+        );
+        expect(writes.single['raw'], _body);
+      }
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(shell.visibleComposer, isNull);
+      expect(composer.isDisposed, isTrue);
+      expect(writes.single['raw'], _body);
+    });
 
     testWidgets(
       '$operation blocks link and toolbar actions, then enables retry editing',
