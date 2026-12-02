@@ -314,42 +314,41 @@ void main() {
     }),
   );
   for (final source in ['topics', 'messages', 'users', 'chat', 'voice']) {
-    for (final dismissal in ['cancel', 'system back', 'swipe', 'pull down']) {
-      testWidgets('$source search returns with chrome after $dismissal', (
+    testWidgets('$source search returns with chrome after each dismissal', (
+      tester,
+    ) async {
+      final shell = await pumpMobileShellFixture(
         tester,
-      ) async {
-        final shell = await pumpMobileShellFixture(
-          tester,
-          voice: source == 'voice',
-        );
-        switch (source) {
-          case 'chat':
-            shell.selectMobilePanel(source);
-          case 'voice':
-            shell.selectMobileDestination(
-              const MobileTab.destination('voice-rooms'),
-              const SidebarDestination(
-                id: 'voice-rooms',
-                label: 'Voice rooms',
-                icon: DIcons.microphoneLines,
-              ),
-            );
-          case 'messages' || 'users':
-            shell.selectMobileDestination(
-              source == 'messages' ? MobileTab.messages : MobileTab.users,
-              SidebarDestination(id: source, label: source, icon: DIcons.list),
-            );
-        }
-        await tester.pumpAndSettle();
-        final originalRoute = shell.currentContent;
-        final root = shell.mobileNavigation.entryId;
+        voice: source == 'voice',
+      );
+      switch (source) {
+        case 'chat':
+          shell.selectMobilePanel(source);
+        case 'voice':
+          shell.selectMobileDestination(
+            const MobileTab.destination('voice-rooms'),
+            const SidebarDestination(
+              id: 'voice-rooms',
+              label: 'Voice rooms',
+              icon: DIcons.microphoneLines,
+            ),
+          );
+        case 'messages' || 'users':
+          shell.selectMobileDestination(
+            source == 'messages' ? MobileTab.messages : MobileTab.users,
+            SidebarDestination(id: source, label: source, icon: DIcons.list),
+          );
+      }
+      await tester.pumpAndSettle();
+      final originalRoute = shell.currentContent;
+      final root = shell.mobileNavigation.entryId;
+      const dismissals = ['cancel', 'system back', 'swipe', 'pull down'];
+      for (final (index, dismissal) in dismissals.indexed) {
+        final query = 'remember this $dismissal';
         await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
         await tester.pumpAndSettle();
         expect(find.byKey(ForumSearch.inputKey), findsOneWidget);
-        await tester.enterText(
-          find.byKey(ForumSearch.inputKey),
-          'remember this',
-        );
+        await tester.enterText(find.byKey(ForumSearch.inputKey), query);
         await tester.pump(const Duration(milliseconds: 400));
         switch (dismissal) {
           case 'cancel':
@@ -377,19 +376,19 @@ void main() {
             await gesture.up();
         }
         await tester.pumpAndSettle();
-        expect(shell.mobileNavigation.entryId, root);
+        expect(shell.mobileNavigation.entryId, root, reason: dismissal);
         expect(
           shell.currentContent?.destination.identity,
           originalRoute?.destination.identity,
         );
         _expectChrome();
         expect(find.byKey(ForumSearch.inputKey), findsNothing);
-        expect(shell.search.panelOpen, isFalse);
+        expect(shell.search.panelOpen, isFalse, reason: dismissal);
 
         expect(shell.handleForward(), isTrue);
         await tester.pumpAndSettle();
         expect(find.byKey(ForumSearch.inputKey), findsOneWidget);
-        expect(shell.globalSearch.query, 'remember this');
+        expect(shell.globalSearch.query, query, reason: dismissal);
         expect(shell.handleBack(), isTrue);
         await tester.pumpAndSettle();
         _expectChrome();
@@ -400,10 +399,15 @@ void main() {
           expect(shell.activeTab!.contentStack, hasLength(1));
           expect(shell.activeTab!.contentStack.single.isGlobalSearch, isTrue);
         }
-        expect(shell.mobileNavigation.canGoForward, isFalse);
-        expect(tester.takeException(), isNull);
-      }, variant: _platforms);
-    }
+        expect(shell.mobileNavigation.canGoForward, isFalse, reason: dismissal);
+        expect(tester.takeException(), isNull, reason: dismissal);
+        if (index + 1 < dismissals.length) {
+          expect(shell.handleBack(), isTrue, reason: dismissal);
+          await tester.pumpAndSettle();
+          expect(shell.mobileNavigation.entryId, root, reason: dismissal);
+        }
+      }
+    }, variant: _platforms);
   }
 
   for (final departure in [
