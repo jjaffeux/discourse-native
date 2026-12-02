@@ -82,7 +82,7 @@ void main() {
       config: config,
     );
 
-    test('answers the same forum when nothing it records changed', () {
+    test('only replaces the forum when metadata changes', () {
       const info = SiteBasicInfo(
         title: 'Forum',
         description: 'A forum',
@@ -90,9 +90,7 @@ void main() {
       );
 
       expect(stored.withBasicInfo(info), same(stored));
-    });
 
-    test('takes what the forum says now and keeps the account', () {
       final refreshed = stored.withBasicInfo(
         const SiteBasicInfo(title: 'Renamed', loginRequired: true),
       );
