@@ -1709,111 +1709,78 @@ void main() {
       );
     }
 
-    testWidgets('Command-E wraps the selected chat text in backticks', (
-      tester,
-    ) async {
-      final fixture = await _fixture(
-        pages: {FakeDiscourseApi.chatMessagesKey(9): _emptyPage},
-      );
-      addTearDown(fixture.shell.dispose);
-      await tester.pumpWidget(_TestView(shell: fixture.shell));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'Command-E, Command-B, Command-I and Command-L format selected chat text',
+      (tester) async {
+        final fixture = await _fixture(
+          pages: {FakeDiscourseApi.chatMessagesKey(9): _emptyPage},
+        );
+        addTearDown(fixture.shell.dispose);
+        await tester.pumpWidget(_TestView(shell: fixture.shell));
+        await tester.pumpAndSettle();
 
-      final controller = _field(tester).controller!;
-      controller.value = const TextEditingValue(
-        text: 'format me',
-        selection: TextSelection(baseOffset: 0, extentOffset: 6),
-      );
-      _field(tester).focusNode!.requestFocus();
-      await tester.pump();
+        final controller = _field(tester).controller!;
+        _field(tester).focusNode!.requestFocus();
+        await tester.pump();
 
-      await _pressCommandE(tester);
-
-      expect(controller.text, '`format` me');
-      expect(
-        controller.selection,
-        const TextSelection(baseOffset: 1, extentOffset: 7),
-      );
-    });
-
-    testWidgets('Command-B and Command-I format selected chat text', (
-      tester,
-    ) async {
-      final fixture = await _fixture(
-        pages: {FakeDiscourseApi.chatMessagesKey(9): _emptyPage},
-      );
-      addTearDown(fixture.shell.dispose);
-      await tester.pumpWidget(_TestView(shell: fixture.shell));
-      await tester.pumpAndSettle();
-
-      final controller = _field(tester).controller!;
-      _field(tester).focusNode!.requestFocus();
-      await tester.pump();
-
-      for (final format in [
-        (
-          key: LogicalKeyboardKey.keyB,
-          text: '**format** me',
-          selection: const TextSelection(baseOffset: 2, extentOffset: 8),
-        ),
-        (
-          key: LogicalKeyboardKey.keyI,
-          text: '*format* me',
-          selection: const TextSelection(baseOffset: 1, extentOffset: 7),
-        ),
-      ]) {
-        controller.value = const TextEditingValue(
+        const selected = TextEditingValue(
           text: 'format me',
           selection: TextSelection(baseOffset: 0, extentOffset: 6),
         );
+        for (final format in [
+          (
+            key: LogicalKeyboardKey.keyE,
+            text: '`format` me',
+            selection: const TextSelection(baseOffset: 1, extentOffset: 7),
+          ),
+          (
+            key: LogicalKeyboardKey.keyB,
+            text: '**format** me',
+            selection: const TextSelection(baseOffset: 2, extentOffset: 8),
+          ),
+          (
+            key: LogicalKeyboardKey.keyI,
+            text: '*format* me',
+            selection: const TextSelection(baseOffset: 1, extentOffset: 7),
+          ),
+        ]) {
+          controller.value = selected;
+          await tester.pump();
 
-        await _pressCommand(tester, format.key);
+          await _pressCommand(tester, format.key);
 
-        expect(controller.text, format.text, reason: format.key.keyLabel);
-        expect(
-          controller.selection,
-          format.selection,
-          reason: format.key.keyLabel,
+          expect(controller.text, format.text, reason: format.key.keyLabel);
+          expect(
+            controller.selection,
+            format.selection,
+            reason: format.key.keyLabel,
+          );
+        }
+        controller.value = selected;
+        _field(tester).focusNode!.requestFocus();
+        await tester.pump();
+
+        await _pressCommandL(tester);
+        await tester.pumpAndSettle();
+
+        expect(phoneSheet('Insert link'), findsOneWidget);
+        final anchor = tester.widget<DInput>(
+          find.byKey(const ValueKey('composer-link-anchor')),
         );
-      }
-    });
+        expect(anchor.controller!.text, 'format');
 
-    testWidgets('Command-L links the selected chat text', (tester) async {
-      final fixture = await _fixture(
-        pages: {FakeDiscourseApi.chatMessagesKey(9): _emptyPage},
-      );
-      addTearDown(fixture.shell.dispose);
-      await tester.pumpWidget(_TestView(shell: fixture.shell));
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const ValueKey('composer-link-url')),
+          'https://example.com',
+        );
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('composer-link-insert')));
+        await tester.pumpAndSettle();
 
-      final controller = _field(tester).controller!;
-      controller.value = const TextEditingValue(
-        text: 'format me',
-        selection: TextSelection(baseOffset: 0, extentOffset: 6),
-      );
-      _field(tester).focusNode!.requestFocus();
-      await tester.pump();
-
-      await _pressCommandL(tester);
-      await tester.pumpAndSettle();
-
-      expect(phoneSheet('Insert link'), findsOneWidget);
-      final anchor = tester.widget<DInput>(
-        find.byKey(const ValueKey('composer-link-anchor')),
-      );
-      expect(anchor.controller!.text, 'format');
-
-      await tester.enterText(
-        find.byKey(const ValueKey('composer-link-url')),
-        'https://example.com',
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('composer-link-insert')));
-      await tester.pumpAndSettle();
-
-      expect(controller.text, '[format](https://example.com) me');
-      expect(find.byType(ComposerLinkPill), findsOneWidget);
-    });
+        expect(controller.text, '[format](https://example.com) me');
+        expect(find.byType(ComposerLinkPill), findsOneWidget);
+      },
+    );
 
     testWidgets('Control-E and Control-L format chat text off Apple', (
       tester,

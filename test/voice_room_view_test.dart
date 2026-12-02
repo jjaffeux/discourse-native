@@ -90,55 +90,52 @@ void main() {
   _mobileVoiceFormTests();
 
   group('room availability and layout', () {
-    for (final width in [390.0, 1100.0]) {
-      testWidgets('auto features remote screen shares at width $width', (
-        tester,
-      ) async {
-        await prepareNativeUiEvidence(tester);
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = Size(width, 844);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        addTearDown(tester.view.resetPhysicalSize);
-        final harness = _Harness();
-        addTearDown(harness.dispose);
-        final media = harness.media.createSession();
-        VoiceRoom roomWithShare(int? sharer) => _room(
-          videoAllowed: true,
-          participants: [
-            for (var id = 1; id <= 3; id++)
-              VoiceParticipant.fromJson({
-                'id': id,
-                'username': 'person$id',
-                'role': 'participant',
-                'is_video_on': true,
-                'is_screen_sharing': id == sharer,
-              }),
-          ],
+    testWidgets('auto features remote screen shares at each layout width', (
+      tester,
+    ) async {
+      await prepareNativeUiEvidence(tester);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final harness = _Harness();
+      addTearDown(harness.dispose);
+      final media = harness.media.createSession();
+      VoiceRoom roomWithShare(int? sharer) => _room(
+        videoAllowed: true,
+        participants: [
+          for (var id = 1; id <= 3; id++)
+            VoiceParticipant.fromJson({
+              'id': id,
+              'username': 'person$id',
+              'role': 'participant',
+              'is_video_on': true,
+              'is_screen_sharing': id == sharer,
+            }),
+        ],
+      );
+      Future<void> show(int? sharer) async {
+        final room = roomWithShare(sharer);
+        await tester.pumpWidget(
+          _app(harness.controller, room: room, call: _call(room, media)),
         );
-        Future<void> show(int? sharer) async {
-          final room = roomWithShare(sharer);
-          await tester.pumpWidget(
-            _app(harness.controller, room: room, call: _call(room, media)),
-          );
-          await tester.pumpAndSettle();
-        }
+        await tester.pumpAndSettle();
+      }
 
-        Rect tile(int id) => tester.getRect(
-          find
-              .ancestor(
-                of: find.text('person$id'),
-                matching: find.byType(DCard),
-              )
-              .last,
-        );
-        double area(int id) => tile(id).width * tile(id).height;
+      Rect tile(int id) => tester.getRect(
+        find
+            .ancestor(of: find.text('person$id'), matching: find.byType(DCard))
+            .last,
+      );
+      double area(int id) => tile(id).width * tile(id).height;
+      for (final width in [390.0, 1100.0]) {
+        tester.view.physicalSize = Size(width, 844);
         await show(null);
         final tiledArea = area(3);
         await show(3);
         expect(area(3), greaterThan(tiledArea));
         expect(area(3), greaterThan(area(1) * 2));
         expect(find.text('person2'), findsOneWidget);
-        expect(tester.takeException(), isNull);
+        expect(tester.takeException(), isNull, reason: "Width $width");
         await captureNativeUi(tester, 'voice-screen-share-$width');
         await show(null);
         expect(area(3), closeTo(tiledArea, .1));
@@ -171,9 +168,11 @@ void main() {
           greaterThan(area(3) * 2),
           reason: 'manual presentation survives share ending',
         );
-        expect(tester.takeException(), isNull);
-      });
-    }
+        expect(tester.takeException(), isNull, reason: "Width $width");
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    });
 
     testWidgets('video stage fills a solo call and fits a mobile group', (
       tester,

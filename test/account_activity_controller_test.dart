@@ -949,43 +949,8 @@ void main() {
   });
 
   group('feed request coordination and paging', () {
-    test('coalesces repeated notification loads for one site', () async {
-      final gate = Completer<void>();
-      final api = _GatedNotificationsApi(gate);
-      final credentials = FakeApiCredentialReader()..keys[_siteUrl] = 'key';
-      final controller = _controller(api, credentials);
-      addTearDown(controller.dispose);
-
-      final first = controller.loadNotifications(_connectedInstance());
-      final second = controller.loadNotifications(_connectedInstance());
-      await Future<void>.delayed(Duration.zero);
-
-      expect(second, same(first));
-      expect(api.calls, 1);
-      gate.complete();
-      await Future.wait([first, second]);
-    });
-
-    test('coalesces repeated reply notification loads for one site', () async {
-      final gate = Completer<void>();
-      final api = _GatedNotificationsApi(gate);
-      final credentials = FakeApiCredentialReader()..keys[_siteUrl] = 'key';
-      final controller = _controller(api, credentials);
-      addTearDown(controller.dispose);
-
-      final first = controller.loadReplyNotifications(_connectedInstance());
-      final second = controller.loadReplyNotifications(_connectedInstance());
-      await Future<void>.delayed(Duration.zero);
-
-      expect(second, same(first));
-      expect(api.calls, 1);
-      expect(api.filters.single, userMenuReplyNotificationTypes);
-      gate.complete();
-      await Future.wait([first, second]);
-    });
-
     test(
-      'coalesces repeated chat notification loads with the exact filter',
+      'coalesces each notification feed independently for one site',
       () async {
         final gate = Completer<void>();
         final api = _GatedNotificationsApi(gate);
@@ -993,21 +958,37 @@ void main() {
         final controller = _controller(api, credentials);
         addTearDown(controller.dispose);
 
-        final first = controller.loadPluginNotifications(
+        final all = controller.loadNotifications(_connectedInstance());
+        final replies = controller.loadReplyNotifications(_connectedInstance());
+        final chat = controller.loadPluginNotifications(
           _connectedInstance(),
           chatNotificationFeed,
         );
-        final second = controller.loadPluginNotifications(
-          _connectedInstance(),
-          chatNotificationFeed,
+        expect(controller.loadNotifications(_connectedInstance()), same(all));
+        expect(
+          controller.loadReplyNotifications(_connectedInstance()),
+          same(replies),
+        );
+        expect(
+          controller.loadPluginNotifications(
+            _connectedInstance(),
+            chatNotificationFeed,
+          ),
+          same(chat),
         );
         await Future<void>.delayed(Duration.zero);
 
-        expect(second, same(first));
-        expect(api.calls, 1);
-        expect(api.filters.single, chatNotificationFeed.filterByTypes);
+        expect(api.calls, 3);
+        expect(
+          api.filters,
+          unorderedEquals([
+            <NotificationTypeName>[],
+            userMenuReplyNotificationTypes,
+            chatNotificationFeed.filterByTypes,
+          ]),
+        );
         gate.complete();
-        await Future.wait([first, second]);
+        await Future.wait([all, replies, chat]);
       },
     );
 
