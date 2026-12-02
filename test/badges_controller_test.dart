@@ -170,6 +170,57 @@ void main() {
   );
 
   test(
+    'a failed refresh keeps visible badge recipients and retries page zero',
+    () async {
+      transport.respond = (path) async => path == '/badges/1.json'
+          ? {'badge': badgeWire}
+          : badgeGrantsWire(count: 96, total: 100);
+      await controller.load(site, detail);
+
+      final refreshedBadge = Completer<BadgesState>();
+      controller.addListener(() {
+        final state = controller.stateFor(site.url, detail);
+        if (state.badge?.name == 'Updated badge' &&
+            !refreshedBadge.isCompleted) {
+          refreshedBadge.complete(state);
+        }
+      });
+      final recipients = Completer<Map<String, dynamic>>();
+      transport.respond = (path) async => path == '/badges/1.json'
+          ? {
+              'badge': {...badgeWire, 'name': 'Updated badge'},
+            }
+          : recipients.future;
+      final refresh = controller.load(site, detail, refresh: true);
+      final loading = await refreshedBadge.future;
+      recipients.completeError(StateError('unavailable'));
+      await refresh;
+
+      expect(loading.loading, isTrue);
+      expect(loading.grants, hasLength(96));
+      final failed = controller.stateFor(site.url, detail);
+      expect(failed.grants, hasLength(96));
+      expect(failed.loading, isFalse);
+      expect(failed.hasMore, isFalse);
+      expect(failed.error, "Couldn't load badge recipients.");
+      expect(failed.recipientsError, isNull);
+
+      transport.respond = (path) async => path == '/badges/1.json'
+          ? {'badge': badgeWire}
+          : badgeGrantsWire(offset: 96);
+      await controller.load(site, detail, refresh: true);
+      final retried = controller.stateFor(site.url, detail);
+      expect(
+        transport.requests.last.path,
+        '/user_badges.json?badge_id=1&offset=0',
+      );
+      expect(retried.grants.single.id, 97);
+      expect(retried.totalGrants, isNull);
+      expect(retried.error, isNull);
+    },
+  );
+
+  test(
     'details keep repeat awards, deduplicate grants, and retry the same offset',
     () async {
       transport.respond = (path) async {

@@ -43,9 +43,6 @@ final class BadgesState {
   BadgesState copyWith({
     BadgeCatalog? catalog,
     DiscourseBadge? badge,
-    List<BadgeGrant>? grants,
-    int? totalGrants,
-    int? nextOffset,
     bool? hasMore,
     bool? loading,
     bool? loadingMore,
@@ -55,9 +52,9 @@ final class BadgesState {
   }) => BadgesState(
     catalog: catalog ?? this.catalog,
     badge: badge ?? this.badge,
-    grants: grants == null ? this.grants : List.unmodifiable(grants),
-    totalGrants: totalGrants ?? this.totalGrants,
-    nextOffset: nextOffset ?? this.nextOffset,
+    grants: grants,
+    totalGrants: totalGrants,
+    nextOffset: nextOffset,
     hasMore: hasMore ?? this.hasMore,
     loading: loading ?? this.loading,
     loadingMore: loadingMore ?? this.loadingMore,
@@ -204,7 +201,7 @@ final class BadgesController extends FrameSafeNotifier with AccountScopedState {
         if (badgeLoad != null) {
           final badge = await badgeLoad;
           if (!current()) return;
-          account.states[route] = BadgesState(
+          account.states[route] = held.copyWith(
             badge: badge,
             loading: true,
             loaded: true,
@@ -223,15 +220,14 @@ final class BadgesController extends FrameSafeNotifier with AccountScopedState {
           }
         }
         final nextOffset = offset + page.rawCount;
-        account.states[route] = account.states[route]!.copyWith(
-          grants: rows,
-          totalGrants: page.total,
+        account.states[route] = BadgesState(
+          badge: account.states[route]!.badge,
+          grants: List.unmodifiable(rows),
+          totalGrants: page.total ?? (more ? held.totalGrants : null),
           nextOffset: nextOffset,
           hasMore:
               page.rawCount >= BadgesApi.pageSize &&
               (page.total == null || nextOffset < page.total!),
-          loading: false,
-          loadingMore: false,
           loaded: true,
         );
       }
@@ -239,16 +235,23 @@ final class BadgesController extends FrameSafeNotifier with AccountScopedState {
     } catch (error) {
       if (!current()) return;
 
+      final recipientsError = fetchingRecipients
+          ? appL10n.couldnTLoadBadgeRecipients
+          : null;
+      // The recipient retry appends from the saved offset. Refreshing a
+      // visible list needs the page retry, which starts at zero.
+      final retryRecipients =
+          fetchingRecipients && (more || held.grants.isEmpty);
       account.states[route] = account.states[route]!.copyWith(
         loading: false,
         loadingMore: false,
         loaded: true,
-        error: fetchingRecipients
+        hasMore: more ? null : false,
+        error: retryRecipients
             ? null
-            : appL10n.couldnTLoad((route.isDirectory).toString()),
-        recipientsError: fetchingRecipients
-            ? appL10n.couldnTLoadBadgeRecipients
-            : null,
+            : recipientsError ??
+                  appL10n.couldnTLoad(route.isDirectory.toString()),
+        recipientsError: retryRecipients ? recipientsError : null,
       );
       notifySafely();
     } finally {
