@@ -531,6 +531,34 @@ void main() {
     expect(controller.restoringPages, isFalse);
   });
 
+  test(
+    'a superseded reload preserves replies arriving during a sort',
+    () async {
+      final loader = _Loader()..rootHandler = (_) async => _roots([node(2)]);
+      final controller = NestedRepliesController(loader: loader);
+      addTearDown(controller.dispose);
+      await controller.open();
+
+      final reloadResponse = Completer<NestedPageReceipt<NestedRootPage>?>();
+      loader.rootHandler = (_) => reloadResponse.future;
+      final reloading = controller.reload();
+
+      final sortResponse = Completer<NestedPageReceipt<NestedRootPage>?>();
+      loader.rootHandler = (_) => sortResponse.future;
+      final sorting = controller.changeSort(NestedRepliesSort.newest);
+      controller.queueRoot(node(7), own: false);
+
+      reloadResponse.complete(_roots([node(2)]));
+      await reloading;
+      sortResponse.complete(
+        _roots([node(2)], effective: NestedRepliesSort.newest),
+      );
+      await sorting;
+
+      expect(controller.pendingRoots.map((root) => root.postNumber), [7]);
+    },
+  );
+
   test('superseded reload cannot replay old pages into a new sort', () async {
     final loader = _Loader()
       ..rootHandler = (request) async =>

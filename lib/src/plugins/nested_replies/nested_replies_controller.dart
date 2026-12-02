@@ -268,6 +268,8 @@ final class NestedRepliesController extends ChangeNotifier {
       throw ArgumentError.value(context, 'context');
     }
     final generation = ++_generation;
+    _restoringOperation = null;
+    restoringPages = false;
     targetPostNumber = postNumber;
     contextDepth = context;
     collapseReplies = collapse;
