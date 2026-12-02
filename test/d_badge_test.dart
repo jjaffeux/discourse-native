@@ -794,39 +794,55 @@ void main() {
     expect(selection?.plainText, 'BeforeBadgeAfter');
   });
 
-  for (final variant in DBadgeVariant.values) {
-    testWidgets(
-      '${variant.name} follows four live palettes without remounting',
-      (tester) async {
-        State? original;
-        for (final theme in [
-          AppTheme.light,
-          AppTheme.dark,
-          StyleguideTheme.forest.resolve(AppTheme.light),
-          StyleguideTheme.plum.resolve(AppTheme.light),
-        ]) {
-          await _pump(
-            tester,
-            DBadge(variant: variant, child: const Text('Status')),
-            theme: theme,
-          );
-          final state = tester.state(find.byType(DBadge));
-          original ??= state;
-          expect(state, same(original));
-          final t = DTokens.of(tester.element(find.byType(DBadge)));
-          final expected = switch (variant) {
-            DBadgeVariant.primary => t.primary,
-            DBadgeVariant.secondary => t.muted,
-            DBadgeVariant.destructive => t.destructive.withValues(
-              alpha: theme.brightness == Brightness.dark ? .2 : .1,
-            ),
-            _ => Colors.transparent,
-          };
-          expect(_decoration(tester).color, expected);
-        }
-      },
-    );
-  }
+  testWidgets('all badge variants follow live palettes without remounting', (
+    tester,
+  ) async {
+    final original = <DBadgeVariant, State>{};
+    for (final theme in [
+      AppTheme.light,
+      AppTheme.dark,
+      StyleguideTheme.forest.resolve(AppTheme.light),
+      StyleguideTheme.plum.resolve(AppTheme.light),
+    ]) {
+      await _pump(
+        tester,
+        Wrap(
+          children: [
+            for (final variant in DBadgeVariant.values)
+              DBadge(variant: variant, child: Text(variant.name)),
+          ],
+        ),
+        theme: theme,
+      );
+      for (final variant in DBadgeVariant.values) {
+        final badge = find.ancestor(
+          of: find.text(variant.name),
+          matching: find.byType(DBadge),
+        );
+        final state = tester.state(badge);
+        final reason = '${variant.name} in ${theme.brightness.name}';
+        expect(
+          state,
+          same(original.putIfAbsent(variant, () => state)),
+          reason: reason,
+        );
+        final tokens = DTokens.of(tester.element(badge));
+        final expected = switch (variant) {
+          DBadgeVariant.primary => tokens.primary,
+          DBadgeVariant.secondary => tokens.muted,
+          DBadgeVariant.destructive => tokens.destructive.withValues(
+            alpha: theme.brightness == Brightness.dark ? .2 : .1,
+          ),
+          _ => Colors.transparent,
+        };
+        expect(
+          _decorationOf(tester, variant.name).color,
+          expected,
+          reason: reason,
+        );
+      }
+    }
+  });
 
   testWidgets(
     'theme radii and extreme text keep fixed pill curvature without clipping',
