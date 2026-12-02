@@ -80,6 +80,7 @@ class DDropdownMenu extends StatelessWidget {
     this.onOpenChange,
     this.onOpenChangeComplete,
     this.restoreFocus = true,
+    this.hoverPreview = false,
     this.sheetOnMobile = false,
     this.mobileSheetVariant = DSheetVariant.standard,
     this.mobileSheetShowTitle,
@@ -96,6 +97,10 @@ class DDropdownMenu extends StatelessWidget {
   final DDropdownMenuOpenChange? onOpenChange;
   final ValueChanged<bool>? onOpenChangeComplete;
   final bool restoreFocus;
+
+  /// Previews the menu on desktop hover and pins it on a press. Phone menus
+  /// keep their normal press-to-open presentation.
+  final bool hoverPreview;
 
   /// Uses a bottom sheet on mobile platforms instead of an anchored menu.
   final bool sheetOnMobile;
@@ -138,6 +143,7 @@ class DDropdownMenu extends StatelessWidget {
       onOpenChange: onOpenChange,
       onOpenChangeComplete: onOpenChangeComplete,
       restoreFocus: restoreFocus,
+      hoverPreview: hoverPreview,
       // Menu content owns first-enabled-item focus and conditional overflow.
       focusContentOnOpen: false,
       content: DPopoverContent(
@@ -456,6 +462,7 @@ class _DDropdownMenuContentState extends State<DDropdownMenuContent> {
   Timer? _searchTimer;
   bool _autofocused = false;
   bool _autofocusScheduled = false;
+  bool _isPreview = false;
   bool _pointerHighlight = false;
   bool _keyboardHighlight = false;
 
@@ -465,11 +472,16 @@ class _DDropdownMenuContentState extends State<DDropdownMenuContent> {
   }
 
   void _scheduleAutofocus() {
-    if (!widget.autofocus || _autofocused || _autofocusScheduled) return;
+    if (!widget.autofocus ||
+        _isPreview ||
+        _autofocused ||
+        _autofocusScheduled) {
+      return;
+    }
     _autofocusScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _autofocusScheduled = false;
-      if (!mounted || !widget.autofocus || _autofocused) return;
+      if (!mounted || !widget.autofocus || _isPreview || _autofocused) return;
       if (_usesLazyRows) {
         if (_enabledLazyIndexes.isEmpty) return;
         _autofocused = true;
@@ -809,6 +821,7 @@ class _DDropdownMenuContentState extends State<DDropdownMenuContent> {
     _parentContent = context
         .dependOnInheritedWidgetOfExactType<_DropdownMenuContentScope>()
         ?.state;
+    _isPreview = DPopover.isHoverPreviewOf(context);
     _scheduleAutofocus();
   }
 

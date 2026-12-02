@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ViewFocusEvent, ViewFocusState;
 
@@ -42,6 +43,7 @@ enum DPopoverMotion { standard, picker, fade }
 
 enum DPopoverChangeReason {
   triggerPress,
+  triggerHover,
   outsidePress,
   escape,
   closePress,
@@ -282,6 +284,7 @@ class DPopover extends StatefulWidget {
     this.onOpenChangeComplete,
     this.onEscape,
     this.restoreFocus = true,
+    this.hoverPreview = false,
     this.sheetOnMobile = false,
     this.mobileSheetVariant = DSheetVariant.standard,
     this.mobileSheetShowTitle,
@@ -298,7 +301,7 @@ class DPopover extends StatefulWidget {
     this.reverseTransitionDuration = const Duration(milliseconds: 100),
     this.transitionCurve = Curves.easeOut,
     this.reverseTransitionCurve = Curves.easeIn,
-  });
+  }) : assert(!hoverPreview || open == null);
 
   final Widget child;
   final DPopoverContent content;
@@ -313,6 +316,14 @@ class DPopover extends StatefulWidget {
   /// Applies to both anchored popovers and their mobile sheets.
   final bool Function()? onEscape;
   final bool restoreFocus;
+
+  /// A desktop mouse opens a preview without entering its focus scope.
+  /// A press on the trigger or surface keeps it open after the mouse leaves.
+  final bool hoverPreview;
+
+  static bool isHoverPreviewOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PopoverScope>()?.preview ??
+      false;
 
   /// Presents a modal bottom sheet on iOS, Android and Fuchsia.
   /// Desktop platforms retain the anchored popup.
@@ -425,9 +436,15 @@ class _DPopoverState extends State<DPopover>
   bool get _tickersEnabled => _tickerMode!.value.enabled;
   bool _restoreFocusForNextClose = true;
   bool _listening = false;
+  bool _hoverPreview = false;
+  bool _triggerHovered = false;
+  bool _surfaceHovered = false;
+  Timer? _hoverClose;
   DPopoverInteraction _interaction = DPopoverInteraction.imperative;
 
   DPopoverController get _controller => widget.controller ?? _ownedController;
+  bool get _canPreview =>
+      widget.hoverPreview && !DControlStyle.isTouch(context);
 
   @override
   void initState() {
@@ -542,6 +559,69 @@ class _DPopoverState extends State<DPopover>
     widget.onOpenChange?.call(value, reason);
   }
 
+  void _enterTrigger(PointerEnterEvent event) {
+    if (event.kind != PointerDeviceKind.mouse) return;
+    _triggerHovered = true;
+    _hoverClose?.cancel();
+    if (_open || _suspended || !_tickersEnabled) return;
+    _hoverPreview = true;
+    _request(
+      true,
+      DPopoverChangeReason.triggerHover,
+      DPopoverInteraction.mouse,
+    );
+  }
+
+  void _scheduleHoverClose() {
+    if (!_hoverPreview || _triggerHovered || _surfaceHovered) return;
+    _hoverClose?.cancel();
+    // Let the pointer cross the visible gap between the trigger and menu.
+    _hoverClose = Timer(const Duration(milliseconds: 150), () {
+      _request(
+        false,
+        DPopoverChangeReason.triggerHover,
+        DPopoverInteraction.mouse,
+      );
+    });
+  }
+
+  void _pinPreview(DPopoverInteraction interaction) {
+    _hoverClose?.cancel();
+    _interaction = interaction;
+    setState(() => _hoverPreview = false);
+    _focusOpenContent();
+  }
+
+  void _toggleTrigger(DPopoverInteraction interaction) {
+    if (_hoverPreview) {
+      _pinPreview(interaction);
+      return;
+    }
+    _request(!_open, DPopoverChangeReason.triggerPress, interaction);
+  }
+
+  void _focusOpenContent() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !_open ||
+          _hoverPreview ||
+          _sheet ||
+          !widget.focusContentOnOpen) {
+        return;
+      }
+      final initial = widget.initialFocusNode;
+      if (initial?.canRequestFocus ?? false) {
+        initial!.requestFocus();
+      } else if (_surfaceFocus.focusedChild != null ||
+          _interaction == DPopoverInteraction.touch) {
+        _surfaceFocus.requestFocus();
+      } else {
+        _surfaceFocus.requestFocus();
+        _surfaceFocus.nextFocus();
+      }
+    });
+  }
+
   void _setOpen(
     bool value, {
     bool immediate = false,
@@ -569,20 +649,12 @@ class _DPopoverState extends State<DPopover>
       } else {
         _animation.forward();
       }
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_open || _sheet || !widget.focusContentOnOpen) return;
-        final initial = widget.initialFocusNode;
-        if (initial?.canRequestFocus ?? false) {
-          initial!.requestFocus();
-        } else if (_surfaceFocus.focusedChild != null ||
-            _interaction == DPopoverInteraction.touch) {
-          _surfaceFocus.requestFocus();
-        } else {
-          _surfaceFocus.requestFocus();
-          _surfaceFocus.nextFocus();
-        }
-      });
+      if (!_hoverPreview) _focusOpenContent();
     } else {
+      final wasPreview = _hoverPreview;
+      _hoverPreview = false;
+      _surfaceHovered = false;
+      _hoverClose?.cancel();
       _DPopoverLayers.deactivate(this);
       if (noMotion) {
         _animation.value = 0;
@@ -591,6 +663,7 @@ class _DPopoverState extends State<DPopover>
         _animation.reverse();
       }
       if (!_sheet &&
+          !wasPreview &&
           restoreFocus &&
           _restoreFocusForNextClose &&
           widget.restoreFocus) {
@@ -673,6 +746,7 @@ class _DPopoverState extends State<DPopover>
     }
     final point = event.position;
     if (_globalRect(_surfaceKey.currentContext)?.contains(point) ?? false) {
+      if (_hoverPreview) _pinPreview(_interactionFor(event.kind));
       return;
     }
     if (_globalRect(_triggerContext)?.contains(point) ?? false) return;
@@ -827,9 +901,24 @@ class _DPopoverState extends State<DPopover>
       });
       return const SizedBox.shrink();
     }
+    Widget surface = widget.content;
+    if (_canPreview) {
+      surface = MouseRegion(
+        onEnter: (_) {
+          _surfaceHovered = true;
+          _hoverClose?.cancel();
+        },
+        onExit: (_) {
+          _surfaceHovered = false;
+          _scheduleHoverClose();
+        },
+        child: surface,
+      );
+    }
     return Positioned.fill(
       child: DJoinedControlScope.boundary(
         child: _PopoverScope(
+          preview: _hoverPreview,
           close: () => _request(
             false,
             DPopoverChangeReason.closePress,
@@ -847,7 +936,7 @@ class _DPopoverState extends State<DPopover>
                 node: _surfaceFocus,
                 canRequestFocus: _open,
                 descendantsAreFocusable: _open,
-                child: KeyedSubtree(key: _surfaceKey, child: widget.content),
+                child: KeyedSubtree(key: _surfaceKey, child: surface),
               ),
             ),
           ),
@@ -1059,6 +1148,7 @@ class _DPopoverState extends State<DPopover>
 
   @override
   void dispose() {
+    _hoverClose?.cancel();
     _tickerMode?.removeListener(_tickerModeChanged);
     _DPopoverLayers.deactivate(this);
     _controller._detach(this);
@@ -1168,7 +1258,7 @@ class _DPopoverTriggerWidgetState extends State<DPopoverTrigger> {
   @override
   Widget build(BuildContext context) {
     final root = _PopoverRootScope.of(context);
-    return _PopoverAnchorTracker(
+    final trigger = _PopoverAnchorTracker(
       onTransformChanged: root._open ? root._anchorMoved : null,
       child: Listener(
         behavior: HitTestBehavior.translucent,
@@ -1189,14 +1279,21 @@ class _DPopoverTriggerWidgetState extends State<DPopoverTrigger> {
               DPopoverChangeReason.triggerPress,
               _resolveInteraction(null),
             ),
-            toggle: ([interaction]) => root._request(
-              !root._open,
-              DPopoverChangeReason.triggerPress,
-              _resolveInteraction(interaction),
-            ),
+            toggle: ([interaction]) =>
+                root._toggleTrigger(_resolveInteraction(interaction)),
           ),
         ),
       ),
+    );
+    if (!root._canPreview) return trigger;
+    return MouseRegion(
+      onEnter: root._enterTrigger,
+      onExit: (event) {
+        if (event.kind != PointerDeviceKind.mouse) return;
+        root._triggerHovered = false;
+        root._scheduleHoverClose();
+      },
+      child: trigger,
     );
   }
 
@@ -1503,12 +1600,18 @@ class DPopoverClose extends StatelessWidget {
 }
 
 class _PopoverScope extends InheritedWidget {
-  const _PopoverScope({required this.close, required super.child});
+  const _PopoverScope({
+    required this.close,
+    required super.child,
+    this.preview = false,
+  });
 
   final VoidCallback close;
+  final bool preview;
 
   @override
-  bool updateShouldNotify(_PopoverScope oldWidget) => close != oldWidget.close;
+  bool updateShouldNotify(_PopoverScope oldWidget) =>
+      close != oldWidget.close || preview != oldWidget.preview;
 }
 
 class _PopoverAnchorTracker extends SingleChildRenderObjectWidget {

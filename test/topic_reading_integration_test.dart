@@ -3543,6 +3543,11 @@ void _registerTopicReadingTests() {
         final api = FakeDiscourseApi(
           feeds: {'/latest.json': listed},
           cards: const {'sam': UserCard(username: 'sam', name: 'Sam Starter')},
+          siteConfigs: const {
+            'https://meta.discourse.org': SiteConfig(
+              prioritizeUsernameInUx: false,
+            ),
+          },
           topics: {
             7: topicPayload(
               id: 7,
@@ -3582,14 +3587,52 @@ void _registerTopicReadingTests() {
           findsNothing,
         );
         await tester.ensureVisible(avatarButton);
-        await tester.tap(avatarButton);
         await tester.pumpAndSettle();
-
+        expect(avatarButton.hitTestable(), findsOneWidget);
         final menu = find.byWidgetPredicate(
           (widget) =>
               widget is DDropdownMenuContent &&
               widget.semanticLabel == 'View participants',
         );
+        if (mobile) {
+          await tester.tap(avatarButton);
+          await tester.pumpAndSettle();
+        } else {
+          final pointer = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          addTearDown(pointer.removePointer);
+          await pointer.addPointer(location: Offset.zero);
+          final buttonCenter = tester.getCenter(avatarButton);
+          final previousFocus = FocusManager.instance.primaryFocus;
+          await pointer.moveTo(buttonCenter);
+          await tester.pumpAndSettle();
+          expect(menu, findsOneWidget);
+          expect(FocusManager.instance.primaryFocus, previousFocus);
+
+          await pointer.moveTo(
+            Offset(buttonCenter.dx, tester.getTopLeft(avatarButton).dy - 3),
+          );
+          await tester.pump(const Duration(milliseconds: 75));
+          await pointer.moveTo(tester.getCenter(menu));
+          await tester.pump(const Duration(milliseconds: 175));
+          expect(menu, findsOneWidget);
+
+          await pointer.moveTo(Offset.zero);
+          await tester.pump(const Duration(milliseconds: 175));
+          await tester.pumpAndSettle();
+          expect(menu, findsNothing);
+          expect(FocusManager.instance.primaryFocus, previousFocus);
+
+          await pointer.moveTo(buttonCenter);
+          await tester.pumpAndSettle();
+          await pointer.down(buttonCenter);
+          await pointer.up();
+          await tester.pumpAndSettle();
+          await pointer.moveTo(Offset.zero);
+          await tester.pump(const Duration(milliseconds: 175));
+          expect(menu, findsOneWidget);
+        }
         final sam = find.descendant(of: menu, matching: find.text('Sam'));
         final lee = find.descendant(of: menu, matching: find.text('Lee'));
         expect(tester.getTopLeft(sam).dy, lessThan(tester.getTopLeft(lee).dy));
@@ -3615,6 +3658,7 @@ void _registerTopicReadingTests() {
           matching: find.byType(DDropdownMenuItem),
         );
         final rowBounds = tester.getRect(row);
+        expect(rowBounds.height, mobile ? 44.5 : 34);
         await tester.tap(sam);
         await tester.pumpAndSettle();
         expect(api.cardsRequested, ['sam']);
@@ -3627,7 +3671,7 @@ void _registerTopicReadingTests() {
         if (!mobile) {
           final cardTopLeft = tester.getTopLeft(card);
           expect(cardTopLeft.dx, closeTo(rowBounds.left, 0.01));
-          expect(cardTopLeft.dy, closeTo(rowBounds.bottom + 8, 0.01));
+          expect(cardTopLeft.dy, closeTo(rowBounds.bottom + 6, 0.01));
         }
         expect(tester.takeException(), isNull);
       }, variant: TargetPlatformVariant.only(platform));

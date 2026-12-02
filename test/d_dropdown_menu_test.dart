@@ -42,6 +42,50 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a desktop menu preview stays open when pinned from its row', (
+    tester,
+  ) async {
+    var activations = 0;
+    await pumpMenu(
+      tester,
+      theme: AppTheme.light.copyWith(platform: TargetPlatform.macOS),
+      child: DDropdownMenu(
+        hoverPreview: true,
+        content: DDropdownMenuContent(
+          children: [
+            DDropdownMenuItem(
+              closeOnSelect: false,
+              onPressed: () => activations++,
+              child: const Text('Preview action'),
+            ),
+          ],
+        ),
+        child: DDropdownMenuTrigger.button(label: const Text('Open')),
+      ),
+    );
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.text('Open')));
+    await tester.pumpAndSettle();
+    final action = find.text('Preview action');
+    expect(action, findsOneWidget);
+
+    final row = tester.getCenter(action);
+    await mouse.moveTo(row);
+    await mouse.down(row);
+    await mouse.up();
+    await mouse.moveTo(Offset.zero);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(activations, 1);
+    expect(action, findsOneWidget);
+
+    await mouse.down(Offset.zero);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(action, findsNothing);
+  });
+
   testWidgets('an open menu follows a changed variant', (tester) async {
     final variant = ValueNotifier(DPopoverVariant.standard);
     addTearDown(variant.dispose);
