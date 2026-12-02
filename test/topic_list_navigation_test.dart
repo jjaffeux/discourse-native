@@ -554,93 +554,98 @@ void main() {
     }
   });
 
-  for (final (mode, display) in [
-    for (final mode in [
-      TopicListMode.latest,
-      TopicListMode.topWeekly,
-      TopicListMode.popular,
-    ])
-      for (final display in TopicListDisplayMode.values) (mode, display),
-  ]) {
+  const sortableModes = [
+    TopicListMode.latest,
+    TopicListMode.topWeekly,
+    TopicListMode.popular,
+  ];
+  for (final display in TopicListDisplayMode.values) {
     testWidgets(
-      '$mode $display fields request server sorting and cycle back to default',
+      '$display fields request server sorting and cycle back to default',
       (tester) async {
         tester.view.physicalSize = const Size(1200, 850);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        final source = ContentRoute.topicList(mode);
         final setup = await _controller(
           extraFeeds: {
-            for (final column in ['category', 'posts', 'activity'])
-              for (final ascending in [false, true])
-                source
-                    .withTopicListSort(column, ascending: ascending)
-                    .feedPath!: ascending
-                    ? [_latestTopic, _popularTopic]
-                    : [_popularTopic, _latestTopic],
+            for (final mode in sortableModes)
+              for (final column in ['category', 'posts', 'activity'])
+                for (final ascending in [false, true])
+                  ContentRoute.topicList(mode)
+                      .withTopicListSort(column, ascending: ascending)
+                      .feedPath!: ascending
+                      ? [_latestTopic, _popularTopic]
+                      : [_popularTopic, _latestTopic],
           },
         );
         final controller = setup.controller;
         addTearDown(controller.dispose);
         await controller.appSettings.setTopicListMode(display);
-        await controller.selectTopicListMode(mode);
-        await tester.pumpWidget(
-          ShellScope(
-            controller: controller,
-            child: MaterialApp(
-              theme: AppTheme.dark.copyWith(platform: TargetPlatform.macOS),
-              home: const Scaffold(
-                body: MainContent(layout: ShellLayout.expanded),
+        for (final mode in sortableModes) {
+          final source = ContentRoute.topicList(mode);
+          await controller.selectTopicListMode(mode);
+          await tester.pumpWidget(
+            ShellScope(
+              controller: controller,
+              child: MaterialApp(
+                theme: AppTheme.dark.copyWith(platform: TargetPlatform.macOS),
+                home: const Scaffold(
+                  body: MainContent(layout: ShellLayout.expanded),
+                ),
               ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(
-          find.ancestor(
-            of: find.text('Last reply'),
-            matching: find.byType(DButton),
-          ),
-          findsNothing,
-        );
-        expect(
-          find.ancestor(of: find.text('Topic'), matching: find.byType(DButton)),
-          findsNothing,
-        );
-        for (final (column, label, value) in [
-          ('posts', 'Replies', '0 replies'),
-          ('activity', 'Activity', '—'),
-        ]) {
-          final header = find.byKey(ValueKey('topic-sort-$column')).first;
-          for (final ascending in [false, true]) {
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.ancestor(
+              of: find.text('Last reply'),
+              matching: find.byType(DButton),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.ancestor(
+              of: find.text('Topic'),
+              matching: find.byType(DButton),
+            ),
+            findsNothing,
+          );
+          for (final (column, label, value) in [
+            ('posts', 'Replies', '0 replies'),
+            ('activity', 'Activity', '—'),
+          ]) {
+            final header = find.byKey(ValueKey('topic-sort-$column')).first;
+            for (final ascending in [false, true]) {
+              await tester.tap(header);
+              await tester.pumpAndSettle();
+              expect(
+                setup.api.feedPaths.last,
+                source.withTopicListSort(column, ascending: ascending).feedPath,
+                reason: mode.name,
+              );
+              expect(
+                controller.currentFeed?.topicIds,
+                ascending ? [1, 8] : [8, 1],
+              );
+              expect(controller.currentTopicListMode, mode, reason: mode.name);
+              expect(
+                tester.widget<DButton>(header).semanticLabel,
+                '$value, sort by $label, '
+                '${ascending ? 'ascending' : 'descending'}',
+              );
+            }
             await tester.tap(header);
             await tester.pumpAndSettle();
-            expect(
-              setup.api.feedPaths.last,
-              source.withTopicListSort(column, ascending: ascending).feedPath,
-            );
-            expect(
-              controller.currentFeed?.topicIds,
-              ascending ? [1, 8] : [8, 1],
-            );
-            expect(controller.currentTopicListMode, mode);
+            expect(controller.topicListContent?.topicListOrder, isNull);
+            expect(controller.topicListContent?.topicListAscending, isFalse);
+            expect(controller.currentTopicListMode, mode, reason: mode.name);
             expect(
               tester.widget<DButton>(header).semanticLabel,
-              '$value, sort by $label, '
-              '${ascending ? 'ascending' : 'descending'}',
+              '$value, sort by $label, unsorted',
             );
           }
-          await tester.tap(header);
-          await tester.pumpAndSettle();
-          expect(controller.topicListContent?.topicListOrder, isNull);
-          expect(controller.topicListContent?.topicListAscending, isFalse);
-          expect(controller.currentTopicListMode, mode);
-          expect(
-            tester.widget<DButton>(header).semanticLabel,
-            '$value, sort by $label, unsorted',
-          );
+          expect(tester.takeException(), isNull, reason: mode.name);
         }
-        expect(tester.takeException(), isNull);
       },
     );
   }
@@ -1150,35 +1155,36 @@ void main() {
     expect(setup.controller.topicListContent!.tagNames, ['design', 'mobile']);
   });
 
-  for (final width in [320.0, 760.0, 1120.0]) {
-    for (final scale in [1.0, 2.0]) {
-      testWidgets('focused toolbar fits $width at ${scale}x including RTL', (
-        tester,
-      ) async {
-        tester.view.physicalSize = Size(width, 850);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        const parent = TopicCategory(
-          id: 21,
-          name: 'Product design and accessibility',
-          slug: 'design',
-          color: '3188CC',
-        );
-        const child = TopicCategory(
-          id: 22,
-          parentCategoryId: 21,
-          name: 'Keyboard navigation and assistive technology',
-          slug: 'keyboard',
-          color: '3188CC',
-        );
-        final setup = await _controller(
-          canCreateTopics: true,
-          categoryList: [parent, child],
-        );
-        addTearDown(setup.controller.dispose);
-        await setup.controller.selectTopicListMode(TopicListMode.newActivity);
-        setup.controller.selectTopicListCategory(child);
+  testWidgets('focused toolbar fits each width and text scale including RTL', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const parent = TopicCategory(
+      id: 21,
+      name: 'Product design and accessibility',
+      slug: 'design',
+      color: '3188CC',
+    );
+    const child = TopicCategory(
+      id: 22,
+      parentCategoryId: 21,
+      name: 'Keyboard navigation and assistive technology',
+      slug: 'keyboard',
+      color: '3188CC',
+    );
+    final setup = await _controller(
+      canCreateTopics: true,
+      categoryList: [parent, child],
+    );
+    addTearDown(setup.controller.dispose);
+    await setup.controller.selectTopicListMode(TopicListMode.newActivity);
+    setup.controller.selectTopicListCategory(child);
+    for (final width in [320.0, 760.0, 1120.0]) {
+      tester.view.physicalSize = Size(width, 850);
+      for (final scale in [1.0, 2.0]) {
         for (final direction in TextDirection.values) {
+          final reason = '$width at ${scale}x in ${direction.name}';
           await tester.pumpWidget(
             ShellScope(
               controller: setup.controller,
@@ -1211,15 +1217,19 @@ void main() {
             'topic-list-feed-menu',
           ]) {
             final rect = tester.getRect(find.byKey(ValueKey(key)));
-            expect(rect.left, greaterThanOrEqualTo(0));
-            expect(rect.right, lessThanOrEqualTo(width));
+            expect(rect.left, greaterThanOrEqualTo(0), reason: '$key $reason');
+            expect(
+              rect.right,
+              lessThanOrEqualTo(width),
+              reason: '$key $reason',
+            );
           }
           expect(find.text('Clear all'), findsNothing);
-          expect(tester.takeException(), isNull);
+          expect(tester.takeException(), isNull, reason: reason);
         }
-      });
+      }
     }
-  }
+  });
 
   testWidgets('narrow selectors combine tags with AND and preserve filters', (
     tester,
