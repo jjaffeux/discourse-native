@@ -35,47 +35,55 @@ void main() {
         .load();
   });
 
-  for (final (path, corePage) in const [
-    ('/about', true),
-    ('/t/a-topic/42', false),
-    ('/badges', false),
-    ('/g/support', false),
-    ('/c/support/5', false),
-  ]) {
-    testWidgets('ordinary $path link preserves plugin precedence', (
+  testWidgets('ordinary links preserve plugin precedence by destination', (
+    tester,
+  ) async {
+    const paths = [
+      '/t/a-topic/42',
+      '/badges',
+      '/g/support',
+      '/c/support/5',
+      '/about',
+    ];
+    final opened = <String>[];
+    var navigated = 0;
+    final plugins = PluginInstaller.install(
+      PluginManifest([
+        _OrdinaryLinkModule((url, onNavigated) async {
+          opened.add(url);
+          onNavigated?.call();
+          return true;
+        }),
+      ]),
+    );
+    addTearDown(plugins.close);
+    final controller = await _pumpLink(
       tester,
-    ) async {
-      final opened = <String>[];
-      var navigated = 0;
-      final plugins = PluginInstaller.install(
-        PluginManifest([
-          _OrdinaryLinkModule((url, onNavigated) async {
-            opened.add(url);
-            onNavigated?.call();
-            return true;
-          }),
-        ]),
-      );
-      addTearDown(plugins.close);
-      final controller = await _pumpLink(
-        tester,
-        url: path,
-        plugins: plugins,
-        onNavigated: () => navigated++,
-      );
-      final before = controller.currentContent;
+      destinations: paths,
+      plugins: plugins,
+      onNavigated: () => navigated++,
+    );
 
-      await tester.tap(find.text('Open link'));
+    for (final (index, path) in paths.indexed) {
+      final corePage = path == '/about';
+      final before = controller.currentContent;
+      await tester.tap(find.text('Open $path'));
       await tester.pumpAndSettle();
 
-      expect(opened, corePage ? isEmpty : ['https://one.example$path']);
-      expect(navigated, 1);
+      expect(
+        opened,
+        corePage ? isEmpty : ['https://one.example$path'],
+        reason: path,
+      );
+      expect(navigated, index + 1, reason: path);
       expect(
         controller.currentContent?.id,
         corePage ? 'forum-about' : before?.id,
+        reason: path,
       );
-    });
-  }
+      opened.clear();
+    }
+  });
 
   for (final (path, expectedTitle) in const [
     ('/about', 'About this forum'),
@@ -579,25 +587,30 @@ void main() {
     });
   }
 
-  for (final url in const [
-    'https://one.example/u/another-user/messages',
-    'https://one.example/u/another-user/messages/group/team',
-    'https://one.example/u/j.jaffeux/messages/group/other',
-  ]) {
-    testWidgets('$url stays outside native messages', (tester) async {
-      final launched = watchBrowser(tester);
-      final controller = await _pumpLink(
-        tester,
-        url: url,
-        signedIn: true,
-        messageGroupNames: const ['team'],
-      );
-      await tester.tap(find.text('Open link'));
+  testWidgets('foreign users and unknown groups stay outside native messages', (
+    tester,
+  ) async {
+    const urls = [
+      'https://one.example/u/another-user/messages',
+      'https://one.example/u/another-user/messages/group/team',
+      'https://one.example/u/j.jaffeux/messages/group/other',
+    ];
+    final launched = watchBrowser(tester);
+    final controller = await _pumpLink(
+      tester,
+      destinations: urls,
+      signedIn: true,
+      messageGroupNames: const ['team'],
+    );
+
+    for (final url in urls) {
+      await tester.tap(find.text('Open $url'));
       await tester.pumpAndSettle();
-      expect(controller.currentContent?.isMessages, isFalse);
-      expect(launched, [url]);
-    });
-  }
+      expect(controller.currentContent?.isMessages, isFalse, reason: url);
+      expect(launched, [url], reason: url);
+      launched.clear();
+    }
+  });
 
   for (final (path, id, feed, newTabModes)
       in <(String, String, String?, List<bool>)>[
@@ -1010,6 +1023,7 @@ void main() {
 Future<ShellController> _pumpLink(
   WidgetTester tester, {
   String url = '/t/a-topic/42',
+  List<String> destinations = const [],
   String? bookmarkUrl,
   bool tabsEnabled = true,
   bool desktopPanels = false,
@@ -1071,9 +1085,9 @@ Future<ShellController> _pumpLink(
                   feed: TopicFeed(topicIds: [listTopic.id], loaded: true),
                 )
               : Builder(
-                  builder: (context) => Center(
-                    child: LinkTarget(
-                      url: url,
+                  builder: (context) {
+                    Widget link(String destination, String label) => LinkTarget(
+                      url: destination,
                       bookmarkUrl: bookmarkUrl,
                       child: DButton(
                         isLink: true,
@@ -1081,14 +1095,25 @@ Future<ShellController> _pumpLink(
                         density: DButtonDensity.inlineMetadata,
                         onPressed: () => openLink(
                           context,
-                          url,
+                          destination,
                           title: title,
                           onNavigated: onNavigated,
                         ),
-                        label: const Text('Open link'),
+                        label: Text(label),
                       ),
-                    ),
-                  ),
+                    );
+                    return Center(
+                      child: destinations.isEmpty
+                          ? link(url, 'Open link')
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final destination in destinations)
+                                  link(destination, 'Open $destination'),
+                              ],
+                            ),
+                    );
+                  },
                 ),
         ),
       ),
