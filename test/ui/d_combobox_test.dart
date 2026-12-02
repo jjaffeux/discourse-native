@@ -72,10 +72,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pointer highlight switches rows without an overlap frame', (
+  testWidgets('pointer and keyboard highlights switch rows without overlap', (
     tester,
   ) async {
-    await tester.pumpWidget(_app(_single()));
+    String? selected;
+    await tester.pumpWidget(
+      _app(_single(changed: (value) => selected = value)),
+    );
     await tester.tap(find.byType(TextField));
     await tester.pumpAndSettle();
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -95,6 +98,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(_rowBackground(tester, 'next').a, 0);
     expect(_rowBackground(tester, 'svelte'), hover);
+
+    await mouse.moveTo(tester.getCenter(find.text('Next.js')));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(_rowBackground(tester, 'next').a, 0);
+    expect(_rowBackground(tester, 'svelte').a, greaterThan(0));
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+      isTrue,
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(selected, 'svelte');
   });
 
   for (final customEquality in [false, true]) {
@@ -164,34 +182,6 @@ void main() {
       expect(_rowBackground(tester, 'zone-2').a, greaterThan(0));
     });
   }
-
-  testWidgets('keyboard highlight replaces a stationary pointer highlight', (
-    tester,
-  ) async {
-    String? selected;
-    await tester.pumpWidget(
-      _app(_single(changed: (value) => selected = value)),
-    );
-    await tester.tap(find.byType(TextField));
-    await tester.pumpAndSettle();
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(mouse.removePointer);
-    await mouse.addPointer();
-    await mouse.moveTo(tester.getCenter(find.text('Next.js')));
-    await tester.pumpAndSettle();
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    expect(_rowBackground(tester, 'next').a, 0);
-    expect(_rowBackground(tester, 'svelte').a, greaterThan(0));
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
-      isTrue,
-    );
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    expect(selected, 'svelte');
-  });
 
   testWidgets(
     'selecting after input blur closes without refocusing the popup',
@@ -316,55 +306,58 @@ void main() {
     expect(selected, 'remix');
   });
 
-  for (final key in [
-    LogicalKeyboardKey.enter,
-    LogicalKeyboardKey.numpadEnter,
-    LogicalKeyboardKey.arrowDown,
-    LogicalKeyboardKey.arrowUp,
-  ]) {
-    testWidgets('${key.keyLabel} leaves active IME composition to the editor', (
-      tester,
-    ) async {
-      final selected = <String?>[];
-      final highlighted = <String?>[];
-      final text = TextEditingController();
-      addTearDown(text.dispose);
-      await tester.pumpWidget(
-        _app(
-          DCombobox<String>(
-            options: _options,
-            textController: text,
-            autoHighlight: true,
-            filterLocally: false,
-            onChanged: (value, _) => selected.add(value),
-            onHighlightChanged: (value, _) => highlighted.add(value),
-            anchor: const DComboboxInput<String>(),
-            content: const DComboboxContent(
-              children: [DComboboxList<String>()],
-            ),
-          ),
+  testWidgets('navigation keys leave active IME composition to the editor', (
+    tester,
+  ) async {
+    final selected = <String?>[];
+    final highlighted = <String?>[];
+    final text = TextEditingController();
+    addTearDown(text.dispose);
+    await tester.pumpWidget(
+      _app(
+        DCombobox<String>(
+          options: _options,
+          textController: text,
+          autoHighlight: true,
+          filterLocally: false,
+          onChanged: (value, _) => selected.add(value),
+          onHighlightChanged: (value, _) => highlighted.add(value),
+          anchor: const DComboboxInput<String>(),
+          content: const DComboboxContent(children: [DComboboxList<String>()]),
         ),
-      );
-      await tester.tap(find.byType(TextField));
-      await tester.pumpAndSettle();
-      tester.testTextInput.updateEditingValue(
-        const TextEditingValue(
-          text: 'に',
-          selection: TextSelection.collapsed(offset: 1),
-          composing: TextRange(start: 0, end: 1),
-        ),
-      );
-      await tester.pump();
-      highlighted.clear();
+      ),
+    );
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: 'に',
+        selection: TextSelection.collapsed(offset: 1),
+        composing: TextRange(start: 0, end: 1),
+      ),
+    );
+    await tester.pump();
+    highlighted.clear();
 
+    for (final key in [
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.numpadEnter,
+      LogicalKeyboardKey.arrowDown,
+      LogicalKeyboardKey.arrowUp,
+    ]) {
       await tester.sendKeyEvent(key);
       await tester.pump();
 
-      expect(selected, isEmpty);
-      expect(highlighted, isEmpty);
-      expect(text.text, 'に');
-    });
-  }
+      expect(selected, isEmpty, reason: key.keyLabel);
+      expect(highlighted, isEmpty, reason: key.keyLabel);
+      expect(text.text, 'に', reason: key.keyLabel);
+      expect(
+        text.value.composing,
+        const TextRange(start: 0, end: 1),
+        reason: key.keyLabel,
+      );
+    }
+  });
 
   for (final platform in [TargetPlatform.macOS, TargetPlatform.windows]) {
     testWidgets('IME Escape preserves the composing anchor on $platform', (
@@ -872,18 +865,27 @@ void main() {
     });
   }
 
-  testWidgets('controlled selection only displays accepted parent values', (
+  testWidgets('controlled selection displays the label only after acceptance', (
     tester,
   ) async {
+    String? value;
     String? request;
+    var accept = false;
     await tester.pumpWidget(
       _app(
-        DCombobox<String>.controlled(
-          value: null,
-          options: _options,
-          onChanged: (value, _) => request = value,
-          anchor: const DComboboxInput<String>(),
-          content: const DComboboxContent(children: [DComboboxList<String>()]),
+        StatefulBuilder(
+          builder: (context, setState) => DCombobox<String>.controlled(
+            value: value,
+            options: _options,
+            onChanged: (next, _) {
+              request = next;
+              if (accept) setState(() => value = next);
+            },
+            anchor: const DComboboxInput<String>(),
+            content: const DComboboxContent(
+              children: [DComboboxList<String>()],
+            ),
+          ),
         ),
       ),
     );
@@ -893,27 +895,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(request, 'next');
     expect(find.text('Next.js'), findsNothing);
-  });
 
-  testWidgets('accepted controlled selection updates the editor label', (
-    tester,
-  ) async {
-    String? value;
-    await tester.pumpWidget(
-      _app(
-        StatefulBuilder(
-          builder: (context, setState) => DCombobox<String>.controlled(
-            value: value,
-            options: _options,
-            onChanged: (next, _) => setState(() => value = next),
-            anchor: const DComboboxInput<String>(),
-            content: const DComboboxContent(
-              children: [DComboboxList<String>()],
-            ),
-          ),
-        ),
-      ),
-    );
+    accept = true;
     await tester.tap(find.byType(TextField));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'ne');
