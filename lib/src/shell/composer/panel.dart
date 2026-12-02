@@ -23,7 +23,6 @@ import '../../plugin_api/plugin_registry.dart';
 import '../../plugin_api/plugin_scope.dart';
 import '../../plugin_api/plugin_ui_scope.dart';
 import '../app_settings_controller.dart';
-import '../emoji_picker.dart';
 import '../forum_theme_surfaces.dart';
 import '../platform.dart';
 import '../shell_metrics.dart';
@@ -4301,24 +4300,22 @@ class _Toolbar extends StatelessWidget {
             pickImages: pickImages,
           ),
         if (emojiEnabled)
-          EmojiPickerAnchor(
-            child: Builder(
-              builder: (buttonContext) => DButton.iconOnly(
-                key: const ValueKey('composer-emoji-picker'),
-                tooltip: context.l10n.addEmoji,
-                variant: _composerToolbarVariant(context),
-                foregroundColor: foreground,
-                size: _composerToolbarSize(context),
-                onPressed: !composer.isEditing
-                    ? null
-                    : () => unawaited(
-                        openEmojiPickerForTopicComposer(
-                          context: buttonContext,
-                          composer: composer,
-                        ),
+          Builder(
+            builder: (buttonContext) => DButton.iconOnly(
+              key: const ValueKey('composer-emoji-picker'),
+              tooltip: context.l10n.addEmoji,
+              variant: _composerToolbarVariant(context),
+              foregroundColor: foreground,
+              size: _composerToolbarSize(context),
+              onPressed: !composer.isEditing
+                  ? null
+                  : () => unawaited(
+                      openEmojiPickerForTopicComposer(
+                        context: buttonContext,
+                        composer: composer,
                       ),
-                icon: const DIcon(DIcons.farFaceSmile),
-              ),
+                    ),
+              icon: const DIcon(DIcons.farFaceSmile),
             ),
           ),
         if (!composer.target.isPlugin || actions.isNotEmpty)

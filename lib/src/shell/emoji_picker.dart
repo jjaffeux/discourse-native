@@ -28,11 +28,8 @@ Future<String?> showEmojiPicker({
   String initialQuery = '',
   Rect? anchor,
   BuildContext? anchorContext,
+  bool centeredOnDesktop = false,
 }) async {
-  final resolvedAnchorContext = anchorContext ?? context;
-  final anchorPresence = EmojiPickerAnchor.maybePresenceOf(
-    resolvedAnchorContext,
-  );
   final controller = EmojiPickerController(
     siteUrl: siteUrl,
     context: pickerContext,
@@ -95,6 +92,43 @@ Future<String?> showEmojiPicker({
       );
     }
 
+    if (centeredOnDesktop) {
+      final searchFocus = FocusNode(debugLabel: 'emoji picker search');
+      return await showDDialog<String>(
+        context: context,
+        useRootNavigator: true,
+        initialFocusNode: searchFocus,
+        barrierLabel: appL10n.dismissEmojiPicker,
+        builder: (context, dialog) => DDialogContent(
+          key: const ValueKey('emoji-picker-desktop-dialog'),
+          maxWidth: _desktopPickerWidth,
+          maxHeight: 436,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 9),
+          children: [
+            DDialogHeader(
+              children: [DDialogTitle(child: Text(context.l10n.emoji))],
+            ),
+            Expanded(
+              child: _EmojiPickerFocusOwner(
+                focusNode: searchFocus,
+                child: EmojiPicker(
+                  controller: controller,
+                  searchFocusNode: searchFocus,
+                  touch: false,
+                  onPicked: dialog.close,
+                  onDismiss: dialog.close,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final resolvedAnchorContext = anchorContext ?? context;
+    final anchorPresence = EmojiPickerAnchor.maybePresenceOf(
+      resolvedAnchorContext,
+    );
     final resolvedAnchor = anchor ?? _anchorRect(resolvedAnchorContext);
     final popup = DPopoverController();
     final searchFocus = FocusNode(debugLabel: 'emoji picker search');

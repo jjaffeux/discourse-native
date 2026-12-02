@@ -19,6 +19,7 @@ Future<void> openEmojiPickerForComposer({
   required ComposerOwnership stillOwns,
   String initialQuery = '',
   Rect? anchor,
+  bool centeredOnDesktop = false,
 }) async {
   final siteUrl = composer.target.siteUrl;
   if (!stillOwns() ||
@@ -42,6 +43,7 @@ Future<void> openEmojiPickerForComposer({
       initialQuery: initialQuery,
       anchor: anchor,
       anchorContext: context,
+      centeredOnDesktop: centeredOnDesktop,
     );
     if (result == null) return;
 

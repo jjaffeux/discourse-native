@@ -48,5 +48,6 @@ Future<void> openEmojiPickerForTopicComposer({
     stillOwns: owns,
     initialQuery: initialQuery,
     anchor: anchor,
+    centeredOnDesktop: anchor == null,
   );
 }
