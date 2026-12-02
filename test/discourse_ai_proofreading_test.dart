@@ -104,6 +104,17 @@ final class _FailingCredentialReader extends FakeApiCredentialReader {
       throw StateError('Credential storage unavailable');
 }
 
+final class _GatedCredentialReader extends FakeApiCredentialReader {
+  final started = Completer<void>();
+  final key = Completer<String?>();
+
+  @override
+  Future<String?> apiKeyFor(String siteUrl) {
+    started.complete();
+    return key.future;
+  }
+}
+
 final class _FreshAccountHost implements PluginFreshAccountHost {
   _FreshAccountHost(this.data);
 
@@ -180,6 +191,7 @@ final class _HeldSite {
 
 AiProofreadingController _controller({
   SiteConfig? config,
+  PluginSiteConfigReader? siteConfigFor,
   DiscourseUser? user,
   PluginApiTransport? api,
   SiteLifecycle? lifecycle,
@@ -208,7 +220,7 @@ AiProofreadingController _controller({
     ),
     siteState: PluginSiteStateHost(
       currentUserFor: (_) => user,
-      siteConfigFor: (_) => config ?? _enabledConfig,
+      siteConfigFor: siteConfigFor ?? (_) => config ?? _enabledConfig,
     ),
     freshAccount:
         freshAccount ?? _FreshAccountHost((user ?? _allowedUser).plugins),
@@ -944,6 +956,43 @@ void main() {
     expect(messageReply.raw, 'A polished private reply.');
     expect(api.pluginWrites.single.path, aiProofreadingPath);
   });
+
+  test(
+    'private reply skips proofreading if the site disables it during credentials',
+    () async {
+      final api = FakeDiscourseApi(
+        pluginResponses: const {
+          'POST $aiProofreadingPath': {
+            'suggestions': ['A polished private reply.'],
+          },
+        },
+      );
+      final credentials = _GatedCredentialReader();
+      var config = _configWith(allowedInPrivateMessages: true);
+      final controller = _controller(
+        api: api,
+        credentials: credentials,
+        siteConfigFor: (_) => config,
+      );
+      final composer = ComposerController(_messageReplyTarget);
+      addTearDown(controller.dispose);
+      addTearDown(composer.dispose);
+      composer.text.text = 'The original private reply.';
+      controller.setEnabled(composer, true);
+
+      final preparation = controller.prepareComposerSubmit(composer);
+      await credentials.started.future;
+      config = _enabledConfig;
+      credentials.key.complete('api-key');
+      final result = await preparation;
+
+      expect(api.pluginWrites, isEmpty);
+      expect(result.failure, isNull);
+      expect(result.changed, isFalse);
+      expect(result.notice, _proofreadingNotice);
+      expect(composer.raw, 'The original private reply.');
+    },
+  );
 
   test('remembers the choice independently for each account', () async {
     const store = AiProofreadingPreferenceStore();

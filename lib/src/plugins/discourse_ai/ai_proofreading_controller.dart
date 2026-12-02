@@ -149,9 +149,7 @@ final class AiProofreadingController extends FrameSafeNotifier
     }
     // Unknown or withdrawn availability must not hold up posting.
     if (!isAvailable(composer)) {
-      _postingWithout[composer] = true;
-      notifySafely();
-      return _withoutProofreading();
+      return _skipUnavailableProofreading(composer);
     }
 
     final expectedValue = composer.value;
@@ -165,6 +163,9 @@ final class AiProofreadingController extends FrameSafeNotifier
         return const PluginComposerSubmitPreparation.failed(
           WriteException(WriteFailure.conflict),
         );
+      }
+      if (!isAvailable(composer)) {
+        return _skipUnavailableProofreading(composer);
       }
       if (credential.failure case final failure?) throw failure;
       suggestion = await credential.credentials!.run(
@@ -202,6 +203,14 @@ final class AiProofreadingController extends FrameSafeNotifier
       return _withoutProofreading();
     }
     return const PluginComposerSubmitPreparation.proceed(changed: true);
+  }
+
+  PluginComposerSubmitPreparation _skipUnavailableProofreading(
+    ComposerEditorHost composer,
+  ) {
+    _postingWithout[composer] = true;
+    notifySafely();
+    return _withoutProofreading();
   }
 
   PluginComposerSubmitPreparation _withoutProofreading() =>
