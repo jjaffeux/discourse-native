@@ -104,23 +104,23 @@ void main() {
         '> [ ] Quoted\n> [x] Quoted',
       ]) {
         expect(
-          parse(
-            source,
-          ).blocks.any((block) => block.kind == ComposerBlockKind.todo),
+          parse(source).blocks
+              .any((block) => block.kind == ComposerBlockKind.todo),
           isFalse,
         );
       }
     },
   );
 
-  for (final newline in ['\n', '\r\n']) {
-    test('to-do moves preserve single row separators (${newline.length})', () {
+  test('to-do moves preserve single row separators with LF and CRLF', () {
+    for (final newline in ['\n', '\r\n']) {
       final rows = ['[ ] First', '[x] Same', '[ ] Same', '[] '];
       final index = parse(rows.join(newline));
       final move = index.move(index.blocks[1].id, 4)!;
       expect(
         move.after.source,
         [rows[0], rows[2], rows[3], rows[1]].join(newline),
+        reason: "Newline has ${newline.length} code units",
       );
       expect(move.after.blocks.map((block) => block.id), [
         index.blocks[0].id,
@@ -132,8 +132,8 @@ void main() {
         move.mapOffset(index.blocks[1].start + 5),
         move.after.blocks.last.start + 5,
       );
-    });
-  }
+    }
+  });
 
   test(
     'inline BBCode spanning paragraphs remains one protected source block',
@@ -153,14 +153,17 @@ void main() {
     expect(index.blocks.single.kind, ComposerBlockKind.paragraph);
   });
 
-  test('unknown and nested BBCode is opaque instead of draggable fragments', () {
-    final index = parse(
-      'Before\n\n[custom]\nText\n\n[custom]\nNested\n[/custom]\n[/custom]\n\nAfter',
-    );
-    expect(index.blocks, hasLength(3));
-    expect(index.blocks[1].kind, ComposerBlockKind.opaque);
-    expect(index.blocks[1].movable, isFalse);
-  });
+  test(
+    'unknown and nested BBCode is opaque instead of draggable fragments',
+    () {
+      final index = parse(
+        'Before\n\n[custom]\nText\n\n[custom]\nNested\n[/custom]\n[/custom]\n\nAfter',
+      );
+      expect(index.blocks, hasLength(3));
+      expect(index.blocks[1].kind, ComposerBlockKind.opaque);
+      expect(index.blocks[1].movable, isFalse);
+    },
+  );
 
   test('unclosed HTML and reference definitions are not move handles', () {
     expect(parse('<div>\n\nBody\n\nAfter').blocks.single.movable, isFalse);
@@ -264,27 +267,26 @@ void main() {
     expect(index.move(999, 0), isNull);
   });
 
-  for (final newline in ['\n', '\r\n']) {
-    test(
-      'moves within trailing empty lines without reordering blocks (${newline.length})',
-      () {
-        const block = 'Move 😀  ';
-        final source = '$block${newline * 4}';
-        final index = parse(source);
-        final move = index.move(
-          index.blocks.single.id,
-          1,
-          offset: block.length + newline.length * 3,
-        )!;
-        expect(move.after.source, '${newline * 2}$block${newline * 2}');
-        expect(move.after.blocks.single.id, index.blocks.single.id);
-        expect(move.mapOffset(5), newline.length * 2 + 5);
-      },
-    );
+  test('moves within trailing empty lines with LF and CRLF', () {
+    for (final newline in ['\n', '\r\n']) {
+      const block = 'Move 😀  ';
+      final source = '$block${newline * 4}';
+      final index = parse(source);
+      final move = index.move(
+        index.blocks.single.id,
+        1,
+        offset: block.length + newline.length * 3,
+      )!;
+      expect(move.after.source, '${newline * 2}$block${newline * 2}');
+      expect(move.after.blocks.single.id, index.blocks.single.id);
+      expect(move.mapOffset(5), newline.length * 2 + 5);
+    }
+  });
 
-    test(
-      'moves upward between leading whitespace-only lines (${newline.length})',
-      () {
+  test(
+    'moves upward between leading whitespace-only lines with LF and CRLF',
+    () {
+      for (final newline in ['\n', '\r\n']) {
         final source = ' $newline\t$newline$newline## Move';
         final index = parse(source);
         final move = index.move(
@@ -293,13 +295,15 @@ void main() {
           offset: 1 + newline.length,
         )!;
         expect(move.after.source, ' $newline## Move$newline\t$newline');
-      },
-    );
+      }
+    },
+  );
 
-    for (final from in [0, 2]) {
-      test(
-        'inserts from block $from into an exact empty-line boundary (${newline.length})',
-        () {
+  test(
+    'inserts first and last blocks at exact LF and CRLF empty-line boundaries',
+    () {
+      for (final newline in ['\n', '\r\n']) {
+        for (final from in [0, 2]) {
           final source = from == 0
               ? 'Move${newline * 2}Before${newline * 5}After'
               : 'Before${newline * 5}After${newline * 2}Move';
@@ -323,10 +327,10 @@ void main() {
               move.after.byId(block.id)!.start + 1,
             );
           }
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   test(
     'registered components retain their atoms at an empty-line destination',
@@ -349,40 +353,37 @@ void main() {
     },
   );
 
-  test(
-    'empty-line moves retain Markdown separation and reject unsafe destinations',
-    () {
-      final index = parse('Move\n\nBefore\n\n\nAfter');
-      final move = index.move(
-        index.blocks.first.id,
-        2,
-        offset: index.blocks.last.start,
-      )!;
-      expect(move.after.blocks.map((block) => block.source), [
-        'Before',
-        'Move',
-        'After',
-      ]);
-      expect(index.move(index.blocks.first.id, 2, offset: -1), isNull);
-      expect(
-        index.move(index.blocks.first.id, 2, offset: index.source.length + 1),
-        isNull,
-      );
-      expect(
-        index.move(index.blocks.first.id, 2, offset: index.blocks[1].start + 2),
-        isNull,
-      );
-      expect(index.move(index.blocks.first.id, 0, offset: 0), isNull);
+  test('empty-line moves retain Markdown separation and reject unsafe destinations', () {
+    final index = parse('Move\n\nBefore\n\n\nAfter');
+    final move = index.move(
+      index.blocks.first.id,
+      2,
+      offset: index.blocks.last.start,
+    )!;
+    expect(move.after.blocks.map((block) => block.source), [
+      'Before',
+      'Move',
+      'After',
+    ]);
+    expect(index.move(index.blocks.first.id, 2, offset: -1), isNull);
+    expect(
+      index.move(index.blocks.first.id, 2, offset: index.source.length + 1),
+      isNull,
+    );
+    expect(
+      index.move(index.blocks.first.id, 2, offset: index.blocks[1].start + 2),
+      isNull,
+    );
+    expect(index.move(index.blocks.first.id, 0, offset: 0), isNull);
 
-      final lists = parse('- One\n\nSeparator\n\n- Two\n\n\n');
-      expect(
-        lists.move(lists.blocks[1].id, 3, offset: lists.source.length - 1),
-        isNull,
-      );
-      final fence = parse('Before\n\n```\n\nunfinished');
-      expect(fence.move(fence.blocks.first.id, 1, offset: 12), isNull);
-    },
-  );
+    final lists = parse('- One\n\nSeparator\n\n- Two\n\n\n');
+    expect(
+      lists.move(lists.blocks[1].id, 3, offset: lists.source.length - 1),
+      isNull,
+    );
+    final fence = parse('Before\n\n```\n\nunfinished');
+    expect(fence.move(fence.blocks.first.id, 1, offset: 12), isNull);
+  });
 
   test('duplicate paragraphs retain distinct identities during movement', () {
     final index = parse('Same\n\nDifferent\n\nSame');
@@ -558,9 +559,8 @@ void main() {
       // the parse, where no snapshot cache can answer a repeated text, and an
       // eightfold document separates one walk from a search per new block.
       (ComposerBlockIndex, String) typing(int count) {
-        final source = [
-          for (var i = 0; i < count; i++) 'Paragraph $i',
-        ].join('\n\n');
+        final source = [for (var i = 0; i < count; i++) 'Paragraph $i']
+            .join('\n\n');
         final middle = source.indexOf('Paragraph ${count ~/ 2}');
         return (parse(source), source.replaceRange(middle, middle, 'x'));
       }

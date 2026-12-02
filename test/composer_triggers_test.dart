@@ -139,29 +139,46 @@ void main() {
       expect(triggerIn('@${'𐐀' * runMaximum}|'), '-');
     });
 
-    test('opens on the first character of an emoji', () {
-      expect(triggerIn(':|'), '-');
-      expect(triggerIn(':h|'), ':h');
-      expect(triggerIn('Note:|'), '-');
-      expect(triggerIn('Note: |'), '-');
-      expect(triggerIn('a :s|'), ':s');
+    test('emoji completion respects shortcode and caret boundaries', () {
+      for (final (source, expected) in const [
+        (':|', '-'),
+        (':h|', ':h'),
+        ('Note:|', '-'),
+        ('Note: |', '-'),
+        ('a :s|', ':s'),
+        ('a :smile|: and', '-'),
+        ('a :smile| and', ':smile'),
+        ('a :sm|', ':sm'),
+        ('a :smile:|', '-'),
+        ('a :smile: |', '-'),
+        ('a :smile::sm|', '-'),
+        ('at 10:30|', '-'),
+        ('https://a.b|', '-'),
+      ]) {
+        expect(triggerIn(source), expected, reason: source);
+      }
     });
 
-    test('opens immediately on a mention sigil', () {
-      expect(triggerIn('@|'), '@');
-      expect(triggerIn('hello @|'), '@');
-      expect(triggerIn('@j|'), '@j');
-    });
-
-    test('is not an email address', () {
-      expect(triggerIn('joffrey@example|'), '-');
-      expect(triggerIn('write to me@discourse|'), '-');
-    });
-
-    test('opens after the punctuation an aside starts with', () {
-      expect(triggerIn('(@sa|'), '@sa');
-      expect(triggerIn('"@sa|'), '@sa');
-    });
+    test(
+      'mention completion respects sigils, punctuation and caret boundaries',
+      () {
+        for (final (source, expected) in const [
+          ('@|', '@'),
+          ('hello @|', '@'),
+          ('@j|', '@j'),
+          ('joffrey@example|', '-'),
+          ('write to me@discourse|', '-'),
+          ('(@sa|', '@sa'),
+          ('"@sa|', '@sa'),
+          ('hey @s|am and', '-'),
+          ('hey @sam| and', '@sam'),
+          ('hey @sam |', '-'),
+          ('hey @sam there|', '-'),
+        ]) {
+          expect(triggerIn(source), expected, reason: source);
+        }
+      },
+    );
 
     test('a sigil written as code opens no completion', () {
       for (final annotated in [
@@ -193,16 +210,6 @@ void main() {
       expect(triggerIn('an open ` tick @sam|'), '@sam');
     });
 
-    test('needs the caret at the end of the run', () {
-      expect(triggerIn('hey @s|am and'), '-');
-      expect(triggerIn('hey @sam| and'), '@sam');
-    });
-
-    test('closes once the run is over', () {
-      expect(triggerIn('hey @sam |'), '-');
-      expect(triggerIn('hey @sam there|'), '-');
-    });
-
     test('ignores a selection, which is not somebody typing', () {
       const value = TextEditingValue(
         text: 'hey @sam',
@@ -217,55 +224,29 @@ void main() {
       expect(triggerIn('@${'x' * max}|'), '@${'x' * max}');
     });
 
-    test('opens on a hashtag', () {
-      expect(triggerIn('see #|'), '-');
-      expect(triggerIn('see #r|'), '#r');
-      expect(triggerIn('see #random|'), '#random');
-    });
-
-    test('keeps going past the colon of a subcategory', () {
-      // The walk stops at a colon, which leaves `#parent:child` looking like
-      // an emoji called `child`. It is not, and the ref is what the site
-      // cooks against — so a second walk goes looking for the `#`.
-      expect(triggerIn('see #parent:|'), '#parent:');
-      expect(triggerIn('see #parent:ch|'), '#parent:ch');
-      expect(triggerIn('see #name::tag|'), '#name::tag');
-      expect(triggerIn('see #a:b:c|'), '#a:b:c');
-    });
-
     test(
-      'a caret before a shortcode closing colon cannot complete it again',
+      'hashtag completion preserves qualified references and boundaries',
       () {
-        expect(triggerIn('a :smile|: and'), '-');
-        expect(triggerIn('a :smile| and'), ':smile');
+        for (final (source, expected) in const [
+          ('see #|', '-'),
+          ('see #r|', '#r'),
+          ('see #random|', '#random'),
+          ('see #parent:|', '#parent:'),
+          ('see #parent:ch|', '#parent:ch'),
+          ('see #name::tag|', '#name::tag'),
+          ('see #a:b:c|', '#a:b:c'),
+          ('see #parent|:child', '-'),
+          ('see #name|::tag', '-'),
+          ('see #parent:child|', '#parent:child'),
+          ('a#b|', '-'),
+          ('##foo|', '-'),
+          ('see /c/x#y|', '-'),
+          ('(#su|', '#su'),
+        ]) {
+          expect(triggerIn(source), expected, reason: source);
+        }
       },
     );
-
-    test('a shortcode is still a shortcode', () {
-      expect(triggerIn('a :sm|'), ':sm');
-      expect(triggerIn('a :smile:|'), '-');
-      expect(triggerIn('a :smile: |'), '-');
-      expect(triggerIn('a :smile::sm|'), '-');
-      expect(triggerIn('at 10:30|'), '-');
-      expect(triggerIn('https://a.b|'), '-');
-      expect(triggerIn('Note:|'), '-');
-    });
-
-    test('does not complete in the middle of a qualified hashtag', () {
-      expect(triggerIn('see #parent|:child'), '-');
-      expect(triggerIn('see #name|::tag'), '-');
-      expect(triggerIn('see #parent:child|'), '#parent:child');
-    });
-
-    test('a hash inside a word is not a hashtag', () {
-      expect(triggerIn('a#b|'), '-');
-      expect(triggerIn('##foo|'), '-');
-      expect(triggerIn('see /c/x#y|'), '-');
-    });
-
-    test('opens after aside punctuation, like the others', () {
-      expect(triggerIn('(#su|'), '#su');
-    });
 
     test('gives up on a run no hashtag could be', () {
       final max = ComposerTriggerKind.hashtag.maximum;
