@@ -165,6 +165,8 @@ void main() {
       shell.search.requestFocus();
       await tester.pumpAndSettle();
       final firstOpen = _discoveryReads(api) - startup - forumSwitch;
+      expect(shell.globalSearch.scopes, contains(chatSearchScope));
+      expect(find.text(chatSearchScope.label), findsOneWidget);
 
       shell.search.closePanel();
       await tester.pumpAndSettle();
@@ -178,22 +180,6 @@ void main() {
       _proof('first_open_discovery_reads', firstOpen);
       _proof('second_open_discovery_reads', secondOpen);
       expect([startup, forumSwitch, firstOpen, secondOpen], [0, 0, 3, 0]);
-    });
-
-    testWidgets('offers plugin scopes once the first open is answered', (
-      tester,
-    ) async {
-      final shell = createGlobalSearchFixtureController();
-      addTearDown(shell.dispose);
-      await shell.load();
-      await _pumpSearch(tester, shell, const ForumSearch());
-      await tester.pumpAndSettle();
-
-      shell.search.requestFocus();
-      await tester.pumpAndSettle();
-
-      expect(shell.globalSearch.scopes, contains(chatSearchScope));
-      expect(find.text(chatSearchScope.label), findsOneWidget);
     });
 
     testWidgets('runs for a search page that opened without a field', (
