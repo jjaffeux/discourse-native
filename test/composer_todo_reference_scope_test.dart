@@ -12,29 +12,32 @@ void main() {
   final cooking = OfflineCookingService();
   tearDownAll(cooking.dispose);
 
+  final configuration = CookingConfiguration(
+    modules: [
+      CookingModule(
+        id: 'checklist',
+        owner: 'cooking',
+        version: '1',
+        enabledSetting: 'checklist_enabled',
+      ),
+    ],
+  );
+  final snapshot = CookingSnapshot(
+    siteId: 'test-site',
+    accountId: 'test-account',
+    pluginContext: {
+      'cooking': {
+        'settings': {'checklist_enabled': true},
+      },
+    },
+  );
+
   Future<void> expectChecked(String source, int checked) async {
     final result = await cooking.cook(
       CookingRequest(
         raw: source,
-        configuration: CookingConfiguration(
-          modules: [
-            CookingModule(
-              id: 'checklist',
-              owner: 'cooking',
-              version: '1',
-              enabledSetting: 'checklist_enabled',
-            ),
-          ],
-        ),
-        snapshot: CookingSnapshot(
-          siteId: 'test-site',
-          accountId: 'test-account',
-          pluginContext: {
-            'cooking': {
-              'settings': {'checklist_enabled': true},
-            },
-          },
-        ),
+        configuration: configuration,
+        snapshot: snapshot,
       ),
     );
     expect(result.failure, isNull);
@@ -72,12 +75,12 @@ void main() {
       'nested indented code with literal fences':
           '- Parent\n\n      ```\n      $reference\n      ```\n\n$done',
     };
-    for (final entry in codeCases.entries) {
-      test('reference-like ${entry.key} leaves [$marker] checked', () async {
-        expect(composerTaskReferences(entry.value), isEmpty);
+    test('reference-like code leaves [$marker] checked', () async {
+      for (final entry in codeCases.entries) {
+        expect(composerTaskReferences(entry.value), isEmpty, reason: entry.key);
         await expectChecked(entry.value, 1);
-      });
-    }
+      }
+    });
 
     final linkCases = {
       'definition before the list': '$reference\n\n$done',
@@ -96,12 +99,12 @@ void main() {
       'case-insensitive label':
           '$done\n\n[${marker == 'x' ? 'X' : 'x'}]: /path',
     };
-    for (final entry in linkCases.entries) {
-      test('real ${entry.key} keeps [$marker] a link', () async {
-        expect(composerTaskReferences(entry.value), {'[x]'});
+    test('real reference definitions keep [$marker] a link', () async {
+      for (final entry in linkCases.entries) {
+        expect(composerTaskReferences(entry.value), {'[x]'}, reason: entry.key);
         await expectChecked(entry.value, 0);
-      });
-    }
+      }
+    });
   }
 
   test(
@@ -142,21 +145,30 @@ void main() {
     expect(composerTodos(source).where((todo) => todo.checked), hasLength(2));
   });
 
-  for (final source in [
-    '```\n[x]: https://example.com\n```\n\n- [x] Done',
-    '- [ ] Parent\n  ```\n  [x]: https://example.com\n  ```\n- [X] Done',
-    '- [ ] Parent\n\n      [x]: https://example.com\n\n- [x] Done',
-  ]) {
-    testWidgets('editor retains, toggles and undoes checked task: $source', (
-      tester,
-    ) async {
-      final root = await pumpEditor(tester, source);
-      addTearDown(() async {
-        FocusManager.instance.primaryFocus?.unfocus();
-        await tester.pump();
-        await tester.pumpWidget(const SizedBox());
+  testWidgets('editor retains, toggles and undoes checked tasks around code', (
+    tester,
+  ) async {
+    const sources = [
+      '```\n[x]: https://example.com\n```\n\n- [x] Done',
+      '- [ ] Parent\n  ```\n  [x]: https://example.com\n  ```\n- [X] Done',
+      '- [ ] Parent\n\n      [x]: https://example.com\n\n- [x] Done',
+    ];
+    final root = await pumpEditor(tester, sources.first);
+    addTearDown(() async {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    });
+    for (final (index, source) in sources.indexed) {
+      if (index > 0) {
+        root.text.value = TextEditingValue(
+          text: source,
+          selection: TextSelection.collapsed(offset: source.length),
+        );
+        root.history.reset();
         await tester.pumpAndSettle();
-      });
+      }
       final done = bodies(tester).last;
       expect(done.item.checked, isTrue);
       expect(done.text.text, 'Done');
@@ -174,11 +186,11 @@ void main() {
       );
       root.history.undo();
       await tester.pumpAndSettle();
-      expect(root.text.text, source);
+      expect(root.text.text, source, reason: source);
       expect(bodies(tester).last.item.checked, isTrue);
       expect(tester.takeException(), isNull);
-    });
-  }
+    }
+  });
 
   testWidgets('editor propagates a real nested definition document-wide', (
     tester,
