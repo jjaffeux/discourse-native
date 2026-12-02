@@ -1,3 +1,6 @@
+import 'dart:ui' show SemanticsRole;
+
+import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/styleguide/examples/progress_examples.dart';
 import 'package:discourse_native/src/styleguide/styleguide_theme.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
@@ -6,6 +9,44 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets(
+    'labeled progress shows the upload name and percent above the track',
+    (tester) async {
+      final example = progressExamples.examples.firstWhere(
+        (example) => example.title == 'With label and value',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(body: Builder(builder: example.builder)),
+        ),
+      );
+
+      final label = find.text('Upload progress');
+      final value = find.text('56%');
+      final track = find.byType(DProgressTrack);
+      expect(label, findsOneWidget);
+      expect(value, findsOneWidget);
+      expect(tester.getTopLeft(label).dx, tester.getTopLeft(track).dx);
+      expect(tester.getTopRight(value).dx, tester.getTopRight(track).dx);
+      expect(
+        tester.getBottomLeft(label).dy,
+        lessThan(tester.getTopLeft(track).dy),
+      );
+      expect(
+        tester.getBottomRight(value).dy,
+        lessThan(tester.getTopRight(track).dy),
+      );
+
+      final data = tester
+          .getSemantics(find.byType(DProgress))
+          .getSemanticsData();
+      expect(data.role, SemanticsRole.progressBar);
+      expect(data.label, 'Upload progress');
+      expect(data.value, '56');
+    },
+  );
+
   testWidgets(
     'all progress compositions fit narrow scaled RTL and live palettes',
     (tester) async {

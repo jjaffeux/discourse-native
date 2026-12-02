@@ -11,9 +11,10 @@ final progressExamples = ComponentExamples(
   notes:
       'Default range is 0–100; use max: 1 for fractional '
       'application values. Null/non-finite values are unknown; finite values clamp '
-      'to min/max. Progress is read-only and does not take keyboard focus. '
-      'DProgressLabel provides its accessible name; provide semanticsLabel when '
-      'no visible label exists. DProgressValue supports localized builders. '
+      'between zero and max. Progress is read-only and does not take keyboard focus. '
+      'Use semanticsLabel for the accessible name. When DProgressLabel repeats '
+      'that name visually, wrap it in ExcludeSemantics. DProgressValue supports '
+      'localized builders. '
       'A 150ms fill transition respects reduced motion. Unknown work uses a '
       'one-third moving segment (static with reduced motion), a documented native '
       'adaptation for existing async strips. DButton controls temporarily replace '
@@ -30,10 +31,57 @@ final progressExamples = ComponentExamples(
     StyleguideExample(
       title: 'With label and value',
       description:
-          'Source composition at 56%, with a full-width track below the header.',
+          'Show the upload name and percentage above a full-width track. '
+          'The progress indicator announces the name and current value.',
       states: const ['Label', 'Value', 'Composition'],
-      code: "const DProgress(value: 56,\n  \n  \n)",
-      builder: (_) => const _ReferenceFrame(child: DProgress(value: 56)),
+      code: '''const DProgress(
+  value: 56,
+  semanticsLabel: 'Upload progress',
+  track: Column(
+    mainAxisSize: MainAxisSize.min,
+    spacing: DSpacing.sm,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: DSpacing.sm,
+        children: [
+          Expanded(
+            child: ExcludeSemantics(
+              child: DProgressLabel(child: Text('Upload progress')),
+            ),
+          ),
+          DProgressValue(),
+        ],
+      ),
+      DProgressTrack(),
+    ],
+  ),
+)''',
+      builder: (_) => const _ReferenceFrame(
+        child: DProgress(
+          value: 56,
+          semanticsLabel: 'Upload progress',
+          track: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: DSpacing.sm,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: DSpacing.sm,
+                children: [
+                  Expanded(
+                    child: ExcludeSemantics(
+                      child: DProgressLabel(child: Text('Upload progress')),
+                    ),
+                  ),
+                  DProgressValue(),
+                ],
+              ),
+              DProgressTrack(),
+            ],
+          ),
+        ),
+      ),
     ),
     StyleguideExample(
       title: 'Controlled',
