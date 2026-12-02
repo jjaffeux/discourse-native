@@ -211,21 +211,6 @@ void _registerReactionAndLikeTests() {
       variant: TargetPlatformVariant.only(TargetPlatform.linux),
     );
 
-    testWidgets('a like of your own is the heart that takes it back', (
-      tester,
-    ) async {
-      await openTopic(
-        tester,
-        first: post(likeCount: 1, liked: true, canLike: false, canUnlike: true),
-      );
-
-      await openPostMenu(tester);
-
-      expect(menuAction('Remove like'), findsOneWidget);
-      expect(menuAction('Like'), findsNothing);
-      expect(menuAction('React'), findsNothing);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
     testWidgets('a like past the undo window leaves nothing to press', (
       tester,
     ) async {
@@ -265,6 +250,12 @@ void _registerReactionAndLikeTests() {
         first: post(likeCount: 1, liked: true, canLike: false, canUnlike: true),
       );
 
+      await openPostMenu(tester);
+      expect(menuAction('Remove like'), findsOneWidget);
+      expect(menuAction('Like'), findsNothing);
+      expect(menuAction('React'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
       await tester.tap(count('1'));
       await tester.pumpAndSettle();
 
