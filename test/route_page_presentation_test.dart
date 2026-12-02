@@ -17,18 +17,21 @@ import 'support/native_ui_evidence.dart';
 
 void main() {
   for (final platform in [TargetPlatform.iOS, TargetPlatform.linux]) {
-    for (final page in [
-      CorePage.categories,
-      CorePage.tags,
-      CorePage.users,
-      CorePage.drafts,
-      CorePage.appearance,
-      CorePage.forumAbout,
-      CorePage.bookmarks,
-    ]) {
-      testWidgets('${page.name} has one page title on $platform', (
-        tester,
-      ) async {
+    testWidgets('each signed-in page has one title on $platform', (
+      tester,
+    ) async {
+      final shell = await _shell(platform);
+      final original = shell.currentContent;
+      const pages = [
+        CorePage.categories,
+        CorePage.tags,
+        CorePage.users,
+        CorePage.drafts,
+        CorePage.appearance,
+        CorePage.forumAbout,
+        CorePage.bookmarks,
+      ];
+      for (final (index, page) in pages.indexed) {
         final route = switch (page) {
           CorePage.categories => ContentRoute.allCategories(),
           CorePage.appearance => ContentRoute.appearance(),
@@ -45,7 +48,6 @@ void main() {
             icon: DIcons.list,
           ),
         };
-        final shell = await _shell(platform);
         shell.pushContent(route);
         if (page == CorePage.categories) {
           await shell.loadCategories(shell.currentInstance!.url);
@@ -53,7 +55,7 @@ void main() {
         await _pump(tester, shell, platform);
 
         final title = _pageTitles(tester, route.title);
-        expect(title, findsOneWidget);
+        expect(title, findsOneWidget, reason: page.name);
         final hasShellHeader =
             page == CorePage.forumAbout ||
             platform == TargetPlatform.iOS &&
@@ -61,14 +63,21 @@ void main() {
         expect(
           find.byKey(const ValueKey('content-header')),
           hasShellHeader ? findsOneWidget : findsNothing,
+          reason: page.name,
         );
         expect(tester.getRect(title).top, greaterThanOrEqualTo(0));
-        expect(tester.takeException(), isNull);
+        expect(tester.takeException(), isNull, reason: page.name);
         if (page == CorePage.users || page == CorePage.forumAbout) {
           await captureNativeUi(tester, '${platform.name}-${page.name}');
         }
-      }, variant: TargetPlatformVariant.only(platform));
-    }
+        if (index + 1 < pages.length) {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+          expect(shell.handleBack(canReturnToSidebar: false), isTrue);
+          expect(shell.currentContent?.id, original?.id, reason: page.name);
+        }
+      }
+    }, variant: TargetPlatformVariant.only(platform));
 
     testWidgets('summary retains its platform header on $platform', (
       tester,

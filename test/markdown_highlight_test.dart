@@ -142,153 +142,87 @@ const List<String> samples = [
 
 void main() {
   group('scanMarkdown', () {
-    test('leaves prose alone', () {
-      expect(
-        annotate('plain prose with no marks at all'),
-        'plain prose '
-        'with no marks at all',
-      );
-    });
-
-    test('dims the markers and styles what is between them', () {
-      expect(annotate('**bold**'), '<m>**</><b>bold</><m>**</>');
-      expect(annotate('*italic*'), '<m>*</><i>italic</><m>*</>');
-      expect(annotate('~~struck~~'), '<m>~~</><s>struck</><m>~~</>');
-    });
-
-    test('lets a mark open inside another', () {
-      expect(
-        annotate('**bold with `code` inside**'),
-        '<m>**</><b>bold with </><m+b>`</><b+code>code</><m+b>`</>'
-        '<b> inside</><m>**</>',
-      );
-    });
-
-    test('reads a double underscore the way the site does', () {
-      expect(annotate('__bold__'), '<m>__</><b>bold</><m>__</>');
-      expect(annotate('___both___'), '<m>___</><b+i>both</><m>___</>');
-      expect(
-        annotate('__bold__ and _italic_'),
-        '<m>__</><b>bold</><m>__</> and <m>_</><i>italic</><m>_</>',
-      );
-      expect(annotate('snake__case__name'), 'snake__case__name');
-    });
-
-    test('a run of delimiters is one mark or none, never a piece of one', () {
-      expect(annotate('a ** b ** c'), 'a ** b ** c');
-      expect(annotate('****'), '****');
-      expect(annotate('a __ b __ c'), 'a __ b __ c');
-      expect(annotate('***both***'), '<m>***</><b+i>both</><m>***</>');
-      expect(annotate('*a**b*'), '<m>*</><i>a**b</><m>*</>');
-    });
-
-    test('does not mistake arithmetic for emphasis', () {
-      expect(annotate('2 * 3 * 4 = 24'), '2 * 3 * 4 = 24');
-      expect(annotate('a * b * c'), 'a * b * c');
-    });
-
-    test('leaves an underscore inside a word alone', () {
-      expect(
-        annotate('snake_case_name stays a name'),
-        'snake_case_name '
-        'stays a name',
-      );
-    });
-
-    test('leaves an unterminated marker as text', () {
-      expect(annotate('**unterminated'), '**unterminated');
-    });
-
-    test('needs something other than space against each marker', () {
-      expect(annotate('* not italic *'), '* not italic *');
-      expect(annotate('_ x _'), '_ x _');
-      expect(annotate('~~ x ~~'), '~~ x ~~');
-      expect(annotate('*\u{00a0}x\u{00a0}*'), '*\u{00a0}x\u{00a0}*');
-    });
-
-    test('pairs markers left to right and shortest first', () {
-      expect(
-        annotate('*a*b*c*'),
-        '<m>*</><i>a</><m>*</>b<m>*</><i>c</><m>*</>',
-      );
-    });
-
-    test('needs a word boundary either side of an underscore pair', () {
-      expect(annotate('_a_b_c_'), '<m>_</><i>a_b_c</><m>_</>');
-      expect(annotate('x_y_z'), 'x_y_z');
-      expect(annotate('_a_ b'), '<m>_</><i>a</><m>_</> b');
-    });
-
-    test('lets a mark wrap a line break inside its paragraph', () {
-      expect(
-        annotate('*over\ntwo lines*'),
-        '<m>*</><i>over\ntwo lines</><m>*</>',
-      );
-    });
-
-    test('stops a mark at a paragraph break', () {
-      expect(annotate('*open\n\nclosed*'), '*open\n\nclosed*');
-    });
-
-    test('stops a mark at a fenced block', () {
-      // Fences split inline delimiter pairing into separate blocks.
-      expect(
-        annotate('*open\n```\ncode\n```\nclosed*'),
-        '*open\n<m>```</>\n<block>code\n</><m>```</>\nclosed*',
-      );
+    test('annotates emphasis and respects delimiter and block boundaries', () {
+      for (final (source, expected) in const [
+        (
+          'plain prose with no marks at all',
+          'plain prose '
+              'with no marks at all',
+        ),
+        ('**bold**', '<m>**</><b>bold</><m>**</>'),
+        ('*italic*', '<m>*</><i>italic</><m>*</>'),
+        ('~~struck~~', '<m>~~</><s>struck</><m>~~</>'),
+        (
+          '**bold with `code` inside**',
+          '<m>**</><b>bold with </><m+b>`</><b+code>code</><m+b>`</>'
+              '<b> inside</><m>**</>',
+        ),
+        ('__bold__', '<m>__</><b>bold</><m>__</>'),
+        ('___both___', '<m>___</><b+i>both</><m>___</>'),
+        (
+          '__bold__ and _italic_',
+          '<m>__</><b>bold</><m>__</> and <m>_</><i>italic</><m>_</>',
+        ),
+        ('snake__case__name', 'snake__case__name'),
+        ('a ** b ** c', 'a ** b ** c'),
+        ('****', '****'),
+        ('a __ b __ c', 'a __ b __ c'),
+        ('***both***', '<m>***</><b+i>both</><m>***</>'),
+        ('*a**b*', '<m>*</><i>a**b</><m>*</>'),
+        ('2 * 3 * 4 = 24', '2 * 3 * 4 = 24'),
+        ('a * b * c', 'a * b * c'),
+        (
+          'snake_case_name stays a name',
+          'snake_case_name '
+              'stays a name',
+        ),
+        ('**unterminated', '**unterminated'),
+        ('* not italic *', '* not italic *'),
+        ('_ x _', '_ x _'),
+        ('~~ x ~~', '~~ x ~~'),
+        ('*\u{00a0}x\u{00a0}*', '*\u{00a0}x\u{00a0}*'),
+        ('*a*b*c*', '<m>*</><i>a</><m>*</>b<m>*</><i>c</><m>*</>'),
+        ('_a_b_c_', '<m>_</><i>a_b_c</><m>_</>'),
+        ('x_y_z', 'x_y_z'),
+        ('_a_ b', '<m>_</><i>a</><m>_</> b'),
+        ('*over\ntwo lines*', '<m>*</><i>over\ntwo lines</><m>*</>'),
+        ('*open\n\nclosed*', '*open\n\nclosed*'),
+        (
+          '*open\n```\ncode\n```\nclosed*',
+          '*open\n<m>```</>\n<block>code\n</><m>```</>\nclosed*',
+        ),
+      ]) {
+        expect(annotate(source), expected, reason: jsonEncode(source));
+      }
     });
   });
 
   group('code', () {
-    test('takes everything inside it literally', () {
-      expect(annotate('`**not bold**`'), '<m>`</><code>**not bold**</><m>`</>');
-    });
-
-    test('lets a longer fence hold a backtick', () {
-      expect(annotate('``a ` b``'), '<m>``</><code>a ` b</><m>``</>');
-    });
-
-    test('an escaped backtick opens nothing', () {
-      // CommonMark treats an escaped backtick as text outside code spans.
-      expect(annotate(r'a \`b\` c'), r'a <m>\</>`b<m>\</>` c');
-      expect(
-        annotate(r'say \`this **bold** stays\` bold'),
-        r'say <m>\</>`this <m>**</><b>bold</><m>**</> stays<m>\</>` bold',
-      );
-    });
-
-    test('a backslash spends itself on the next character', () {
-      expect(annotate(r'a \\`code`'), r'a <m>\</>\<m>`</><code>code</><m>`</>');
-    });
-
-    test('a delimiter is a whole run of backticks, not a prefix of one', () {
-      expect(annotate('`a``'), '`a``');
-      expect(annotate('``a`'), '``a`');
-    });
-
-    test('wraps a line break inside its paragraph', () {
-      expect(
-        annotate('one `two\nthree` four'),
-        'one <m>`</><code>two\nthree</><m>`</> four',
-      );
-    });
-
-    test(
-      'does not reach across a paragraph break for its closing backtick',
-      () {
-        expect(annotate('a `b\n\nc` d'), 'a `b\n\nc` d');
-        expect(
-          annotate('a `b\n\n**bold** and @sam\n\nc` d'),
+    test('annotates inline code and respects escapes and block boundaries', () {
+      for (final (source, expected) in const [
+        ('`**not bold**`', '<m>`</><code>**not bold**</><m>`</>'),
+        ('``a ` b``', '<m>``</><code>a ` b</><m>``</>'),
+        (r'a \`b\` c', r'a <m>\</>`b<m>\</>` c'),
+        (
+          r'say \`this **bold** stays\` bold',
+          r'say <m>\</>`this <m>**</><b>bold</><m>**</> stays<m>\</>` bold',
+        ),
+        (r'a \\`code`', r'a <m>\</>\<m>`</><code>code</><m>`</>'),
+        ('`a``', '`a``'),
+        ('``a`', '``a`'),
+        ('one `two\nthree` four', 'one <m>`</><code>two\nthree</><m>`</> four'),
+        ('a `b\n\nc` d', 'a `b\n\nc` d'),
+        (
+          'a `b\n\n**bold** and @sam\n\nc` d',
           'a `b\n\n<m>**</><b>bold</><m>**</> and <at>@sam</>\n\nc` d',
-        );
-      },
-    );
-
-    test('each paragraph pairs its own backticks', () {
-      expect(
-        annotate('let `x = 1`\n\nand ``y``'),
-        'let <m>`</><code>x = 1</><m>`</>\n\nand <m>``</><code>y</><m>``</>',
-      );
+        ),
+        (
+          'let `x = 1`\n\nand ``y``',
+          'let <m>`</><code>x = 1</><m>`</>\n\nand <m>``</><code>y</><m>``</>',
+        ),
+      ]) {
+        expect(annotate(source), expected, reason: jsonEncode(source));
+      }
     });
 
     test('tokenises a fence that names its language', () {
@@ -669,10 +603,28 @@ void main() {
   });
 
   group('hashtags', () {
-    test('finds categories and tags', () {
-      expect(annotate('see #support'), 'see <hash>#support</>');
-      expect(annotate('see #parent:child'), 'see <hash>#parent:child</>');
-      expect(annotate('see #name::tag'), 'see <hash>#name::tag</>');
+    test('annotates hashtags only at valid syntax boundaries', () {
+      for (final (source, expected) in const [
+        ('see #support', 'see <hash>#support</>'),
+        ('see #parent:child', 'see <hash>#parent:child</>'),
+        ('see #name::tag', 'see <hash>#name::tag</>'),
+        ('# Heading', '<m+h># </><h>Heading</>'),
+        ('#Heading', '<hash>#Heading</>'),
+        ('# See #support', '<m+h># </><h>See </><h+hash>#support</>'),
+        ('a#b', 'a#b'),
+        ('##foo', '##foo'),
+        ('https://example.com/a#top', '<url>https://example.com/a#top</>'),
+        ('`#support`', '<m>`</><code>#support</><m>`</>'),
+        (
+          '[x](https://a.b/#c)',
+          '<m>[</><text>x</><m>](</><url>https://a.b/#c</><m>)</>',
+        ),
+        ('#a_b_c', '<hash>#a_b_c</>'),
+        ('see #support.', 'see <hash>#support</>.'),
+        ('(#support)', '(<hash>#support</>)'),
+      ]) {
+        expect(annotate(source), expected, reason: jsonEncode(source));
+      }
     });
 
     test('carries the ref, sigil stripped', () {
@@ -681,30 +633,6 @@ void main() {
           'see #parent:child',
         ).firstWhere((r) => r.has(Md.hashtag)).token,
         'parent:child',
-      );
-    });
-
-    test('a heading is not a hashtag', () {
-      expect(annotate('# Heading'), '<m+h># </><h>Heading</>');
-      expect(annotate('#Heading'), '<hash>#Heading</>');
-    });
-
-    test('a hashtag inside a heading is still a hashtag', () {
-      expect(
-        annotate('# See #support'),
-        '<m+h># </><h>See </><h+hash>#support</>',
-      );
-    });
-
-    test('is not a hash inside a word', () {
-      expect(annotate('a#b'), 'a#b');
-      expect(annotate('##foo'), '##foo');
-    });
-
-    test('leaves a URL fragment alone', () {
-      expect(
-        annotate('https://example.com/a#top'),
-        '<url>https://example.com/a#top</>',
       );
     });
 
@@ -717,23 +645,6 @@ void main() {
     test('keeps two apart when they really are two', () {
       final runs = scanMarkdown('#a #b').where((r) => r.has(Md.hashtag));
       expect(runs.map((r) => r.token), ['a', 'b']);
-    });
-
-    test('code and link addresses take it literally', () {
-      expect(annotate('`#support`'), '<m>`</><code>#support</><m>`</>');
-      expect(
-        annotate('[x](https://a.b/#c)'),
-        '<m>[</><text>x</><m>](</><url>https://a.b/#c</><m>)</>',
-      );
-    });
-
-    test('keeps its underscores out of emphasis', () {
-      expect(annotate('#a_b_c'), '<hash>#a_b_c</>');
-    });
-
-    test('stops before trailing punctuation', () {
-      expect(annotate('see #support.'), 'see <hash>#support</>.');
-      expect(annotate('(#support)'), '(<hash>#support</>)');
     });
   });
 
