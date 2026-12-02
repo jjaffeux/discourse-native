@@ -619,6 +619,40 @@ void main() {
     }
   });
 
+  testWidgets('phone search focus can scroll a short picker to Retry', (
+    tester,
+  ) async {
+    final controller = _controller(
+      FakeDiscourseApi(gifFailure: SiteLookupFailure.unreachable),
+    );
+    addTearDown(controller.dispose);
+    await controller.loadCategories();
+    await _pumpPicker(
+      tester,
+      controller,
+      platform: TargetPlatform.iOS,
+      height: 180,
+    );
+    await tester.pumpAndSettle();
+
+    final retry = find.byKey(const ValueKey('gif-picker-retry'));
+    expect(retry.hitTestable(), findsNothing);
+    final input = tester.widget<EditableText>(find.byType(EditableText));
+    expect(input.focusNode.hasFocus, isTrue);
+
+    Actions.invoke(
+      tester.element(find.byKey(const ValueKey('gif-picker-search'))),
+      const ScrollIntent(
+        direction: AxisDirection.down,
+        type: ScrollIncrementType.page,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(retry.hitTestable(), findsOneWidget);
+    expect(input.focusNode.hasFocus, isTrue);
+  });
+
   for (final terminalFirstPage in [true, false]) {
     testWidgets('terminal zero removes picker pagination '
         '(first page: $terminalFirstPage)', (tester) async {
@@ -742,23 +776,27 @@ GifPickerController _controller(GifsApi api) => GifPickerController(
   searchDebounce: Duration.zero,
 );
 
-Future<void> _pumpPicker(WidgetTester tester, GifPickerController controller) =>
-    tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light.copyWith(platform: TargetPlatform.macOS),
-        home: Scaffold(
-          body: SizedBox(
-            width: 620,
-            height: 500,
-            child: GifPicker(
-              controller: controller,
-              siteUrl: _siteUrl,
-              onPicked: (_) {},
-            ),
-          ),
+Future<void> _pumpPicker(
+  WidgetTester tester,
+  GifPickerController controller, {
+  TargetPlatform platform = TargetPlatform.macOS,
+  double height = 500,
+}) => tester.pumpWidget(
+  MaterialApp(
+    theme: AppTheme.light.copyWith(platform: platform),
+    home: Scaffold(
+      body: SizedBox(
+        width: 620,
+        height: height,
+        child: GifPicker(
+          controller: controller,
+          siteUrl: _siteUrl,
+          onPicked: (_) {},
         ),
       ),
-    );
+    ),
+  ),
+);
 
 final List<GifResult> _firstPage = List.unmodifiable([
   for (var index = 0; index < 40; index++)

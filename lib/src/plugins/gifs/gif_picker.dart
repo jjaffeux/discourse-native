@@ -543,7 +543,7 @@ class _InlineError extends StatelessWidget {
   );
 }
 
-class _PickerMessage extends StatelessWidget {
+class _PickerMessage extends StatefulWidget {
   const _PickerMessage({
     required this.icon,
     required this.message,
@@ -557,34 +557,59 @@ class _PickerMessage extends StatelessWidget {
   final bool liveRegion;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
+  State<_PickerMessage> createState() => _PickerMessageState();
+}
+
+class _PickerMessageState extends State<_PickerMessage> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // When the route supplies the primary controller, keyboard scroll actions
+    // can reach the message from outside the viewport.
+    final primary =
+        PrimaryScrollController.shouldInherit(context, Axis.vertical)
+        ? PrimaryScrollController.maybeOf(context)
+        : null;
+    final viewport = DScrollViewport(
+      controller: primary ?? _scroll,
       padding: const EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           DIcon(
-            icon,
+            widget.icon,
             size: 28,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 12),
-          if (liveRegion)
+          if (widget.liveRegion)
             Semantics(
               container: true,
               liveRegion: true,
-              child: Text(message, textAlign: TextAlign.center),
+              child: Text(widget.message, textAlign: TextAlign.center),
             )
           else
-            Text(message, textAlign: TextAlign.center),
-          if (action case final action?) ...[
+            Text(widget.message, textAlign: TextAlign.center),
+          if (widget.action case final action?) ...[
             const SizedBox(height: 12),
             action,
           ],
         ],
       ),
-    ),
-  );
+    );
+    return Center(
+      child: primary == null
+          ? viewport
+          : PrimaryScrollController.none(child: viewport),
+    );
+  }
 }
 
 class _KlipyAttribution extends StatelessWidget {
