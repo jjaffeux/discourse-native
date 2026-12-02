@@ -12,8 +12,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-    'the label activates its native checkbox with one semantic name',
+    'checkbox labels share pointer, semantics and keyboard activation',
     (tester) async {
+      final checkboxFocus = FocusNode();
+      final nextFocus = FocusNode();
+      addTearDown(checkboxFocus.dispose);
+      addTearDown(nextFocus.dispose);
       final semantics = tester.ensureSemantics();
       try {
         bool checked = false;
@@ -21,15 +25,31 @@ void main() {
           tester,
           Center(
             child: StatefulBuilder(
-              builder: (context, setState) => DCheckbox(
-                contentPadding: EdgeInsets.zero,
-                value: checked,
-                onChanged: (value) => setState(() => checked = value ?? false),
-                title: const DLabel(child: Text('Accept terms')),
+              builder: (context, setState) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DCheckbox(
+                    contentPadding: EdgeInsets.zero,
+                    focusNode: checkboxFocus,
+                    autofocus: true,
+                    value: checked,
+                    onChanged: (value) =>
+                        setState(() => checked = value ?? false),
+                    title: const DLabel(child: Text('Accept terms')),
+                  ),
+                  const SizedBox(height: 8),
+                  DButton(
+                    focusNode: nextFocus,
+                    onPressed: () {},
+                    label: const Text('Next control'),
+                  ),
+                ],
               ),
             ),
           ),
         );
+        await tester.pump();
+        expect(checkboxFocus.hasFocus, isTrue);
         final control = find.bySemanticsLabel('Accept terms');
         expect(control, findsOneWidget);
         var node = tester.getSemantics(control);
@@ -79,120 +99,82 @@ void main() {
         );
         await tester.pump();
         expect(checked, isFalse);
-      } finally {
-        semantics.dispose();
-      }
-    },
-  );
-
-  testWidgets('keyboard focus belongs to the control and skips the label', (
-    tester,
-  ) async {
-    final checkboxFocus = FocusNode();
-    final nextFocus = FocusNode();
-    addTearDown(checkboxFocus.dispose);
-    addTearDown(nextFocus.dispose);
-    bool checked = false;
-    await _pump(
-      tester,
-      StatefulBuilder(
-        builder: (context, setState) => Column(
-          children: [
-            DCheckbox(
-              focusNode: checkboxFocus,
-              autofocus: true,
-              value: checked,
-              onChanged: (value) => setState(() => checked = value ?? false),
-              title: const DLabel(child: Text('Keyboard label')),
-            ),
-            DButton(
-              focusNode: nextFocus,
-              onPressed: () {},
-              label: const Text('Next control'),
-            ),
-          ],
-        ),
-      ),
-    );
-    await tester.pump();
-    expect(checkboxFocus.hasFocus, isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.pump();
-    expect(checked, isTrue);
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
-    expect(nextFocus.hasFocus, isTrue);
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-    await tester.pump();
-    expect(checkboxFocus.hasFocus, isTrue);
-    await tester.pumpWidget(const SizedBox());
-    expect(checkboxFocus.hasFocus, isFalse);
-    expect(tester.takeException(), isNull);
-    // Native owners borrow the nodes; the caller can still use them.
-    checkboxFocus.addListener(() {});
-  });
-
-  testWidgets(
-    'disabled label retains its name and checked state without actions',
-    (tester) async {
-      final semantics = tester.ensureSemantics();
-      try {
-        await _pump(
-          tester,
-          const DCheckbox(
-            value: true,
-            onChanged: null,
-            title: DLabel(enabled: false, child: Text('Disabled label')),
-          ),
-        );
-        final node = tester.getSemantics(
-          find.bySemanticsLabel('Disabled label'),
-        );
-        expect(
-          node.getSemanticsData().flagsCollection.isEnabled,
-          Tristate.isFalse,
-        );
-        expect(
-          node.getSemanticsData().flagsCollection.isChecked,
-          CheckedState.isTrue,
-        );
-        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
-        await tester.tap(find.text('Disabled label'), warnIfMissed: false);
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        checkboxFocus.requestFocus();
+        await tester.pump();
         await tester.sendKeyEvent(LogicalKeyboardKey.space);
         await tester.pump();
+        expect(checked, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(nextFocus.hasFocus, isTrue);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pump();
+        expect(checkboxFocus.hasFocus, isTrue);
+        await tester.pumpWidget(const SizedBox());
+        expect(checkboxFocus.hasFocus, isFalse);
         expect(tester.takeException(), isNull);
+        // Native owners borrow the nodes; the caller can still use them.
+        checkboxFocus.addListener(() {});
       } finally {
         semantics.dispose();
       }
     },
   );
 
-  testWidgets('disabled content cannot activate or take keyboard focus', (
+  testWidgets('disabled labels keep their state and prevent activation', (
     tester,
   ) async {
     final focus = FocusNode();
     addTearDown(focus.dispose);
     int activations = 0;
-    await _pump(
-      tester,
-      DLabel(
-        enabled: false,
-        child: DButton(
-          focusNode: focus,
-          onPressed: () => activations++,
-          label: const Text('Nested action'),
+    final semantics = tester.ensureSemantics();
+    try {
+      await _pump(
+        tester,
+        Column(
+          children: [
+            const DCheckbox(
+              value: true,
+              onChanged: null,
+              title: DLabel(enabled: false, child: Text('Disabled label')),
+            ),
+            DLabel(
+              enabled: false,
+              child: DButton(
+                focusNode: focus,
+                onPressed: () => activations++,
+                label: const Text('Nested action'),
+              ),
+            ),
+          ],
         ),
-      ),
-    );
-    await tester.tap(find.text('Nested action'), warnIfMissed: false);
-    focus.requestFocus();
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    expect(focus.hasFocus, isFalse);
-    expect(activations, 0);
+      );
+      final node = tester.getSemantics(find.bySemanticsLabel('Disabled label'));
+      expect(
+        node.getSemanticsData().flagsCollection.isEnabled,
+        Tristate.isFalse,
+      );
+      expect(
+        node.getSemanticsData().flagsCollection.isChecked,
+        CheckedState.isTrue,
+      );
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isFalse);
+      await tester.tap(find.text('Disabled label'), warnIfMissed: false);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Nested action'), warnIfMissed: false);
+      focus.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(focus.hasFocus, isFalse);
+      expect(activations, 0);
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets(
