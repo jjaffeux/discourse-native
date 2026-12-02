@@ -33,6 +33,58 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
+  testWidgets('a vote during refresh keeps Refresh answers available', (
+    tester,
+  ) async {
+    final f = await fixture.pumpFixture(tester, desktop);
+    final tracker = FakeSiteTracker.built.lastWhere(
+      (t) => t.siteUrl == fixture.site,
+    );
+    final refresh = find.text('Refresh answers');
+    const path = '/t/7.json?post_number=1';
+    void deliverVote(int score) {
+      tracker.deliverTopicMessage('/topic/7', {
+        'type': 'post_voting_post_voted',
+        'id': 102,
+        'post_voting_vote_count': score,
+        'post_voting_has_votes': true,
+      });
+    }
+
+    expect(refresh, findsNothing);
+    deliverVote(4);
+    await fixture.frames(tester);
+    expect(refresh, findsOneWidget);
+
+    final gate = Completer<void>();
+    f.api.pluginReadGates[path] = gate;
+    f.api.pluginReadPaths.clear();
+    f.api.pluginResponses['GET $path'] = fixture.topic(
+      posts: [fixture.post(1), fixture.post(3), fixture.post(2, score: 4)],
+    );
+    await tester.tap(refresh);
+    await tester.pump();
+    expect(f.api.pluginReadPaths.where((value) => value == path), hasLength(1));
+
+    deliverVote(13);
+    await tester.pump();
+    gate.complete();
+    await fixture.frames(tester);
+    expect(refresh, findsOneWidget);
+
+    f.api.pluginReadGates.remove(path);
+    f.api.pluginResponses['GET $path'] = fixture.topic(
+      ids: [101, 102, 103],
+      posts: [fixture.post(1), fixture.post(2, score: 13), fixture.post(3)],
+    );
+    await tester.tap(refresh);
+    await fixture.frames(tester);
+    expect(f.api.pluginReadPaths.where((value) => value == path), hasLength(2));
+    expect(refresh, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets(
     'refresh retires a held page without retaining busy state or stale rows',
     (tester) async {

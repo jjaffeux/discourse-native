@@ -51,10 +51,12 @@ final class PostVotingController extends FrameSafeNotifier {
   final Set<int> loadedIds = {};
   final Set<int> _unavailable = {};
   final Set<int> _dirtyComments = {};
-  bool loading = false, loadingMore = false, rankDirty = false;
+  bool loading = false, loadingMore = false;
   Object? error;
   bool? _failedPageWasEarlier;
   int _generation = 0;
+  int _rankRevision = 0;
+  int _refreshedRankRevision = 0;
   late final int _epoch;
   StreamSubscription<Object?>? _events;
   bool _wasForeground = false;
@@ -85,6 +87,7 @@ final class PostVotingController extends FrameSafeNotifier {
 
   bool get hasMore => _missing().isNotEmpty;
   bool get hasEarlier => _missing(earlier: true).isNotEmpty;
+  bool get rankDirty => _rankRevision != _refreshedRankRevision;
   List<int> get visibleIds => [
     for (final id in orderedIds)
       if (loadedIds.contains(id) && reader.post(id) != null) id,
@@ -110,6 +113,7 @@ final class PostVotingController extends FrameSafeNotifier {
     beforeRefresh?.call();
     final generation = ++_generation;
     final requestedOrder = order;
+    final requestedRankRevision = _rankRevision;
     loading = true;
     loadingMore = false;
     error = null;
@@ -141,7 +145,7 @@ final class PostVotingController extends FrameSafeNotifier {
       loadedIds.removeWhere((id) => !orderedIds.contains(id));
       loadedIds.addAll(receipt.postIds);
       _unavailable.clear();
-      rankDirty = false;
+      _refreshedRankRevision = requestedRankRevision;
       final question = orderedIds.firstOrNull;
       if (question != null && !loadedIds.contains(question)) {
         await _load([question], generation);
@@ -316,7 +320,7 @@ final class PostVotingController extends FrameSafeNotifier {
     final type = value['type'];
     if (type == 'post_voting_post_voted') {
       services.actions.votedEvent(reader, value);
-      rankDirty = true;
+      _rankRevision++;
       notifySafely();
       return;
     }
@@ -358,7 +362,7 @@ final class PostVotingController extends FrameSafeNotifier {
           'unliked',
         }.contains(type) ||
         value['reload_topic'] == true) {
-      rankDirty = true;
+      _rankRevision++;
       notifySafely();
     }
   }
