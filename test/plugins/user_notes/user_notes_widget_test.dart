@@ -111,6 +111,45 @@ void main() {
       },
     );
   }
+  testWidgets('a too-long user note replaces the previous server error', (
+    tester,
+  ) async {
+    final f = NotesFixture(maximumLength: 12);
+    addTearDown(() => tester.runAsync(f.dispose));
+    f.transport.responders['GET /user_notes.json?user_id=7'] = (_) =>
+        notesPage([]);
+    await _mount(tester, f);
+    await tester.tap(find.byTooltip('User notes (1)'));
+    await tester.pumpAndSettle();
+
+    final input = find.byType(DTextarea);
+    final add = find.widgetWithText(DButton, 'Add user note');
+    const serverError = 'Rejected by the server';
+    f.transport.responders.remove('POST /user_notes');
+    f.transport.failures['POST /user_notes'] = const WriteException(
+      WriteFailure.validation,
+      errors: [serverError],
+    );
+    await tester.enterText(input, 'Short note');
+    await tester.pump();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(find.text(serverError), findsOneWidget);
+
+    const tooLong = 'A much longer note';
+    await tester.enterText(input, tooLong);
+    await tester.pump();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(f.transport.writes, hasLength(1));
+    expect(find.text(tooLong), findsOneWidget);
+    expect(
+      find.text('The note exceeds the site’s maximum length.'),
+      findsOneWidget,
+    );
+    expect(find.text(serverError), findsNothing);
+  });
+
   testWidgets('members cannot see the notes entry or open the sheet', (
     tester,
   ) async {

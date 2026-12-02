@@ -292,11 +292,13 @@ final class UserNotesSession extends FrameSafeNotifier {
     }
     if (raw.trim().isEmpty) {
       failure = UserNotesFailure.blank;
+      serverError = null;
       notifySafely();
       return false;
     }
     if (maximumLength case final limit? when raw.runes.length > limit) {
       failure = UserNotesFailure.tooLong;
+      serverError = null;
       notifySafely();
       return false;
     }
