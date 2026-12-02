@@ -182,7 +182,13 @@ class _InviteListState extends State<InviteList> {
       if (_creating) {
         return InviteEditor(
           controller: controller,
-          onClose: () => setState(() => _creating = false),
+          onClose: () {
+            setState(() => _creating = false);
+            final query = _search.text.trim();
+            if (query != controller.search) {
+              unawaited(controller.load(search: query));
+            }
+          },
         );
       }
       return Padding(

@@ -187,6 +187,30 @@ void main() {
     );
   });
 
+  testWidgets('applies a pending search after closing the invite editor', (
+    tester,
+  ) async {
+    transport.onGet = (request) {
+      final query = Uri.parse(request.path).queryParameters;
+      return query['search'] == 'sam'
+          ? invitePage([])
+          : invitePage([inviteRow(1)]);
+    };
+    await controller.load();
+    await pumpList(tester);
+    expect(find.text('Invite 1'), findsOneWidget);
+
+    await tester.enterText(field('Search invites'), 'sam');
+    await tester.tap(find.text('Create invite'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(InviteEditor), findsOneWidget);
+
+    await tapText(tester, 'Cancel');
+    expect(find.text('sam'), findsOneWidget);
+    expect(find.text('No matching invites.'), findsOneWidget);
+    expect(find.text('Invite 1'), findsNothing);
+  });
+
   testWidgets('paging retains invites beside a skeleton and restores retry', (
     tester,
   ) async {
