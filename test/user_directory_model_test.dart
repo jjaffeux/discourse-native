@@ -3,48 +3,53 @@ import 'package:discourse_native/src/models/user_directory.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  group('numeric directory values from wire data', () {
-    const column = UserDirectoryColumn(
-      id: 1,
-      name: 'time_read',
-      type: UserDirectoryColumnType.automatic,
-      position: 1,
-    );
-    final bounded = '123'.padLeft(maximumJsonIntegerCodeUnits, '0');
-    for (final (value, expected) in <(Object?, num?)>[
-      (123, 123),
-      (12.5, 12.5),
-      ('123', 123),
-      ('-12.5', -12.5),
-      (' 123 ', 123),
-      ('1e3', 1000),
-      ('1e300', 1e300),
-      (bounded, 123),
-      ('0$bounded', null),
-      ('NaN', null),
-      ('Infinity', null),
-      ('-Infinity', null),
-      ('1e999', null),
-      (double.nan, null),
-      (double.infinity, null),
-      (double.negativeInfinity, null),
-      ('not a number', null),
-      (null, null),
-    ]) {
-      test(
-        'accepts only finite bounded numeric ${value is String ? 'text' : 'values'}: $value',
-        () {
-          final item = UserDirectoryItem.fromWire({
-            'user': const {'id': 1, 'username': 'sam'},
-            column.name: value,
-          }, 'https://example.com');
+  test(
+    'a directory row retains raw values and reads only finite bounded numbers',
+    () {
+      final bounded = '123'.padLeft(maximumJsonIntegerCodeUnits, '0');
+      final cases = <(Object?, num?)>[
+        (123, 123),
+        (12.5, 12.5),
+        ('123', 123),
+        ('-12.5', -12.5),
+        (' 123 ', 123),
+        ('1e3', 1000),
+        ('1e300', 1e300),
+        (bounded, 123),
+        ('0$bounded', null),
+        ('NaN', null),
+        ('Infinity', null),
+        ('-Infinity', null),
+        ('1e999', null),
+        (double.nan, null),
+        (double.infinity, null),
+        (double.negativeInfinity, null),
+        ('not a number', null),
+        (null, null),
+      ];
+      final columns = [
+        for (final (index, _) in cases.indexed)
+          UserDirectoryColumn(
+            id: index + 1,
+            name: 'metric_$index',
+            type: UserDirectoryColumnType.automatic,
+            position: index + 1,
+          ),
+      ];
+      final item = UserDirectoryItem.fromWire({
+        'user': const {'id': 1, 'username': 'sam'},
+        for (final (index, (value, _)) in cases.indexed)
+          columns[index].name: value,
+      }, 'https://example.com');
 
-          expect(item.numericValueFor(column), expected);
-          expect(item.valueFor(column), same(value));
-        },
-      );
-    }
-  });
+      for (final (index, (value, expected)) in cases.indexed) {
+        final column = columns[index];
+        final reason = '${column.name} (${value.runtimeType}): $value';
+        expect(item.numericValueFor(column), expected, reason: reason);
+        expect(item.valueFor(column), same(value), reason: reason);
+      }
+    },
+  );
 
   test('decodes dynamic columns, directory values, and public user fields', () {
     final metadata = UserDirectoryMetadata.fromColumns(const {
