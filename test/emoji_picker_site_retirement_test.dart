@@ -99,7 +99,7 @@ void main() {
       fixture.expectOtherUnchanged();
       await tester.tap(find.byKey(const ValueKey('emoji-picker-tone')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('emoji-picker-tone-t3')));
+      await tester.tap(find.bySemanticsLabel('Skin tone: Medium-light'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Insert :wave:t3:'));
       await tester.pumpAndSettle();
@@ -127,7 +127,7 @@ void main() {
       fixture.persistence.heldWriteAcknowledgement = Completer<void>();
       await tester.tap(find.byKey(const ValueKey('emoji-picker-tone')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('emoji-picker-tone-t6')));
+      await tester.tap(find.bySemanticsLabel('Skin tone: Dark'));
       await tester.pumpAndSettle();
       await fixture.persistence.writeStarted.future;
       // The tone already reached real storage, but its acknowledgement is held.

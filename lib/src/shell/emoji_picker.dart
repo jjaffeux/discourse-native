@@ -1081,47 +1081,41 @@ class _ToneMenu extends StatelessWidget {
         wave ??
         catalog?.all.where((emoji) => emoji.tonable).firstOrNull;
     final artworkExtent = phone ? 23.5 : 18.0;
-    return Semantics(
-      button: true,
-      label: context.l10n.skinTone((_toneLabel(controller.tone)).toString()),
-      child: DSelect<EmojiSkinTone>.controlled(
-        key: const ValueKey('emoji-picker-tone'),
-        value: controller.tone,
-        semanticLabel: context.l10n.chooseSkinTone,
-        swatches: true,
-        align: DPopoverAlign.end,
-        onChanged: (tone) {
-          if (tone != null) controller.setTone(tone);
-        },
-        entries: [
-          for (final tone in EmojiSkinTone.values)
-            DSelectItem(
-              value: tone,
-              textValue: _toneLabel(tone),
-              child: _TonePreview(
-                key: ValueKey('emoji-picker-tone-${tone.code}'),
-                sample: sample,
-                tone: tone,
-                artworkExtent: artworkExtent,
-              ),
+    return DSelect<EmojiSkinTone>.controlled(
+      key: const ValueKey('emoji-picker-tone'),
+      value: controller.tone,
+      semanticLabel: context.l10n.chooseSkinTone,
+      swatches: true,
+      align: DPopoverAlign.end,
+      onChanged: (tone) {
+        if (tone != null) controller.setTone(tone);
+      },
+      entries: [
+        for (final tone in EmojiSkinTone.values)
+          DSelectItem(
+            value: tone,
+            textValue: _toneLabel(tone),
+            semanticLabel: context.l10n.skinTone(_toneLabel(tone)),
+            child: _TonePreview(
+              sample: sample,
+              tone: tone,
+              artworkExtent: artworkExtent,
             ),
-        ],
-        triggerBuilder: (context, state, defaultTrigger) => DButton.iconOnly(
-          tooltip: context.l10n.chooseSkinTone,
-          semanticLabel: context.l10n.skinTone(
-            (_toneLabel(controller.tone)).toString(),
           ),
-          variant: DButtonVariant.ghost,
-          icon: _TonePreview(
-            sample: sample,
-            tone: controller.tone,
-            artworkExtent: artworkExtent,
-          ),
-          focusNode: state.focusNode,
-          hasPopup: true,
-          expanded: state.open,
-          onPressed: state.toggle,
+      ],
+      triggerBuilder: (context, state, defaultTrigger) => DButton.iconOnly(
+        tooltip: context.l10n.chooseSkinTone,
+        semanticLabel: context.l10n.skinTone(_toneLabel(controller.tone)),
+        variant: DButtonVariant.ghost,
+        icon: _TonePreview(
+          sample: sample,
+          tone: controller.tone,
+          artworkExtent: artworkExtent,
         ),
+        focusNode: state.focusNode,
+        hasPopup: true,
+        expanded: state.open,
+        onPressed: state.toggle,
       ),
     );
   }
@@ -1129,7 +1123,6 @@ class _ToneMenu extends StatelessWidget {
 
 class _TonePreview extends StatelessWidget {
   const _TonePreview({
-    super.key,
     required this.sample,
     required this.tone,
     required this.artworkExtent,
