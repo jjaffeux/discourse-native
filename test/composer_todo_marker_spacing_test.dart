@@ -24,39 +24,59 @@ Future<ComposerController> spacingEditor(
 }
 
 void main() {
-  for (final marker in ['[ ]', '[x]', '[X]', '[]']) {
-    for (final prefix in [
-      '',
-      '- ',
-      if (marker == '[X]') '+ ',
-      if (marker == '[]') '* ',
-      '1. ',
-    ]) {
-      test('adjacent task text is lossless for $prefix$marker', () {
+  test('adjacent task text and offsets are lossless for each marker', () {
+    for (final marker in ['[ ]', '[x]', '[X]', '[]']) {
+      for (final prefix in [
+        '',
+        '- ',
+        if (marker == '[X]') '+ ',
+        if (marker == '[]') '* ',
+        '1. ',
+      ]) {
         final source = '$prefix${marker}Task';
         final todo = composerTodos(source).single;
-        expect(todo.markerStart, prefix.length);
-        expect(todo.contentStart, prefix.length + marker.length);
-        expect(source.substring(todo.contentStart, todo.end), 'Task');
-        expect(todo.checked, marker.toLowerCase() == '[x]');
+        expect(todo.markerStart, prefix.length, reason: source);
+        expect(
+          todo.contentStart,
+          prefix.length + marker.length,
+          reason: source,
+        );
+        expect(
+          source.substring(todo.contentStart, todo.end),
+          'Task',
+          reason: source,
+        );
+        expect(todo.checked, marker.toLowerCase() == '[x]', reason: source);
         if (prefix.isNotEmpty) {
           final item = composerListItems(source).single;
-          expect(item.isTask, isTrue);
-          expect(item.taskMarker, marker);
-          expect(item.body.text, 'Task');
-          expect(item.body.replace('Task'), source);
-          expect(item.body.replace('Edited'), '$prefix${marker}Edited');
+          expect(item.isTask, isTrue, reason: source);
+          expect(item.taskMarker, marker, reason: source);
+          expect(item.body.text, 'Task', reason: source);
+          expect(item.body.replace('Task'), source, reason: source);
+          expect(
+            item.body.replace('Edited'),
+            '$prefix${marker}Edited',
+            reason: source,
+          );
           for (var offset = 0; offset <= item.body.text.length; offset++) {
-            expect(item.body.sourceOffset(offset), todo.contentStart + offset);
-            expect(item.body.localOffset(todo.contentStart + offset), offset);
+            expect(
+              item.body.sourceOffset(offset),
+              todo.contentStart + offset,
+              reason: source,
+            );
+            expect(
+              item.body.localOffset(todo.contentStart + offset),
+              offset,
+              reason: source,
+            );
           }
         }
-      });
+      }
     }
-  }
+  });
 
-  for (final newline in ['\n', '\r\n']) {
-    test('nested adjacent markers preserve offsets with ${newline.length}', () {
+  test('nested adjacent markers preserve LF and CRLF offsets', () {
+    for (final newline in ['\n', '\r\n']) {
       final source = [
         '- [ ]Parent',
         '  - []Child',
@@ -70,7 +90,11 @@ void main() {
       );
       final parent = composerListItems(source).single;
       final child = parent.children.single;
-      expect(parent.body.replace(parent.body.text), source);
+      expect(
+        parent.body.replace(parent.body.text),
+        source,
+        reason: 'EOL=${newline.codeUnits}',
+      );
       expect(child.body.text, 'Child\ncontinued\n- [x]Grandchild');
       expect(
         parent.body.sourceOffset(child.contentStart),
@@ -80,58 +104,73 @@ void main() {
         parent.body.replace(parent.body.text.replaceFirst('Child', 'Edited')),
         source.replaceFirst('Child', 'Edited'),
       );
-    });
-  }
+    }
+  });
 
   // These distinctions come from the bundled checklist cooker: Markdown link
   // rules consume valid links first; punctuation alone does not disqualify a
   // checkbox candidate.
-  for (final prefix in ['', '- ']) {
-    for (final source in [
-      '[x](https://example.test)',
-      '[](https://example.test)',
-      '[ ]()',
-      '[x](https://example.test/a_(b) "Title")',
-      '[x](<https://example.test> \'Title\')',
-      '[x](<https://example.test/a b>)',
-      r'[x](https://example.test/a\)b)',
-      '[x](\nhttps://example.test\n)',
-      '[x][ref]\n\n[ref]: https://example.test',
-      '[x][]\n\n[x]: https://example.test',
-      '[x]Done\n\n[x]: https://example.test',
-      r'\[x]Escaped',
-      r'[x\]Escaped',
-      '`[x]Code`',
-    ]) {
-      test('keeps links and literal syntax intact: $prefix$source', () {
-        expect(composerTodos('$prefix$source'), isEmpty);
+  test('adjacent task markers keep links and literal syntax intact', () {
+    for (final prefix in ['', '- ']) {
+      for (final source in [
+        '[x](https://example.test)',
+        '[](https://example.test)',
+        '[ ]()',
+        '[x](https://example.test/a_(b) "Title")',
+        '[x](<https://example.test> \'Title\')',
+        '[x](<https://example.test/a b>)',
+        r'[x](https://example.test/a\)b)',
+        '[x](\nhttps://example.test\n)',
+        '[x][ref]\n\n[ref]: https://example.test',
+        '[x][]\n\n[x]: https://example.test',
+        '[x]Done\n\n[x]: https://example.test',
+        r'\[x]Escaped',
+        r'[x\]Escaped',
+        '`[x]Code`',
+      ]) {
+        final markdown = '$prefix$source';
+        expect(composerTodos(markdown), isEmpty, reason: markdown);
         if (prefix.isNotEmpty) {
-          expect(composerListItems('$prefix$source').first.isTask, isFalse);
+          expect(
+            composerListItems(markdown).first.isTask,
+            isFalse,
+            reason: markdown,
+          );
         }
-      });
+      }
     }
-    for (final body in [
-      '(unfinished',
-      '(two words)',
-      '(\n\nhttps://example.test)',
-      '[missing]',
-      '**Bold**',
-      '`code`',
-      '(javascript:alert(1))',
-      '(java&#115;cript:alert(1))',
-      r'(javascript\:alert(1))',
-      ' (https://example.test)',
-      ' [ref]\n\n[ref]: https://example.test',
-    ]) {
-      test('keeps valid adjacent task content: $prefix[x]$body', () {
-        final source = '$prefix[x]$body';
-        expect(composerTodos(source), hasLength(1));
-        if (prefix.isNotEmpty) {
-          expect(composerListItems(source).first.isTask, isTrue);
+  });
+
+  test(
+    'adjacent task markers still accept the original punctuation and text',
+    () {
+      for (final prefix in ['', '- ']) {
+        for (final body in [
+          '(unfinished',
+          '(two words)',
+          '(\n\nhttps://example.test)',
+          '[missing]',
+          '**Bold**',
+          '`code`',
+          '(javascript:alert(1))',
+          '(java&#115;cript:alert(1))',
+          r'(javascript\:alert(1))',
+          ' (https://example.test)',
+          ' [ref]\n\n[ref]: https://example.test',
+        ]) {
+          final source = '$prefix[x]$body';
+          expect(composerTodos(source), hasLength(1), reason: source);
+          if (prefix.isNotEmpty) {
+            expect(
+              composerListItems(source).first.isTask,
+              isTrue,
+              reason: source,
+            );
+          }
         }
-      });
-    }
-  }
+      }
+    },
+  );
 
   test('fenced and indented adjacent markers stay literal', () {
     for (final source in [
@@ -152,16 +191,16 @@ void main() {
     expect(composerTodos(source), hasLength(1));
   });
 
-  for (final source in [
-    '```\n[ref]: /target\n```\n\n- [x][ref]',
-    '    [ref]: /target\n\n- [x][ref]',
-    '- Parent\n  ```\n  [ref]: /target\n  ```\n\n- [x][ref]',
-    '- [x][missing]\n\n[x]: /target',
-  ]) {
-    test('adjacent labels respect reference definition scope: $source', () {
-      expect(composerTodos(source).single.checked, isTrue);
-    });
-  }
+  test('adjacent labels respect the reference definition scope', () {
+    for (final source in [
+      '```\n[ref]: /target\n```\n\n- [x][ref]',
+      '    [ref]: /target\n\n- [x][ref]',
+      '- Parent\n  ```\n  [ref]: /target\n  ```\n\n- [x][ref]',
+      '- [x][missing]\n\n[x]: /target',
+    ]) {
+      expect(composerTodos(source).single.checked, isTrue, reason: source);
+    }
+  });
 
   testWidgets('nested adjacent tasks edit and toggle their own source', (
     tester,
@@ -177,17 +216,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final marker in ['[ ]', '[x]', '[X]', '[]']) {
-    testWidgets('bare adjacent $marker renders and toggles', (tester) async {
-      final root = await spacingEditor(tester, '${marker}Task');
-      expect(find.byType(DCheckbox), findsOneWidget);
+  testWidgets('each bare adjacent marker renders and toggles', (tester) async {
+    final root = await spacingEditor(tester, '[ ]Task');
+    for (final marker in ['[ ]', '[x]', '[X]', '[]']) {
+      final source = '${marker}Task';
+      root.text.value = TextEditingValue(
+        text: source,
+        selection: TextSelection.collapsed(offset: source.length),
+      );
+      root.history.reset();
+      await tester.pumpAndSettle();
+      expect(find.byType(DCheckbox), findsOneWidget, reason: marker);
       await tester.tap(find.byType(DCheckbox));
       await tester.pumpAndSettle();
       final toggled = marker.toLowerCase() == '[x]' ? '[ ]' : '[x]';
-      expect(root.text.text, '${toggled}Task');
-      expect(tester.takeException(), isNull);
-    });
-  }
+      expect(root.text.text, '${toggled}Task', reason: marker);
+      expect(tester.takeException(), isNull, reason: marker);
+    }
+  });
 
   test('bare adjacent todo Enter splits and continues the task', () {
     const formatter = ComposerTodoInputFormatter();
@@ -210,58 +256,61 @@ void main() {
 
   for (final platform in [TargetPlatform.android, TargetPlatform.macOS]) {
     final checkedMarker = platform == TargetPlatform.android ? '[X]' : '[x]';
-    for (final marker in ['[ ]', checkedMarker, '[]']) {
-      testWidgets(
-        'pasted $marker supports edit toggle and Enter on $platform',
-        (tester) async {
-          final root = await spacingEditor(tester, '', platform: platform);
-          await tester.enterText(find.byType(EditableText), '- ${marker}Task');
-          await tester.pumpAndSettle();
-          var body = bodies(tester).single;
-          expect(body.item.isTask, isTrue);
-          expect(body.text.text, 'Task');
-          expect(find.byType(DCheckbox), findsOneWidget);
+    testWidgets('pasted markers support edit toggle and Enter on $platform', (
+      tester,
+    ) async {
+      final root = await spacingEditor(tester, '', platform: platform);
+      for (final marker in ['[ ]', checkedMarker, '[]']) {
+        root.text.value = const TextEditingValue();
+        root.history.reset();
+        root.focus.requestFocus();
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(EditableText), '- ${marker}Task');
+        await tester.pumpAndSettle();
+        var body = bodies(tester).single;
+        expect(body.item.isTask, isTrue);
+        expect(body.text.text, 'Task');
+        expect(find.byType(DCheckbox), findsOneWidget);
 
-          body.text.value = const TextEditingValue(
-            text: 'Edited',
-            selection: TextSelection.collapsed(offset: 6),
+        body.text.value = const TextEditingValue(
+          text: 'Edited',
+          selection: TextSelection.collapsed(offset: 6),
+        );
+        await tester.pumpAndSettle();
+        expect(root.text.text, '- ${marker}Edited');
+        await tester.tap(find.byType(DCheckbox));
+        await tester.pumpAndSettle();
+        final toggled = marker.toLowerCase() == '[x]' ? '[ ]' : '[x]';
+        expect(root.text.text, '- ${toggled}Edited');
+
+        body = bodies(tester).single;
+        body.text.selection = const TextSelection.collapsed(offset: 3);
+        body.requestFocus();
+        await tester.pumpAndSettle();
+        if (platform == TargetPlatform.macOS) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        } else {
+          final before = TextEditingValue.fromJSON(
+            tester.testTextInput.editingState!,
           );
-          await tester.pumpAndSettle();
-          expect(root.text.text, '- ${marker}Edited');
-          await tester.tap(find.byType(DCheckbox));
-          await tester.pumpAndSettle();
-          final toggled = marker.toLowerCase() == '[x]' ? '[ ]' : '[x]';
-          expect(root.text.text, '- ${toggled}Edited');
-
-          body = bodies(tester).single;
-          body.text.selection = const TextSelection.collapsed(offset: 3);
-          body.requestFocus();
-          await tester.pumpAndSettle();
-          if (platform == TargetPlatform.macOS) {
-            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-          } else {
-            final before = TextEditingValue.fromJSON(
-              tester.testTextInput.editingState!,
-            );
-            tester.testTextInput.updateEditingValue(
-              TextEditingValue(
-                text: before.text.replaceRange(
-                  before.selection.start,
-                  before.selection.end,
-                  '\n',
-                ),
-                selection: TextSelection.collapsed(
-                  offset: before.selection.start + 1,
-                ),
+          tester.testTextInput.updateEditingValue(
+            TextEditingValue(
+              text: before.text.replaceRange(
+                before.selection.start,
+                before.selection.end,
+                '\n',
               ),
-            );
-          }
-          await tester.pumpAndSettle();
-          expect(root.text.text, '- ${toggled}Edi\n- [ ] ted');
-          expect(bodies(tester).map((body) => body.text.text), ['Edi', 'ted']);
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+              selection: TextSelection.collapsed(
+                offset: before.selection.start + 1,
+              ),
+            ),
+          );
+        }
+        await tester.pumpAndSettle();
+        expect(root.text.text, '- ${toggled}Edi\n- [ ] ted');
+        expect(bodies(tester).map((body) => body.text.text), ['Edi', 'ted']);
+        expect(tester.takeException(), isNull, reason: marker);
+      }
+    });
   }
 }
