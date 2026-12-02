@@ -364,14 +364,23 @@ class GlobalSearchFixtureApi extends FakeDiscourseApi
         final ux = categories.contains('1') || categories.contains('ux');
         final supportOnly = support && !ux;
         final uxOnly = ux && !support;
+        final topicId = int.tryParse(params['search_context[id]'] ?? '');
+        final suggestions = params['type_filter'] == 'exclude_topics';
+        bool includesTopic(int id, bool excludedByCategory) =>
+            !empty &&
+            !suggestions &&
+            !excludedByCategory &&
+            (topicId == null || topicId == id);
         return {
           'topics': [
-            if (!empty && !supportOnly) _topicJson(1038, otherSite: otherSite),
-            if (!empty && !uxOnly) _topicJson(1037, otherSite: otherSite),
+            if (includesTopic(1038, supportOnly))
+              _topicJson(1038, otherSite: otherSite),
+            if (includesTopic(1037, uxOnly))
+              _topicJson(1037, otherSite: otherSite),
           ],
           'posts': [
-            if (!empty && !supportOnly) _postJson(1038),
-            if (!empty && !uxOnly) _postJson(1037),
+            if (includesTopic(1038, supportOnly)) _postJson(1038),
+            if (includesTopic(1037, uxOnly)) _postJson(1037),
           ],
           'users': empty ? <Object>[] : [_userJson],
           'groups': empty ? <Object>[] : [_groupJson],

@@ -96,6 +96,7 @@ class _ForumSearchState extends State<ForumSearch> {
   final _clearFocus = FocusNode(debugLabel: 'clear forum search');
   final _popover = DPopoverController();
   MaterialPageRoute<void>? _page;
+  DateTime? _lastSearchSubmission;
   final _pageRevision = ValueNotifier(0);
   final _showFeedPicker = ValueNotifier(false);
   final _loadingSearch = ValueNotifier(false);
@@ -871,6 +872,7 @@ class _ForumSearchState extends State<ForumSearch> {
       }
     }
     if (!open) {
+      _lastSearchSubmission = null;
       _filterVisit = null;
       _showFeedPicker.value = false;
       _feedLookup?.cancel();
@@ -989,6 +991,16 @@ class _ForumSearchState extends State<ForumSearch> {
       return KeyEventResult.ignored;
     }
     final keyboard = HardwareKeyboard.instance;
+    final key = event.logicalKey;
+    if ((key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter) &&
+        (keyboard.isControlPressed ||
+            keyboard.isMetaPressed ||
+            keyboard.isAltPressed &&
+                defaultTargetPlatform == TargetPlatform.iOS)) {
+      _apply(fullSearch: true);
+      return KeyEventResult.handled;
+    }
     if (keyboard.isAltPressed ||
         keyboard.isMetaPressed ||
         keyboard.isControlPressed ||
@@ -996,7 +1008,6 @@ class _ForumSearchState extends State<ForumSearch> {
             event.logicalKey != LogicalKeyboardKey.tab)) {
       return KeyEventResult.ignored;
     }
-    final key = event.logicalKey;
     if (key == LogicalKeyboardKey.escape &&
         widget.fullScreen &&
         DControlStyle.isTouch(context)) {
@@ -1070,7 +1081,7 @@ class _ForumSearchState extends State<ForumSearch> {
       if (selected != null) {
         unawaited(_openResult(selected));
       } else {
-        _apply();
+        _submitSearch();
       }
       return KeyEventResult.handled;
     }
@@ -1195,7 +1206,27 @@ class _ForumSearchState extends State<ForumSearch> {
           _feedOption(splitTopicFilterQuery(_global.query).lastOrNull ?? '') !=
               null);
 
-  void _apply() {
+  void _submitSearch() {
+    if (!_ownsInput(_document)) return;
+    if (_hasFeedDraft ||
+        _global.query.trim().isEmpty ||
+        !_global.usesInlineContentSearch) {
+      _apply();
+      return;
+    }
+    final now = DateTime.now();
+    final previous = _lastSearchSubmission;
+    if (_global.contentSubmitted &&
+        previous != null &&
+        now.difference(previous) < const Duration(seconds: 15)) {
+      _apply(fullSearch: true);
+      return;
+    }
+    _lastSearchSubmission = now;
+    _global.submit();
+  }
+
+  void _apply({bool fullSearch = false}) {
     final shell = _shell!;
     final owner = _document;
     final site = _global.siteUrl;
@@ -1218,9 +1249,10 @@ class _ForumSearchState extends State<ForumSearch> {
         _setQuery('$typed ');
       }
     }
-    _global.submit();
+    _global.submit(search: false);
     if (!ownsAction() || _global.phase == GlobalSearchPhase.failed) return;
     final words = _global.wordsQuery.trim();
+    final scope = _global.scope;
     final conditions = [
       ..._global.conditions,
       if (_global.hasOrderFilter)
@@ -1242,11 +1274,40 @@ class _ForumSearchState extends State<ForumSearch> {
     if (!ownsAction()) return;
     _closeSearch();
     if (!ownsAction(requireSourceRoute: false)) return;
-    shell.applySearchToList(
-      words,
-      conditions,
-      clearFilters: words.isEmpty && conditions.isEmpty,
-    );
+    final messages = scope == GlobalSearchScope.messages;
+    if ((fullSearch || messages) &&
+        (words.isNotEmpty || conditions.isNotEmpty)) {
+      final groupName = messages ? sourceRoute?.messageGroupName : null;
+      final query = [
+        if (words.isNotEmpty) words,
+        if (messages) 'in:personal',
+        if (groupName != null) 'group_messages:$groupName',
+        for (final condition in conditions)
+          globalSearchConditionToken(
+            condition,
+            capabilities: _global.capabilities,
+          ),
+      ].join(' ');
+      final route = ContentRoute.searchList(
+        query,
+        groupName: groupName,
+        messageMode: messages
+            ? sourceRoute?.messageListMode ?? MessageListMode.inbox
+            : null,
+      );
+      shell.focusPrimarySearchPane();
+      if (!ownsAction(requireSourceRoute: false)) return;
+      shell.pushContent(route);
+      if (!ownsAction(requireSourceRoute: false)) return;
+      shell.search.setPageWords(site, shell.activeTabId, route.id, words);
+      unawaited(shell.loadFeed(route.id));
+    } else {
+      shell.applySearchToList(
+        words,
+        conditions,
+        clearFilters: words.isEmpty && conditions.isEmpty,
+      );
+    }
     if (!ownsAction(requireSourceRoute: false)) return;
     _clearSubmittedSearch();
   }
@@ -1364,28 +1425,7 @@ class _ForumSearchState extends State<ForumSearch> {
               _selectResult(null);
               _setQuery(value);
             },
-            onSubmitted: (_) {
-              if (!phonePage || _hasFeedDraft) {
-                _apply();
-                return;
-              }
-              final scope = _global.scope == GlobalSearchScope.all
-                  ? GlobalSearchScope.forum
-                  : _global.scope;
-              final section = _global.sections
-                  .where(
-                    (section) =>
-                        section.topicId == null &&
-                        section.scope == scope &&
-                        section.results.isNotEmpty,
-                  )
-                  .firstOrNull;
-              if (section == null) {
-                _focus.unfocus();
-              } else {
-                _openSection(section);
-              }
-            },
+            onSubmitted: (_) => _submitSearch(),
           ),
           if (width >= 140)
             const DInputGroupAddon(
@@ -1620,6 +1660,7 @@ class _ForumSearchState extends State<ForumSearch> {
                           _global.conditions.isEmpty,
                       controller: _global,
                       onApply: _apply,
+                      onSubmit: _submitSearch,
                       onOpenSection: _openSection,
                       onRefocus: _focus.requestFocus,
                       selectedResultId: _selectedResultId,
@@ -1866,6 +1907,7 @@ class _ForumSearchState extends State<ForumSearch> {
             _feedClauses.isEmpty,
         controller: _global,
         onApply: _apply,
+        onSubmit: _submitSearch,
         onOpenSection: _openSection,
         onRefocus: _focus.requestFocus,
         selectedResultId: _selectedResultId,

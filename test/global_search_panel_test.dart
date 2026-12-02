@@ -480,56 +480,6 @@ void main() {
     );
   }
 
-  for (final changeTarget in [false, true]) {
-    testWidgets(
-      'progressive selection ${changeTarget ? 'clears a changed target' : 'survives metadata updates'}',
-      (tester) async {
-        final api = _ProgressivePanelApi();
-        final opened = <GlobalSearchResult>[];
-        final controller = await _pump(tester, api: api, onOpen: opened.add);
-        controller.setQuery('design');
-        await tester.pumpAndSettle();
-        expect(controller.phase, GlobalSearchPhase.loading);
-        final state = tester.state<GlobalSearchPanelState>(
-          find.byType(GlobalSearchPanel),
-        );
-        state.handleKey(LogicalKeyboardKey.arrowDown);
-        await tester.pumpAndSettle();
-        final row = _key('global-search-result-shared');
-        expect(tester.widget<DItem>(row).selected, isTrue);
-        api.gate.complete(
-          GlobalSearchPage(
-            sections: [
-              GlobalSearchSection(
-                scope: GlobalSearchScope.forum,
-                results: [
-                  GlobalSearchResult(
-                    id: 'shared',
-                    scope: GlobalSearchScope.forum,
-                    title: 'Updated metadata',
-                    path: changeTarget ? '/t/second/2' : '/t/first/1',
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.widget<DItem>(row).selected, !changeTarget);
-        expect(state.handleKey(LogicalKeyboardKey.enter), !changeTarget);
-        expect(
-          opened.map((r) => r.path),
-          changeTarget ? isEmpty : ['/t/first/1'],
-        );
-        expect(
-          opened.map((r) => r.title),
-          changeTarget ? isEmpty : ['Updated metadata'],
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
-
   for (final height in [300.0, 650.0]) {
     for (final textScale in [1.0, 2.0]) {
       testWidgets(
@@ -1796,7 +1746,6 @@ class _PanelApi extends GlobalSearchApi {
     String? clientId,
     required GlobalSearchRequest request,
     Future<void>? abortTrigger,
-    void Function(List<GlobalSearchSection> sections)? onProgress,
   }) async => GlobalSearchPage(
     sections: [
       GlobalSearchSection(scope: GlobalSearchScope.forum, results: results),
@@ -1845,37 +1794,7 @@ class _PendingPanelApi extends _PanelApi {
     String? clientId,
     required GlobalSearchRequest request,
     Future<void>? abortTrigger,
-    void Function(List<GlobalSearchSection> sections)? onProgress,
   }) => gate.future;
-}
-
-class _ProgressivePanelApi extends _PanelApi {
-  final gate = Completer<GlobalSearchPage>();
-
-  @override
-  Future<GlobalSearchPage> search({
-    required String siteUrl,
-    required String? apiKey,
-    String? clientId,
-    required GlobalSearchRequest request,
-    Future<void>? abortTrigger,
-    void Function(List<GlobalSearchSection> sections)? onProgress,
-  }) async {
-    onProgress?.call(const [
-      GlobalSearchSection(
-        scope: GlobalSearchScope.forum,
-        results: [
-          GlobalSearchResult(
-            id: 'shared',
-            scope: GlobalSearchScope.forum,
-            title: 'First result',
-            path: '/t/first/1',
-          ),
-        ],
-      ),
-    ]);
-    return gate.future;
-  }
 }
 
 class _PagedPanelApi extends _PanelApi {
@@ -1889,7 +1808,6 @@ class _PagedPanelApi extends _PanelApi {
     String? clientId,
     required GlobalSearchRequest request,
     Future<void>? abortTrigger,
-    void Function(List<GlobalSearchSection> sections)? onProgress,
   }) async => GlobalSearchPage(
     sections: [
       GlobalSearchSection(
@@ -1919,7 +1837,6 @@ class _ParityPanelApi extends _PanelApi {
     String? clientId,
     required GlobalSearchRequest request,
     Future<void>? abortTrigger,
-    void Function(List<GlobalSearchSection> sections)? onProgress,
   }) async => GlobalSearchPage(
     sections: [
       GlobalSearchSection(
@@ -1988,7 +1905,6 @@ class _SectionsPanelApi extends _PanelApi {
     String? clientId,
     required GlobalSearchRequest request,
     Future<void>? abortTrigger,
-    void Function(List<GlobalSearchSection> sections)? onProgress,
   }) async => GlobalSearchPage(
     sections: [
       for (final scope in [

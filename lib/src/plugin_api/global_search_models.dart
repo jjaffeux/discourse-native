@@ -438,6 +438,7 @@ class GlobalSearchRequest {
     this.contextTopicId,
     this.contextTopicTitle,
     this.topicFilterQuery,
+    this.suggestionsOnly = false,
   });
   final GlobalSearchScope scope;
   final String query, order;
@@ -448,6 +449,7 @@ class GlobalSearchRequest {
   final int? contextTopicId;
   final String? contextTopicTitle;
   final String? topicFilterQuery;
+  final bool suggestionsOnly;
 
   /// Whether [other] asks the forum exactly what this request asks. Every
   /// field takes part: one left out would keep a stale answer on screen.
@@ -464,7 +466,8 @@ class GlobalSearchRequest {
       other.offset == offset &&
       other.contextTopicId == contextTopicId &&
       other.contextTopicTitle == contextTopicTitle &&
-      other.topicFilterQuery == topicFilterQuery;
+      other.topicFilterQuery == topicFilterQuery &&
+      other.suggestionsOnly == suggestionsOnly;
 }
 
 enum GlobalSearchLookup { none, users, groups, contributed }

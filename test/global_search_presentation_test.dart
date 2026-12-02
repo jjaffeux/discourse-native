@@ -220,56 +220,6 @@ class _ChatResultSearchApi extends GlobalSearchFixtureApi {
   );
 }
 
-class _LateResultContribution extends GlobalSearchContribution {
-  _LateResultContribution() : super('late-results');
-  final gate = Completer<GlobalSearchPage>();
-  @override
-  List<GlobalSearchScope> get scopes => const [
-    GlobalSearchScope.plugin(
-      owner: 'late-results',
-      name: 'matches',
-      label: 'Matches',
-    ),
-  ];
-  @override
-  bool available(
-    Map<String, dynamic> settings,
-    Map<String, dynamic> user,
-    bool authenticated,
-  ) => true;
-  @override
-  Future<GlobalSearchPage> search(
-    GlobalSearchReadContext context,
-    GlobalSearchRequest request,
-  ) => gate.future;
-}
-
-class _ProgressiveSearchApi extends GlobalSearchFixtureApi {
-  _ProgressiveSearchApi({required this.holdChat});
-  final bool holdChat;
-  final sourceGate = Completer<void>();
-
-  @override
-  Future<Map<String, dynamic>> pluginGetJson({
-    required String siteUrl,
-    required String path,
-    required String? apiKey,
-    String? clientId,
-  }) async {
-    final uri = Uri.parse(path);
-    if (uri.path == '/chat/api/search.json' && holdChat ||
-        uri.path == '/search/query.json' && !holdChat) {
-      await sourceGate.future;
-    }
-    return super.pluginGetJson(
-      siteUrl: siteUrl,
-      path: path,
-      apiKey: apiKey,
-      clientId: clientId,
-    );
-  }
-}
-
 void main({bool useDeviceMetrics = false}) {
   _useDeviceMetrics = useDeviceMetrics;
   for (final retired in [false, true]) {
@@ -312,128 +262,6 @@ void main({bool useDeviceMetrics = false}) {
     );
   }
 
-  _testPresentation(
-    'outer search selection clears when a late duplicate changes destination',
-    (tester) async {
-      final shell = await _pumpSearch(tester);
-      await _openAndSearch(tester, 'design');
-      final late = _LateResultContribution();
-      shell.globalSearch.configure(
-        siteUrl: globalSearchFixtureSite,
-        capabilities: GlobalSearchCapabilities(
-          authenticated: true,
-          username: shell.globalSearch.capabilities.username,
-          contributions: [late],
-          enabledContributions: {late.owner},
-        ),
-      );
-      await _finishSearch(tester);
-      expect(shell.globalSearch.phase, GlobalSearchPhase.loading);
-      expect(
-        shell.globalSearch.capabilities.enabledContributions,
-        contains(late.owner),
-      );
-      final panelFinder = find.byType(GlobalSearchPanel);
-      var panel = tester.widget<GlobalSearchPanel>(panelFinder);
-      final selectedId = shell.globalSearch.results
-          .firstWhere((row) => row.scope == GlobalSearchScope.forum)
-          .id;
-      panel.onSelect!(selectedId);
-      await tester.pumpAndSettle();
-      panel = tester.widget<GlobalSearchPanel>(panelFinder);
-      expect(panel.selectedResultId, selectedId);
-      late.gate.complete(
-        GlobalSearchPage(
-          sections: [
-            GlobalSearchSection(
-              scope: GlobalSearchScope.forum,
-              results: [
-                GlobalSearchResult(
-                  id: selectedId,
-                  scope: GlobalSearchScope.forum,
-                  title: 'Different destination',
-                  path: '/t/different/999',
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      panel = tester.widget<GlobalSearchPanel>(panelFinder);
-      expect(shell.globalSearch.results.first.path, '/t/different/999');
-      expect(panel.selectedResultId, isNull);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  for (final mobile in [false, true]) {
-    _testPresentation(
-      'progressive results activate before chat finishes on ${mobile ? 'mobile' : 'desktop'}',
-      (tester) async {
-        if (mobile) debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-        final api = _ProgressiveSearchApi(holdChat: true);
-        final shell = await _pumpSearch(
-          tester,
-          api: api,
-          size: mobile ? phone : desktop,
-        );
-        await _openAndSearch(tester, 'design');
-        expect(shell.globalSearch.phase, GlobalSearchPhase.loading);
-        expect(api.sourceGate.isCompleted, isFalse);
-        final result = _panelText('A calmer, more useful global search').first;
-        await tester.ensureVisible(result);
-        await tester.pumpAndSettle();
-        await tester.tap(result);
-        await tester.pumpAndSettle();
-        expect(shell.currentContent?.topicId, 1038);
-        expect(find.byKey(ForumSearch.panelKey), findsNothing);
-        api.sourceGate.complete();
-        await tester.pumpAndSettle();
-        expect(shell.currentContent?.topicId, 1038);
-        expect(tester.takeException(), isNull);
-      },
-    );
-    _testPresentation(
-      'progressive arrivals keep the selected chat action on ${mobile ? 'mobile' : 'desktop'}',
-      (tester) async {
-        if (mobile) debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-        final api = _ProgressiveSearchApi(holdChat: false);
-        final shell = await _pumpSearch(
-          tester,
-          api: api,
-          size: mobile ? phone : desktop,
-        );
-        await _openAndSearch(tester, 'design');
-        expect(shell.globalSearch.phase, GlobalSearchPhase.loading);
-        expect(shell.globalSearch.results.single.id, 'chat:3001');
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-        await tester.pumpAndSettle();
-        final selected = find.byWidgetPredicate(
-          (widget) => widget is DItem && widget.selected,
-        );
-        final chatRow = find.byKey(
-          const ValueKey('global-search-result-chat:3001'),
-        );
-        expect(tester.widget<DItem>(chatRow).selected, !mobile);
-        expect(selected, mobile ? findsNothing : findsOneWidget);
-        api.sourceGate.complete();
-        await tester.pumpAndSettle();
-        expect(shell.globalSearch.phase, GlobalSearchPhase.results);
-        expect(
-          shell.globalSearch.sections.first.scope,
-          GlobalSearchScope.forum,
-        );
-        expect(tester.widget<DItem>(chatRow).selected, !mobile);
-        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        await tester.pumpAndSettle();
-        expect(shell.currentContent?.id, 'chat-c-2');
-        expect(find.byKey(ForumSearch.panelKey), findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
-
   for (final separateTab in [false, true]) {
     _testPresentation(
       'pending Chat result cannot write words to another visit (separate tab: $separateTab)',
@@ -456,7 +284,7 @@ void main({bool useDeviceMetrics = false}) {
           'chat-c-2',
           'kept',
         );
-        await _openAndSearch(tester, 'design');
+        await _openAndSearch(tester, 'design', scope: chatSearchScope);
         final result = _panelTextContaining(
           'The search design is ready for a keyboard review.',
         );
@@ -1009,7 +837,11 @@ void main({bool useDeviceMetrics = false}) {
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         final shell = await _pumpSearch(tester, size: phone);
-        await _openAndSearch(tester, 'design');
+        await _openAndSearch(
+          tester,
+          'design',
+          scope: useShortcut ? null : chatSearchScope,
+        );
         final result = useShortcut
             ? _panelText('A calmer, more useful global search').first
             : _panelTextContaining(
@@ -1593,7 +1425,11 @@ void main({bool useDeviceMetrics = false}) {
       }
       await tester.pumpAndSettle();
       if (action == 'done') {
-        expect(shell.currentContent?.topicListSearch, 'design');
+        expect(shell.currentContent?.isSearchList, isTrue);
+        expect(
+          Uri.parse(shell.currentContent!.feedPath!).queryParameters['q'],
+          'design',
+        );
         expect(find.byKey(ForumSearch.panelKey), findsNothing);
         expect(shell.globalSearch.recentSearches, contains('design'));
       } else {
@@ -1913,18 +1749,32 @@ void main({bool useDeviceMetrics = false}) {
           shell.globalSearch.conditions.map((condition) => condition.text),
           keyboard ? ['1038'] : <String>[],
         );
+        final sent = api.requests.length;
         await tester.enterText(find.byKey(ForumSearch.inputKey), 'design');
         await _finishSearch(tester);
+        if (keyboard) {
+          expect(
+            api.requests
+                .skip(sent)
+                .where((r) => r.uri.path == '/search/query.json'),
+            isEmpty,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await _finishSearch(tester);
+        }
+        final request = api.requests
+            .skip(sent)
+            .where((r) => r.uri.path == '/search/query.json')
+            .single;
         expect(
-          api.requests
-              .lastWhere(
-                (r) =>
-                    r.uri.path ==
-                    (keyboard ? '/search.json' : '/search/query.json'),
-              )
-              .uri
-              .queryParameters[keyboard ? 'q' : 'term'],
-          keyboard ? 'design topic:1038' : 'design',
+          request.uri.queryParameters,
+          keyboard
+              ? {
+                  'term': 'design',
+                  'search_context[type]': 'topic',
+                  'search_context[id]': '1038',
+                }
+              : {'term': 'design', 'type_filter': 'exclude_topics'},
         );
 
         shell.globalSearch.clearConditions();
@@ -2212,19 +2062,11 @@ void main({bool useDeviceMetrics = false}) {
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
       await tester.pumpAndSettle();
-      expect(selected, findsOneWidget);
-      expect(
-        tester.widget<DItem>(selected).key,
-        const ValueKey('section:forum:'),
-      );
+      expect(selected, findsNothing);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(find.byKey(ForumSearch.panelKey), findsOneWidget);
-      expect(selected, findsOneWidget);
-      expect(
-        tester.widget<DItem>(selected).key,
-        const ValueKey('section:forum:'),
-      );
+      expect(selected, findsNothing);
 
       input.value = input.value.copyWith(composing: TextRange.empty);
       await tester.pump();
@@ -2369,7 +2211,7 @@ void main({bool useDeviceMetrics = false}) {
       expect(_panelText('A calmer, more useful global search'), findsWidgets);
       expect(_panelText('Mira Laurent'), findsWidgets);
       expect(_panelText('Design'), findsWidgets);
-      expect(_panelTextContaining('keyboard review'), findsWidgets);
+      expect(_panelTextContaining('keyboard review'), findsNothing);
 
       shell.globalSearch.addCondition(
         const GlobalSearchCondition(filterId: 'author', value: ['mira']),
@@ -2512,6 +2354,8 @@ void main({bool useDeviceMetrics = false}) {
           case 'back':
             await tester.binding.handlePopRoute();
           case 'result':
+            search.setScope(chatSearchScope);
+            await _finishSearch(tester);
             await tester.ensureVisible(
               _panelTextContaining(
                 'The search design is ready for a keyboard review.',
@@ -2684,6 +2528,7 @@ void main({bool useDeviceMetrics = false}) {
         findsNothing,
       );
       await tester.enterText(find.byKey(ForumSearch.inputKey), 'search');
+      shell.globalSearch.submit();
       await _finishSearch(tester);
       expect(_panelText('Community search feedback'), findsWidgets);
       expect(_panelText('A calmer, more useful global search'), findsNothing);
@@ -2784,7 +2629,11 @@ Offset _caretOrigin(WidgetTester tester) {
   return render.localToGlobal(caret.topLeft);
 }
 
-Future<void> _openAndSearch(WidgetTester tester, String query) async {
+Future<void> _openAndSearch(
+  WidgetTester tester,
+  String query, {
+  GlobalSearchScope? scope,
+}) async {
   await tester.tap(
     find.byKey(
       find.byKey(const ValueKey('mobile-search-button')).evaluate().isEmpty
@@ -2793,7 +2642,22 @@ Future<void> _openAndSearch(WidgetTester tester, String query) async {
     ),
   );
   await tester.pumpAndSettle();
+  if (scope != null) {
+    tester
+        .widget<GlobalSearchPanel>(find.byType(GlobalSearchPanel))
+        .controller
+        .setScope(scope);
+  }
   await tester.enterText(find.byKey(ForumSearch.inputKey), query);
+  await tester.pump();
+  final panel = tester.widget<GlobalSearchPanel>(
+    find.byType(GlobalSearchPanel),
+  );
+  if (query.trim().isNotEmpty &&
+      panel.controller.stagedFilter == null &&
+      panel.controller.usesInlineContentSearch) {
+    panel.onSubmit?.call();
+  }
   await _finishSearch(tester);
 }
 

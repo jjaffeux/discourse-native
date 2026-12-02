@@ -196,7 +196,13 @@ final class SearchPresentation {
                     : null,
               )
             : null);
-    if (mode != SearchFocusMode.contextual || openingContext == null) {
+    if (mode != SearchFocusMode.global &&
+        context == null &&
+        route?.isMessages == true) {
+      global.setContext(
+        const GlobalSearchContext(scope: GlobalSearchScope.messages),
+      );
+    } else if (mode != SearchFocusMode.contextual || openingContext == null) {
       if (mode == SearchFocusMode.global) {
         global.setContext(null);
         if (global.scope != GlobalSearchScope.forum ||
