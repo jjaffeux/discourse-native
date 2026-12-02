@@ -36,91 +36,88 @@ void main() {
       'reaction_users_count': 1,
     };
 
-    test('puts to the toggle route with no body at all', () async {
-      late http.Request seen;
-      final api = DiscourseApi(
-        models: DiscourseModelCodec(
-          extensions: pluginRegistry,
-          recommendationSources: pluginRegistry,
-          icons: pluginRegistry,
-        ),
-        client: MockClient((request) async {
-          seen = request;
-          return http.Response(jsonEncode(reacted()), 200);
-        }),
-      );
+    test(
+      'puts to the toggle route and encodes the reaction path segment',
+      () async {
+        late http.Request seen;
+        final api = DiscourseApi(
+          models: DiscourseModelCodec(
+            extensions: pluginRegistry,
+            recommendationSources: pluginRegistry,
+            icons: pluginRegistry,
+          ),
+          client: MockClient((request) async {
+            seen = request;
+            return http.Response(jsonEncode(reacted()), 200);
+          }),
+        );
 
-      final post = await ReactionsApiClient(api, api.models).toggleReaction(
-        siteUrl: 'https://example.com',
-        apiKey: 'k',
-        postId: 1,
-        reaction: 'clap',
-      );
-
-      expect(seen.method, 'PUT');
-      expect(
-        seen.url.path,
-        '/discourse-reactions/posts/1/custom-reactions/clap/toggle.json',
-      );
-      expect(seen.body, '{}');
-      expect(post?.reactions?.mine?.id, 'clap');
-    });
-
-    test('encodes a reaction that is not URL-safe', () async {
-      // `+1` is a perfectly ordinary reaction id, and it is a path segment.
-      late Uri seen;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          seen = request.url;
-          return http.Response(jsonEncode(reacted()), 200);
-        }),
-      );
-
-      await ReactionsApiClient(api, api.models).toggleReaction(
-        siteUrl: 'https://example.com',
-        apiKey: 'k',
-        postId: 1,
-        reaction: '+1',
-      );
-
-      expect(seen.toString(), contains('custom-reactions/%2B1/toggle.json'));
-      expect(seen.pathSegments, contains('+1'));
-    });
-
-    test('surfaces the status, so a 404 can be told from a refusal', () async {
-      // A 404 means the plugin went away *or* the post did — the same bytes for
-      // both — and the caller repairs one post rather than a site.
-      final api = DiscourseApi(
-        client: MockClient((_) async => http.Response('not found', 404)),
-      );
-
-      await expectLater(
-        ReactionsApiClient(api, api.models).toggleReaction(
+        addTearDown(api.close);
+        final post = await ReactionsApiClient(api, api.models).toggleReaction(
           siteUrl: 'https://example.com',
           apiKey: 'k',
           postId: 1,
           reaction: 'clap',
+        );
+
+        expect(seen.method, 'PUT');
+        expect(
+          seen.url.path,
+          '/discourse-reactions/posts/1/custom-reactions/clap/toggle.json',
+        );
+        expect(seen.body, '{}');
+        expect(post?.reactions?.mine?.id, 'clap');
+
+        // A reaction ID can contain a plus sign in this path segment.
+        await ReactionsApiClient(
+          api,
+          const DiscourseModelCodec.core(),
+        ).toggleReaction(
+          siteUrl: 'https://example.com',
+          apiKey: 'k',
+          postId: 1,
+          reaction: '+1',
+        );
+
+        expect(
+          seen.url.toString(),
+          contains('custom-reactions/%2B1/toggle.json'),
+        );
+        expect(seen.url.pathSegments, contains('+1'));
+      },
+    );
+
+    test('preserves a missing post status and reports rate limits', () async {
+      var status = 404;
+      final api = DiscourseApi(
+        client: MockClient(
+          (_) async =>
+              http.Response(status == 404 ? 'not found' : 'slow down', status),
         ),
+      );
+      addTearDown(api.close);
+      final client = ReactionsApiClient(api, api.models);
+
+      Future<void> toggle() async {
+        await client.toggleReaction(
+          siteUrl: 'https://example.com',
+          apiKey: 'k',
+          postId: 1,
+          reaction: 'clap',
+        );
+      }
+
+      // A missing post or plugin returns these same bytes.
+      await expectLater(
+        toggle(),
         throwsA(
           isA<WriteException>().having((e) => e.statusCode, 'statusCode', 404),
         ),
       );
-    });
 
-    test('reports a rate limit as one', () async {
-      final api = DiscourseApi(
-        client: MockClient(
-          (_) async => http.Response('slow down', 429, headers: const {}),
-        ),
-      );
-
+      status = 429;
       await expectLater(
-        ReactionsApiClient(api, api.models).toggleReaction(
-          siteUrl: 'https://example.com',
-          apiKey: 'k',
-          postId: 1,
-          reaction: 'clap',
-        ),
+        toggle(),
         throwsA(
           isA<WriteException>().having(
             (e) => e.failure,
@@ -133,58 +130,56 @@ void main() {
   });
 
   group('postReactors', () {
-    test('asks the list route and reads its envelope', () async {
-      late Uri seen;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          seen = request.url;
-          return http.Response(
-            jsonEncode({
-              'users': [
-                {'id': 3, 'username': 'sam', 'reaction': 'clap'},
-              ],
-              'total_rows': 4,
-            }),
-            200,
-          );
-        }),
-      );
+    test(
+      'reads the reactor envelope and applies an optional emoji filter',
+      () async {
+        late Uri seen;
+        final api = DiscourseApi(
+          client: MockClient((request) async {
+            seen = request.url;
+            if (seen.queryParameters.containsKey('reaction_value')) {
+              return http.Response(
+                jsonEncode({'users': const <Object?>[], 'total_rows': 0}),
+                200,
+              );
+            }
+            return http.Response(
+              jsonEncode({
+                'users': [
+                  {'id': 3, 'username': 'sam', 'reaction': 'clap'},
+                ],
+                'total_rows': 4,
+              }),
+              200,
+            );
+          }),
+        );
 
-      final reactors = await ReactionsApiClient(
-        api,
-        api.models,
-      ).postReactors(siteUrl: 'https://example.com', postId: 1);
+        addTearDown(api.close);
+        final client = ReactionsApiClient(api, api.models);
+        final reactors = await client.postReactors(
+          siteUrl: 'https://example.com',
+          postId: 1,
+        );
 
-      expect(
-        seen.path,
-        '/discourse-reactions/posts/1/reactions-users-list.json',
-      );
-      expect(seen.queryParameters['limit'], '30');
-      expect(seen.queryParameters, isNot(contains('reaction_value')));
-      expect(reactors.reactors.single.username, 'sam');
-      expect(reactors.total, 4);
-    });
+        expect(
+          seen.path,
+          '/discourse-reactions/posts/1/reactions-users-list.json',
+        );
+        expect(seen.queryParameters['limit'], '30');
+        expect(seen.queryParameters, isNot(contains('reaction_value')));
+        expect(reactors.reactors.single.username, 'sam');
+        expect(reactors.total, 4);
 
-    test('narrows to one emoji when asked to', () async {
-      late Uri seen;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          seen = request.url;
-          return http.Response(
-            jsonEncode({'users': const <Object?>[], 'total_rows': 0}),
-            200,
-          );
-        }),
-      );
-
-      final reactors = await ReactionsApiClient(
-        api,
-        api.models,
-      ).postReactors(siteUrl: 'https://example.com', postId: 1, reaction: '+1');
-
-      expect(seen.queryParameters['reaction_value'], '+1');
-      expect(reactors.filter, '+1');
-    });
+        final filtered = await client.postReactors(
+          siteUrl: 'https://example.com',
+          postId: 1,
+          reaction: '+1',
+        );
+        expect(seen.queryParameters['reaction_value'], '+1');
+        expect(filtered.filter, '+1');
+      },
+    );
   });
 
   group('chatDirectMessages', () {
@@ -439,47 +434,35 @@ void main() {
     });
 
     test(
-      'asks the route that answers with only the channels a reader follows',
+      'reads followed public and direct channels and sends optional credentials',
       () async {
-        late Uri seen;
-        final api = DiscourseApi(client: serving((r) => seen = r.url));
+        final requests = <http.Request>[];
+        final api = DiscourseApi(client: serving(requests.add));
+        addTearDown(api.close);
+        final client = ChatApiClient(api);
 
-        await ChatApiClient(api).chatChannels(siteUrl: 'https://example.com');
+        final channels = await client.chatChannels(
+          siteUrl: 'https://example.com',
+        );
+        expect(channels.public.single.title, 'Bugs');
+        expect(channels.direct.single.isDirectMessage, isTrue);
+        expect(channels.public.single.tracking.unreadCount, 3);
+        expect(channels.public.single.membership.starred, isTrue);
 
-        expect(seen.path, '/chat/api/me/channels.json');
-        // The route takes no parameters at all — the reader's own memberships are
-        // the whole of the query.
-        expect(seen.queryParameters, isEmpty);
-      },
-    );
-
-    test('reads the public and the direct lists apart', () async {
-      final api = DiscourseApi(client: serving((_) {}));
-
-      final channels = await ChatApiClient(
-        api,
-      ).chatChannels(siteUrl: 'https://example.com');
-
-      expect(channels.public.single.title, 'Bugs');
-      expect(channels.direct.single.isDirectMessage, isTrue);
-      expect(channels.public.single.tracking.unreadCount, 3);
-      expect(channels.public.single.membership.starred, isTrue);
-    });
-
-    test(
-      'sends the user API key, an anonymous reader having no channels',
-      () async {
-        late Map<String, String> headers;
-        final api = DiscourseApi(client: serving((r) => headers = r.headers));
-
-        await ChatApiClient(api).chatChannels(
+        await client.chatChannels(
           siteUrl: 'https://example.com',
           apiKey: 'key',
           clientId: 'client',
         );
 
-        expect(headers['User-Api-Key'], 'key');
-        expect(headers['User-Api-Client-Id'], 'client');
+        expect(requests, hasLength(2));
+        for (final request in requests) {
+          expect(request.url.path, '/chat/api/me/channels.json');
+          // The current reader's memberships are the whole query.
+          expect(request.url.queryParameters, isEmpty);
+        }
+        expect(requests.last.headers['User-Api-Key'], 'key');
+        expect(requests.last.headers['User-Api-Client-Id'], 'client');
       },
     );
 
@@ -504,87 +487,80 @@ void main() {
       expect(jsonDecode(sent.body), {'starred': true});
     });
 
-    test('updates independent channel notification settings', () async {
-      late http.Request sent;
-      final expiry = DateTime.utc(2026, 11, 16, 15);
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response(
-            jsonEncode({
-              'membership': {
-                'following': true,
-                'muted': true,
-                'muted_until': '2026-11-16T15:00:00.000Z',
-                'notification_level': 'always',
-                'starred': true,
-                'last_read_message_id': 44,
-              },
-            }),
-            200,
-          );
-        }),
-      );
+    test(
+      'updates all or just the changed channel notification settings',
+      () async {
+        late http.Request sent;
+        final expiry = DateTime.utc(2026, 11, 16, 15);
+        var response = {
+          'membership': {
+            'following': true,
+            'muted': true,
+            'muted_until': '2026-11-16T15:00:00.000Z',
+            'notification_level': 'always',
+            'starred': true,
+            'last_read_message_id': 44,
+          },
+        };
+        final api = DiscourseApi(
+          client: MockClient((request) async {
+            sent = request;
+            return http.Response(jsonEncode(response), 200);
+          }),
+        );
 
-      final membership = await ChatApiClient(api)
-          .updateChatChannelNotifications(
-            siteUrl: 'https://example.com',
-            apiKey: 'key',
-            channelId: 9,
-            muted: true,
-            mutedUntil: expiry,
-            notificationLevel: ChatChannelNotificationLevel.always,
-          );
+        addTearDown(api.close);
+        final client = ChatApiClient(api);
+        final membership = await client.updateChatChannelNotifications(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+          channelId: 9,
+          muted: true,
+          mutedUntil: expiry,
+          notificationLevel: ChatChannelNotificationLevel.always,
+        );
 
-      expect(sent.method, 'PUT');
-      expect(
-        sent.url.path,
-        '/chat/api/channels/9/notifications-settings/me.json',
-      );
-      expect(jsonDecode(sent.body), {
-        'notifications_settings': {
-          'muted': true,
-          'muted_until': '2026-11-16T15:00:00.000Z',
-          'notification_level': 'always',
-        },
-      });
-      expect(membership.muted, isTrue);
-      expect(membership.mutedUntil, expiry);
-      expect(membership.supportsTimedMute, isTrue);
-      expect(membership.notificationLevel, ChatChannelNotificationLevel.always);
-      expect(membership.starred, isTrue);
-      expect(membership.lastReadMessageId, 44);
-    });
+        expect(sent.method, 'PUT');
+        expect(
+          sent.url.path,
+          '/chat/api/channels/9/notifications-settings/me.json',
+        );
+        expect(jsonDecode(sent.body), {
+          'notifications_settings': {
+            'muted': true,
+            'muted_until': '2026-11-16T15:00:00.000Z',
+            'notification_level': 'always',
+          },
+        });
+        expect(membership.muted, isTrue);
+        expect(membership.mutedUntil, expiry);
+        expect(membership.supportsTimedMute, isTrue);
+        expect(
+          membership.notificationLevel,
+          ChatChannelNotificationLevel.always,
+        );
+        expect(membership.starred, isTrue);
+        expect(membership.lastReadMessageId, 44);
 
-    test('sends only the channel notification field being changed', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response(
-            jsonEncode({
-              'membership': {
-                'following': true,
-                'muted': false,
-                'notification_level': 'mention',
-              },
-            }),
-            200,
-          );
-        }),
-      );
+        response = {
+          'membership': {
+            'following': true,
+            'muted': false,
+            'notification_level': 'mention',
+          },
+        };
+        await client.updateChatChannelNotifications(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+          channelId: 9,
+          muted: false,
+        );
 
-      await ChatApiClient(api).updateChatChannelNotifications(
-        siteUrl: 'https://example.com',
-        apiKey: 'key',
-        channelId: 9,
-        muted: false,
-      );
-
-      expect(jsonDecode(sent.body), {
-        'notifications_settings': {'muted': false},
-      });
-    });
+        expect(jsonDecode(sent.body), {
+          'notifications_settings': {'muted': false},
+        });
+      },
+    );
 
     test('lists a filtered page of channel members', () async {
       late http.Request sent;
@@ -1211,117 +1187,79 @@ void main() {
   });
 
   group('chat channel management', () {
-    test('updates channel metadata in core’s channel envelope', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response(
-            jsonEncode({
-              'channel': {
-                'id': 9,
-                'title': 'Bug reports',
-                'slug': 'bug-reports',
-                'description': 'A better description.',
-                'chatable_type': 'Category',
-                'chatable': {'color': '0088CC'},
-                'current_user_membership': {'following': true},
-              },
-            }),
-            200,
-          );
-        }),
-      );
-
-      final updated = await ChatApiClient(api).updateChatChannel(
-        siteUrl: 'https://example.com',
-        apiKey: 'key',
-        channelId: 9,
-        name: '  Bug reports  ',
-        slug: '  bug-reports  ',
-        description: 'A better description.',
-      );
-
-      expect(sent.method, 'PUT');
-      expect(sent.url.path, '/chat/api/channels/9.json');
-      expect(jsonDecode(sent.body), {
-        'channel': {
-          'name': 'Bug reports',
+    test(
+      'updates channel metadata and threading in the same envelope',
+      () async {
+        late http.Request sent;
+        final channel = <String, Object?>{
+          'id': 9,
+          'title': 'Bug reports',
           'slug': 'bug-reports',
           'description': 'A better description.',
-        },
-      });
-      expect(updated.title, 'Bug reports');
-      expect(updated.description, 'A better description.');
-    });
+          'chatable_type': 'Category',
+          'chatable': {'color': '0088CC'},
+          'current_user_membership': {'following': true},
+        };
+        final api = DiscourseApi(
+          client: MockClient((request) async {
+            sent = request;
+            return http.Response(jsonEncode({'channel': channel}), 200);
+          }),
+        );
 
-    test('sends an empty description so core removes it', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response(
-            jsonEncode({
-              'channel': {
-                'id': 9,
-                'title': 'Bugs',
-                'chatable_type': 'Category',
-                'chatable': {'color': '0088CC'},
-                'current_user_membership': {'following': true},
-              },
-            }),
-            200,
-          );
-        }),
-      );
+        addTearDown(api.close);
+        final client = ChatApiClient(api);
+        final updated = await client.updateChatChannel(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+          channelId: 9,
+          name: '  Bug reports  ',
+          slug: '  bug-reports  ',
+          description: 'A better description.',
+        );
 
-      await ChatApiClient(api).updateChatChannel(
-        siteUrl: 'https://example.com',
-        apiKey: 'key',
-        channelId: 9,
-        description: '',
-      );
+        expect(sent.method, 'PUT');
+        expect(sent.url.path, '/chat/api/channels/9.json');
+        expect(jsonDecode(sent.body), {
+          'channel': {
+            'name': 'Bug reports',
+            'slug': 'bug-reports',
+            'description': 'A better description.',
+          },
+        });
+        expect(updated.title, 'Bug reports');
+        expect(updated.description, 'A better description.');
 
-      expect(jsonDecode(sent.body), {
-        'channel': {'description': ''},
-      });
-    });
+        channel['title'] = 'Bugs';
+        channel.remove('slug');
+        channel.remove('description');
+        await client.updateChatChannel(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+          channelId: 9,
+          description: '',
+        );
 
-    test('toggles channel threading through the same settings route', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response(
-            jsonEncode({
-              'channel': {
-                'id': 9,
-                'title': 'Bugs',
-                'threading_enabled': true,
-                'chatable_type': 'Category',
-                'chatable': {'color': '0088CC'},
-                'current_user_membership': {'following': true},
-              },
-            }),
-            200,
-          );
-        }),
-      );
+        expect(jsonDecode(sent.body), {
+          'channel': {'description': ''},
+        });
 
-      final updated = await ChatApiClient(api).updateChatChannel(
-        siteUrl: 'https://example.com',
-        apiKey: 'key',
-        channelId: 9,
-        threadingEnabled: true,
-      );
+        channel['threading_enabled'] = true;
+        final threaded = await client.updateChatChannel(
+          siteUrl: 'https://example.com',
+          apiKey: 'key',
+          channelId: 9,
+          threadingEnabled: true,
+        );
 
-      expect(sent.method, 'PUT');
-      expect(sent.url.path, '/chat/api/channels/9.json');
-      expect(jsonDecode(sent.body), {
-        'channel': {'threading_enabled': true},
-      });
-      expect(updated.threadingEnabled, isTrue);
-    });
+        expect(sent.method, 'PUT');
+        expect(sent.url.path, '/chat/api/channels/9.json');
+        expect(jsonDecode(sent.body), {
+          'channel': {'threading_enabled': true},
+        });
+        expect(threaded.threadingEnabled, isTrue);
+      },
+    );
 
     test('closes a channel through core’s dedicated status route', () async {
       var requests = 0;
