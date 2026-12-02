@@ -968,104 +968,66 @@ void main() {
   });
 
   group('store integration', () {
-    test('a post fetched twice is one record, and one notification', () {
+    test('notifies once for a duplicate and again for a changed post', () {
       final store = Store();
       final ref = store.ref<Post>(site, 1);
       var notifications = 0;
       ref.addListener(() => notifications++);
 
+      final first = store.put(site, post(1, 1));
       store.put(site, post(1, 1));
-      store.put(site, post(1, 1));
-
       expect(notifications, 1);
       expect(ref.value?.id, 1);
       expect(store.length, 1);
-    });
-
-    test('a changed post replaces the record and tells its watcher', () {
-      final store = Store();
-      final first = store.put(site, post(1, 1));
-      final ref = store.ref<Post>(site, 1);
-      var notifications = 0;
-      ref.addListener(() => notifications++);
 
       final changed = store.put(site, post(1, 1, raw: 'new source'));
-
       expect(changed, isNot(same(first)));
       expect(changed.raw, 'new source');
-      expect(notifications, 1);
+      expect(notifications, 2);
     });
 
-    test('a re-read of the same revision keeps markdown already in hand', () {
-      // `raw` is only sent when it was asked for, so a null in a later copy
-      // means "not requested" rather than "no longer has one".
+    test('retains cached Markdown only while the post revision matches', () {
       final store = Store();
       final edited = DateTime.utc(2026, 1, 1, 12);
+      // A null raw value means the caller did not request the Markdown.
       store.put(
         site,
         post(1, 1, raw: 'the source', version: 2, updatedAt: edited),
       );
       store.put(site, post(1, 1, version: 2, updatedAt: edited));
-
       expect(store.read<Post>(site, 1)?.raw, 'the source');
-    });
 
-    test('a re-read of a newer revision drops markdown from the older one', () {
-      final store = Store();
       store.put(
         site,
-        post(
-          1,
-          1,
-          raw: 'the source',
-          version: 1,
-          updatedAt: DateTime.utc(2026, 1, 1, 12),
-        ),
+        post(2, 2, raw: 'the source', version: 1, updatedAt: edited),
       );
       store.put(
         site,
         post(
-          1,
-          1,
+          2,
+          2,
           cooked: '<p>moderated</p>',
           version: 2,
           updatedAt: DateTime.utc(2026, 1, 1, 13),
         ),
       );
+      final newer = store.read<Post>(site, 2)!;
+      expect(newer.cooked, '<p>moderated</p>');
+      expect(newer.raw, isNull);
 
-      final held = store.read<Post>(site, 1)!;
-      expect(held.cooked, '<p>moderated</p>');
-      expect(held.raw, isNull);
+      // A grace-period edit changes the timestamp without changing the version.
+      store.put(site, post(3, 3, raw: 'the source', updatedAt: edited));
+      store.put(
+        site,
+        post(
+          3,
+          3,
+          cooked: '<p>typo fixed</p>',
+          updatedAt: DateTime.utc(2026, 1, 1, 12, 3),
+        ),
+      );
+      expect(store.read<Post>(site, 3)?.raw, isNull);
     });
-
-    test(
-      'a re-read after an edit inside the grace period drops markdown too',
-      () {
-        // Discourse folds an edit made inside the grace period into the current
-        // version, so only `updated_at` says the source changed.
-        final store = Store();
-        store.put(
-          site,
-          post(
-            1,
-            1,
-            raw: 'the source',
-            updatedAt: DateTime.utc(2026, 1, 1, 12),
-          ),
-        );
-        store.put(
-          site,
-          post(
-            1,
-            1,
-            cooked: '<p>typo fixed</p>',
-            updatedAt: DateTime.utc(2026, 1, 1, 12, 3),
-          ),
-        );
-
-        expect(store.read<Post>(site, 1)?.raw, isNull);
-      },
-    );
   });
 }
 

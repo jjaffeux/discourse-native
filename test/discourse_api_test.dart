@@ -957,29 +957,19 @@ void main() {
   });
 
   group('normalize', () {
-    test('assumes HTTPS for a bare host', () {
-      expect(
-        DiscourseApi.normalize('meta.discourse.org').toString(),
-        'https://meta.discourse.org',
-      );
-    });
-
-    test('keeps explicit HTTP for loopback development hosts', () {
-      expect(
-        DiscourseApi.normalize('http://localhost:4200').toString(),
-        'http://localhost:4200',
-      );
-      expect(
-        DiscourseApi.normalize('http://127.0.0.1:4200').toString(),
-        'http://127.0.0.1:4200',
-      );
-    });
-
-    test('trims whitespace and trailing slashes', () {
-      expect(
-        DiscourseApi.normalize('  https://example.com///  ').toString(),
-        'https://example.com',
-      );
+    test('normalizes exact supported address forms', () {
+      for (final (source, expected) in const [
+        ('meta.discourse.org', 'https://meta.discourse.org'),
+        ('http://localhost:4200', 'http://localhost:4200'),
+        ('http://127.0.0.1:4200', 'http://127.0.0.1:4200'),
+        ('  https://example.com///  ', 'https://example.com'),
+      ]) {
+        expect(
+          DiscourseApi.normalize(source).toString(),
+          expected,
+          reason: source,
+        );
+      }
     });
 
     test('rejects a scheme without a host', () {
@@ -1307,41 +1297,34 @@ void main() {
   });
 
   group('transport safety', () {
-    test('authenticated reads reject remote HTTP before sending', () async {
-      var requestCount = 0;
-      final api = DiscourseApi(
-        client: MockClient((_) async {
-          requestCount += 1;
-          return http.Response('{}', 200);
-        }),
-      );
+    test(
+      'authenticated reads and writes reject remote HTTP before sending',
+      () async {
+        var requestCount = 0;
+        final api = DiscourseApi(
+          client: MockClient((_) async {
+            requestCount += 1;
+            return http.Response('{}', 200);
+          }),
+        );
 
-      await expectLater(
-        api.notifications(siteUrl: 'http://example.com', apiKey: 'secret'),
-        throwsA(isA<SiteLookupException>()),
-      );
-      expect(requestCount, 0);
-    });
+        await expectLater(
+          api.notifications(siteUrl: 'http://example.com', apiKey: 'secret'),
+          throwsA(isA<SiteLookupException>()),
+        );
+        expect(requestCount, 0);
 
-    test('authenticated writes reject remote HTTP before sending', () async {
-      var requestCount = 0;
-      final api = DiscourseApi(
-        client: MockClient((_) async {
-          requestCount += 1;
-          return http.Response('{}', 200);
-        }),
-      );
-
-      await expectLater(
-        api.markNotificationRead(
-          siteUrl: 'http://example.com',
-          apiKey: 'secret',
-          id: 1,
-        ),
-        throwsA(isA<WriteException>()),
-      );
-      expect(requestCount, 0);
-    });
+        await expectLater(
+          api.markNotificationRead(
+            siteUrl: 'http://example.com',
+            apiKey: 'secret',
+            id: 1,
+          ),
+          throwsA(isA<WriteException>()),
+        );
+        expect(requestCount, 0);
+      },
+    );
 
     test('authenticated reads reject unsafe redirects', () async {
       final requested = <Uri>[];
