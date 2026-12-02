@@ -1159,6 +1159,7 @@ class _CategoryNavigation extends StatefulWidget {
 
 class _CategoryNavigationState extends State<_CategoryNavigation> {
   final Map<String, GlobalKey> _categoryKeys = {};
+  final _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -1172,6 +1173,12 @@ class _CategoryNavigationState extends State<_CategoryNavigation> {
     if (oldWidget.activeGroup != widget.activeGroup) {
       _revealActiveCategory();
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   void _revealActiveCategory() {
@@ -1215,11 +1222,12 @@ class _CategoryNavigationState extends State<_CategoryNavigation> {
       padding: EdgeInsets.symmetric(
         horizontal: widget.touch ? _phoneGridInset : _desktopGridInset,
       ),
-      child: SingleChildScrollView(
+      child: DScrollViewport(
         key: widget.touch
             ? const ValueKey('emoji-picker-category-nav-touch')
             : const ValueKey('emoji-picker-category-nav-desktop'),
-        scrollDirection: Axis.horizontal,
+        controller: _scrollController,
+        axis: Axis.horizontal,
         child: Row(spacing: widget.touch ? 5 : 4, children: children),
       ),
     );
