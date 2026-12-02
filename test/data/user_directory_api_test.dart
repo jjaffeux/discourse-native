@@ -69,40 +69,35 @@ void main() {
     },
   );
 
-  for (final authenticated in [false, true]) {
-    test(
-      'group discovery ${authenticated ? 'failure' : 'without login'} keeps the directory usable',
-      () async {
-        final transport = _DirectoryTransport()
-          ..failingPaths.add('/groups/search.json?ignore_automatic=true')
-          ..responses['/directory-columns.json'] = {
-            'directory_columns': [
-              {'id': 1, 'name': 'likes_received', 'type': 'automatic'},
-            ],
-          };
-        final api = UserDirectoryApi(
-          transport,
-          const DiscourseModelCodec.core(),
-        );
-        final apiKey = authenticated ? 'secret' : null;
+  test(
+    'keeps the directory usable when group discovery fails or requires login',
+    () async {
+      final transport = _DirectoryTransport()
+        ..failingPaths.add('/groups/search.json?ignore_automatic=true')
+        ..responses['/directory-columns.json'] = {
+          'directory_columns': [
+            {'id': 1, 'name': 'likes_received', 'type': 'automatic'},
+          ],
+        };
+      final api = UserDirectoryApi(transport, const DiscourseModelCodec.core());
+
+      for (final apiKey in <String?>[null, 'secret']) {
         final metadata = await api.metadata(siteUrl: siteUrl, apiKey: apiKey);
-        final groupNames = await api.groupNames(
-          siteUrl: siteUrl,
-          apiKey: apiKey,
-        );
+        final groups = await api.groupNames(siteUrl: siteUrl, apiKey: apiKey);
 
         expect(metadata.columns.single.name, 'likes_received');
-        expect(groupNames, isEmpty);
+        expect(groups, isEmpty);
         expect(transport.requests.map((request) => request.path), [
           '/directory-columns.json',
-          if (authenticated) '/groups/search.json?ignore_automatic=true',
+          if (apiKey != null) '/groups/search.json?ignore_automatic=true',
         ]);
-      },
-    );
-  }
+        transport.requests.clear();
+      }
+    },
+  );
 
   test(
-    'loads every editable column for staff and keeps disabled options',
+    'loads editable columns and falls back when the editor is unavailable',
     () async {
       final transport = _DirectoryTransport()
         ..responses['/edit-directory-columns.json'] = {
@@ -145,34 +140,26 @@ void main() {
         transport.requests.map((request) => request.path),
         isNot(contains('/directory-columns.json')),
       );
-    },
-  );
 
-  test(
-    'falls back to enabled columns when the editor is unavailable',
-    () async {
-      final transport = _DirectoryTransport()
-        ..failingPaths.add('/edit-directory-columns.json')
-        ..responses['/directory-columns.json'] = {
-          'directory_columns': [
-            {
-              'id': 1,
-              'name': 'likes_received',
-              'type': 'automatic',
-              'position': 1,
-            },
-          ],
-        };
-      final api = UserDirectoryApi(transport, const DiscourseModelCodec.core());
-
-      final metadata = await api.metadata(
+      transport.failingPaths.add('/edit-directory-columns.json');
+      transport.responses['/directory-columns.json'] = {
+        'directory_columns': [
+          {
+            'id': 1,
+            'name': 'likes_received',
+            'type': 'automatic',
+            'position': 1,
+          },
+        ],
+      };
+      final fallback = await api.metadata(
         siteUrl: siteUrl,
         apiKey: 'secret',
         canManageColumns: true,
       );
 
-      expect(metadata.canManageColumns, isFalse);
-      expect(metadata.availableColumns.single.name, 'likes_received');
+      expect(fallback.canManageColumns, isFalse);
+      expect(fallback.availableColumns.single.name, 'likes_received');
     },
   );
 
