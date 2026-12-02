@@ -906,61 +906,58 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('zooms with the visible controls and resets', (tester) async {
-      await pumpGallery(tester);
-      final controller = photoControllerAt(tester, 0);
-      final initialScale = controller.scale!;
+    testWidgets(
+      'zooms and resets with controls that respect the scale bounds',
+      (tester) async {
+        await pumpGallery(tester);
+        final controller = photoControllerAt(tester, 0);
+        final initialScale = controller.scale!;
 
-      await tester.tap(find.byTooltip('Zoom in'));
-      await tester.pumpAndSettle();
-      expect(controller.scale, greaterThan(initialScale));
+        final button = galleryButtonWidget(tester, 'Zoom out');
+        final icon = tester.widget<DIcon>(
+          find.descendant(
+            of: galleryButton('Zoom out'),
+            matching: find.byType(DIcon),
+          ),
+        );
 
-      await tester.tap(find.byTooltip('Zoom out'));
-      await tester.pumpAndSettle();
-      expect(controller.scale, closeTo(initialScale, 0.001));
+        expect(button.onPressed, isNull);
+        expect(button.variant, DButtonVariant.ghost);
+        expect(icon.color, isNull);
+        expect(galleryButtonWidget(tester, 'Reset zoom').onPressed, isNull);
+        expect(galleryButtonWidget(tester, 'Zoom in').onPressed, isNotNull);
 
-      await tester.tap(find.byTooltip('Zoom in'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Reset zoom'));
-      await tester.pumpAndSettle();
-      expect(controller.scale, closeTo(initialScale, 0.001));
-    });
-
-    testWidgets('disables zoom controls at their scale bounds', (tester) async {
-      await pumpGallery(tester);
-
-      final button = galleryButtonWidget(tester, 'Zoom out');
-      final icon = tester.widget<DIcon>(
-        find.descendant(
-          of: galleryButton('Zoom out'),
-          matching: find.byType(DIcon),
-        ),
-      );
-
-      expect(button.onPressed, isNull);
-      expect(button.variant, DButtonVariant.ghost);
-      expect(icon.color, isNull);
-      expect(galleryButtonWidget(tester, 'Reset zoom').onPressed, isNull);
-      expect(galleryButtonWidget(tester, 'Zoom in').onPressed, isNotNull);
-
-      await tester.tap(galleryButton('Zoom in'));
-      await tester.pump();
-      expect(galleryButtonWidget(tester, 'Zoom out').onPressed, isNotNull);
-      expect(galleryButtonWidget(tester, 'Reset zoom').onPressed, isNotNull);
-
-      var zoomIns = 1;
-      while (galleryButtonWidget(tester, 'Zoom in').onPressed != null &&
-          zoomIns < 20) {
-        await tester.tap(galleryButton('Zoom in'));
+        await tester.tap(find.byTooltip('Zoom in'));
         await tester.pump();
-        zoomIns++;
-      }
+        expect(galleryButtonWidget(tester, 'Zoom out').onPressed, isNotNull);
+        expect(galleryButtonWidget(tester, 'Reset zoom').onPressed, isNotNull);
+        await tester.pumpAndSettle();
+        expect(controller.scale, greaterThan(initialScale));
 
-      expect(zoomIns, lessThan(20));
-      expect(galleryButtonWidget(tester, 'Zoom in').onPressed, isNull);
-      expect(galleryButtonWidget(tester, 'Zoom out').onPressed, isNotNull);
-      expect(galleryButtonWidget(tester, 'Reset zoom').onPressed, isNotNull);
-    });
+        await tester.tap(find.byTooltip('Zoom out'));
+        await tester.pumpAndSettle();
+        expect(controller.scale, closeTo(initialScale, 0.001));
+
+        await tester.tap(find.byTooltip('Zoom in'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Reset zoom'));
+        await tester.pumpAndSettle();
+        expect(controller.scale, closeTo(initialScale, 0.001));
+
+        var zoomIns = 0;
+        while (galleryButtonWidget(tester, 'Zoom in').onPressed != null &&
+            zoomIns < 20) {
+          await tester.tap(galleryButton('Zoom in'));
+          await tester.pump();
+          zoomIns++;
+        }
+
+        expect(zoomIns, lessThan(20));
+        expect(galleryButtonWidget(tester, 'Zoom in').onPressed, isNull);
+        expect(galleryButtonWidget(tester, 'Zoom out').onPressed, isNotNull);
+        expect(galleryButtonWidget(tester, 'Reset zoom').onPressed, isNotNull);
+      },
+    );
 
     testWidgets('zooms with keyboard shortcuts', (tester) async {
       await pumpGallery(tester);
@@ -1561,12 +1558,30 @@ void main() {
       });
     }
 
-    testWidgets('uses inset 44px pointer arrows to page through images', (
+    testWidgets('pointer arrows respect gallery bounds and stay inset', (
       tester,
     ) async {
       await pumpCookedOn(tester, threeImages, TargetPlatform.macOS);
-      await tester.tap(thumbnail(1));
+      await tester.tap(thumbnail());
       await tester.pumpAndSettle();
+
+      double drawnOpacity(DIconData icon) => tester
+          .widgetList<Opacity>(
+            find.ancestor(of: find.dIcon(icon), matching: find.byType(Opacity)),
+          )
+          .fold(1.0, (product, layer) => product * layer.opacity);
+
+      expect(barText('1 of 3'), findsOneWidget);
+      expect(drawnOpacity(DIcons.chevronLeft), moreOrLessEquals(.25));
+      expect(drawnOpacity(DIcons.chevronRight), 1);
+
+      await tester.tap(find.dIcon(DIcons.chevronLeft));
+      await tester.pumpAndSettle();
+      expect(barText('1 of 3'), findsOneWidget);
+
+      await tester.tap(find.dIcon(DIcons.chevronRight));
+      await tester.pumpAndSettle();
+      expect(barText('2 of 3'), findsOneWidget);
 
       final previous = find.ancestor(
         of: find.dIcon(DIcons.chevronLeft),
@@ -1591,28 +1606,6 @@ void main() {
       await tester.tap(next);
       await tester.pumpAndSettle();
       expect(barText('3 of 3'), findsOneWidget);
-    });
-
-    testWidgets('fades an arrow to a quarter at the end of the gallery', (
-      tester,
-    ) async {
-      await pumpCookedOn(tester, threeImages, TargetPlatform.macOS);
-      await tester.tap(thumbnail());
-      await tester.pumpAndSettle();
-
-      double drawnOpacity(DIconData icon) => tester
-          .widgetList<Opacity>(
-            find.ancestor(of: find.dIcon(icon), matching: find.byType(Opacity)),
-          )
-          .fold(1.0, (product, layer) => product * layer.opacity);
-
-      expect(barText('1 of 3'), findsOneWidget);
-      expect(drawnOpacity(DIcons.chevronLeft), moreOrLessEquals(.25));
-      expect(drawnOpacity(DIcons.chevronRight), 1);
-
-      await tester.tap(find.dIcon(DIcons.chevronLeft));
-      await tester.pumpAndSettle();
-      expect(barText('1 of 3'), findsOneWidget);
     });
 
     testWidgets('offers no arrows to a finger, which swipes instead', (
