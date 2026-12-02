@@ -23,59 +23,61 @@ void main() {
     )..addFont(rootBundle.load('assets/fonts/Lato-Regular.ttf'))).load();
   });
 
-  for (final dark in [false, true]) {
-    for (final scale in [1.0, 2.0]) {
-      for (final direction in TextDirection.values) {
-        final name =
-            '${dark ? 'dark' : 'light'}-${scale.toInt()}x-${direction.name}';
-        testWidgets('nested quotes retain compact reading space at $name', (
-          tester,
-        ) async {
-          await tester.binding.setSurfaceSize(const Size(392, 2000));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final baseTheme = dark ? AppTheme.dark : AppTheme.light;
-          final theme = baseTheme.copyWith(
-            textTheme: baseTheme.textTheme.apply(fontFamily: 'Lato'),
-          );
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: theme,
-              home: Directionality(
-                textDirection: direction,
-                child: MediaQuery(
-                  data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-                  child: Scaffold(
-                    body: Align(
-                      alignment: Alignment.topLeft,
-                      child: RepaintBoundary(
-                        key: _captureKey,
-                        child: ColoredBox(
-                          color: theme.scaffoldBackgroundColor,
-                          child: const Padding(
-                            padding: EdgeInsets.all(16),
-                            child: SizedBox(
-                              width: 360,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text('Worth separating two things here.'),
-                                  QuoteBlock(
-                                    renderBody: CookedHtml.new,
-                                    data: QuoteData(
-                                      username: null,
-                                      avatarUrl: null,
-                                      title: 'aoife.brennan',
-                                      link: null,
-                                      bodyHtml:
-                                          '<p>$_before</p>'
-                                          '<aside class="quote" data-username="sam">'
-                                          '<div class="title">sam:</div>'
-                                          '<blockquote><p>$_inside</p></blockquote>'
-                                          '</aside><p>$_after</p>',
+  testWidgets(
+    'nested quotes retain compact reading space at every preview setting',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(392, 2000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final dark in [false, true]) {
+        final baseTheme = dark ? AppTheme.dark : AppTheme.light;
+        final theme = baseTheme.copyWith(
+          textTheme: baseTheme.textTheme.apply(fontFamily: 'Lato'),
+        );
+        for (final scale in [1.0, 2.0]) {
+          for (final direction in TextDirection.values) {
+            final name =
+                '${dark ? "dark" : "light"}-${scale.toInt()}x-${direction.name}';
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: theme,
+                home: Directionality(
+                  textDirection: direction,
+                  child: MediaQuery(
+                    data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                    child: Scaffold(
+                      body: Align(
+                        alignment: Alignment.topLeft,
+                        child: RepaintBoundary(
+                          key: _captureKey,
+                          child: ColoredBox(
+                            color: theme.scaffoldBackgroundColor,
+                            child: const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: SizedBox(
+                                width: 360,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text('Worth separating two things here.'),
+                                    QuoteBlock(
+                                      renderBody: CookedHtml.new,
+                                      data: QuoteData(
+                                        username: null,
+                                        avatarUrl: null,
+                                        title: 'aoife.brennan',
+                                        link: null,
+                                        bodyHtml:
+                                            '<p>$_before</p>'
+                                            '<aside class="quote" data-username="sam">'
+                                            '<div class="title">sam:</div>'
+                                            '<blockquote><p>$_inside</p></blockquote>'
+                                            '</aside><p>$_after</p>',
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -85,25 +87,37 @@ void main() {
                   ),
                 ),
               ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          final before = tester.getRect(find.text(_before, findRichText: true));
-          final inside = tester.getRect(find.text(_inside, findRichText: true));
-          final after = tester.getRect(find.text(_after, findRichText: true));
-          final nested = tester.getRect(find.byType(DQuote).last);
-          final indent = direction == TextDirection.ltr
-              ? inside.left - before.left
-              : before.right - inside.right;
-          expect(indent, closeTo(12, .1));
-          expect(nested.top - before.bottom, inInclusiveRange(0, 16 * scale));
-          expect(after.top - nested.bottom, inInclusiveRange(0, 16 * scale));
-          await _capture(tester, name);
-        });
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull, reason: name);
+            final before = tester.getRect(
+              find.text(_before, findRichText: true),
+            );
+            final inside = tester.getRect(
+              find.text(_inside, findRichText: true),
+            );
+            final after = tester.getRect(find.text(_after, findRichText: true));
+            final nested = tester.getRect(find.byType(DQuote).last);
+            final indent = direction == TextDirection.ltr
+                ? inside.left - before.left
+                : before.right - inside.right;
+            expect(indent, closeTo(12, .1), reason: name);
+            expect(
+              nested.top - before.bottom,
+              inInclusiveRange(0, 16 * scale),
+              reason: name,
+            );
+            expect(
+              after.top - nested.bottom,
+              inInclusiveRange(0, 16 * scale),
+              reason: name,
+            );
+            await _capture(tester, name);
+          }
+        }
       }
-    }
-  }
+    },
+  );
 }
 
 Future<void> _capture(WidgetTester tester, String name) async {
