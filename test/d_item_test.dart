@@ -1545,91 +1545,75 @@ void main() {
     },
   );
 
-  testWidgets('toggling enabled keeps the row and its children mounted', (
-    tester,
-  ) async {
-    for (final dragData in [null, 'site-7']) {
-      final mounts = <State>[];
-      for (final enabled in [false, true, false]) {
+  testWidgets(
+    'disabling a pressed row clears its fill and keeps the child mounted',
+    (tester) async {
+      for (final dragData in [null, 'site-7']) {
+        final mounts = <State>[];
+        var enabled = false;
+        var activated = 0;
+        late StateSetter update;
         await tester.pumpWidget(
           host(
-            DItem(
-              enabled: enabled,
-              dragData: dragData,
-              onPressed: () {},
-              children: [
-                DItemContent(children: [_MountProbe(mounts)]),
-              ],
+            StatefulBuilder(
+              builder: (context, setState) {
+                update = setState;
+                return DItem(
+                  enabled: enabled,
+                  dragData: dragData,
+                  onPressed: () => activated++,
+                  children: [
+                    DItemContent(
+                      children: [const Text('Connect'), _MountProbe(mounts)],
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         );
-      }
-      expect(mounts, hasLength(1), reason: 'dragData: $dragData');
-      await tester.pumpWidget(const SizedBox());
-    }
-  });
-
-  testWidgets('disabling a row mid-press does not leave it pressed', (
-    tester,
-  ) async {
-    for (final dragData in [null, 'site-7']) {
-      var enabled = true;
-      var activated = 0;
-      late StateSetter update;
-      await tester.pumpWidget(
-        host(
-          StatefulBuilder(
-            builder: (context, setState) {
-              update = setState;
-              return DItem(
-                enabled: enabled,
-                dragData: dragData,
-                onPressed: () => activated++,
-                children: const [
-                  DItemContent(children: [Text('Connect')]),
-                ],
-              );
-            },
-          ),
-        ),
-      );
-      Color? fill() =>
-          (tester
-                      .widget<Container>(
-                        find.descendant(
-                          of: find.byType(DItem),
-                          matching: find.byWidgetPredicate(
-                            (widget) =>
-                                widget is Container &&
-                                widget.decoration is BoxDecoration,
+        update(() => enabled = true);
+        await tester.pump();
+        Color? fill() =>
+            (tester
+                        .widget<Container>(
+                          find.descendant(
+                            of: find.byType(DItem),
+                            matching: find.byWidgetPredicate(
+                              (widget) =>
+                                  widget is Container &&
+                                  widget.decoration is BoxDecoration,
+                            ),
                           ),
-                        ),
-                      )
-                      .decoration!
-                  as BoxDecoration)
-              .color;
-      final resting = fill();
+                        )
+                        .decoration!
+                    as BoxDecoration)
+                .color;
+        final resting = fill();
 
-      final press = await tester.startGesture(
-        tester.getCenter(find.text('Connect')),
-      );
-      await tester.pump(kPressTimeout);
-      expect(fill(), isNot(resting), reason: 'dragData: $dragData');
+        final press = await tester.startGesture(
+          tester.getCenter(find.text('Connect')),
+        );
+        await tester.pump(kPressTimeout);
+        expect(fill(), isNot(resting), reason: 'dragData: $dragData');
 
-      update(() => enabled = false);
-      await tester.pump();
-      expect(tester.takeException(), isNull, reason: 'dragData: $dragData');
-      await press.up();
-      await tester.pump();
-      update(() => enabled = true);
-      await tester.pump();
+        update(() => enabled = false);
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: 'dragData: $dragData');
+        expect(mounts, hasLength(1), reason: 'dragData: $dragData');
+        await press.up();
+        await tester.pump();
+        update(() => enabled = true);
+        await tester.pump();
 
-      expect(tester.takeException(), isNull, reason: 'dragData: $dragData');
-      expect(fill(), resting, reason: 'dragData: $dragData');
-      expect(activated, 0, reason: 'dragData: $dragData');
-      await tester.pumpWidget(const SizedBox());
-    }
-  });
+        expect(tester.takeException(), isNull, reason: 'dragData: $dragData');
+        expect(fill(), resting, reason: 'dragData: $dragData');
+        expect(mounts, hasLength(1), reason: 'dragData: $dragData');
+        expect(activated, 0, reason: 'dragData: $dragData');
+        await tester.pumpWidget(const SizedBox());
+      }
+    },
+  );
 
   testWidgets(
     'item surfaces follow live tokens with consistent Linear corners',
