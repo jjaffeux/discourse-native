@@ -46,20 +46,26 @@ void main() {
       }
     });
 
-    for (final id in [0, -1]) {
-      test('factories refuse non-positive IDs $id', () {
-        expect(() => ChatRoute.channel(id), throwsArgumentError);
+    test('factories refuse zero and negative IDs', () {
+      for (final id in [0, -1]) {
+        expect(() => ChatRoute.channel(id), throwsArgumentError, reason: '$id');
         expect(
           () => ChatRoute.thread(channelId: id, threadId: 9),
           throwsArgumentError,
+          reason: 'channel: $id',
         );
         expect(
           () => ChatRoute.thread(channelId: 9, threadId: id),
           throwsArgumentError,
+          reason: 'thread: $id',
         );
-        expect(() => ChatRoute.info(channelId: id), throwsArgumentError);
-      });
-    }
+        expect(
+          () => ChatRoute.info(channelId: id),
+          throwsArgumentError,
+          reason: '$id',
+        );
+      }
+    });
   });
 
   group('ChatRoute named routes', () {
@@ -102,20 +108,29 @@ void main() {
       expect(ChatRoute.ownsRouteId(null), isFalse);
     });
 
-    const maximumDigits =
-        ChatRoute.maximumRouteIdLength - 'chat-c--threads'.length;
-    for (final entry in {
-      'overflowing': '9223372036854775808',
-      'above the route length limit': '9' * (maximumDigits + 1),
-      'very long': '9' * 16384,
-    }.entries) {
-      test('declines ${entry.key} thread-list IDs without throwing', () {
-        final routeId = 'chat-c-${entry.value}-threads';
+    test('declines thread-list IDs above the integer range', () {
+      const routeId = 'chat-c-9223372036854775808-threads';
+      expect(ChatRoute.channelIdFromThreadsRoute(routeId), isNull);
+      expect(ChatRoute.ownsRouteId(routeId), isFalse);
+    });
 
-        expect(ChatRoute.channelIdFromThreadsRoute(routeId), isNull);
-        expect(ChatRoute.ownsRouteId(routeId), isFalse);
-      });
-    }
+    test('declines thread-list routes above the route length limit', () {
+      const maximumDigits =
+          ChatRoute.maximumRouteIdLength - 'chat-c--threads'.length;
+      for (final digits in [maximumDigits + 1, 16384]) {
+        final routeId = 'chat-c-${'9' * digits}-threads';
+        expect(
+          ChatRoute.channelIdFromThreadsRoute(routeId),
+          isNull,
+          reason: '$digits digits',
+        );
+        expect(
+          ChatRoute.ownsRouteId(routeId),
+          isFalse,
+          reason: '$digits digits',
+        );
+      }
+    });
 
     test('preserves ownership of the other Chat route spellings', () {
       for (final routeId in [
