@@ -157,6 +157,15 @@ class _InviteListState extends State<InviteList> {
     });
   }
 
+  void _retry() {
+    _searchTimer?.cancel();
+    final controller = widget.controller;
+    final search = _search.text.trim();
+    final retryMore =
+        controller.loaded && controller.hasMore && search == controller.search;
+    unawaited(controller.load(search: search, more: retryMore));
+  }
+
   Future<void> _copy(DiscourseInvite invite) async {
     if (!widget.controller.isCurrent || invite.link == null) return;
     try {
@@ -275,15 +284,7 @@ class _InviteListState extends State<InviteList> {
               UserMenuLoading(semanticsLabel: context.l10n.loadingInvites)
             else if (controller.error case final error?
                 when !controller.loaded || controller.invites.isEmpty)
-              UserMenuMessage(
-                text: error,
-                onRetry: () => unawaited(
-                  controller.load(
-                    more: controller.loaded && controller.hasMore,
-                    search: _search.text,
-                  ),
-                ),
-              )
+              UserMenuMessage(text: error, onRetry: _retry)
             else if (controller.invites.isEmpty && !controller.hasMore)
               UserMenuMessage(
                 text: controller.search.isEmpty
@@ -307,10 +308,7 @@ class _InviteListState extends State<InviteList> {
                   onConfirmRemoval: () => unawaited(controller.remove(invite)),
                 ),
               if (controller.error case final error?)
-                UserMenuMessage(
-                  text: error,
-                  onRetry: () => unawaited(controller.load(more: true)),
-                ),
+                UserMenuMessage(text: error, onRetry: _retry),
               if (controller.hasMore && controller.error == null)
                 if (controller.loading)
                   UserMenuLoading(semanticsLabel: context.l10n.loadingInvites)

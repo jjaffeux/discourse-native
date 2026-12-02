@@ -240,6 +240,45 @@ void main() {
     expect(find.text('Invite 1'), findsNothing);
   });
 
+  for (final nextPage in [false, true]) {
+    final failedPage = nextPage ? 'next page' : 'first page';
+    testWidgets(
+      'retry after a failed $failedPage runs the typed invite search once',
+      (tester) async {
+        transport.onGet = (request) {
+          final query = Uri.parse(request.path).queryParameters;
+          if (query['search'] == 'sam') return invitePage([]);
+          if (nextPage && query['offset'] == '0') {
+            return invitePage([inviteRow(1)], pending: 2);
+          }
+          throw StateError('offline');
+        };
+        await controller.load();
+        if (nextPage) await controller.load(more: true);
+        await pumpList(tester);
+        final retry = find.text('Retry');
+        expect(retry, findsOneWidget);
+        final requestsBeforeRetry = transport.requests.length;
+
+        await tester.enterText(field('Search invites'), 'sam');
+        await tester.ensureVisible(retry);
+        await tester.tap(retry);
+        await tester.pump();
+        expect(Uri.parse(transport.requests.last.path).queryParameters, {
+          'filter': 'pending',
+          'offset': '0',
+          'search': 'sam',
+        });
+
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(transport.requests, hasLength(requestsBeforeRetry + 1));
+        expect(find.text('No matching invites.'), findsOneWidget);
+        expect(find.text('Invite 1'), findsNothing);
+        expect(retry, findsNothing);
+      },
+    );
+  }
+
   testWidgets('paging retains invites beside a skeleton and restores retry', (
     tester,
   ) async {
