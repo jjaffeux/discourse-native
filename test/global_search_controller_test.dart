@@ -369,51 +369,43 @@ void main() {
     }
   }
 
-  for (final scope in [GlobalSearchScope.all, GlobalSearchScope.forum]) {
-    for (final (alias, condition, value, order) in [
-      ('l', null, null, 'latest'),
-      if (scope == GlobalSearchScope.forum) ('r', null, null, 'read'),
-      ('f', 'searchIn', 'first', 'relevance'),
-      if (scope == GlobalSearchScope.forum)
-        ('t', 'searchIn', 'title', 'relevance'),
-      if (scope == GlobalSearchScope.all) ...[
-        ('in:mine', 'activity', 'created', 'relevance'),
-        ('in:messages', 'privateMessages', 'personal', 'relevance'),
-        ('in:whispers', 'whispers', 'whispers', 'relevance'),
-        ('in:bots', 'postType', 'bot', 'relevance'),
-        ('in:humans', 'postType', 'human', 'relevance'),
-        ('include:invisible', 'visibility', 'include', 'relevance'),
-      ],
-    ]) {
-      testWidgets('${scope.name} retains forum alias $alias', (tester) async {
-        final api = _EngineApi();
-        final controller = _controller(api)
-          ..setScope(scope)
-          ..setQuery('$alias club');
-        addTearDown(controller.dispose);
-        await tester.pump(const Duration(seconds: 1));
-        final preview = api.requests.last;
-        expect(preview.scope, GlobalSearchScope.forum);
-        expect(preview.query, 'club');
-        expect(preview.order, order);
-        expect(preview.conditions.map((c) => (c.filterId, c.text)), [
-          if (condition != null) (condition, value),
-        ]);
-        controller.submit();
-        await tester.pump(const Duration(seconds: 1));
-        expect(controller.error, isNull);
-        final submitted = api.requests.last;
-        expect(submitted.scope, preview.scope);
-        expect(submitted.query, preview.query);
-        expect(submitted.order, preview.order);
-        expect(
-          submitted.conditions.map((c) => (c.filterId, c.operator, c.text)),
-          preview.conditions.map((c) => (c.filterId, c.operator, c.text)),
-        );
-      });
-    }
+  for (final (alias, condition, value, order) in [
+    ('l', null, null, 'latest'),
+    ('r', null, null, 'read'),
+    ('f', 'searchIn', 'first', 'relevance'),
+    ('t', 'searchIn', 'title', 'relevance'),
+    ('in:mine', 'activity', 'created', 'relevance'),
+    ('in:messages', 'privateMessages', 'personal', 'relevance'),
+    ('in:whispers', 'whispers', 'whispers', 'relevance'),
+    ('in:bots', 'postType', 'bot', 'relevance'),
+    ('in:humans', 'postType', 'human', 'relevance'),
+    ('include:invisible', 'visibility', 'include', 'relevance'),
+  ]) {
+    testWidgets('Topics & Posts retains forum alias $alias', (tester) async {
+      final api = _EngineApi();
+      final controller = _controller(api)..setQuery('$alias club');
+      addTearDown(controller.dispose);
+      await tester.pump(const Duration(seconds: 1));
+      final preview = api.requests.last;
+      expect(preview.scope, GlobalSearchScope.forum);
+      expect(preview.query, 'club');
+      expect(preview.order, order);
+      expect(preview.conditions.map((c) => (c.filterId, c.text)), [
+        if (condition != null) (condition, value),
+      ]);
+      controller.submit();
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller.error, isNull);
+      final submitted = api.requests.last;
+      expect(submitted.scope, preview.scope);
+      expect(submitted.query, preview.query);
+      expect(submitted.order, preview.order);
+      expect(
+        submitted.conditions.map((c) => (c.filterId, c.operator, c.text)),
+        preview.conditions.map((c) => (c.filterId, c.operator, c.text)),
+      );
+    });
   }
-
   for (final (scope, expression, query, expected, order) in [
     (
       GlobalSearchScope.users,
@@ -586,7 +578,7 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         expect(search.scope, switch (action) {
           'scope' => GlobalSearchScope.users,
-          'recent' || 'close' => GlobalSearchScope.all,
+          'recent' || 'close' => GlobalSearchScope.forum,
           _ => chatSearchScope,
         });
         expect(
@@ -1043,7 +1035,7 @@ void main() {
       expect(
         () => parseGlobalSearchExpression(
           'status:solved',
-          GlobalSearchScope.all,
+          GlobalSearchScope.forum,
           const GlobalSearchCapabilities(),
         ),
         throwsFormatException,
@@ -1067,7 +1059,7 @@ void main() {
   });
 
   testWidgets(
-    'All has no hidden bank filters; date range edits affect only one chip',
+    'People search keeps its filters separate from the topic date range',
     (tester) async {
       final api = _EngineApi();
       final controller = _controller(api);
@@ -1100,7 +1092,7 @@ void main() {
         '2026-09-01',
       ]);
       controller.setQuery('design');
-      controller.setScope(GlobalSearchScope.all);
+      controller.setScope(GlobalSearchScope.users);
       await tester.pump(const Duration(seconds: 1));
       expect(api.requests.single.conditions, isEmpty);
       controller.setScope(GlobalSearchScope.forum);
@@ -1181,32 +1173,28 @@ void main() {
     expect(globalSearchTerm(api.requests.single), '@bob in:all-posts');
   });
 
-  for (final scope in [GlobalSearchScope.forum, GlobalSearchScope.all]) {
-    testWidgets('Enter replaces a choice in the retained ${scope.name} bank', (
-      tester,
-    ) async {
-      final api = _EngineApi();
-      final controller = _controller(api);
-      addTearDown(controller.dispose);
-      controller.addCondition(
-        const GlobalSearchCondition(filterId: 'author', value: ['alice']),
-      );
-      controller.addCondition(
-        const GlobalSearchCondition(filterId: 'searchIn', value: ['title']),
-      );
-      controller.setScope(scope);
-      controller.setQuery('in:first');
-      controller.submit();
-      await tester.pump(const Duration(milliseconds: 10));
-      expect(controller.scope, GlobalSearchScope.forum);
-      expect(controller.conditions.map((c) => (c.filterId, c.text)), [
-        ('author', 'alice'),
-        ('searchIn', 'first'),
-      ]);
-      expect(globalSearchTerm(api.requests.single), '@alice in:first');
-    });
-  }
-
+  testWidgets('Enter replaces a choice in the retained Topics & Posts bank', (
+    tester,
+  ) async {
+    final api = _EngineApi();
+    final controller = _controller(api);
+    addTearDown(controller.dispose);
+    controller.addCondition(
+      const GlobalSearchCondition(filterId: 'author', value: ['alice']),
+    );
+    controller.addCondition(
+      const GlobalSearchCondition(filterId: 'searchIn', value: ['title']),
+    );
+    controller.setQuery('in:first');
+    controller.submit();
+    await tester.pump(const Duration(milliseconds: 10));
+    expect(controller.scope, GlobalSearchScope.forum);
+    expect(controller.conditions.map((c) => (c.filterId, c.text)), [
+      ('author', 'alice'),
+      ('searchIn', 'first'),
+    ]);
+    expect(globalSearchTerm(api.requests.single), '@alice in:first');
+  });
   testWidgets('Enter normalizes contributed filters in their plugin bank', (
     tester,
   ) async {

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/data/site_lifecycle.dart';
@@ -41,7 +40,7 @@ void main() {
 
   for (final phone in [false, true]) {
     testWidgets(
-      'quiet search sections and result activation on ${phone ? "phone" : "desktop"}',
+      'only the selected section presents results on ${phone ? "phone" : "desktop"}',
       (tester) async {
         final opened = <GlobalSearchResult>[];
         final controller = await _pump(
@@ -49,201 +48,80 @@ void main() {
           api: _SectionsPanelApi(),
           onOpen: opened.add,
           width: phone ? 390 : 600,
-          height: 1500,
-          viewport: Size(phone ? 390 : 1000, 1600),
+          height: 1000,
+          viewport: Size(phone ? 390 : 1000, 1100),
           platform: phone ? TargetPlatform.iOS : TargetPlatform.macOS,
           showConditions: false,
         );
-        controller.setPageContext(preferredScope: GlobalSearchScope.users);
         controller.setQuery('design');
         await tester.pumpAndSettle();
-        expect(controller.sections.map((s) => s.scope), [
-          GlobalSearchScope.forum,
-          GlobalSearchScope.users,
-          GlobalSearchScope.places,
-          GlobalSearchScope.messages,
-          GlobalSearchScope.groups,
-          chatSearchScope,
-        ]);
-        Finder header(GlobalSearchScope scope) =>
-            _key('section:${scope.keyName}:');
-        Finder result(GlobalSearchScope scope, int i) =>
-            _key('global-search-result-${scope.keyName}:$i');
-        expect(result(GlobalSearchScope.forum, 2), findsOneWidget);
-        expect(result(GlobalSearchScope.forum, 3), findsNothing);
-        expect(result(GlobalSearchScope.messages, 1), findsOneWidget);
-        expect(result(GlobalSearchScope.messages, 2), findsNothing);
-        expect(result(chatSearchScope, 1), findsOneWidget);
-        expect(result(chatSearchScope, 2), findsNothing);
-        expect(
-          find.byType(DSeparator),
-          findsOneWidget,
-          reason: 'Only the existing footer rule remains.',
-        );
-        if (Platform.environment['SEARCH_CAPTURE'] == '1') {
-          await tester.runAsync(() async {
-            final boundary = tester.renderObject<RenderRepaintBoundary>(
-              find.byType(RepaintBoundary).first,
-            );
-            final image = await boundary.toImage();
-            final bytes = await image.toByteData(
-              format: ui.ImageByteFormat.png,
-            );
-            await File(
-              '/private/tmp/quieter-search-${phone ? "phone" : "desktop"}.png',
-            ).writeAsBytes(bytes!.buffer.asUint8List());
-            image.dispose();
-          });
-        }
-        for (final scope in [
-          GlobalSearchScope.users,
-          GlobalSearchScope.places,
-          GlobalSearchScope.groups,
-        ]) {
-          expect(result(scope, phone ? 3 : 1), findsOneWidget);
-          expect(result(scope, phone ? 4 : 2), findsNothing);
-          final mark = find.descendant(
-            of: header(scope),
-            matching: find.text('See all'),
-          );
-          expect(mark, phone ? findsNothing : findsOneWidget);
-          if (phone) {
-            final line = _key('global-search-line-${scope.keyName}');
-            expect(tester.getRect(result(scope, 0)).height, 36);
-            expect(
-              tester.getTopLeft(result(scope, 0)).dx -
-                  tester.getTopLeft(find.byType(GlobalSearchPanel)).dx,
-              55,
-            );
-            expect(
-              tester.getTopLeft(result(scope, 1)).dx -
-                  tester.getTopRight(result(scope, 0)).dx,
-              8,
-            );
-            final firstX = tester.getTopLeft(result(scope, 0)).dx;
-            await tester.tap(result(scope, 0));
-            expect(opened.last.id, '${scope.keyName}:0');
-            await tester.drag(line, const Offset(-200, 0));
-            await tester.pumpAndSettle();
-            expect(tester.getTopLeft(result(scope, 0)).dx, lessThan(firstX));
-          }
-        }
-        expect(find.text('See all'), findsNWidgets(phone ? 3 : 6));
-        final forumLast = tester.getRect(result(GlobalSearchScope.forum, 2));
-        expect(
-          tester.getRect(header(GlobalSearchScope.users)).top -
-              forumLast.bottom,
-          phone ? 16 : 8,
-        );
-        final title = tester.widget<Text>(
-          find.descendant(
-            of: header(GlobalSearchScope.users),
-            matching: find.text('Users'),
-          ),
-        );
-        expect(
-          title.style!.fontWeight,
-          phone ? FontWeight.w600 : FontWeight.w500,
-        );
-        expect(title.style!.fontSize, phone ? 15 : 13);
-        if (phone) {
-          final user = result(GlobalSearchScope.users, 0);
-          final avatar = find.descendant(
-            of: user,
-            matching: find.byType(DAvatar),
-          );
-          expect(tester.getSize(avatar), const Size(18, 18));
-          final longLabel = tester.renderObject<RenderParagraph>(
-            find
-                .descendant(
-                  of: result(GlobalSearchScope.users, 3),
-                  matching: find.byType(RichText),
-                )
-                .last,
-          );
-          expect(longLabel.size.width, lessThanOrEqualTo(220));
-          expect(longLabel.maxLines, 1);
-          expect(longLabel.overflow, TextOverflow.ellipsis);
-          for (final i in [3, 1]) {
-            final label = find
-                .descendant(
-                  of: result(GlobalSearchScope.users, i),
-                  matching: find.byType(RichText),
-                )
-                .last;
-            Focus.of(tester.element(label)).requestFocus();
-            await tester.pumpAndSettle();
-          }
-          expect(tester.getTopLeft(result(GlobalSearchScope.users, 1)).dx, 55);
-        }
-        await tester.tap(header(GlobalSearchScope.users));
+        expect(controller.scope, GlobalSearchScope.forum);
+        expect(controller.sections.single.scope, GlobalSearchScope.forum);
+        expect(_key('global-search-scope-all'), findsNothing);
+        expect(_key('global-search-result-forum:3'), findsOneWidget);
+        expect(_key('global-search-result-users:0'), findsNothing);
+
+        final users = _scopeToggle(GlobalSearchScope.users);
+        await tester.ensureVisible(users);
+        await tester.tap(users);
         await tester.pumpAndSettle();
         expect(controller.scope, GlobalSearchScope.users);
-        expect(_key('global-search-line-users'), findsNothing);
-        expect(find.text('See all'), findsNothing);
-        expect(result(GlobalSearchScope.users, 3), findsOneWidget);
-        expect(
-          tester.widget(
-            find.byKey(const ValueKey('global-search-result-users:3')),
-          ),
-          isA<DItem>(),
-        );
-        await tester.tap(result(GlobalSearchScope.users, 3));
-        expect(opened.last.id, 'users:3');
+        expect(controller.sections.single.scope, GlobalSearchScope.users);
+        expect(_key('global-search-result-forum:0'), findsNothing);
+        final user = _key('global-search-result-users:3');
+        expect(tester.widget(user), isA<DItem>());
+        await tester.tap(user);
+        expect(opened.single.id, 'users:3');
         expect(controller.query, 'design');
         expect(tester.takeException(), isNull);
       },
     );
   }
 
-  for (final scope in [GlobalSearchScope.all, GlobalSearchScope.forum]) {
-    testWidgets('pending ${scope.name} results show a skeleton until ready', (
+  testWidgets('pending Topics & Posts results show a skeleton until ready', (
+    tester,
+  ) async {
+    final api = _PendingPanelApi();
+    final controller = await _pump(
       tester,
-    ) async {
-      final api = _PendingPanelApi();
-      final controller = await _pump(
-        tester,
-        api: api,
-        width: 300,
-        height: 180,
-        viewport: const Size(320, 640),
-        platform: TargetPlatform.iOS,
-      );
-      controller.setScope(scope);
-      controller.setQuery('pending');
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(DSkeletonRegion), findsOneWidget);
-      expect(find.byType(DSkeleton), findsWidgets);
-      final loading = tester.getRect(find.byType(DSkeletonRegion));
-      final line = tester.getRect(find.byType(DSkeleton).at(1));
-      expect(line.left - loading.left, closeTo(loading.right - line.right, 1));
-      expect(tester.takeException(), isNull);
+      api: api,
+      width: 300,
+      height: 180,
+      viewport: const Size(320, 640),
+      platform: TargetPlatform.iOS,
+    );
+    controller.setQuery('pending');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(DSkeletonRegion), findsOneWidget);
+    expect(find.byType(DSkeleton), findsWidgets);
+    final loading = tester.getRect(find.byType(DSkeletonRegion));
+    final line = tester.getRect(find.byType(DSkeleton).at(1));
+    expect(line.left - loading.left, closeTo(loading.right - line.right, 1));
+    expect(tester.takeException(), isNull);
 
-      api.gate.complete(
-        const GlobalSearchPage(
-          sections: [
-            GlobalSearchSection(
-              scope: GlobalSearchScope.forum,
-              results: [
-                GlobalSearchResult(
-                  id: 'loaded',
-                  scope: GlobalSearchScope.forum,
-                  title: 'Loaded search result',
-                  path: '/t/loaded/1',
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(DSkeletonRegion), findsNothing);
-      expect(find.text('Loaded search result'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  }
-
+    api.gate.complete(
+      const GlobalSearchPage(
+        sections: [
+          GlobalSearchSection(
+            scope: GlobalSearchScope.forum,
+            results: [
+              GlobalSearchResult(
+                id: 'loaded',
+                scope: GlobalSearchScope.forum,
+                title: 'Loaded search result',
+                path: '/t/loaded/1',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(DSkeletonRegion), findsNothing);
+    expect(find.text('Loaded search result'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   for (final leave in ['clear', 'replace controller', 'dispose']) {
     testWidgets('inline filter debounce stops on $leave', (tester) async {
       final api = _PanelApi();
@@ -552,14 +430,14 @@ void main() {
           expect(_key('global-search-display-trigger'), findsNothing);
           if (textScale == 1) {
             expect(
-              tester.getRect(_scopeToggle(GlobalSearchScope.all)).height,
+              tester.getRect(_scopeToggle(GlobalSearchScope.forum)).height,
               44,
             );
           }
           for (final scope in [
             chatSearchScope,
             GlobalSearchScope.forum,
-            GlobalSearchScope.all,
+            GlobalSearchScope.groups,
           ]) {
             controller.setScope(scope);
             await tester.pumpAndSettle();
@@ -593,10 +471,7 @@ void main() {
       );
       controller.setQuery('design');
       await tester.pumpAndSettle();
-      for (final scope in [
-        ...controller.scopes.where((scope) => scope != GlobalSearchScope.all),
-        GlobalSearchScope.all,
-      ]) {
+      for (final scope in controller.scopes) {
         final toggle = _scopeToggle(scope);
         await tester.ensureVisible(toggle);
         await tester.pumpAndSettle();
@@ -1490,7 +1365,7 @@ void main() {
     expect(state.handleKey(LogicalKeyboardKey.arrowLeft), isTrue);
     await tester.pumpAndSettle();
     expect(category, findsNothing);
-    expect(controller.scope, GlobalSearchScope.all);
+    expect(controller.scope, GlobalSearchScope.forum);
     expect(state.handleKey(LogicalKeyboardKey.arrowRight), isTrue);
     await tester.pumpAndSettle();
     expect(category, findsOneWidget);
@@ -1501,10 +1376,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       controller.scope,
-      isNot(GlobalSearchScope.all),
+      isNot(GlobalSearchScope.forum),
       reason: 'A row with no way sideways leaves the arrows to the types.',
     );
-    controller.setScope(GlobalSearchScope.all);
+    controller.setScope(GlobalSearchScope.forum);
 
     controller.setQuery('ca');
     await tester.pumpAndSettle();
@@ -1550,7 +1425,16 @@ void main() {
     final face = find.descendant(of: post, matching: find.byType(DAvatar));
     expect(tester.getSize(face), const Size(22, 22));
     expect(tester.getCenter(face).dy, closeTo(tester.getCenter(post).dy, .5));
+    expect(
+      find.descendant(
+        of: _scopeToggle(GlobalSearchScope.forum),
+        matching: find.text('99+'),
+      ),
+      findsOneWidget,
+    );
 
+    controller.setScope(chatSearchScope);
+    await tester.pumpAndSettle();
     final chat = _key('global-search-result-chat:0');
     final said = tester.renderObject<RenderParagraph>(
       find
@@ -1571,13 +1455,6 @@ void main() {
     );
     expect(tester.getTopLeft(when).dy, lessThan(tester.getTopLeft(where).dy));
 
-    expect(
-      find.descendant(
-        of: _scopeToggle(GlobalSearchScope.forum),
-        matching: find.text('99+'),
-      ),
-      findsOneWidget,
-    );
     expect(tester.takeException(), isNull);
   });
 }
@@ -1839,60 +1716,63 @@ class _ParityPanelApi extends _PanelApi {
     Future<void>? abortTrigger,
   }) async => GlobalSearchPage(
     sections: [
-      GlobalSearchSection(
-        scope: GlobalSearchScope.forum,
-        topicId: 5,
-        topicTitle: 'Current topic',
-        results: [
-          for (var i = 0; i < 2; i++)
-            GlobalSearchResult(
-              id: 'in-topic:$i',
-              scope: GlobalSearchScope.forum,
-              title: 'Current topic',
-              path: '/t/current/5/${i + 2}',
-              excerpt: 'A design reply',
-              username: 'sam',
-              source: SearchPostHit(
-                postId: 50 + i,
-                topicId: 5,
-                postNumber: i + 2,
-                topicTitle: 'Current topic',
-                topicSlug: 'current',
+      if (request.scope == GlobalSearchScope.forum)
+        GlobalSearchSection(
+          scope: GlobalSearchScope.forum,
+          topicId: 5,
+          topicTitle: 'Current topic',
+          results: [
+            for (var i = 0; i < 2; i++)
+              GlobalSearchResult(
+                id: 'in-topic:$i',
+                scope: GlobalSearchScope.forum,
+                title: 'Current topic',
+                path: '/t/current/5/${i + 2}',
+                excerpt: 'A design reply',
                 username: 'sam',
-                excerpt: const SearchExcerpt([]),
+                source: SearchPostHit(
+                  postId: 50 + i,
+                  topicId: 5,
+                  postNumber: i + 2,
+                  topicTitle: 'Current topic',
+                  topicSlug: 'current',
+                  username: 'sam',
+                  excerpt: const SearchExcerpt([]),
+                ),
               ),
-            ),
-        ],
-      ),
-      GlobalSearchSection(
-        scope: GlobalSearchScope.forum,
-        results: [
-          for (var i = 0; i < 120; i++)
+          ],
+        ),
+      if (request.scope == GlobalSearchScope.forum)
+        GlobalSearchSection(
+          scope: GlobalSearchScope.forum,
+          results: [
+            for (var i = 0; i < 120; i++)
+              GlobalSearchResult(
+                id: 'forum:$i',
+                scope: GlobalSearchScope.forum,
+                title: 'Design topic $i',
+                path: '/t/design/${100 + i}',
+              ),
+          ],
+        ),
+      if (request.scope == chatSearchScope)
+        GlobalSearchSection(
+          scope: chatSearchScope,
+          results: [
             GlobalSearchResult(
-              id: 'forum:$i',
-              scope: GlobalSearchScope.forum,
-              title: 'Design topic $i',
-              path: '/t/design/${100 + i}',
+              id: 'chat:0',
+              scope: chatSearchScope,
+              title: 'Sam',
+              path: '/chat/c/general/3/9',
+              username: 'sam',
+              excerpt:
+                  'The design keyboard ${'goes on and on about it ' * 12}'
+                  'until the end',
+              createdAt: DateTime(2026, 8, 25, 10),
+              contextLabel: '#general',
             ),
-        ],
-      ),
-      GlobalSearchSection(
-        scope: chatSearchScope,
-        results: [
-          GlobalSearchResult(
-            id: 'chat:0',
-            scope: chatSearchScope,
-            title: 'Sam',
-            path: '/chat/c/general/3/9',
-            username: 'sam',
-            excerpt:
-                'The design keyboard ${'goes on and on about it ' * 12}'
-                'until the end',
-            createdAt: DateTime(2026, 8, 25, 10),
-            contextLabel: '#general',
-          ),
-        ],
-      ),
+          ],
+        ),
     ],
   );
 }
@@ -1915,7 +1795,7 @@ class _SectionsPanelApi extends _PanelApi {
         chatSearchScope,
         GlobalSearchScope.forum,
       ])
-        if (request.scope == GlobalSearchScope.all || request.scope == scope)
+        if (request.scope == scope)
           GlobalSearchSection(
             scope: scope,
             results: [

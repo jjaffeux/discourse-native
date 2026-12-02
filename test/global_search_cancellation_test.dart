@@ -239,48 +239,51 @@ void main() {
     expect(controller.results.single.title, 'Retried result');
   });
 
-  testWidgets('typing and submitting All each send one core request', (
-    tester,
-  ) async {
-    final client = _SearchClient();
-    final api = DiscourseApi(client: client);
-    addTearDown(api.close);
-    final controller =
-        _controller(
-            api,
-            chat: true,
-            debounceDuration: const Duration(milliseconds: 400),
-          )
-          ..setPageContext(topicId: 42, topicTitle: 'Current topic')
-          ..setQuery('firs');
-    addTearDown(controller.dispose);
+  testWidgets(
+    'default Topics & Posts sends one request and switching aborts it',
+    (tester) async {
+      final client = _SearchClient();
+      final api = DiscourseApi(client: client);
+      addTearDown(api.close);
+      final controller =
+          _controller(
+              api,
+              chat: true,
+              debounceDuration: const Duration(milliseconds: 400),
+            )
+            ..setPageContext(topicId: 42, topicTitle: 'Current topic')
+            ..setQuery('firs');
+      addTearDown(controller.dispose);
 
-    await tester.pump(const Duration(milliseconds: 399));
-    expect(client.requests, isEmpty);
-    controller.setQuery('first');
-    await tester.pump(const Duration(milliseconds: 399));
-    expect(client.requests, isEmpty);
-    await tester.pump(const Duration(milliseconds: 1));
-    final suggestions = client.requests.single;
-    expect(suggestions.request.url.path, '/search/query.json');
-    expect(suggestions.request.url.queryParameters, {
-      'term': 'first',
-      'type_filter': 'exclude_topics',
-    });
+      expect(controller.scope, GlobalSearchScope.forum);
+      expect(
+        controller.scopes.map((scope) => scope.keyName),
+        isNot(contains('all')),
+      );
+      await tester.pump(const Duration(milliseconds: 399));
+      expect(client.requests, isEmpty);
+      controller.setQuery('first');
+      await tester.pump(const Duration(milliseconds: 399));
+      expect(client.requests, isEmpty);
+      await tester.pump(const Duration(milliseconds: 1));
+      final forum = client.requests.single;
+      expect(forum.request.url.path, '/search.json');
+      expect(forum.request.url.queryParameters, {'q': 'first', 'page': '1'});
 
-    controller.submit();
-    await tester.pump();
-    expect(suggestions.aborted, isTrue);
-    expect(client.requests, hasLength(2));
-    final content = client.requests.last;
-    expect(content.request.url.path, '/search/query.json');
-    expect(content.request.url.queryParameters, {'term': 'first'});
-    content.complete(_result('Forum match'));
-    await tester.pump();
-    expect(controller.results.single.title, 'Forum match');
-    expect(client.requests, hasLength(2));
-    expect(client.rowLookups, isEmpty);
-  });
+      controller.setScope(chatSearchScope);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(forum.aborted, isTrue);
+      expect(client.requests, hasLength(2));
+      final chat = client.requests.last;
+      expect(chat.request.url.path, '/chat/api/search.json');
+      expect(chat.request.url.queryParameters['query'], 'first');
+      chat.complete({});
+      await tester.pump();
+      expect(controller.query, 'first');
+      expect(controller.scope, chatSearchScope);
+      expect(client.rowLookups, isEmpty);
+    },
+  );
 
   testWidgets(
     'topic context waits for submit and sends one contextual lookup',

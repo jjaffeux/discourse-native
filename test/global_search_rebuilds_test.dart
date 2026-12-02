@@ -212,16 +212,16 @@ void main() {
       findsOneWidget,
     );
     expect(
-      tester.widget<DToggle>(_scopeToggle(GlobalSearchScope.all)).pressed,
+      tester.widget<DToggle>(_scopeToggle(GlobalSearchScope.forum)).pressed,
       isTrue,
     );
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
 
-    expect(search.scope, isNot(GlobalSearchScope.all));
+    expect(search.scope, isNot(GlobalSearchScope.forum));
     expect(
-      tester.widget<DToggle>(_scopeToggle(GlobalSearchScope.all)).pressed,
+      tester.widget<DToggle>(_scopeToggle(GlobalSearchScope.forum)).pressed,
       isFalse,
     );
     expect(tester.widget<DToggle>(_scopeToggle(search.scope)).pressed, isTrue);

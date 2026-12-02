@@ -58,7 +58,7 @@ class GlobalSearchController extends ChangeNotifier {
   VoidCallback? _detachLease;
   String _baseFingerprint = '';
   GlobalSearchCapabilities _capabilities = const GlobalSearchCapabilities();
-  GlobalSearchScope _scope = GlobalSearchScope.all;
+  GlobalSearchScope _scope = GlobalSearchScope.forum;
   GlobalSearchContext? _context, _pendingContext;
   String _query = '';
   bool _contentSubmitted = false;
@@ -159,14 +159,12 @@ class GlobalSearchController extends ChangeNotifier {
   bool get topicScoped =>
       conditions.any((condition) => condition.filterId == 'topicId');
   bool get usesInlineContentSearch =>
-      scope == GlobalSearchScope.all ||
-      scope == GlobalSearchScope.messages ||
-      topicScoped;
+      scope == GlobalSearchScope.messages || topicScoped;
   GlobalSearchScope get scope => _scope;
   GlobalSearchCapabilities get capabilities => _capabilities;
   List<GlobalSearchScope> get scopes => List.unmodifiable(capabilities.scopes);
   List<GlobalSearchCondition> conditionsFor(GlobalSearchScope value) =>
-      value == GlobalSearchScope.all ? const [] : _banks[value] ?? const [];
+      _banks[value] ?? const [];
   List<GlobalSearchCondition> get conditions => conditionsFor(scope);
   List<GlobalSearchFilter> get _filterDefinitions {
     final l10n = appL10n;
@@ -196,13 +194,9 @@ class GlobalSearchController extends ChangeNotifier {
   }
 
   List<GlobalSearchFilter> get availableFilters => List.unmodifiable([
-    if (scope == GlobalSearchScope.all || scope == GlobalSearchScope.forum)
-      globalSearchOrderFilter(capabilities),
+    if (scope == GlobalSearchScope.forum) globalSearchOrderFilter(capabilities),
     for (final filter in _filterDefinitions)
-      if ((filter.scope ==
-              (scope == GlobalSearchScope.all
-                  ? GlobalSearchScope.forum
-                  : scope)) &&
+      if (filter.scope == scope &&
           globalSearchFilterAvailable(filter, capabilities))
         filter,
   ]);
@@ -412,7 +406,7 @@ class GlobalSearchController extends ChangeNotifier {
       _contextTopicTitle = null;
       _preferredScope = null;
       _extensionRouteId = null;
-      _scope = GlobalSearchScope.all;
+      _scope = GlobalSearchScope.forum;
       _banks.clear();
       _orders.clear();
       _ascending.clear();
@@ -517,7 +511,7 @@ class GlobalSearchController extends ChangeNotifier {
       }
     }
     if (!scopes.contains(scope)) {
-      _scope = GlobalSearchScope.all;
+      _scope = GlobalSearchScope.forum;
     }
   }
 
@@ -766,7 +760,7 @@ class GlobalSearchController extends ChangeNotifier {
     _notify();
   }
 
-  void submit({bool search = true}) {
+  void submit({bool search = true, bool reuseCurrent = false}) {
     if (_disposed) return;
     try {
       final expression = parseGlobalSearchExpression(
@@ -775,15 +769,11 @@ class GlobalSearchController extends ChangeNotifier {
         capabilities,
       );
       if (expression.conditions.isNotEmpty || expression.order != null) {
-        final target = scope == GlobalSearchScope.all
-            ? GlobalSearchScope.forum
-            : scope;
-        var next = conditionsFor(target);
+        var next = conditions;
         for (final condition in expression.conditions) {
           next = _normalizedConditions(next, condition);
         }
-        _banks[target] = next;
-        _scope = target;
+        _banks[scope] = next;
         _query = expression.query;
         if (expression.order != null) _orders[scope] = expression.order!;
       }
@@ -791,7 +781,7 @@ class GlobalSearchController extends ChangeNotifier {
       if (!search) _execution.settle(GlobalSearchPhase.idle);
       _remember();
       if (search) {
-        _schedule(immediate: true);
+        _schedule(immediate: true, force: !reuseCurrent);
       } else {
         _notify();
       }
@@ -817,7 +807,7 @@ class GlobalSearchController extends ChangeNotifier {
       _banks[GlobalSearchScope.forum] = const [];
       _orders.remove(GlobalSearchScope.forum);
       _ascending.remove(GlobalSearchScope.forum);
-      _scope = GlobalSearchScope.all;
+      _scope = GlobalSearchScope.forum;
       _query = value;
     }
     submit();
@@ -852,7 +842,7 @@ class GlobalSearchController extends ChangeNotifier {
       try {
         expression = parseGlobalSearchExpression(
           term,
-          GlobalSearchScope.all,
+          GlobalSearchScope.forum,
           capabilities,
         );
       } on FormatException {
@@ -1057,7 +1047,7 @@ class GlobalSearchController extends ChangeNotifier {
     if (changed) _notify();
   }
 
-  void retry() => _schedule(immediate: true);
+  void retry() => _schedule(immediate: true, force: true);
 
   void loadMore() => _execution.loadMore();
 
@@ -1068,22 +1058,15 @@ class GlobalSearchController extends ChangeNotifier {
     } on FormatException {
       parsed = GlobalSearchExpression(wordsQuery, const [], null);
     }
-    final feedClauses =
-        scope == GlobalSearchScope.all || scope == GlobalSearchScope.forum
+    final feedClauses = scope == GlobalSearchScope.forum
         ? _topicFilterClauses
         : null;
-    final effectiveScope = feedClauses != null
-        ? GlobalSearchScope.forum
-        : scope == GlobalSearchScope.all &&
-              (parsed.conditions.isNotEmpty || parsed.order != null)
-        ? GlobalSearchScope.forum
-        : scope;
     final merged = conditions.toList();
     for (final condition in parsed.conditions) {
       merged.removeWhere((item) => item.filterId == condition.filterId);
       merged.add(condition);
     }
-    final topicId = effectiveScope == GlobalSearchScope.forum
+    final topicId = scope == GlobalSearchScope.forum
         ? int.tryParse(
             merged
                     .where((condition) => condition.filterId == 'topicId')
@@ -1093,7 +1076,7 @@ class GlobalSearchController extends ChangeNotifier {
           )
         : null;
     return GlobalSearchRequest(
-      scope: effectiveScope,
+      scope: scope,
       query: parsed.query.trim(),
       capabilities: capabilities,
       conditions: merged,
@@ -1106,9 +1089,7 @@ class GlobalSearchController extends ChangeNotifier {
           ? _contextTopicTitle
           : null,
       suggestionsOnly:
-          !_contentSubmitted &&
-          (effectiveScope == GlobalSearchScope.all ||
-              effectiveScope == GlobalSearchScope.messages),
+          scope == GlobalSearchScope.messages && !_contentSubmitted,
       topicFilterQuery: feedClauses == null
           ? null
           : topicFeedSearchQuery(
@@ -1122,9 +1103,7 @@ class GlobalSearchController extends ChangeNotifier {
   }
 
   bool get _hasInput =>
-      _topicFilterClauses != null &&
-          (scope == GlobalSearchScope.all ||
-              scope == GlobalSearchScope.forum) ||
+      _topicFilterClauses != null && scope == GlobalSearchScope.forum ||
       wordsQuery.trim().isNotEmpty ||
       conditions.isNotEmpty ||
       scope == GlobalSearchScope.forum && order != 'relevance';
@@ -1133,7 +1112,7 @@ class GlobalSearchController extends ChangeNotifier {
         query.trim().isEmpty ||
         query.trim().length >= capabilities.minimumLength ||
         conditions.isNotEmpty ||
-        ![GlobalSearchScope.all, GlobalSearchScope.forum].contains(scope)) {
+        scope != GlobalSearchScope.forum) {
       return false;
     }
     // Discourse accepts a short advanced expression without ordinary words.
@@ -1146,7 +1125,7 @@ class GlobalSearchController extends ChangeNotifier {
     return true;
   }
 
-  void _schedule({bool immediate = false}) {
+  void _schedule({bool immediate = false, bool force = false}) {
     if (_disposed) return;
     final request = siteUrl == null || !_hasInput ? null : _request();
     if (request == null) {
@@ -1160,7 +1139,7 @@ class GlobalSearchController extends ChangeNotifier {
       _execution.settle(GlobalSearchPhase.tooShort);
     } else if (request.contextTopicId != null && !_contentSubmitted) {
       _execution.settle(GlobalSearchPhase.idle);
-    } else if (immediate || !_execution.answers(request)) {
+    } else if (force || !_execution.answers(request)) {
       _execution.start(
         siteUrl!,
         _lease!,
@@ -1168,6 +1147,8 @@ class GlobalSearchController extends ChangeNotifier {
         (page, offset) => _request(page: page, offset: offset),
         delay: immediate ? null : debounceDuration,
       );
+    } else if (immediate) {
+      _execution.flush();
     }
     _notify();
   }

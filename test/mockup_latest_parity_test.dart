@@ -362,12 +362,15 @@ void main() {
       of: footer,
       matching: find.byType(DFilterToken),
     );
-    final scopes = find.byKey(const ValueKey('global-search-scope-all'));
+    final scopes = find.byKey(const ValueKey('global-search-scope-forum'));
     expect(emptyMessage, findsOneWidget);
     expect(find.text('Clear conditions'), findsNothing);
-    expect(scopes, findsNothing);
+    expect(scopes, findsOneWidget);
     expect(tagChip, findsOneWidget);
-    expect(tester.getRect(tagChip).bottom, closeTo(825, .1));
+    expect(
+      tester.getRect(tagChip).bottom,
+      lessThan(tester.getRect(scopes).top),
+    );
     expect(
       filteredEmpty.height,
       lessThan(tester.view.physicalSize.height * .4),
@@ -400,7 +403,10 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     expect(emptyMessage, findsOneWidget);
     expect(tester.getRect(surface).top, closeTo(filteredResults.top, .01));
-    expect(tester.getRect(tagChip).bottom, closeTo(825, .1));
+    expect(
+      tester.getRect(tagChip).bottom,
+      lessThan(tester.getRect(scopes).top),
+    );
     await _verifySearchLabelAndCapture(
       tester,
       'filtered-retained',
@@ -416,7 +422,10 @@ void main() {
     expect(find.text('No results for “order:latest zzzzzz”'), findsOneWidget);
     expect(scopes.hitTestable(), findsOneWidget);
     expect(tester.getRect(tagChip).left, closeTo(16, .1));
-    expect(tester.getRect(tagChip).bottom, closeTo(825, .1));
+    expect(
+      tester.getRect(tagChip).bottom,
+      lessThan(tester.getRect(scopes).top),
+    );
     await _verifySearchLabelAndCapture(
       tester,
       'ordered',

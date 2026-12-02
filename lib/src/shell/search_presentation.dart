@@ -104,7 +104,7 @@ final class SearchPresentation {
     _openingExpression = expression;
     global.clearAllConditions();
     global.setQuery('');
-    global.setScope(GlobalSearchScope.all);
+    global.setScope(GlobalSearchScope.forum);
   }
 
   void selectResult(String? id) {
@@ -147,7 +147,7 @@ final class SearchPresentation {
     try {
       return parseGlobalSearchExpression(
         expression,
-        GlobalSearchScope.all,
+        GlobalSearchScope.forum,
         global.capabilities,
       );
     } on FormatException {
@@ -205,16 +205,13 @@ final class SearchPresentation {
     } else if (mode != SearchFocusMode.contextual || openingContext == null) {
       if (mode == SearchFocusMode.global) {
         global.setContext(null);
-        if (global.scope != GlobalSearchScope.forum ||
-            global.conditions.isEmpty && !global.hasOrderFilter) {
-          global.setScope(GlobalSearchScope.all);
-        }
+        global.setScope(GlobalSearchScope.forum);
       }
       if (global.query.trim().isEmpty &&
           global.conditions.isEmpty &&
           !global.hasOrderFilter) {
         global.clearAllConditions();
-        global.setScope(GlobalSearchScope.all);
+        global.setScope(GlobalSearchScope.forum);
         final seed = source.expression;
         if (seed.isNotEmpty) global.setQuery('$seed ');
       }

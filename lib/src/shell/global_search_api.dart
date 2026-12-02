@@ -193,24 +193,19 @@ class GlobalSearchApi {
         clientId: clientId,
       );
     }
-    if (r.scope == GlobalSearchScope.all || r.contextTopicId != null) {
-      final topicId = r.contextTopicId;
+    if (r.contextTopicId case final topicId?) {
       final body = await _get(
         siteUrl,
         _path('/search/query.json', {
-          'term': globalSearchTerm(r, includeTopicFilter: topicId == null),
-          if (r.suggestionsOnly) 'type_filter': 'exclude_topics',
-          if (topicId != null) ...{
-            'search_context[type]': 'topic',
-            'search_context[id]': '$topicId',
-          },
+          'term': globalSearchTerm(r, includeTopicFilter: false),
+          'search_context[type]': 'topic',
+          'search_context[id]': '$topicId',
         }),
         apiKey,
         clientId,
         abortTrigger: abortTrigger,
       );
       final page = _core(body, siteUrl, includeTags: c.tagging, canPage: false);
-      if (topicId == null) return page;
       final matches = [
         for (final result in page.results)
           if (result.source case final SearchPostHit hit

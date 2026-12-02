@@ -428,13 +428,13 @@ void main() {
       await capture('');
       if (width < 700) {
         final footer = find.byKey(const ValueKey('global-search-phone-footer'));
-        final all = find.byKey(const ValueKey('global-search-scope-all'));
+        final forum = find.byKey(const ValueKey('global-search-scope-forum'));
         expect(footer, findsOneWidget);
         expect(
           tester.getRect(footer).bottom,
           closeTo(tester.getRect(find.byType(GlobalSearchPanel)).bottom, .01),
         );
-        expect(find.descendant(of: footer, matching: all), findsOneWidget);
+        expect(find.descendant(of: footer, matching: forum), findsOneWidget);
         final chat = find.byKey(
           const ValueKey('global-search-scope-chat/chat'),
         );
@@ -449,7 +449,10 @@ void main() {
           await tester.pumpAndSettle();
         }
         if (scale == 1) {
-          final toggle = find.ancestor(of: all, matching: find.byType(DToggle));
+          final toggle = find.ancestor(
+            of: forum,
+            matching: find.byType(DToggle),
+          );
           expect(tester.getSize(toggle).height, closeTo(36, .1));
         }
         shell.globalSearch.addCondition(
@@ -457,7 +460,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 450));
         await tester.pumpAndSettle();
-        expect(all, findsNothing);
+        expect(forum, findsOneWidget);
         expect(
           find.descendant(
             of: footer,

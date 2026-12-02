@@ -396,7 +396,7 @@ void main() {
 
 GlobalSearchRequest _request(
   String query, {
-  GlobalSearchScope scope = GlobalSearchScope.all,
+  GlobalSearchScope scope = GlobalSearchScope.forum,
 }) => GlobalSearchRequest(
   query: query,
   scope: scope,

@@ -1425,12 +1425,9 @@ void main({bool useDeviceMetrics = false}) {
       }
       await tester.pumpAndSettle();
       if (action == 'done') {
-        expect(shell.currentContent?.isSearchList, isTrue);
-        expect(
-          Uri.parse(shell.currentContent!.feedPath!).queryParameters['q'],
-          'design',
-        );
-        expect(find.byKey(ForumSearch.panelKey), findsNothing);
+        expect(find.byKey(ForumSearch.panelKey), findsOneWidget);
+        expect(shell.globalSearch.wordsQuery, 'design');
+        expect(_editor(tester).focusNode.hasFocus, isFalse);
         expect(shell.globalSearch.recentSearches, contains('design'));
       } else {
         expect(find.byKey(ForumSearch.panelKey), findsNothing);
@@ -1737,10 +1734,7 @@ void main({bool useDeviceMetrics = false}) {
         }
 
         await open();
-        expect(
-          shell.globalSearch.scope,
-          keyboard ? GlobalSearchScope.forum : GlobalSearchScope.all,
-        );
+        expect(shell.globalSearch.scope, GlobalSearchScope.forum);
         expect(
           shell.globalSearch.conditions.map((condition) => condition.filterId),
           keyboard ? ['topicId'] : <String>[],
@@ -1764,7 +1758,11 @@ void main({bool useDeviceMetrics = false}) {
         }
         final request = api.requests
             .skip(sent)
-            .where((r) => r.uri.path == '/search/query.json')
+            .where(
+              (r) =>
+                  r.uri.path ==
+                  (keyboard ? '/search/query.json' : '/search.json'),
+            )
             .single;
         expect(
           request.uri.queryParameters,
@@ -1774,7 +1772,7 @@ void main({bool useDeviceMetrics = false}) {
                   'search_context[type]': 'topic',
                   'search_context[id]': '1038',
                 }
-              : {'term': 'design', 'type_filter': 'exclude_topics'},
+              : {'q': 'design', 'page': '1'},
         );
 
         shell.globalSearch.clearConditions();
@@ -2121,7 +2119,7 @@ void main({bool useDeviceMetrics = false}) {
 
           await shortcut();
           final search = shell.globalSearch;
-          expect(search.scope, GlobalSearchScope.all);
+          expect(search.scope, GlobalSearchScope.forum);
           expect(search.conditions, isEmpty);
           await tester.enterText(find.byKey(ForumSearch.inputKey), 'design');
           await _finishSearch(tester);
@@ -2157,7 +2155,7 @@ void main({bool useDeviceMetrics = false}) {
             expect(editor.selection.baseOffset, 3);
 
             await shortcut();
-            expect(search.scope, GlobalSearchScope.all);
+            expect(search.scope, GlobalSearchScope.forum);
             for (final scope in GlobalSearchScope.values) {
               expect(search.conditionsFor(scope), isEmpty);
             }
@@ -2201,16 +2199,19 @@ void main({bool useDeviceMetrics = false}) {
   );
 
   _testPresentation(
-    'all results and dedicated scopes use the live query and keep conditions',
+    'switching sections keeps the live query and restores its own filters',
     (tester) async {
       final shell = await _pumpSearch(tester);
       await _openAndSearch(tester, 'design');
-      await tester.tap(find.byKey(const ValueKey('global-search-scope-all')));
+      expect(
+        find.byKey(const ValueKey('global-search-scope-all')),
+        findsNothing,
+      );
       await _finishSearch(tester);
 
       expect(_panelText('A calmer, more useful global search'), findsWidgets);
-      expect(_panelText('Mira Laurent'), findsWidgets);
-      expect(_panelText('Design'), findsWidgets);
+      expect(_panelText('Mira Laurent'), findsNothing);
+      expect(_panelText('Design'), findsNothing);
       expect(_panelTextContaining('keyboard review'), findsNothing);
 
       shell.globalSearch.addCondition(
@@ -2343,7 +2344,7 @@ void main({bool useDeviceMetrics = false}) {
             GlobalSearchCondition(filterId: filter, value: const ['sam']),
           );
         }
-        search.setScope(GlobalSearchScope.all);
+        search.setScope(GlobalSearchScope.forum);
         await _finishSearch(tester);
 
         switch (dismissal) {
@@ -2376,7 +2377,6 @@ void main({bool useDeviceMetrics = false}) {
             search.conditionsFor(scope),
             dismissal == 'result' ||
                     [
-                      GlobalSearchScope.all,
                       GlobalSearchScope.places,
                       GlobalSearchScope.messages,
                     ].contains(scope)
@@ -2547,9 +2547,16 @@ void main({bool useDeviceMetrics = false}) {
               .widget<GlobalSearchPanel>(find.byType(GlobalSearchPanel))
               .onApply!();
         } else {
-          final heading = find.byKey(const ValueKey('section:groups:'));
-          await _scrollSearchTo(tester, heading);
-          await tester.tap(heading);
+          final groups = find.byKey(
+            const ValueKey('global-search-scope-groups'),
+          );
+          await tester.ensureVisible(groups);
+          await tester.pumpAndSettle();
+          await tester.tap(groups);
+          await _finishSearch(tester);
+          expect(shell.globalSearch.scope, GlobalSearchScope.groups);
+          expect(_editor(tester).focusNode.hasFocus, isTrue);
+          await tester.testTextInput.receiveAction(TextInputAction.done);
         }
         await _finishSearch(tester);
         expect(shell.currentContent!.isGlobalSearch, isFalse);

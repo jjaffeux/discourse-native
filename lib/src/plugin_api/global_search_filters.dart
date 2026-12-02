@@ -797,9 +797,7 @@ List<GlobalSearchOrder> globalSearchOrders(
   GlobalSearchScope scope,
   GlobalSearchCapabilities c,
 ) => switch (scope) {
-  GlobalSearchScope.all ||
-  GlobalSearchScope.messages ||
-  GlobalSearchScope.places => [
+  GlobalSearchScope.messages || GlobalSearchScope.places => [
     GlobalSearchOrder('relevance', appL10n.mostRelevant),
   ],
   GlobalSearchScope.forum => [
@@ -1022,14 +1020,11 @@ GlobalSearchExpression parseGlobalSearchExpression(
 ) {
   final plain = <String>[], conditions = <GlobalSearchCondition>[];
   String? order;
-  final target = scope == GlobalSearchScope.all
-      ? GlobalSearchScope.forum
-      : scope;
   late final definitions = globalSearchDefinitions(c);
   late final scopedDefinitions = definitions
-      .where((d) => d.scope == target)
+      .where((d) => d.scope == scope)
       .toList();
-  final aliases = switch (target) {
+  final aliases = switch (scope) {
     GlobalSearchScope.forum => {
       'l': 'order:latest',
       'r': 'order:read',
@@ -1062,7 +1057,7 @@ GlobalSearchExpression parseGlobalSearchExpression(
     }
     if (token.startsWith('order:')) {
       final value = token.substring(6);
-      if (!globalSearchOrders(target, c).any((o) => o.value == value)) {
+      if (!globalSearchOrders(scope, c).any((o) => o.value == value)) {
         throw FormatException(appL10n.thisOrderingIsUnavailable);
       }
       order = value;
@@ -1099,16 +1094,16 @@ GlobalSearchExpression parseGlobalSearchExpression(
           key = token.substring(0, i).toLowerCase();
       var value = token.substring(i + 1).replaceAll(RegExp(r'^"|"$'), '');
       if ((key == 'user' || key == 'author') &&
-          (target == GlobalSearchScope.forum ||
-              target == GlobalSearchScope.messages)) {
+          (scope == GlobalSearchScope.forum ||
+              scope == GlobalSearchScope.messages)) {
         condition = GlobalSearchCondition(
-          filterId: target == GlobalSearchScope.messages
+          filterId: scope == GlobalSearchScope.messages
               ? 'messageAuthor'
               : 'author',
           value: [value],
         );
       }
-      if (target == GlobalSearchScope.forum &&
+      if (scope == GlobalSearchScope.forum &&
           key == 'created' &&
           value.startsWith('@')) {
         condition = GlobalSearchCondition(
@@ -1116,7 +1111,7 @@ GlobalSearchExpression parseGlobalSearchExpression(
           value: [value.substring(1)],
         );
       }
-      if (target == GlobalSearchScope.forum &&
+      if (scope == GlobalSearchScope.forum &&
           ['category', 'categories'].contains(key)) {
         condition = GlobalSearchCondition(
           filterId: 'category',
@@ -1127,7 +1122,7 @@ GlobalSearchExpression parseGlobalSearchExpression(
               .toList(),
         );
       }
-      if (target == GlobalSearchScope.forum &&
+      if (scope == GlobalSearchScope.forum &&
           ['tags', 'tag', '-tags', '-tag'].contains(key)) {
         condition = GlobalSearchCondition(
           filterId: 'tags',

@@ -991,10 +991,9 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     builder: (context, _) {
       final controller = widget.controller;
       if (_revealedScope != controller.scope) {
-        final previousScope = _revealedScope;
         _revealedScope = controller.scope;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
+          if (!mounted || widget.footerControls && _compactPhoneFooter) return;
           final target = _scopeKeys[widget.controller.scope]?.currentContext;
           final scroll = target == null
               ? null
@@ -1002,10 +1001,6 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
           final renderObject = target?.findRenderObject();
           if (scroll == null || renderObject == null) return;
           if (widget.footerControls && widget.controller.hasOrderFilter) {
-            if (previousScope == GlobalSearchScope.all &&
-                widget.controller.scope == GlobalSearchScope.forum) {
-              return;
-            }
             scroll.position.ensureVisible(
               renderObject,
               alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
@@ -1136,26 +1131,27 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     },
   );
 
+  bool get _hasPhoneFooterChips =>
+      widget.controller.conditions.isNotEmpty ||
+      !widget.controller.scope.isCore ||
+      widget.feedFilterChips.isNotEmpty ||
+      widget.controller.hasOrderFilter;
+
+  bool get _largeText => MediaQuery.textScalerOf(context).scale(14) > 21;
+
+  bool get _compactPhoneFooter => _hasPhoneFooterChips && _largeText;
+
   Widget _phoneFooter(BuildContext context) {
     final controller = widget.controller;
-    final narrowed =
-        controller.conditions.isNotEmpty ||
-        !controller.scope.isCore ||
-        widget.feedFilterChips.isNotEmpty;
-    final showChips = narrowed || controller.hasOrderFilter;
-    final largeText = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final showChips = _hasPhoneFooterChips;
+    final compact = _compactPhoneFooter;
     return DSheetFooter(
       key: const ValueKey('global-search-phone-footer'),
       padding: EdgeInsets.zero,
       children: [
-        if (!showChips)
+        if (showChips)
           Padding(
-            padding: EdgeInsets.fromLTRB(4, largeText ? 0 : 13, 4, 9),
-            child: _scopeBar(context),
-          )
-        else
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 23, 16, 19),
+            padding: EdgeInsetsDirectional.fromSTEB(16, 8, 16, compact ? 9 : 4),
             child: LayoutBuilder(
               builder: (context, constraints) => DScrollArea(
                 axes: DScrollAxes.horizontal,
@@ -1171,11 +1167,21 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                       inSheetFooter: true,
                       onRefocus: widget.onRefocus,
                     ),
-                    if (!narrowed) _scopeBar(context, scrollable: false),
+                    if (compact) _scopeBar(context, scrollable: false),
                   ],
                 ),
               ),
             ),
+          ),
+        if (!compact)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              4,
+              _largeText || showChips ? 0 : 13,
+              4,
+              9,
+            ),
+            child: _scopeBar(context),
           ),
       ],
     );
@@ -1192,7 +1198,6 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     final phone = DControlStyle.isTouch(context);
     final scopes = widget.footerControls
         ? [
-            GlobalSearchScope.all,
             GlobalSearchScope.forum,
             GlobalSearchScope.messages,
             ...controller.scopes.where((scope) => !scope.isCore),
@@ -1202,11 +1207,6 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
           ].where(controller.scopes.contains).toList()
         : controller.scopes;
     final counts = {for (final scope in scopes) scope: _scopeCount(scope)};
-    final knownCounts =
-        widget.footerControls &&
-        controller.scope == GlobalSearchScope.all &&
-        (controller.phase == GlobalSearchPhase.results ||
-            controller.phase == GlobalSearchPhase.empty);
     final reads = <Object?>[
       controller,
       context.l10n,
@@ -1214,14 +1214,16 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
       widget.footerControls,
       scrollable,
       controller.scope,
-      knownCounts,
       for (final scope in scopes) ...[scope, counts[scope]],
     ];
     if (_builtScopeBar == null || !listEquals(reads, _scopeBarReads)) {
       _scopeBarReads = reads;
       _builtScopeBar = DToggleGroup<GlobalSearchScope>(
         values: [controller.scope],
-        onChanged: (values) => controller.setScope(values.single),
+        onChanged: (values) {
+          controller.setScope(values.single);
+          if (widget.footerControls) widget.onRefocus?.call();
+        },
         allowEmptySelection: false,
         density: phone && !widget.footerControls
             ? DToggleDensity.standard
@@ -1245,32 +1247,24 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
               semanticLabel: scope.label,
               child: KeyedSubtree(
                 key: _scopeKeys.putIfAbsent(scope, GlobalKey.new),
-                child: Opacity(
-                  opacity:
-                      knownCounts &&
-                          scope != controller.scope &&
-                          counts[scope] == 0
-                      ? .5
-                      : 1,
-                  child: Row(
-                    key: ValueKey('global-search-scope-${scope.keyName}'),
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 6,
-                    children: [
-                      Text(scope.label),
-                      if (scope != GlobalSearchScope.all && counts[scope]! > 0)
-                        Text(
-                          counts[scope]! > 99 ? '99+' : '${counts[scope]}',
-                          style: TextStyle(
-                            fontSize: phone
-                                ? DiscourseTypography.metadata
-                                : DiscourseTypography.micro,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
+                child: Row(
+                  key: ValueKey('global-search-scope-${scope.keyName}'),
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    Text(scope.label),
+                    if (counts[scope]! > 0)
+                      Text(
+                        counts[scope]! > 99 ? '99+' : '${counts[scope]}',
+                        style: TextStyle(
+                          fontSize: phone
+                              ? DiscourseTypography.metadata
+                              : DiscourseTypography.micro,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -1396,7 +1390,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
         phase != GlobalSearchPhase.loading &&
         controller.wordsQuery.trim().isNotEmpty &&
         controller.hintedFilters.isEmpty &&
-        (controller.scope == GlobalSearchScope.all || controller.topicScoped)) {
+        controller.topicScoped) {
       searchAction = _action(
         'submit-search',
         submit,
@@ -1410,13 +1404,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
             const DItemMedia(child: DIcon(DIcons.magnifyingGlass)),
             DItemContent(
               children: [
-                DItemTitle(
-                  child: Text(
-                    controller.topicScoped
-                        ? context.l10n.inThisTopicSearch
-                        : context.l10n.search,
-                  ),
-                ),
+                DItemTitle(child: Text(context.l10n.inThisTopicSearch)),
               ],
             ),
           ],
@@ -1490,21 +1478,15 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
         clear: controller.conditions.isNotEmpty,
       );
     }
-    final all = controller.scope == GlobalSearchScope.all;
     final phone = DControlStyle.isTouch(context);
     final phoneSheet = widget.footerControls;
     var sectionIndex = 0;
     final children = <Object>[
       ?searchAction,
       if (controller.hintedFilters.isNotEmpty) ..._filterRows(context),
-      for (final section in controller.sections.where(
-        (section) =>
-            !all || section.results.isNotEmpty || section.error != null,
-      )) ...[
+      for (final section in controller.sections) ...[
         if (sectionIndex++ > 0) SizedBox(height: phone ? 16 : 8),
-        if (!phoneSheet ||
-            section.topicId != null ||
-            all && section.scope != GlobalSearchScope.forum)
+        if (!phoneSheet || section.topicId != null)
           _sectionHeader(context, section),
         if (section.error != null)
           Padding(
@@ -1525,22 +1507,14 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
               ],
             ),
           ),
-        if (_inLine(context, section)) ...[
-          const SizedBox(height: 2),
-          _resultLine(context, section),
-        ] else
-          for (final (index, result)
-              in (all
-                      ? section.results.take(_sectionLimit(section))
-                      : section.results)
-                  .indexed) ...[
-            if (!phoneSheet ||
-                index > 0 ||
-                section.scope != GlobalSearchScope.forum ||
-                section.topicId != null)
-              const SizedBox(height: 2),
-            _prepareResult(result),
-          ],
+        for (final (index, result) in section.results.indexed) ...[
+          if (!phoneSheet ||
+              index > 0 ||
+              section.scope != GlobalSearchScope.forum ||
+              section.topicId != null)
+            const SizedBox(height: 2),
+          _prepareResult(result),
+        ],
       ],
       if (controller.error != null &&
           !controller.sections.any(
@@ -1731,143 +1705,6 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     ),
   );
 
-  int _sectionLimit(GlobalSearchSection section) =>
-      section.scope == GlobalSearchScope.forum ? 3 : 2;
-
-  bool _inLine(BuildContext context, GlobalSearchSection section) =>
-      widget.controller.scope == GlobalSearchScope.all &&
-      DControlStyle.isTouch(context) &&
-      const [
-        GlobalSearchScope.places,
-        GlobalSearchScope.users,
-        GlobalSearchScope.groups,
-      ].contains(section.scope);
-
-  Widget _resultLine(BuildContext context, GlobalSearchSection section) =>
-      SingleChildScrollView(
-        key: ValueKey('global-search-line-${section.scope.keyName}'),
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.fromLTRB(widget.footerControls ? 15 : 55, 2, 12, 4),
-        child: Row(
-          spacing: 8,
-          children: [
-            for (final result in section.results)
-              Builder(
-                builder: (context) => Focus(
-                  canRequestFocus: false,
-                  onFocusChange: (focused) {
-                    if (focused) _revealResultPill(context);
-                  },
-                  child: _resultPill(context, result),
-                ),
-              ),
-          ],
-        ),
-      );
-
-  void _revealResultPill(BuildContext context) {
-    final position = Scrollable.of(context, axis: Axis.horizontal).position;
-    final target = context.findRenderObject()!;
-    final width = (target as RenderBox).size.width;
-    final inset = widget.footerControls ? 15 : 55;
-    final available = position.viewportDimension - width;
-    position.ensureVisible(
-      target,
-      alignment: available > 0 ? (inset / available).clamp(0, 1) : 0,
-    );
-  }
-
-  Widget _resultPill(BuildContext context, GlobalSearchResult result) =>
-      NamePolicyBuilder(
-        siteUrl: widget.controller.siteUrl ?? '',
-        builder: (context, policy) => _resultPillFor(context, result, policy),
-      );
-
-  Widget _resultPillFor(
-    BuildContext context,
-    GlobalSearchResult result,
-    NamePolicy policy,
-  ) {
-    final tokens = DTokens.of(context);
-    final source = result.source;
-    final label = source is SearchGroupHit
-        ? source.name
-        : result.titleFor(policy);
-    final color = source is SearchCategoryHit ? Color(source.colorValue) : null;
-    final members = source is SearchGroupHit ? result.memberCount : null;
-    final accessibleLabel = members == null
-        ? label
-        : '$label, ${countLabel(members, CountNoun.member)}';
-    final surface = color == null ? null : tokens.categoryControlSurface(color);
-    return DButton(
-      key: ValueKey('global-search-result-${result.id}'),
-      variant: DButtonVariant.outline,
-      density: DButtonDensity.filterPill,
-      backgroundColor:
-          surface?.background ?? tokens.quietControlSurface().background,
-      foregroundColor:
-          surface?.foreground ?? tokens.quietControlSurface().foreground,
-      borderColor: surface?.border ?? Colors.transparent,
-      interactiveBackgroundColor:
-          surface?.hover ?? tokens.quietControlSurface().hover,
-      semanticLabel: accessibleLabel,
-      tooltip: accessibleLabel,
-      icon: result.scope == GlobalSearchScope.users
-          ? DAvatar(
-              dimension: 18,
-              border: false,
-              child: AvatarImage(
-                url: result.avatarUrl,
-                size: 18,
-                fallback: DAvatarFallback(child: Text(label.characters.first)),
-              ),
-            )
-          : color != null
-          ? SizedBox.square(
-              dimension: 9,
-              child: DCard(
-                backgroundColor: color,
-                spacing: 0,
-                border: false,
-                borderRadius: BorderRadius.circular(2),
-                child: const SizedBox(height: 9),
-              ),
-            )
-          : DIcon(
-              result.scope == GlobalSearchScope.groups
-                  ? DIcons.userGroup
-                  : DIcons.tag,
-              size: 11,
-            ),
-      label: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 220),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: DSpacing.xs,
-          children: [
-            Flexible(
-              child: _SearchHighlight(
-                siteUrl: widget.controller.siteUrl!,
-                text: label,
-                query: widget.controller.query,
-              ),
-            ),
-            if (members != null)
-              Text(
-                '$members',
-                style: TextStyle(
-                  fontSize: DiscourseTypography.metadata,
-                  color: tokens.mutedForeground,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-          ],
-        ),
-      ),
-      onPressed: () => widget.onOpen(result),
-    );
-  }
-
   Widget _sectionHeader(BuildContext context, GlobalSearchSection section) {
     void open() {
       if (section.topicId != null && section.results.isNotEmpty) {
@@ -1882,7 +1719,12 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     final phoneSheet = widget.footerControls;
     final sheet = _inPhoneSheet(context);
     final id = 'section:${section.scope.keyName}:${section.topicId ?? ""}';
-    if ((widget.onSubmit == null ||
+    final keyboardAction =
+        widget.onSubmit == null ||
+        section.scope != GlobalSearchScope.forum ||
+        section.topicId != null;
+    if (keyboardAction &&
+        (widget.onSubmit == null ||
             !widget.controller.usesInlineContentSearch) &&
         _initialSectionPending &&
         _selected == null &&
@@ -1891,109 +1733,84 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
       _selected = id;
       _initialSectionPending = false;
     }
-    return _action(
-      id,
-      open,
-      DItem(
-        key: ValueKey(id),
-        size: DItemSize.artwork,
-        shape: DItemShape.menu,
-        padding: sheet
-            ? const EdgeInsets.fromLTRB(9, 13, 9, 5)
-            : const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-        selected: _showsKeyboardHighlight && _selected == id,
-        selectionStyle: DItemSelectionStyle.strongNeutral,
-        showSelectionIndicator: false,
-        onPressed: section.results.isEmpty ? null : open,
-        children: [
-          DItemContent(
-            children: [
-              Row(
-                spacing: sheet ? 13 : 10,
-                children: [
-                  if (!phoneSheet || section.topicId != null)
-                    SizedBox(
-                      width: 30,
-                      child: DIcon(
-                        section.topicId != null
-                            ? DIcons.comment
-                            : section.scope == GlobalSearchScope.forum
-                            ? DIcons.comments
-                            : section.scope == GlobalSearchScope.messages
-                            ? DIcons.envelope
-                            : section.scope == GlobalSearchScope.users
-                            ? DIcons.users
-                            : section.scope == GlobalSearchScope.groups
-                            ? DIcons.userGroup
-                            : section.scope == GlobalSearchScope.places
-                            ? DIcons.layerGroup
-                            : DIcons.comment,
-                        size: 16,
-                        color: DTokens.of(context).mutedForeground,
-                      ),
-                    ),
-                  Expanded(
-                    child: Text.rich(
+    final heading = DItem(
+      key: ValueKey(id),
+      size: DItemSize.artwork,
+      shape: DItemShape.menu,
+      padding: sheet
+          ? const EdgeInsets.fromLTRB(9, 13, 9, 5)
+          : const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      selected: _showsKeyboardHighlight && _selected == id,
+      selectionStyle: DItemSelectionStyle.strongNeutral,
+      showSelectionIndicator: false,
+      onPressed: section.results.isEmpty ? null : open,
+      children: [
+        DItemContent(
+          children: [
+            Row(
+              spacing: sheet ? 13 : 10,
+              children: [
+                if (!phoneSheet || section.topicId != null)
+                  SizedBox(
+                    width: 30,
+                    child: DIcon(
                       section.topicId != null
-                          ? TextSpan(
-                              text: context.l10n.inThisTopicSearch,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: DTokens.of(context).foreground,
-                              ),
-                              children: [
-                                // Which topic, for two open side by side.
-                                TextSpan(
-                                  text: '  ${section.topicTitle ?? ''}',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w400,
-                                    color: DTokens.of(context).mutedForeground,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : TextSpan(text: section.scope.label),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: sheet ? 15 : DiscourseTypography.control,
-                        height: 1.35,
-                        fontWeight: sheet ? FontWeight.w600 : FontWeight.w500,
-                        color: DTokens.of(context).mutedForeground,
-                      ),
+                          ? DIcons.comment
+                          : section.scope == GlobalSearchScope.forum
+                          ? DIcons.comments
+                          : section.scope == GlobalSearchScope.messages
+                          ? DIcons.envelope
+                          : section.scope == GlobalSearchScope.users
+                          ? DIcons.users
+                          : section.scope == GlobalSearchScope.groups
+                          ? DIcons.userGroup
+                          : section.scope == GlobalSearchScope.places
+                          ? DIcons.layerGroup
+                          : DIcons.comment,
+                      size: 16,
+                      color: DTokens.of(context).mutedForeground,
                     ),
                   ),
-                  if (section.topicId != null && section.results.isNotEmpty)
-                    const DNavigationPill()
-                  else if (widget.controller.scope == GlobalSearchScope.all &&
-                      !_inLine(context, section) &&
-                      section.results.length > _sectionLimit(section))
-                    ExcludeSemantics(
-                      child: Row(
-                        spacing: sheet ? 8 : 6,
-                        children: [
-                          Text(
-                            context.l10n.seeAllSearchResults,
+                Expanded(
+                  child: Text.rich(
+                    section.topicId != null
+                        ? TextSpan(
+                            text: context.l10n.inThisTopicSearch,
                             style: TextStyle(
-                              fontSize: sheet ? 15.5 : DiscourseTypography.xs,
-                              color: DTokens.of(context).mutedForeground,
+                              fontWeight: FontWeight.w600,
+                              color: DTokens.of(context).foreground,
                             ),
-                          ),
-                          DIcon(
-                            DIcons.chevronRight,
-                            size: sheet ? 12 : 9,
-                            color: DTokens.of(context).mutedForeground,
-                          ),
-                        ],
-                      ),
+                            children: [
+                              // Which topic, for two open side by side.
+                              TextSpan(
+                                text: '  ${section.topicTitle ?? ''}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w400,
+                                  color: DTokens.of(context).mutedForeground,
+                                ),
+                              ),
+                            ],
+                          )
+                        : TextSpan(text: section.scope.label),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: sheet ? 15 : DiscourseTypography.control,
+                      height: 1.35,
+                      fontWeight: sheet ? FontWeight.w600 : FontWeight.w500,
+                      color: DTokens.of(context).mutedForeground,
                     ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
+                  ),
+                ),
+                if (section.topicId != null && section.results.isNotEmpty)
+                  const DNavigationPill(),
+              ],
+            ),
+          ],
+        ),
+      ],
     );
+    return keyboardAction ? _action(id, open, heading) : heading;
   }
 
   Widget _history(BuildContext context) {
@@ -2891,7 +2708,7 @@ class GlobalSearchChips extends StatelessWidget {
             variant: DButtonVariant.secondary,
             onPressed: () {
               controller.setContext(null);
-              controller.setScope(GlobalSearchScope.all);
+              controller.setScope(GlobalSearchScope.forum);
               onRefocus?.call();
             },
           ),
@@ -3177,7 +2994,6 @@ class _GlobalSearchDisplay extends StatelessWidget {
               children: [
                 for (final property in GlobalSearchDisplayProperty.values.where(
                   (property) =>
-                      controller.scope == GlobalSearchScope.all ||
                       controller.scope == GlobalSearchScope.forum ||
                       controller.scope.displayProperties.contains(property),
                 ))

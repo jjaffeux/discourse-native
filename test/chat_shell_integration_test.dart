@@ -540,7 +540,7 @@ void _registerChatShellTests() {
               await open();
               expect(
                 shell.globalSearch.scope,
-                keyboard ? chatSearchScope : GlobalSearchScope.all,
+                keyboard ? chatSearchScope : GlobalSearchScope.forum,
               );
               expect(
                 shell.globalSearch.conditions.map(
@@ -583,6 +583,12 @@ void _registerChatShellTests() {
                 ),
                 keyboard ? ['${target.id}'] : <String>[],
               );
+              if (!keyboard) {
+                await tester.tap(
+                  find.byKey(const ValueKey('global-search-scope-chat/chat')),
+                );
+                await tester.pumpAndSettle();
+              }
               await tester.enterText(
                 find.byKey(ForumSearch.inputKey),
                 'needle',
@@ -608,10 +614,7 @@ void _registerChatShellTests() {
               );
               await tester.pumpAndSettle();
               await open();
-              expect(
-                shell.globalSearch.scope,
-                keyboard ? GlobalSearchScope.forum : GlobalSearchScope.all,
-              );
+              expect(shell.globalSearch.scope, GlobalSearchScope.forum);
               expect(
                 shell.globalSearch.conditionsFor(chatSearchScope),
                 isEmpty,

@@ -14,7 +14,7 @@ import 'support/global_search_fixtures.dart';
 
 void main() {
   testWidgets(
-    'typing suggests, first Enter searches, and second Enter opens the list',
+    'Topics & Posts is selected and switching to Users reuses the query',
     (tester) async {
       final api = GlobalSearchFixtureApi();
       final shell = createGlobalSearchFixtureController(api: api);
@@ -39,45 +39,48 @@ void main() {
       await tester.tap(find.byKey(ForumSearch.inputKey));
       await tester.pumpAndSettle();
 
-      final checks = api.requests.length;
-      Iterable<Uri> previews() => api.requests
-          .skip(checks)
-          .map((request) => request.uri)
-          .where((uri) => uri.path == '/search/query.json');
-      await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
-      expect(previews().single.queryParameters, {
-        'term': 'keyboard',
-        'type_filter': 'exclude_topics',
-      });
-      expect(shell.globalSearch.results, isNotEmpty);
+      final forum = find.byKey(const ValueKey('global-search-scope-forum'));
+      final users = find.byKey(const ValueKey('global-search-scope-users'));
       expect(
-        shell.globalSearch.results.any(
-          (result) => result.scope == GlobalSearchScope.forum,
-        ),
-        isFalse,
+        find.byKey(const ValueKey('global-search-scope-all')),
+        findsNothing,
       );
-
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-      expect(previews().map((uri) => uri.queryParameters), [
-        {'term': 'keyboard', 'type_filter': 'exclude_topics'},
-        {'term': 'keyboard'},
-      ]);
-      expect(find.byKey(ForumSearch.panelKey), findsOneWidget);
       expect(
-        shell.globalSearch.results.any(
-          (result) => result.scope == GlobalSearchScope.forum,
-        ),
+        tester
+            .widget<DToggle>(
+              find.ancestor(of: forum, matching: find.byType(DToggle)),
+            )
+            .pressed,
         isTrue,
       );
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      final checks = api.requests.length;
+      await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
+      await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
-      expect(previews(), hasLength(2));
-      expect(shell.currentContent?.isSearchList, isTrue);
-      expect(find.byKey(ForumSearch.panelKey), findsNothing);
+      final forumRequest = api.requests.skip(checks).single.uri;
+      expect(forumRequest.path, '/search.json');
+      expect(forumRequest.queryParameters, {'q': 'keyboard', 'page': '1'});
+      expect(shell.globalSearch.results, isNotEmpty);
+      expect(
+        shell.globalSearch.results.map((result) => result.scope),
+        everyElement(GlobalSearchScope.forum),
+      );
+
+      final sent = api.requests.length;
+      await tester.ensureVisible(users);
+      await tester.tap(users);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      final userRequest = api.requests.skip(sent).single.uri;
+      expect(userRequest.path, '/directory_items.json');
+      expect(userRequest.queryParameters['name'], 'keyboard');
+      expect(shell.globalSearch.query, 'keyboard');
+      expect(shell.globalSearch.results, isNotEmpty);
+      expect(
+        shell.globalSearch.results.map((result) => result.scope),
+        everyElement(GlobalSearchScope.users),
+      );
     },
   );
 
@@ -112,6 +115,8 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(ForumSearch.inputKey));
         await tester.pumpAndSettle();
+        final opensUsers = action == 'section' || action == 'stale section';
+        if (opensUsers) shell.globalSearch.setScope(GlobalSearchScope.users);
         await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
         await tester.pump(const Duration(milliseconds: 450));
         await tester.pumpAndSettle();
@@ -119,9 +124,11 @@ void main() {
           find.byType(GlobalSearchPanel),
         );
         final result = shell.globalSearch.results.first;
-        final openSection = tester
-            .widget<DItem>(find.byKey(const ValueKey('section:users:')))
-            .onPressed!;
+        final openSection = opensUsers
+            ? tester
+                  .widget<DItem>(find.byKey(const ValueKey('section:users:')))
+                  .onPressed
+            : null;
         var changed = false;
         shell.globalSearch.history.addListener(() {
           if (changed) return;
@@ -138,10 +145,10 @@ void main() {
           case 'apply':
             panel.onApply!();
           case 'section':
-            openSection();
+            openSection!();
           case 'stale section':
             shell.globalSearch.rememberSearch();
-            openSection();
+            openSection!();
         }
         await tester.pump(const Duration(milliseconds: 450));
         await tester.pumpAndSettle();
@@ -179,6 +186,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ForumSearch.inputKey));
     await tester.pumpAndSettle();
+    shell.globalSearch.setScope(GlobalSearchScope.users);
     await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
     await tester.pump(const Duration(milliseconds: 450));
     await tester.pumpAndSettle();
@@ -234,6 +242,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ForumSearch.inputKey));
       await tester.pumpAndSettle();
+      if (action == 'section') {
+        shell.globalSearch.setScope(GlobalSearchScope.users);
+      }
       await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
       if (action == 'result') shell.globalSearch.submit();
       await tester.pump(const Duration(milliseconds: 450));
@@ -242,9 +253,11 @@ void main() {
         find.byType(GlobalSearchPanel),
       );
       final result = shell.globalSearch.results.first;
-      final openSection = tester
-          .widget<DItem>(find.byKey(const ValueKey('section:users:')))
-          .onPressed!;
+      final openSection = action == 'section'
+          ? tester
+                .widget<DItem>(find.byKey(const ValueKey('section:users:')))
+                .onPressed
+          : null;
       var changed = false;
       shell.globalSearch.history.addListener(() {
         if (changed) return;
@@ -257,7 +270,7 @@ void main() {
         case 'apply':
           panel.onApply!();
         case 'section':
-          openSection();
+          openSection!();
       }
       await tester.pump(const Duration(milliseconds: 450));
       await tester.pumpAndSettle();
@@ -327,6 +340,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(ForumSearch.inputKey));
       await tester.pumpAndSettle();
+      if (action == 'section') {
+        shell.globalSearch.setScope(GlobalSearchScope.groups);
+      }
       await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
       await tester.pump(const Duration(milliseconds: 450));
       await tester.pumpAndSettle();
@@ -356,62 +372,72 @@ void main() {
   }
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('mobile keyboard Done keeps search results open on $platform', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final shell = createGlobalSearchFixtureController();
-      addTearDown(shell.dispose);
-      await shell.load();
-      shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
-      final source = shell.currentContent;
-      await tester.pumpWidget(
-        ShellScope(
-          controller: shell,
-          child: MaterialApp(
-            theme: AppTheme.light.copyWith(platform: platform),
-            home: const Scaffold(body: ForumSearch(fullScreen: true)),
+    testWidgets(
+      'mobile Done keeps results open without a repeat on $platform',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final api = GlobalSearchFixtureApi();
+        final shell = createGlobalSearchFixtureController(api: api);
+        addTearDown(shell.dispose);
+        await shell.load();
+        shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
+        final source = shell.currentContent;
+        await tester.pumpWidget(
+          ShellScope(
+            controller: shell,
+            child: MaterialApp(
+              theme: AppTheme.light.copyWith(platform: platform),
+              home: const Scaffold(body: ForumSearch(fullScreen: true)),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
-      // Done can arrive before the live-search debounce has fired.
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pump(const Duration(milliseconds: 450));
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
+        // Done can arrive before the live-search debounce has fired.
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump(const Duration(milliseconds: 450));
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(ForumSearch.panelKey), findsOneWidget);
-      expect(shell.currentContent, same(source));
-      expect(shell.globalSearch.wordsQuery, 'keyboard');
-      expect(shell.globalSearch.results, isNotEmpty);
-      final editor = tester.widget<EditableText>(find.byType(EditableText));
-      expect(editor.textInputAction, TextInputAction.done);
-      expect(editor.focusNode.hasFocus, isFalse);
+        expect(find.byKey(ForumSearch.panelKey), findsOneWidget);
+        expect(shell.currentContent, same(source));
+        expect(shell.globalSearch.wordsQuery, 'keyboard');
+        expect(shell.globalSearch.results, isNotEmpty);
+        final editor = tester.widget<EditableText>(find.byType(EditableText));
+        expect(editor.textInputAction, TextInputAction.done);
+        expect(editor.focusNode.hasFocus, isFalse);
 
-      await tester.tap(find.byKey(ForumSearch.inputKey));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byKey(ForumSearch.inputKey), 'design');
-      // Also accept a Search action from a keyboard retaining its old layout.
-      await tester.testTextInput.receiveAction(TextInputAction.search);
-      await tester.pump(const Duration(milliseconds: 450));
-      await tester.pumpAndSettle();
-      expect(find.byKey(ForumSearch.panelKey), findsOneWidget);
-      expect(shell.globalSearch.wordsQuery, 'design');
-      expect(shell.currentContent, same(source));
-      expect(
-        tester
-            .widget<EditableText>(find.byType(EditableText))
-            .focusNode
-            .hasFocus,
-        isFalse,
-      );
-      expect(tester.takeException(), isNull);
-    });
+        await tester.tap(find.byKey(ForumSearch.inputKey));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(ForumSearch.inputKey), 'design');
+        await tester.pump(const Duration(milliseconds: 450));
+        await tester.pumpAndSettle();
+        // Also accept a Search action from a keyboard retaining its old layout.
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await tester.pump(const Duration(milliseconds: 450));
+        await tester.pumpAndSettle();
+        expect(find.byKey(ForumSearch.panelKey), findsOneWidget);
+        expect(shell.globalSearch.wordsQuery, 'design');
+        expect(shell.currentContent, same(source));
+        expect(
+          api.requests
+              .where((request) => request.uri.path == '/search.json')
+              .map((request) => request.uri.queryParameters['q']),
+          ['keyboard', 'design'],
+        );
+        expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .focusNode
+              .hasFocus,
+          isFalse,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   for (final scope in [

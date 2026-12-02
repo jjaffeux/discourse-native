@@ -26,7 +26,6 @@ final class GlobalSearchScope {
        owner = 'core',
        displayProperties = const {GlobalSearchDisplayProperty.excerpt},
        layout = GlobalSearchResultLayout.entry;
-  static const all = GlobalSearchScope._core('all');
   static const forum = GlobalSearchScope._core('forum');
   static const messages = GlobalSearchScope._core('messages');
   static const places = GlobalSearchScope._core('places');
@@ -39,13 +38,12 @@ final class GlobalSearchScope {
     'groups',
     singletonFilters: true,
   );
-  static const values = [all, places, forum, messages, users, groups];
+  static const values = [forum, places, messages, users, groups];
   final String owner, name;
   final String? _label;
   String get label =>
       _label ??
       switch (name) {
-        'all' => appL10n.all,
         'forum' => appL10n.topicsPosts,
         'messages' => appL10n.messages,
         'places' => appL10n.categoriesAndTags,

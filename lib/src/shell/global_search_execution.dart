@@ -72,6 +72,14 @@ final class _GlobalSearchExecution {
         run.request.sameRequestAs(request);
   }
 
+  void flush() {
+    final run = _run;
+    final debounce = _debounce;
+    if (run == null || debounce == null || !debounce.isActive) return;
+    debounce.cancel();
+    _dispatch(run);
+  }
+
   void start(
     String site,
     SiteLease lease,

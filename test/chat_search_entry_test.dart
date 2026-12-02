@@ -192,7 +192,7 @@ void main() {
             find.byKey(const ValueKey('global-search-remove-scope')),
           );
           await _finishSearch(tester);
-          expect(shell.globalSearch.scope, GlobalSearchScope.all);
+          expect(shell.globalSearch.scope, GlobalSearchScope.forum);
           expect(shell.globalSearch.query, 'search');
         } else {
           await tester.tap(find.byTooltip('Remove Channel condition'));
@@ -270,7 +270,7 @@ void main() {
         find.byKey(const ValueKey('global-search-remove-scope')),
       );
       await _finishSearch(tester);
-      expect(shell.globalSearch.scope, GlobalSearchScope.all);
+      expect(shell.globalSearch.scope, GlobalSearchScope.forum);
       expect(_editor(tester).focusNode.hasFocus, isTrue);
       expect(tester.takeException(), isNull);
     },

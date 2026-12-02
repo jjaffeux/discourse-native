@@ -277,9 +277,7 @@ class _ForumSearchState extends State<ForumSearch> {
       _filterFeed != null;
 
   bool get _showsFeedFilters =>
-      _usesFeedFilters &&
-      (_global.scope == GlobalSearchScope.all ||
-          _global.scope == GlobalSearchScope.forum);
+      _usesFeedFilters && _global.scope == GlobalSearchScope.forum;
 
   TopicFilterOption? _feedOption(String token) {
     if (token.contains('://')) return null;
@@ -970,6 +968,7 @@ class _ForumSearchState extends State<ForumSearch> {
   );
 
   void _syncFeedSourceFilters() {
+    if (_feedClauses.isEmpty && !_editedFeedSource) return;
     final owner = _document;
     final sourceWords = _feedSourceWords;
     if (sourceWords == null || !_ownsInput(owner)) return;
@@ -1206,8 +1205,17 @@ class _ForumSearchState extends State<ForumSearch> {
           _feedOption(splitTopicFilterQuery(_global.query).lastOrNull ?? '') !=
               null);
 
-  void _submitSearch() {
+  void _submitSearch({bool fromEditor = false}) {
     if (!_ownsInput(_document)) return;
+    if (fromEditor &&
+        widget.fullScreen &&
+        _global.scope == GlobalSearchScope.forum &&
+        !_global.topicScoped &&
+        !_hasFeedDraft &&
+        _global.query.trim().isNotEmpty) {
+      _global.submit(reuseCurrent: true);
+      return;
+    }
     if (_hasFeedDraft ||
         _global.query.trim().isEmpty ||
         !_global.usesInlineContentSearch) {
@@ -1249,10 +1257,15 @@ class _ForumSearchState extends State<ForumSearch> {
         _setQuery('$typed ');
       }
     }
+    final scope = _global.scope;
+    if (scope != GlobalSearchScope.forum &&
+        scope != GlobalSearchScope.messages) {
+      _openSearchScope(scope);
+      return;
+    }
     _global.submit(search: false);
     if (!ownsAction() || _global.phase == GlobalSearchPhase.failed) return;
     final words = _global.wordsQuery.trim();
-    final scope = _global.scope;
     final conditions = [
       ..._global.conditions,
       if (_global.hasOrderFilter)
@@ -1275,7 +1288,7 @@ class _ForumSearchState extends State<ForumSearch> {
     _closeSearch();
     if (!ownsAction(requireSourceRoute: false)) return;
     final messages = scope == GlobalSearchScope.messages;
-    if ((fullSearch || messages) &&
+    if ((fullSearch || messages || sourceRoute?.isMessages == true) &&
         (words.isNotEmpty || conditions.isNotEmpty)) {
       final groupName = messages ? sourceRoute?.messageGroupName : null;
       final query = [
@@ -1313,12 +1326,20 @@ class _ForumSearchState extends State<ForumSearch> {
   }
 
   void _openSection(GlobalSearchSection section) {
+    if (!_global.sections.any((held) => identical(held, section))) return;
+    if (section.topicId != null && section.results.isNotEmpty) {
+      unawaited(_openResult(section.results.first));
+    } else if (section.scope == GlobalSearchScope.forum) {
+      _apply();
+    } else {
+      _openSearchScope(section.scope);
+    }
+  }
+
+  void _openSearchScope(GlobalSearchScope scope) {
     final shell = _shell!;
     final owner = _document;
-    if (!_ownsInput(owner) ||
-        !_global.sections.any((held) => identical(held, section))) {
-      return;
-    }
+    if (!_ownsInput(owner)) return;
     final site = _global.siteUrl;
     if (site == null) return;
     final sourceRoute = owner!.currentContent;
@@ -1329,21 +1350,11 @@ class _ForumSearchState extends State<ForumSearch> {
       sourceRoute,
       requireSourceRoute: requireSourceRoute,
     );
-    if (section.scope == GlobalSearchScope.users &&
+    if (scope == GlobalSearchScope.users &&
             !_global.capabilities.userDirectory ||
-        section.scope == GlobalSearchScope.groups &&
+        scope == GlobalSearchScope.groups &&
             !_global.capabilities.groupDirectory) {
-      _global.rememberSearch();
-      if (!ownsAction()) return;
-      _global.setScope(section.scope);
-      return;
-    }
-    if (section.topicId != null && section.results.isNotEmpty) {
-      unawaited(_openResult(section.results.first));
-      return;
-    }
-    if (section.scope == GlobalSearchScope.forum) {
-      _apply();
+      _global.submit(reuseCurrent: true);
       return;
     }
     final words = _global.wordsQuery.trim();
@@ -1351,24 +1362,24 @@ class _ForumSearchState extends State<ForumSearch> {
     if (!ownsAction()) return;
     _closeSearch();
     if (!ownsAction(requireSourceRoute: false)) return;
-    final route = section.scope == GlobalSearchScope.messages
+    final route = scope == GlobalSearchScope.messages
         ? ContentRoute.searchList(
             '$words in:personal',
             messageMode: MessageListMode.inbox,
           )
-        : section.scope == GlobalSearchScope.places
+        : scope == GlobalSearchScope.places
         ? ContentRoute.allCategories()
-        : section.scope == GlobalSearchScope.users
+        : scope == GlobalSearchScope.users
         ? ContentRoute(
             destination: const PageDestination(CorePage.users),
             title: appL10n.users,
             icon: DIcons.users,
           )
-        : section.scope == GlobalSearchScope.groups
+        : scope == GlobalSearchScope.groups
         ? ContentRoute.group(const GroupRoute.directory())
         : ContentRoute(
-            destination: ExtensionDestination('${section.scope.owner}-search'),
-            title: section.scope.label,
+            destination: ExtensionDestination('${scope.owner}-search'),
+            title: scope.label,
             icon: DIcons.magnifyingGlass,
           );
     shell.focusPrimarySearchPane();
@@ -1425,7 +1436,7 @@ class _ForumSearchState extends State<ForumSearch> {
               _selectResult(null);
               _setQuery(value);
             },
-            onSubmitted: (_) => _submitSearch(),
+            onSubmitted: (_) => _submitSearch(fromEditor: true),
           ),
           if (width >= 140)
             const DInputGroupAddon(
