@@ -51,33 +51,31 @@ Reactions reactionsOf(Map<String, dynamic> json) => postFrom(json).reactions!;
 
 void main() {
   group('reading reaction counts', () {
-    for (final (count, expected) in const <(Object?, int)>[
-      (0, 0),
-      (7, 7),
-      (7.0, 7),
-      (7.9, 7),
-      (-7.9, -7),
-      (null, 0),
-      ('7', 0),
-      (true, 0),
-      (double.nan, 0),
-      (double.infinity, 0),
-      (double.negativeInfinity, 0),
-    ]) {
-      test('reads $count as $expected without discarding reactions', () {
-        final reactions = Reactions.fromJson({
-          'reactions': [
-            {'id': 'heart', 'count': count},
-            entry('clap', 2),
-          ],
-          'current_user_reaction': {
-            'id': 'heart',
-            'count': count,
-            'can_undo': true,
-          },
-          'current_user_used_main_reaction': true,
-          'reaction_users_count': count,
-        });
+    test('normalizes each count without dropping reaction metadata', () {
+      final heart = <String, Object?>{'id': 'heart'};
+      final mine = <String, Object?>{'id': 'heart', 'can_undo': true};
+      final wire = <String, dynamic>{
+        'reactions': [heart, entry('clap', 2)],
+        'current_user_reaction': mine,
+        'current_user_used_main_reaction': true,
+      };
+      for (final (count, expected) in const <(Object?, int)>[
+        (0, 0),
+        (7, 7),
+        (7.0, 7),
+        (7.9, 7),
+        (-7.9, -7),
+        (null, 0),
+        ('7', 0),
+        (true, 0),
+        (double.nan, 0),
+        (double.infinity, 0),
+        (double.negativeInfinity, 0),
+      ]) {
+        heart['count'] = count;
+        mine['count'] = count;
+        wire['reaction_users_count'] = count;
+        final reactions = Reactions.fromJson(wire);
 
         expect(
           reactions,
@@ -90,9 +88,10 @@ void main() {
             usedMainReaction: true,
             userCount: expected,
           ),
+          reason: 'wire count $count',
         );
-      });
-    }
+      }
+    });
   });
 
   group('reading a post', () {
@@ -132,13 +131,22 @@ void main() {
       expect(reactions.userCount, 7);
     });
 
-    for (final field in [
-      'reactions',
-      'reaction_users_count',
-      'current_user_reaction',
-    ]) {
-      for (final overflow in ['1e400', '-1e400']) {
-        test('retains the post when $field contains $overflow', () {
+    test('keeps post permissions when any reaction count overflows', () {
+      final baseline = payload(
+        reactions: [entry('heart', 5)],
+        mine: {'id': 'heart', 'can_undo': false},
+        usedMain: true,
+        userCount: 7,
+        acted: true,
+        canUndo: true,
+        likeCount: 3,
+      );
+      for (final field in [
+        'reactions',
+        'reaction_users_count',
+        'current_user_reaction',
+      ]) {
+        for (final overflow in ['1e400', '-1e400']) {
           final overflowJson = switch (field) {
             'reactions' => '[{"id":"heart","count":$overflow}]',
             'current_user_reaction' =>
@@ -146,23 +154,15 @@ void main() {
             _ => overflow,
           };
           final post = postFrom({
-            ...payload(
-              reactions: [entry('heart', 5)],
-              mine: {'id': 'heart', 'can_undo': false},
-              usedMain: true,
-              userCount: 7,
-              acted: true,
-              canUndo: true,
-              likeCount: 3,
-            ),
+            ...baseline,
             ...jsonDecode('{"$field":$overflowJson}') as Map<String, dynamic>,
           });
 
-          expect(post.cooked, '<p>Hi</p>');
-          expect(post.likeCount, 3);
-          expect(post.hasReactions, isTrue);
-          expect(post.canToggleLike, isTrue);
-          expect(post.canReact, isFalse);
+          expect(post.cooked, '<p>Hi</p>', reason: '$field: $overflow');
+          expect(post.likeCount, 3, reason: '$field: $overflow');
+          expect(post.hasReactions, isTrue, reason: '$field: $overflow');
+          expect(post.canToggleLike, isTrue, reason: '$field: $overflow');
+          expect(post.canReact, isFalse, reason: '$field: $overflow');
           expect(
             post.reactions,
             Reactions(
@@ -173,10 +173,11 @@ void main() {
               usedMainReaction: true,
               userCount: field == 'reaction_users_count' ? 0 : 7,
             ),
+            reason: '$field: $overflow',
           );
-        });
+        }
       }
-    }
+    });
 
     test('a plain like reads as the main reaction, because it is one', () {
       final reactions = reactionsOf(

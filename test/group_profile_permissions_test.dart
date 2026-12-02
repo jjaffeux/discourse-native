@@ -146,26 +146,26 @@ void main() {
     (GroupRoute.categories, 'regular_category_ids'),
     (GroupRoute.categories, 'muted_category_ids'),
   ]) {
-    for (final invalid in ['oops', '12, 35x']) {
-      testWidgets(
-        '$field rejects $invalid without losing saved IDs',
-        (tester) async {
-          final server = _GroupServer(
-            staff: true,
-            admin: true,
-            provider: true,
-            automatic: false,
-            subsection: subsection,
-          );
+    testWidgets(
+      '$field rejects invalid lists without losing saved IDs',
+      (tester) async {
+        final server = _GroupServer(
+          staff: true,
+          admin: true,
+          provider: true,
+          automatic: false,
+          subsection: subsection,
+        );
+        addTearDown(server.transport.close);
+        final size = Size(
+          defaultTargetPlatform == TargetPlatform.iOS ? 390 : 1000,
+          1300,
+        );
+
+        for (final invalid in ['oops', '12, 35x']) {
           server.group[field] = [12, 34];
-          addTearDown(server.transport.close);
-          await server.pump(
-            tester,
-            size: Size(
-              defaultTargetPlatform == TargetPlatform.iOS ? 390 : 1000,
-              1300,
-            ),
-          );
+          final writesBefore = server.writes.length;
+          await server.pump(tester, size: size);
           final input = _field(field);
           await tester.ensureVisible(input);
           await tester.enterText(input, invalid);
@@ -177,7 +177,7 @@ void main() {
             await pumpEventQueue();
           });
           await tester.pumpAndSettle();
-          expect(server.writes, isEmpty);
+          expect(server.writes, hasLength(writesBefore), reason: invalid);
           expect(server.group[field], [12, 34]);
           final rejected = tester.widget<DInput>(input);
           expect(rejected.controller!.text, invalid);
@@ -187,36 +187,26 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.widget<DInput>(input).errorText, isNull);
           await server.save(tester);
-          expect(server.writes.single[field], [12, 35]);
-          await server.pump(
-            tester,
-            size: Size(
-              defaultTargetPlatform == TargetPlatform.iOS ? 390 : 1000,
-              1300,
-            ),
-          );
+          expect(server.writes, hasLength(writesBefore + 1), reason: invalid);
+          expect(server.writes.last[field], [12, 35], reason: invalid);
+          await server.pump(tester, size: size);
           expect(tester.widget<DInput>(input).controller!.text, '12,35');
           await tester.ensureVisible(input);
           await tester.enterText(input, '');
           await tester.pumpAndSettle();
           await server.save(tester);
-          expect(server.writes.last[field], isEmpty);
-          await server.pump(
-            tester,
-            size: Size(
-              defaultTargetPlatform == TargetPlatform.iOS ? 390 : 1000,
-              1300,
-            ),
-          );
+          expect(server.writes, hasLength(writesBefore + 2), reason: invalid);
+          expect(server.writes.last[field], isEmpty, reason: invalid);
+          await server.pump(tester, size: size);
           expect(tester.widget<DInput>(input).controller!.text, '');
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.macOS,
-          TargetPlatform.iOS,
-        }),
-      );
-    }
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.iOS,
+      }),
+    );
   }
   for (final (admin, provider, automatic) in [
     (false, true, false),
