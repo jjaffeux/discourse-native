@@ -85,7 +85,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('capsules fill the track with 38px glyph choices and 3px gaps', (
+  testWidgets('capsules animate to a new selection within the same track', (
     tester,
   ) async {
     await mount(tester);
@@ -117,6 +117,20 @@ void main() {
     await tester.tapAt(Offset(forum.right + 1.5, forum.center.dy));
     await tester.pumpAndSettle();
     expect(activations, 0);
+
+    await tester.tap(tab('chat'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    final mid = tester.getSize(tab('chat')).width;
+    expect(mid, greaterThan(38));
+    expect(mid, lessThan(138));
+    expect(tester.getRect(tab('shortcuts')).right, closeTo(223, .01));
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(tester.getSize(tab('forum')).width, greaterThan(38));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(tab('chat')).width, 138);
+    expect(tester.getSize(tab('forum')).width, 38);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('measures actual dots and counts without fixed badge space', (
@@ -136,26 +150,6 @@ void main() {
     expect(tester.getRect(tab('shortcuts')).right, closeTo(297, .01));
     expect(tester.takeException(), isNull);
   });
-
-  testWidgets(
-    'label and flex expansion animate for 300ms without growing the strip',
-    (tester) async {
-      await mount(tester);
-      await tester.tap(tab('chat'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 150));
-      final mid = tester.getSize(tab('chat')).width;
-      expect(mid, greaterThan(38));
-      expect(mid, lessThan(138));
-      expect(tester.getRect(tab('shortcuts')).right, closeTo(223, .01));
-      await tester.pump(const Duration(milliseconds: 80));
-      expect(tester.getSize(tab('forum')).width, greaterThan(38));
-      await tester.pumpAndSettle();
-      expect(tester.getSize(tab('chat')).width, 138);
-      expect(tester.getSize(tab('forum')).width, 38);
-      expect(tester.takeException(), isNull);
-    },
-  );
 
   testWidgets('reduced motion changes immediately and keyboard follows RTL', (
     tester,
