@@ -137,13 +137,14 @@ void main() {
     },
   );
 
-  for (final example in markerExamples.examples) {
-    testWidgets('${example.title} wraps at narrow RTL large text', (
-      tester,
-    ) async {
+  testWidgets('each Marker example wraps at narrow RTL large text', (
+    tester,
+  ) async {
+    for (final example in markerExamples.examples) {
       await pump(
         tester,
         SingleChildScrollView(
+          key: ValueKey(example.title),
           child: example.builder(tester.element(find.byType(View))),
         ),
         width: 220,
@@ -151,9 +152,9 @@ void main() {
         rtl: true,
         reduced: true,
       );
-      expect(tester.takeException(), isNull);
-    });
-  }
+      expect(tester.takeException(), isNull, reason: example.title);
+    }
+  });
 
   testWidgets(
     'examples complete status and activate local navigation and revert',
