@@ -916,11 +916,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final entry in _blocks.entries) {
-    testWidgets(
-      '${entry.key} boundary carets can reselect a component at the start of the document',
-      (tester) async {
-        final composer = await _pump(tester, entry.value);
+  final desktopBlocks = [
+    for (final entry in _blocks.entries)
+      if (entry.key != 'table') entry,
+    // Keep table semantics available to tear down after the last case.
+    const MapEntry('table', _table),
+  ];
+
+  const variedBoundaries = {'table', 'event', 'quote', 'poll', 'code'};
+
+  testWidgets(
+    'boundary carets can reselect a component at the start of the document',
+    (tester) async {
+      ComposerController? mounted;
+      for (final entry in desktopBlocks) {
+        final composer = await _pump(tester, entry.value, existing: mounted);
+        mounted = composer;
         composer.text.selection = const TextSelection.collapsed(offset: 0);
         await tester.pump();
         for (final direction in [
@@ -940,154 +951,162 @@ void main() {
           expect(composer.text.keyboardSelectedProjection, isNotNull);
           expect(composer.text.text, entry.value);
         }
-      },
-    );
-    final variedBoundaries = const {
-      'table',
-      'event',
-      'quote',
-      'poll',
-      'code',
-    }.contains(entry.key);
-    final checksEndOfDraft = variedBoundaries || entry.key == 'mermaid';
-    testWidgets(
-      '${entry.key} boundary arrows keep Enter and Backspace beside the block',
-      (tester) async {
-        ComposerController? editor;
-        Future<ComposerController> selectBlock(String source) async {
-          final existing = editor;
-          final composer = existing ?? await _pump(tester, source);
-          editor = composer;
-          if (existing != null) {
-            composer.text.value = TextEditingValue(
-              text: source,
-              selection: TextSelection.collapsed(offset: source.length),
-            );
-            composer.history.reset();
-            composer.focus.requestFocus();
-          }
-          composer.text.selection = const TextSelection.collapsed(offset: 8);
-          await tester.pump();
-          return composer;
+        if (entry.key == 'image') {
+          // Tear down the editor while the image selection is still held.
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+          mounted = null;
         }
+      }
+    },
+  );
 
-        for (final suffix in [if (checksEndOfDraft) '', '\n\nAfter']) {
-          final source = 'Before\n\n${entry.value}$suffix';
-          final draftLocation = suffix.isEmpty
-              ? 'at the end'
-              : 'before a paragraph';
-          for (final before in [if (suffix.isNotEmpty) true, false]) {
-            final reason =
-                '${before ? "leading" : "trailing"} caret $draftLocation';
-            final composer = await selectBlock(source);
-            final selected = composer.text.selection;
-            final offset = before
-                ? selected.start
-                : selected.start +
-                      selected.textInside(source).trimRight().length;
-            await tester.sendKeyEvent(
-              before
-                  ? LogicalKeyboardKey.arrowLeft
-                  : LogicalKeyboardKey.arrowRight,
-            );
-            await tester.pump();
-            expect(composer.text.text, source, reason: reason);
-            expect(
-              composer.text.keyboardSelectedProjection,
-              isNull,
-              reason: reason,
-            );
-            expect(
-              composer.text.selection,
-              TextSelection.collapsed(offset: offset),
-              reason: reason,
-            );
-            expect(
-              tester.widget<EditableText>(_field(composer)).showCursor,
-              isTrue,
-            );
-            final render = tester
-                .state<EditableTextState>(_field(composer))
-                .renderEditable;
-            // The hidden blank line before the component shares its line.
-            expect(
-              render.getLineAtOffset(TextPosition(offset: offset)).start,
-              7,
-            );
-            expect(
-              render.getLocalRectForCaret(TextPosition(offset: offset)).height,
-              greaterThan(0),
-            );
-            if (suffix.isNotEmpty) {
-              expect(
-                render
-                    .getLineAtOffset(TextPosition(offset: source.length - 1))
-                    .start,
-                greaterThan(offset),
-              );
-            }
-            await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-            await tester.pump();
-            expect(
-              composer.text.text,
-              source.replaceRange(offset, offset, '\n\n'),
-              reason: reason,
-            );
-            expect(
-              composer.text.keyboardSelectedProjection,
-              isNull,
-              reason: reason,
-            );
-            expect(
-              composer.text.selection,
-              TextSelection.collapsed(offset: before ? offset : offset + 2),
-              reason: reason,
-            );
-            expect(tester.takeException(), isNull, reason: reason);
-          }
+  testWidgets('boundary arrows keep Enter and Backspace beside the block', (
+    tester,
+  ) async {
+    ComposerController? editor;
+    for (final entry in desktopBlocks) {
+      final checksEndOfDraft =
+          variedBoundaries.contains(entry.key) || entry.key == 'mermaid';
+      Future<ComposerController> selectBlock(String source) async {
+        final existing = editor;
+        final composer = existing ?? await _pump(tester, source);
+        editor = composer;
+        if (existing != null) {
+          composer.text.value = TextEditingValue(
+            text: source,
+            selection: TextSelection.collapsed(offset: source.length),
+          );
+          composer.history.reset();
+          composer.focus.requestFocus();
+        }
+        composer.text.selection = const TextSelection.collapsed(offset: 8);
+        await tester.pump();
+        return composer;
+      }
 
+      for (final suffix in [if (checksEndOfDraft) '', '\n\nAfter']) {
+        final source = 'Before\n\n${entry.value}$suffix';
+        final draftLocation = suffix.isEmpty
+            ? 'at the end'
+            : 'before a paragraph';
+        for (final before in [if (suffix.isNotEmpty) true, false]) {
+          final reason =
+              '${before ? "leading" : "trailing"} caret $draftLocation';
           final composer = await selectBlock(source);
           final selected = composer.text.selection;
-          await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+          final offset = before
+              ? selected.start
+              : selected.start + selected.textInside(source).trimRight().length;
+          await tester.sendKeyEvent(
+            before
+                ? LogicalKeyboardKey.arrowLeft
+                : LogicalKeyboardKey.arrowRight,
+          );
           await tester.pump();
-          await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+          expect(composer.text.text, source, reason: reason);
+          expect(
+            composer.text.keyboardSelectedProjection,
+            isNull,
+            reason: reason,
+          );
+          expect(
+            composer.text.selection,
+            TextSelection.collapsed(offset: offset),
+            reason: reason,
+          );
+          expect(
+            tester.widget<EditableText>(_field(composer)).showCursor,
+            isTrue,
+          );
+          final render = tester
+              .state<EditableTextState>(_field(composer))
+              .renderEditable;
+          // The hidden blank line before the component shares its line.
+          expect(render.getLineAtOffset(TextPosition(offset: offset)).start, 7);
+          expect(
+            render.getLocalRectForCaret(TextPosition(offset: offset)).height,
+            greaterThan(0),
+          );
+          if (suffix.isNotEmpty) {
+            expect(
+              render
+                  .getLineAtOffset(TextPosition(offset: source.length - 1))
+                  .start,
+              greaterThan(offset),
+            );
+          }
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.pump();
           expect(
-            composer.raw,
-            source.replaceRange(selected.start, selected.end, '').trimRight(),
-            reason: draftLocation,
+            composer.text.text,
+            source.replaceRange(offset, offset, '\n\n'),
+            reason: reason,
           );
-          expect(composer.text.keyboardSelectedProjection, isNull);
-          expect(tester.takeException(), isNull, reason: draftLocation);
+          expect(
+            composer.text.keyboardSelectedProjection,
+            isNull,
+            reason: reason,
+          );
+          expect(
+            composer.text.selection,
+            TextSelection.collapsed(offset: before ? offset : offset + 2),
+            reason: reason,
+          );
+          expect(tester.takeException(), isNull, reason: reason);
         }
-      },
-    );
 
-    testWidgets(
-      '${entry.key} Backspace at the source boundary removes the whole component',
-      (tester) async {
-        final composer = await _pump(
-          tester,
-          'Before\n\n${entry.value}\n\nAfter',
-        );
-        composer.text.selection = TextSelection.collapsed(
-          offset: 8 + entry.value.length,
-        );
+        final composer = await selectBlock(source);
+        final selected = composer.text.selection;
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         await tester.pump();
         await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
         await tester.pump();
         expect(
           composer.raw,
-          entry.key == 'quote' ? 'Before\n\nAfter' : 'Before\n\n\n\nAfter',
+          source.replaceRange(selected.start, selected.end, '').trimRight(),
+          reason: draftLocation,
         );
         expect(composer.text.keyboardSelectedProjection, isNull);
-      },
-    );
-    final lineEndings = ['\n', if (variedBoundaries) '\r\n'];
-    testWidgets(
-      '${entry.key} gap before another component cannot hold a caret at either line ending',
-      (tester) async {
-        ComposerController? mounted;
+        expect(tester.takeException(), isNull, reason: draftLocation);
+      }
+    }
+  });
+
+  testWidgets('Backspace at the source boundary removes the whole component', (
+    tester,
+  ) async {
+    ComposerController? mounted;
+    for (final entry in desktopBlocks) {
+      final composer = await _pump(
+        tester,
+        'Before\n\n${entry.value}\n\nAfter',
+        existing: mounted,
+      );
+      mounted = composer;
+      composer.text.selection = TextSelection.collapsed(
+        offset: 8 + entry.value.length,
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
+      expect(
+        composer.raw,
+        entry.key == 'quote' ? 'Before\n\nAfter' : 'Before\n\n\n\nAfter',
+      );
+      expect(composer.text.keyboardSelectedProjection, isNull);
+    }
+  });
+
+  testWidgets(
+    'gap before another component cannot hold a caret across component types and line endings',
+    (tester) async {
+      ComposerController? mounted;
+      for (final entry in desktopBlocks) {
+        final lineEndings = [
+          '\n',
+          if (variedBoundaries.contains(entry.key)) '\r\n',
+        ];
         for (final newline in lineEndings) {
           const second = '![Second|100x100](upload://second)';
           final composer = await _pump(
@@ -1139,127 +1158,145 @@ void main() {
           );
           expect(tester.takeException(), isNull);
         }
-      },
-    );
-    testWidgets(
-      '${entry.key} Backspace selects before deleting after each line ending',
-      (tester) async {
-        ComposerController? mounted;
-        for (final suffix in lineEndings) {
-          final source = 'Before\n\n${entry.value}$suffix';
-          final composer = await _pump(tester, source, existing: mounted);
-          mounted = composer;
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.backspace);
-          await tester.pump();
-          expect(composer.raw, 'Before\n\n${entry.value}');
-          expect(composer.text.keyboardSelectedProjection, isNotNull);
-          final rendered = tester
-              .state<EditableTextState>(_field(composer))
-              .renderEditable;
-          expect(
-            rendered.text!
-                .toPlainText(includeSemanticsLabels: false)
-                .substring(8),
-            isNot(contains('\n')),
-            reason:
-                'The selected component must not retain a synthetic caret line',
-          );
-          expect(
-            rendered
-                .getLineAtOffset(
-                  TextPosition(offset: composer.text.text.length),
-                )
-                .start,
-            7,
-            reason: 'The end of the component must share its rendered line',
-          );
-          expect(
-            composer.text.selection.textInside(composer.text.text).trimRight(),
-            entry.value,
-          );
-          await tester.sendKeyRepeatEvent(LogicalKeyboardKey.backspace);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.backspace);
-          await tester.pump();
-          expect(composer.raw, 'Before\n\n${entry.value}');
-          await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-          await tester.pump();
-          expect(composer.raw.trim(), 'Before');
-          expect(tester.takeException(), isNull);
-        }
-      },
-    );
-    testWidgets(
-      '${entry.key} Backspace preserves following text across newline gaps',
-      (tester) async {
-        ComposerController? mounted;
-        for (final gap in ['\n', if (variedBoundaries) '\n\n']) {
-          final source = 'Before\n\n${entry.value}${gap}After';
-          final composer = await _pump(tester, source, existing: mounted);
-          mounted = composer;
-          composer.text.selection = TextSelection.collapsed(
-            offset: source.indexOf('After'),
-          );
-          await tester.pump();
-          await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-          await tester.pump();
-          expect(composer.raw, source);
-          expect(composer.text.keyboardSelectedProjection, isNotNull);
-          final painted = tester
-              .state<EditableTextState>(_field(composer))
-              .renderEditable
-              .text!
-              .toPlainText(includeSemanticsLabels: false);
-          expect(painted.length, source.length);
-          expect(tester.takeException(), isNull);
-        }
-      },
-    );
-    testWidgets(
-      '${entry.key} leading boundary selects and deletes the whole block',
-      (tester) async {
-        ComposerController? mounted;
-        for (final prefix in [if (variedBoundaries) '', 'Before\n\n']) {
-          final source = '$prefix${entry.value}\n\nAfter';
-          final composer = await _pump(tester, source, existing: mounted);
-          mounted = composer;
-          tester.testTextInput.updateEditingValue(
-            composer.text.value.copyWith(
-              selection: TextSelection.collapsed(offset: prefix.length),
-            ),
-          );
-          await tester.pump();
+      }
+    },
+  );
 
-          final selected = composer.text.selection;
-          expect(selected.isCollapsed, isFalse);
-          expect(selected.start, prefix.length);
-          expect(selected.textInside(source).trimRight(), entry.value);
-          expect(composer.text.keyboardSelectedProjection, isNotNull);
-          expect(
-            tester.widget<EditableText>(_field(composer)).showCursor,
-            false,
-          );
-          expect(
-            find.byKey(const ValueKey('composer-selection-toolbar')),
-            findsNothing,
-          );
-          expect(composer.raw, source);
+  testWidgets('Backspace selects before deleting after each line ending', (
+    tester,
+  ) async {
+    ComposerController? mounted;
+    for (final entry in desktopBlocks) {
+      final lineEndings = [
+        '\n',
+        if (variedBoundaries.contains(entry.key)) '\r\n',
+      ];
+      for (final suffix in lineEndings) {
+        final source = 'Before\n\n${entry.value}$suffix';
+        final composer = await _pump(tester, source, existing: mounted);
+        mounted = composer;
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.backspace);
+        await tester.pump();
+        expect(composer.raw, 'Before\n\n${entry.value}');
+        expect(composer.text.keyboardSelectedProjection, isNotNull);
+        final rendered = tester
+            .state<EditableTextState>(_field(composer))
+            .renderEditable;
+        expect(
+          rendered.text!
+              .toPlainText(includeSemanticsLabels: false)
+              .substring(8),
+          isNot(contains('\n')),
+          reason:
+              'The selected component must not retain a synthetic caret line',
+        );
+        expect(
+          rendered
+              .getLineAtOffset(TextPosition(offset: composer.text.text.length))
+              .start,
+          7,
+          reason: 'The end of the component must share its rendered line',
+        );
+        expect(
+          composer.text.selection.textInside(composer.text.text).trimRight(),
+          entry.value,
+        );
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.backspace);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.backspace);
+        await tester.pump();
+        expect(composer.raw, 'Before\n\n${entry.value}');
+        await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+        await tester.pump();
+        expect(composer.raw.trim(), 'Before');
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
 
-          await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-          await tester.pump();
-          expect(
-            composer.raw,
-            source.replaceRange(selected.start, selected.end, '').trimRight(),
-          );
-          expect(composer.text.keyboardSelectedProjection, isNull);
-          expect(tester.takeException(), isNull);
+  testWidgets('Backspace preserves following text across newline gaps', (
+    tester,
+  ) async {
+    ComposerController? mounted;
+    for (final entry in desktopBlocks) {
+      final varies = variedBoundaries.contains(entry.key);
+      for (final gap in ['\n', if (varies) '\n\n']) {
+        final source = 'Before\n\n${entry.value}${gap}After';
+        final composer = await _pump(tester, source, existing: mounted);
+        mounted = composer;
+        composer.text.selection = TextSelection.collapsed(
+          offset: source.indexOf('After'),
+        );
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+        await tester.pump();
+        expect(composer.raw, source);
+        expect(composer.text.keyboardSelectedProjection, isNotNull);
+        final painted = tester
+            .state<EditableTextState>(_field(composer))
+            .renderEditable
+            .text!
+            .toPlainText(includeSemanticsLabels: false);
+        expect(painted.length, source.length);
+        expect(tester.takeException(), isNull);
+        if (entry.key == 'image') {
+          // Tear down the editor while the image selection is still held.
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+          mounted = null;
         }
-      },
-    );
-    testWidgets('${entry.key} supports native keyboard deletion', (
-      tester,
-    ) async {
+      }
+    }
+  });
+
+  testWidgets('leading boundary selects and deletes the whole block', (
+    tester,
+  ) async {
+    ComposerController? mounted;
+    for (final entry in desktopBlocks) {
+      final varies = variedBoundaries.contains(entry.key);
+      for (final prefix in [if (varies) '', 'Before\n\n']) {
+        final source = '$prefix${entry.value}\n\nAfter';
+        final composer = await _pump(tester, source, existing: mounted);
+        mounted = composer;
+        tester.testTextInput.updateEditingValue(
+          composer.text.value.copyWith(
+            selection: TextSelection.collapsed(offset: prefix.length),
+          ),
+        );
+        await tester.pump();
+
+        final selected = composer.text.selection;
+        expect(selected.isCollapsed, isFalse);
+        expect(selected.start, prefix.length);
+        expect(selected.textInside(source).trimRight(), entry.value);
+        expect(composer.text.keyboardSelectedProjection, isNotNull);
+        expect(tester.widget<EditableText>(_field(composer)).showCursor, false);
+        expect(
+          find.byKey(const ValueKey('composer-selection-toolbar')),
+          findsNothing,
+        );
+        expect(composer.raw, source);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+        await tester.pump();
+        expect(
+          composer.raw,
+          source.replaceRange(selected.start, selected.end, '').trimRight(),
+        );
+        expect(composer.text.keyboardSelectedProjection, isNull);
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
+  testWidgets('native keyboard deletion removes each whole block', (
+    tester,
+  ) async {
+    ComposerController? mounted;
+    for (final entry in desktopBlocks) {
       final source = 'Before\n\n${entry.value}\n\nAfter';
-      final composer = await _pump(tester, source);
+      final composer = await _pump(tester, source, existing: mounted);
+      mounted = composer;
       composer.text.selection = const TextSelection.collapsed(offset: 8);
       await tester.pump();
       final selected = composer.text.selection;
@@ -1277,8 +1314,8 @@ void main() {
       expect(composer.raw, remaining.trim());
       expect(composer.raw, isNot(contains(entry.value)));
       expect(composer.text.keyboardSelectedProjection, isNull);
-    });
-  }
+    }
+  });
 
   testWidgets('images keep their structural gap with one or two newlines', (
     tester,
