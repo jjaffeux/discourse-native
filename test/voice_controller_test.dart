@@ -3523,40 +3523,42 @@ void main() {
               )
               as Map<String, dynamic>;
 
-      for (final (label, sender) in <(String, Object?)>[
-        ('fractional', 2.9),
-        ('zero', 0),
-        ('negative', -2),
-        ('infinite', double.infinity),
-        ('negative infinite', double.negativeInfinity),
-        ('NaN', double.nan),
-        ('out-of-range integral', 9223372036854775808.0),
-        ('oversized finite', 1e100),
-        ('numeric string', '2'),
-        ('boolean', true),
-        ('missing', null),
-        ('JSON numeric overflow', overflowedEnvelope['sender_id']),
-      ]) {
-        test('rejects $label sender', () async {
-          await controller.ensureLoaded(firstSite);
-          await controller.join(
-            siteUrl: firstSite,
-            siteName: 'One',
-            room: controller.room(firstSite, 7)!,
-          );
-          // Keep user 2 in the authoritative roster: 2.9 must never route
-          // to that participant by truncating its fractional part.
-          firstTracker.deliver('/voice/rooms/7', {
-            'type': 'participants',
-            'participants': [
-              {'id': 1, 'username': 'sam', 'role': 'speaker'},
-              {'id': 2, 'username': 'lee', 'role': 'speaker'},
-            ],
-          });
-          await pumpEventQueue();
-          final media = mediaFactory.sessions.single;
+      test('rejects invalid senders and keeps the roster usable', () async {
+        await controller.ensureLoaded(firstSite);
+        await controller.join(
+          siteUrl: firstSite,
+          siteName: 'One',
+          room: controller.room(firstSite, 7)!,
+        );
+        // Keep user 2 in the authoritative roster: 2.9 must never route
+        // to that participant by truncating its fractional part.
+        firstTracker.deliver('/voice/rooms/7', {
+          'type': 'participants',
+          'participants': [
+            {'id': 1, 'username': 'sam', 'role': 'speaker'},
+            {'id': 2, 'username': 'lee', 'role': 'speaker'},
+          ],
+        });
+        await pumpEventQueue();
+        final media = mediaFactory.sessions.single;
+
+        for (final (label, sender) in <(String, Object?)>[
+          ('fractional', 2.9),
+          ('zero', 0),
+          ('negative', -2),
+          ('infinite', double.infinity),
+          ('negative infinite', double.negativeInfinity),
+          ('NaN', double.nan),
+          ('out-of-range integral', 9223372036854775808.0),
+          ('oversized finite', 1e100),
+          ('numeric string', '2'),
+          ('boolean', true),
+          ('missing', null),
+          ('JSON numeric overflow', overflowedEnvelope['sender_id']),
+        ]) {
           final participants = media.participants;
           final activeCall = controller.call;
+          final received = media.signals.length;
 
           for (final envelope in <Map<String, dynamic>>[
             if (label == 'JSON numeric overflow')
@@ -3575,10 +3577,10 @@ void main() {
           }
           await pumpEventQueue();
 
-          expect(media.signals, isEmpty);
-          expect(media.participants, same(participants));
-          expect(controller.call, same(activeCall));
-          expect(controller.errorFor(firstSite), isNull);
+          expect(media.signals, hasLength(received), reason: label);
+          expect(media.participants, same(participants), reason: label);
+          expect(controller.call, same(activeCall), reason: label);
+          expect(controller.errorFor(firstSite), isNull, reason: label);
 
           firstTracker.deliver('/voice/rooms/7', {
             'type': 'signal',
@@ -3587,10 +3589,16 @@ void main() {
           });
           await pumpEventQueue();
 
-          expect(media.signals.map((signal) => signal.$1), [2, 2]);
-          expect(media.signals.map((signal) => signal.$2), [offer, candidate]);
-        });
-      }
+          expect(media.signals.skip(received).map((signal) => signal.$1), [
+            2,
+            2,
+          ], reason: label);
+          expect(media.signals.skip(received).map((signal) => signal.$2), [
+            offer,
+            candidate,
+          ], reason: label);
+        }
+      });
     });
 
     for (final (roomType, sender) in [
