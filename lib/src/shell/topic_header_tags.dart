@@ -48,8 +48,7 @@ class TopicHeaderTags extends StatelessWidget {
           final chip = GestureDetector(
             behavior: HitTestBehavior.opaque,
             excludeFromSemantics: true,
-            onLongPress: topic.canEditTags ? edit : null,
-            onTertiaryTapUp: (_) => onTagNavigate(tag, newTab: true),
+            onLongPress: edit,
             child: DButton(
               key: ValueKey(('topic-header-tag', tag.name)),
               variant: DButtonVariant.tool,
@@ -78,12 +77,17 @@ class TopicHeaderTags extends StatelessWidget {
               ),
             ),
           );
+          final link = DLinkInteraction(
+            shiftPrimaryEnabled: false,
+            onActivate: (_) => onTagNavigate(tag, newTab: true),
+            child: chip,
+          );
           return editing
-              ? chip
+              ? link
               : LinkTarget.action(
                   action: ({required newTab, panel}) =>
                       onTagNavigate(tag, newTab: newTab, panel: panel),
-                  child: chip,
+                  child: link,
                 );
         }
 
