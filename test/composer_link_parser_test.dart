@@ -121,17 +121,22 @@ void main() {
       expect(link.anchor, r'the \[guide\]');
     });
 
-    for (final clipboard in [
-      'ordinary text',
-      'https://example.com and more',
-      'https://one.com\nhttps://two.com',
-      'https://',
-      'javascript:alert(1)',
-    ]) {
-      test('keeps ordinary paste for $clipboard', () {
-        expect(composerPastedLinkValue(selected('label'), clipboard), isNull);
-      });
-    }
+    test('keeps ordinary paste when clipboard text is not a single URL', () {
+      final label = selected('label');
+      for (final clipboard in [
+        'ordinary text',
+        'https://example.com and more',
+        'https://one.com\nhttps://two.com',
+        'https://',
+        'javascript:alert(1)',
+      ]) {
+        expect(
+          composerPastedLinkValue(label, clipboard),
+          isNull,
+          reason: clipboard,
+        );
+      }
+    });
 
     for (final text in [
       '`code`',
