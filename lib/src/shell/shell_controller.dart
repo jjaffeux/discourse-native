@@ -7336,12 +7336,20 @@ class ShellController extends FrameSafeNotifier
     return likerRequests.errorFor(targetSite, postId);
   }
 
-  Future<void> loadLikers(int postId, {String? siteUrl}) async {
+  Future<void> loadLikers(
+    int postId, {
+    String? siteUrl,
+    bool replacePending = false,
+  }) async {
     final targetSite = siteUrl ?? currentInstance?.url;
     if (targetSite == null) return;
     final instance = _instanceAt(targetSite);
     if (instance == null) return;
-    await _previews.loadLikers(instance, postId);
+    await _previews.loadLikers(
+      instance,
+      postId,
+      replacePending: replacePending,
+    );
   }
 
   Future<PostRevision?> loadPostRevision({

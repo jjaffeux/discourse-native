@@ -32,10 +32,12 @@ class _PostLikesState extends State<PostLikes> {
 
   final GlobalKey<HoverPanelState> _panel = GlobalKey<HoverPanelState>();
 
-  void _load() => unawaited(
-    ShellScope.read(
-      context,
-    ).loadLikers(widget.post.id, siteUrl: widget.siteUrl),
+  void _load({bool replacePending = false}) => unawaited(
+    ShellScope.read(context).loadLikers(
+      widget.post.id,
+      siteUrl: widget.siteUrl,
+      replacePending: replacePending,
+    ),
   );
 
   void _openPanel() => _panel.currentState?.open();
@@ -63,7 +65,7 @@ class _PostLikesState extends State<PostLikes> {
     // one out if the like went through, and worth confirming if it did not.
     // The panel is only open because somebody asked to see it, which is what
     // makes another request worth spending.
-    if (_panel.currentState?.isShowing ?? false) _load();
+    if (_panel.currentState?.isShowing ?? false) _load(replacePending: true);
 
     if (error != null) {
       DToast.show(context, error, type: DToastType.error);

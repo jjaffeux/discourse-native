@@ -62,14 +62,20 @@ final class PreviewLoadingOwner {
   bool _ownsLikers(_PreviewAccount account, int postId, Object request) =>
       _owns(account) && identical(account.likers[postId], request);
 
-  Future<void> loadLikers(DiscourseInstance instance, int postId) async {
+  Future<void> loadLikers(
+    DiscourseInstance instance,
+    int postId, {
+    bool replacePending = false,
+  }) async {
     if (_disposed) return;
     final targetSite = instance.url;
     final account = _account(targetSite);
-    if (account == null || account.likers.containsKey(postId)) return;
+    if (account == null) return;
+    final pending = account.likers.containsKey(postId);
+    if (pending && !replacePending) return;
     final request = Object();
     account.likers[postId] = request;
-    if (!likerRequests.begin(targetSite, postId)) {
+    if (!pending && !likerRequests.begin(targetSite, postId)) {
       account.likers.remove(postId);
       return;
     }

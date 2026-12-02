@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/post_likers.dart';
 import 'package:discourse_native/src/models/site_config.dart';
@@ -8,6 +9,7 @@ import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
@@ -131,6 +133,77 @@ void main() {
     expect(find.text('and 1 other'), findsOneWidget);
     expect(find.text(failure), findsNothing);
   });
+
+  testWidgets('an open likers panel refreshes after a like during loading', (
+    tester,
+  ) async {
+    const reader = DiscourseUser(id: 7, username: 'reader');
+    const post = Post(
+      id: 1,
+      postNumber: 1,
+      username: 'author',
+      cooked: '<p>Post body</p>',
+      likeCount: 1,
+      canLike: true,
+    );
+    final api = _LikersApi();
+    final controller = ShellController(
+      instanceStore: FakeInstanceStore([
+        instance('meta.example').copyWith(user: reader),
+      ]),
+      api: api,
+      authenticator: FakeAuthenticator()..keys[_siteUrl] = 'api-key',
+      drafts: FakeDraftStore(),
+      trackers: FakeSiteTracker.reset(),
+      updater: FakeUpdater(),
+      updateStore: FakeUpdateStore(),
+    );
+    addTearDown(controller.dispose);
+    await controller.load();
+    controller.store.put(_siteUrl, post);
+    await tester.pumpWidget(
+      namePolicyHost(
+        controller,
+        Align(
+          alignment: Alignment.topLeft,
+          child: ValueListenableBuilder(
+            valueListenable: controller.store.ref<Post>(_siteUrl, post.id),
+            builder: (_, current, _) =>
+                PostLikes(siteUrl: _siteUrl, post: current!),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(api.responses, hasLength(1));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(api.liked, [post.id]);
+    expect(find.text('2'), findsOneWidget);
+
+    const originalLiker = PostLiker(id: 2, username: 'sam');
+    api.responses.first.complete(
+      const PostLikers(postId: 1, likers: [originalLiker]),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('sam'), findsNothing);
+
+    api.responses.last.complete(
+      const PostLikers(
+        postId: 1,
+        likers: [
+          originalLiker,
+          PostLiker(id: 7, username: 'reader'),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('sam'), findsOneWidget);
+    expect(find.text('reader'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }
 
 final class _LikersApi extends FakeDiscourseApi {
