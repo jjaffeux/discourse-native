@@ -21,63 +21,66 @@ void main() {
     expect(const Group(id: 9, name: 'support').canAssociateGroups, isFalse);
   });
 
-  test('group request template preserves its raw Markdown from detail', () {
-    const raw = '    indented code\n\nA hard break  \n\n';
+  test('group request template and bio retain raw Markdown whitespace', () {
+    const template = '    indented code\n\nA hard break  \n\n';
+    const bio = '    another code block\n\nBiography  \n\n';
     final detail = GroupDetail.fromWire(const {
-      'group': {'id': 9, 'name': 'support', 'membership_request_template': raw},
+      'group': {
+        'id': 9,
+        'name': 'support',
+        'membership_request_template': template,
+        'bio_raw': bio,
+      },
     }, siteUrl);
-    expect(detail.group.membershipRequestTemplate, raw);
+    expect(detail.group.membershipRequestTemplate, template);
+    expect(detail.group.bioRaw, bio);
   });
 
   test(
-    'group raw bio preserves Markdown whitespace from the detail payload',
+    'members and requesters stop paging when rows or limits are unusable',
     () {
-      const raw = '    indented code\n\nA hard break  \n\n';
-      final detail = GroupDetail.fromWire(const {
-        'group': {'id': 9, 'name': 'support', 'bio_raw': raw},
-      }, siteUrl);
-      expect(detail.group.bioRaw, raw);
-    },
-  );
-
-  for (final kind in ['members', 'requesters']) {
-    for (final scenario in [
-      (
-        name: 'empty rows with a stale total',
-        rows: <Map<String, Object?>>[],
-        limit: 30,
-      ),
-      (
-        name: 'a zero page limit',
-        rows: [
-          {'id': 1, 'username': 'sam'},
-        ],
-        limit: 0,
-      ),
-      (
-        name: 'a negative page limit',
-        rows: [
-          {'id': 1, 'username': 'sam'},
-        ],
-        limit: -1,
-      ),
-    ]) {
-      test('$kind stop paging after ${scenario.name}', () {
+      for (final scenario in [
+        (
+          name: 'empty rows with a stale total',
+          rows: <Map<String, Object?>>[],
+          limit: 30,
+        ),
+        (
+          name: 'a zero page limit',
+          rows: [
+            {'id': 1, 'username': 'sam'},
+          ],
+          limit: 0,
+        ),
+        (
+          name: 'a negative page limit',
+          rows: [
+            {'id': 1, 'username': 'sam'},
+          ],
+          limit: -1,
+        ),
+      ]) {
         final payload = <String, dynamic>{
           'members': scenario.rows,
           'meta': {'offset': 30, 'limit': scenario.limit, 'total': 100},
         };
-        final hasMore = kind == 'members'
-            ? GroupMembersPage.fromWire(
-                payload,
-                siteUrl,
-                groupName: 'support',
-              ).hasMore
-            : GroupRequestersPage.fromWire(payload, siteUrl).hasMore;
-        expect(hasMore, isFalse);
-      });
-    }
-  }
+        expect(
+          GroupMembersPage.fromWire(
+            payload,
+            siteUrl,
+            groupName: 'support',
+          ).hasMore,
+          isFalse,
+          reason: 'members: ${scenario.name}',
+        );
+        expect(
+          GroupRequestersPage.fromWire(payload, siteUrl).hasMore,
+          isFalse,
+          reason: 'requesters: ${scenario.name}',
+        );
+      }
+    },
+  );
 
   test('a full activity page can continue by ID without a timestamp', () {
     final page = GroupActivityPage.fromWire({
