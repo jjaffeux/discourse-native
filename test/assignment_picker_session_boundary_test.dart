@@ -304,22 +304,26 @@ void main() {
           },
         );
       }
+    }
 
-      testWidgets('${target.type.name} $action works on the opening account', (
-        tester,
-      ) async {
-        final fixture = await _fixture(tester, target: target);
+    testWidgets('${target.type.name} actions use the opening account', (
+      tester,
+    ) async {
+      final fixture = await _fixture(tester, target: target);
+      for (final action in ['search', 'save', 'remove']) {
         await tester.pumpWidget(fixture.host(existing: action == 'remove'));
+        fixture.clearCalls();
         await _openAndSelect(tester);
-        expect(fixture.api.calls.single.apiKey, 'original-key');
+        expect(fixture.api.calls.single.apiKey, 'original-key', reason: action);
         fixture.clearCalls();
 
         await _act(tester, action);
 
         _expectAction(fixture, action, apiKey: 'original-key');
-        expect(find.text(_forbidden), findsNothing);
-      });
-    }
+        expect(find.text(_forbidden), findsNothing, reason: action);
+        if (action == 'search') await _close(tester);
+      }
+    });
   }
 
   for (final action in ['search', 'save', 'remove']) {
