@@ -923,44 +923,42 @@ void main() {
   });
 
   group('ContentRoute category identity', () {
-    test('restores slug-only category lists with distinct query filters', () {
-      final open = ContentRoute.list(
-        ListLink.parse('/c/todo?status=open&assigned=nobody')!,
-      );
-      final closed = ContentRoute.list(
-        ListLink.parse('/c/todo?status=closed&assigned=nobody')!,
-      );
-      final restored = ContentRoute.fromJson(open.toJson());
+    test(
+      'restores and resolves a slug-only category without changing its identity',
+      () {
+        final open = ContentRoute.list(
+          ListLink.parse('/c/todo?status=open&assigned=nobody')!,
+        );
+        final closed = ContentRoute.list(
+          ListLink.parse('/c/todo?status=closed&assigned=nobody')!,
+        );
+        final restored = ContentRoute.fromJson(open.toJson());
 
-      expect(restored.id, open.id);
-      expect(restored.id, isNot(closed.id));
-      expect(restored.feedPath, '/c/todo.json?status=open&assigned=nobody');
-      expect(restored.isTopicList, isTrue);
-      expect(restored.isTopicListFilter, isTrue);
-      expect(restored.title, 'Todo');
-    });
+        expect(restored.id, open.id);
+        expect(restored.id, isNot(closed.id));
+        expect(restored.feedPath, '/c/todo.json?status=open&assigned=nobody');
+        expect(restored.isTopicList, isTrue);
+        expect(restored.isTopicListFilter, isTrue);
+        expect(restored.title, 'Todo');
 
-    test('resolves the root category while retaining the feed identity', () {
-      final route = ContentRoute.list(
-        ListLink.parse('/c/todo?status=open&assigned=nobody')!,
-      );
-      final resolved = route.resolveCategoryLink(const [
-        TopicCategory(
-          id: 9,
-          name: 'Nested Todo',
-          slug: 'todo',
-          color: '112233',
-          parentCategoryId: 3,
-        ),
-        TopicCategory(id: 5, name: 'Todo', slug: 'todo', color: '112233'),
-      ]);
+        final resolved = open.resolveCategoryLink(const [
+          TopicCategory(
+            id: 9,
+            name: 'Nested Todo',
+            slug: 'todo',
+            color: '112233',
+            parentCategoryId: 3,
+          ),
+          TopicCategory(id: 5, name: 'Todo', slug: 'todo', color: '112233'),
+        ]);
 
-      expect(resolved.id, route.id);
-      expect(resolved, isNot(route));
-      expect(resolved.categoryId, 5);
-      expect(resolved.feedPath, '/c/todo/5.json?status=open&assigned=nobody');
-      expect(ContentRoute.fromJson(resolved.toJson()).categoryId, 5);
-    });
+        expect(resolved.id, open.id);
+        expect(resolved, isNot(open));
+        expect(resolved.categoryId, 5);
+        expect(resolved.feedPath, '/c/todo/5.json?status=open&assigned=nobody');
+        expect(ContentRoute.fromJson(resolved.toJson()).categoryId, 5);
+      },
+    );
 
     test('resolves encoded category slugs and leaves unknown slugs alone', () {
       final route = ContentRoute.list(ListLink.parse('/c/caf%C3%A9')!);
