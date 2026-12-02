@@ -38,6 +38,7 @@ final class _TaxonomySite {
   final directoryWaiters = <Completer<void>>{};
   void Function()? detach;
   bool categorised = false;
+  bool replaceCategoryRootsOnRetry = false;
   ({RequestIntentOperation<void> operation, Completer<void> cancellation})?
   categoryRequest;
   List<TopicCategory>? categories;
@@ -917,7 +918,8 @@ final class _TaxonomyDirectoryController
     if (!force && active != null) return active.operation.join();
     if (!force && site.categorised) return Future<void>.value();
     final existingFeed = site.categoryFeed;
-    if (force) {
+    final replace = force || site.replaceCategoryRootsOnRetry;
+    if (replace) {
       if (active != null && site.directoryWaiters.remove(active.cancellation)) {
         active.cancellation.complete();
       }
@@ -943,7 +945,7 @@ final class _TaxonomyDirectoryController
                 instance,
                 site,
                 existingFeed: existingFeed,
-                replace: force,
+                replace: replace,
                 isCurrent: requestIsCurrent,
               ),
             ),
@@ -1016,6 +1018,7 @@ final class _TaxonomyDirectoryController
           nextPage: nextPage,
           canCreateTopic: result.canCreateTopic,
         );
+        site.replaceCategoryRootsOnRetry = false;
         _shell._siteCapabilities.acceptCategoryRead(
           instance.url,
           postActions: result.postActionCatalog,
@@ -1045,6 +1048,7 @@ final class _TaxonomyDirectoryController
 
       session.commit(() {
         site.categorised = false;
+        site.replaceCategoryRootsOnRetry = replace;
         final held = site.categoryFeed;
         site.categoryFeed = held.withError(
           appL10n.couldnTLoadCategoriesFrom((instance.host).toString()),

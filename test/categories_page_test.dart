@@ -456,6 +456,43 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets('retrying a failed refresh replaces cached categories', (
+      tester,
+    ) async {
+      final api = _PendingCategoriesApi();
+      api.categoriesGate.complete(
+        CategoryLoadResult(const [
+          TopicCategory(id: 30, name: 'Deleted category', color: '0088CC'),
+        ]),
+      );
+      final controller = await _loadCategories(api);
+      final siteUrl = controller.currentInstance!.url;
+      await _pumpPage(tester, controller);
+      expect(_row(30), findsOneWidget);
+
+      api.categoriesGate = Completer<CategoryLoadResult>();
+      final refresh = controller.loadCategories(siteUrl, force: true);
+      await tester.pump();
+      api.categoriesGate.completeError(StateError('Refresh failed'));
+      await refresh;
+      await tester.pumpAndSettle();
+      expect(_row(30), findsOneWidget);
+
+      api.categoriesGate = Completer<CategoryLoadResult>();
+      await tester.tap(find.text('Retry'));
+      await tester.pump();
+      api.categoriesGate.complete(
+        CategoryLoadResult(const [
+          TopicCategory(id: 40, name: 'Fresh category', color: '0088CC'),
+        ]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_row(40), findsOneWidget);
+      expect(_row(30), findsNothing);
+      expect(find.text('Retry'), findsNothing);
+    });
   });
 
   group('category directory', () {
