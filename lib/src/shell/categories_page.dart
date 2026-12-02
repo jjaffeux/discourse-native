@@ -355,7 +355,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                                 feed.categoryIds.isEmpty)
                               SliverFillRemaining(
                                 hasScrollBody: false,
-                                child: _CategoryPageState(
+                                child: _CategoryPageMessage(
                                   icon: DIcons.triangleExclamation,
                                   title: feed.error!,
                                   actionLabel: context.l10n.tryAgain,
@@ -365,7 +365,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                             else if (feed.isEmpty)
                               SliverFillRemaining(
                                 hasScrollBody: false,
-                                child: _CategoryPageState(
+                                child: _CategoryPageMessage(
                                   icon: DIcons.list,
                                   title: context.l10n.noCategoriesYet,
                                 ),
@@ -604,8 +604,8 @@ class _CategoryErrorBanner extends StatelessWidget {
   );
 }
 
-class _CategoryPageState extends StatelessWidget {
-  const _CategoryPageState({
+class _CategoryPageMessage extends StatefulWidget {
+  const _CategoryPageMessage({
     required this.icon,
     required this.title,
     this.actionLabel,
@@ -618,22 +618,51 @@ class _CategoryPageState extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
+  State<_CategoryPageMessage> createState() => _CategoryPageMessageState();
+}
+
+class _CategoryPageMessageState extends State<_CategoryPageMessage> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep route-level keyboard scrolling on platforms that inherit it.
+    final primary =
+        PrimaryScrollController.shouldInherit(context, Axis.vertical)
+        ? PrimaryScrollController.maybeOf(context)
+        : null;
+    final viewport = DScrollViewport(
+      controller: primary ?? _scroll,
       child: DEmpty(
         children: [
           DEmptyHeader(
             children: [
-              DEmptyMedia(variant: DEmptyMediaVariant.icon, child: DIcon(icon)),
-              DEmptyTitle(title),
+              DEmptyMedia(
+                variant: DEmptyMediaVariant.icon,
+                child: DIcon(widget.icon),
+              ),
+              DEmptyTitle(widget.title),
             ],
           ),
-          if (actionLabel case final label?)
+          if (widget.actionLabel case final label?)
             DEmptyContent(
-              children: [DButton(label: Text(label), onPressed: onAction)],
+              children: [
+                DButton(label: Text(label), onPressed: widget.onAction),
+              ],
             ),
         ],
       ),
-    ),
-  );
+    );
+    return Center(
+      child: primary == null
+          ? viewport
+          : PrimaryScrollController.none(child: viewport),
+    );
+  }
 }
