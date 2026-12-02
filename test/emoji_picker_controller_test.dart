@@ -171,6 +171,40 @@ void main() {
     expect(aliasLoads, 1);
   });
 
+  testWidgets('aliases arriving during a new query wait for its debounce', (
+    tester,
+  ) async {
+    final aliases = Completer<Map<String, List<String>>?>();
+    final controller = EmojiPickerController(
+      siteUrl: _siteUrl,
+      context: CoreEmojiUsageContexts.topic,
+      store: EmojiPickerStore(persistence: _MemoryPersistence()),
+      loadCatalog: ({refresh = false}) async =>
+          _catalog(const [SiteEmoji(name: 'wave', url: 'wave.png')]),
+      loadSearchAliases: ({refresh = false}) => aliases.future,
+    );
+    addTearDown(controller.dispose);
+    await controller.load();
+
+    controller.updateQuery('wave');
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(controller.searchResults.single.name, 'wave');
+    expect(controller.aliasesLoading, isTrue);
+
+    controller.updateQuery('hello');
+    aliases.complete({
+      'wave': ['hello'],
+    });
+    await tester.pump(const Duration(milliseconds: 249));
+    expect(controller.aliasesLoading, isFalse);
+    expect(controller.searchPending, isTrue);
+    expect(controller.searchResults, isEmpty);
+
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(controller.searchPending, isFalse);
+    expect(controller.searchResults.single.name, 'wave');
+  });
+
   test('favorites follow the current tone but retain explicit tones', () async {
     final store = EmojiPickerStore(persistence: _MemoryPersistence());
     await store.trackEmoji(

@@ -222,7 +222,7 @@ final class EmojiPickerController extends ChangeNotifier {
       final aliases = await loadSearchAliases(refresh: refresh);
       if (!_aliasIsCurrent(request)) return;
       _aliases = _freezeAliases(aliases);
-      if (hasQuery && _catalog != null) {
+      if (!_searchPending && hasQuery && _catalog != null) {
         _searchResults = _search(
           _catalog!,
           _query.trim().toLowerCase(),
