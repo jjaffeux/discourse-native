@@ -110,27 +110,35 @@ void main() {
   ];
 
   group('emojiCatalog image URLs', () {
-    for (final entry in imageCases) {
-      test('resolves ${entry.description}', () async {
-        final api = _apiServing([
+    test('resolves every artwork URL in its server catalog', () async {
+      final sites = imageCases.map((entry) => entry.siteUrl).toSet();
+      final api = _apiServing([
+        for (final site in sites)
           (
             'GET',
-            '${entry.siteUrl}/emojis.json',
+            '$site/emojis.json',
             _jsonResponse({
               'smileys_&_emotion': [
-                {'name': 'smile', 'url': entry.image},
+                for (final (index, entry) in imageCases.indexed)
+                  if (entry.siteUrl == site)
+                    {'name': 'smile_$index', 'url': entry.image},
               ],
             }),
           ),
-        ]);
+      ]);
 
-        final catalog = await api.emojiCatalog(siteUrl: entry.siteUrl);
-
-        expect(catalog.all.map((emoji) => (emoji.name, emoji.url)), [
-          ('smile', entry.expected),
-        ]);
-      });
-    }
+      for (final site in sites) {
+        final catalog = await api.emojiCatalog(siteUrl: site);
+        expect(
+          catalog.all.map((emoji) => (emoji.name, emoji.url)),
+          unorderedEquals([
+            for (final (index, entry) in imageCases.indexed)
+              if (entry.siteUrl == site) ('smile_$index', entry.expected),
+          ]),
+          reason: site,
+        );
+      }
+    });
 
     test(
       'skips empty or malformed rows while retaining valid artwork',
@@ -173,43 +181,51 @@ void main() {
   });
 
   group('lookup site icon URLs', () {
-    // Keep each lookup base URL shape; emoji loading covers resolver variants.
-    for (final entry in [
-      imageCases[0],
-      imageCases[1],
-      imageCases[6],
-      imageCases[10],
-      imageCases[14],
-    ]) {
-      test('resolves ${entry.description}', () async {
-        final api = _lookupApi(entry.siteUrl, entry.image);
+    test('resolves icons under each distinct forum base', () async {
+      // Keep each lookup base URL shape; emoji loading covers resolver variants.
+      final cases = [
+        imageCases[0],
+        imageCases[1],
+        imageCases[6],
+        imageCases[10],
+        imageCases[14],
+      ];
+      final api = _apiServing([
+        for (final entry in cases)
+          ..._lookupExchanges(entry.siteUrl, entry.image),
+      ]);
 
+      for (final entry in cases) {
         final site = await api.lookup(entry.siteUrl);
+        expect(site.iconUrl, entry.expected, reason: entry.description);
+      }
+    });
 
-        expect(site.iconUrl, entry.expected);
-      });
-    }
+    test('omits empty and malformed icon fields', () async {
+      const siteUrl = 'https://example.com/community';
+      final cases = <(String, Object?)>[
+        ('null', null),
+        ('empty', ''),
+        ('whitespace', '   '),
+        ('numeric', 42),
+        ('object', <String, Object?>{}),
+      ];
+      final api = _apiServing([
+        for (final (_, icon) in cases) ..._lookupExchanges(siteUrl, icon),
+      ]);
 
-    for (final (description, icon) in <(String, Object?)>[
-      ('null', null),
-      ('empty', ''),
-      ('whitespace', '   '),
-      ('numeric', 42),
-      ('object', <String, Object?>{}),
-    ]) {
-      test('omits an icon with a $description value', () async {
-        const siteUrl = 'https://example.com/community';
-        final api = _lookupApi(siteUrl, icon);
-
+      for (final (description, _) in cases) {
         final site = await api.lookup(siteUrl);
-
-        expect(site.iconUrl, isNull);
-      });
-    }
+        expect(site.iconUrl, isNull, reason: description);
+      }
+    });
   });
 }
 
-DiscourseApi _lookupApi(String siteUrl, Object? icon) => _apiServing([
+List<(String, String, http.Response)> _lookupExchanges(
+  String siteUrl,
+  Object? icon,
+) => [
   (
     'HEAD',
     '$siteUrl/user-api-key/new',
@@ -220,7 +236,7 @@ DiscourseApi _lookupApi(String siteUrl, Object? icon) => _apiServing([
     '$siteUrl/site/basic-info.json',
     _jsonResponse({'title': 'Forum', 'apple_touch_icon_url': icon}),
   ),
-]);
+];
 
 http.Response _jsonResponse(Object? body) => http.Response(
   jsonEncode(body),
