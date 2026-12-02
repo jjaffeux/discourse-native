@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final dark in [false, true]) {
-    testWidgets(
-      'outlined pills transfer their accent on selection, dark $dark',
-      (tester) async {
+  testWidgets(
+    'outlined pills transfer their accent on selection in both palettes',
+    (tester) async {
+      for (final dark in [false, true]) {
         await tester.pumpWidget(
           MaterialApp(
             theme: (dark ? AppTheme.dark : AppTheme.light).copyWith(
@@ -65,7 +65,8 @@ void main() {
           tokens.buttonTheme.outline.border,
         );
         expect((decoration(1).border! as Border).top.color, Colors.transparent);
-      },
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+  );
 }
