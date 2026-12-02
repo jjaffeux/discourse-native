@@ -431,7 +431,7 @@ class _ComponentStyleguidePageState extends State<ComponentStyleguidePage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final inset = constraints.maxWidth < 600 ? 24.0 : 48.0;
-        return SingleChildScrollView(
+        return DScrollViewport(
           key: ValueKey('styleguide-detail-${_selected.id}'),
           controller: _detailScroll,
           padding: EdgeInsets.fromLTRB(inset, 40, inset, 64),
