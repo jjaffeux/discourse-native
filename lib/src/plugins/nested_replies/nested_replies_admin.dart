@@ -95,8 +95,9 @@ class NestedRepliesSettingsPanel extends StatelessWidget {
                 key: const ValueKey('nested-category-default'),
                 pressed: controller.categoryDefault,
                 enabled: !busy,
-                onPressedChanged: (enabled) =>
-                    unawaited(controller.setCategoryDefault(enabled)),
+                onPressedChanged: (enabled) => unawaited(
+                  controller.setCategoryDefault(category.id, enabled),
+                ),
                 child: Text(context.l10n.nestedRepliesCategoryDefault),
               ),
               Text(context.l10n.nestedRepliesCategoryDefaultDescription),
@@ -106,7 +107,7 @@ class NestedRepliesSettingsPanel extends StatelessWidget {
                   label: Text(context.l10n.nestedRepliesConvertExisting),
                   onPressed: busy
                       ? null
-                      : () => unawaited(_confirmConversion(context)),
+                      : () => unawaited(_confirmConversion(context, category)),
                 ),
             ],
           ],
@@ -117,21 +118,24 @@ class NestedRepliesSettingsPanel extends StatelessWidget {
     },
   );
 
-  Future<void> _confirmConversion(BuildContext context) async {
+  Future<void> _confirmConversion(
+    BuildContext context,
+    PluginCategorySettingsSnapshot category,
+  ) async {
     final confirmed = await showDiscourseAlertDialog<bool>(
       context: context,
       title: Text(context.l10n.nestedRepliesConvertExisting),
       description: Text(
-        context.l10n.nestedRepliesConvertConfirm(
-          controller.category?.name ?? '',
-        ),
+        context.l10n.nestedRepliesConvertConfirm(category.name),
       ),
       cancelLabel: Text(context.l10n.cancel),
       actionLabel: Text(context.l10n.nestedRepliesConvertExisting),
       cancelResult: false,
       actionResult: true,
     );
-    if (confirmed == true) await controller.convertExistingTopics();
+    if (confirmed == true) {
+      await controller.convertExistingTopics(category.id);
+    }
   }
 }
 

@@ -16,7 +16,8 @@ final class NestedRepliesAdminController extends ChangeNotifier {
     required this.settings,
     required this.requests,
     this.available,
-  }) : _lease = requests.capture(reader.siteUrl) {
+  }) : _lease = requests.capture(reader.siteUrl),
+       _categoryId = reader.topic?.categoryId {
     reader.addListener(_readerChanged);
   }
 
@@ -29,11 +30,15 @@ final class NestedRepliesAdminController extends ChangeNotifier {
   final PluginSiteLease _lease;
   bool _disposed = false;
   bool busy = false;
-  bool loadingCategory = false;
+  int? _categoryId;
+  Completer<void>? _categoryLoad;
+  bool get loadingCategory => _categoryLoad != null;
   bool needsRecheck = false;
   bool saved = false;
   NestedRepliesAdminProblem? problem;
-  PluginCategorySettingsSnapshot? category;
+  PluginCategorySettingsSnapshot? _category;
+  PluginCategorySettingsSnapshot? get category =>
+      _category?.id == reader.topic?.categoryId ? _category : null;
   int? convertedCount;
 
   bool get isCurrent => !_disposed && _lease.isCurrent && reader.isCurrent;
@@ -61,30 +66,46 @@ final class NestedRepliesAdminController extends ChangeNotifier {
 
   Future<void> loadCategory() => _loadCategory();
 
-  Future<void> _loadCategory({Future<void>? topicRefresh}) async {
+  Future<void> _loadCategory({Future<void>? topicRefresh}) {
     final id = reader.topic?.categoryId;
-    if (!canOpen || id == null || loadingCategory) return;
-    loadingCategory = true;
+    if (!canOpen || id == null) return Future<void>.value();
+    if (_categoryLoad case final load?) return load.future;
+    final load = Completer<void>();
+    _categoryLoad = load;
+    unawaited(_readCategory(id, load, topicRefresh));
+    return load.future;
+  }
+
+  Future<void> _readCategory(
+    int id,
+    Completer<void> load,
+    Future<void>? topicRefresh,
+  ) async {
+    bool ownsLoad() =>
+        isCurrent &&
+        identical(_categoryLoad, load) &&
+        reader.topic?.categoryId == id;
     problem = null;
     _notify();
     try {
       final credential = await requests.credentialsFor(reader.siteUrl);
-      if (!canOpen) return;
+      if (!ownsLoad() || !canOpen) return;
       final result = await categories.read(
         siteUrl: reader.siteUrl,
         categoryId: id,
         credentials: credential,
       );
       await topicRefresh;
-      if (!canOpen || reader.topic?.categoryId != id) return;
-      category = result;
+      if (!ownsLoad() || !canOpen) return;
+      _category = result;
     } catch (_) {
-      if (isCurrent) problem = NestedRepliesAdminProblem.failed;
+      if (ownsLoad()) problem ??= NestedRepliesAdminProblem.failed;
     } finally {
-      if (isCurrent) {
-        loadingCategory = false;
-        _notify();
+      if (identical(_categoryLoad, load)) {
+        _categoryLoad = null;
+        if (isCurrent) _notify();
       }
+      load.complete();
     }
   }
 
@@ -130,7 +151,8 @@ final class NestedRepliesAdminController extends ChangeNotifier {
     },
   );
 
-  Future<bool> setCategoryDefault(bool enabled) => _write(
+  Future<bool> setCategoryDefault(int categoryId, bool enabled) => _write(
+    categoryId: categoryId,
     allowed: () => canChangeCategory,
     operation: (credential) async {
       final original = category!;
@@ -141,12 +163,13 @@ final class NestedRepliesAdminController extends ChangeNotifier {
         credentials: credential,
       );
       if (isCurrent && reader.topic?.categoryId == original.id) {
-        category = result;
+        _category = result;
       }
     },
   );
 
-  Future<bool> convertExistingTopics() => _write(
+  Future<bool> convertExistingTopics(int categoryId) => _write(
+    categoryId: categoryId,
     allowed: () => canConvert,
     operation: (credential) async {
       final original = category!;
@@ -157,7 +180,7 @@ final class NestedRepliesAdminController extends ChangeNotifier {
       );
       if (!isCurrent || reader.topic?.categoryId != original.id) return;
       convertedCount = result.convertedTopicCount;
-      category = PluginCategorySettingsSnapshot(
+      _category = PluginCategorySettingsSnapshot(
         id: original.id,
         name: original.name,
         canEdit: original.canEdit,
@@ -174,8 +197,12 @@ final class NestedRepliesAdminController extends ChangeNotifier {
   Future<bool> _write({
     required bool Function() allowed,
     required Future<void> Function(PluginRequestCredentials) operation,
+    int? categoryId,
   }) async {
-    if (busy || needsRecheck || !allowed()) return false;
+    bool ownsTarget() =>
+        isCurrent &&
+        (categoryId == null || reader.topic?.categoryId == categoryId);
+    if (busy || needsRecheck || !ownsTarget() || !allowed()) return false;
     busy = true;
     problem = null;
     saved = false;
@@ -183,7 +210,7 @@ final class NestedRepliesAdminController extends ChangeNotifier {
     var sent = false;
     try {
       final credential = await requests.writeCredentialFor(reader.siteUrl);
-      if (!isCurrent || !allowed()) return false;
+      if (!ownsTarget() || !allowed()) return false;
       if (credential.failure case final failure?) throw failure;
       final request = credential.credentials;
       if (request == null) {
@@ -191,11 +218,11 @@ final class NestedRepliesAdminController extends ChangeNotifier {
       }
       sent = true;
       await operation(request);
-      if (!isCurrent) return false;
+      if (!ownsTarget()) return false;
       saved = true;
       return true;
     } catch (error) {
-      if (!isCurrent) return false;
+      if (!ownsTarget()) return false;
       final uncertain =
           sent &&
           (error is! WriteException ||
@@ -213,7 +240,22 @@ final class NestedRepliesAdminController extends ChangeNotifier {
     }
   }
 
-  void _readerChanged() => _notify();
+  void _readerChanged() {
+    final id = reader.topic?.categoryId;
+    if (id != _categoryId) {
+      _categoryId = id;
+      _category = null;
+      _categoryLoad = null;
+      convertedCount = null;
+      saved = false;
+      if (id != null && canOpen && !needsRecheck) {
+        unawaited(loadCategory());
+        return;
+      }
+    }
+    _notify();
+  }
+
   void _notify() {
     if (!_disposed) notifyListeners();
   }

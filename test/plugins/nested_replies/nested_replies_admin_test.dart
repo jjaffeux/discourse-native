@@ -58,6 +58,84 @@ void main() {
     },
   );
 
+  testWidgets(
+    'category conversion stays scoped to the category named in the dialog',
+    (tester) async {
+      final reader = _Reader();
+      final transport = _Transport()..response = _category(enabled: true);
+      final controller = _admin(reader, transport, _Requests());
+      addTearDown(controller.dispose);
+      await controller.loadCategory();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: NestedRepliesSettingsPanel(controller: controller),
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('nested-convert-category')));
+      await tester.pumpAndSettle();
+      final dialog = find.byType(DAlertDialogContent);
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text(appL10n.nestedRepliesConvertConfirm('Sailing')),
+        ),
+        findsOneWidget,
+      );
+
+      transport.response = _category(id: 4, name: 'Navigation', enabled: true);
+      reader.categoryId = 4;
+      reader.changed();
+      final loadingAfterMove = controller.loadingCategory;
+      await controller.loadCategory();
+      await tester.pumpAndSettle();
+      expect(controller.category?.name, 'Navigation');
+
+      await tester.tap(
+        find
+            .descendant(
+              of: dialog,
+              matching: find.text(appL10n.nestedRepliesConvertExisting),
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
+      expect(transport.writes.map((write) => write.path), isEmpty);
+      expect(loadingAfterMove, isTrue);
+      expect(transport.gets, ['/c/3/show.json', '/c/4/show.json']);
+    },
+  );
+
+  test(
+    'category default write is canceled if the topic moves during credentials',
+    () async {
+      final reader = _Reader();
+      final transport = _Transport()..response = _category();
+      final pending = Completer<PluginWriteCredential>();
+      final requests = _Requests()..pendingWrite = pending;
+      final controller = _admin(reader, transport, requests);
+      addTearDown(controller.dispose);
+      await controller.loadCategory();
+
+      final operation = controller.setCategoryDefault(3, true);
+      transport.response = _category(id: 4, name: 'Navigation');
+      reader.categoryId = 4;
+      reader.changed();
+      await controller.loadCategory();
+      pending.complete((credentials: _credential, failure: null));
+
+      final applied = await operation;
+      expect(transport.writes.map((write) => write.path), isEmpty);
+      expect(applied, isFalse);
+      expect(controller.busy, isFalse);
+      expect(controller.category?.name, 'Navigation');
+      expect(await controller.setCategoryDefault(4, true), isTrue);
+      expect(transport.writes.single.path, '/categories/4.json');
+    },
+  );
+
   test(
     'staff still need current topic/category permission before changing them',
     () async {
@@ -69,7 +147,7 @@ void main() {
       expect(controller.canChangeTopic, isTrue);
       await controller.loadCategory();
       expect(controller.canChangeCategory, isFalse);
-      expect(await controller.setCategoryDefault(true), isFalse);
+      expect(await controller.setCategoryDefault(3, true), isFalse);
       expect(transport.writes, isEmpty);
       reader.staff = false;
       expect(await controller.setTopicEnabled(false), isFalse);
@@ -87,7 +165,7 @@ void main() {
       await controller.loadCategory();
       expect(controller.canConvert, isFalse);
       transport.response = _category(enabled: true);
-      expect(await controller.setCategoryDefault(true), isTrue);
+      expect(await controller.setCategoryDefault(3, true), isTrue);
       expect(controller.canConvert, isTrue);
       expect(transport.writes.single.body['category_setting_attributes'], {
         'nested_replies_default': true,
@@ -97,7 +175,7 @@ void main() {
         'converted_topic_count': 12,
         'nested_replies_conversion_completed': true,
       };
-      expect(await controller.convertExistingTopics(), isTrue);
+      expect(await controller.convertExistingTopics(3), isTrue);
       expect(controller.convertedCount, 12);
       expect(controller.categoryConverted, isTrue);
       expect(controller.canConvert, isFalse);
@@ -395,10 +473,15 @@ Map<String, dynamic> _activity({String username = 'alice'}) => {
   'has_more': false,
 };
 
-Map<String, dynamic> _category({bool canEdit = true, bool enabled = false}) => {
+Map<String, dynamic> _category({
+  int id = 3,
+  String name = 'Sailing',
+  bool canEdit = true,
+  bool enabled = false,
+}) => {
   'category': {
-    'id': 3,
-    'name': 'Sailing',
+    'id': id,
+    'name': name,
     if (canEdit) 'can_edit': true,
     'category_setting': {
       'nested_replies_default': enabled,
@@ -462,6 +545,7 @@ final class _Reader extends ChangeNotifier implements PluginTopicReader {
   bool staff = true;
   bool nestedEnabled = true;
   bool activityLog = true;
+  int categoryId = 3;
   void changed() => notifyListeners();
   int refreshes = 0;
   final canonical = <int, Post>{};
@@ -492,7 +576,7 @@ final class _Reader extends ChangeNotifier implements PluginTopicReader {
       .topic({
         'id': 7,
         'title': 'Tree',
-        'category_id': 3,
+        'category_id': categoryId,
         'details': {'can_edit': true},
       }, siteUrl)
       .detail
