@@ -694,33 +694,36 @@ void main() {
       },
     );
 
-    test('evicts least-recently-used records beyond the capacity', () {
-      final store = Store(maxEntries: 2)
-        ..put(_site, const _Record(1, 'one'))
-        ..put(_site, const _Record(2, 'two'));
-
-      // Reading one makes two the least-recently-used entry.
-      expect(store.read<_Record>(_site, 1)?.label, 'one');
-      store.put(_site, const _Record(3, 'three'));
-
-      expect(store.length, 2);
-      expect(store.read<_Record>(_site, 1)?.label, 'one');
-      expect(store.read<_Record>(_site, 2), isNull);
-      expect(store.read<_Record>(_site, 3)?.label, 'three');
-    });
-
-    test('checks record presence without touching LRU order', () {
+    test('reads change eviction order and presence checks leave it alone', () {
       final store = Store(maxEntries: 2)
         ..put(_site, const _Record(1, 'one'))
         ..put(_site, const _Record(2, 'two'));
 
       expect(store.containsRecord<_Record>(_site, 1), isTrue);
       expect(store.containsRecord<_Record>(_site, 9), isFalse);
+      final beforeEviction = store.generationOf<_Record>(_site);
       store.put(_site, const _Record(3, 'three'));
 
+      expect(store.length, 2);
       expect(store.containsRecord<_Record>(_site, 1), isFalse);
       expect(store.containsRecord<_Record>(_site, 2), isTrue);
       expect(store.containsRecord<_Record>(_site, 3), isTrue);
+      expect(
+        store.generationOf<_Record>(_site),
+        beforeEviction + 2,
+        reason: 'one generation for eviction and one for insertion',
+      );
+      expect(store.generationOf<_OtherRecord>(_site), 0);
+      expect(store.statisticsForTesting.recordEvictions, 1);
+
+      // Reading the oldest remaining record moves it ahead of record three.
+      expect(store.read<_Record>(_site, 2)?.label, 'two');
+      store.put(_site, const _Record(4, 'four'));
+
+      expect(store.length, 2);
+      expect(store.read<_Record>(_site, 2)?.label, 'two');
+      expect(store.read<_Record>(_site, 3), isNull);
+      expect(store.read<_Record>(_site, 4)?.label, 'four');
     });
 
     test('bounds long sessions by global, site, and record-kind shares', () {
@@ -842,22 +845,7 @@ void main() {
       });
     }
 
-    test('record eviction advances only the affected generation', () {
-      final store = Store(maxEntries: 2)
-        ..put(_site, const _Record(1, 'one'))
-        ..put(_site, const _Record(2, 'two'));
-      final beforeEviction = store.generationOf<_Record>(_site);
-
-      store.put(_site, const _Record(3, 'three'));
-
-      expect(
-        store.generationOf<_Record>(_site),
-        beforeEviction + 2,
-        reason: 'one generation for eviction and one for insertion',
-      );
-      expect(store.generationOf<_OtherRecord>(_site), 0);
-      expect(store.statisticsForTesting.recordEvictions, 1);
-
+    test('empty ref eviction leaves the record generation unchanged', () {
       final emptyRefs = Store(maxEntries: 2)
         ..ref<_Record>(_site, 1)
         ..ref<_Record>(_site, 2)
