@@ -131,7 +131,7 @@ class _PolicyBuilderSkeleton extends StatelessWidget {
   );
 }
 
-class _PolicyBuilderLayout extends StatelessWidget {
+class _PolicyBuilderLayout extends StatefulWidget {
   const _PolicyBuilderLayout({
     required this.insert,
     required this.body,
@@ -145,15 +145,36 @@ class _PolicyBuilderLayout extends StatelessWidget {
   final VoidCallback? onSubmit;
 
   @override
+  State<_PolicyBuilderLayout> createState() => _PolicyBuilderLayoutState();
+}
+
+class _PolicyBuilderLayoutState extends State<_PolicyBuilderLayout> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final primary =
+        PrimaryScrollController.shouldInherit(context, Axis.vertical)
+        ? PrimaryScrollController.maybeOf(context)
+        : null;
+    final viewport = DScrollViewport(
+      controller: primary ?? _scrollController,
+      padding: const EdgeInsets.all(DSpacing.lg),
+      child: widget.body,
+    );
     return Column(
       children: [
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(DSpacing.lg),
-            child: body,
-          ),
+          child: primary == null
+              ? viewport
+              : PrimaryScrollController.none(child: viewport),
         ),
         Padding(
           padding: const EdgeInsets.all(DSpacing.lg),
@@ -164,11 +185,11 @@ class _PolicyBuilderLayout extends StatelessWidget {
               DButton(
                 label: Text(l.cancel),
                 variant: DButtonVariant.outline,
-                onPressed: onCancel,
+                onPressed: widget.onCancel,
               ),
               DButton(
-                label: Text(insert ? l.policyInsert : l.saveChanges),
-                onPressed: onSubmit,
+                label: Text(widget.insert ? l.policyInsert : l.saveChanges),
+                onPressed: widget.onSubmit,
               ),
             ],
           ),
