@@ -439,7 +439,7 @@ void main() {
     );
 
     test(
-      'a failed snapshot load is retried on return to the foreground',
+      'foreground resumes retry failed tracking until the snapshot loads',
       () async {
         final gate = Completer<void>();
         final api = FakeDiscourseApi(
@@ -453,41 +453,25 @@ void main() {
         await pumpEventQueue();
         expect(api.topicTrackingRequests, [_siteUrl]);
 
-        api.trackingStateGate = null;
         shell.setForeground(false);
         shell.setForeground(true);
         await pumpEventQueue();
         expect(api.topicTrackingRequests, [_siteUrl, _siteUrl]);
+        expect(shell.sidebarBadgeFor('category-1'), SidebarBadge.none);
+
+        api.trackingStateGate = null;
+        shell.setForeground(false);
+        shell.setForeground(true);
+        await pumpEventQueue();
+        expect(api.topicTrackingRequests, [_siteUrl, _siteUrl, _siteUrl]);
+        expect(shell.topicTrackingRevisionFor(_siteUrl), 1);
 
         FakeSiteTracker.built.single.deliverTopicTracking(unreadInCategory);
         await pumpEventQueue();
+        expect(api.topicTrackingRequests, [_siteUrl, _siteUrl, _siteUrl]);
         expect(shell.sidebarBadgeFor('category-1'), isNot(SidebarBadge.none));
       },
     );
-
-    test('a retry that fails again waits for the next trigger', () async {
-      final gate = Completer<void>();
-      final api = FakeDiscourseApi(
-        user: const DiscourseUser(id: 1, username: 'author'),
-        categoryList: const [category],
-        trackingStateGate: gate,
-      );
-      final shell = await _loadShell(api);
-      addTearDown(shell.dispose);
-      gate.completeError(StateError('tracking unavailable'));
-      await pumpEventQueue();
-
-      shell.setForeground(false);
-      shell.setForeground(true);
-      await pumpEventQueue();
-      expect(api.topicTrackingRequests, [_siteUrl, _siteUrl]);
-      expect(shell.sidebarBadgeFor('category-1'), SidebarBadge.none);
-
-      shell.setForeground(false);
-      shell.setForeground(true);
-      await pumpEventQueue();
-      expect(api.topicTrackingRequests, [_siteUrl, _siteUrl, _siteUrl]);
-    });
 
     test('a run of tracking messages notifies the shell once', () async {
       final api = FakeDiscourseApi(
