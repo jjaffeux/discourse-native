@@ -1690,37 +1690,48 @@ void main() {
     }
   });
 
-  testWidgets('explicit button names override labels and tooltips while busy', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    try {
-      for (final loadingLabel in [null, const Text('Saving changes…')]) {
-        for (final loading in [false, true, false]) {
-          await _pumpButton(
-            tester,
-            DButton(
-              label: const Text.rich(TextSpan(text: 'Save changes')),
-              icon: const Icon(Icons.save, semanticLabel: 'Decorative icon'),
-              tooltip: 'Save these settings',
-              semanticLabel: 'Save preferences',
-              loadingLabel: loadingLabel,
-              onPressed: _noop,
-              loading: loading,
-            ),
-          );
+  testWidgets(
+    'busy buttons show progress and keep the explicit accessible name',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        for (final loadingLabel in [null, const Text('Saving changes…')]) {
+          for (final loading in [false, true, false]) {
+            await _pumpButton(
+              tester,
+              DButton(
+                label: const Text.rich(TextSpan(text: 'Save changes')),
+                icon: const Icon(Icons.save, semanticLabel: 'Decorative icon'),
+                tooltip: 'Save these settings',
+                semanticLabel: 'Save preferences',
+                loadingLabel: loadingLabel,
+                onPressed: _noop,
+                loading: loading,
+              ),
+            );
 
-          _expectButtonSemantics(
-            tester,
-            label: 'Save preferences',
-            loading: loading,
-          );
+            _expectButtonSemantics(
+              tester,
+              label: 'Save preferences',
+              loading: loading,
+            );
+
+            if (loading && loadingLabel != null) {
+              final rendered = find.byType(FilledButton);
+              expect(find.text('Save changes'), findsNothing);
+              expect(find.text('Saving changes…'), findsOneWidget);
+              expect(find.byType(DSpinner), findsOneWidget);
+              final size = tester.getSize(rendered);
+              expect(size.width, greaterThan(size.height));
+              expect(tester.widget<FilledButton>(rendered).onPressed, isNull);
+            }
+          }
         }
+      } finally {
+        semantics.dispose();
       }
-    } finally {
-      semantics.dispose();
-    }
-  });
+    },
+  );
 
   testWidgets('icon buttons retain their tooltip or explicit name while busy', (
     tester,
@@ -1752,53 +1763,6 @@ void main() {
           );
         }
       }
-    } finally {
-      semantics.dispose();
-    }
-  });
-
-  testWidgets('loading labels keep progress visible on text buttons', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: const Scaffold(
-          body: Center(
-            child: DButton(
-              label: Text('Save changes'),
-              loadingLabel: Text('Saving changes…'),
-              semanticLabel: 'Saving preferences',
-              onPressed: _noop,
-              loading: true,
-              variant: DButtonVariant.primary,
-            ),
-          ),
-        ),
-      ),
-    );
-
-    final rendered = find.byType(FilledButton);
-    final semantics = tester.ensureSemantics();
-    try {
-      expect(find.text('Save changes'), findsNothing);
-      expect(find.text('Saving changes…'), findsOneWidget);
-      expect(find.byType(DSpinner), findsOneWidget);
-      expect(
-        tester.getSize(rendered).width,
-        greaterThan(tester.getSize(rendered).height),
-      );
-      expect(tester.widget<FilledButton>(rendered).onPressed, isNull);
-      expect(
-        tester.getSemantics(find.bySemanticsLabel('Saving preferences')),
-        isSemantics(
-          label: 'Saving preferences',
-          value: 'Loading',
-          isButton: true,
-          isEnabled: false,
-          isLiveRegion: true,
-        ),
-      );
     } finally {
       semantics.dispose();
     }
