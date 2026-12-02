@@ -124,7 +124,7 @@ void main() {
     'link': '[Discourse](https://discourse.org)',
   }.entries) {
     testWidgets(
-      '${entry.key} native replacement cannot partially overwrite component source',
+      '${entry.key} rejects partial native replacement and composition',
       (tester) async {
         final source = 'Before\n\n${entry.value}\n\nAfter';
         final composer = await _pump(tester, source);
@@ -138,19 +138,14 @@ void main() {
           ),
         );
         await tester.pump();
-        expect(composer.text.text, source);
+        expect(composer.text.text, source, reason: 'native replacement');
         expect(composer.text.collapsedComponents, isNotEmpty);
         expect(tester.takeException(), isNull);
-      },
-      variant: _phonePlatforms,
-    );
 
-    testWidgets(
-      '${entry.key} native composition cannot reveal component source',
-      (tester) async {
-        final source = 'Before\n\n${entry.value}\n\nAfter';
-        final composer = await _pump(tester, source);
-        final caret = 8 + entry.value.length;
+        composer.text.selection = TextSelection.collapsed(
+          offset: source.length,
+        );
+        await tester.pump();
         tester.testTextInput.updateEditingValue(
           TextEditingValue(
             text: source,
@@ -161,52 +156,70 @@ void main() {
         await tester.pump();
         expect(composer.text.value.composing, TextRange.empty);
         expect(composer.text.collapsedComponents, isNotEmpty);
-        expect(composer.text.text, source);
+        expect(composer.text.text, source, reason: 'native composition');
         expect(tester.takeException(), isNull);
       },
       variant: _phonePlatforms,
     );
 
     testWidgets(
-      '${entry.key} mobile deletion protects components during active composition',
+      '${entry.key} deletion removes the whole component with native composition',
       (tester) async {
         final source = 'Before\n\n${entry.value}\n\nAfter';
         final composer = await _pump(tester, source);
         final caret = 8 + entry.value.length;
-        composer.text.value = composer.text.value.copyWith(
-          selection: TextSelection.collapsed(offset: caret),
-          composing: const TextRange(start: 0, end: 6),
+        final nativeBackspace = TextEditingValue(
+          text: source.replaceRange(caret - 1, caret, ''),
+          selection: TextSelection.collapsed(offset: caret - 1),
+          composing: TextRange(start: 8, end: caret - 1),
         );
-        await tester.pump();
-        tester.testTextInput.updateEditingValue(
-          TextEditingValue(
-            text: source.replaceRange(caret - 1, caret, ''),
-            selection: TextSelection.collapsed(offset: caret - 1),
-            composing: TextRange(start: 8, end: caret - 1),
-          ),
-        );
-        await tester.pump();
-        expect(composer.raw, matches(RegExp(r'^Before\n+After$')));
-        expect(composer.text.value.composing, TextRange.empty);
-        composer.history.undo();
-        await tester.pump();
-        expect(composer.raw, source);
-        expect(tester.takeException(), isNull);
+        for (final active in [true, false]) {
+          composer.text.value = TextEditingValue(
+            text: source,
+            selection: TextSelection.collapsed(offset: caret),
+            composing: active
+                ? const TextRange(start: 0, end: 6)
+                : TextRange.empty,
+          );
+          composer.history.reset();
+          await tester.pump();
+          tester.testTextInput.updateEditingValue(nativeBackspace);
+          await tester.pump();
+          final reason = 'existing composition: $active';
+          expect(
+            composer.raw,
+            matches(RegExp(r'^Before\n+After$')),
+            reason: reason,
+          );
+          expect(
+            composer.text.value.composing,
+            TextRange.empty,
+            reason: reason,
+          );
+          if (active) {
+            composer.history.undo();
+            await tester.pump();
+            expect(composer.raw, source);
+          }
+          expect(tester.takeException(), isNull, reason: reason);
+        }
       },
       variant: _phonePlatforms,
     );
 
-    for (final selected in [false, true]) {
-      testWidgets(
-        '${entry.key} mobile range deletion expands partial components ($selected)',
-        (tester) async {
-          final source = 'Before\n\n${entry.value}\n\nAfter';
-          final composer = await _pump(tester, source);
-          final start = 8 + entry.value.length - 2;
-          final end = source.length;
+    testWidgets(
+      '${entry.key} expands backward and forward native range deletion',
+      (tester) async {
+        final source = 'Before\n\n${entry.value}\n\nAfter';
+        final composer = await _pump(tester, source);
+        final start = 8 + entry.value.length - 2;
+        final end = source.length;
+
+        for (final selected in [false, true]) {
           composer.text.selection = selected
               ? TextSelection(baseOffset: start, extentOffset: end)
               : TextSelection.collapsed(offset: end);
+          composer.history.reset();
           await tester.pump();
           tester.testTextInput.updateEditingValue(
             TextEditingValue(
@@ -215,23 +228,21 @@ void main() {
             ),
           );
           await tester.pump();
-          expect(composer.raw, 'Before');
-          expect(composer.text.value.composing, TextRange.empty);
+          final reason = 'backward range with selected component: $selected';
+          expect(composer.raw, 'Before', reason: reason);
+          expect(
+            composer.text.value.composing,
+            TextRange.empty,
+            reason: reason,
+          );
           composer.history.undo();
           await tester.pump();
-          expect(composer.raw, source);
-          expect(tester.takeException(), isNull);
-        },
-        variant: _phonePlatforms,
-      );
-    }
+          expect(composer.raw, source, reason: reason);
+          expect(tester.takeException(), isNull, reason: reason);
+        }
 
-    testWidgets(
-      '${entry.key} mobile forward range deletion expands partial components',
-      (tester) async {
-        final source = 'Before\n\n${entry.value}\n\nAfter';
-        final composer = await _pump(tester, source);
         composer.text.selection = const TextSelection.collapsed(offset: 0);
+        composer.history.reset();
         await tester.pump();
         tester.testTextInput.updateEditingValue(
           TextEditingValue(
@@ -240,39 +251,17 @@ void main() {
           ),
         );
         await tester.pump();
-        expect(composer.raw, entry.key == 'quote' ? 'After' : '\n\nAfter');
+        expect(
+          composer.raw,
+          entry.key == 'quote' ? 'After' : '\n\nAfter',
+          reason: 'forward range',
+        );
         composer.history.undo();
         await tester.pump();
-        expect(composer.raw, source);
-        expect(tester.takeException(), isNull);
+        expect(composer.raw, source, reason: 'forward range');
+        expect(tester.takeException(), isNull, reason: 'forward range');
       },
       variant: _phonePlatforms,
-    );
-
-    testWidgets(
-      '${entry.key} mobile backspace with native composing metadata removes the whole component',
-      (tester) async {
-        final source = 'Before\n\n${entry.value}\n\nAfter';
-        final composer = await _pump(tester, source);
-        final caret = 8 + entry.value.length;
-        composer.text.selection = TextSelection.collapsed(offset: caret);
-        await tester.pump();
-        tester.testTextInput.updateEditingValue(
-          TextEditingValue(
-            text: source.replaceRange(caret - 1, caret, ''),
-            selection: TextSelection.collapsed(offset: caret - 1),
-            composing: TextRange(start: 8, end: caret - 1),
-          ),
-        );
-        await tester.pump();
-        expect(composer.raw, matches(RegExp(r'^Before\n+After$')));
-        expect(composer.text.value.composing, TextRange.empty);
-        expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.android,
-        TargetPlatform.iOS,
-      }),
     );
 
     testWidgets(
