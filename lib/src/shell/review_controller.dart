@@ -369,10 +369,12 @@ final class ReviewController extends FrameSafeNotifier {
         _current && (generation == null || generation == _itemGeneration);
     if (selected) _publish(_state._with(selectedLoading: true));
     if (!owns()) return;
+    Reviewable? item;
+    ReviewFailure? failure;
     try {
       final auth = await _auth();
       if (!owns()) return;
-      final item = await auth.run(
+      item = await auth.run(
         () => api.item(
           siteUrl: siteUrl,
           apiKey: auth.apiKey!,
@@ -380,44 +382,35 @@ final class ReviewController extends FrameSafeNotifier {
           id: id,
         ),
       );
-      if (!owns()) return;
-      if (item == null || item.id != id) {
-        if (_state.selectedId == id) {
-          _publish(
-            _state._with(
-              selectedLoading: false,
-              selectedFailure: () => ReviewFailure.missing,
-            ),
-          );
-        }
-        return;
-      }
-      // An action that finished while this read was in flight knows more
-      // than the read does.
-      if (_changedSince(id, revision)) {
-        if (_state.selectedId == id) {
-          _publish(_state._with(selectedLoading: false));
-        }
-        return;
-      }
-      _publish(
-        _state._with(
-          items: [for (final held in _state.items) held.id == id ? item : held],
-          selected: _state.selectedId == id ? () => item : null,
-          selectedLoading: _state.selectedId == id ? false : null,
-          selectedFailure: _state.selectedId == id ? () => null : null,
-        ),
-      );
     } catch (error) {
-      if (owns() && _state.selectedId == id) {
+      failure = _readFailure(error);
+    }
+    if (!owns()) return;
+    final stillSelected = _state.selectedId == id;
+    // A newer action takes precedence over every outcome of this read.
+    if (_changedSince(id, revision)) {
+      if (stillSelected) _publish(_state._with(selectedLoading: false));
+      return;
+    }
+    if (item == null || item.id != id) {
+      if (stillSelected) {
         _publish(
           _state._with(
             selectedLoading: false,
-            selectedFailure: () => _readFailure(error),
+            selectedFailure: () => failure ?? ReviewFailure.missing,
           ),
         );
       }
+      return;
     }
+    _publish(
+      _state._with(
+        items: [for (final held in _state.items) held.id == id ? item : held],
+        selected: stillSelected ? () => item : null,
+        selectedLoading: stillSelected ? false : null,
+        selectedFailure: stillSelected ? () => null : null,
+      ),
+    );
   }
 
   /// Sends one action once. A failed write is reported, never repeated: the

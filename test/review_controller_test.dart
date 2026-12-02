@@ -428,6 +428,49 @@ void main() {
   );
 
   group('stale reads after an action', () {
+    for (final (label, error) in [
+      ('missing item', null),
+      (
+        'request failure',
+        const SiteLookupException(SiteLookupFailure.unreachable, site),
+      ),
+    ]) {
+      test('an older $label cannot obscure a related action result', () async {
+        final owner = make();
+        await owner.refresh();
+        final performing = api.performGate =
+            Completer<ReviewablePerformResult>();
+        final removing = owner.perform(
+          held(owner, 77),
+          action(owner, 77, 'delete_user'),
+        );
+        await flush();
+        final before = api.itemGate = Completer<Reviewable?>();
+        final opened = owner.open(78);
+        await flush();
+        expect(api.items, [78]);
+
+        performing.complete(
+          ReviewablePerformResult.fromJson(
+            reviewPerformFixture(77, updates: {78: 2}),
+          ),
+        );
+        await removing;
+        expect(owner.state.selected?.status, ReviewableStatus.rejected);
+
+        if (error == null) {
+          before.complete(null);
+        } else {
+          before.completeError(error);
+        }
+        await opened;
+
+        expect(owner.state.selected?.status, ReviewableStatus.rejected);
+        expect(owner.state.selectedLoading, isFalse);
+        expect(owner.state.selectedFailure, isNull);
+      });
+    }
+
     test(
       'a refresh that began before the action cannot restore the item',
       () async {
