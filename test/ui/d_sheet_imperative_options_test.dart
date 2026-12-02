@@ -5,52 +5,46 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final dismissOnSwipe in [
-      platform == TargetPlatform.iOS ? null : true,
-      false,
-    ]) {
-      testWidgets(
-        'imperative $platform Sheet with dismissOnSwipe=$dismissOnSwipe '
-        'respects a deliberate downward swipe',
-        (tester) async {
-          await _open(
-            tester,
-            platform: platform,
-            dismissOnSwipe: dismissOnSwipe,
-          );
-          final surface = find.byType(DSheetContent);
-          final before = tester.getRect(surface);
-          await tester.drag(find.text('Swipe sheet'), const Offset(0, 400));
+    testWidgets('imperative $platform Sheet respects its swipe option', (
+      tester,
+    ) async {
+      for (final dismissOnSwipe in [
+        platform == TargetPlatform.iOS ? null : true,
+        false,
+      ]) {
+        await _open(tester, platform: platform, dismissOnSwipe: dismissOnSwipe);
+        final surface = find.byType(DSheetContent);
+        final before = tester.getRect(surface);
+        await tester.drag(find.text('Swipe sheet'), const Offset(0, 400));
+        await tester.pumpAndSettle();
+        if (dismissOnSwipe == false) {
+          expect(surface, findsOneWidget);
+          expect(tester.getRect(surface), before);
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await tester.pumpAndSettle();
-          if (dismissOnSwipe == false) {
-            expect(surface, findsOneWidget);
-            expect(tester.getRect(surface), before);
-            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-            await tester.pumpAndSettle();
-          }
-          expect(surface, findsNothing);
-        },
-        variant: TargetPlatformVariant.only(platform),
-      );
-    }
+        }
+        expect(surface, findsNothing, reason: 'dismissOnSwipe=$dismissOnSwipe');
+      }
+    }, variant: TargetPlatformVariant.only(platform));
   }
 
   for (final side in [DSheetSide.top, DSheetSide.bottom]) {
-    for (final cap in [640.0, if (side == DSheetSide.top) null else 1400.0]) {
-      testWidgets('fixed-edge $side Sheet honors optional width cap $cap', (
-        tester,
-      ) async {
-        tester.view.physicalSize = const Size(1000, 800);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+    testWidgets('fixed-edge $side Sheet honors its optional width cap', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final cap in [640.0, if (side == DSheetSide.top) null else 1400.0]) {
         await _open(tester, side: side, widthCap: cap);
         final bounds = tester.getRect(find.byType(DSheetContent));
         final width = cap == 640 ? 640.0 : 1000.0;
-        expect(bounds.width, width);
+        expect(bounds.width, width, reason: 'cap $cap');
         expect(bounds.center.dx, 500);
         expect(tester.takeException(), isNull);
-      });
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
   }
 
   testWidgets('imperative Sheet dismissal guard covers every close request', (

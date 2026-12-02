@@ -63,45 +63,31 @@ Widget _header(
 );
 
 void main() {
-  testWidgets(
-    'a sized part starts over its old place, with no frame at its new one',
-    (tester) async {
-      await tester.pumpWidget(_header(false));
-      expect(tester.getRect(_title), const Rect.fromLTWH(32, 40, 220, 22));
-
-      await tester.pumpWidget(_header(true));
-      expect(tester.getRect(_title), const Rect.fromLTWH(32, 40, 220, 22));
-
-      await tester.pump(const Duration(milliseconds: 60));
-      final moving = tester.getRect(_title);
-      expect(moving.width, inExclusiveRange(140, 220));
-      expect(moving.height / 14, closeTo(moving.width / 140, .001));
-
-      await tester.pumpAndSettle();
-      expect(tester.getRect(_title), const Rect.fromLTWH(16, 8, 140, 14));
-    },
-  );
-
-  testWidgets('a sized part grows back from its compact place', (tester) async {
-    await tester.pumpWidget(_header(true));
+  testWidgets('sized and unsized parts follow a compact round trip', (
+    tester,
+  ) async {
     await tester.pumpWidget(_header(false));
-    expect(tester.getRect(_title), const Rect.fromLTWH(16, 8, 140, 14));
-
-    await tester.pumpAndSettle();
     expect(tester.getRect(_title), const Rect.fromLTWH(32, 40, 220, 22));
-  });
 
-  testWidgets('a part without a font size only moves', (tester) async {
-    await tester.pumpWidget(_header(false));
     await tester.pumpWidget(_header(true));
+    expect(tester.getRect(_title), const Rect.fromLTWH(32, 40, 220, 22));
     expect(tester.getRect(_tools), const Rect.fromLTWH(16, 120, 60, 30));
 
     await tester.pump(const Duration(milliseconds: 60));
+    final moving = tester.getRect(_title);
+    expect(moving.width, inExclusiveRange(140, 220));
+    expect(moving.height / 14, closeTo(moving.width / 140, .001));
     expect(tester.getSize(_tools), const Size(60, 30));
     expect(tester.getTopLeft(_tools).dy, inExclusiveRange(8, 120));
 
     await tester.pumpAndSettle();
+    expect(tester.getRect(_title), const Rect.fromLTWH(16, 8, 140, 14));
     expect(tester.getRect(_tools), const Rect.fromLTWH(200, 8, 60, 30));
+
+    await tester.pumpWidget(_header(false));
+    expect(tester.getRect(_title), const Rect.fromLTWH(16, 8, 140, 14));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_title), const Rect.fromLTWH(32, 40, 220, 22));
   });
 
   testWidgets('a part scales from its start edge in a right-to-left layout', (
