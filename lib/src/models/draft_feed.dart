@@ -145,7 +145,9 @@ class DraftFeed {
 
   DraftFeed withError(String message, {bool deleting = false}) => DraftFeed(
     drafts: drafts,
-    loaded: true,
+    loading: deleting && loading,
+    loadingPrevious: deleting && loadingPrevious,
+    loaded: loaded || !deleting,
     hasMore: hasMore,
     nextOffset: nextOffset,
     totalCount: totalCount,

@@ -55,6 +55,7 @@ class _Pages implements AccountActivityApi, DraftsApi {
   bool failPrevious = false;
   bool shortenPrevious = false;
   Completer<UserActivityPage>? activityAnswer;
+  Completer<UserDraftPage>? draftAnswer;
 
   @override
   Future<UserActivityPage> userActivity({
@@ -108,6 +109,7 @@ class _Pages implements AccountActivityApi, DraftsApi {
     String? clientId,
   }) async {
     draftOffsets.add((offset, limit));
+    if (draftAnswer case final answer?) return answer.future;
     if (failPrevious) throw StateError('offline');
     final page = drafts
         .skip(offset)
@@ -195,6 +197,59 @@ void main() {
         controller.feedFor(_instance.url).drafts.map((row) => row.key),
         isNot(contains('topic_4')),
       );
+    },
+  );
+
+  test(
+    'a failed draft deletion leaves the previous page loading and retryable',
+    () async {
+      final api = _Pages();
+      final controller = DraftListController(
+        api: api,
+        credentials: _Keys(),
+        lifecycle: SiteLifecycle(),
+        deleteDraft: (_, _, _) async => throw StateError('delete failed'),
+      );
+      addTearDown(controller.dispose);
+      for (var i = 0; i < 12; i++) {
+        await controller.load(_instance);
+      }
+      final held = controller.feedFor(_instance.url);
+      expect(held.firstOffset, 60);
+      final answer = api.draftAnswer = Completer<UserDraftPage>();
+      final previous = controller.load(_instance, loadPrevious: true);
+      await pumpEventQueue();
+      expect(api.draftOffsets.last, (30, 30));
+
+      expect(await controller.delete(_instance, held.drafts.first), isFalse);
+      final deletingFailed = controller.feedFor(_instance.url);
+      answer.completeError(StateError('page failed'));
+      await previous;
+      final pagingFailed = controller.feedFor(_instance.url);
+      expect(deletingFailed.error, "Couldn't remove that draft. Try again.");
+      expect(
+        (
+          deletingFailed.loading,
+          deletingFailed.loadingPrevious,
+          pagingFailed.retryPrevious,
+        ),
+        (true, true, true),
+        reason:
+            'Deletion failure must leave the previous page in progress '
+            'and a subsequent page failure must retry in the same direction.',
+      );
+      expect(pagingFailed.drafts, held.drafts);
+
+      api.draftAnswer = null;
+      await controller.load(
+        _instance,
+        loadPrevious: pagingFailed.retryPrevious,
+      );
+      expect(api.draftOffsets.sublist(api.draftOffsets.length - 2), [
+        (30, 30),
+        (30, 30),
+      ]);
+      expect(controller.feedFor(_instance.url).drafts.first.key, 'topic_30');
     },
   );
 
