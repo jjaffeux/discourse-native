@@ -4,6 +4,7 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/shell/desktop_navigation.dart';
 import 'package:discourse_native/src/shell/forum_search.dart';
+import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -68,31 +69,40 @@ void main() {
     expect(focus.hasFocus, isTrue);
   });
 
+  Future<ShellController> mountSearchShell(WidgetTester tester) async {
+    await pumpShell(
+      tester,
+      phone,
+      instances: globalSearchFixtureSites,
+      api: GlobalSearchFixtureApi(),
+      authenticator: FakeAuthenticator()
+        ..keys[globalSearchFixtureSite] = 'fixture',
+    );
+    return ShellScope.read(tester.element(find.byType(ForumSearch)));
+  }
+
+  Future<void> expectReleased(
+    WidgetTester tester,
+    ShellController shell,
+    String departure,
+  ) async {
+    await tester.pumpAndSettle();
+    expect(
+      tester.testTextInput.isVisible,
+      isFalse,
+      reason:
+          '$departure route=${shell.currentContent?.id}; focus=${FocusManager.instance.primaryFocus}',
+    );
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+    expect(tester.takeException(), isNull);
+  }
+
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final departure in [
-      'outside tap',
-      'swipe',
-      'back',
-      'early back',
-      'sidebar',
-      'site',
-      'replace',
-      'topic',
-      'home',
-      'panel',
-    ]) {
-      testWidgets('shell search $departure releases keyboard on $platform', (
-        tester,
-      ) async {
-        await pumpShell(
-          tester,
-          phone,
-          instances: globalSearchFixtureSites,
-          api: GlobalSearchFixtureApi(),
-          authenticator: FakeAuthenticator()
-            ..keys[globalSearchFixtureSite] = 'fixture',
-        );
-        final shell = ShellScope.read(tester.element(find.byType(ForumSearch)));
+    testWidgets('shell search dismissal releases keyboard on $platform', (
+      tester,
+    ) async {
+      final shell = await mountSearchShell(tester);
+      for (final departure in ['early back', 'outside tap', 'back', 'swipe']) {
         await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
         if (departure == 'early back') {
           await tester.pump();
@@ -132,6 +142,27 @@ void main() {
             expect(shell.currentContent?.isGlobalSearch, isNot(true));
           case 'back' || 'early back':
             shell.handleBack();
+        }
+        await expectReleased(tester, shell, departure);
+      }
+    }, variant: TargetPlatformVariant({platform}));
+
+    for (final departure in [
+      'sidebar',
+      'site',
+      'replace',
+      'topic',
+      'home',
+      'panel',
+    ]) {
+      testWidgets('shell search $departure releases keyboard on $platform', (
+        tester,
+      ) async {
+        final shell = await mountSearchShell(tester);
+        await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
+        await tester.pumpAndSettle();
+        expect(tester.testTextInput.isVisible, isTrue);
+        switch (departure) {
           case 'sidebar':
             shell.toggleMobileSidebar();
           case 'site':
@@ -145,15 +176,7 @@ void main() {
           case 'panel':
             shell.selectMobilePanel('chat');
         }
-        await tester.pumpAndSettle();
-        expect(
-          tester.testTextInput.isVisible,
-          isFalse,
-          reason:
-              'route=${shell.currentContent?.id}; focus=${FocusManager.instance.primaryFocus}',
-        );
-        expect(tester.testTextInput.hasAnyClients, isFalse);
-        expect(tester.takeException(), isNull);
+        await expectReleased(tester, shell, departure);
       }, variant: TargetPlatformVariant({platform}));
     }
     testWidgets('search Cancel disconnects the keyboard on $platform', (
