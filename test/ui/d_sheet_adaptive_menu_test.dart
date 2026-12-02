@@ -574,7 +574,7 @@ void main() {
         _ => 'content',
       };
       testWidgets(
-        'upward $origin pull keeps full width with expansion on $platform (content: $sizeToContent)',
+        'cancels the handle pull before expanding by $origin on $platform (content: $sizeToContent)',
         (tester) async {
           final scroll = ScrollController();
           addTearDown(scroll.dispose);
@@ -585,6 +585,32 @@ void main() {
             sizeToContent: sizeToContent,
           );
           final sheet = find.byType(DSheetContent);
+          final opened = tester.getRect(sheet);
+          final cancelledDrag = await tester.startGesture(
+            tester.getCenter(find.byKey(const ValueKey('sheet-drag-handle'))),
+          );
+          await cancelledDrag.moveBy(const Offset(0, -40));
+          await cancelledDrag.moveBy(const Offset(0, -100));
+          await tester.pump();
+          final pulled = tester.getRect(sheet).top;
+          expect(pulled, lessThan(opened.top));
+          expectFullWidth(tester, sheet);
+          await cancelledDrag.moveBy(const Offset(0, 35));
+          await tester.pump();
+          expect(tester.getRect(sheet).top, greaterThan(pulled));
+          expectFullWidth(tester, sheet);
+          await cancelledDrag.cancel();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 80));
+          final restoring = tester.getRect(sheet);
+          expect(tester.getRect(sheet).top, greaterThan(pulled));
+          expectFullWidth(tester, sheet);
+          expect(restoring.top, inExclusiveRange(pulled, opened.top));
+          await tester.pumpAndSettle();
+          expect(tester.getRect(sheet), opened);
+          expect(scroll.offset, 0);
+          expect(tester.takeException(), isNull);
+
           void expectProgress() {
             final current = tester.getRect(sheet);
             expect(current.left, 0);
@@ -617,46 +643,6 @@ void main() {
           }
           await tester.pumpAndSettle();
           expect(tester.getRect(sheet), const Rect.fromLTRB(0, 55, 390, 844));
-          expect(scroll.offset, 0);
-          expect(tester.takeException(), isNull);
-        },
-      );
-
-      testWidgets(
-        'cancelled expansion restores its height on $platform (content: $sizeToContent)',
-        (tester) async {
-          final scroll = ScrollController();
-          addTearDown(scroll.dispose);
-          await openMenu(
-            tester,
-            platform: platform,
-            scroll: scroll,
-            sizeToContent: sizeToContent,
-          );
-          final sheet = find.byType(DSheetContent);
-          final opened = tester.getRect(sheet);
-          final drag = await tester.startGesture(
-            tester.getCenter(find.byKey(const ValueKey('sheet-drag-handle'))),
-          );
-          await drag.moveBy(const Offset(0, -40));
-          await drag.moveBy(const Offset(0, -100));
-          await tester.pump();
-          final pulled = tester.getRect(sheet).top;
-          expect(pulled, lessThan(opened.top));
-          expectFullWidth(tester, sheet);
-          await drag.moveBy(const Offset(0, 35));
-          await tester.pump();
-          expect(tester.getRect(sheet).top, greaterThan(pulled));
-          expectFullWidth(tester, sheet);
-          await drag.cancel();
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 80));
-          final restoring = tester.getRect(sheet);
-          expect(tester.getRect(sheet).top, greaterThan(pulled));
-          expectFullWidth(tester, sheet);
-          expect(restoring.top, inExclusiveRange(pulled, opened.top));
-          await tester.pumpAndSettle();
-          expect(tester.getRect(sheet), opened);
           expect(scroll.offset, 0);
           expect(tester.takeException(), isNull);
         },
