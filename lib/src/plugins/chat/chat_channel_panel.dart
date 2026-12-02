@@ -703,14 +703,28 @@ class _ChatChannelPickRow extends StatelessWidget {
 
 /// What narrows the channels browsed, by the thumb at the panel's foot: which
 /// of them you are in, then which are still open.
-class _ChatChannelPanelChips extends StatelessWidget {
+class _ChatChannelPanelChips extends StatefulWidget {
   const _ChatChannelPanelChips({required this.session});
 
   final ChatBrowseSession session;
 
   @override
+  State<_ChatChannelPanelChips> createState() => _ChatChannelPanelChipsState();
+}
+
+class _ChatChannelPanelChipsState extends State<_ChatChannelPanelChips> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final session = widget.session;
     DToggleGroup<T> chips<T extends Object>({
       required Key key,
       required String label,
@@ -743,8 +757,9 @@ class _ChatChannelPanelChips extends StatelessWidget {
     // into view, so the line is no stop of its own for the keyboard.
     return DScrollFadeScope(
       horizontalExtent: 28,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      child: DScrollViewport(
+        controller: _scroll,
+        axis: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: _rowInset, vertical: 8),
         child: IntrinsicHeight(
           child: Row(
