@@ -257,6 +257,7 @@ class ReactionUsersList extends StatefulWidget {
 }
 
 class _ReactionUsersListState extends State<ReactionUsersList> {
+  final _scrollController = ScrollController();
   late ReactionUsersSnapshot _snapshot;
   Object? _reloadToken;
 
@@ -308,6 +309,7 @@ class _ReactionUsersListState extends State<ReactionUsersList> {
   void dispose() {
     _reloadToken = null;
     widget.source.removeListener(_onSourceChanged);
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -320,7 +322,7 @@ class _ReactionUsersListState extends State<ReactionUsersList> {
       constraints: const BoxConstraints(
         maxHeight: ReactionUsersList._maxHeight,
       ),
-      child: SingleChildScrollView(child: body),
+      child: DScrollViewport(controller: _scrollController, child: body),
     );
   }
 
