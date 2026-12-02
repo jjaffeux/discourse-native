@@ -200,20 +200,6 @@ void main() {
     expect(AppSettings.defaults.textScale, AppTextScale.percent100);
   });
 
-  test('round-trips the GIF animation preference', () async {
-    final store = AppSettingsStore();
-
-    await store.write(const AppSettings(disableGifAnimations: true));
-
-    expect(
-      (await SharedPreferences.getInstance()).getBool(
-        AppSettingsStore.disableGifAnimationsKey,
-      ),
-      isTrue,
-    );
-    expect(await store.read(), const AppSettings(disableGifAnimations: true));
-  });
-
   test('unset width uses Normal and explicit Wide survives', () async {
     SharedPreferences.setMockInitialValues({
       'discourse_native.content_alignment': 'right',
@@ -223,21 +209,31 @@ void main() {
     expect((await AppSettingsStore().read()).limitContentSize, isFalse);
   });
 
-  test('round-trips the content size limit through one app-wide key', () async {
-    final store = AppSettingsStore();
+  test(
+    'round-trips GIF animation and content width through their own keys',
+    () async {
+      final store = AppSettingsStore();
 
-    for (final alignment in [false, true]) {
-      await store.write(AppSettings(limitContentSize: alignment));
+      for (final settings in const [
+        AppSettings(disableGifAnimations: true),
+        AppSettings(limitContentSize: false),
+        AppSettings(limitContentSize: true),
+      ]) {
+        await store.write(settings);
 
-      expect(
-        (await SharedPreferences.getInstance()).getBool(
-          AppSettingsStore.limitContentSizeKey,
-        ),
-        alignment,
-      );
-      expect(await store.read(), AppSettings(limitContentSize: alignment));
-    }
-  });
+        final preferences = await SharedPreferences.getInstance();
+        expect(
+          preferences.getBool(AppSettingsStore.disableGifAnimationsKey),
+          settings.disableGifAnimations,
+        );
+        expect(
+          preferences.getBool(AppSettingsStore.limitContentSizeKey),
+          settings.limitContentSize,
+        );
+        expect(await store.read(), settings);
+      }
+    },
+  );
 
   test('round-trips every text scale by its stable enum name', () async {
     const scales = [
