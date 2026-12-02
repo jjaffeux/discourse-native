@@ -6,9 +6,9 @@ import '../../theme/tokens.dart';
 /// A centered empty-state composition. Actions, state and scrolling belong to
 /// the caller. Supply a bounded width (Expanded inside a Row). The default
 /// padding follows the reference's 24px mobile and 48px desktop values; an
-/// explicit [padding] disables that responsive default. In a bounded pane, wrap
-/// in Center/SingleChildScrollView to allow large text to grow. Children keep
-/// their native focus and Form ownership.
+/// explicit [padding] disables that responsive default. In a short pane, center
+/// a `DScrollViewport` around this widget to keep actions reachable at larger
+/// text sizes. Children keep their native focus and Form ownership.
 class DEmpty extends StatelessWidget {
   const DEmpty({super.key, required this.children, EdgeInsetsGeometry? padding})
     : padding = padding ?? const EdgeInsets.all(24),
