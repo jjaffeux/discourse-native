@@ -223,15 +223,33 @@ Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
     StyleguideExample(
       title: 'Table selection',
       description:
-          'Select individual local people or toggle all. Partial selection has a mixed header.',
+          'Select people individually or toggle all. Partial selection makes the '
+          'header mixed. Scroll horizontally to see every column in a narrow preview.',
       states: const ['Controlled', 'Table', 'Select all', 'Indeterminate'],
-      code: '''DCheckbox(
+      code: '''final selectAll = DCheckbox(
   value: selected.isEmpty ? false : selected.length == people.length ? true : null,
   tristate: true,
   semanticLabel: 'Select all people',
   onChanged: (_) => setState(() {
     selected = selected.length == people.length ? {} : people.toSet();
   }),
+);
+
+DScrollViewport(
+  controller: scrollController,
+  axis: Axis.horizontal,
+  child: SizedBox(
+    width: 560,
+    child: Table(children: [
+      TableRow(children: [
+        selectAll,
+        const Text('Name'),
+        const Text('Email'),
+        const Text('Role'),
+      ]),
+      ...personRows,
+    ]),
+  ),
 )''',
       builder: (_) => const _SelectionTable(),
     ),
@@ -328,13 +346,22 @@ class _SelectionTableState extends State<_SelectionTable> {
     'Priya Patel',
     'David Kim',
   ];
+  final _scrollController = ScrollController();
   Set<String> selected = {'Sarah Chen'};
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      DScrollViewport(
+        controller: _scrollController,
+        axis: Axis.horizontal,
         child: SizedBox(
           width: 560,
           child: DefaultTextStyle.merge(
