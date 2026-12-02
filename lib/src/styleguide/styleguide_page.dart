@@ -888,9 +888,9 @@ class _StyleguideExamplePanelState extends State<_StyleguideExamplePanel> {
                   thumbVisibility: width > constraints.maxWidth,
                   child: ScrollConfiguration(
                     behavior: scrollBehavior.copyWith(scrollbars: false),
-                    child: SingleChildScrollView(
+                    child: DScrollViewport(
                       controller: _previewScroll,
-                      scrollDirection: Axis.horizontal,
+                      axis: Axis.horizontal,
                       child: ScrollConfiguration(
                         behavior: scrollBehavior,
                         child: SizedBox(
