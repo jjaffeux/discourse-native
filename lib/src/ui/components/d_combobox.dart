@@ -1012,7 +1012,8 @@ class _DComboboxState<T> extends FormFieldState<List<T>> {
 
   DComboboxChangeReason _popoverReason(DPopoverChangeReason reason) =>
       switch (reason) {
-        DPopoverChangeReason.triggerPress => DComboboxChangeReason.triggerPress,
+        DPopoverChangeReason.triggerPress ||
+        DPopoverChangeReason.triggerHover => DComboboxChangeReason.triggerPress,
         DPopoverChangeReason.outsidePress => DComboboxChangeReason.outsidePress,
         DPopoverChangeReason.escape => DComboboxChangeReason.escape,
         DPopoverChangeReason.lifecycle => DComboboxChangeReason.lifecycle,

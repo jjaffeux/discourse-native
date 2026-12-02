@@ -35,6 +35,7 @@ Future<void> showUserCard({
   required BuildContext context,
   required String username,
   String? siteUrl,
+  double sideOffset = 8,
 }) {
   final controller = ShellScope.read(context);
   final targetSite = siteUrl ?? controller.currentInstance?.url;
@@ -138,7 +139,7 @@ Future<void> showUserCard({
       width: 340,
       constraints: const BoxConstraints(maxHeight: 640),
       align: DPopoverAlign.start,
-      sideOffset: 8,
+      sideOffset: sideOffset,
       collisionPadding: 12,
       padding: EdgeInsets.zero,
       child: DPopoverClose(

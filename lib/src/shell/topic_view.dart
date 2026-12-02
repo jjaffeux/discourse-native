@@ -5245,7 +5245,12 @@ class _TopicParticipantsMenu extends StatelessWidget {
             context: rowContext,
             username: participant.username,
             siteUrl: siteUrl,
+            sideOffset: 6,
           ),
+        ),
+        padding: EdgeInsets.symmetric(
+          horizontal: touch ? 9 : 7,
+          vertical: touch ? 6.5 : 5,
         ),
         leadingGap: touch ? 12 : 9,
         leading: _TopicParticipantAvatar(
@@ -5268,13 +5273,17 @@ class _TopicParticipantsMenu extends StatelessWidget {
     }
 
     return DDropdownMenu(
+      hoverPreview: true,
       sheetOnMobile: true,
       mobileSheetVariant: DSheetVariant.adaptiveMenu,
       content: DDropdownMenuContent(
         semanticLabel: label,
         side: DPopoverSide.top,
+        sideOffset: 6,
         width: 240,
         cornerRadius: 12,
+        padding: const EdgeInsets.all(6),
+        highlightInitialFocus: false,
         constraints: const BoxConstraints(maxHeight: 274),
         children: [
           // The topic serializer returns these in descending post count.

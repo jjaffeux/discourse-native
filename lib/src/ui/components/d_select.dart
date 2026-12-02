@@ -19,6 +19,7 @@ import '../foundation/joined_control.dart';
 import '../foundation/touch_target.dart';
 import 'd_popover.dart';
 import 'd_scroll_area.dart';
+import 'd_sheet.dart';
 
 typedef DSelectSize = DControlSize;
 
@@ -157,6 +158,7 @@ class DSelect<T> extends FormField<T> {
     this.semanticLabel,
     this.valueBuilder,
     this.triggerBuilder,
+    this.swatches = false,
 
     this.size = DSelectSize.regular,
     this.width = 180,
@@ -199,6 +201,7 @@ class DSelect<T> extends FormField<T> {
     this.semanticLabel,
     this.valueBuilder,
     this.triggerBuilder,
+    this.swatches = false,
 
     this.size = DSelectSize.regular,
     this.width = 180,
@@ -238,6 +241,10 @@ class DSelect<T> extends FormField<T> {
   final String? semanticLabel;
   final DSelectValueBuilder<T>? valueBuilder;
   final DSelectTriggerBuilder<T>? triggerBuilder;
+
+  /// Shows icon or color choices in a desktop row or phone menu sheet.
+  /// Each entry supplies artwork and a name through [DSelectItem.textValue].
+  final bool swatches;
 
   final DSelectSize size;
   final double width;
@@ -307,6 +314,7 @@ class _DSelectFormState<T> extends FormFieldState<T> {
     semanticLabel: widget.semanticLabel,
     valueBuilder: widget.valueBuilder,
     triggerBuilder: widget.triggerBuilder,
+    swatches: widget.swatches,
     icon: null,
     indicator: null,
     size: widget.size,
@@ -717,6 +725,7 @@ class _DSelectBody<T> extends StatefulWidget {
     this.triggerBuilder,
     this.icon,
     this.indicator,
+    this.swatches = false,
   });
 
   final List<DSelectEntry<T>> entries;
@@ -733,6 +742,7 @@ class _DSelectBody<T> extends StatefulWidget {
   final DSelectTriggerBuilder<T>? triggerBuilder;
   final Widget? icon;
   final Widget? indicator;
+  final bool swatches;
   final DSelectSize size;
   final double width;
   final bool isExpanded;
@@ -1019,9 +1029,16 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
     final current =
         _pendingFocusIndex ??
         _optionFocus.indexWhere((node) => node.hasPrimaryFocus);
-    if (event.logicalKey == LogicalKeyboardKey.arrowDown ||
-        event.logicalKey == LogicalKeyboardKey.arrowUp) {
-      final delta = event.logicalKey == LogicalKeyboardKey.arrowDown ? 1 : -1;
+    final delta = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowDown => 1,
+      LogicalKeyboardKey.arrowUp => -1,
+      LogicalKeyboardKey.arrowRight when widget.swatches =>
+        Directionality.of(context) == TextDirection.ltr ? 1 : -1,
+      LogicalKeyboardKey.arrowLeft when widget.swatches =>
+        Directionality.of(context) == TextDirection.ltr ? -1 : 1,
+      _ => 0,
+    };
+    if (delta != 0) {
       _focusIndex(
         current < 0
             ? _enabledFrom(
@@ -1265,6 +1282,7 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
         multiple: widget.multiple,
         highlightItemOnHover: widget.highlightItemOnHover,
         height: itemHeight,
+        swatch: widget.swatches,
         indicator: widget.indicator,
         onChoose: _choose,
       );
@@ -1430,6 +1448,42 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
   );
 
   DPopoverContent _popup(double popupWidth) {
+    if (widget.swatches) {
+      final touch = DControlStyle.isTouch(context);
+      final extent = touch ? 39.0 : 30.0;
+      const gap = 2.0;
+      const padding = EdgeInsets.all(4);
+      final indices = Iterable<int>.generate(_items.length).iterator;
+      final swatches = [
+        for (final item in _items)
+          SizedBox(width: extent, child: _entry(item, extent, 0, indices)),
+      ];
+      return DPopoverContent(
+        semanticLabel: widget.semanticLabel ?? appL10n.selectOptions,
+        width: _items.length * (extent + gap) - gap + padding.horizontal,
+        side: widget.side,
+        align: widget.align,
+        sideOffset: 2,
+        cornerRadius: 10,
+        padding: padding,
+        scrollable: false,
+        child: Focus(
+          onKeyEvent: (_, event) => _popupKey(event),
+          child: touch
+              ? SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: swatches,
+                  ),
+                )
+              : SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(spacing: gap, children: swatches),
+                ),
+        ),
+      );
+    }
     final touch = _touch;
     final scaler = MediaQuery.textScalerOf(context);
     final scaledLineHeight =
@@ -1784,6 +1838,9 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
           open: _isOpen,
           controller: _popover,
           focusContentOnOpen: false,
+          sheetOnMobile: widget.swatches,
+          mobileSheetVariant: DSheetVariant.adaptiveMenu,
+          mobileSheetAvoidKeyboard: false,
           onOpenChange: _openChanged,
           onOpenChangeComplete: widget.onOpenChangeComplete,
           content: _popup(
@@ -1888,6 +1945,7 @@ class _DSelectOptionRow<T> extends StatefulWidget {
     required this.multiple,
     required this.highlightItemOnHover,
     required this.height,
+    required this.swatch,
     required this.indicator,
     required this.onChoose,
   });
@@ -1903,6 +1961,7 @@ class _DSelectOptionRow<T> extends StatefulWidget {
   final bool multiple;
   final bool highlightItemOnHover;
   final double height;
+  final bool swatch;
   final Widget? indicator;
   final void Function(DSelectItem<T>, DSelectChangeReason) onChoose;
 
@@ -1933,70 +1992,80 @@ class _DSelectOptionRowState<T> extends State<_DSelectOptionRow<T>>
       // Fill the touch target so the first and last row surfaces retain the
       // same popup inset as the sides, including at larger text sizes.
       height: widget.height,
-      padding: EdgeInsetsDirectional.fromSTEB(
-        8,
-        DControlStyle.menuVerticalInset(context),
-        8,
-        DControlStyle.menuVerticalInset(context),
-      ),
+      padding: widget.swatch
+          ? EdgeInsets.zero
+          : EdgeInsetsDirectional.fromSTEB(
+              8,
+              DControlStyle.menuVerticalInset(context),
+              8,
+              DControlStyle.menuVerticalInset(context),
+            ),
       decoration: BoxDecoration(
-        color: highlighted
+        color: widget.swatch && widget.selected
+            ? tokens.primary.withValues(alpha: highlighted ? .22 : .16)
+            : highlighted
             ? DControlStyle.rowHover(tokens)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(
           DControlStyle.menuRowRadiusOf(context),
         ),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: DefaultTextStyle.merge(
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: foreground,
-                fontSize: DControlStyle.menuFontSizeOf(context),
-                height: DiscourseTypography.lineHeightSmall,
-                fontWeight: FontWeight.w400,
-              ),
-              child: widget.item.description == null
-                  ? widget.item.child
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        widget.item.child,
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.item.description!,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: tokens.mutedForeground,
-                            fontSize: DiscourseTypography.xs,
-                            height: DiscourseTypography.lineHeightCaption,
-                          ),
-                        ),
-                      ],
+      child: widget.swatch
+          ? Center(child: widget.item.child)
+          : Row(
+              children: [
+                Expanded(
+                  child: DefaultTextStyle.merge(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: foreground,
+                      fontSize: DControlStyle.menuFontSizeOf(context),
+                      height: DiscourseTypography.lineHeightSmall,
+                      fontWeight: FontWeight.w400,
                     ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox.square(
-            dimension: 16,
-            child: Opacity(
-              opacity: widget.selected ? 1 : 0,
-              child: IconTheme.merge(
-                data: IconThemeData(
-                  color: highlighted ? foreground : tokens.mutedForeground,
-                  size: 16,
+                    child: widget.item.description == null
+                        ? widget.item.child
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              widget.item.child,
+                              const SizedBox(height: 2),
+                              Text(
+                                widget.item.description!,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: tokens.mutedForeground,
+                                  fontSize: DiscourseTypography.xs,
+                                  height: DiscourseTypography.lineHeightCaption,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
                 ),
-                child: widget.indicator ?? const DIcon(DIcons.check, size: 16),
-              ),
+                const SizedBox(width: 8),
+                SizedBox.square(
+                  dimension: 16,
+                  child: Opacity(
+                    opacity: widget.selected ? 1 : 0,
+                    child: IconTheme.merge(
+                      data: IconThemeData(
+                        color: highlighted
+                            ? foreground
+                            : tokens.mutedForeground,
+                        size: 16,
+                      ),
+                      child:
+                          widget.indicator ??
+                          const DIcon(DIcons.check, size: 16),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
     row = Semantics(
       container: true,

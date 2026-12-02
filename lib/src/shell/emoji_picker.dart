@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 
 import '../foundation/icons/d_icons.dart';
+import '../foundation/icons/d_native_icons.dart';
 import '../models/emoji_preferences.dart';
 import '../models/emoji_usage.dart';
 import '../models/site_emoji.dart';
@@ -1076,9 +1077,10 @@ class _ToneMenu extends StatelessWidget {
     final clap = catalog?.emojiNamed('clap');
     final wave = catalog?.emojiNamed('wave');
     final sample =
-        (phone ? clap ?? wave : wave ?? clap) ??
+        clap ??
+        wave ??
         catalog?.all.where((emoji) => emoji.tonable).firstOrNull;
-    final artworkExtent = phone ? 23.5 : 22.0;
+    final artworkExtent = phone ? 23.5 : 18.0;
     return Semantics(
       button: true,
       label: context.l10n.skinTone((_toneLabel(controller.tone)).toString()),
@@ -1086,6 +1088,8 @@ class _ToneMenu extends StatelessWidget {
         key: const ValueKey('emoji-picker-tone'),
         value: controller.tone,
         semanticLabel: context.l10n.chooseSkinTone,
+        swatches: true,
+        align: DPopoverAlign.end,
         onChanged: (tone) {
           if (tone != null) controller.setTone(tone);
         },
@@ -1094,17 +1098,11 @@ class _ToneMenu extends StatelessWidget {
             DSelectItem(
               value: tone,
               textValue: _toneLabel(tone),
-              child: Row(
+              child: _TonePreview(
                 key: ValueKey('emoji-picker-tone-${tone.code}'),
-                children: [
-                  _TonePreview(
-                    sample: sample,
-                    tone: tone,
-                    artworkExtent: artworkExtent,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(_toneLabel(tone))),
-                ],
+                sample: sample,
+                tone: tone,
+                artworkExtent: artworkExtent,
               ),
             ),
         ],
@@ -1131,6 +1129,7 @@ class _ToneMenu extends StatelessWidget {
 
 class _TonePreview extends StatelessWidget {
   const _TonePreview({
+    super.key,
     required this.sample,
     required this.tone,
     required this.artworkExtent,
@@ -1143,7 +1142,7 @@ class _TonePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final emoji = sample;
-    if (emoji == null) return const DIcon(DIcons.hand, size: 21);
+    if (emoji == null) return DIcon(DIcons.hand, size: artworkExtent);
     return EmojiImage(url: emoji.urlFor(tone), size: artworkExtent, alt: '');
   }
 }
@@ -1248,7 +1247,18 @@ class _CategoryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final preview = group.choices.first;
+    final icon = switch (group.id) {
+      _frequentGroup => DIcons.clock,
+      'people_&_body' => DIcons.hand,
+      'animals_&_nature' => DNativeIcons.paw,
+      'food_&_drink' => DNativeIcons.burger,
+      'travel_&_places' => DNativeIcons.plane,
+      'activities' => DNativeIcons.futbol,
+      'objects' => DNativeIcons.lightbulb,
+      'symbols' => DNativeIcons.icons,
+      'flags' => DIcons.flag,
+      _ => DIcons.faceSmile,
+    };
     return DTooltip(
       message: group.label,
       child: DToggle.iconOnly(
@@ -1256,22 +1266,12 @@ class _CategoryButton extends StatelessWidget {
         semanticLabel: group.label,
         pressed: selected,
         onPressedChanged: (_) => onPressed(),
-        density: DToggleDensity.menuFilter,
+        density: DToggleDensity.pickerCategory,
         size: DToggleSize.filter,
         visualStyle: const DToggleVisualStyle(
           borderRadius: BorderRadius.all(Radius.circular(DRadius.pill)),
         ),
-        icon: group.id == _frequentGroup
-            ? const DIcon(DIcons.farClock)
-            : Builder(
-                builder: (context) {
-                  final size = IconTheme.of(context).size!;
-                  return SizedBox.square(
-                    dimension: size,
-                    child: EmojiImage(url: preview.url, size: size, alt: ''),
-                  );
-                },
-              ),
+        icon: DIcon(icon),
       ),
     );
   }
