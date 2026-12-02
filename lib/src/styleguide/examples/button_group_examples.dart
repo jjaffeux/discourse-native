@@ -41,19 +41,24 @@ final buttonGroupExamples = ComponentExamples(
     StyleguideExample(
       title: 'Composition and independent actions',
       description:
-          'Archive, report and snooze are separate actions. Tab visits each one; '
-          'this is intentionally not a Toggle Group or toolbar.',
+          'Tab visits Archive and Report independently, and skips the disabled '
+          'Snooze action. The Native viewport scrolls when the group exceeds '
+          'the preview width.',
       states: const ['Group semantics', 'Independent actions', 'Disabled'],
-      code: '''DButtonGroup(
-  semanticLabel: 'Message actions',
-  children: [
-    DButton(variant: DButtonVariant.outline, onPressed: archive,
-      label: const Text('Archive')),
-    DButton(variant: DButtonVariant.outline, onPressed: report,
-      label: const Text('Report')),
-    DButton(variant: DButtonVariant.outline, onPressed: null,
-      label: const Text('Snooze')),
-  ],
+      code: '''DScrollViewport(
+  controller: scrollController,
+  axis: Axis.horizontal,
+  child: DButtonGroup(
+    semanticLabel: 'Message actions',
+    children: [
+      DButton(variant: DButtonVariant.outline, onPressed: archive,
+        label: const Text('Archive')),
+      DButton(variant: DButtonVariant.outline, onPressed: report,
+        label: const Text('Report')),
+      DButton(variant: DButtonVariant.outline, onPressed: null,
+        label: const Text('Snooze')),
+    ],
+  ),
 )''',
       builder: (_) => const _ActionGroup(),
     ),
@@ -332,12 +337,16 @@ DButtonGroup(children: [
     StyleguideExample(
       title: 'RTL',
       description:
-          'Directional child order and logical outside corners mirror while '
-          'Arabic labels, callbacks and menu alignment remain intact.',
+          'The Arabic buttons, logical outside corners, and horizontal '
+          'scrolling follow right-to-left direction.',
       states: const ['RTL', 'Directional corners', 'Arabic'],
       code: '''Directionality(
   textDirection: TextDirection.rtl,
-  child: DButtonGroup(semanticLabel: 'إجراءات الرسالة', children: actions),
+  child: DScrollViewport(
+    controller: scrollController,
+    axis: Axis.horizontal,
+    child: DButtonGroup(semanticLabel: 'إجراءات الرسالة', children: actions),
+  ),
 )''',
       builder: (_) => const Directionality(
         textDirection: TextDirection.rtl,
@@ -565,14 +574,24 @@ class _ActionGroup extends StatefulWidget {
 }
 
 class _ActionGroupState extends State<_ActionGroup> {
+  final _scrollController = ScrollController();
   String _last = 'No action yet';
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   void _set(String value) => setState(() => _last = value);
+
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      DScrollViewport(
+        controller: _scrollController,
+        axis: Axis.horizontal,
         child: DButtonGroup(
           semanticLabel: widget.arabic ? 'إجراءات الرسالة' : 'Message actions',
           children: [
