@@ -215,17 +215,17 @@ void main() {
     }
   }
 
-  for (final page in ChatBrowsePage.values) {
-    testWidgets('repeated pulls wait for the pending ${page.name} refresh', (
+  testWidgets('repeated pulls wait for the pending Chat or Threads refresh', (
+    tester,
+  ) async {
+    final fixture = await _pump(
       tester,
-    ) async {
-      final fixture = await _pump(
-        tester,
-        platform: TargetPlatform.iOS,
-        size: const Size(430, 932),
-      );
+      platform: TargetPlatform.iOS,
+      size: const Size(430, 932),
+    );
+    final api = fixture.api;
+    for (final page in ChatBrowsePage.values) {
       await _tab(tester, page);
-      final api = fixture.api;
       final before = api.chatChannelsRequested.length;
       final gate = Completer<void>();
       addTearDown(() {
@@ -260,7 +260,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       gate.complete();
       await tester.pumpAndSettle();
-      expect(api.chatChannelsRequested, hasLength(before + 1));
+      expect(
+        api.chatChannelsRequested,
+        hasLength(before + 1),
+        reason: page.name,
+      );
       expect(find.byType(DSpinner), findsNothing);
       if (page == ChatBrowsePage.chats) {
         for (final card in ['channels', 'threads']) {
@@ -270,9 +274,10 @@ void main() {
           );
         }
       }
-      expect(tester.takeException(), isNull);
-    });
-  }
+      expect(tester.takeException(), isNull, reason: page.name);
+      api.channelsGate = null;
+    }
+  });
 
   {
     testWidgets(
@@ -496,11 +501,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final page in ChatBrowsePage.values) {
-    testWidgets(
-      '${page.name} shows skeleton rows until its request completes',
-      (tester) async {
-        final fixture = await _pump(tester, platform: defaultTargetPlatform);
+  testWidgets(
+    'Chat and Threads show skeleton rows until their requests complete',
+    (tester) async {
+      const initialSize = Size(900, 650);
+      final fixture = await _pump(
+        tester,
+        size: initialSize,
+        platform: defaultTargetPlatform,
+      );
+      for (final page in ChatBrowsePage.values) {
         final gate = Completer<void>();
         addTearDown(() {
           if (!gate.isCompleted) gate.complete();
@@ -519,7 +529,7 @@ void main() {
         final skeleton = find.byKey(
           ValueKey('chat-browse-${page.name}-skeleton'),
         );
-        expect(skeleton, findsOneWidget);
+        expect(skeleton, findsOneWidget, reason: page.name);
         expect(find.byType(DSpinner), findsNothing);
         expect(
           find.byKey(
@@ -559,15 +569,20 @@ void main() {
         gate.complete();
         await request;
         await tester.pumpAndSettle();
-        expect(skeleton, findsNothing);
+        expect(skeleton, findsNothing, reason: page.name);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        fixture.api.channelsGate = null;
+        fixture.api.threadsGate = null;
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
+        await tester.binding.setSurfaceSize(initialSize);
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    }),
+  );
 
   testWidgets(
     'Threads excludes unjoined channels and loads them after joining',
