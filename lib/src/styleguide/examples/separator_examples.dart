@@ -223,9 +223,9 @@ DDirection(
       description:
           'Native properties beyond the reference. The first line has a 24px '
           'start inset and an 8px end inset, mirrored by the preview '
-          'direction. The scrolling row offers no finite width, so its '
-          'horizontal line needs an explicit length; the vertical line beside '
-          'wrapping text uses an explicit length instead of IntrinsicHeight. '
+          'direction. A horizontal DScrollViewport gives the row unbounded '
+          'width, so its horizontal separator needs an explicit length. The '
+          'vertical separator has an explicit length beside wrapping text. '
           'The last two lines are a 4px rounded primary rule and a '
           'device-pixel hairline.',
       states: const [
@@ -237,8 +237,10 @@ DDirection(
       ],
       code: '''const DSeparator(indent: 24, endIndent: 8, space: 16)
 
-SingleChildScrollView(
-  scrollDirection: Axis.horizontal,
+// Keep scrollController in State and dispose it with the State.
+DScrollViewport(
+  controller: scrollController,
+  axis: Axis.horizontal,
   child: Row(
     children: [
       Text('Start', style: text()),
@@ -591,8 +593,21 @@ class _RtlPreviewState extends State<_RtlPreview> {
   }
 }
 
-class _StylePreview extends StatelessWidget {
+class _StylePreview extends StatefulWidget {
   const _StylePreview();
+
+  @override
+  State<_StylePreview> createState() => _StylePreviewState();
+}
+
+class _StylePreviewState extends State<_StylePreview> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -608,8 +623,9 @@ class _StylePreview extends StatelessWidget {
           endIndent: 8,
           space: 16,
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        DScrollViewport(
+          controller: _scrollController,
+          axis: Axis.horizontal,
           child: Row(
             children: [
               Text('Start', style: _text(context)),
