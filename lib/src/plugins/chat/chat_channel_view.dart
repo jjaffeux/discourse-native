@@ -126,6 +126,7 @@ class _ChatChannelBody extends StatefulWidget {
 class _ChatChannelBodyState extends State<_ChatChannelBody> {
   static const _maxHeaderShare = 0.4;
 
+  final _headerScrollController = ScrollController();
   late final ChatViewLifetime _viewing = ChatViewLifetime(
     chat: widget.chat,
     siteUrl: widget.siteUrl,
@@ -237,6 +238,7 @@ class _ChatChannelBodyState extends State<_ChatChannelBody> {
     _viewing.dispose();
     _timeChanges?.removeListener(_handleTimeChanged);
     _navigation?.removeListener(_consumeNavigation);
+    _headerScrollController.dispose();
     super.dispose();
   }
 
@@ -374,8 +376,8 @@ class _ChatChannelBodyState extends State<_ChatChannelBody> {
                     ? constraints.maxHeight * _maxHeaderShare
                     : double.infinity,
               ),
-              child: SingleChildScrollView(
-                primary: false,
+              child: DScrollViewport(
+                controller: _headerScrollController,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
