@@ -125,54 +125,67 @@ void main() {
     });
   });
 
-  for (final mode in ['solid', 'dashed', 'hidden']) {
-    testWidgets('custom $mode outline paints within the card bounds', (
-      tester,
-    ) async {
-      final key = GlobalKey();
-      await tester.pumpWidget(
-        host(
-          RepaintBoundary(
-            key: key,
-            child: DCard(
-              spacing: 0,
-              backgroundColor: Colors.white,
-              borderColor: Colors.red,
-              border: mode != 'hidden',
-              dashedBorder: mode == 'dashed',
-              child: const SizedBox(height: 40),
-            ),
-          ),
+  testWidgets('custom outlines paint within each card’s bounds', (
+    tester,
+  ) async {
+    const modes = ['solid', 'dashed', 'hidden'];
+    final keys = {for (final mode in modes) mode: GlobalKey()};
+    await tester.pumpWidget(
+      host(
+        Column(
+          children: [
+            for (final mode in modes)
+              RepaintBoundary(
+                key: keys[mode],
+                child: DCard(
+                  spacing: 0,
+                  backgroundColor: Colors.white,
+                  borderColor: Colors.red,
+                  border: mode != 'hidden',
+                  dashedBorder: mode == 'dashed',
+                  child: const SizedBox(height: 40),
+                ),
+              ),
+          ],
         ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final mode in modes) {
+      final card = find.descendant(
+        of: find.byKey(keys[mode]!),
+        matching: find.byType(DCard),
       );
-      await tester.pumpAndSettle();
-      expect(tester.getSize(find.byType(DCard)), const Size(384, 40));
-      final boundary =
-          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      await tester.runAsync(() async {
+      expect(tester.getSize(card), const Size(384, 40), reason: mode);
+    }
+    await tester.runAsync(() async {
+      for (final mode in modes) {
+        final boundary =
+            keys[mode]!.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
         final image = await boundary.toImage();
-        final bytes = (await image.toByteData(
-          format: ImageByteFormat.rawRgba,
-        ))!;
-        var painted = 0;
-        for (var x = 30; x < 354; x++) {
-          if (bytes.getUint8(x * 4 + 1) < 100) painted++;
+        try {
+          final bytes = (await image.toByteData(
+            format: ImageByteFormat.rawRgba,
+          ))!;
+          var painted = 0;
+          for (var x = 30; x < 354; x++) {
+            if (bytes.getUint8(x * 4 + 1) < 100) painted++;
+          }
+          expect(painted, switch (mode) {
+            'solid' => 324,
+            'hidden' => 0,
+            _ => allOf(greaterThan(0), lessThan(324)),
+          }, reason: mode);
+          final center = (20 * image.width + 192) * 4;
+          expect(bytes.getUint8(center + 1), 255, reason: mode);
+        } finally {
+          image.dispose();
         }
-        expect(
-          painted,
-          mode == 'solid'
-              ? 324
-              : mode == 'hidden'
-              ? 0
-              : allOf(greaterThan(0), lessThan(324)),
-        );
-        final center = (20 * image.width + 192) * 4;
-        expect(bytes.getUint8(center + 1), 255);
-        image.dispose();
-      });
-      expect(tester.takeException(), isNull);
+      }
     });
-  }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('standard card radius stays fixed across site palettes', (
     tester,
