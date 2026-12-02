@@ -834,25 +834,51 @@ class ChatThreadSettingsButton extends StatelessWidget {
   }
 }
 
-class _ThreadStateMessage extends StatelessWidget {
+class _ThreadStateMessage extends StatefulWidget {
   const _ThreadStateMessage({required this.icon, required this.text});
 
   final DIconData icon;
   final String text;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
+  State<_ThreadStateMessage> createState() => _ThreadStateMessageState();
+}
+
+class _ThreadStateMessageState extends State<_ThreadStateMessage> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primary =
+        PrimaryScrollController.shouldInherit(context, Axis.vertical)
+        ? PrimaryScrollController.maybeOf(context)
+        : null;
+    final viewport = DScrollViewport(
+      controller: primary ?? _scrollController,
       child: DEmpty(
         children: [
           DEmptyHeader(
             children: [
-              DEmptyMedia(variant: DEmptyMediaVariant.icon, child: DIcon(icon)),
-              DEmptyTitle(text),
+              DEmptyMedia(
+                variant: DEmptyMediaVariant.icon,
+                child: DIcon(widget.icon),
+              ),
+              DEmptyTitle(widget.text),
             ],
           ),
         ],
       ),
-    ),
-  );
+    );
+    return Center(
+      child: primary == null
+          ? viewport
+          : PrimaryScrollController.none(child: viewport),
+    );
+  }
 }
