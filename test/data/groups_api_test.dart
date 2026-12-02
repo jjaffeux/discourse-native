@@ -10,19 +10,23 @@ void main() {
   const siteUrl = 'https://forum.example';
 
   group('directory, member, and topic reads', () {
-    for (final (ascending, direction) in [(true, 'true'), (false, 'false')]) {
-      test(
-        'directory is public and preserves every query dimension for asc=$direction',
-        () async {
-          final transport = _RecordingTransport()
-            ..getResponse = {
-              'groups': [
-                {'id': 1, 'name': 'team+ops', 'user_count': 3},
-              ],
-              'total_rows_groups': 1,
-            };
-          final api = GroupsApi(transport, const DiscourseModelCodec.core());
+    test(
+      'directory is public and preserves each query dimension in both directions',
+      () async {
+        final transport = _RecordingTransport()
+          ..getResponse = {
+            'groups': [
+              {'id': 1, 'name': 'team+ops', 'user_count': 3},
+            ],
+            'total_rows_groups': 1,
+          };
+        final api = GroupsApi(transport, const DiscourseModelCodec.core());
 
+        for (final (ascending, direction) in [
+          (true, 'true'),
+          (false, 'false'),
+        ]) {
+          transport.gets.clear();
           final directory = await api.directory(
             siteUrl: siteUrl,
             page: 2,
@@ -46,9 +50,9 @@ void main() {
           });
           expect(request.apiKey, isNull);
           expect(directory.groups.single.name, 'team+ops');
-        },
-      );
-    }
+        }
+      },
+    );
 
     test('detail encodes the group name and decodes visible groups', () async {
       final transport = _RecordingTransport()
@@ -70,20 +74,24 @@ void main() {
       expect(detail.visibleGroupNames, ['team+ops']);
     });
 
-    for (final (ascending, direction) in [(true, 'true'), (false, 'false')]) {
-      test(
-        'members maps every paging, ordering, and filter query for asc=$direction',
-        () async {
-          final transport = _RecordingTransport()
-            ..getResponse = {
-              'members': [
-                {'id': 2, 'username': 'sam'},
-              ],
-              'owners': <Map<String, Object?>>[],
-              'meta': {'total': 1, 'limit': 25, 'offset': 50},
-            };
-          final api = GroupsApi(transport, const DiscourseModelCodec.core());
+    test(
+      'members preserve every paging, ordering, and filter query in both directions',
+      () async {
+        final transport = _RecordingTransport()
+          ..getResponse = {
+            'members': [
+              {'id': 2, 'username': 'sam'},
+            ],
+            'owners': <Map<String, Object?>>[],
+            'meta': {'total': 1, 'limit': 25, 'offset': 50},
+          };
+        final api = GroupsApi(transport, const DiscourseModelCodec.core());
 
+        for (final (ascending, direction) in [
+          (true, 'true'),
+          (false, 'false'),
+        ]) {
+          transport.gets.clear();
           final members = await api.members(
             siteUrl: siteUrl,
             apiKey: 'secret',
@@ -105,23 +113,27 @@ void main() {
             'include_custom_fields': 'true',
           });
           expect(members.members.single.username, 'sam');
-        },
-      );
-    }
+        }
+      },
+    );
 
-    for (final (ascending, direction) in [(true, 'true'), (false, 'false')]) {
-      test(
-        'requesters sets its discriminator and decodes reasons for asc=$direction',
-        () async {
-          final transport = _RecordingTransport()
-            ..getResponse = {
-              'members': [
-                {'id': 3, 'username': 'lee', 'reason': 'Please'},
-              ],
-              'meta': {'total': 1, 'limit': 50, 'offset': 0},
-            };
-          final api = GroupsApi(transport, const DiscourseModelCodec.core());
+    test(
+      'requesters set the discriminator and decode reasons in both directions',
+      () async {
+        final transport = _RecordingTransport()
+          ..getResponse = {
+            'members': [
+              {'id': 3, 'username': 'lee', 'reason': 'Please'},
+            ],
+            'meta': {'total': 1, 'limit': 50, 'offset': 0},
+          };
+        final api = GroupsApi(transport, const DiscourseModelCodec.core());
 
+        for (final (ascending, direction) in [
+          (true, 'true'),
+          (false, 'false'),
+        ]) {
+          transport.gets.clear();
           final requesters = await api.requesters(
             siteUrl: siteUrl,
             apiKey: 'secret',
@@ -136,9 +148,9 @@ void main() {
             'asc': direction,
           });
           expect(requesters.requesters.single.reason, 'Please');
-        },
-      );
-    }
+        }
+      },
+    );
 
     test('mentions maps its cursor and category filter exactly', () async {
       final transport = _RecordingTransport()

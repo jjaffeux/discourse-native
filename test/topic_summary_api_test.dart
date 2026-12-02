@@ -107,34 +107,11 @@ void main() {
     );
   });
 
-  for (final level in [1, 2, 3]) {
-    test('hydrates unread counts using notification level $level', () async {
-      final api = DiscourseApi(
-        client: MockClient(
-          (_) async => http.Response(
-            jsonEncode({
-              'id': 12,
-              'title': 'Topic',
-              'slug': 'topic',
-              'last_read_post_number': 3,
-              'highest_post_number': 8,
-              'details': {'notification_level': level},
-            }),
-            200,
-          ),
-        ),
-      );
-      final topic = await api.topicSummary(
-        siteUrl: 'https://forum.example',
-        id: 12,
-      );
-      expect(topic.unreadPosts, level >= 2 ? 5 : 0);
-      expect(topic.newPosts, level >= 2 ? 5 : 0);
-    });
-  }
-
-  for (final lastRead in [null, 10]) {
-    test('does not infer unread posts when last read is $lastRead', () async {
+  test(
+    'hydrates unread counts from notification level and last read',
+    () async {
+      var level = 1;
+      int? lastRead;
       final api = DiscourseApi(
         client: MockClient(
           (_) async => http.Response(
@@ -144,20 +121,35 @@ void main() {
               'slug': 'topic',
               'last_read_post_number': ?lastRead,
               'highest_post_number': 8,
-              'details': {'notification_level': 2},
+              'details': {'notification_level': level},
             }),
             200,
           ),
         ),
       );
-      final topic = await api.topicSummary(
-        siteUrl: 'https://forum.example',
-        id: 12,
-      );
-      expect(topic.unreadPosts, 0);
-      expect(topic.newPosts, 0);
-    });
-  }
+      addTearDown(api.close);
+
+      for (final (wireLevel, wireLastRead, count) in [
+        (1, 3, 0),
+        (2, 3, 5),
+        (3, 3, 5),
+        (2, null, 0),
+        (2, 10, 0),
+      ]) {
+        level = wireLevel;
+        lastRead = wireLastRead;
+        final topic = await api.topicSummary(
+          siteUrl: 'https://forum.example',
+          id: 12,
+        );
+        expect(
+          (topic.unreadPosts, topic.newPosts),
+          (count, count),
+          reason: 'level $level, last read $lastRead',
+        );
+      }
+    },
+  );
 
   test(
     'preserves the transport permission failure for inaccessible topics',
