@@ -142,6 +142,12 @@ class _PostVotingReaderState extends State<PostVotingReader> {
     _schedule();
   }
 
+  Future<void> _retry() async {
+    _restore = _snapshot();
+    await _controller.retry();
+    _schedule();
+  }
+
   bool get _canPage =>
       !_controller.loading &&
       !_controller.loadingMore &&
@@ -387,7 +393,7 @@ class _PostVotingReaderState extends State<PostVotingReader> {
                         action: DAlertAction(
                           child: DButton(
                             label: Text(context.l10n.retry),
-                            onPressed: _refresh,
+                            onPressed: _retry,
                           ),
                         ),
                       ),

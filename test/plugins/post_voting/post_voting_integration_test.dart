@@ -527,21 +527,45 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
-  testWidgets('a failed answer page is requested once while near the end', (
-    tester,
-  ) async {
-    const path = '/t/7/posts.json?post_ids[]=102';
-    final fixture = await pumpFixture(
-      tester,
-      desktop,
-      topicJson: topic(posts: [post(1), post(3)]),
-    );
-    await frames(tester);
+  testWidgets(
+    'Retry requests the failed answer page and keeps the loaded answers',
+    (tester) async {
+      const path = '/t/7/posts.json?post_ids[]=102';
+      final fixture = await pumpFixture(
+        tester,
+        desktop,
+        topicJson: topic(posts: [post(1), post(3)]),
+      );
+      await frames(tester);
 
-    expect(fixture.api.pluginReadPaths.where((read) => read == path), [path]);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
-  });
+      final reads = fixture.api.pluginReadPaths;
+      expect(reads.where((read) => read == path), [path]);
+      final retry = find.descendant(
+        of: find.byType(PostVotingReader),
+        matching: find.text('Retry'),
+      );
+      final loaded = renderedText('Keep the boundaries simple');
+      final recovered = renderedText('Start with the smallest useful change');
+      expect(loaded, findsOneWidget);
+      expect(recovered, findsNothing);
+      fixture.api.pluginResponses['GET $path'] = {
+        'post_stream': {
+          'posts': [post(2)],
+        },
+      };
+      final beforeRetry = reads.length;
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await frames(tester);
+
+      expect(reads.skip(beforeRetry), [path]);
+      expect(loaded, findsOneWidget);
+      expect(recovered, findsOneWidget);
+      expect(retry, findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    },
+  );
   testWidgets(
     'late full comment read cannot replace a later authenticated mutation read',
     (tester) async {

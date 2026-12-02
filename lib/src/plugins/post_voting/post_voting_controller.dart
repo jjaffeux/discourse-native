@@ -53,6 +53,7 @@ final class PostVotingController extends FrameSafeNotifier {
   final Set<int> _dirtyComments = {};
   bool loading = false, loadingMore = false, rankDirty = false;
   Object? error;
+  bool? _failedPageWasEarlier;
   int _generation = 0;
   late final int _epoch;
   StreamSubscription<Object?>? _events;
@@ -112,6 +113,7 @@ final class PostVotingController extends FrameSafeNotifier {
     loading = true;
     loadingMore = false;
     error = null;
+    _failedPageWasEarlier = null;
     notifySafely();
     try {
       final receipt = await reader.ingest((credentials) async {
@@ -193,17 +195,27 @@ final class PostVotingController extends FrameSafeNotifier {
     final generation = _generation;
     loadingMore = true;
     error = null;
+    _failedPageWasEarlier = null;
     notifySafely();
     try {
       await _load(_missing(earlier: earlier).take(20).toList(), generation);
     } catch (failure) {
-      if (current && generation == _generation) error = failure;
+      if (current && generation == _generation) {
+        error = failure;
+        _failedPageWasEarlier = earlier;
+      }
     } finally {
       if (!isDisposed && generation == _generation) {
         loadingMore = false;
         notifySafely();
       }
     }
+  }
+
+  Future<void> retry() {
+    if (error == null) return Future.value();
+    final earlier = _failedPageWasEarlier;
+    return earlier == null ? refresh() : loadMore(earlier: earlier);
   }
 
   Future<void> changeOrder(PostVotingOrder value) async {
