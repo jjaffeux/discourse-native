@@ -560,51 +560,112 @@ void main() {
       );
     });
 
-    test('puts selected values flat and merges a partial response', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response(
-            jsonEncode({
-              'success': 'OK',
-              'user': {
-                'user_option': {'notify_on_linked_posts': false},
-              },
-            }),
-            200,
-          );
-        }),
-      );
-      const fallback = UserPreferences(
-        username: 'Sam Name',
-        timezone: 'UTC',
-        // The controller passes the complete draft as fallback. The response
-        // may omit a field it just accepted, so that value must survive.
-        likeNotificationFrequency: 2,
-        notifyOnLinkedPosts: true,
-        canEdit: true,
-      );
+    test(
+      'writes supported user options and preserves the server response contract',
+      () async {
+        final sent = <http.Request>[];
+        var status = 200;
+        var response = <String, Object?>{
+          'success': 'OK',
+          'user': {
+            'user_option': {'notify_on_linked_posts': false},
+          },
+        };
+        final api = DiscourseApi(
+          client: MockClient((request) async {
+            sent.add(request);
+            return http.Response(jsonEncode(response), status);
+          }),
+        );
+        addTearDown(api.close);
 
-      final result = await api.updateUserPreferences(
-        siteUrl: 'https://forum.example',
-        apiKey: 'secret',
-        username: 'Sam Name',
-        fallback: fallback,
-        values: const {
+        const fallback = UserPreferences(
+          username: 'Sam Name',
+          timezone: 'UTC',
+          // The controller passes the complete draft as fallback. The response
+          // may omit a field it just accepted, so that value must survive.
+          likeNotificationFrequency: 2,
+          notifyOnLinkedPosts: true,
+          canEdit: true,
+        );
+
+        final result = await api.updateUserPreferences(
+          siteUrl: 'https://forum.example',
+          apiKey: 'secret',
+          username: 'Sam Name',
+          fallback: fallback,
+          values: const {
+            'like_notification_frequency': 2,
+            'notify_on_linked_posts': false,
+          },
+        );
+
+        final request = sent.single;
+        expect(request.method, 'PUT');
+        expect(
+          request.url.toString(),
+          'https://forum.example/u/sam%20name.json',
+        );
+        expect(jsonDecode(request.body), {
           'like_notification_frequency': 2,
           'notify_on_linked_posts': false,
-        },
-      );
+        });
+        expect(result, fallback.copyWith(notifyOnLinkedPosts: false));
 
-      expect(sent.method, 'PUT');
-      expect(sent.url.toString(), 'https://forum.example/u/sam%20name.json');
-      expect(jsonDecode(sent.body), {
-        'like_notification_frequency': 2,
-        'notify_on_linked_posts': false,
-      });
-      expect(result, fallback.copyWith(notifyOnLinkedPosts: false));
-    });
+        response = {'success': 'OK'};
+        const unchanged = UserPreferences(username: 'sam', canEdit: true);
+
+        final fallbackResult = await api.updateUserPreferences(
+          siteUrl: 'https://forum.example',
+          apiKey: 'secret',
+          username: 'sam',
+          fallback: unchanged,
+          values: const {'timezone': 'UTC'},
+        );
+
+        expect(fallbackResult, unchanged);
+
+        final calls = sent.length;
+        await expectLater(
+          api.updateUserPreferences(
+            siteUrl: 'https://forum.example',
+            apiKey: 'secret',
+            username: 'sam',
+            fallback: const UserPreferences(),
+            values: const {'push_notification_level': 'none'},
+          ),
+          throwsArgumentError,
+        );
+        expect(sent, hasLength(calls));
+
+        status = 422;
+        response = {
+          'errors': ['Timezone is not a valid timezone'],
+        };
+        await expectLater(
+          api.updateUserPreferences(
+            siteUrl: 'https://forum.example',
+            apiKey: 'secret',
+            username: 'sam',
+            fallback: const UserPreferences(),
+            values: const {'timezone': 'Mars/Olympus'},
+          ),
+          throwsA(
+            isA<WriteException>()
+                .having(
+                  (error) => error.failure,
+                  'failure',
+                  WriteFailure.validation,
+                )
+                .having(
+                  (error) => error.message,
+                  'message',
+                  'Timezone is not a valid timezone',
+                ),
+          ),
+        );
+      },
+    );
 
     test('puts the chat sidebar mode as a flat user option', () async {
       late http.Request sent;
@@ -646,83 +707,6 @@ void main() {
       expect(
         result.chatPreferences.separateSidebarMode,
         ChatSeparateSidebarPreference.always,
-      );
-    });
-
-    test('keeps the fallback when a successful response omits user', () async {
-      final api = DiscourseApi(
-        client: MockClient(
-          (_) async => http.Response(jsonEncode({'success': 'OK'}), 200),
-        ),
-      );
-      const fallback = UserPreferences(username: 'sam', canEdit: true);
-
-      final result = await api.updateUserPreferences(
-        siteUrl: 'https://forum.example',
-        apiKey: 'secret',
-        username: 'sam',
-        fallback: fallback,
-        values: const {'timezone': 'UTC'},
-      );
-
-      expect(result, fallback);
-    });
-
-    test('does not send fields outside the supported native slice', () async {
-      var calls = 0;
-      final api = DiscourseApi(
-        client: MockClient((_) async {
-          calls++;
-          return http.Response('{}', 200);
-        }),
-      );
-
-      await expectLater(
-        api.updateUserPreferences(
-          siteUrl: 'https://forum.example',
-          apiKey: 'secret',
-          username: 'sam',
-          fallback: const UserPreferences(),
-          values: const {'push_notification_level': 'none'},
-        ),
-        throwsArgumentError,
-      );
-      expect(calls, 0);
-    });
-
-    test('preserves server validation messages', () async {
-      final api = DiscourseApi(
-        client: MockClient(
-          (_) async => http.Response(
-            jsonEncode({
-              'errors': ['Timezone is not a valid timezone'],
-            }),
-            422,
-          ),
-        ),
-      );
-
-      await expectLater(
-        api.updateUserPreferences(
-          siteUrl: 'https://forum.example',
-          apiKey: 'secret',
-          username: 'sam',
-          fallback: const UserPreferences(),
-          values: const {'timezone': 'Mars/Olympus'},
-        ),
-        throwsA(
-          isA<WriteException>()
-              .having(
-                (error) => error.failure,
-                'failure',
-                WriteFailure.validation,
-              )
-              .having(
-                (error) => error.message,
-                'message',
-                'Timezone is not a valid timezone',
-              ),
-        ),
       );
     });
   });
@@ -2933,76 +2917,68 @@ void _feedGroups() {
   });
 
   group('topic composer metadata', () {
-    test('reads fresh tag capabilities from site.json', () async {
-      final api = DiscourseApi(
-        client: MockClient(
-          (_) async => http.Response(
-            jsonEncode({
-              'can_tag_topics': true,
-              'can_create_tag': true,
-              'tags_filter_regexp':
-                  r'''[\/\?#\[\]@!\$&'\(\)\*\+,;=%\\`^\s|\{\}"<>]+''',
-              'uncategorized_category_id': 1,
-              'max_tag_length': 20,
-            }),
-            200,
-          ),
-        ),
-      );
+    test(
+      'reads fresh tag capabilities and searches allowed category tags',
+      () async {
+        late Uri sent;
+        var response = <String, Object?>{
+          'can_tag_topics': true,
+          'can_create_tag': true,
+          'tags_filter_regexp':
+              r'''[\/\?#\[\]@!\$&'\(\)\*\+,;=%\\`^\s|\{\}"<>]+''',
+          'uncategorized_category_id': 1,
+          'max_tag_length': 20,
+        };
+        final api = DiscourseApi(
+          client: MockClient((request) async {
+            sent = request.url;
+            return http.Response(jsonEncode(response), 200);
+          }),
+        );
+        addTearDown(api.close);
 
-      final capabilities = await api.topicComposerCapabilities(
-        siteUrl: 'https://example.com',
-        apiKey: 'k',
-      );
+        final capabilities = await api.topicComposerCapabilities(
+          siteUrl: 'https://example.com',
+          apiKey: 'k',
+        );
 
-      expect(capabilities.canTagTopics, isTrue);
-      expect(capabilities.canCreateTag, isTrue);
-      expect(capabilities.maxTagLength, 20);
-      expect(capabilities.canCreateTagNamed('mobile'), isTrue);
-      expect(capabilities.canCreateTagNamed('mobile tag'), isFalse);
-    });
+        expect(capabilities.canTagTopics, isTrue);
+        expect(capabilities.canCreateTag, isTrue);
+        expect(capabilities.maxTagLength, 20);
+        expect(capabilities.canCreateTagNamed('mobile'), isTrue);
+        expect(capabilities.canCreateTagNamed('mobile tag'), isFalse);
 
-    test('searches tags in category and preserves disabled reasons', () async {
-      late Uri sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request.url;
-          return http.Response(
-            jsonEncode({
-              'results': [
-                {
-                  'id': 7,
-                  'name': 'restricted',
-                  'disabled': true,
-                  'title': 'Not allowed in this category',
-                },
-              ],
-            }),
-            200,
-          );
-        }),
-      );
+        response = {
+          'results': [
+            {
+              'id': 7,
+              'name': 'restricted',
+              'disabled': true,
+              'title': 'Not allowed in this category',
+            },
+          ],
+        };
+        final result = await api.searchTopicTags(
+          siteUrl: 'https://example.com',
+          apiKey: 'k',
+          term: 'res',
+          categoryId: 4,
+          selectedTagIds: const [2, 3],
+        );
 
-      final result = await api.searchTopicTags(
-        siteUrl: 'https://example.com',
-        apiKey: 'k',
-        term: 'res',
-        categoryId: 4,
-        selectedTagIds: const [2, 3],
-      );
-
-      expect(sent.path, '/tags/filter/search.json');
-      expect(sent.queryParameters['categoryId'], '4');
-      expect(sent.queryParametersAll['selected_tag_ids[]'], ['2', '3']);
-      // Core validates `limit` against `max_tag_search_results` and answers
-      // 400 above it, so an unsupplied limit has to be core's own default —
-      // 5 — and not this client's autocomplete ceiling.
-      expect(sent.queryParameters['limit'], '5');
-      expect(
-        result.results.single.disabledReason,
-        'Not allowed in this category',
-      );
-    });
+        expect(sent.path, '/tags/filter/search.json');
+        expect(sent.queryParameters['categoryId'], '4');
+        expect(sent.queryParametersAll['selected_tag_ids[]'], ['2', '3']);
+        // Core validates `limit` against `max_tag_search_results` and answers
+        // 400 above it, so an unsupplied limit has to be core's own default —
+        // 5 — and not this client's autocomplete ceiling.
+        expect(sent.queryParameters['limit'], '5');
+        expect(
+          result.results.single.disabledReason,
+          'Not allowed in this category',
+        );
+      },
+    );
   });
 
   group('siteConfig', () {
@@ -3057,95 +3033,82 @@ void _feedGroups() {
   });
 
   group('siteNotificationTypes', () {
-    test('reads the ordered notification catalog from /site.json', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response(
-            jsonEncode({
-              'notification_types': {
-                'replied': 2,
-                'granted_badge': 12,
-                'plugin_alert': 4200,
-                'broken': 0,
-                'also_broken': 'nope',
-              },
-            }),
-            200,
-          );
-        }),
-      );
-
-      final types = await api.siteNotificationTypes(
-        siteUrl: 'https://example.com',
-        apiKey: 'secret',
-        clientId: 'client',
-      );
-
-      expect(sent.url, Uri.parse('https://example.com/site.json'));
-      expect(sent.headers['User-Api-Key'], 'secret');
-      expect(sent.headers['User-Api-Client-Id'], 'client');
-      expect(types, const [
-        CoreNotificationTypes.replied,
-        CoreNotificationTypes.grantedBadge,
-        NotificationWireType(4200, 'plugin_alert'),
-      ]);
-    });
-
-    DiscourseApi siteWith(Object? notificationTypes) => DiscourseApi(
-      client: MockClient((request) async {
-        return http.Response(
-          jsonEncode(
-            request.url.path == '/site.json'
-                ? {'notification_types': notificationTypes}
-                : {
-                    'category_list': {'categories': const <Object>[]},
-                  },
-          ),
-          200,
+    test(
+      'uses the ordered catalog for signed-in category loads and filters bad entries',
+      () async {
+        Object? notificationTypes = {
+          'replied': 2,
+          'granted_badge': 12,
+          'plugin_alert': 4200,
+          'broken': 0,
+          'also_broken': 'nope',
+        };
+        late http.Request sent;
+        final api = DiscourseApi(
+          client: MockClient((request) async {
+            sent = request;
+            return http.Response(
+              jsonEncode(
+                request.url.path == '/site.json'
+                    ? {'notification_types': notificationTypes}
+                    : {
+                        'category_list': {'categories': const <Object>[]},
+                      },
+              ),
+              200,
+            );
+          }),
         );
-      }),
+        addTearDown(api.close);
+
+        final types = await api.siteNotificationTypes(
+          siteUrl: 'https://example.com',
+          apiKey: 'secret',
+          clientId: 'client',
+        );
+
+        expect(sent.url, Uri.parse('https://example.com/site.json'));
+        expect(sent.headers['User-Api-Key'], 'secret');
+        expect(sent.headers['User-Api-Client-Id'], 'client');
+        expect(types, const [
+          CoreNotificationTypes.replied,
+          CoreNotificationTypes.grantedBadge,
+          NotificationWireType(4200, 'plugin_alert'),
+        ]);
+
+        notificationTypes = {
+          'replied': 2,
+          'plugin_alert': 4200,
+          'broken': 0,
+          'also_broken': 'nope',
+        };
+        final catalog = await api.siteNotificationTypes(
+          siteUrl: 'https://example.com',
+          apiKey: 'secret',
+        );
+        final loaded = await api.loadCategories(
+          siteUrl: 'https://example.com',
+          apiKey: 'secret',
+        );
+        expect(catalog, hasLength(2));
+        expect(loaded.notificationTypes, catalog);
+
+        notificationTypes = {'replied': 2};
+        final anonymous = await api.loadCategories(
+          siteUrl: 'https://example.com',
+        );
+        expect(anonymous.notificationTypes, isEmpty);
+
+        for (final malformed in <Object?>[null, 'broken', 7, <Object>[]]) {
+          notificationTypes = malformed;
+          final result = await api.loadCategories(
+            siteUrl: 'https://example.com',
+            apiKey: 'secret',
+          );
+          expect(result.notificationTypes, isEmpty, reason: '$malformed');
+        }
+      },
     );
-
-    test('an authenticated category load reads the same catalog', () async {
-      final api = siteWith({
-        'replied': 2,
-        'plugin_alert': 4200,
-        'broken': 0,
-        'also_broken': 'nope',
-      });
-
-      final catalog = await api.siteNotificationTypes(
-        siteUrl: 'https://example.com',
-        apiKey: 'secret',
-      );
-      final loaded = await api.loadCategories(
-        siteUrl: 'https://example.com',
-        apiKey: 'secret',
-      );
-
-      expect(catalog, hasLength(2));
-      expect(loaded.notificationTypes, catalog);
-    });
-
-    test('an anonymous category load carries no catalog', () async {
-      final loaded = await siteWith({
-        'replied': 2,
-      }).loadCategories(siteUrl: 'https://example.com');
-
-      expect(loaded.notificationTypes, isEmpty);
-    });
-
-    test('an unreadable catalog leaves the category load empty', () async {
-      for (final malformed in <Object?>[null, 'broken', 7, <Object>[]]) {
-        final loaded = await siteWith(
-          malformed,
-        ).loadCategories(siteUrl: 'https://example.com', apiKey: 'secret');
-
-        expect(loaded.notificationTypes, isEmpty, reason: '$malformed');
-      }
-    });
   });
 
   group('emoji catalog', () {
@@ -5581,39 +5544,78 @@ void _writeGroups() {
   });
 
   group('topic metadata writes', () {
-    test('updates taxonomy with object tags and conflict baselines', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response('{}', 200);
-        }),
-      );
+    test(
+      'updates taxonomy with a conflict baseline and explicitly empty or separate tags',
+      () async {
+        late http.Request sent;
+        final api = DiscourseApi(
+          client: MockClient((request) async {
+            sent = request;
+            return http.Response('{}', 200);
+          }),
+        );
 
-      await api.updateTopic(
-        siteUrl: 'https://example.com',
-        apiKey: 'k',
-        topicId: 88,
-        title: 'Changed',
-        originalTitle: 'Original',
-        categoryId: 5,
-        tags: const [TopicTag(id: 7, name: 'feature')],
-        originalTags: const [TopicTag(id: 6, name: 'old')],
-      );
+        addTearDown(api.close);
+        await api.updateTopic(
+          siteUrl: 'https://example.com',
+          apiKey: 'k',
+          topicId: 88,
+          title: 'Changed',
+          originalTitle: 'Original',
+          categoryId: 5,
+          tags: const [TopicTag(id: 7, name: 'feature')],
+          originalTags: const [TopicTag(id: 6, name: 'old')],
+        );
 
-      expect(sent.method, 'PUT');
-      expect(sent.url.path, '/t/88.json');
-      final body = jsonDecode(sent.body) as Map<String, dynamic>;
-      expect(body['title'], 'Changed');
-      expect(body['original_title'], 'Original');
-      expect(body['category_id'], 5);
-      expect(body['tags'], [
-        {'id': 7, 'name': 'feature'},
-      ]);
-      expect(body['original_tags'], [
-        {'id': 6, 'name': 'old'},
-      ]);
-    });
+        expect(sent.method, 'PUT');
+        expect(sent.url.path, '/t/88.json');
+        final body = jsonDecode(sent.body) as Map<String, dynamic>;
+        expect(body['title'], 'Changed');
+        expect(body['original_title'], 'Original');
+        expect(body['category_id'], 5);
+        expect(body['tags'], [
+          {'id': 7, 'name': 'feature'},
+        ]);
+        expect(body['original_tags'], [
+          {'id': 6, 'name': 'old'},
+        ]);
+
+        await api.updateTopic(
+          siteUrl: 'https://example.com',
+          apiKey: 'k',
+          topicId: 88,
+          title: 'Original',
+          originalTitle: 'Original',
+          categoryId: 5,
+          tags: const [],
+          originalTags: const [TopicTag(id: 6, name: 'old')],
+        );
+
+        expect(jsonDecode(sent.body), {
+          'title': 'Original',
+          'original_title': 'Original',
+          'category_id': 5,
+          'tags': <Object?>[],
+          'original_tags': [
+            {'id': 6, 'name': 'old'},
+          ],
+        });
+
+        await api.updateTopicTags(
+          siteUrl: 'https://example.com',
+          apiKey: 'k',
+          topicId: 88,
+          tags: const [TopicTag(name: 'mobile')],
+        );
+
+        expect(sent.url.path, '/t/88/tags.json');
+        expect(jsonDecode(sent.body), {
+          'tags': [
+            {'name': 'mobile'},
+          ],
+        });
+      },
+    );
 
     test('answers with the title and tags the site stored', () async {
       var answer = <String, Object?>{
@@ -5656,61 +5658,6 @@ void _writeGroups() {
       answer = {};
       final unknown = await update();
       expect((unknown.title, unknown.tags), (null, null));
-    });
-
-    test('keeps explicitly empty tags in metadata writes', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response('{}', 200);
-        }),
-      );
-
-      await api.updateTopic(
-        siteUrl: 'https://example.com',
-        apiKey: 'k',
-        topicId: 88,
-        title: 'Original',
-        originalTitle: 'Original',
-        categoryId: 5,
-        tags: const [],
-        originalTags: const [TopicTag(id: 6, name: 'old')],
-      );
-
-      expect(jsonDecode(sent.body), {
-        'title': 'Original',
-        'original_title': 'Original',
-        'category_id': 5,
-        'tags': <Object?>[],
-        'original_tags': [
-          {'id': 6, 'name': 'old'},
-        ],
-      });
-    });
-
-    test('uses the dedicated tags-only endpoint', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response('{}', 200);
-        }),
-      );
-
-      await api.updateTopicTags(
-        siteUrl: 'https://example.com',
-        apiKey: 'k',
-        topicId: 88,
-        tags: const [TopicTag(name: 'mobile')],
-      );
-
-      expect(sent.url.path, '/t/88/tags.json');
-      expect(jsonDecode(sent.body), {
-        'tags': [
-          {'name': 'mobile'},
-        ],
-      });
     });
   });
 
@@ -6223,47 +6170,35 @@ void _writeGroups() {
   });
 
   group('updatePostLocked', () {
-    test('uses the dedicated staff field route', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response('', 204);
-        }),
-      );
+    test(
+      'locks and unlocks through the staff route using string values',
+      () async {
+        final requests = <http.Request>[];
+        final api = DiscourseApi(
+          client: MockClient((request) async {
+            requests.add(request);
+            return http.Response('', 204);
+          }),
+        );
+        addTearDown(api.close);
 
-      await api.updatePostLocked(
-        siteUrl: 'https://meta.discourse.org',
-        apiKey: 'the-key',
-        postId: 42,
-        locked: true,
-      );
+        for (final locked in [true, false]) {
+          await api.updatePostLocked(
+            siteUrl: 'https://meta.discourse.org',
+            apiKey: 'the-key',
+            postId: 42,
+            locked: locked,
+          );
 
-      expect(sent.method, 'PUT');
-      expect(sent.url.path, '/posts/42/locked.json');
-      // PostsController#locked compares `params[:locked] === "true"` and
-      // unlocks on anything else, a JSON boolean included.
-      expect(jsonDecode(sent.body), {'locked': 'true'});
-    });
-
-    test('sends an unlock as the string false', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response('', 204);
-        }),
-      );
-
-      await api.updatePostLocked(
-        siteUrl: 'https://meta.discourse.org',
-        apiKey: 'the-key',
-        postId: 42,
-        locked: false,
-      );
-
-      expect(jsonDecode(sent.body), {'locked': 'false'});
-    });
+          final sent = requests.last;
+          expect(sent.method, 'PUT');
+          expect(sent.url.path, '/posts/42/locked.json');
+          // PostsController#locked only treats the literal string "true" as locked.
+          expect(jsonDecode(sent.body), {'locked': '$locked'});
+        }
+        expect(requests, hasLength(2));
+      },
+    );
   });
 
   group('unhidePost', () {
@@ -6313,7 +6248,7 @@ void _writeGroups() {
 
   group('updatePostNotice', () {
     test(
-      'adds or changes a notice through the dedicated field route',
+      'adds or removes a post notice through the dedicated field route',
       () async {
         late http.Request sent;
         final api = DiscourseApi(
@@ -6323,6 +6258,7 @@ void _writeGroups() {
           }),
         );
 
+        addTearDown(api.close);
         await api.updatePostNotice(
           siteUrl: 'https://meta.discourse.org',
           apiKey: 'the-key',
@@ -6335,45 +6271,26 @@ void _writeGroups() {
         expect(jsonDecode(sent.body), {
           'notice': '  Please read this carefully.  ',
         });
+
+        await api.updatePostNotice(
+          siteUrl: 'https://meta.discourse.org',
+          apiKey: 'the-key',
+          postId: 42,
+        );
+
+        expect(sent.method, 'PUT');
+        expect(sent.url.path, '/posts/42/notice.json');
+        expect(jsonDecode(sent.body), isEmpty);
+
+        await api.updatePostNotice(
+          siteUrl: 'https://meta.discourse.org',
+          apiKey: 'the-key',
+          postId: 42,
+          notice: ' \t\n ',
+        );
+        expect(jsonDecode(sent.body), isEmpty);
       },
     );
-
-    test('removes a notice by omitting the field', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response('', 204);
-        }),
-      );
-
-      await api.updatePostNotice(
-        siteUrl: 'https://meta.discourse.org',
-        apiKey: 'the-key',
-        postId: 42,
-      );
-
-      expect(sent.method, 'PUT');
-      expect(sent.url.path, '/posts/42/notice.json');
-      expect(jsonDecode(sent.body), isEmpty);
-    });
-
-    test('omits a whitespace-only notice as a deletion', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response('', 204);
-        }),
-      );
-      await api.updatePostNotice(
-        siteUrl: 'https://meta.discourse.org',
-        apiKey: 'the-key',
-        postId: 42,
-        notice: ' \t\n ',
-      );
-      expect(jsonDecode(sent.body), isEmpty);
-    });
   });
 
   group('likePost and unlikePost', () {
@@ -6701,88 +6618,79 @@ void _writeGroups() {
   });
 
   group('profile picture', () {
-    test('an avatar is uploaded as its own type and answers its id', () async {
-      late http.Request sent;
-      final api = DiscourseApi(
-        client: MockClient((request) async {
-          sent = request;
-          return http.Response(
-            jsonEncode({
-              'id': 73,
-              'original_filename': 'me.png',
-              'url': '/uploads/default/original/me.png',
-              'short_url': 'upload://abc123',
-            }),
-            200,
-          );
-        }),
-      );
-      addTearDown(api.close);
+    test(
+      'an avatar upload preserves multipart metadata and server refusals',
+      () async {
+        late http.Request sent;
+        var status = 200;
+        var response = <String, Object?>{
+          'id': 73,
+          'original_filename': 'me.png',
+          'url': '/uploads/default/original/me.png',
+          'short_url': 'upload://abc123',
+        };
+        final api = DiscourseApi(
+          client: MockClient((request) async {
+            sent = request;
+            return http.Response(jsonEncode(response), status);
+          }),
+        );
+        addTearDown(api.close);
 
-      final id = await api.uploadAvatar(
-        siteUrl: 'https://forum.example',
-        apiKey: 'the-key',
-        clientId: 'the-client',
-        file: ComposerUploadFile(
+        final file = ComposerUploadFile(
           name: 'me.png',
           length: () => Future.value(2),
           openRead: () => Stream.value([1, 2]),
-        ),
-        abortTrigger: Completer<void>().future,
-      );
-
-      expect(id, 73);
-      expect(sent.method, 'POST');
-      expect(sent.url.path, '/uploads.json');
-      expect(sent.headers['user-api-key'], 'the-key');
-      expect(sent.headers['user-api-client-id'], 'the-client');
-      final multipart = latin1.decode(sent.bodyBytes);
-      expect(multipart, contains('name="upload_type"\r\n\r\navatar\r\n'));
-      expect(multipart, contains('name="file"; filename="me.png"'));
-    });
-
-    test('a site that forbids uploaded avatars refuses with its message', () {
-      final api = DiscourseApi(
-        client: MockClient(
-          (_) async => http.Response(
-            jsonEncode({
-              'errors': ['Sorry, that image is too big.'],
-            }),
-            422,
-          ),
-        ),
-      );
-      addTearDown(api.close);
-
-      expect(
-        api.uploadAvatar(
+        );
+        final id = await api.uploadAvatar(
           siteUrl: 'https://forum.example',
           apiKey: 'the-key',
-          file: ComposerUploadFile(
-            name: 'me.png',
-            length: () => Future.value(2),
-            openRead: () => Stream.value([1, 2]),
-          ),
+          clientId: 'the-client',
+          file: file,
           abortTrigger: Completer<void>().future,
-        ),
-        throwsA(
-          isA<ComposerUploadException>().having(
-            (error) => error.displayMessage,
-            'displayMessage',
-            'Sorry, that image is too big.',
+        );
+
+        expect(id, 73);
+        expect(sent.method, 'POST');
+        expect(sent.url.path, '/uploads.json');
+        expect(sent.headers['user-api-key'], 'the-key');
+        expect(sent.headers['user-api-client-id'], 'the-client');
+        final multipart = latin1.decode(sent.bodyBytes);
+        expect(multipart, contains('name="upload_type"\r\n\r\navatar\r\n'));
+        expect(multipart, contains('name="file"; filename="me.png"'));
+
+        status = 422;
+        response = {
+          'errors': ['Sorry, that image is too big.'],
+        };
+        await expectLater(
+          api.uploadAvatar(
+            siteUrl: 'https://forum.example',
+            apiKey: 'the-key',
+            file: file,
+            abortTrigger: Completer<void>().future,
           ),
-        ),
-      );
-    });
+          throwsA(
+            isA<ComposerUploadException>().having(
+              (error) => error.displayMessage,
+              'displayMessage',
+              'Sorry, that image is too big.',
+            ),
+          ),
+        );
+      },
+    );
 
     test(
-      'picking sends the upload as custom, or system for the default',
+      'picks custom or system avatars and preserves a refused status',
       () async {
         final sent = <http.Request>[];
+        var status = 200;
+        var response = {'success': 'OK'};
         final api = DiscourseApi(
           client: MockClient((request) async {
             sent.add(request);
-            return http.Response(jsonEncode({'success': 'OK'}), 200);
+            return http.Response(jsonEncode(response), status);
           }),
         );
         addTearDown(api.close);
@@ -6817,31 +6725,24 @@ void _writeGroups() {
           '/community/u/reader/preferences/avatar/pick',
         );
         expect(jsonDecode(sent.last.body), {'type': 'system'});
+
+        status = 422;
+        response = {'failed': 'FAILED'};
+        await expectLater(
+          api.pickAvatar(
+            siteUrl: 'https://forum.example',
+            apiKey: 'the-key',
+            username: 'reader',
+            uploadId: 73,
+          ),
+          throwsA(
+            isA<WriteException>()
+                .having((error) => error.statusCode, 'statusCode', 422)
+                .having((error) => error.errors, 'errors', isEmpty),
+          ),
+        );
       },
     );
-
-    test('a refused pick keeps the status that tells it from an outage', () {
-      final api = DiscourseApi(
-        client: MockClient(
-          (_) async => http.Response(jsonEncode({'failed': 'FAILED'}), 422),
-        ),
-      );
-      addTearDown(api.close);
-
-      expect(
-        api.pickAvatar(
-          siteUrl: 'https://forum.example',
-          apiKey: 'the-key',
-          username: 'reader',
-          uploadId: 73,
-        ),
-        throwsA(
-          isA<WriteException>()
-              .having((error) => error.statusCode, 'statusCode', 422)
-              .having((error) => error.errors, 'errors', isEmpty),
-        ),
-      );
-    });
   });
 
   group('composer images', () {
