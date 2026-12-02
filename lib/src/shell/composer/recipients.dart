@@ -53,7 +53,7 @@ class _ComposerRecipientsState extends State<ComposerRecipients> {
     )..addListener(_lookupChanged);
     _lookup = lookup;
     if (context.isTouch && lookup.recipients.length > 1) {
-      lookup.loadRecipientCounts();
+      lookup.loadSelectedRecipientRosters();
     }
   }
 

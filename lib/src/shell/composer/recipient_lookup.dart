@@ -29,11 +29,13 @@ final class ComposerRecipientLookup extends ChangeNotifier {
   bool _mobile = false;
   String _query = '';
   FoundUsersAndGroups? _results = const FoundUsersAndGroups();
+  final _groupCounts = <String, int?>{};
   final _rosters = <String, Set<String>?>{};
   final _loadingRosters = <String>{};
   final _knownUsers = <String>{};
 
-  int? groupMemberCount(String name) => _rosters[name]?.length;
+  int? groupMemberCount(String name) =>
+      _rosters[name]?.length ?? _groupCounts[name];
 
   int? reach(String? sender) {
     final usernames = <String>{};
@@ -50,10 +52,31 @@ final class ComposerRecipientLookup extends ChangeNotifier {
     return usernames.length;
   }
 
-  void loadRecipientCounts() {
+  void _loadSuggestedGroupCounts() {
+    final selected = recipients.toSet();
+    for (final group in results.groups) {
+      final name = group.name;
+      if (selected.contains(name) ||
+          _rosters[name] != null ||
+          _groupCounts.containsKey(name)) {
+        continue;
+      }
+      _groupCounts[name] = null;
+      unawaited(_loadGroupCount(name));
+    }
+  }
+
+  Future<void> _loadGroupCount(String name) async {
+    final count = await _search.groupMemberCount(name);
+    if (!_isCurrent || count == null) return;
+    _groupCounts[name] = count;
+    if (results.groups.any((group) => group.name == name)) notifyListeners();
+  }
+
+  void loadSelectedRecipientRosters() {
     if (!_isCurrent) return;
     final visibleGroups = results.groups.map((group) => group.name).toSet();
-    for (final name in {...visibleGroups, ...recipients}) {
+    for (final name in recipients) {
       if (_knownUsers.contains(name) ||
           _rosters.containsKey(name) ||
           !_loadingRosters.add(name)) {
@@ -131,7 +154,10 @@ final class ComposerRecipientLookup extends ChangeNotifier {
       if (!_isCurrent || generation != _generation) return;
       _results = found;
       _knownUsers.addAll(found.users.map((user) => user.username));
-      if (_mobile) loadRecipientCounts();
+      if (_mobile) {
+        loadSelectedRecipientRosters();
+        _loadSuggestedGroupCounts();
+      }
       notifyListeners();
     });
   }
@@ -149,7 +175,7 @@ final class ComposerRecipientLookup extends ChangeNotifier {
         .toList();
     _rejectedSelection = accepted.length != values.length;
     composer.setRecipients(accepted);
-    if (_mobile) loadRecipientCounts();
+    if (_mobile) loadSelectedRecipientRosters();
   }
 
   void setOpen(bool open, {required bool mobile}) {
@@ -158,7 +184,7 @@ final class ComposerRecipientLookup extends ChangeNotifier {
     if (mobile) {
       _cancelPending();
       if (open) {
-        loadRecipientCounts();
+        loadSelectedRecipientRosters();
         search('');
       }
     } else if (open && results.users.isEmpty && results.groups.isEmpty) {
@@ -178,6 +204,7 @@ final class ComposerRecipientLookup extends ChangeNotifier {
     _query = '';
     _results = const FoundUsersAndGroups();
     _rejectedSelection = false;
+    _groupCounts.clear();
     _rosters.clear();
     _knownUsers.clear();
     notifyListeners();

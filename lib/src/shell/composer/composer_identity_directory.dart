@@ -50,6 +50,7 @@ final class ComposerRecipientSearch {
     required this.lease,
     required this.isSourceCurrent,
     required this.search,
+    required this.groupMemberCount,
     required this.groupRoster,
   });
 
@@ -58,6 +59,7 @@ final class ComposerRecipientSearch {
   final SiteLease lease;
   final bool Function() isSourceCurrent;
   final Future<FoundUsersAndGroups> Function(String term) search;
+  final Future<int?> Function(String group) groupMemberCount;
   final Future<Set<String>?> Function(String group) groupRoster;
 
   bool get isCurrent => lease.isCurrent && isSourceCurrent();
@@ -236,47 +238,64 @@ final class ComposerIdentityDirectory with AccountScopedState {
     GroupsApi? groups,
   }) {
     final lease = _lifecycle.capture(siteUrl);
+    Future<T?> readGroup<T>(
+      Future<T?> Function(GroupsApi, AccountRequestCredentials) read,
+    ) async {
+      if (groups == null || !_isConnected(siteUrl)) return null;
+      try {
+        final credential = await AccountRequestSession(
+          siteUrl,
+          lease,
+        ).credentials(_credentials);
+        if (!lease.isCurrent) return null;
+        final value = await credential.run(() => read(groups, credential));
+        return lease.isCurrent ? value : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
     return ComposerRecipientSearch(
       siteUrl: siteUrl,
       // Lookups compare this with `identical` to survive a rebind.
       sourceIdentity: this,
       lease: lease,
       isSourceCurrent: () => !_disposed,
-      groupRoster: (group) async {
-        if (groups == null || !_isConnected(siteUrl)) return null;
-        final session = AccountRequestSession(siteUrl, lease);
-        try {
-          final credential = await session.credentials(_credentials);
-          if (!lease.isCurrent) return null;
-          final usernames = <String>{};
-          var offset = 0;
-          var total = 0;
-          do {
-            final page = await credential.run(
-              () => groups.members(
-                siteUrl: siteUrl,
-                groupName: group,
-                apiKey: credential.apiKey,
-                clientId: credential.clientId,
-                offset: offset,
-                limit: GroupsApi.maximumMemberPageSize,
-              ),
-            );
-            if (!lease.isCurrent || page.offset != offset) return null;
-            total = page.total;
-            offset += page.members.length;
-            for (final member in page.members) {
-              if (member.username.isNotEmpty) {
-                usernames.add(member.username.toLowerCase());
-              }
+      groupMemberCount: (group) => readGroup((api, credential) async {
+        final page = await api.members(
+          siteUrl: siteUrl,
+          groupName: group,
+          apiKey: credential.apiKey,
+          clientId: credential.clientId,
+          limit: 1,
+        );
+        return page.total;
+      }),
+      groupRoster: (group) => readGroup((api, credential) async {
+        final usernames = <String>{};
+        var offset = 0;
+        var total = 0;
+        do {
+          final page = await api.members(
+            siteUrl: siteUrl,
+            groupName: group,
+            apiKey: credential.apiKey,
+            clientId: credential.clientId,
+            offset: offset,
+            limit: GroupsApi.maximumMemberPageSize,
+          );
+          if (!lease.isCurrent || page.offset != offset) return null;
+          total = page.total;
+          offset += page.members.length;
+          for (final member in page.members) {
+            if (member.username.isNotEmpty) {
+              usernames.add(member.username.toLowerCase());
             }
-            if (offset < total && page.members.isEmpty) return null;
-          } while (offset < total);
-          return usernames.length == total ? Set.unmodifiable(usernames) : null;
-        } catch (_) {
-          return null;
-        }
-      },
+          }
+          if (offset < total && page.members.isEmpty) return null;
+        } while (offset < total);
+        return usernames.length == total ? Set.unmodifiable(usernames) : null;
+      }),
       search: (term) async {
         try {
           final session = AccountRequestSession(siteUrl, lease);
