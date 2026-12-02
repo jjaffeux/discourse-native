@@ -41,16 +41,13 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  for (final pageName in [
-    'topic header',
-    'group header and tabs',
-    'user directory',
-    'channel info tabs',
-    'chat sidebar filters',
-    'composer',
-  ]) {
-    for (final brightness in Brightness.values) {
-      testWidgets('$pageName inherits its desktop panel in $brightness', (
+  for (final brightness in Brightness.values) {
+    for (final pageGroup in [
+      'composer',
+      'user directory',
+      'topics, groups and chat',
+    ]) {
+      testWidgets('$pageGroup inherits its desktop panel in $brightness', (
         tester,
       ) async {
         tester.view.physicalSize = const Size(1000, 800);
@@ -76,78 +73,12 @@ void main() {
         addTearDown(shell.dispose);
         await shell.load();
         await shell.chat.loadChannels(site);
-        if (pageName == 'composer') await shell.openNewTopicFromSidebar();
 
-        for (final (name, page, anchors) in <(String, Widget, List<Finder>)>[
-          if (pageName == 'composer')
-            (
-              'composer',
-              ComposerPanel(composer: shell.visibleComposer!, height: 800),
-              [find.byKey(const ValueKey('composer-header'))],
-            ),
-          (
-            'topic header',
-            const TopicInboxHeader(
-              title: 'A topic',
-              siteUrl: site,
-              canReturnToSidebar: false,
-              keepTopicListOpen: false,
-              registry: PluginRegistry.empty,
-              loading: true,
-            ),
-            [
-              find.byKey(const ValueKey('topic-content-header')),
-              find.byKey(const ValueKey('topic-header-taxonomy-placeholder')),
-            ],
-          ),
-          (
-            'group header and tabs',
-            GroupPage(
-              siteUrl: site,
-              route: GroupRoute.detail('support'),
-              registry: PluginRegistry.empty,
-              data: const GroupPageData(
-                detail: GroupDetail(
-                  group: Group(
-                    id: 9,
-                    name: 'support',
-                    fullName: 'Support Team',
-                    canSeeMembers: true,
-                  ),
-                ),
-              ),
-              onOpenMember: (_, _) {},
-            ),
-            [
-              find.text('Support Team'),
-              find.byKey(const ValueKey('group-primary-tabs')),
-            ],
-          ),
-          (
-            'user directory',
-            const UsersPage(siteUrl: site, data: UsersPageData(loaded: true)),
-            [find.byKey(const ValueKey('users-search'))],
-          ),
-          (
-            'channel info tabs',
-            ChatChannelInfoView(
-              siteUrl: site,
-              channelId: channel.id,
-              tab: ChatChannelInfoTab.members,
-              chat: shell.chat,
-            ),
-            [find.byKey(const ValueKey('chat-channel-info-tabs'))],
-          ),
-          (
-            'chat sidebar filters',
-            const Align(
-              alignment: Alignment.topLeft,
-              child: ChatSidebarInboxHeader(siteUrl: site),
-            ),
-            [find.byType(ChatInboxFilterBar)],
-          ),
-        ]) {
-          if (name != pageName) continue;
+        Future<void> expectPanelColor(
+          String name,
+          Widget page,
+          List<Finder> anchors,
+        ) async {
           await tester.pumpWidget(
             ShellScope(
               controller: shell,
@@ -198,13 +129,93 @@ void main() {
                     (channel) => bytes.getUint8(offset + channel),
                   ),
                   [71, 57, 90, 255],
-                  reason: '$name at $probe',
+                  reason: '$name in $brightness at $probe',
                 );
               }
             } finally {
               image.dispose();
             }
           });
+        }
+
+        if (pageGroup == 'composer') {
+          await shell.openNewTopicFromSidebar();
+          await expectPanelColor(
+            'composer',
+            ComposerPanel(composer: shell.visibleComposer!, height: 800),
+            [find.byKey(const ValueKey('composer-header'))],
+          );
+          return;
+        }
+        if (pageGroup == 'user directory') {
+          await expectPanelColor(
+            'user directory',
+            const UsersPage(siteUrl: site, data: UsersPageData(loaded: true)),
+            [find.byKey(const ValueKey('users-search'))],
+          );
+          return;
+        }
+
+        final pages = <(String, Widget, List<Finder>)>[
+          (
+            'topic header',
+            const TopicInboxHeader(
+              title: 'A topic',
+              siteUrl: site,
+              canReturnToSidebar: false,
+              keepTopicListOpen: false,
+              registry: PluginRegistry.empty,
+              loading: true,
+            ),
+            [
+              find.byKey(const ValueKey('topic-content-header')),
+              find.byKey(const ValueKey('topic-header-taxonomy-placeholder')),
+            ],
+          ),
+          (
+            'group header and tabs',
+            GroupPage(
+              siteUrl: site,
+              route: GroupRoute.detail('support'),
+              registry: PluginRegistry.empty,
+              data: const GroupPageData(
+                detail: GroupDetail(
+                  group: Group(
+                    id: 9,
+                    name: 'support',
+                    fullName: 'Support Team',
+                    canSeeMembers: true,
+                  ),
+                ),
+              ),
+              onOpenMember: (_, _) {},
+            ),
+            [
+              find.text('Support Team'),
+              find.byKey(const ValueKey('group-primary-tabs')),
+            ],
+          ),
+          (
+            'channel info tabs',
+            ChatChannelInfoView(
+              siteUrl: site,
+              channelId: channel.id,
+              tab: ChatChannelInfoTab.members,
+              chat: shell.chat,
+            ),
+            [find.byKey(const ValueKey('chat-channel-info-tabs'))],
+          ),
+          (
+            'chat sidebar filters',
+            const Align(
+              alignment: Alignment.topLeft,
+              child: ChatSidebarInboxHeader(siteUrl: site),
+            ),
+            [find.byType(ChatInboxFilterBar)],
+          ),
+        ];
+        for (final (name, page, anchors) in pages) {
+          await expectPanelColor(name, page, anchors);
         }
       });
     }
