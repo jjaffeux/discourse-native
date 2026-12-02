@@ -3708,37 +3708,42 @@ void main() {
     });
 
     for (final scheme in ['ws', 'http']) {
-      for (final host in [
-        '0127.0.0.1',
-        '00127.0.0.1',
-        '0x7f.0.0.1',
-        '+127.0.0.1',
-        '127.00.0.1',
-        '127.0.0.01',
-        '127.0x0.0.1',
-        '127.0.0.+1',
-        '127.0.0.1.',
-        '127.1',
-        '2130706433',
-      ]) {
-        test('rejects $scheme://$host before connecting the room', () async {
-          final adapter = _FakeLiveKitRoomAdapter();
-          final media = _liveKitSession(
-            adapter,
-            endpoint: '$scheme://$host:7880',
-          );
-          addTearDown(media.dispose);
+      test(
+        'rejects each noncanonical $scheme endpoint before connecting the room',
+        () async {
+          for (final host in [
+            '0127.0.0.1',
+            '00127.0.0.1',
+            '0x7f.0.0.1',
+            '+127.0.0.1',
+            '127.00.0.1',
+            '127.0.0.01',
+            '127.0x0.0.1',
+            '127.0.0.+1',
+            '127.0.0.1.',
+            '127.1',
+            '2130706433',
+          ]) {
+            final endpoint = '$scheme://$host:7880';
+            final adapter = _FakeLiveKitRoomAdapter();
+            final media = _liveKitSession(adapter, endpoint: endpoint);
 
-          await expectLater(
-            media.connect(),
-            throwsA(isA<UnsafeLiveKitEndpointException>()),
-          );
+            try {
+              await expectLater(
+                media.connect(),
+                throwsA(isA<UnsafeLiveKitEndpointException>()),
+                reason: endpoint,
+              );
 
-          expect(adapter.calls, ['listen']);
-          expect(adapter.endpoint, isNull);
-          expect(adapter.token, isNull);
-        });
-      }
+              expect(adapter.calls, ['listen'], reason: endpoint);
+              expect(adapter.endpoint, isNull);
+              expect(adapter.token, isNull);
+            } finally {
+              await media.dispose();
+            }
+          }
+        },
+      );
     }
 
     for (final endpoint in [
