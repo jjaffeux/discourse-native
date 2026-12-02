@@ -470,6 +470,7 @@ class _ChatChannelPanelState extends State<ChatChannelPanel> {
 
   Future<void> _open(ChatChannel channel) async {
     final toast = DToast.maybeOf(context);
+    final route = ModalRoute.of(context);
     final lease = widget.chat.captureSession(widget.siteUrl);
     ChatChannel? resolved;
     try {
@@ -477,7 +478,7 @@ class _ChatChannelPanelState extends State<ChatChannelPanel> {
     } catch (_) {
       resolved = null;
     }
-    if (!lease.isCurrent) return;
+    if (!mounted || !lease.isCurrent || route?.isActive != true) return;
     if (resolved == null) {
       if (toast?.isDisposed == false) {
         toast!.add(
@@ -489,7 +490,7 @@ class _ChatChannelPanelState extends State<ChatChannelPanel> {
       }
       return;
     }
-    if (mounted) DDialogClose.close<void>(context);
+    DDialogClose.close<void>(context);
     widget.shell.openChannel(channel.id);
   }
 

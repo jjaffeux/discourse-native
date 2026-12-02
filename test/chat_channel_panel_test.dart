@@ -354,6 +354,50 @@ void main() {
     expect(api.chatChannelFollowsUpdated, isEmpty);
   });
 
+  for (final settleDismissal in [false, true]) {
+    testWidgets(
+      'a pending channel does not open ${settleDismissal ? 'after' : 'during'} '
+      'panel dismissal',
+      (tester) async {
+        final response = Completer<void>();
+        final api = _PanelApi(
+          chatBrowsePagesByKey: {
+            _key(): ChatChannelBrowsePage(channels: [_channel(2)]),
+          },
+          chatChannelsById: {2: _channel(2)},
+          chatChannelGate: response,
+        );
+        final controller = await _pumpPanel(tester, api);
+        final originalContentId = controller.currentContent?.id;
+        final panel = tester.element(find.byType(ChatChannelPanel));
+
+        await tester.tap(
+          find.descendant(
+            of: _row(2),
+            matching: find.textContaining('Channel 2'),
+          ),
+        );
+        await tester.pump();
+        expect(api.chatChannelDetailsRequested, [2]);
+
+        await tester.tap(find.byTooltip('Close'));
+        if (settleDismissal) {
+          await tester.pumpAndSettle();
+        } else {
+          await tester.pump();
+        }
+        expect(panel.mounted, !settleDismissal);
+
+        response.complete();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(controller.currentContent?.id, originalContentId);
+        expect(_field, findsNothing);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+  }
+
   testWidgets('a channel that cannot be opened says so and keeps the panel', (
     tester,
   ) async {
@@ -855,6 +899,7 @@ class _PanelApi extends FakeDiscourseApi {
     required Map<String, ChatChannelBrowsePage> chatBrowsePagesByKey,
     super.chatChannelsById,
     super.chatChannelsBySite,
+    super.chatChannelGate,
   }) : super(user: _user, chatBrowsePagesByKey: {...chatBrowsePagesByKey});
 
   final _gates = <String, Completer<void>>{};
