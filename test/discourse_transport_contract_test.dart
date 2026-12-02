@@ -1021,111 +1021,114 @@ void main() {
       fail('The write succeeded.');
     }
 
-    for (final (label, error, notSent) in <(String, Object, bool)>[
-      (
-        'a failed host lookup',
-        const SocketException(
-          "Failed host lookup: 'forum.invalid'",
-          osError: OSError('nodename nor servname provided, or not known', 8),
-        ),
-        true,
-      ),
-      (
-        'a refused connection',
-        SocketException(
-          'Connection refused',
-          osError: os('Connection refused', darwin: 61, linux: 111),
-        ),
-        true,
-      ),
-      (
-        'an unreachable network',
-        SocketException(
-          'Connection failed',
-          osError: os('Network is unreachable', darwin: 51, linux: 101),
-        ),
-        true,
-      ),
-      (
-        'an unreachable host',
-        SocketException(
-          'Connection failed',
-          osError: os('No route to host', darwin: 65, linux: 113),
-        ),
-        true,
-      ),
-      (
-        'a network that is down',
-        SocketException(
-          'Connection failed',
-          osError: os('Network is down', darwin: 50, linux: 100),
-        ),
-        true,
-      ),
-      (
-        'a failed TLS handshake',
-        const HandshakeException('Handshake error in client'),
-        true,
-      ),
-      (
-        'a connection reset',
-        SocketException(
-          'Read failed',
-          osError: os('Connection reset by peer', darwin: 54, linux: 104),
-        ),
-        false,
-      ),
-      (
-        'a broken pipe',
-        const SocketException(
-          'Write failed',
-          osError: OSError('Broken pipe', 32),
-        ),
-        false,
-      ),
-      (
-        "another kernel's number for a refused connection",
-        SocketException(
-          'Connection failed',
-          osError: os('Unrelated error', darwin: 111, linux: 61),
-        ),
-        false,
-      ),
-      (
-        'a socket error without a code',
-        const SocketException('offline'),
-        false,
-      ),
-      (
-        'a connection closed early',
-        http.ClientException(
-          'Connection closed before full header was received',
-        ),
-        false,
-      ),
-      ('a timeout', TimeoutException('Future not completed'), false),
-    ]) {
-      test(
-        '${notSent ? 'is known unsent' : 'stays uncertain'} after $label',
-        () async {
-          final transport = DiscourseTransport(
-            SafeHttpClient.owned(MockClient((_) async => throw error)),
-            const Duration(seconds: 1),
-            1024,
-          );
-          addTearDown(transport.close);
+    test(
+      'classifies simulated transport failures without losing their cause',
+      () async {
+        late Object failureCause;
+        final transport = DiscourseTransport(
+          SafeHttpClient.owned(MockClient((_) async => throw failureCause)),
+          const Duration(seconds: 1),
+          1024,
+        );
+        addTearDown(transport.close);
+        final url = Uri.parse('https://example.com/chat/9.json');
 
-          final failure = await failedWrite(
-            transport,
-            Uri.parse('https://example.com/chat/9.json'),
-          );
+        for (final (label, error, notSent) in <(String, Object, bool)>[
+          (
+            'a failed host lookup',
+            const SocketException(
+              "Failed host lookup: 'forum.invalid'",
+              osError: OSError(
+                'nodename nor servname provided, or not known',
+                8,
+              ),
+            ),
+            true,
+          ),
+          (
+            'a refused connection',
+            SocketException(
+              'Connection refused',
+              osError: os('Connection refused', darwin: 61, linux: 111),
+            ),
+            true,
+          ),
+          (
+            'an unreachable network',
+            SocketException(
+              'Connection failed',
+              osError: os('Network is unreachable', darwin: 51, linux: 101),
+            ),
+            true,
+          ),
+          (
+            'an unreachable host',
+            SocketException(
+              'Connection failed',
+              osError: os('No route to host', darwin: 65, linux: 113),
+            ),
+            true,
+          ),
+          (
+            'a network that is down',
+            SocketException(
+              'Connection failed',
+              osError: os('Network is down', darwin: 50, linux: 100),
+            ),
+            true,
+          ),
+          (
+            'a failed TLS handshake',
+            const HandshakeException('Handshake error in client'),
+            true,
+          ),
+          (
+            'a connection reset',
+            SocketException(
+              'Read failed',
+              osError: os('Connection reset by peer', darwin: 54, linux: 104),
+            ),
+            false,
+          ),
+          (
+            'a broken pipe',
+            const SocketException(
+              'Write failed',
+              osError: OSError('Broken pipe', 32),
+            ),
+            false,
+          ),
+          (
+            "another kernel's number for a refused connection",
+            SocketException(
+              'Connection failed',
+              osError: os('Unrelated error', darwin: 111, linux: 61),
+            ),
+            false,
+          ),
+          (
+            'a socket error without a code',
+            const SocketException('offline'),
+            false,
+          ),
+          (
+            'a connection closed early',
+            http.ClientException(
+              'Connection closed before full header was received',
+            ),
+            false,
+          ),
+          ('a timeout', TimeoutException('Future not completed'), false),
+        ]) {
+          failureCause = error;
+          final failure = await failedWrite(transport, url);
 
-          expect(failure.failure, WriteFailure.unreachable);
-          expect(failure.notSent, notSent);
-          expect(failure.cause, same(error));
-        },
-      );
-    }
+          expect(failure.failure, WriteFailure.unreachable, reason: label);
+          expect(failure.notSent, notSent, reason: label);
+          expect(failure.cause, same(error), reason: label);
+        }
+      },
+    );
 
     test('is known unsent when the origin backlog refuses it', () async {
       final gate = Completer<void>();
