@@ -112,7 +112,7 @@ final class ChatThreadDirectory extends FrameSafeNotifier {
 
   String? get error =>
       chat.channelsError(siteUrl) ??
-      (_needsDiscovery ? _discoveryError : null) ??
+      (_shouldDiscover ? _discoveryError : null) ??
       _visibleIds
           .map((id) => chat.channelThreadsError(siteUrl, id))
           .whereType<String>()
@@ -138,7 +138,11 @@ final class ChatThreadDirectory extends FrameSafeNotifier {
     );
     if (!isCurrent) return;
     final page = result.page;
-    _discoveryError = _needsDiscovery ? result.error : null;
+    // The sidebar can supply the initial list. Once discovery has returned a
+    // page with more results, keep its continuation retryable.
+    _discoveryError = _needsDiscovery || _discoveryOffset > 0
+        ? result.error
+        : null;
     _canDiscoverMore =
         _discoveryError != null ||
         (page != null && page.hasMore && page.rowCount > 0);

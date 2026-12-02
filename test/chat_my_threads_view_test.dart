@@ -393,6 +393,68 @@ void main() {
     expect(find.text('Try again'), findsOneWidget);
   });
 
+  testWidgets('Try again resumes a failed page of joined channels', (
+    tester,
+  ) async {
+    final channels = {
+      FakeDiscourseApi.chatBrowseKey(): const ChatChannelBrowsePage(
+        channels: [_general],
+        rowCount: 25,
+        hasMore: true,
+      ),
+    };
+    final api = FakeDiscourseApi(
+      user: _user,
+      chatChannelsBySite: _joinedChannels,
+      chatBrowsePagesByKey: channels,
+      chatChannelThreadPagesByKey: {
+        FakeDiscourseApi.chatChannelThreadPageKey(9, 0): ChatThreadPage(
+          threads: [_thread(1)],
+        ),
+        FakeDiscourseApi.chatChannelThreadPageKey(10, 0): const ChatThreadPage(
+          threads: [
+            ChatThread(
+              id: 2,
+              channelId: 10,
+              status: 'open',
+              title: 'Design thread',
+              replyCount: 1,
+              lastMessageId: 21,
+            ),
+          ],
+        ),
+      },
+    );
+    await _pump(tester, api);
+    Iterable<int> offsets() =>
+        api.chatBrowseRequested.map((call) => call.offset);
+
+    expect(offsets(), [0, 25]);
+    expect(find.text('Thread 1'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+
+    channels[FakeDiscourseApi.chatBrowseKey(
+      offset: 25,
+    )] = const ChatChannelBrowsePage(
+      channels: [
+        ChatChannel(
+          id: 10,
+          title: 'design',
+          kind: ChatChannelKind.category,
+          threadingEnabled: true,
+          membership: ChatMembership(following: true),
+        ),
+      ],
+    );
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(offsets(), [0, 25, 25]);
+    expect(find.text('Thread 1'), findsOneWidget);
+    expect(find.text('Design thread'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+  });
+
   testWidgets('Try again after a failed refresh reloads the first page', (
     tester,
   ) async {
