@@ -95,6 +95,34 @@ void main() {
   });
 
   test(
+    'a refresh can settle when its loading notification retires the account',
+    () async {
+      final fixture = BoardsFixture();
+      addTearDown(fixture.dispose);
+      final handle = fixture.controller.acquire(boardsSite, 1);
+      addTearDown(handle.release);
+      await handle.refresh();
+      final initialReads = fixture.transport.reads.length;
+
+      void retireOnLoading() {
+        if (!handle.reading) return;
+        handle.removeListener(retireOnLoading);
+        fixture.requests.forget(boardsSite);
+      }
+
+      handle.addListener(retireOnLoading);
+      await handle.refresh();
+      expect(handle.reading, isFalse);
+      expect(handle.snapshot, isNull);
+      expect(fixture.transport.reads, hasLength(initialReads));
+
+      await handle.refresh();
+      expect(handle.snapshot, isNotNull);
+      expect(fixture.transport.reads, hasLength(initialReads + 1));
+    },
+  );
+
+  test(
     'account retirement withdraws cached eligible board permissions',
     () async {
       final fixture = BoardsFixture();

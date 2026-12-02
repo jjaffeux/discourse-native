@@ -506,9 +506,10 @@ final class BoardHandle extends ChangeNotifier {
     reading = true;
     final token = Object();
     _readToken = token;
-    _read = _readLoop(token);
+    final read = _readLoop(token);
+    _read = read;
     _changed();
-    return _read!;
+    return read;
   }
 
   Future<void> _readLoop(Object token) async {
