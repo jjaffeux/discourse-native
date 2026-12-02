@@ -110,6 +110,8 @@ class _ChatSearchViewState extends State<ChatSearchView> {
     if (identical(_resultsRef, current)) return;
     _resultsRef?.removeListener(_followResultsRef);
     _resultsRef = current..addListener(_followResultsRef);
+    final query = current.value.query;
+    if (_query.text != query) _query.text = query;
     setState(() {});
   }
 

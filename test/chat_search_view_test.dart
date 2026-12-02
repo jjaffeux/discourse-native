@@ -51,13 +51,19 @@ void main() {
       await tester.pumpWidget(_searchWidget(controller));
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('chat-search-field'));
+      final editor = find.descendant(
+        of: field,
+        matching: find.byType(EditableText),
+      );
       await tester.enterText(field, 'old');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       expect(find.text('deploy 1', findRichText: true), findsOneWidget);
+      expect(tester.widget<EditableText>(editor).controller.text, 'old');
       controller.lifecycle.invalidate(_site);
       await tester.pumpAndSettle();
       expect(find.text('deploy 1', findRichText: true), findsNothing);
+      expect(tester.widget<EditableText>(editor).controller.text, isEmpty);
       await tester.enterText(field, 'new');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
