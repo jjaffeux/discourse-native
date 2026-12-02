@@ -396,6 +396,7 @@ final class _AssignedTopicQuery {
   final void Function() notify;
 
   TopicFeed feed = const TopicFeed();
+  final _completedPagePaths = <String>{};
   Object? _request;
   bool _retired = false;
 
@@ -466,10 +467,13 @@ final class _AssignedTopicQuery {
           topics.put(key.siteUrl, topic);
         }
         if (!_current(lease, request)) return;
-        if (!page) {
+        if (requestedPath == null) {
+          _completedPagePaths.clear();
           feed = TopicFeed.of(list);
           return;
         }
+        _completedPagePaths.add(requestedPath);
+        final nextPagePath = list.nextPagePath;
         final seen = feed.topicIds.toSet();
         final fresh = [
           for (final topic in list.topics)
@@ -478,9 +482,10 @@ final class _AssignedTopicQuery {
         feed = feed.copyWith(
           topicIds: [...feed.topicIds, ...fresh],
           loadingMore: false,
-          nextPagePath: list.nextPagePath,
+          nextPagePath: nextPagePath,
           clearNextPage:
-              list.nextPagePath == null || list.nextPagePath == requestedPath,
+              nextPagePath == null ||
+              _completedPagePaths.contains(nextPagePath),
           clearError: true,
         );
       });

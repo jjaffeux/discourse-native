@@ -1692,6 +1692,58 @@ void main() {
     expect(controller.topicsFor(_site, 'support', filter).single.id, 11);
   });
 
+  test('topic pagination stops at an earlier page until refreshed', () async {
+    const first = '/topics/group-topics-assigned/support.json?page=1';
+    const second = '/topics/group-topics-assigned/support.json?page=2';
+    final api = _ControlledAssignedGroupApi()
+      ..topicResults.addAll([
+        _completed(_topics(11, more: first)),
+        _completed(_topics(21, more: first)),
+      ])
+      ..pageResults.addAll([
+        _completed(_topics(12, more: second)),
+        _completed(_topics(13, more: first)),
+        _completed(_topics(22)),
+      ]);
+    final controller = AssignedGroupController(
+      api: api,
+      requests: _requests(SiteLifecycle()),
+    );
+    addTearDown(controller.dispose);
+    const filter = AssignedGroupFilter.everyone();
+    Future<void> load({bool refresh = false}) => controller.loadTopics(
+      siteUrl: _site,
+      groupName: 'support',
+      filter: filter,
+      refresh: refresh,
+    );
+    Future<void> loadMore() => controller.loadMoreTopics(
+      siteUrl: _site,
+      groupName: 'support',
+      filter: filter,
+    );
+
+    await load();
+    await loadMore();
+    await loadMore();
+    await loadMore();
+
+    expect(api.pageCalls, [first, second]);
+    final feed = controller.topicFeedFor(_site, 'support', filter);
+    expect(feed.topicIds, [11, 12, 13]);
+    expect(feed.hasMore, isFalse);
+    expect(feed.error, isNull);
+
+    await load(refresh: true);
+    await loadMore();
+
+    expect(api.pageCalls, [first, second, first]);
+    expect(controller.topicFeedFor(_site, 'support', filter).topicIds, [
+      21,
+      22,
+    ]);
+  });
+
   test('a failed topic page keeps its rows and can be retried', () async {
     const more = '/topics/group-topics-assigned/support?page=1';
     final failed = Completer<TopicList>();
