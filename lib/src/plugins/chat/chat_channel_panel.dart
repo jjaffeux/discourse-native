@@ -763,13 +763,9 @@ class _ChatChannelPanelChips extends StatelessWidget {
                 },
                 onChanged: (value) => session.changeMembership(value!),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-                child: VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: DTokens.of(context).border,
-                ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                child: DSeparator(orientation: Axis.vertical),
               ),
               // Pressing the one chosen lets every status back in.
               chips<ChatChannelBrowseStatus>(

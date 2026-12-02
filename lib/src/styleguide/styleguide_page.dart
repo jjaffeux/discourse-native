@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
-import '../../discourse_ui.dart';
 import '../foundation/icons/d_icons.dart';
 import '../foundation/icons/d_native_icons.dart';
 import 'application_component_catalogue.dart';
@@ -935,7 +935,7 @@ class _StyleguideExamplePanelState extends State<_StyleguideExamplePanel> {
               );
             },
           ),
-          Divider(height: 1, color: tokens.border),
+          const DSeparator(),
           ColoredBox(
             color: tokens.muted,
             child: Column(
