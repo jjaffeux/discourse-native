@@ -360,6 +360,56 @@ void main() {
     expect(session.occurrences.single.id, 42);
   });
 
+  test('a missing event refreshes the loaded calendar once', () async {
+    const read = 'GET /discourse-post-event/events/42.json';
+    final current = eventJson();
+    transport.responses[read] = {'event': current};
+    final handle = ports.controller.acquire(
+      eventSite,
+      PostEvent.decode(current)!,
+    );
+    addTearDown(handle.dispose);
+    await handle.refresh();
+    final session = open();
+    await transport.waitFor(1);
+    transport.pending[0].complete({
+      'events': [current, _event(99)],
+    });
+    await flush();
+    expect(session.occurrences.map((event) => event.id), [42, 99]);
+
+    transport.responders[read] = (_) => throw const SiteLookupException(
+      SiteLookupFailure.unreachable,
+      eventSite,
+    );
+    await handle.refresh();
+    await transport.waitFor(1);
+
+    transport.responders[read] = (_) => throw const SiteLookupException(
+      SiteLookupFailure.unreachable,
+      eventSite,
+      statusCode: 404,
+    );
+    ports.channels.deliver('/discourse-post-event/700', {'id': 42});
+    await flush();
+    expect(handle.event, isNull);
+    expect(
+      session.loading,
+      isTrue,
+      reason: 'The calendar should requery after a 404',
+    );
+    await transport.waitFor(2);
+    transport.pending[1].complete({
+      'events': [_event(99)],
+    });
+    await flush();
+    expect(session.occurrences.single.id, 99);
+    expect(session.failed, isFalse);
+
+    ports.channels.deliver('/discourse-post-event/700', {'id': 42});
+    await transport.waitFor(2);
+  });
+
   test('event changes refresh both same-site directories only', () async {
     var current = eventJson();
     transport.responders['GET /discourse-post-event/events/42.json'] = (_) => {

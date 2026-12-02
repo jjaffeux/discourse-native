@@ -228,6 +228,7 @@ final class EventController extends FrameSafeNotifier
           }
           entry.value = value;
           entry.authoritative = true;
+          entry.missing = false;
           entry.reconciling = false;
           entry.error = null;
           entry.topicId = value.topicId;
@@ -235,6 +236,13 @@ final class EventController extends FrameSafeNotifier
         });
       } catch (error) {
         if (current()) {
+          // A deleted event leaves the calendar through its next list read.
+          if (!entry.missing &&
+              error is SiteLookupException &&
+              error.statusCode == 404) {
+            entry.missing = true;
+            _directoryRevisions[entry.site] = directoryRevision(entry.site) + 1;
+          }
           entry.authoritative = false;
           entry.reconciling = false;
           // A denied/missing event must not retain a private roster or actions.
@@ -552,6 +560,7 @@ final class _EventEntry {
   int references = 0;
   int generation = 0;
   bool authoritative = false;
+  bool missing = false;
   bool pending = false;
 
   /// A write may have changed the server record and no read has landed since.
