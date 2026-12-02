@@ -137,75 +137,77 @@ void main() {
     });
   }
 
+  void expectCardGeometry(
+    WidgetTester tester,
+    TargetPlatform platform,
+    double width,
+  ) {
+    final card = find.byKey(const ValueKey('topic-card-1'));
+    Finder within(Finder finder) => find.descendant(of: card, matching: finder);
+    final title = within(find.byType(TopicTitle));
+    final excerpt = within(find.text(_topics[0].excerpt!));
+    final time = within(find.byKey(const ValueKey('inbox-row-time-1')));
+    final posters = within(find.byType(DAvatarGroup));
+    final activity = within(
+      find.byKey(const ValueKey('topic-card-activity-1')),
+    );
+    final bounds = tester.getRect(card);
+    expect(bounds.left, 16, reason: '$platform at $width');
+    expect(bounds.right, width - 16, reason: '$platform at $width');
+    expect(tester.getTopLeft(title).dy - bounds.top, 12);
+    expect(tester.getTopLeft(excerpt).dy - tester.getBottomLeft(title).dy, 5);
+    expect(tester.getTopLeft(posters).dy - tester.getBottomLeft(excerpt).dy, 7);
+    expect(
+      tester.getCenter(time).dy,
+      closeTo(tester.getCenter(posters).dy, .01),
+    );
+    expect(tester.getRect(time).right, width - 16);
+    expect(tester.getSize(posters), const Size(59, 20));
+    expect(tester.getSize(title).width, lessThanOrEqualTo(760));
+    expect(tester.getSize(excerpt).width, lessThanOrEqualTo(760));
+    expect(
+      tester.getRect(activity).bottom,
+      lessThanOrEqualTo(bounds.bottom - 12),
+    );
+    expect(
+      within(find.byType(DBadge)).evaluate().length,
+      1,
+      reason: 'Only the unread count is a badge.',
+    );
+    final avatarWidgets = tester
+        .widgetList<DAvatar>(within(find.byType(DAvatar)))
+        .toList();
+    expect(avatarWidgets.where((a) => a.ring).length, 1);
+    expect(avatarWidgets.last.ringStyle, DAvatarRingStyle.outside);
+    expect(within(find.text('24')), findsOneWidget);
+    expect(within(find.text('19')), findsOneWidget);
+    expect(within(find.textContaining('Last post by')), findsNothing);
+    final status = within(find.byKey(const ValueKey('topic-card-status-1')));
+    expect(tester.getRect(status).right, width - 16);
+    expect(tester.takeException(), isNull);
+  }
+
   for (final platform in [
     TargetPlatform.iOS,
     TargetPlatform.android,
     TargetPlatform.macOS,
   ]) {
-    for (final width in [
-      320.0,
-      if (platform == TargetPlatform.iOS) 390.0,
-      590.0,
-      1200.0,
-    ]) {
-      testWidgets('mockup card geometry on $platform at $width', (
-        tester,
-      ) async {
-        await _pump(tester, width: width, platform: platform);
-        final card = find.byKey(const ValueKey('topic-card-1'));
-        Finder within(Finder finder) =>
-            find.descendant(of: card, matching: finder);
-        final title = within(find.byType(TopicTitle));
-        final excerpt = within(find.text(_topics[0].excerpt!));
-        final time = within(find.byKey(const ValueKey('inbox-row-time-1')));
-        final posters = within(find.byType(DAvatarGroup));
-        final activity = within(
-          find.byKey(const ValueKey('topic-card-activity-1')),
-        );
-        final bounds = tester.getRect(card);
-        expect(bounds.left, 16);
-        expect(bounds.right, width - 16);
-        expect(tester.getTopLeft(title).dy - bounds.top, 12);
-        expect(
-          tester.getTopLeft(excerpt).dy - tester.getBottomLeft(title).dy,
-          5,
-        );
-        expect(
-          tester.getTopLeft(posters).dy - tester.getBottomLeft(excerpt).dy,
-          7,
-        );
-        expect(
-          tester.getCenter(time).dy,
-          closeTo(tester.getCenter(posters).dy, .01),
-        );
-        expect(tester.getRect(time).right, width - 16);
-        expect(tester.getSize(posters), const Size(59, 20));
-        expect(tester.getSize(title).width, lessThanOrEqualTo(760));
-        expect(tester.getSize(excerpt).width, lessThanOrEqualTo(760));
-        expect(
-          tester.getRect(activity).bottom,
-          lessThanOrEqualTo(bounds.bottom - 12),
-        );
-        expect(
-          within(find.byType(DBadge)).evaluate().length,
-          1,
-          reason: 'Only the unread count is a badge.',
-        );
-        final avatarWidgets = tester
-            .widgetList<DAvatar>(within(find.byType(DAvatar)))
-            .toList();
-        expect(avatarWidgets.where((a) => a.ring).length, 1);
-        expect(avatarWidgets.last.ringStyle, DAvatarRingStyle.outside);
-        expect(within(find.text('24')), findsOneWidget);
-        expect(within(find.text('19')), findsOneWidget);
-        expect(within(find.textContaining('Last post by')), findsNothing);
-        final status = within(
-          find.byKey(const ValueKey('topic-card-status-1')),
-        );
-        expect(tester.getRect(status).right, width - 16);
-        expect(tester.takeException(), isNull);
-      });
-    }
+    testWidgets('mockup card geometry on $platform across compact widths', (
+      tester,
+    ) async {
+      await _pump(tester, width: 320, platform: platform);
+      expectCardGeometry(tester, platform, 320);
+      for (final width in [if (platform == TargetPlatform.iOS) 390.0, 590.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 720));
+        await tester.pumpAndSettle();
+        expectCardGeometry(tester, platform, width);
+      }
+    });
+
+    testWidgets('mockup card geometry on $platform at 1200', (tester) async {
+      await _pump(tester, width: 1200, platform: platform);
+      expectCardGeometry(tester, platform, 1200);
+    });
   }
 
   for (final width in [390.0, 1200.0]) {

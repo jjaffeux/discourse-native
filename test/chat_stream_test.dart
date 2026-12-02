@@ -565,35 +565,36 @@ void main() {
     };
 
     for (final fixture in fixtures.entries) {
-      for (final lastRead in <int?>[null, 0, 2, 4, 6, 8]) {
-        test(
-          '${fixture.key} with last read $lastRead matches full projection',
-          () {
-            final source = fixture.value;
-            final held = source.sublist(1, 8);
-            for (final start in [2, 4]) {
-              final next = source.sublist(start);
-              final projected = forward(held, next, lastRead: lastRead);
-              expect(projected, isNotNull);
-              expect(
-                projected,
-                buildChatStream(next, lastReadMessageId: lastRead),
-                reason: 'Forward overlap beginning at ${next.first.id}',
-              );
-            }
-            for (final end in [5, 7]) {
-              final next = source.sublist(0, end);
-              final projected = backward(held, next, lastRead: lastRead);
-              expect(projected, isNotNull);
-              expect(
-                projected,
-                buildChatStream(next, lastReadMessageId: lastRead),
-                reason: 'Backward overlap ending at ${next.last.id}',
-              );
-            }
-          },
-        );
-      }
+      test('${fixture.key} matches full projection at each read boundary', () {
+        final source = fixture.value;
+        final held = source.sublist(1, 8);
+        for (final lastRead in <int?>[null, 0, 2, 4, 6, 8]) {
+          for (final start in [2, 4]) {
+            final next = source.sublist(start);
+            final projected = forward(held, next, lastRead: lastRead);
+            final reason =
+                'Forward overlap beginning at ${next.first.id}, last read $lastRead';
+            expect(projected, isNotNull, reason: reason);
+            expect(
+              projected,
+              buildChatStream(next, lastReadMessageId: lastRead),
+              reason: reason,
+            );
+          }
+          for (final end in [5, 7]) {
+            final next = source.sublist(0, end);
+            final projected = backward(held, next, lastRead: lastRead);
+            final reason =
+                'Backward overlap ending at ${next.last.id}, last read $lastRead';
+            expect(projected, isNotNull, reason: reason);
+            expect(
+              projected,
+              buildChatStream(next, lastReadMessageId: lastRead),
+              reason: reason,
+            );
+          }
+        }
+      });
     }
 
     test('reuses the unchanged middle rows in either direction', () {
