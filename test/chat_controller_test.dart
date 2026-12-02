@@ -862,7 +862,7 @@ void main() {
     );
 
     group('judges where an open will land from what it holds', () {
-      for (final (name, lastRead, unread, messageId, away) in [
+      const cases = [
         ('caught up', 50, 0, null, false),
         ('never read', null, 0, null, false),
         ('a couple of unread messages', 48, 2, null, false),
@@ -870,14 +870,16 @@ void main() {
         ('muted, so behind with no unread count', 20, 0, null, true),
         ('a linked message in history', 50, 0, 20, true),
         ('a linked newest message', 20, 30, 50, false),
-      ]) {
-        test(name, () async {
-          final subject = build(
-            channels: {
-              site: ChatChannels(
-                public: [
+      ];
+      test('classifies each channel without fetching any messages', () async {
+        final subject = build(
+          channels: {
+            site: ChatChannels(
+              public: [
+                for (final (index, (_, lastRead, unread, _, _))
+                    in cases.indexed)
                   ChatChannel(
-                    id: 9,
+                    id: index + 9,
                     title: 'Support',
                     kind: ChatChannelKind.category,
                     membership: ChatMembership(
@@ -887,22 +889,25 @@ void main() {
                     tracking: ChatTracking(unreadCount: unread),
                     lastMessageId: 50,
                   ),
-                ],
-              ),
-            },
-          );
-          await subject.chat.loadChannels(site);
+              ],
+            ),
+          },
+        );
+        expect(subject.chat.opensAwayFromLatest(site, 9), isFalse);
+        await subject.chat.loadChannels(site);
 
+        for (final (index, (name, _, _, messageId, away)) in cases.indexed) {
           expect(
-            subject.chat.opensAwayFromLatest(site, 9, messageId: messageId),
+            subject.chat.opensAwayFromLatest(
+              site,
+              index + 9,
+              messageId: messageId,
+            ),
             away,
+            reason: name,
           );
-          expect(subject.api.chatMessagesRequested, isEmpty);
-        });
-      }
-
-      test('a channel it does not hold has no landing to judge', () {
-        expect(build().chat.opensAwayFromLatest(site, 9), isFalse);
+          expect(subject.api.chatMessagesRequested, isEmpty, reason: name);
+        }
       });
     });
 
@@ -7014,11 +7019,12 @@ void main() {
       });
     }
 
-    for (final uploadId in <int?>[null, 0, -1]) {
-      test('blank edits require a valid upload identity ($uploadId)', () async {
-        final subject = build(currentUser: currentUser);
-        addTearDown(subject.chat.dispose);
-        subject.store.put(site, channel(9));
+    test('blank edits require a valid upload identity', () async {
+      final subject = build(currentUser: currentUser);
+      addTearDown(subject.chat.dispose);
+      subject.store.put(site, channel(9));
+      for (final uploadId in <int?>[null, 0, -1]) {
+        final reason = 'upload ID: $uploadId';
         final uploads = [
           if (uploadId != null)
             ChatUpload(
@@ -7037,7 +7043,11 @@ void main() {
           uploads: uploads,
         );
         subject.store.put(site, held);
-        expect(subject.chat.canEditMessage(site, held), isFalse);
+        expect(
+          subject.chat.canEditMessage(site, held),
+          isFalse,
+          reason: reason,
+        );
         subject.store.put(
           site,
           held.withPendingEdit(
@@ -7051,10 +7061,11 @@ void main() {
         expect(
           await subject.chat.editMessage(site, 12, ' \n ', uploads: uploads),
           'A message cannot be empty.',
+          reason: reason,
         );
-        expect(subject.api.chatMessagesEdited, isEmpty);
-      });
-    }
+        expect(subject.api.chatMessagesEdited, isEmpty, reason: reason);
+      }
+    });
 
     test('projects source immediately and retains attachment IDs', () async {
       final gate = Completer<void>();
