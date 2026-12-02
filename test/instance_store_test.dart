@@ -62,89 +62,38 @@ void main() {
       }
     });
 
-    test('keeps valid sites when another stored entry is malformed', () async {
-      SharedPreferences.setMockInitialValues({
-        'discourse_native.instances': '''[
-          {"url":"https://one.example","title":"One"},
-          {"url":7,"title":"Broken"},
-          null,
-          {"url":"https://two.example","title":"Two"},
-          {"url":"https://one.example","title":"Duplicate"}
-        ]''',
-      });
-
-      final loaded = await store.load();
-
-      expect(loaded.map((instance) => instance.url), [
-        'https://one.example',
-        'https://two.example',
-      ]);
-      expect(loaded.map((instance) => instance.title), ['One', 'Two']);
-    });
-
-    test('keeps HTTPS and loopback HTTP origins in canonical form', () async {
-      SharedPreferences.setMockInitialValues({
-        'discourse_native.instances': jsonEncode([
-          {'url': 'https://secure.example/', 'title': 'Secure'},
-          {'url': 'https://secure-port.example:8443', 'title': 'Secure port'},
-          {'url': 'http://localhost:3000/', 'title': 'Localhost'},
-          {'url': 'http://dev.localhost:4200', 'title': 'Localhost subdomain'},
-          {'url': 'http://127.42.0.1:8080', 'title': 'IPv4 loopback'},
-          {'url': 'http://[::1]:3000', 'title': 'IPv6 loopback'},
-        ]),
-      });
-
-      final loaded = await store.load();
-
-      expect(loaded.map((instance) => instance.url), [
-        'https://secure.example',
-        'https://secure-port.example:8443',
-        'http://localhost:3000',
-        'http://dev.localhost:4200',
-        'http://127.42.0.1:8080',
-        'http://[::1]:3000',
-      ]);
-      expect(loaded.map((instance) => instance.host), [
-        'secure.example',
-        'secure-port.example:8443',
-        'localhost:3000',
-        'dev.localhost:4200',
-        '127.42.0.1:8080',
-        '::1:3000',
-      ]);
-    });
-
-    test('drops unsafe and malformed stored forum bases', () async {
-      SharedPreferences.setMockInitialValues({
-        'discourse_native.instances': jsonEncode([
-          {'url': 'https://kept.example', 'title': 'Kept'},
-          {'url': 'http://remote.example', 'title': 'Plaintext remote'},
-          {'url': 'ftp://remote.example', 'title': 'Wrong scheme'},
-          {'url': '//relative.example', 'title': 'Scheme relative'},
-          {'url': 'relative.example', 'title': 'Relative'},
-          {
-            'url': 'https://reader:password@remote.example',
-            'title': 'Credentials',
-          },
-          {'url': 'https://remote.example?api_key=secret', 'title': 'Query'},
-          {'url': 'https://remote.example#secret', 'title': 'Fragment'},
-          {'url': 'https://remote.example:invalid', 'title': 'Invalid port'},
-          {'url': 'https://[broken', 'title': 'Malformed'},
-        ]),
-      });
-
-      final loaded = await store.load();
-
-      expect(loaded, hasLength(1));
-      expect(loaded.single.url, 'https://kept.example');
-      expect(loaded.single.host, 'kept.example');
-    });
-
     test(
-      'keeps a forum served from a subfolder, without its root slash',
+      'restores valid forum bases in order and skips invalid entries',
       () async {
         SharedPreferences.setMockInitialValues({
           'discourse_native.instances': jsonEncode([
+            {'url': 'https://one.example', 'title': 'One'},
+            {'url': 7, 'title': 'Broken'},
+            null,
+            {'url': 'https://two.example', 'title': 'Two'},
+            {'url': 'https://one.example', 'title': 'Duplicate'},
+            {'url': 'https://kept.example', 'title': 'Kept'},
+            {'url': 'http://remote.example', 'title': 'Plaintext remote'},
+            {'url': 'ftp://remote.example', 'title': 'Wrong scheme'},
+            {'url': '//relative.example', 'title': 'Scheme relative'},
+            {'url': 'relative.example', 'title': 'Relative'},
+            {
+              'url': 'https://reader:password@remote.example',
+              'title': 'Credentials',
+            },
+            {'url': 'https://remote.example?api_key=secret', 'title': 'Query'},
+            {'url': 'https://remote.example#secret', 'title': 'Fragment'},
+            {'url': 'https://remote.example:invalid', 'title': 'Invalid port'},
+            {'url': 'https://[broken', 'title': 'Malformed'},
+            {'url': 'https://secure.example/', 'title': 'Secure'},
+            {'url': 'https://secure-port.example:8443', 'title': 'Secure port'},
+            {'url': 'http://localhost:3000/', 'title': 'Localhost'},
+            {
+              'url': 'http://dev.localhost:4200',
+              'title': 'Localhost subdomain',
+            },
+            {'url': 'http://127.42.0.1:8080', 'title': 'IPv4 loopback'},
+            {'url': 'http://[::1]:3000', 'title': 'IPv6 loopback'},
             {'url': 'https://remote.example/forum/', 'title': 'Subfolder'},
             {'url': 'https://root.example/', 'title': 'Root'},
             {'url': 'https://remote.example/forum-b/', 'title': 'Other'},
@@ -154,11 +103,33 @@ void main() {
 
         final loaded = await store.load();
 
-        expect(loaded.map((instance) => instance.url), [
-          'https://remote.example/forum',
-          'https://root.example',
-          'https://remote.example/forum-b',
-        ]);
+        expect(
+          loaded.map(
+            (instance) => (instance.url, instance.host, instance.title),
+          ),
+          [
+            ('https://one.example', 'one.example', 'One'),
+            ('https://two.example', 'two.example', 'Two'),
+            ('https://kept.example', 'kept.example', 'Kept'),
+            ('https://secure.example', 'secure.example', 'Secure'),
+            (
+              'https://secure-port.example:8443',
+              'secure-port.example:8443',
+              'Secure port',
+            ),
+            ('http://localhost:3000', 'localhost:3000', 'Localhost'),
+            (
+              'http://dev.localhost:4200',
+              'dev.localhost:4200',
+              'Localhost subdomain',
+            ),
+            ('http://127.42.0.1:8080', '127.42.0.1:8080', 'IPv4 loopback'),
+            ('http://[::1]:3000', '::1:3000', 'IPv6 loopback'),
+            ('https://remote.example/forum', 'remote.example', 'Subfolder'),
+            ('https://root.example', 'root.example', 'Root'),
+            ('https://remote.example/forum-b', 'remote.example', 'Other'),
+          ],
+        );
       },
     );
 
