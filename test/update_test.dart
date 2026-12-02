@@ -186,15 +186,10 @@ void main() {
         );
         await expectLater(updater.download(release('1.4.0')), failure);
         await expectLater(updater.installAndRestart(), failure);
+        await expectLater(updater.discard(), completes);
+        await expectLater(updater.discard(), completes);
       },
     );
-
-    test('discarding an unsupported updater is repeatedly harmless', () async {
-      const updater = UnsupportedUpdater();
-
-      await expectLater(updater.discard(), completes);
-      await expectLater(updater.discard(), completes);
-    });
 
     test('a build the release pipeline never stamped is not a release', () {
       // No --dart-define under `flutter test`, so a local build never presents
@@ -243,19 +238,26 @@ void main() {
       expect(controller.available, isNull);
     });
 
-    test('a check the user started reports what went wrong', () async {
-      final controller = controllerWith(
-        updater: FakeUpdater(
-          isSupported: true,
-          checkFailure: const UpdateException(UpdateFailure.unreachable),
-        ),
-      );
+    test(
+      'reports an unreachable updater only for a user-started check',
+      () async {
+        final controller = controllerWith(
+          updater: FakeUpdater(
+            isSupported: true,
+            checkFailure: const UpdateException(UpdateFailure.unreachable),
+          ),
+        );
 
-      await controller.check();
+        await controller.check(silent: true);
+        expect(controller.error, isNull);
+        expect(controller.status, UpdateStatus.idle);
 
-      expect(controller.status, UpdateStatus.failed);
-      expect(controller.error, contains("Couldn't reach"));
-    });
+        await controller.check();
+
+        expect(controller.status, UpdateStatus.failed);
+        expect(controller.error, contains("Couldn't reach"));
+      },
+    );
 
     test('a check that dies of something else can be tried again', () async {
       final updater = FakeUpdater(
@@ -279,20 +281,6 @@ void main() {
         updater: FakeUpdater(
           isSupported: true,
           checkFailure: StateError('adapter bug'),
-        ),
-      );
-
-      await controller.check(silent: true);
-
-      expect(controller.error, isNull);
-      expect(controller.status, UpdateStatus.idle);
-    });
-
-    test('a check nobody asked for fails quietly', () async {
-      final controller = controllerWith(
-        updater: FakeUpdater(
-          isSupported: true,
-          checkFailure: const UpdateException(UpdateFailure.unreachable),
         ),
       );
 
