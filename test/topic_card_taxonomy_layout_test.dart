@@ -28,6 +28,7 @@ void main() {
         return measure(text);
       },
     );
+    expect(result.abridged, isTrue);
     expect(result.leaf, 'Category');
     expect(result.visibleTags, 1);
     expect(result.stub, '#b…');
@@ -48,18 +49,6 @@ void main() {
     expect(layout(437).abridged, isFalse);
     expect(layout(436).abridged, isTrue);
   });
-
-  test(
-    'whole tags precede an end-clipped stub and an exact remaining count',
-    () {
-      final result = layout(350);
-      expect(result.abridged, isTrue);
-      expect(result.leaf, 'Category');
-      expect(result.visibleTags, 1);
-      expect(result.stub, '#b…');
-      expect(result.remainingTags, 1);
-    },
-  );
 
   test('a stub needs at least 30px after reserving the overflow count', () {
     // The measured +N is 20px in this font, exceeding the 16px minimum.

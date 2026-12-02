@@ -76,7 +76,7 @@ void main() {
       raw: 'a',
     );
 
-    test('adds the like and the permission to undo it', () {
+    test('adds and removes a like with the corresponding permissions', () {
       final liked = post.withLike(true);
 
       expect(liked.raw, 'a');
@@ -85,10 +85,8 @@ void main() {
       expect(liked.canLike, isFalse);
       expect(liked.canUnlike, isTrue);
       expect(liked.canToggleLike, isTrue);
-    });
 
-    test('removes the like and restores permission to like', () {
-      final unliked = post.withLike(true).withLike(false);
+      final unliked = liked.withLike(false);
 
       expect(unliked.likeCount, 2);
       expect(unliked.liked, isFalse);
