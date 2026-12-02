@@ -176,6 +176,7 @@ class _Voters extends StatefulWidget {
 }
 
 class _VotersState extends State<_Voters> {
+  final _scrollController = ScrollController();
   PostVotingVoters? _value;
   Object? _error;
   bool _loading = true;
@@ -240,6 +241,7 @@ class _VotersState extends State<_Voters> {
     ++_generation;
     widget.reader.removeListener(_changed);
     widget.services.removeListener(_changed);
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -259,7 +261,8 @@ class _VotersState extends State<_Voters> {
     if (value == null || value.total == 0) {
       return Text(context.l10n.postVotingNoVoters);
     }
-    return SingleChildScrollView(
+    return DScrollViewport(
+      controller: _scrollController,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
