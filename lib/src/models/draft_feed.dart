@@ -17,6 +17,7 @@ class DraftFeed {
     this.error,
     this.deletionError = false,
     this.retryPrevious = false,
+    this.retryNext = false,
     this.requiresRefresh = false,
     this.retainedAllRows = true,
     this.window = const AccountFeedWindow.empty(),
@@ -37,6 +38,7 @@ class DraftFeed {
   final String? error;
   final bool deletionError;
   final bool retryPrevious;
+  final bool retryNext;
   final bool requiresRefresh;
   final bool retainedAllRows;
   final AccountFeedWindow<UserDraft> window;
@@ -139,11 +141,16 @@ class DraftFeed {
       retainedAllRows: retainedAllRows,
       error: deletionError ? null : error,
       retryPrevious: retryPrevious,
+      retryNext: retryNext,
       window: updated,
     );
   }
 
-  DraftFeed withError(String message, {bool deleting = false}) => DraftFeed(
+  DraftFeed withError(
+    String message, {
+    bool deleting = false,
+    bool retryNext = false,
+  }) => DraftFeed(
     drafts: drafts,
     loading: deleting && loading,
     loadingPrevious: deleting && loadingPrevious,
@@ -154,6 +161,7 @@ class DraftFeed {
     error: message,
     deletionError: deleting,
     retryPrevious: loadingPrevious,
+    retryNext: retryNext,
     requiresRefresh: requiresRefresh,
     retainedAllRows: retainedAllRows,
     window: window,
@@ -170,6 +178,7 @@ class DraftFeed {
     error: error,
     deletionError: deletionError,
     retryPrevious: retryPrevious,
+    retryNext: retryNext,
     requiresRefresh: true,
     retainedAllRows: retainedAllRows,
     window: window,
@@ -185,6 +194,7 @@ class DraftFeed {
     error: error,
     deletionError: deletionError,
     retryPrevious: retryPrevious,
+    retryNext: retryNext,
     requiresRefresh: requiresRefresh,
     retainedAllRows: retainedAllRows,
     window: window,

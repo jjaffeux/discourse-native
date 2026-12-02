@@ -144,6 +144,7 @@ final class DraftListController extends FrameSafeNotifier
     loadPrevious = loadPrevious && !refresh;
     if (!refresh && loadPrevious && !held.hasPrevious) return;
     if (!refresh && !loadPrevious && held.loaded && !held.hasMore) return;
+    final loadingNext = held.loaded && !refresh && !loadPrevious;
 
     final request = Object();
     account.request = request;
@@ -164,6 +165,7 @@ final class DraftListController extends FrameSafeNotifier
         _commit(account, request, () {
           account.feed = account.feed.withError(
             appL10n.reconnectToToSeeYourDrafts((instance.host).toString()),
+            retryNext: loadingNext,
           );
         });
         return;
@@ -231,6 +233,7 @@ final class DraftListController extends FrameSafeNotifier
           refresh || current.drafts.isEmpty
               ? appL10n.couldnTLoadDraftsFrom((instance.host).toString())
               : appL10n.couldnTLoadMoreDraftsFrom((instance.host).toString()),
+          retryNext: loadingNext,
         );
       });
     } finally {

@@ -1140,6 +1140,51 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('Retry requests the failed next Drafts page', (tester) async {
+      final saved = [
+        for (var index = 0; index < 31; index++)
+          UserDraft(
+            key: 'topic_$index',
+            sequence: 1,
+            data: ComposerDraft(reply: 'Body $index'),
+            topicId: index + 1,
+            title: 'Draft $index',
+          ),
+      ];
+      final api = _RefreshDraftsApi(saved);
+      final fixture = await _pumpList(tester, api: api, userDrafts: saved);
+      final drafts = fixture.controller.draftList;
+      final site = fixture.controller.instances.firstWhere(
+        (instance) => instance.url == _siteUrl,
+      );
+
+      final response = api.response = Completer<UserDraftPage>();
+      final more = drafts.load(site);
+      await tester.pump();
+      response.completeError(StateError('offline'));
+      await more;
+      await tester.pumpAndSettle();
+
+      expect(api.userDraftRequests.map((request) => request.offset), [0, 30]);
+      expect(
+        find.text("Couldn't load more drafts from meta.discourse.org."),
+        findsOneWidget,
+      );
+      expect(drafts.feedFor(_siteUrl).drafts, saved.take(30));
+
+      api.response = null;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(api.userDraftRequests.map((request) => request.offset), [
+        0,
+        30,
+        30,
+      ]);
+      expect(drafts.feedFor(_siteUrl).drafts, saved);
+      expect(find.text('Retry'), findsNothing);
+    });
+
     testWidgets('mounting a cached full page preserves its continuation', (
       tester,
     ) async {

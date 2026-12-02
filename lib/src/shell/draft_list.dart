@@ -91,12 +91,17 @@ class _DraftListViewState extends State<DraftListView> {
     });
   }
 
-  Future<void> _refresh() async {
+  Future<void> _retry() async {
     final controller = ShellScope.read(context);
     final instance = _instance(controller);
-    if (instance != null) {
-      await controller.draftList.load(instance, refresh: true);
-    }
+    if (instance == null) return;
+    final drafts = controller.draftList;
+    final feed = drafts.feedFor(instance.url);
+    await drafts.load(
+      instance,
+      refresh: !feed.retryPrevious && !feed.retryNext,
+      loadPrevious: feed.retryPrevious,
+    );
   }
 
   Future<void> _remove(UserDraft draft) async {
@@ -182,7 +187,7 @@ class _DraftListViewState extends State<DraftListView> {
         icon: DIcons.triangleExclamation,
         title: feed.error!,
         actionLabel: appL10n.tryAgain,
-        onAction: _refresh,
+        onAction: _retry,
       );
     }
 
@@ -190,7 +195,7 @@ class _DraftListViewState extends State<DraftListView> {
       siteUrl: widget.siteUrl,
       feed: feed,
       controller: controller,
-      onRefresh: _refresh,
+      onRetry: _retry,
       onRemove: _remove,
       instance: instance,
       headerSpacer: header.spacer,
@@ -370,7 +375,7 @@ class _Drafts extends StatelessWidget {
     required this.siteUrl,
     required this.feed,
     required this.controller,
-    required this.onRefresh,
+    required this.onRetry,
     required this.onRemove,
     required this.instance,
     required this.headerSpacer,
@@ -379,7 +384,7 @@ class _Drafts extends StatelessWidget {
   final String siteUrl;
   final DraftFeed feed;
   final ShellController controller;
-  final Future<void> Function() onRefresh;
+  final Future<void> Function() onRetry;
   final ValueChanged<UserDraft> onRemove;
   final DiscourseInstance instance;
   final Widget headerSpacer;
@@ -456,14 +461,7 @@ class _Drafts extends StatelessWidget {
                             action: DAlertAction(
                               child: DButton(
                                 label: Text(context.l10n.retry),
-                                onPressed: () => unawaited(
-                                  feed.retryPrevious
-                                      ? controller.draftList.load(
-                                          instance,
-                                          loadPrevious: true,
-                                        )
-                                      : onRefresh(),
-                                ),
+                                onPressed: () => unawaited(onRetry()),
                                 variant: DButtonVariant.link,
                               ),
                             ),
