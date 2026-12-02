@@ -28,11 +28,8 @@ Future<String?> showEmojiPicker({
   String initialQuery = '',
   Rect? anchor,
   BuildContext? anchorContext,
+  bool centeredOnDesktop = false,
 }) async {
-  final resolvedAnchorContext = anchorContext ?? context;
-  final anchorPresence = EmojiPickerAnchor.maybePresenceOf(
-    resolvedAnchorContext,
-  );
   final controller = EmojiPickerController(
     siteUrl: siteUrl,
     context: pickerContext,
@@ -95,6 +92,43 @@ Future<String?> showEmojiPicker({
       );
     }
 
+    if (centeredOnDesktop) {
+      final searchFocus = FocusNode(debugLabel: 'emoji picker search');
+      return await showDDialog<String>(
+        context: context,
+        useRootNavigator: true,
+        initialFocusNode: searchFocus,
+        barrierLabel: appL10n.dismissEmojiPicker,
+        builder: (context, dialog) => DDialogContent(
+          key: const ValueKey('emoji-picker-desktop-dialog'),
+          maxWidth: _desktopPickerWidth,
+          maxHeight: 436,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 9),
+          children: [
+            DDialogHeader(
+              children: [DDialogTitle(child: Text(context.l10n.emoji))],
+            ),
+            Expanded(
+              child: _EmojiPickerFocusOwner(
+                focusNode: searchFocus,
+                child: EmojiPicker(
+                  controller: controller,
+                  searchFocusNode: searchFocus,
+                  touch: false,
+                  onPicked: dialog.close,
+                  onDismiss: dialog.close,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final resolvedAnchorContext = anchorContext ?? context;
+    final anchorPresence = EmojiPickerAnchor.maybePresenceOf(
+      resolvedAnchorContext,
+    );
     final resolvedAnchor = anchor ?? _anchorRect(resolvedAnchorContext);
     final popup = DPopoverController();
     final searchFocus = FocusNode(debugLabel: 'emoji picker search');
@@ -792,8 +826,7 @@ class _EmojiPickerState extends State<EmojiPicker> {
 
   KeyEventResult _onSearchKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    if (_isTouch &&
-        _search.value.composing.isCollapsed &&
+    if (_search.value.composing.isCollapsed &&
         (event.logicalKey == LogicalKeyboardKey.enter ||
             event.logicalKey == LogicalKeyboardKey.numpadEnter)) {
       _submitSearch();
@@ -960,24 +993,26 @@ class _SearchAndTone extends StatelessWidget {
       onKeyEvent: onSearchKey,
       child: DInput(
         key: const ValueKey('emoji-picker-search'),
-        style: touch ? null : Theme.of(context).textTheme.bodyMedium,
+        style: touch
+            ? null
+            : Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontSize: DControlStyle.labelFontSize,
+              ),
         controller: search,
         focusNode: searchFocus,
         autofocus: true,
         inputFormatters: [LengthLimitingTextInputFormatter(100)],
         textInputAction: TextInputAction.search,
         onChanged: controller.updateQuery,
-        onEditingComplete: touch ? searchFocus.requestFocus : null,
-        onSubmitted: touch ? (_) => onSubmit() : null,
+        onEditingComplete: searchFocus.requestFocus,
+        onSubmitted: (_) => onSubmit(),
         semanticLabel: context.l10n.searchEmoji,
         hintText: context.l10n.searchEmoji,
-        prefix: touch
-            ? DIcon(
-                DIcons.magnifyingGlass,
-                size: 15.5,
-                color: DTokens.of(context).mutedForeground,
-              )
-            : const DIcon(DIcons.magnifyingGlass),
+        prefix: DIcon(
+          DIcons.magnifyingGlass,
+          size: touch ? 15.5 : 12,
+          color: DTokens.of(context).mutedForeground,
+        ),
         suffix: search.text.isEmpty
             ? null
             : DButton.iconOnly(
@@ -997,13 +1032,11 @@ class _SearchAndTone extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
-          child: touch
-              ? DInputGroup(
-                  borderless: true,
-                  variant: DInputGroupVariant.quiet,
-                  children: [field],
-                )
-              : field,
+          child: DInputGroup(
+            borderless: true,
+            variant: DInputGroupVariant.quiet,
+            children: [field],
+          ),
         ),
         const SizedBox(width: DSpacing.controlGap),
         _ToneMenu(controller: controller),

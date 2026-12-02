@@ -352,9 +352,12 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('topic composer inserts a picker selection at captured caret', (
+  testWidgets('topic composer centers its picker and inserts at the caret', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final shell = await _openComposer();
     addTearDown(shell.dispose);
     final composer = shell.visibleComposer!;
@@ -366,14 +369,18 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('composer-emoji-picker')));
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('emoji-picker-desktop-popover')),
-      findsOneWidget,
+    final pickerSurface = find.byKey(
+      const ValueKey('emoji-picker-desktop-dialog'),
     );
-    await tester.tap(find.byTooltip(':wave:'));
+    expect(tester.getCenter(pickerSurface), const Offset(720, 450));
+    expect(tester.getSize(pickerSurface), const Size(420, 436));
+    final search = find.byKey(const ValueKey('emoji-picker-search'));
+    await tester.enterText(search, 'wave');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
     expect(composer.text.text, 'Before :wave:After');
+    expect(pickerSurface, findsNothing);
     expect(composer.focus.hasFocus, isTrue);
     await tester.pump(const Duration(seconds: 3));
   });
@@ -440,7 +447,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(
-      find.byKey(const ValueKey('emoji-picker-desktop-popover')),
+      find.byKey(const ValueKey('emoji-picker-desktop-dialog')),
       findsNothing,
     );
 
