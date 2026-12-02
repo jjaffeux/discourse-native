@@ -372,34 +372,30 @@ void main() {
     },
   );
 
-  test('width threshold is independent of target and height', () async {
+  test('resize threshold and target can each preserve image width', () async {
     final source = _file('wide.png', img.encodePng(_image(), level: 0));
-    final result = await prepare(
-      source,
-      options: const ComposerImageOptimization(
-        bytesThreshold: 1,
-        resizeDimensionsThreshold: 120,
-        resizeWidthTarget: 60,
-      ),
-    );
-    final decoded = img.decodeJpg(await _read(result.file))!;
-    expect((decoded.width, decoded.height), (120, 80));
-    await result.dispose();
-  });
+    const cases = [
+      (threshold: 120, target: 60, reason: 'image meets the resize threshold'),
+      (threshold: 10, target: 1920, reason: 'target would enlarge the image'),
+    ];
 
-  test('a custom target never upscales an image', () async {
-    final source = _file('wide.png', img.encodePng(_image(), level: 0));
-    final result = await prepare(
-      source,
-      options: const ComposerImageOptimization(
-        bytesThreshold: 1,
-        resizeDimensionsThreshold: 10,
-        resizeWidthTarget: 1920,
-      ),
-    );
-    final decoded = img.decodeJpg(await _read(result.file))!;
-    expect((decoded.width, decoded.height), (120, 80));
-    await result.dispose();
+    for (final (threshold: threshold, target: target, reason: reason)
+        in cases) {
+      final result = await prepare(
+        source,
+        options: ComposerImageOptimization(
+          bytesThreshold: 1,
+          resizeDimensionsThreshold: threshold,
+          resizeWidthTarget: target,
+        ),
+      );
+      try {
+        final decoded = img.decodeJpg(await _read(result.file))!;
+        expect((decoded.width, decoded.height), (120, 80), reason: reason);
+      } finally {
+        await result.dispose();
+      }
+    }
   });
 
   test('unauthorized output formats preserve the original', () async {
