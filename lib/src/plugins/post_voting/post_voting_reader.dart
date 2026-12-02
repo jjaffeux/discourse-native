@@ -344,7 +344,7 @@ class _PostVotingReaderState extends State<PostVotingReader> {
         bodyBuilder: (header) => ContentReadingLane(
           builder: (context, lane) => DScrollBar(
             controller: _scroll,
-            child: SingleChildScrollView(
+            child: DScrollViewport(
               key: _viewport,
               controller: _scroll,
               padding: lane.padding,

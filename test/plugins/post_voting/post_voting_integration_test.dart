@@ -444,6 +444,26 @@ void main() {
       ),
     );
   }
+  testWidgets('scrolling the ranked reader remembers the answer in view', (
+    tester,
+  ) async {
+    final fixture = await pumpFixture(tester, const Size(1000, 480));
+    final firstAnswer = renderedText('Keep the boundaries simple');
+    final initialTop = tester.getTopLeft(firstAnswer).dy;
+
+    await Scrollable.ensureVisible(tester.element(firstAnswer), alignment: .2);
+    await frames(tester);
+
+    expect(tester.getTopLeft(firstAnswer).dy, lessThan(initialTop));
+    final saved = fixture.services.memory(
+      fixture.reader,
+      PostVotingOrder.votes,
+    );
+    expect(saved?.offset, greaterThan(0));
+    expect(saved?.anchorId, 103);
+
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   testWidgets('a live re-read that lands after the message redraws the score', (
     tester,
   ) async {
