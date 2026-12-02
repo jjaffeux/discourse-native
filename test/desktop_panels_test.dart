@@ -1377,77 +1377,70 @@ void main() {
     });
   }
 
-  testWidgets('the secondary panel folds away as the main panel opens up', (
-    tester,
-  ) async {
-    _openTopicTab(shell, _topic);
-    await _pump(tester, shell);
-    final reader = tester.getRect(_secondaryPanel);
-    await tester.tap(find.byKey(const ValueKey('panel-split-view-secondary')));
-    // The frame that lays the panels out anew, then the motion's first tick:
-    // nothing has moved yet.
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
-    expect(tester.getRect(_secondaryPanel), reader);
+  testWidgets(
+    'the secondary panel folds away and restores before the seam returns',
+    (tester) async {
+      _openTopicTab(shell, _topic);
+      await _pump(tester, shell);
+      final reader = tester.getRect(_secondaryPanel);
+      final seam = find.byKey(const ValueKey('main-panel-resize-handle'));
+      expect(seam, findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('panel-split-view-secondary')),
+      );
+      // The frame that lays the panels out anew, then the motion's first tick:
+      // nothing has moved yet.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getRect(_secondaryPanel), reader);
 
-    await tester.pump(const Duration(milliseconds: 100));
-    final folding = tester.getRect(_secondaryPanel);
-    expect(find.byType(TopicView), findsOneWidget);
-    expect(folding.left, greaterThan(reader.left));
-    expect(folding.left, lessThan(1200 + workspacePanelGap));
-    final list = tester.renderObject<RenderClipRRect>(
-      find.ancestor(of: _mainPanel, matching: find.byType(ClipRRect)).first,
-    );
-    // The list's revealed edge keeps one gap from the folding reader's edge.
-    expect(
-      list.clipper!.getClip(list.size).right,
-      closeTo(folding.left - workspacePanelGap, 0.01),
-    );
+      await tester.pump(const Duration(milliseconds: 100));
+      final folding = tester.getRect(_secondaryPanel);
+      expect(find.byType(TopicView), findsOneWidget);
+      expect(folding.left, greaterThan(reader.left));
+      expect(folding.left, lessThan(1200 + workspacePanelGap));
+      final list = tester.renderObject<RenderClipRRect>(
+        find.ancestor(of: _mainPanel, matching: find.byType(ClipRRect)).first,
+      );
+      // The list's revealed edge keeps one gap from the folding reader's edge.
+      expect(
+        list.clipper!.getClip(list.size).right,
+        closeTo(folding.left - workspacePanelGap, 0.01),
+      );
 
-    await tester.pumpAndSettle();
-    expect(find.byType(TopicView), findsNothing);
-    expect(tester.getRect(_mainPanel).right, 1200);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.pumpAndSettle();
+      expect(find.byType(TopicView), findsNothing);
+      expect(tester.getRect(_mainPanel).right, 1200);
+      expect(tester.takeException(), isNull);
+      expect(seam, findsNothing);
 
-  testWidgets('a restored panel slides back in before the seam returns', (
-    tester,
-  ) async {
-    _openTopicTab(shell, _topic);
-    await _pump(tester, shell);
-    final reader = tester.getRect(_secondaryPanel);
-    final seam = find.byKey(const ValueKey('main-panel-resize-handle'));
-    expect(seam, findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('panel-split-view-secondary')));
-    await tester.pumpAndSettle();
-    expect(seam, findsNothing);
+      _toggleSplit(tester);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      final folded = tester.getRect(_secondaryPanel);
+      expect(folded.left, 1200 + workspacePanelGap);
+      await tester.pump(const Duration(milliseconds: 100));
+      final opening = tester.getRect(_secondaryPanel);
+      expect(opening.left, inExclusiveRange(reader.left, folded.left));
+      expect(seam, findsNothing);
+      // The list keeps its wide layout until the motion settles, cut at one
+      // gap from the returning reader, so no hole opens between them.
+      expect(tester.getRect(_mainPanel).right, 1200);
+      final restoredList = tester.renderObject<RenderClipRRect>(
+        find.ancestor(of: _mainPanel, matching: find.byType(ClipRRect)).first,
+      );
+      expect(
+        restoredList.clipper!.getClip(restoredList.size).right,
+        closeTo(opening.left - workspacePanelGap, 0.01),
+      );
 
-    _toggleSplit(tester);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
-    final folded = tester.getRect(_secondaryPanel);
-    expect(folded.left, 1200 + workspacePanelGap);
-    await tester.pump(const Duration(milliseconds: 100));
-    final opening = tester.getRect(_secondaryPanel);
-    expect(opening.left, inExclusiveRange(reader.left, folded.left));
-    expect(seam, findsNothing);
-    // The list keeps its wide layout until the motion settles, cut at one
-    // gap from the returning reader, so no hole opens between them.
-    expect(tester.getRect(_mainPanel).right, 1200);
-    final list = tester.renderObject<RenderClipRRect>(
-      find.ancestor(of: _mainPanel, matching: find.byType(ClipRRect)).first,
-    );
-    expect(
-      list.clipper!.getClip(list.size).right,
-      closeTo(opening.left - workspacePanelGap, 0.01),
-    );
-
-    await tester.pumpAndSettle();
-    expect(tester.getRect(_secondaryPanel), reader);
-    expect(tester.getRect(_mainPanel).right, reader.left - workspacePanelGap);
-    expect(seam, findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.pumpAndSettle();
+      expect(tester.getRect(_secondaryPanel), reader);
+      expect(tester.getRect(_mainPanel).right, reader.left - workspacePanelGap);
+      expect(seam, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('with reduced motion a panel minimizes and restores at once', (
     tester,
