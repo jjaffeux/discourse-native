@@ -314,7 +314,7 @@ class _GifPickerState extends State<GifPicker> {
       );
     }
 
-    if (controller.isBusy || controller.searchPending) {
+    if (controller.loadingContent) {
       return _GifGridSkeleton(categories: !controller.hasActiveSearch);
     }
 

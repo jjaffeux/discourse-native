@@ -166,6 +166,39 @@ void main() {
     });
   }
 
+  testWidgets('shows no GIF matches while categories are still loading', (
+    tester,
+  ) async {
+    final api = _HeldGifsApi();
+    final controller = _controller(api);
+    addTearDown(controller.dispose);
+    final categories = controller.loadCategories();
+    await _pumpPicker(tester, controller);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('gif-picker-search')),
+      'cats',
+    );
+    await tester.pump();
+    expect(api.searches.single.query, 'cats');
+    api.searches.single.response.complete(const GifSearchPage.empty());
+    await tester.pump();
+
+    expect(find.text('No GIFs found.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('gif-picker-clear')));
+    await tester.pump();
+    final loading = find.byKey(const ValueKey('gif-picker-loading'));
+    expect(
+      tester.widget<DSkeletonRegion>(loading).semanticsLabel,
+      'Loading categories…',
+    );
+    api.categoryResponse.complete(const [_category]);
+    await tester.pump();
+    await categories;
+    expect(find.byKey(const ValueKey('gif-category-0')), findsOneWidget);
+  });
+
   testWidgets('an empty GIF page loads its continuation automatically', (
     tester,
   ) async {

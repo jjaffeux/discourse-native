@@ -59,7 +59,9 @@ final class GifPickerController extends ChangeNotifier {
   bool get searchPending => _searchPending;
   bool get searching => _searching;
   bool get loadingMore => _loadingMore;
-  bool get isBusy => _loadingCategories || _searching || _loadingMore;
+  bool get loadingContent => hasActiveSearch
+      ? _searchPending || _searching || _loadingMore
+      : _loadingCategories;
   bool get showingCategories => !hasActiveSearch && _categories.isNotEmpty;
   bool get isCurrent => _isCurrent;
   bool get canLoadMore =>
