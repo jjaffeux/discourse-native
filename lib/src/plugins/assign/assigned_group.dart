@@ -293,6 +293,7 @@ final class AssignedGroupMembersState {
   }) {
     final first = page.offset == 0;
     final next = first ? <AssignedGroupMember>[] : [...members];
+    final expectedLength = next.length + page.members.length;
     final seen = {for (final member in next) member.id};
     for (final member in page.members) {
       if (seen.add(member.id)) next.add(member);
@@ -300,7 +301,10 @@ final class AssignedGroupMembersState {
     return AssignedGroupMembersState(
       members: List.unmodifiable(next),
       groupAssignmentCount: page.groupAssignmentCount,
-      membersComplete: page.membersComplete && (first || membersComplete),
+      membersComplete:
+          page.membersComplete &&
+          next.length == expectedLength &&
+          (first || membersComplete),
       filtered: filtered,
       nextOffset: page.offset + page.limit,
       hasMore: page.hasMore,

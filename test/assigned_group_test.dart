@@ -92,7 +92,7 @@ void main() {
 
     expect(state.members.map((member) => member.id), [1, 2]);
     expect(state.assignmentCount, 10);
-    expect(state.exactAssignmentCount, 10);
+    expect(state.exactAssignmentCount, isNull);
     expect(state.groupAssignmentCount, 1);
     expect(state.nextOffset, 100);
     expect(state.hasMore, isFalse);
@@ -111,6 +111,28 @@ void main() {
     expect(state.assignmentCount, 6);
     expect(state.exactAssignmentCount, 6);
     expect(state.loadingFirst().exactAssignmentCount, isNull);
+  });
+
+  test('overlapping member pages hide the Everyone count until refresh', () {
+    final first = _page([_member(1), _member(2)]);
+    var state = const AssignedGroupMembersState()
+        .withPage(first)
+        .withPage(_page([_member(2), _member(4)], offset: 2))
+        .withPage(_page([], offset: 4));
+
+    expect(state.members.map((member) => member.id), [1, 2, 4]);
+    expect(state.assignmentCount, 5);
+    expect(state.hasMore, isFalse);
+    expect(state.exactAssignmentCount, isNull);
+
+    state = state
+        .loadingFirst()
+        .withPage(first)
+        .withPage(_page([_member(3), _member(4)], offset: 2))
+        .withPage(_page([], offset: 4));
+
+    expect(state.members.map((member) => member.id), [1, 2, 3, 4]);
+    expect(state.exactAssignmentCount, 6);
   });
 
   for (final count in [null, -1, 'invalid']) {
