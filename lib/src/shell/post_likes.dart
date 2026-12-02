@@ -285,6 +285,7 @@ class _LikersView extends StatefulWidget {
 }
 
 class _LikersViewState extends State<_LikersView> {
+  final _scrollController = ScrollController();
   Object? _reloadToken;
 
   @override
@@ -320,6 +321,7 @@ class _LikersViewState extends State<_LikersView> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _reloadToken = null;
     super.dispose();
   }
@@ -330,7 +332,7 @@ class _LikersViewState extends State<_LikersView> {
     if (context.isTouch) return body;
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: widget.maxHeight),
-      child: SingleChildScrollView(child: body),
+      child: DScrollViewport(controller: _scrollController, child: body),
     );
   }
 
