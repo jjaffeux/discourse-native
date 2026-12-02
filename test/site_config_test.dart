@@ -686,7 +686,7 @@ void main() {
       );
     });
 
-    test('turns a skin tone into the path segment Discourse uses', () {
+    test('builds the default URLs for toned and untoned names', () {
       // `Emoji.url_for` writes `:t3` as `/3`.
       const config = SiteConfig.unknown();
       expect(
@@ -697,11 +697,8 @@ void main() {
         config.emojiUrl(':wave:t3:', siteUrl: site),
         '$site/images/emoji/twitter/wave/3.png',
       );
-    });
-
-    test('leaves a name that is not toned alone', () {
       expect(
-        const SiteConfig.unknown().emojiUrl('+1', siteUrl: site),
+        config.emojiUrl('+1', siteUrl: site),
         '$site/images/emoji/twitter/+1.png',
       );
     });
