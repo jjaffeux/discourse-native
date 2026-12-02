@@ -624,13 +624,32 @@ class _RecordingBadge extends StatelessWidget {
   );
 }
 
-class _EmptyRoom extends StatelessWidget {
+class _EmptyRoom extends StatefulWidget {
   const _EmptyRoom({required this.room});
   final VoiceRoom room;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
+  State<_EmptyRoom> createState() => _EmptyRoomState();
+}
+
+class _EmptyRoomState extends State<_EmptyRoom> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final room = widget.room;
+    final primary =
+        PrimaryScrollController.shouldInherit(context, Axis.vertical)
+        ? PrimaryScrollController.maybeOf(context)
+        : null;
+    final viewport = DScrollViewport(
+      controller: primary ?? _scrollController,
       child: DEmpty(
         children: [
           DEmptyHeader(
@@ -649,8 +668,13 @@ class _EmptyRoom extends StatelessWidget {
           ),
         ],
       ),
-    ),
-  );
+    );
+    return Center(
+      child: primary == null
+          ? viewport
+          : PrimaryScrollController.none(child: viewport),
+    );
+  }
 }
 
 class _VoiceRoomStage extends StatelessWidget {
