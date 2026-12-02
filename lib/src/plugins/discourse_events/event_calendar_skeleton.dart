@@ -54,7 +54,7 @@ final class EventCalendarSkeleton extends StatelessWidget {
     );
     return schedule || isMonth
         ? skeleton
-        : SingleChildScrollView(child: skeleton);
+        : _TimelineSkeletonViewport(child: skeleton);
   }
 
   Widget _month(BuildContext context, TextScaler scaler) {
@@ -312,5 +312,40 @@ final class EventCalendarSkeleton extends StatelessWidget {
           ),
       ],
     );
+  }
+}
+
+class _TimelineSkeletonViewport extends StatefulWidget {
+  const _TimelineSkeletonViewport({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_TimelineSkeletonViewport> createState() =>
+      _TimelineSkeletonViewportState();
+}
+
+class _TimelineSkeletonViewportState extends State<_TimelineSkeletonViewport> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final primary =
+        PrimaryScrollController.shouldInherit(context, Axis.vertical)
+        ? PrimaryScrollController.maybeOf(context)
+        : null;
+    final viewport = DScrollViewport(
+      controller: primary ?? _scrollController,
+      child: widget.child,
+    );
+    return primary == null
+        ? viewport
+        : PrimaryScrollController.none(child: viewport);
   }
 }
