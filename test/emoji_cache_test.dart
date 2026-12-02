@@ -53,41 +53,32 @@ void main() {
   });
 
   group('EmojiCache.load', () {
-    test('reports when the server supplied an SVG emoji', () async {
-      final svg = Uint8List.fromList(
+    test('recognizes SVG emoji with or without a content type', () async {
+      final marked = Uint8List.fromList(
         '<svg xmlns="http://www.w3.org/2000/svg"></svg>'.codeUnits,
       );
+      final unmarked = Uint8List.fromList(
+        '<?xml version="1.0"?><svg></svg>'.codeUnits,
+      );
       final cache = EmojiCache(
         client: MockClient(
-          (_) async => http.Response.bytes(
-            svg,
-            200,
-            headers: {'content-type': 'image/svg+xml'},
-          ),
+          (request) async => switch (request.url.path) {
+            '/emoji/marked.png' => http.Response.bytes(
+              marked,
+              200,
+              headers: {'content-type': 'image/svg+xml'},
+            ),
+            '/emoji/sniffed.png' => http.Response.bytes(unmarked, 200),
+            _ => throw StateError('Unexpected URL ${request.url}'),
+          },
         ),
       );
-
-      final result = await cache.load('https://site/emoji/custom.png');
-
-      expect(result, isNotNull);
-      expect(result!.isSvg, isTrue);
-      expect(result.bytes, orderedEquals(svg));
-    });
-
-    test('sniffs an SVG restored without response headers', () async {
-      final cache = EmojiCache(
-        client: MockClient(
-          (_) async => http.Response.bytes(
-            Uint8List.fromList('<?xml version="1.0"?><svg></svg>'.codeUnits),
-            200,
-          ),
-        ),
-      );
-
-      final result = await cache.load('https://site/emoji/custom.png');
-
-      expect(result, isNotNull);
-      expect(result!.isSvg, isTrue);
+      for (final (name, bytes) in [('marked', marked), ('sniffed', unmarked)]) {
+        final result = await cache.load('https://site/emoji/$name.png');
+        expect(result, isNotNull, reason: name);
+        expect(result!.isSvg, isTrue, reason: name);
+        expect(result.bytes, orderedEquals(bytes), reason: name);
+      }
     });
 
     test('remembers and discards a platform decoder rejection', () async {
