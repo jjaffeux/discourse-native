@@ -407,11 +407,13 @@ final class UserActivityOwner extends FrameSafeNotifier {
       }
 
       request.commit(() {
-        fail(
-          error.failure == SiteLookupFailure.notDiscourse
-              ? appL10n.notAllowedTryReconnectingTo((instance.host).toString())
-              : appL10n.couldnTReach((instance.host).toString()),
-        );
+        final host = instance.host;
+        fail(switch (error) {
+          SiteLookupException(failure: SiteLookupFailure.notDiscourse) =>
+            appL10n.notAllowedTryReconnectingTo(host),
+          SiteLookupException(statusCode: null) => appL10n.couldnTReach(host),
+          _ => appL10n.couldnTLoadActivityFrom(host),
+        });
         _publish();
       });
     } catch (error) {

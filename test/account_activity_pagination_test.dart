@@ -129,13 +129,48 @@ void main() {
       await controller.loadUserActivity(connected, loadMore: true);
       expect(requestedOffsets, [0]);
     });
+
+    test(
+      'reports an unavailable activity page and retries its offset',
+      () async {
+        final requestedOffsets = <int>[];
+        final controller = _controller(
+          {
+            0: [for (var id = 1; id <= 30; id++) _activityRow(id)],
+            30: [_activityRow(31)],
+          },
+          requestedOffsets,
+          unavailableOnceAt: 30,
+        );
+        final connected = instance(
+          'meta.discourse.org',
+        ).copyWith(user: const DiscourseUser(id: 7, username: 'sam'));
+
+        await controller.loadUserActivity(connected);
+        await controller.loadUserActivity(connected, loadMore: true);
+
+        final failed = controller.userActivityFor(_siteUrl);
+        expect(failed.error, "Couldn't load activity from meta.discourse.org.");
+        expect(failed.items, hasLength(30));
+        expect(failed.retryFromStart, isFalse);
+
+        await controller.loadUserActivity(connected, loadMore: true);
+        final recovered = controller.userActivityFor(_siteUrl);
+        expect(recovered.error, isNull);
+        expect(recovered.items.map((row) => row.topicId), [
+          for (var id = 1; id <= 31; id++) id,
+        ]);
+        expect(requestedOffsets, [0, 30, 30]);
+      },
+    );
   });
 }
 
 AccountActivityController _controller(
   Map<int, List<Object?>> pages,
-  List<int> requestedOffsets,
-) {
+  List<int> requestedOffsets, {
+  int? unavailableOnceAt,
+}) {
   final api = DiscourseApi(
     client: MockClient((request) async {
       expect(request.method, 'GET');
@@ -145,8 +180,12 @@ AccountActivityController _controller(
       expect(request.url.queryParameters['limit'], '30');
       expect(request.headers['User-Api-Key'], 'key');
       final offset = int.parse(request.url.queryParameters['offset']!);
+      final firstRequest = !requestedOffsets.contains(offset);
       requestedOffsets.add(offset);
       expect(pages, contains(offset));
+      if (firstRequest && offset == unavailableOnceAt) {
+        return http.Response('Service unavailable', 503);
+      }
       return http.Response(jsonEncode({'user_actions': pages[offset]}), 200);
     }),
   );
