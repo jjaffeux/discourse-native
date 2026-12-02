@@ -10,10 +10,8 @@ const _handle = ValueKey('refresh-content-handle');
 
 void main() {
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final page in [if (platform == TargetPlatform.iOS) false, true]) {
-      testWidgets('refresh content stays in the $platform sheet, page $page', (
-        tester,
-      ) async {
+    testWidgets('refresh content stays in the $platform sheet', (tester) async {
+      for (final page in [if (platform == TargetPlatform.iOS) false, true]) {
         final response = Completer<void>();
         var refreshes = 0;
         var dismissals = 0;
@@ -48,9 +46,10 @@ void main() {
         await tester.drag(find.byKey(_handle), const Offset(0, 350));
         await tester.pumpAndSettle();
         expect(dismissals, 1);
-        expect(tester.takeException(), isNull);
-      });
-    }
+        expect(tester.takeException(), isNull, reason: 'page=$page');
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
   }
 
   testWidgets(

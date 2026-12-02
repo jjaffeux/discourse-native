@@ -61,9 +61,8 @@ Future<void> openMenu(
     MaterialApp(
       theme: ThemeData(platform: platform),
       home: MediaQuery(
-        data: MediaQueryData.fromView(
-          tester.view,
-        ).copyWith(disableAnimations: reducedMotion),
+        data: MediaQueryData.fromView(tester.view)
+            .copyWith(disableAnimations: reducedMotion),
         child: Scaffold(
           body: Center(
             child: ValueListenableBuilder<bool>(
@@ -1239,49 +1238,49 @@ void main() {
     }
   }
 
-  for (final height in [600.0, 1000.0]) {
-    testWidgets(
-      'adaptive pull threshold scales with $height and is checked on release',
-      (tester) async {
-        final scroll = ScrollController();
-        addTearDown(scroll.dispose);
-        await openMenu(
-          tester,
-          platform: TargetPlatform.iOS,
-          scroll: scroll,
-          size: Size(390, height),
-        );
-        final sheet = find.byType(DSheetContent);
-        final handle = find.byKey(const ValueKey('sheet-drag-handle'));
-        final opened = tester.getRect(sheet);
-        final threshold = (height - opened.top) * .3;
-        Future<TestGesture> pullTo(double offset) async {
-          final gesture = await tester.startGesture(tester.getCenter(handle));
-          await gesture.moveBy(const Offset(0, 40));
-          await tester.pump(const Duration(milliseconds: 16));
-          final moved = tester.getRect(sheet).top - opened.top;
-          await gesture.moveBy(Offset(0, offset - moved));
-          await tester.pump(const Duration(milliseconds: 16));
-          return gesture;
-        }
+  testWidgets('adaptive pull threshold scales and is checked on release', (
+    tester,
+  ) async {
+    for (final height in [600.0, 1000.0]) {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await openMenu(
+        tester,
+        platform: TargetPlatform.iOS,
+        scroll: scroll,
+        size: Size(390, height),
+      );
+      final sheet = find.byType(DSheetContent);
+      final handle = find.byKey(const ValueKey('sheet-drag-handle'));
+      final opened = tester.getRect(sheet);
+      final threshold = (height - opened.top) * .3;
+      Future<TestGesture> pullTo(double offset) async {
+        final gesture = await tester.startGesture(tester.getCenter(handle));
+        await gesture.moveBy(const Offset(0, 40));
+        await tester.pump(const Duration(milliseconds: 16));
+        final moved = tester.getRect(sheet).top - opened.top;
+        await gesture.moveBy(Offset(0, offset - moved));
+        await tester.pump(const Duration(milliseconds: 16));
+        return gesture;
+      }
 
-        final retreat = await pullTo(threshold + 20);
-        await retreat.moveBy(const Offset(0, -21));
-        await tester.pump();
-        expect(
-          tester.getRect(sheet).top - opened.top,
-          closeTo(threshold - 1, .01),
-        );
-        await retreat.up();
-        await tester.pumpAndSettle();
-        expect(tester.getRect(sheet), opened);
-        final dismiss = await pullTo(threshold + 1);
-        await dismiss.up();
-        await tester.pumpAndSettle();
-        expect(sheet, findsNothing);
-      },
-    );
-  }
+      final retreat = await pullTo(threshold + 20);
+      await retreat.moveBy(const Offset(0, -21));
+      await tester.pump();
+      expect(
+        tester.getRect(sheet).top - opened.top,
+        closeTo(threshold - 1, .01),
+      );
+      await retreat.up();
+      await tester.pumpAndSettle();
+      expect(tester.getRect(sheet), opened);
+      final dismiss = await pullTo(threshold + 1);
+      await dismiss.up();
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing, reason: 'height $height');
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
 
   testWidgets('the keyboard does not make the pull threshold shorter', (
     tester,
@@ -1375,12 +1374,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final keepFootInView in [true, false]) {
-    testWidgets('a tall menu sized to its content rests with its foot '
-        '${keepFootInView ? 'in view' : 'below the screen'}', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+  testWidgets('a tall menu sized to its content respects foot visibility', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final keepFootInView in [true, false]) {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(platform: TargetPlatform.iOS),
@@ -1431,8 +1431,9 @@ void main() {
         keepFootInView ? lessThan(844) : greaterThan(844),
       );
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
 
   for (final sizeToContent in [true, false]) {
     testWidgets(
