@@ -74,7 +74,14 @@ class PostChecklistWrite {
     try {
       // Topic streams often omit raw. Refresh it after projecting the click,
       // then prove that the same checklist is still on screen before saving.
-      final fresh = await load();
+      final Post fresh;
+      try {
+        fresh = await load();
+      } catch (_) {
+        if (!isCurrent()) return null;
+        reject();
+        return appL10n.couldnTReachTheSite;
+      }
       if (!isCurrent()) return null;
       if (!fresh.canEdit ||
           fresh.isLocalized ||

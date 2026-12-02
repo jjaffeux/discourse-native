@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:discourse_native/l10n/strings.dart';
 import 'package:discourse_native/src/data/account_request_session.dart';
 import 'package:discourse_native/src/data/site_lifecycle.dart';
 import 'package:discourse_native/src/data/store.dart';
@@ -217,6 +218,32 @@ void main() {
       },
     );
   }
+
+  test(
+    'an offline baseline read rolls back a toggle that was never sent',
+    () async {
+      final f = _Fixture();
+      final read = Completer<List<Post>>();
+      f.api.readGate = read;
+
+      final pending = f.toggle();
+      expect(f.checked, isTrue);
+      await pumpEventQueue();
+      read.completeError(Exception('Offline'));
+
+      final error = await pending;
+      expect(f.api.saves, isEmpty);
+      expect(f.checked, isFalse);
+      expect(error, appL10n.couldnTReachTheSite);
+      expect(f.api.reads, 1);
+      expect(f.data.forSite(_site).postWriting(22), isFalse);
+
+      f.api.readGate = null;
+      expect(await f.toggle(), isNull);
+      expect(f.checked, isTrue);
+      expect(f.api.saves, hasLength(1));
+    },
+  );
 
   for (final stage in ['credential', 'load', 'save']) {
     test('retiring during $stage keeps a successor write owned', () async {
