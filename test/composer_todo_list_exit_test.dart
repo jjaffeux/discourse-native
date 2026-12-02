@@ -6,11 +6,21 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'composer_list_items_test.dart' show pumpEditor, bodies;
 
-Future<ComposerController> _pumpEditor(
+Future<ComposerController> _loadEditor(
   WidgetTester tester,
   String source, {
   TargetPlatform platform = TargetPlatform.android,
+  ComposerController? existing,
 }) async {
+  if (existing != null) {
+    existing.text.value = TextEditingValue(
+      text: source,
+      selection: TextSelection.collapsed(offset: source.length),
+    );
+    existing.history.reset();
+    await tester.pumpAndSettle();
+    return existing;
+  }
   final root = await pumpEditor(tester, source, platform: platform);
   addTearDown(() async {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -61,76 +71,78 @@ void main() {
     TargetPlatform.iOS,
     TargetPlatform.macOS,
   ]) {
-    for (final newline in ['\n', '\r\n']) {
-      final checkedStates = switch ((platform, newline)) {
-        (TargetPlatform.android, '\n') ||
-        (TargetPlatform.iOS, '\r\n') ||
-        (TargetPlatform.macOS, '\n') => [false],
-        _ => [true],
-      };
-      for (final checked in checkedStates) {
-        for (final depth in [0, 3]) {
-          testWidgets(
-            'exiting trailing empty task keeps following typing outside list '
-            '($platform, newline ${newline.length}, checked $checked, depth $depth)',
-            (tester) async {
-              final marker = checked ? '- [x] ' : '- [ ] ';
-              final lines = [
-                for (var i = 0; i < depth; i++) '${'  ' * i}- [ ] Parent$i',
-                '${'  ' * depth}${marker}First',
-              ];
-              final prefix = '${lines.join(newline)}$newline';
-              final source = '$prefix${'  ' * depth}$marker';
-              final root = await _pumpEditor(
-                tester,
-                source,
-                platform: platform,
-              );
-              await _focusBody(tester, bodies(tester).last);
-              final history = [source];
+    testWidgets(
+      'exiting trailing empty tasks leaves following typing outside the list',
+      (tester) async {
+        ComposerController? editor;
+        for (final newline in ['\n', '\r\n']) {
+          final checked = switch ((platform, newline)) {
+            (TargetPlatform.android, '\n') ||
+            (TargetPlatform.iOS, '\r\n') ||
+            (TargetPlatform.macOS, '\n') => false,
+            _ => true,
+          };
+          for (final depth in [0, 3]) {
+            final caseName =
+                'newline ${newline.codeUnits}, checked $checked, depth $depth';
+            final marker = checked ? '- [x] ' : '- [ ] ';
+            final lines = [
+              for (var i = 0; i < depth; i++) '${'  ' * i}- [ ] Parent$i',
+              '${'  ' * depth}${marker}First',
+            ];
+            final prefix = '${lines.join(newline)}$newline';
+            final source = '$prefix${'  ' * depth}$marker';
+            final root = await _loadEditor(
+              tester,
+              source,
+              platform: platform,
+              existing: editor,
+            );
+            editor = root;
+            await _focusBody(tester, bodies(tester).last);
+            final history = [source];
 
-              // Each nested Enter outdents once without adding a blank line.
-              for (var remaining = depth - 1; remaining >= 0; remaining--) {
-                await _enter(tester, platform);
-                expect(root.text.text, '$prefix${'  ' * remaining}$marker');
-                expect(bodies(tester).last.focus.hasPrimaryFocus, isTrue);
-                history.add(root.text.text);
-              }
-
+            // Each nested Enter outdents once without adding a blank line.
+            for (var remaining = depth - 1; remaining >= 0; remaining--) {
               await _enter(tester, platform);
-              expect(root.text.text, '$prefix$newline');
-              expect(root.focus.hasPrimaryFocus, isTrue);
-              expect(
-                root.text.selection,
-                TextSelection.collapsed(offset: root.text.text.length),
-              );
+              expect(root.text.text, '$prefix${'  ' * remaining}$marker');
+              expect(bodies(tester).last.focus.hasPrimaryFocus, isTrue);
               history.add(root.text.text);
-              await _nativeInsert(tester, 'Paragraph');
-              expect(root.text.text, '$prefix${newline}Paragraph');
-              expect(bodies(tester).last.text.text, 'First');
-              expect(root.focus.hasPrimaryFocus, isTrue);
+            }
 
-              // Typing, the final exit, and every outdent are separate edits.
-              for (final before in history.reversed) {
-                expect(root.history.undo(), isTrue);
-                await tester.pumpAndSettle();
-                expect(root.text.text, before);
-              }
-              for (final after in [
-                ...history.skip(1),
-                '$prefix${newline}Paragraph',
-              ]) {
-                expect(root.history.redo(), isTrue);
-                await tester.pumpAndSettle();
-                expect(root.text.text, after);
-              }
-              expect(tester.takeException(), isNull);
-            },
-            variant: TargetPlatformVariant.only(platform),
-          );
+            await _enter(tester, platform);
+            expect(root.text.text, '$prefix$newline');
+            expect(root.focus.hasPrimaryFocus, isTrue);
+            expect(
+              root.text.selection,
+              TextSelection.collapsed(offset: root.text.text.length),
+            );
+            history.add(root.text.text);
+            await _nativeInsert(tester, 'Paragraph');
+            expect(root.text.text, '$prefix${newline}Paragraph');
+            expect(bodies(tester).last.text.text, 'First');
+            expect(root.focus.hasPrimaryFocus, isTrue);
+
+            // Typing, the final exit, and every outdent are separate edits.
+            for (final before in history.reversed) {
+              expect(root.history.undo(), isTrue, reason: caseName);
+              await tester.pumpAndSettle();
+              expect(root.text.text, before);
+            }
+            for (final after in [
+              ...history.skip(1),
+              '$prefix${newline}Paragraph',
+            ]) {
+              expect(root.history.redo(), isTrue, reason: caseName);
+              await tester.pumpAndSettle();
+              expect(root.text.text, after);
+            }
+            expect(tester.takeException(), isNull, reason: caseName);
+          }
         }
-      }
-    }
+      },
+      variant: TargetPlatformVariant.only(platform),
+    );
   }
 
   const separationCases = [
@@ -142,24 +154,26 @@ void main() {
     (false, '- [x] First\n\n\n'),
     (true, '- [x] First\r\n\r\n\r\n'),
   ];
-  for (final (checked, lead) in separationCases) {
-    testWidgets('empty task exit preserves existing separation '
-        '(checked $checked, lead ${lead.length})', (tester) async {
+  testWidgets('empty task exit preserves existing separation', (tester) async {
+    ComposerController? editor;
+    for (final (checked, lead) in separationCases) {
       final source = '$lead- [${checked ? 'x' : ' '}] ';
-      final root = await _pumpEditor(tester, source);
+      final root = await _loadEditor(tester, source, existing: editor);
+      editor = root;
+      final caseName = 'checked=$checked lead=${lead.codeUnits}';
       await _focusBody(tester, bodies(tester).last);
       await _nativeInsert(tester, '\n');
       expect(root.text.text, lead);
       expect(root.focus.hasPrimaryFocus, isTrue);
       await _nativeInsert(tester, 'Paragraph');
       expect(root.text.text, '${lead}Paragraph');
-      expect(root.history.undo(), isTrue);
+      expect(root.history.undo(), isTrue, reason: caseName);
       await tester.pumpAndSettle();
       expect(root.text.text, lead);
-      expect(root.history.undo(), isTrue);
+      expect(root.history.undo(), isTrue, reason: caseName);
       await tester.pumpAndSettle();
       expect(root.text.text, source);
-      expect(tester.takeException(), isNull);
-    });
-  }
+      expect(tester.takeException(), isNull, reason: caseName);
+    }
+  });
 }
