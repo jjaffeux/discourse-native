@@ -122,22 +122,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final placement in [
-    ComposerPlacement.left,
-    ComposerPlacement.bottom,
-    ComposerPlacement.right,
-  ]) {
-    testWidgets(
-      'Dock exits full screen and restores $placement with the draft intact',
-      (tester) async {
-        final h = await _Harness.create(tester);
-        final editor = tester.state(find.byType(ComposerEditor));
-        final composer = h.shell.visibleComposer!;
-        composer.text.text = 'Keep this draft and selection';
-        composer.text.selection = const TextSelection(
-          baseOffset: 2,
-          extentOffset: 8,
-        );
+  testWidgets(
+    'Dock exits full screen and restores each placement with the draft intact',
+    (tester) async {
+      final h = await _Harness.create(tester);
+      final editor = tester.state(find.byType(ComposerEditor));
+      final composer = h.shell.visibleComposer!;
+      composer.text.text = 'Keep this draft and selection';
+      composer.text.selection = const TextSelection(
+        baseOffset: 2,
+        extentOffset: 8,
+      );
+      for (final placement in [
+        ComposerPlacement.left,
+        ComposerPlacement.bottom,
+        ComposerPlacement.right,
+      ]) {
         h.presentation.dock(placement);
         await tester.pumpAndSettle();
         await _pickPosition(tester, ComposerPlacement.fullScreen);
@@ -158,7 +158,11 @@ void main() {
         );
         await _pickPosition(tester, placement);
         await tester.pumpAndSettle();
-        expect(h.presentation.preference.placement, placement);
+        expect(
+          h.presentation.preference.placement,
+          placement,
+          reason: placement.name,
+        );
         expect(find.byType(DToggleGroup<ComposerPlacement>), findsNothing);
         expect(
           find.byKey(const ValueKey('reader-list')).hitTestable(),
@@ -178,19 +182,18 @@ void main() {
         await tester.runAsync(composer.flushDraft);
         await tester.pump();
         expect(tester.takeException(), isNull);
-      },
-    );
-  }
+      }
+    },
+  );
 
   for (final placement in [
     ComposerPlacement.left,
     ComposerPlacement.bottom,
     ComposerPlacement.right,
   ]) {
-    for (final destination in ['latest', 'messages']) {
-      testWidgets('sidebar $destination restores $placement from full screen', (
-        tester,
-      ) async {
+    testWidgets(
+      'each sidebar destination restores $placement from full screen',
+      (tester) async {
         final h = await _Harness.create(tester, includeSidebar: true);
         final composer = h.shell.visibleComposer!;
         final editor = tester.state(find.byType(ComposerEditor));
@@ -198,48 +201,50 @@ void main() {
           text: 'Keep the draft while navigating',
           selection: TextSelection(baseOffset: 2, extentOffset: 8),
         );
-        h.presentation.dock(placement);
-        await tester.pumpAndSettle();
-        await _pickPosition(tester, ComposerPlacement.fullScreen);
-        await tester.pumpAndSettle();
-        expect(
-          h.presentation.preference.placement,
-          ComposerPlacement.fullScreen,
-        );
-        expect(
-          find.byKey(const ValueKey('reader-list')).hitTestable(),
-          findsNothing,
-        );
+        for (final destination in ['latest', 'messages']) {
+          h.presentation.dock(placement);
+          await tester.pumpAndSettle();
+          await _pickPosition(tester, ComposerPlacement.fullScreen);
+          await tester.pumpAndSettle();
+          expect(
+            h.presentation.preference.placement,
+            ComposerPlacement.fullScreen,
+          );
+          expect(
+            find.byKey(const ValueKey('reader-list')).hitTestable(),
+            findsNothing,
+          );
 
-        await tester.tap(
-          find.byWidgetPredicate(
-            (widget) =>
-                widget is SidebarDestinationTile &&
-                widget.destination.id == destination,
-          ),
-        );
-        await tester.pumpAndSettle();
+          await tester.tap(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is SidebarDestinationTile &&
+                  widget.destination.id == destination,
+            ),
+          );
+          await tester.pumpAndSettle();
 
-        expect(h.presentation.preference.placement, placement);
-        expect(h.shell.destinationId, destination);
-        expect(
-          find.byKey(const ValueKey('reader-list')).hitTestable(),
-          findsOneWidget,
-        );
-        expect(find.byType(DToggleGroup<ComposerPlacement>), findsNothing);
-        expect(tester.state(find.byType(ComposerEditor)), same(editor));
-        expect(h.shell.visibleComposer, same(composer));
-        expect(composer.raw, 'Keep the draft while navigating');
-        expect(
-          composer.text.selection,
-          const TextSelection(baseOffset: 2, extentOffset: 8),
-        );
-        expect(composer.focus.hasFocus, isFalse);
-        await tester.runAsync(composer.flushDraft);
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-      });
-    }
+          expect(h.presentation.preference.placement, placement);
+          expect(h.shell.destinationId, destination, reason: placement.name);
+          expect(
+            find.byKey(const ValueKey('reader-list')).hitTestable(),
+            findsOneWidget,
+          );
+          expect(find.byType(DToggleGroup<ComposerPlacement>), findsNothing);
+          expect(tester.state(find.byType(ComposerEditor)), same(editor));
+          expect(h.shell.visibleComposer, same(composer));
+          expect(composer.raw, 'Keep the draft while navigating');
+          expect(
+            composer.text.selection,
+            const TextSelection(baseOffset: 2, extentOffset: 8),
+          );
+          expect(composer.focus.hasFocus, isFalse);
+          await tester.runAsync(composer.flushDraft);
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+        }
+      },
+    );
   }
 
   testWidgets('More reveals destinations before leaving full screen', (
@@ -704,15 +709,15 @@ void main() {
   );
 
   for (final direction in TextDirection.values) {
-    for (final placement in [
-      ComposerPlacement.left,
-      ComposerPlacement.right,
-      ComposerPlacement.bottom,
-    ]) {
-      testWidgets(
-        'composer gutter stays open during resize: $direction $placement',
-        (tester) async {
-          final harness = await _Harness.create(tester, direction: direction);
+    testWidgets(
+      'composer gutter stays open across dock positions in $direction',
+      (tester) async {
+        final harness = await _Harness.create(tester, direction: direction);
+        for (final placement in [
+          ComposerPlacement.left,
+          ComposerPlacement.right,
+          ComposerPlacement.bottom,
+        ]) {
           harness.presentation.dock(placement);
           await tester.pumpAndSettle();
           final reader = find.byWidgetPredicate(
@@ -730,7 +735,7 @@ void main() {
             };
           }
 
-          expect(gap(), 12);
+          expect(gap(), 12, reason: placement.name);
           final before = tester.getSize(editor);
           final handle = find.descendant(
             of: find.byType(DResizableHandle),
@@ -769,7 +774,7 @@ void main() {
                 : const Offset(0, -40),
           );
           await tester.pumpAndSettle();
-          expect(gap(), 12);
+          expect(gap(), 12, reason: placement.name);
           expect(
             placement.isSide
                 ? tester.getSize(editor).width
@@ -779,9 +784,9 @@ void main() {
           expectCenteredGrip();
           expect(tester.state(find.byType(ComposerEditor)), same(editorState));
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+        }
+      },
+    );
   }
 
   for (final direction in TextDirection.values) {

@@ -265,9 +265,8 @@ void main() {
           onEmojiAccepted: (_) => accepted++,
         );
         addTearDown(composer.dispose);
-        composer.text.value = _typed(
-          ':smi',
-        ).copyWith(composing: const TextRange(start: 1, end: 4));
+        composer.text.value = _typed(':smi')
+            .copyWith(composing: const TextRange(start: 1, end: 4));
         composer.autocomplete.update(_typed(':smi'));
         final before = composer.value;
         final open = composer.autocomplete.trigger;
@@ -347,9 +346,8 @@ void main() {
       addTearDown(parent.dispose);
       addTearDown(child.dispose);
       parent.text.value = _typed('parent');
-      child.text.value = _typed(
-        'hello',
-      ).copyWith(composing: const TextRange(start: 0, end: 5));
+      child.text.value = _typed('hello')
+          .copyWith(composing: const TextRange(start: 0, end: 5));
       final before = child.value;
       var formatted = false;
       child.text.selection = const TextSelection(
@@ -374,32 +372,29 @@ void main() {
       expect(parent.raw, 'parent');
     });
 
-    test(
-      'raw projection commits preserve typing coalescence and explicit transactions',
-      () {
-        final composer = ComposerController(_target);
-        addTearDown(composer.dispose);
-        composer.history.startSession();
+    test('raw projection commits preserve typing coalescence and explicit transactions', () {
+      final composer = ComposerController(_target);
+      addTearDown(composer.dispose);
+      composer.history.startSession();
+      expect(
+        composer.commit(expectedValue: composer.value, value: _typed('h')),
+        isTrue,
+      );
+      expect(
+        composer.commitText(expectedText: 'h', value: _typed('hello')),
+        isTrue,
+      );
+      composer.history.transact(() {
         expect(
-          composer.commit(expectedValue: composer.value, value: _typed('h')),
+          composer.commitText(expectedText: 'hello', value: _typed('hello!')),
           isTrue,
         );
-        expect(
-          composer.commitText(expectedText: 'h', value: _typed('hello')),
-          isTrue,
-        );
-        composer.history.transact(() {
-          expect(
-            composer.commitText(expectedText: 'hello', value: _typed('hello!')),
-            isTrue,
-          );
-        });
-        expect(composer.history.undo(), isTrue);
-        expect(composer.raw, 'hello');
-        expect(composer.history.undo(), isTrue);
-        expect(composer.raw, '');
-      },
-    );
+      });
+      expect(composer.history.undo(), isTrue);
+      expect(composer.raw, 'hello');
+      expect(composer.history.undo(), isTrue);
+      expect(composer.raw, '');
+    });
   });
 
   test('plugin document replacement retires submission authority', () {
@@ -893,97 +888,80 @@ void main() {
   });
 
   group('inserted blocks leave the caret where the next block starts', () {
-    void expectInsertion(
-      String source, {
-      required int at,
-      required String text,
-      required int caret,
-      required String typed,
-    }) {
+    test('places the caret after inserted blocks in LF and CRLF documents', () {
       final composer = ComposerController(_target);
       addTearDown(composer.dispose);
-      composer.text.value = TextEditingValue(
-        text: source,
-        selection: TextSelection.collapsed(offset: at),
-      );
-
-      expect(
-        composer.insertBlock(
-          expectedValue: composer.text.value,
-          markdown: 'block',
+      for (final (source, at, text, caret, typed) in const [
+        (
+          'Before\nAfter',
+          6,
+          'Before\n\nblock\n\nAfter',
+          15,
+          'Before\n\nblock\n\nThen After',
         ),
-        isTrue,
-      );
-      expect(composer.text.text, text);
-      expect(composer.text.selection, TextSelection.collapsed(offset: caret));
+        (
+          'Before\n\nAfter',
+          6,
+          'Before\n\nblock\n\nAfter',
+          15,
+          'Before\n\nblock\n\nThen After',
+        ),
+        (
+          'Before\n\n\n\nAfter',
+          6,
+          'Before\n\nblock\n\n\n\nAfter',
+          15,
+          'Before\n\nblock\n\nThen \n\nAfter',
+        ),
+        (
+          'Before\r\nAfter',
+          6,
+          'Before\r\n\r\nblock\r\n\r\nAfter',
+          19,
+          'Before\r\n\r\nblock\r\n\r\nThen After',
+        ),
+        (
+          'Before\r\n\r\nAfter',
+          6,
+          'Before\r\n\r\nblock\r\n\r\nAfter',
+          19,
+          'Before\r\n\r\nblock\r\n\r\nThen After',
+        ),
+        ('Before', 6, 'Before\n\nblock\n\n', 15, 'Before\n\nblock\n\nThen '),
+        (
+          'One\r\nTwo',
+          8,
+          'One\r\nTwo\r\n\r\nblock\r\n\r\n',
+          21,
+          'One\r\nTwo\r\n\r\nblock\r\n\r\nThen ',
+        ),
+      ]) {
+        composer.text.value = TextEditingValue(
+          text: source,
+          selection: TextSelection.collapsed(offset: at),
+        );
+        composer.history.reset();
+        final reason = source;
 
-      final inserted = composer.text.value;
-      composer.text.value = inserted.replaced(inserted.selection, 'Then ');
-      expect(composer.text.text, typed);
-    }
+        expect(
+          composer.insertBlock(
+            expectedValue: composer.text.value,
+            markdown: 'block',
+          ),
+          isTrue,
+          reason: reason,
+        );
+        expect(composer.text.text, text, reason: reason);
+        expect(
+          composer.text.selection,
+          TextSelection.collapsed(offset: caret),
+          reason: reason,
+        );
 
-    test('past the blank line it adds before one line break', () {
-      expectInsertion(
-        'Before\nAfter',
-        at: 6,
-        text: 'Before\n\nblock\n\nAfter',
-        caret: 15,
-        typed: 'Before\n\nblock\n\nThen After',
-      );
-    });
-
-    test('past the blank line that already follows', () {
-      expectInsertion(
-        'Before\n\nAfter',
-        at: 6,
-        text: 'Before\n\nblock\n\nAfter',
-        caret: 15,
-        typed: 'Before\n\nblock\n\nThen After',
-      );
-    });
-
-    test('on the first empty line the author added past the blank line', () {
-      expectInsertion(
-        'Before\n\n\n\nAfter',
-        at: 6,
-        text: 'Before\n\nblock\n\n\n\nAfter',
-        caret: 15,
-        typed: 'Before\n\nblock\n\nThen \n\nAfter',
-      );
-    });
-
-    test('with the line endings of a CRLF document', () {
-      expectInsertion(
-        'Before\r\nAfter',
-        at: 6,
-        text: 'Before\r\n\r\nblock\r\n\r\nAfter',
-        caret: 19,
-        typed: 'Before\r\n\r\nblock\r\n\r\nThen After',
-      );
-      expectInsertion(
-        'Before\r\n\r\nAfter',
-        at: 6,
-        text: 'Before\r\n\r\nblock\r\n\r\nAfter',
-        caret: 19,
-        typed: 'Before\r\n\r\nblock\r\n\r\nThen After',
-      );
-    });
-
-    test('on the line below the block at the end of the document', () {
-      expectInsertion(
-        'Before',
-        at: 6,
-        text: 'Before\n\nblock\n\n',
-        caret: 15,
-        typed: 'Before\n\nblock\n\nThen ',
-      );
-      expectInsertion(
-        'One\r\nTwo',
-        at: 8,
-        text: 'One\r\nTwo\r\n\r\nblock\r\n\r\n',
-        caret: 21,
-        typed: 'One\r\nTwo\r\n\r\nblock\r\n\r\nThen ',
-      );
+        final inserted = composer.text.value;
+        composer.text.value = inserted.replaced(inserted.selection, 'Then ');
+        expect(composer.text.text, typed, reason: reason);
+      }
     });
 
     test('before the first paragraph when prepended', () {
@@ -2367,9 +2345,8 @@ void main() {
       await tester.pump();
 
       expect(
-        parseComposerImageGalleries(
-          composer.text.text,
-        ).single.images.map((image) => image.url),
+        parseComposerImageGalleries(composer.text.text).single.images
+            .map((image) => image.url),
         ['upload://one', 'upload://two', 'upload://three'],
       );
     });
@@ -2525,9 +2502,8 @@ void main() {
       await tester.pump();
 
       expect(
-        parseComposerImageGalleries(
-          composer.text.text,
-        ).single.images.map((image) => image.url),
+        parseComposerImageGalleries(composer.text.text).single.images
+            .map((image) => image.url),
         ['upload://two', 'upload://three'],
       );
 
@@ -2536,9 +2512,8 @@ void main() {
       await tester.pump();
 
       expect(
-        parseComposerImageGalleries(
-          composer.text.text,
-        ).single.images.map((image) => image.url),
+        parseComposerImageGalleries(composer.text.text).single.images
+            .map((image) => image.url),
         ['upload://one', 'upload://two', 'upload://three'],
       );
     });
@@ -2639,9 +2614,8 @@ void main() {
 
       expect(composer.notice, contains('gallery changed'));
       expect(
-        parseComposerImageGalleries(
-          composer.text.text,
-        ).map((gallery) => gallery.images.length),
+        parseComposerImageGalleries(composer.text.text)
+            .map((gallery) => gallery.images.length),
         [1, 2],
       );
       expect(composer.standaloneImages.single.url, 'upload://late');
@@ -2666,9 +2640,11 @@ void main() {
       await tester.pump();
 
       expect(
-        parseComposerImageGalleries(
-          composer.text.text,
-        ).single.images.single.url,
+        parseComposerImageGalleries(composer.text.text)
+            .single
+            .images
+            .single
+            .url,
         'upload://late',
       );
     });
@@ -2848,9 +2824,8 @@ void main() {
       await tester.pump();
 
       expect(
-        parseComposerImageGalleries(
-          composer.text.text,
-        ).single.images.map((image) => image.url),
+        parseComposerImageGalleries(composer.text.text).single.images
+            .map((image) => image.url),
         ['upload://existing', 'upload://standalone', 'upload://late'],
       );
       await tester.pump(ComposerEditHistory.typingDelay);
@@ -2870,9 +2845,8 @@ void main() {
           '[grid]\n'
           '![existing](upload://existing)\n'
           '[/grid]';
-      final capturedGallery = parseComposerImageGalleries(
-        composer.text.text,
-      ).single;
+      final capturedGallery = parseComposerImageGalleries(composer.text.text)
+          .single;
       final capturedStandalone = composer.standaloneImages.single;
 
       composer.addImagesToGallery([_file('uploaded.png')], capturedGallery);
@@ -2883,9 +2857,8 @@ void main() {
       ]);
 
       expect(
-        parseComposerImageGalleries(
-          composer.text.text,
-        ).single.images.map((image) => image.url),
+        parseComposerImageGalleries(composer.text.text).single.images
+            .map((image) => image.url),
         ['upload://existing', 'upload://uploaded', 'upload://standalone'],
       );
     });
@@ -2908,9 +2881,11 @@ void main() {
 
       expect(composer.text.text, changed);
       expect(
-        parseComposerImageGalleries(
-          composer.text.text,
-        ).single.images.single.url,
+        parseComposerImageGalleries(composer.text.text)
+            .single
+            .images
+            .single
+            .url,
         'upload://existing',
       );
     });
@@ -3085,18 +3060,16 @@ void main() {
       calls[1].complete(_result('two'));
       await tester.pump();
       expect(
-        parseComposerImageGalleries(
-          composer.text.text,
-        ).single.images.map((image) => image.url),
+        parseComposerImageGalleries(composer.text.text).single.images
+            .map((image) => image.url),
         ['upload://existing', 'upload://two'],
       );
 
       calls[0].complete(_result('one'));
       await tester.pump();
       expect(
-        parseComposerImageGalleries(
-          composer.text.text,
-        ).single.images.map((image) => image.url),
+        parseComposerImageGalleries(composer.text.text).single.images
+            .map((image) => image.url),
         ['upload://existing', 'upload://one', 'upload://two'],
       );
     });
@@ -3180,9 +3153,8 @@ void main() {
         await tester.pump();
 
         expect(
-          parseComposerImageGalleries(
-            composer.text.text,
-          ).single.images.map((image) => image.url),
+          parseComposerImageGalleries(composer.text.text).single.images
+              .map((image) => image.url),
           ['upload://one', 'upload://two', 'upload://three', 'upload://later'],
         );
       },

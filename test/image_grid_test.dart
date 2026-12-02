@@ -149,24 +149,22 @@ void main() {
       ]);
     });
 
-    test('keeps grid items that never got a lightbox', () {
-      final data = parse(
-        '<div class="d-image-grid">${item('big')}<img src="https://example.com/tiny.png" width="50" height="50"></div>',
-      );
-
-      expect(data.items, hasLength(2));
-      expect(data.items[1].isLightbox, isFalse);
-      expect(data.items[1].plainSrc, 'https://example.com/tiny.png');
-    });
-
-    test('keeps a plain image description for assistive technology', () {
-      final data = parse(
-        '<div class="d-image-grid">${item('big')}'
-        '<img src="https://example.com/tiny.png" alt="A tiny diagram" width="50" height="50">'
-        '</div>',
-      );
-
-      expect(data.items.last.description, 'A tiny diagram');
+    test('keeps plain images and their descriptions without lightboxes', () {
+      for (final (alt, description) in const [
+        ('', null),
+        ('alt="A tiny diagram" ', 'A tiny diagram'),
+      ]) {
+        final data = parse(
+          '<div class="d-image-grid">${item('big')}'
+          '<img src="https://example.com/tiny.png" ${alt}width="50" height="50">'
+          '</div>',
+        );
+        expect(data.items, hasLength(2));
+        final plainImage = data.items.last;
+        expect(plainImage.isLightbox, isFalse);
+        expect(plainImage.plainSrc, 'https://example.com/tiny.png');
+        expect(plainImage.description, description);
+      }
     });
 
     test('measures an item by the size the markup declares', () {
