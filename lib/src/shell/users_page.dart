@@ -758,7 +758,7 @@ class _UsersPageState extends State<UsersPage> {
           child: KeyedSubtree(
             key: const ValueKey('users-table'),
             child: data.error != null && data.items.isEmpty
-                ? _TableState(
+                ? _DirectoryError(
                     key: const ValueKey('users-error'),
                     icon: DIcons.triangleExclamation,
                     title: context.l10n.directoryUnavailable,
@@ -1111,8 +1111,8 @@ final class _RenderFilterRun extends RenderBox
       defaultPaint(context, offset);
 }
 
-class _TableState extends StatelessWidget {
-  const _TableState({
+class _DirectoryError extends StatefulWidget {
+  const _DirectoryError({
     super.key,
     required this.icon,
     required this.title,
@@ -1126,27 +1126,57 @@ class _TableState extends StatelessWidget {
   final String detail;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
+  State<_DirectoryError> createState() => _DirectoryErrorState();
+}
+
+class _DirectoryErrorState extends State<_DirectoryError> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep route-level keyboard scrolling on platforms that inherit it.
+    final primary =
+        PrimaryScrollController.shouldInherit(context, Axis.vertical)
+        ? PrimaryScrollController.maybeOf(context)
+        : null;
+    final viewport = DScrollViewport(
+      controller: primary ?? _scroll,
       child: DEmpty(
         children: [
           DEmptyHeader(
             children: [
-              DEmptyMedia(variant: DEmptyMediaVariant.icon, child: DIcon(icon)),
-              DEmptyTitle(title),
-              DEmptyDescription(detail),
+              DEmptyMedia(
+                variant: DEmptyMediaVariant.icon,
+                child: DIcon(widget.icon),
+              ),
+              DEmptyTitle(widget.title),
+              DEmptyDescription(widget.detail),
             ],
           ),
-          if (onRetry != null)
+          if (widget.onRetry != null)
             DEmptyContent(
               children: [
-                DButton(label: Text(context.l10n.retry), onPressed: onRetry),
+                DButton(
+                  label: Text(context.l10n.retry),
+                  onPressed: widget.onRetry,
+                ),
               ],
             ),
         ],
       ),
-    ),
-  );
+    );
+    return Center(
+      child: primary == null
+          ? viewport
+          : PrimaryScrollController.none(child: viewport),
+    );
+  }
 }
 
 bool _isMissing(Object? value) => switch (value) {
