@@ -11,6 +11,7 @@ import 'package:discourse_native/src/shell/emoji_picker.dart';
 import 'package:discourse_native/src/shell/emoji_picker_controller.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ShaderMaskLayer;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -527,6 +528,10 @@ void main() {
       find.byKey(ValueKey('emoji-picker-cell-group-0-$index-emoji-0-$index')),
     );
     final first = cellBounds(0);
+    final viewportTop = tester
+        .getTopLeft(find.byKey(const ValueKey('emoji-picker-groups')))
+        .dy;
+    expect(first.top - viewportTop, 10);
     expect(first.left, closeTo(14.5, .01));
     expect(cellBounds(6).top, closeTo(first.top, .01));
     expect(cellBounds(6).right, closeTo(375.5, .01));
@@ -853,9 +858,15 @@ void main() {
 
     final heading = find.text('first').hitTestable();
     final top = tester.getTopLeft(heading);
+    final viewportTop = tester
+        .getTopLeft(find.byKey(const ValueKey('emoji-picker-groups')))
+        .dy;
+    expect(cell(0).top - viewportTop, 10);
+    expect(tester.layers.whereType<ShaderMaskLayer>(), isEmpty);
     grid.controller!.jumpTo(73);
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(heading), top);
+    expect(tester.layers.whereType<ShaderMaskLayer>(), hasLength(1));
   });
 
   testWidgets('grouped keyboard navigation preserves the nearest column', (
@@ -919,6 +930,7 @@ Widget _pickerHarness(
   required ValueChanged<String> onPicked,
   double width = 405,
 }) => MaterialApp(
+  scrollBehavior: const DScrollBehavior(),
   theme: AppTheme.light.copyWith(platform: TargetPlatform.macOS),
   home: Scaffold(
     body: Align(
