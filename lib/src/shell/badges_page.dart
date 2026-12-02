@@ -433,20 +433,18 @@ class _BadgeDirectoryState extends State<_BadgeDirectory> {
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: Center(
-                        child: SingleChildScrollView(
-                          child: DEmpty(
-                            children: [
-                              DEmptyHeader(
-                                children: [
-                                  DEmptyTitle(
-                                    catalog.total == 0
-                                        ? context.l10n.noBadgesToDisplay
-                                        : context.l10n.noBadgesMatchThisFilter,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                        child: DEmpty(
+                          children: [
+                            DEmptyHeader(
+                              children: [
+                                DEmptyTitle(
+                                  catalog.total == 0
+                                      ? context.l10n.noBadgesToDisplay
+                                      : context.l10n.noBadgesMatchThisFilter,
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
                     ),
