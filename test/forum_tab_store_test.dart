@@ -89,37 +89,34 @@ void main() {
     }
   });
 
-  test('an unsupported format version falls back to no workspaces', () async {
-    for (final version in [0, ForumTabStore.formatVersion + 1]) {
-      final persistence = _ControlledPersistence()
-        ..stored = jsonEncode({
+  test(
+    'ignores unsupported formats and preserves newer tabs on save',
+    () async {
+      for (final (version, workspace) in [
+        (0, _workspace('persisted')),
+        (ForumTabStore.formatVersion + 1, _workspace('newer-app')),
+      ]) {
+        final stored = jsonEncode({
           'version': version,
-          'workspaces': [_workspace('persisted').toJson()],
+          'workspaces': [workspace.toJson()],
         });
-      final store = ForumTabStore(persistence: persistence);
+        final persistence = _ControlledPersistence()..stored = stored;
+        final store = ForumTabStore(persistence: persistence);
 
-      expect(
-        (await store.load()).workspaces,
-        isEmpty,
-        reason: 'version $version',
-      );
-      expect(persistence.writeCount, 0, reason: 'version $version');
-    }
-  });
-
-  test('opening an older app preserves tabs from a newer format', () async {
-    final future = jsonEncode({
-      'version': ForumTabStore.formatVersion + 1,
-      'workspaces': [_workspace('newer-app').toJson()],
-    });
-    final persistence = _ControlledPersistence()..stored = future;
-    final store = ForumTabStore(persistence: persistence);
-    expect((await store.load()).workspaces, isEmpty);
-
-    await store.save([_workspace('fallback')]);
-    expect(persistence.stored, future);
-    expect(persistence.writeCount, 0);
-  });
+        expect(
+          (await store.load()).workspaces,
+          isEmpty,
+          reason: 'version $version',
+        );
+        expect(persistence.writeCount, 0, reason: 'version $version');
+        if (version > ForumTabStore.formatVersion) {
+          await store.save([_workspace('fallback')]);
+          expect(persistence.stored, stored);
+          expect(persistence.writeCount, 0);
+        }
+      }
+    },
+  );
 
   test('a document that could not be read is never written over', () async {
     final persistence = _ControlledPersistence()
