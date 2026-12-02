@@ -908,15 +908,36 @@ void main() {
       'code',
     }.contains(entry.key);
     final checksEndOfDraft = variedBoundaries || entry.key == 'mermaid';
-    for (final suffix in [if (checksEndOfDraft) '', '\n\nAfter']) {
-      for (final before in [if (suffix.isNotEmpty) true, false]) {
-        testWidgets(
-          '${entry.key} arrow ${before ? 'left' : 'right'} places a same-line caret and Enter inserts beside it ($suffix)',
-          (tester) async {
-            final source = 'Before\n\n${entry.value}$suffix';
-            final composer = await _pump(tester, source);
-            composer.text.selection = const TextSelection.collapsed(offset: 8);
-            await tester.pump();
+    testWidgets(
+      '${entry.key} boundary arrows keep Enter and Backspace beside the block',
+      (tester) async {
+        ComposerController? editor;
+        Future<ComposerController> selectBlock(String source) async {
+          final existing = editor;
+          final composer = existing ?? await _pump(tester, source);
+          editor = composer;
+          if (existing != null) {
+            composer.text.value = TextEditingValue(
+              text: source,
+              selection: TextSelection.collapsed(offset: source.length),
+            );
+            composer.history.reset();
+            composer.focus.requestFocus();
+          }
+          composer.text.selection = const TextSelection.collapsed(offset: 8);
+          await tester.pump();
+          return composer;
+        }
+
+        for (final suffix in [if (checksEndOfDraft) '', '\n\nAfter']) {
+          final source = 'Before\n\n${entry.value}$suffix';
+          final draftLocation = suffix.isEmpty
+              ? 'at the end'
+              : 'before a paragraph';
+          for (final before in [if (suffix.isNotEmpty) true, false]) {
+            final reason =
+                '${before ? "leading" : "trailing"} caret $draftLocation';
+            final composer = await selectBlock(source);
             final selected = composer.text.selection;
             final offset = before
                 ? selected.start
@@ -928,11 +949,16 @@ void main() {
                   : LogicalKeyboardKey.arrowRight,
             );
             await tester.pump();
-            expect(composer.text.text, source);
-            expect(composer.text.keyboardSelectedProjection, isNull);
+            expect(composer.text.text, source, reason: reason);
+            expect(
+              composer.text.keyboardSelectedProjection,
+              isNull,
+              reason: reason,
+            );
             expect(
               composer.text.selection,
               TextSelection.collapsed(offset: offset),
+              reason: reason,
             );
             expect(
               tester.widget<EditableText>(_field(composer)).showCursor,
@@ -963,23 +989,22 @@ void main() {
             expect(
               composer.text.text,
               source.replaceRange(offset, offset, '\n\n'),
+              reason: reason,
             );
-            expect(composer.text.keyboardSelectedProjection, isNull);
+            expect(
+              composer.text.keyboardSelectedProjection,
+              isNull,
+              reason: reason,
+            );
             expect(
               composer.text.selection,
               TextSelection.collapsed(offset: before ? offset : offset + 2),
+              reason: reason,
             );
-            expect(tester.takeException(), isNull);
-          },
-        );
-      }
-      testWidgets(
-        '${entry.key} Backspace immediately deletes from its trailing caret ($suffix)',
-        (tester) async {
-          final source = 'Before\n\n${entry.value}$suffix';
-          final composer = await _pump(tester, source);
-          composer.text.selection = const TextSelection.collapsed(offset: 8);
-          await tester.pump();
+            expect(tester.takeException(), isNull, reason: reason);
+          }
+
+          final composer = await selectBlock(source);
           final selected = composer.text.selection;
           await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
           await tester.pump();
@@ -988,12 +1013,13 @@ void main() {
           expect(
             composer.raw,
             source.replaceRange(selected.start, selected.end, '').trimRight(),
+            reason: draftLocation,
           );
           expect(composer.text.keyboardSelectedProjection, isNull);
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          expect(tester.takeException(), isNull, reason: draftLocation);
+        }
+      },
+    );
 
     testWidgets(
       '${entry.key} Backspace at the source boundary removes the whole component',
