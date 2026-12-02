@@ -758,52 +758,66 @@ void main() {
   const fenceKinds = {'code', 'mermaid'};
   const mediaKinds = {'image', 'gallery'};
   for (final first in _blocks.entries) {
-    for (final second in _blocks.entries) {
-      final sameKind = first.key == second.key;
-      final boundary =
-          boundaryKinds.contains(first.key) ||
-          boundaryKinds.contains(second.key);
-      final fences =
-          fenceKinds.contains(first.key) && fenceKinds.contains(second.key);
-      final media =
-          mediaKinds.contains(first.key) && mediaKinds.contains(second.key);
-      if (!sameKind && !boundary && !fences && !media) continue;
-      testWidgets(
-        '${first.key} followed by ${second.key} has structural spacing',
-        (tester) async {
-          final composer = await _pump(
-            tester,
-            '${first.value}\n${second.value}',
-          );
-          expect(composer.blocks.index.blocks, hasLength(2));
+    testWidgets(
+      '${first.key} keeps structural spacing before adjacent blocks',
+      (tester) async {
+        ComposerController? composer;
+        for (final second in _blocks.entries) {
+          final sameKind = first.key == second.key;
+          final boundary =
+              boundaryKinds.contains(first.key) ||
+              boundaryKinds.contains(second.key);
+          final fences =
+              fenceKinds.contains(first.key) && fenceKinds.contains(second.key);
+          final media =
+              mediaKinds.contains(first.key) && mediaKinds.contains(second.key);
+          if (!sameKind && !boundary && !fences && !media) continue;
+
+          final caseName = '${first.key} followed by ${second.key}';
+          final source = '${first.value}\n${second.value}';
+          if (composer == null) {
+            composer = await _pump(tester, source);
+          } else {
+            composer.text.value = const TextEditingValue();
+            await tester.pumpAndSettle();
+            composer.text.value = TextEditingValue(
+              text: source,
+              selection: TextSelection.collapsed(offset: source.length),
+            );
+            composer.history.reset();
+            await tester.pumpAndSettle();
+          }
+          final editor = composer;
+          expect(editor.blocks.index.blocks, hasLength(2), reason: caseName);
           final rendered = tester
-              .state<EditableTextState>(_field(composer))
+              .state<EditableTextState>(_field(editor))
               .renderEditable;
           final painted = rendered.text!.toPlainText(
             includeSemanticsLabels: false,
           );
-          expect(painted[0], '\uFFFC');
-          expect(painted[first.value.length + 1], '\uFFFC');
-          expect(composer.blocks.index.blocks.map((block) => block.source), [
+          expect(painted[0], '\uFFFC', reason: caseName);
+          expect(painted[first.value.length + 1], '\uFFFC', reason: caseName);
+          expect(editor.blocks.index.blocks.map((block) => block.source), [
             first.value,
             second.value,
-          ]);
+          ], reason: caseName);
           final surface = tester.widget<ComposerBlockSurface>(
             find.byType(ComposerBlockSurface),
           );
-          final before = surface.blockRect(composer.blocks.index.blocks.first)!;
-          final after = surface.blockRect(composer.blocks.index.blocks.last)!;
+          final before = surface.blockRect(editor.blocks.index.blocks.first)!;
+          final after = surface.blockRect(editor.blocks.index.blocks.last)!;
           // Adjacent components keep at least the half-line paragraph gap.
           expect(
             after.top - before.bottom,
             greaterThanOrEqualTo(rendered.preferredLineHeight * .5),
+            reason: caseName,
           );
-          expect(painted.length, composer.text.text.length);
-          expect(composer.text.text, '${first.value}\n${second.value}');
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          expect(painted.length, editor.text.text.length, reason: caseName);
+          expect(editor.text.text, source, reason: caseName);
+          expect(tester.takeException(), isNull, reason: caseName);
+        }
+      },
+    );
   }
 
   testWidgets('lists stay on their own side of a poll boundary', (
