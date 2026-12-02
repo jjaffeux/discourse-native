@@ -317,9 +317,9 @@ class _ComposerDraftTabsState extends State<ComposerDraftTabs> {
                           index,
                       if (drafts.length > 1) drafts.length - 1,
                     }.toList()..sort();
-                    return SingleChildScrollView(
+                    return DScrollViewport(
                       controller: _scroll,
-                      scrollDirection: Axis.horizontal,
+                      axis: Axis.horizontal,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
