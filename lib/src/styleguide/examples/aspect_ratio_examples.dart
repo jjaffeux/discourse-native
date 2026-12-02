@@ -113,16 +113,16 @@ const UnconstrainedBox(child: SizedBox(width: 160, child: DAspectRatio(ratio: 2)
       description:
           'Edit the note and activate the button with touch or Tab and Enter. '
           'Resize the ratio and change preview theme or direction: the draft, '
-          'counter and descendants survive. Content scrolls within its fixed '
-          'ratio at large text sizes. The example owns and disposes its text '
-          'controller. DInput and DButton are the accepted shared controls.',
+          'counter and descendants survive. DScrollViewport keeps content '
+          'reachable inside the fixed ratio at large text sizes. The example '
+          'owns and disposes both its text and scroll controllers.',
       states: const ['State', 'Text input', 'Focus', 'Semantics', 'Scrolling'],
-      code: '''// The caller owns and disposes controller; keep the child at a
-// stable position in the tree when changing ratio or inherited themes.
-DAspectRatio(ratio: ratio, child: SingleChildScrollView(
+      code: '''// Keep both controllers in State and dispose them with it.
+DAspectRatio(ratio: ratio, child: DScrollViewport(
+  controller: scrollController,
   padding: const EdgeInsets.all(DSpacing.lg),
   child: Column(children: [
-    DInput(controller: controller),
+    DInput(controller: textController),
     DButton(onPressed: increment, label: const Text('Increment')),
   ]),
 ))''',
@@ -340,13 +340,15 @@ class _InteractiveContent extends StatefulWidget {
 }
 
 class _InteractiveContentState extends State<_InteractiveContent> {
-  final _controller = TextEditingController(text: 'A local draft');
+  final _textController = TextEditingController(text: 'A local draft');
+  final _scrollController = ScrollController();
   int _count = 0;
   bool _wide = false;
 
   @override
   void dispose() {
-    _controller.dispose();
+    _textController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -367,14 +369,15 @@ class _InteractiveContentState extends State<_InteractiveContent> {
           ratio: _wide ? 3 / 2 : 1,
           child: ColoredBox(
             color: DTokens.of(context).muted,
-            child: SingleChildScrollView(
+            child: DScrollViewport(
               key: const ValueKey('aspect-ratio-content-scroll'),
+              controller: _scrollController,
               padding: const EdgeInsets.all(DSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DInput(controller: _controller, labelText: 'Local note'),
+                  DInput(controller: _textController, labelText: 'Local note'),
                   const SizedBox(height: DSpacing.lg),
                   DButton(
                     key: const ValueKey('aspect-ratio-increment'),
