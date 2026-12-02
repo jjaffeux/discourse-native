@@ -596,6 +596,38 @@ void main() {
   );
 
   test(
+    'archiving a topic while RSVP credentials load cancels the response',
+    () async {
+      final handle = ports.controller.acquire(
+        eventSite,
+        PostEvent.decode(current)!,
+      );
+      addTearDown(handle.dispose);
+      await handle.refresh();
+      ports.transport.responders[create] = (_) {
+        current = eventJson(overrides: {'watching_invitee': watching()});
+        return {'invitee': watching()};
+      };
+
+      final response = handle.respond('going');
+      expect(handle.pending, isTrue);
+      ports.posts.archived = true;
+      await response;
+
+      expect(ports.transport.writes, isEmpty);
+      expect(ports.refreshedTopics, isEmpty);
+      expect(handle.event!.watching, isNull);
+      expect(handle.pending, isFalse);
+      expect(ports.posts.lanes, isEmpty);
+
+      ports.posts.archived = false;
+      await handle.respond('going');
+      expect(ports.transport.writes, hasLength(1));
+      expect(handle.event!.watching!.status, 'going');
+    },
+  );
+
+  test(
     'disconnect during a pending response never commits stale data or releases a new lane',
     () async {
       final handle = ports.controller.acquire(

@@ -268,9 +268,12 @@ final class EventController extends FrameSafeNotifier
         : !event.canChoose(status)) {
       return false;
     }
-    if (!accounts.isConnected(entry.site) ||
-        (entry.topicId != null &&
-            posts.topicArchived(entry.site, entry.topicId!))) {
+    bool topicArchived() {
+      final topicId = entry.topicId;
+      return topicId != null && posts.topicArchived(entry.site, topicId);
+    }
+
+    if (!accounts.isConnected(entry.site) || topicArchived()) {
       return false;
     }
     final lease = requests.capture(entry.site);
@@ -290,6 +293,7 @@ final class EventController extends FrameSafeNotifier
       if (key == null) throw const WriteException(WriteFailure.forbidden);
       final credentials = await requests.credentialsFor(entry.site);
       if (!_current(entry) || !lease.isCurrent) return false;
+      if (topicArchived()) return false;
       if (credentials.apiKey == null) {
         throw const WriteException(WriteFailure.forbidden);
       }
