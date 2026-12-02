@@ -205,9 +205,11 @@ void main() {
   });
 
   group('participant session', () {
-    test('joins a room', () async {
+    test('joins, heartbeats, and leaves the same room', () async {
       final (:api, :transport) = _apiWithResponses({
         'POST /voice/rooms/7/join.json': fixture('join_mesh'),
+        'POST /voice/rooms/7/heartbeat.json': {},
+        'DELETE /voice/rooms/7/leave.json': {},
       });
 
       final join = await api.join(
@@ -220,8 +222,9 @@ void main() {
 
       expect(join.transport, VoiceTransport.mesh);
       expect(join.participantSessionId, 'mesh-participant-session');
+      expect(transport.requests, hasLength(1));
       _expectRequest(
-        transport.requests.single,
+        transport.requests.last,
         method: 'POST',
         path: '/voice/rooms/7/join.json',
         body: {
@@ -230,12 +233,6 @@ void main() {
           'participant_session_id': 'existing-participant-session',
         },
       );
-    });
-
-    test('sends a heartbeat', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'POST /voice/rooms/7/heartbeat.json': {},
-      });
 
       await api.heartbeat(
         siteUrl: _siteUrl,
@@ -245,8 +242,9 @@ void main() {
         participantSessionId: _participantSessionId,
       );
 
+      expect(transport.requests, hasLength(2));
       _expectRequest(
-        transport.requests.single,
+        transport.requests.last,
         method: 'POST',
         path: '/voice/rooms/7/heartbeat.json',
         body: {
@@ -254,12 +252,6 @@ void main() {
           'participant_session_id': _participantSessionId,
         },
       );
-    });
-
-    test('leaves a room', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'DELETE /voice/rooms/7/leave.json': {},
-      });
 
       await api.leave(
         siteUrl: _siteUrl,
@@ -268,8 +260,9 @@ void main() {
         participantSessionId: _participantSessionId,
       );
 
+      expect(transport.requests, hasLength(3));
       _expectRequest(
-        transport.requests.single,
+        transport.requests.last,
         method: 'DELETE',
         path: '/voice/rooms/7/leave.json',
         body: {'participant_session_id': _participantSessionId},
@@ -527,11 +520,17 @@ void main() {
   });
 
   group('invites', () {
-    test('sends invites and reads the outcome', () async {
+    test('sends room invitations and reads invite suggestions', () async {
       final (:api, :transport) = _apiWithResponses({
         'POST /voice/rooms/7/invites.json': {
           'invited_usernames': ['kim'],
           'skipped_usernames': ['bot'],
+        },
+        'GET /voice/rooms/7/invites/suggestions.json': {
+          'suggestions': [
+            {'id': 3, 'username': 'kim', 'total_seconds': 90},
+            {'username': 'nameless'},
+          ],
         },
       });
 
@@ -542,8 +541,9 @@ void main() {
         usernames: ['kim', 'bot'],
       );
 
+      expect(transport.requests, hasLength(1));
       _expectRequest(
-        transport.requests.single,
+        transport.requests.last,
         method: 'POST',
         path: '/voice/rooms/7/invites.json',
         body: {
@@ -552,17 +552,6 @@ void main() {
       );
       expect(result.invitedUsernames, ['kim']);
       expect(result.skippedUsernames, ['bot']);
-    });
-
-    test('reads invite suggestions', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'GET /voice/rooms/7/invites/suggestions.json': {
-          'suggestions': [
-            {'id': 3, 'username': 'kim', 'total_seconds': 90},
-            {'username': 'nameless'},
-          ],
-        },
-      });
 
       final suggestions = await api.inviteSuggestions(
         siteUrl: _siteUrl,
@@ -570,8 +559,9 @@ void main() {
         apiKey: _apiKey,
       );
 
+      expect(transport.requests, hasLength(2));
       _expectRequest(
-        transport.requests.single,
+        transport.requests.last,
         method: 'GET',
         path: '/voice/rooms/7/invites/suggestions.json',
       );
@@ -580,60 +570,54 @@ void main() {
   });
 
   group('room Chat', () {
-    test('reads an existing chat session', () async {
+    test('reads, ensures, and starts the room chat session', () async {
+      final chat = fixture('chat');
       final (:api, :transport) = _apiWithResponses({
-        'GET /voice/rooms/7/chat_session.json': fixture('chat'),
+        'GET /voice/rooms/7/chat_session.json': chat,
+        'POST /voice/rooms/7/chat_session.json': chat,
+        'POST /voice/rooms/7/chat_message.json': chat,
       });
 
-      final session = await api.chatSession(
+      final existing = await api.chatSession(
         siteUrl: _siteUrl,
         roomId: _roomId,
         apiKey: _apiKey,
       );
 
-      expect((session.channelId, session.threadId), (42, 99));
+      expect((existing.channelId, existing.threadId), (42, 99));
+      expect(transport.requests, hasLength(1));
       _expectRequest(
-        transport.requests.single,
+        transport.requests.last,
         method: 'GET',
         path: '/voice/rooms/7/chat_session.json',
       );
-    });
 
-    test('ensures a chat session exists', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'POST /voice/rooms/7/chat_session.json': fixture('chat'),
-      });
-
-      final session = await api.chatSession(
+      final ensured = await api.chatSession(
         siteUrl: _siteUrl,
         roomId: _roomId,
         apiKey: _apiKey,
         ensure: true,
       );
 
-      expect((session.channelId, session.threadId), (42, 99));
+      expect((ensured.channelId, ensured.threadId), (42, 99));
+      expect(transport.requests, hasLength(2));
       _expectRequest(
-        transport.requests.single,
+        transport.requests.last,
         method: 'POST',
         path: '/voice/rooms/7/chat_session.json',
       );
-    });
 
-    test('starts a chat with its first message', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'POST /voice/rooms/7/chat_message.json': fixture('chat'),
-      });
-
-      final session = await api.firstChatMessage(
+      final started = await api.firstChatMessage(
         siteUrl: _siteUrl,
         roomId: _roomId,
         apiKey: _apiKey,
         message: 'hello',
       );
 
-      expect((session.channelId, session.threadId), (42, 99));
+      expect((started.channelId, started.threadId), (42, 99));
+      expect(transport.requests, hasLength(3));
       _expectRequest(
-        transport.requests.single,
+        transport.requests.last,
         method: 'POST',
         path: '/voice/rooms/7/chat_message.json',
         body: {'message': 'hello'},
@@ -642,56 +626,50 @@ void main() {
   });
 
   group('room management', () {
-    test('creates a room', () async {
+    test('creates, updates, and deletes the same room', () async {
+      final roomPayload = {'room': fixture('room')};
       final (:api, :transport) = _apiWithResponses({
-        'POST /voice/rooms.json': {'room': fixture('room')},
+        'POST /voice/rooms.json': roomPayload,
+        'PUT /voice/rooms/7.json': roomPayload,
+        'DELETE /voice/rooms/7.json': {},
       });
 
-      final room = await api.createRoom(
+      final created = await api.createRoom(
         siteUrl: _siteUrl,
         apiKey: _apiKey,
         draft: _roomDraft,
       );
 
-      expect((room.id, room.type), (_roomId, VoiceRoomType.stage));
+      expect((created.id, created.type), (_roomId, VoiceRoomType.stage));
+      expect(transport.requests, hasLength(1));
       _expectRequest(
-        transport.requests.single,
+        transport.requests.last,
         method: 'POST',
         path: '/voice/rooms.json',
         body: {'room': _roomDraft.toJson()},
       );
-    });
 
-    test('updates a room', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'PUT /voice/rooms/7.json': {'room': fixture('room')},
-      });
-
-      final room = await api.updateRoom(
+      final updated = await api.updateRoom(
         siteUrl: _siteUrl,
         roomId: _roomId,
         apiKey: _apiKey,
         draft: _roomDraft,
       );
 
-      expect((room.id, room.type), (_roomId, VoiceRoomType.stage));
+      expect((updated.id, updated.type), (_roomId, VoiceRoomType.stage));
+      expect(transport.requests, hasLength(2));
       _expectRequest(
-        transport.requests.single,
+        transport.requests.last,
         method: 'PUT',
         path: '/voice/rooms/7.json',
         body: {'room': _roomDraft.toJson()},
       );
-    });
-
-    test('deletes a room', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'DELETE /voice/rooms/7.json': {},
-      });
 
       await api.deleteRoom(siteUrl: _siteUrl, roomId: _roomId, apiKey: _apiKey);
 
+      expect(transport.requests, hasLength(3));
       _expectRequest(
-        transport.requests.single,
+        transport.requests.last,
         method: 'DELETE',
         path: '/voice/rooms/7.json',
       );
@@ -699,88 +677,80 @@ void main() {
   });
 
   group('room membership API', () {
-    test('lists memberships', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'GET /voice/rooms/7/memberships.json': fixture('memberships'),
-      });
+    test(
+      'lists, adds, updates, and removes memberships for the room',
+      () async {
+        final (:api, :transport) = _apiWithResponses({
+          'GET /voice/rooms/7/memberships.json': fixture('memberships'),
+          'POST /voice/rooms/7/memberships.json': {},
+          'PUT /voice/rooms/7/memberships/8.json': {},
+          'DELETE /voice/rooms/7/memberships/8.json': {},
+        });
 
-      final memberships = await api.memberships(
-        siteUrl: _siteUrl,
-        roomId: _roomId,
-        apiKey: _apiKey,
-      );
+        final memberships = await api.memberships(
+          siteUrl: _siteUrl,
+          roomId: _roomId,
+          apiKey: _apiKey,
+        );
 
-      expect(memberships.map((membership) => membership.role), [
-        VoiceRole.moderator,
-        VoiceRole.speaker,
-      ]);
-      _expectRequest(
-        transport.requests.single,
-        method: 'GET',
-        path: '/voice/rooms/7/memberships.json',
-      );
-    });
+        expect(memberships.map((membership) => membership.role), [
+          VoiceRole.moderator,
+          VoiceRole.speaker,
+        ]);
+        expect(transport.requests, hasLength(1));
+        _expectRequest(
+          transport.requests.last,
+          method: 'GET',
+          path: '/voice/rooms/7/memberships.json',
+        );
 
-    test('adds a membership', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'POST /voice/rooms/7/memberships.json': {},
-      });
+        await api.addMembership(
+          siteUrl: _siteUrl,
+          roomId: _roomId,
+          apiKey: _apiKey,
+          username: 'lee',
+          role: VoiceRole.speaker,
+        );
 
-      await api.addMembership(
-        siteUrl: _siteUrl,
-        roomId: _roomId,
-        apiKey: _apiKey,
-        username: 'lee',
-        role: VoiceRole.speaker,
-      );
+        expect(transport.requests, hasLength(2));
+        _expectRequest(
+          transport.requests.last,
+          method: 'POST',
+          path: '/voice/rooms/7/memberships.json',
+          body: {'user_id': null, 'username': 'lee', 'role': 'speaker'},
+        );
 
-      _expectRequest(
-        transport.requests.single,
-        method: 'POST',
-        path: '/voice/rooms/7/memberships.json',
-        body: {'user_id': null, 'username': 'lee', 'role': 'speaker'},
-      );
-    });
+        await api.updateMembership(
+          siteUrl: _siteUrl,
+          roomId: _roomId,
+          membershipId: 8,
+          apiKey: _apiKey,
+          role: VoiceRole.moderator,
+        );
 
-    test('updates a membership', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'PUT /voice/rooms/7/memberships/8.json': {},
-      });
+        expect(transport.requests, hasLength(3));
+        _expectRequest(
+          transport.requests.last,
+          method: 'PUT',
+          path: '/voice/rooms/7/memberships/8.json',
+          body: {'role': 'moderator'},
+        );
 
-      await api.updateMembership(
-        siteUrl: _siteUrl,
-        roomId: _roomId,
-        membershipId: 8,
-        apiKey: _apiKey,
-        role: VoiceRole.moderator,
-      );
+        await api.removeMembership(
+          siteUrl: _siteUrl,
+          roomId: _roomId,
+          membershipId: 8,
+          apiKey: _apiKey,
+        );
 
-      _expectRequest(
-        transport.requests.single,
-        method: 'PUT',
-        path: '/voice/rooms/7/memberships/8.json',
-        body: {'role': 'moderator'},
-      );
-    });
-
-    test('removes a membership', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'DELETE /voice/rooms/7/memberships/8.json': {},
-      });
-
-      await api.removeMembership(
-        siteUrl: _siteUrl,
-        roomId: _roomId,
-        membershipId: 8,
-        apiKey: _apiKey,
-      );
-
-      _expectRequest(
-        transport.requests.single,
-        method: 'DELETE',
-        path: '/voice/rooms/7/memberships/8.json',
-      );
-    });
+        expect(transport.requests, hasLength(4));
+        _expectRequest(
+          transport.requests.last,
+          method: 'DELETE',
+          path: '/voice/rooms/7/memberships/8.json',
+        );
+      },
+    );
   });
 
   group('server namespace', () {
