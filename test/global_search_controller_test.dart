@@ -369,33 +369,46 @@ void main() {
     }
   }
 
-  for (final (alias, condition, value, order) in [
-    ('l', null, null, 'latest'),
-    ('r', null, null, 'read'),
-    ('f', 'searchIn', 'first', 'relevance'),
-    ('t', 'searchIn', 'title', 'relevance'),
-    ('in:mine', 'activity', 'created', 'relevance'),
-    ('in:messages', 'privateMessages', 'personal', 'relevance'),
-    ('in:whispers', 'whispers', 'whispers', 'relevance'),
-    ('in:bots', 'postType', 'bot', 'relevance'),
-    ('in:humans', 'postType', 'human', 'relevance'),
-    ('include:invisible', 'visibility', 'include', 'relevance'),
-  ]) {
-    testWidgets('Topics & Posts retains forum alias $alias', (tester) async {
-      final api = _EngineApi();
-      final controller = _controller(api)..setQuery('$alias club');
-      addTearDown(controller.dispose);
+  testWidgets('Topics & Posts retains forum aliases through submission', (
+    tester,
+  ) async {
+    final api = _EngineApi();
+    final controller = _controller(api);
+    addTearDown(controller.dispose);
+
+    for (final (alias, condition, value, order) in [
+      ('l', null, null, 'latest'),
+      ('r', null, null, 'read'),
+      ('f', 'searchIn', 'first', 'relevance'),
+      ('t', 'searchIn', 'title', 'relevance'),
+      ('in:mine', 'activity', 'created', 'relevance'),
+      ('in:messages', 'privateMessages', 'personal', 'relevance'),
+      ('in:whispers', 'whispers', 'whispers', 'relevance'),
+      ('in:bots', 'postType', 'bot', 'relevance'),
+      ('in:humans', 'postType', 'human', 'relevance'),
+      ('include:invisible', 'visibility', 'include', 'relevance'),
+    ]) {
+      if (api.requests.isNotEmpty) {
+        controller.setQuery('');
+        controller.clearAllConditions();
+        await tester.pump(const Duration(seconds: 1));
+      }
+      final previewStart = api.requests.length;
+      controller.setQuery('$alias club');
       await tester.pump(const Duration(seconds: 1));
+      expect(api.requests.length, greaterThan(previewStart), reason: alias);
       final preview = api.requests.last;
       expect(preview.scope, GlobalSearchScope.forum);
       expect(preview.query, 'club');
-      expect(preview.order, order);
+      expect(preview.order, order, reason: alias);
       expect(preview.conditions.map((c) => (c.filterId, c.text)), [
         if (condition != null) (condition, value),
       ]);
+      final submitStart = api.requests.length;
       controller.submit();
       await tester.pump(const Duration(seconds: 1));
       expect(controller.error, isNull);
+      expect(api.requests.length, greaterThan(submitStart), reason: alias);
       final submitted = api.requests.last;
       expect(submitted.scope, preview.scope);
       expect(submitted.query, preview.query);
@@ -404,8 +417,8 @@ void main() {
         submitted.conditions.map((c) => (c.filterId, c.operator, c.text)),
         preview.conditions.map((c) => (c.filterId, c.operator, c.text)),
       );
-    });
-  }
+    }
+  });
   for (final (scope, expression, query, expected, order) in [
     (
       GlobalSearchScope.users,

@@ -478,23 +478,29 @@ void main() {
       expect(seed.height, 180);
     });
 
-    for (final (label, url, title, width, height) in [
-      ('unsupported scheme', 'ftp://media.example/cat.gif', 'cat', 320, 180),
-      ('script URL', 'javascript:alert(1)', 'cat', 320, 180),
-      ('relative URL', '/cat.gif', 'cat', 320, 180),
-      ('missing host', 'https:/cat.gif', 'cat', 320, 180),
-      ('malformed URL', 'https://[invalid', 'cat', 320, 180),
-      ('fragment', 'https://media.example/cat.gif#part', 'cat', 320, 180),
-      ('empty title', 'https://media.example/cat.gif', '', 320, 180),
-      ('blank title', 'https://media.example/cat.gif', ' \t ', 320, 180),
-      ('zero width', 'https://media.example/cat.gif', 'cat', 0, 180),
-      ('negative width', 'https://media.example/cat.gif', 'cat', -1, 180),
-      ('zero height', 'https://media.example/cat.gif', 'cat', 320, 0),
-      ('negative height', 'https://media.example/cat.gif', 'cat', 320, -1),
-      ('excessive width', 'https://media.example/cat.gif', 'cat', 10001, 180),
-      ('excessive height', 'https://media.example/cat.gif', 'cat', 320, 10001),
-    ]) {
-      test('trusted GIF input rejects $label', () {
+    test('trusted GIF input rejects each invalid value', () {
+      for (final (label, url, title, width, height) in [
+        ('unsupported scheme', 'ftp://media.example/cat.gif', 'cat', 320, 180),
+        ('script URL', 'javascript:alert(1)', 'cat', 320, 180),
+        ('relative URL', '/cat.gif', 'cat', 320, 180),
+        ('missing host', 'https:/cat.gif', 'cat', 320, 180),
+        ('malformed URL', 'https://[invalid', 'cat', 320, 180),
+        ('fragment', 'https://media.example/cat.gif#part', 'cat', 320, 180),
+        ('empty title', 'https://media.example/cat.gif', '', 320, 180),
+        ('blank title', 'https://media.example/cat.gif', ' \t ', 320, 180),
+        ('zero width', 'https://media.example/cat.gif', 'cat', 0, 180),
+        ('negative width', 'https://media.example/cat.gif', 'cat', -1, 180),
+        ('zero height', 'https://media.example/cat.gif', 'cat', 320, 0),
+        ('negative height', 'https://media.example/cat.gif', 'cat', 320, -1),
+        ('excessive width', 'https://media.example/cat.gif', 'cat', 10001, 180),
+        (
+          'excessive height',
+          'https://media.example/cat.gif',
+          'cat',
+          320,
+          10001,
+        ),
+      ]) {
         expect(
           () => OutgoingChatMessage.trustedGif(
             raw: 'image',
@@ -504,15 +510,16 @@ void main() {
             height: height,
           ),
           throwsArgumentError,
+          reason: label,
         );
-      });
-    }
+      }
+    });
 
-    for (final (scheme, width, height) in [
-      ('http', 1, 10000),
-      ('https', 10000, 1),
-    ]) {
-      test('trusted GIF input accepts $scheme at ${width}x$height', () {
+    test('trusted GIF input accepts both dimension boundaries', () {
+      for (final (scheme, width, height) in [
+        ('http', 1, 10000),
+        ('https', 10000, 1),
+      ]) {
         final outgoing = OutgoingChatMessage.trustedGif(
           raw: 'image',
           url: '$scheme://media.example/cat.gif',
@@ -522,9 +529,9 @@ void main() {
         );
         final seed = outgoing.trustedPreviewSeed as TrustedGifPreviewSeed;
         expect(seed.url, Uri.parse('$scheme://media.example/cat.gif'));
-        expect(seed.width, width);
-        expect(seed.height, height);
-      });
-    }
+        expect(seed.width, width, reason: scheme);
+        expect(seed.height, height, reason: scheme);
+      }
+    });
   });
 }
