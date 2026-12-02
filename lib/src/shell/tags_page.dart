@@ -98,7 +98,7 @@ class _TagsPageState extends State<TagsPage> {
         final tags = _matchingTags(feed.tags, SearchWords.of(context));
         _scheduleRequest(session);
         if (feed.error != null && feed.tags.isEmpty) {
-          return _TagPageState(
+          return _TagDirectoryMessage(
             icon: DIcons.triangleExclamation,
             title: feed.error!,
             actionLabel: context.l10n.tryAgain,
@@ -115,7 +115,10 @@ class _TagsPageState extends State<TagsPage> {
           );
         }
         if (feed.isEmpty) {
-          return _TagPageState(icon: DIcons.tag, title: context.l10n.noTagsYet);
+          return _TagDirectoryMessage(
+            icon: DIcons.tag,
+            title: context.l10n.noTagsYet,
+          );
         }
 
         return ContentReadingLane(
@@ -276,8 +279,8 @@ class _TagErrorBanner extends StatelessWidget {
   );
 }
 
-class _TagPageState extends StatelessWidget {
-  const _TagPageState({
+class _TagDirectoryMessage extends StatefulWidget {
+  const _TagDirectoryMessage({
     required this.icon,
     required this.title,
     this.actionLabel,
@@ -290,22 +293,51 @@ class _TagPageState extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: SingleChildScrollView(
+  State<_TagDirectoryMessage> createState() => _TagDirectoryMessageState();
+}
+
+class _TagDirectoryMessageState extends State<_TagDirectoryMessage> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep route-level keyboard scrolling on platforms that inherit it.
+    final primary =
+        PrimaryScrollController.shouldInherit(context, Axis.vertical)
+        ? PrimaryScrollController.maybeOf(context)
+        : null;
+    final viewport = DScrollViewport(
+      controller: primary ?? _scroll,
       child: DEmpty(
         children: [
           DEmptyHeader(
             children: [
-              DEmptyMedia(variant: DEmptyMediaVariant.icon, child: DIcon(icon)),
-              DEmptyTitle(title),
+              DEmptyMedia(
+                variant: DEmptyMediaVariant.icon,
+                child: DIcon(widget.icon),
+              ),
+              DEmptyTitle(widget.title),
             ],
           ),
-          if (actionLabel case final label?)
+          if (widget.actionLabel case final label?)
             DEmptyContent(
-              children: [DButton(label: Text(label), onPressed: onAction)],
+              children: [
+                DButton(label: Text(label), onPressed: widget.onAction),
+              ],
             ),
         ],
       ),
-    ),
-  );
+    );
+    return Center(
+      child: primary == null
+          ? viewport
+          : PrimaryScrollController.none(child: viewport),
+    );
+  }
 }
