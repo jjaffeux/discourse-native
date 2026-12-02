@@ -214,27 +214,21 @@ void main() {
       'hide_user_profiles_from_public': true,
     });
 
-    test('takes Users out of an anonymous visitor\'s sidebar', () {
-      final section = DiscourseInstance(
-        url: 'https://example.com',
-        title: 'Example',
-        config: config,
-      ).sections.single;
-
-      expect(section.destinations.map((destination) => destination.id), [
-        'latest',
-      ]);
-    });
-
     // routes/users.js replaces the route for a visitor, and Search#user_search
     // (lib/search.rb:1155) returns nothing for one.
-    test('leaves the directory to the site for an anonymous visitor', () {
+    test('hides the user directory from an anonymous visitor', () {
       final visitor = DiscourseInstance(
         url: 'https://example.com',
         title: 'Example',
         config: config,
       );
 
+      expect(
+        visitor.sections.single.destinations.map(
+          (destination) => destination.id,
+        ),
+        ['latest'],
+      );
       expect(
         ContentRouteCodec.fromUrl(
           'https://example.com/u',
@@ -250,7 +244,7 @@ void main() {
       );
     });
 
-    test('keeps the directory link and search for a signed-in reader', () {
+    test('keeps the user directory for a signed-in reader', () {
       const reader = DiscourseUser(id: 1, username: 'reader');
       final member = DiscourseInstance(
         url: 'https://example.com',
@@ -259,6 +253,12 @@ void main() {
         config: config,
       );
 
+      expect(
+        member.sections.single.destinations.map(
+          (destination) => destination.id,
+        ),
+        contains('users'),
+      );
       expect(
         ContentRouteCodec.fromUrl(
           'https://example.com/u',
@@ -271,20 +271,6 @@ void main() {
       expect(
         GlobalSearchCapabilities.fromSite(config, reader).userDirectory,
         isTrue,
-      );
-    });
-
-    test('keeps Users for a signed-in reader', () {
-      final section = DiscourseInstance(
-        url: 'https://example.com',
-        title: 'Example',
-        user: const DiscourseUser(id: 1, username: 'reader'),
-        config: config,
-      ).sections.single;
-
-      expect(
-        section.destinations.map((destination) => destination.id),
-        contains('users'),
       );
     });
   });
