@@ -121,6 +121,11 @@ final class CakedayController extends FrameSafeNotifier
     bool refresh = false,
     bool more = false,
   }) async {
+    // A directory can reopen before the minute timer sees midnight.
+    if (_siteDays[site] case final previousDay?
+        when viewerToday(site) != previousDay) {
+      _timeChanged();
+    }
     _observe(site);
     if (!enabled(site, query.kind)) return;
     final key = (site, query), held = state(site, query);
@@ -276,8 +281,13 @@ final class CakedayController extends FrameSafeNotifier
 
   void _timeChanged() {
     if (isDisposed) return;
+    final affectedSites = {
+      for (final (site, _) in _visible.keys) site,
+      for (final site in _observedSites)
+        if (viewerToday(site) != _siteDays[site]) site,
+    };
     _rememberDays();
-    for (final site in _visible.keys.map((key) => key.$1).toSet()) {
+    for (final site in affectedSites) {
       _revisions[site] = revision(site) + 1;
       _tokens.removeWhere((key, _) => key.$1 == site);
       _states.removeWhere((key, _) => key.$1 == site);
@@ -335,8 +345,8 @@ final class CakedayController extends FrameSafeNotifier
     _timer?.cancel();
     _timer = null;
     if (value) {
-      _schedule();
       _timeChanged();
+      _schedule();
     }
   }
 

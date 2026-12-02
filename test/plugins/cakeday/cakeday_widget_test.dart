@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:discourse_native/discourse_plugin_sdk.dart';
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/plugins/cakeday/cakeday_data.dart';
@@ -17,6 +19,53 @@ Widget frame(Widget child) => MaterialApp(
   home: Scaffold(body: child),
 );
 void main() {
+  for (final (label, afterRollover) in const <(String, Duration?)>[
+    ('before the timer ticks', null),
+    ('after the timer ticks', Duration(minutes: 1)),
+  ]) {
+    testWidgets(
+      'reopening Today after midnight hides yesterday’s birthdays $label',
+      (tester) async {
+        final f = CakedayFixture();
+        addTearDown(f.dispose);
+        f.clock = DateTime.utc(2026, 11, 1, 23, 59);
+        const path = '/cakeday/birthdays.json?page=0&filter=today';
+        f.transport.responses['GET $path'] = page([celebration(1)]);
+        final directory = frame(
+          CakedayDirectory(
+            site: cakedaySite,
+            query: birthdayQuery,
+            controller: f.controller,
+            navigation: f.navigation,
+          ),
+        );
+        try {
+          await tester.pumpWidget(directory);
+          await tester.pumpAndSettle();
+          expect(find.text('Member 1'), findsOneWidget);
+          await tester.pumpWidget(const SizedBox.shrink());
+
+          final today = Completer<Map<String, dynamic>>();
+          f.transport.responders['GET $path'] = (_) => today.future;
+          f.clock = DateTime.utc(2026, 11, 2);
+          if (afterRollover != null) await tester.pump(afterRollover);
+          expect(f.transport.reads, hasLength(1));
+
+          await tester.pumpWidget(directory);
+          expect(f.transport.reads.map((read) => read.path), [path, path]);
+          expect(find.text('Member 1'), findsNothing);
+
+          today.complete(page([celebration(2, date: '1992-11-02')]));
+          await tester.pumpAndSettle();
+          expect(find.text('Member 2'), findsOneWidget);
+        } finally {
+          f.controller.setForeground(false);
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      },
+    );
+  }
+
   testWidgets('a short cakeday page automatically follows its continuation', (
     tester,
   ) async {
