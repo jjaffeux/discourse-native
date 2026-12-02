@@ -858,41 +858,56 @@ void main() {
   }
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final origin in [
-      'header',
-      'scroll',
-      if (platform == TargetPlatform.android) 'helper',
+    for (final imperative in [
+      false,
+      if (platform == TargetPlatform.android) true,
     ]) {
-      testWidgets('partial $origin swipe restores the sheet on $platform', (
-        tester,
-      ) async {
-        await openSwipeSheet(
-          tester,
-          platform: platform,
-          imperative: origin == 'helper',
-        );
-        final sheet = find.byType(DSheetContent);
-        final bounds = tester.getRect(sheet);
-        final target = origin == 'scroll'
-            ? find.byType(ListView)
-            : find.text('Swipe sheet');
-        final gesture = await tester.startGesture(tester.getCenter(target));
-        await gesture.moveBy(const Offset(0, 30));
-        await gesture.moveBy(const Offset(0, 150));
-        await tester.pump();
-        expect(tester.getTopLeft(sheet).dy, greaterThan(bounds.top + 72));
-        expect(backdropOpacity(tester), inExclusiveRange(0, 1));
-        await gesture.up();
-        await tester.pumpAndSettle();
-        expect(sheet, findsOneWidget);
-        expect(tester.getRect(sheet), bounds);
-        expect(backdropOpacity(tester), 1);
-      });
+      testWidgets(
+        'short swipes restore and long swipes dismiss the ${imperative ? 'helper' : 'sheet'} on $platform',
+        (tester) async {
+          await openSwipeSheet(
+            tester,
+            platform: platform,
+            imperative: imperative,
+          );
+          final sheet = find.byType(DSheetContent);
+          final bounds = tester.getRect(sheet);
+          for (final (target, origin) in [
+            (find.text('Swipe sheet'), 'header'),
+            if (!imperative) (find.byType(ListView), 'scroll'),
+          ]) {
+            final gesture = await tester.startGesture(tester.getCenter(target));
+            await gesture.moveBy(const Offset(0, 30));
+            await gesture.moveBy(const Offset(0, 150));
+            await tester.pump();
+            expect(
+              tester.getTopLeft(sheet).dy,
+              greaterThan(bounds.top + 72),
+              reason: origin,
+            );
+            expect(
+              backdropOpacity(tester),
+              inExclusiveRange(0, 1),
+              reason: origin,
+            );
+            await gesture.up();
+            await tester.pumpAndSettle();
+            expect(sheet, findsOneWidget, reason: origin);
+            expect(tester.getRect(sheet), bounds, reason: origin);
+            expect(backdropOpacity(tester), 1, reason: origin);
+          }
+
+          await tester.drag(find.text('Swipe sheet'), const Offset(0, 300));
+          await tester.pumpAndSettle();
+          expect(sheet, findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
 
     for (final reducedMotion in [false, true]) {
       testWidgets(
-        'short fast flick restores $platform sheet (reduced: $reducedMotion)',
+        'short and cancelled swipes restore the $platform sheet (reduced: $reducedMotion)',
         (tester) async {
           await openSwipeSheet(
             tester,
@@ -910,20 +925,7 @@ void main() {
           expect(sheet, findsOneWidget);
           expect(tester.getRect(sheet), bounds);
           expect(backdropOpacity(tester), 1);
-        },
-      );
 
-      testWidgets(
-        'backdrop follows a cancelled $platform swipe (reduced: $reducedMotion)',
-        (tester) async {
-          await openSwipeSheet(
-            tester,
-            platform: platform,
-            disableAnimations: reducedMotion,
-          );
-          final sheet = find.byType(DSheetContent);
-          final bounds = tester.getRect(sheet);
-          expect(backdropOpacity(tester), 1);
           final gesture = await tester.startGesture(
             tester.getCenter(find.text('Swipe sheet')),
           );
@@ -1020,26 +1022,6 @@ void main() {
         );
         expect(tester.takeException(), isNull);
       });
-    }
-
-    for (final imperative in [
-      false,
-      if (platform == TargetPlatform.android) true,
-    ]) {
-      testWidgets(
-        'swipe closes the $platform ${imperative ? 'helper' : 'sheet'} header',
-        (tester) async {
-          await openSwipeSheet(
-            tester,
-            platform: platform,
-            imperative: imperative,
-          );
-          await tester.drag(find.text('Swipe sheet'), const Offset(0, 300));
-          await tester.pumpAndSettle();
-          expect(find.byType(DSheetContent), findsNothing);
-          expect(tester.takeException(), isNull);
-        },
-      );
     }
 
     testWidgets(
