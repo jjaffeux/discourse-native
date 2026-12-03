@@ -384,11 +384,16 @@ void main({bool useDeviceMetrics = false}) {
         final shell = await _pumpSearch(tester, size: phone);
         final feed = find.byType(TopicListView);
         final originalFeed = tester.element(feed);
+        final originalBounds = tester.getRect(feed);
+        final dockInset = DScrollChrome.bottomInsetOf(originalFeed);
+        expect(dockInset, greaterThan(0));
         final search = find.byKey(ForumSearch.panelKey);
 
         void expectRestingFeed() {
           final currentFeed = tester.element(feed);
           expect(currentFeed, same(originalFeed));
+          expect(tester.getRect(feed), originalBounds);
+          expect(DScrollChrome.bottomInsetOf(currentFeed), dockInset);
           final media = currentFeed.getInheritedWidgetOfExactType<MediaQuery>();
           expect(media!.data.viewInsets.bottom, 0);
         }
@@ -400,6 +405,8 @@ void main({bool useDeviceMetrics = false}) {
         }
 
         await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
+        await tester.pump();
+        expectRestingFeed();
         await tester.pumpAndSettle();
         expect(_editor(tester).focusNode.hasFocus, isTrue);
         for (final inset in [100.0, 200.0, 300.0]) {

@@ -117,6 +117,7 @@ class _MainContentState extends State<MainContent> {
     );
     return _MobileContentHost(
       owner: owner,
+      layout: widget.layout,
       state: state,
       registry: registry,
       builder: (snapshot, key, {underlay, sheetEntry, covering}) =>
@@ -317,7 +318,9 @@ class _MainContentBody extends StatelessWidget {
       );
     }
     final pluginContent = registry.content(context, route);
-    final presentation = MobilePresentationScope.maybeOf(context);
+    final presentation = route.destination is FeedDestination
+        ? null
+        : MobilePresentationScope.maybeOf(context);
     final pluginOwnsChrome =
         presentation?.ownsChrome(route) ??
         registry.ownsContentChrome(context, route);
@@ -616,8 +619,9 @@ class _TopicInboxWorkspaceState extends State<_TopicInboxWorkspace> {
     BuildContext context,
   ) => ValueListenableBuilder<double>(
     valueListenable: _listWidth,
-    builder: (context, _, _) => LayoutBuilder(
-      builder: (context, constraints) {
+    builder: (context, _, _) => DLayoutSelector<double>(
+      select: (context, constraints) => constraints.maxWidth,
+      builder: (context, width) {
         final controller = ShellScope.read(context);
         final layout = widget.layout;
         final state = widget.state;
@@ -636,7 +640,7 @@ class _TopicInboxWorkspaceState extends State<_TopicInboxWorkspace> {
             ForumTabScope.panelOf(context) == null &&
             topicOpen &&
             wantsSplit &&
-            constraints.maxWidth >=
+            width >=
                 (context.isTouch
                     ? 880
                     : _listWidth.minimumWidth + minimumTopicWidth);
@@ -644,11 +648,13 @@ class _TopicInboxWorkspaceState extends State<_TopicInboxWorkspace> {
           controller.topicPanelsVisible = split;
         }
         final mobileSheet = controller.mobileNavigationEnabled && !split;
-        final maximumListWidth = (constraints.maxWidth - minimumTopicWidth)
-            .clamp(_listWidth.minimumWidth, _listWidth.maximumWidth);
+        final maximumListWidth = (width - minimumTopicWidth).clamp(
+          _listWidth.minimumWidth,
+          _listWidth.maximumWidth,
+        );
         final listWidth = split
             ? _listWidth.effectiveWidth(maximum: maximumListWidth)
-            : constraints.maxWidth;
+            : width;
         final buttonFontSize = DButton.fontSizeFor(DButtonSize.regular);
         final buttonTextScale =
             MediaQuery.textScalerOf(context).scale(buttonFontSize) /

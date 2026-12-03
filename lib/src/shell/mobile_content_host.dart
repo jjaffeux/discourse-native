@@ -69,12 +69,14 @@ class _MobilePageSheet extends StatelessWidget {
 class _MobileContentHost extends StatefulWidget {
   const _MobileContentHost({
     required this.owner,
+    required this.layout,
     required this.state,
     required this.registry,
     required this.builder,
   });
 
   final Object owner;
+  final ShellLayout layout;
   final _MainContentSnapshot state;
   final PluginRegistry registry;
   final Widget Function(
@@ -92,6 +94,7 @@ class _MobileContentHost extends StatefulWidget {
 
 class _MobileContentHostState extends State<_MobileContentHost> {
   final _sourceBodyKey = GlobalKey();
+  (_MainContentSnapshot, Widget)? _feedBody;
   var _searchPageKey = GlobalKey();
   final _readerCovering = ValueNotifier(false);
   final _searchCovered = FrameSafeValueNotifier(false);
@@ -115,6 +118,11 @@ class _MobileContentHostState extends State<_MobileContentHost> {
   void didUpdateWidget(_MobileContentHost oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.owner != oldWidget.owner) _searchPageKey = GlobalKey();
+    if (widget.owner != oldWidget.owner ||
+        widget.layout != oldWidget.layout ||
+        widget.registry != oldWidget.registry) {
+      _feedBody = null;
+    }
   }
 
   @override
@@ -227,26 +235,44 @@ class _MobileContentHostState extends State<_MobileContentHost> {
     } else {
       sheetUnderlay = null;
     }
-    final primary = widget.builder(
-      covered || searchOpen
-          ? _MainContentSnapshot.forRoute(
-              shell,
-              tab,
+    final sourceState = covered || searchOpen
+        ? _MainContentSnapshot.forRoute(
+            shell,
+            tab,
+            covered ? source : searchSource,
+            previousRoute: presentation?.previousOf(
               covered ? source : searchSource,
-              previousRoute: presentation?.previousOf(
-                covered ? source : searchSource,
-              ),
-            )
-          : base,
-      livePrevious && !covered ? null : _sourceBodyKey,
-      underlay: covered ? null : sheetUnderlay,
-      sheetEntry: searchOpen
-          ? previousSheetEntry
-          : covered
-          ? null
-          : baseEntry,
-      covering: searchBehindTopic ? _readerCovering : null,
-    );
+            ),
+          )
+        : base;
+    final feedSource =
+        shell.mobileNavigationEnabled &&
+        sourceState.route?.destination is FeedDestination &&
+        !covered &&
+        !livePrevious &&
+        !searchBehindTopic;
+    final Widget primary;
+    if (_feedBody case (
+      final state,
+      final body,
+    ) when feedSource && state == sourceState) {
+      primary = body;
+    } else {
+      primary = widget.builder(
+        sourceState,
+        livePrevious && !covered ? null : _sourceBodyKey,
+        underlay: covered ? null : sheetUnderlay,
+        sheetEntry: searchOpen
+            ? previousSheetEntry
+            : covered
+            ? null
+            : baseEntry,
+        covering: searchBehindTopic ? _readerCovering : null,
+      );
+      // The feed renders the same visit under Search. Reuse its widget while
+      // foreground content changes so its width-dependent controls stay put.
+      _feedBody = feedSource ? (sourceState, primary) : null;
+    }
     final hidden = covered || searchOpen;
     final sourceTop = searchOpen
         ? DSheetDragScope.topBarExtentOf(context) + mobilePageTopGap
@@ -266,10 +292,8 @@ class _MobileContentHostState extends State<_MobileContentHost> {
           child: IgnorePointer(
             ignoring: hidden,
             child: ForumContentScope(
-              route: covered
-                  ? source
-                  : searchOpen
-                  ? searchSource
+              route: covered || searchOpen || feedSource
+                  ? sourceState.route
                   : null,
               child: DPageHeaderHost.exclude(
                 excluding: hidden,

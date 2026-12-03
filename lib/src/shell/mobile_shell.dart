@@ -74,6 +74,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
   (Object, Object, Object)? _dockPullVisit;
   List<MobileTab> _tabOrder = const [];
   ({Object owner, Object entry, DPageHeader header})? _navigationHeader;
+  ({Object owner, Object entry, double extent})? _topicsDock;
 
   final MobileFooterActionController _footerAction =
       MobileFooterActionController();
@@ -297,6 +298,12 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         );
         final route = presentation.route;
         final searchOpen = route?.isGlobalSearch == true;
+        final retainedSearchFeed =
+            !sidebarOpen &&
+                searchOpen &&
+                presentation.searchSourceRoute?.destination is FeedDestination
+            ? presentation.searchSourceRoute
+            : null;
         final topicOverSearch = presentation.topicOverSearch;
         final pageSheetOpen = presentation.pageSheetOpen;
         final hideDock = presentation.hideDock;
@@ -655,7 +662,16 @@ class _MobileForumRootState extends State<MobileForumRoot> {
             final docks = <bool, Widget>{};
             Widget dockFor(bool hidden) => docks.putIfAbsent(hidden, () {
               if (searchOpen && !sidebarOpen) {
-                return const SizedBox.shrink();
+                final dock = _topicsDock;
+                return SizedBox(
+                  height:
+                      retainedSearchFeed != null &&
+                          dock != null &&
+                          dock.owner == owner &&
+                          dock.entry == previousEntry
+                      ? dock.extent
+                      : 0,
+                );
               }
               // A parked draft waits over the bar, which keeps pages
               // clear of both.
@@ -716,11 +732,15 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                   identity: (
                     owner,
                     selected,
-                    preservePageChrome ? previousEntry : entry,
+                    preservePageChrome || retainedSearchFeed != null
+                        ? previousEntry
+                        : entry,
                     widget.boundary,
                   ),
                   visible: hidden < 1,
-                  hiddenFraction: hidden,
+                  // Hiding the dock for Search keeps the covered feed's
+                  // end padding and scroll position at their resting values.
+                  hiddenFraction: retainedSearchFeed != null ? 1 : hidden,
                   hideOnScroll: !hideDock || preservePageChrome,
                   keepActionVisible: _footerAction.action != null,
                   startFolded:
@@ -728,9 +748,21 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                       (!panelRoot &&
                           route != null &&
                           registry.startsMobileChromeFolded(context, route)),
-                  body: NotificationListener<ScrollNotification>(
-                    onNotification: (_) => preservePageChrome,
-                    child: content!,
+                  body: Builder(
+                    builder: (context) {
+                      if (!sidebarOpen &&
+                          route?.destination is FeedDestination) {
+                        _topicsDock = (
+                          owner: owner,
+                          entry: entry,
+                          extent: DScrollChrome.bottomInsetOf(context),
+                        );
+                      }
+                      return NotificationListener<ScrollNotification>(
+                        onNotification: (_) => preservePageChrome,
+                        child: content!,
+                      );
+                    },
                   ),
                   dockBuilder: (folded) {
                     if (composerVisit != null && !sidebarOpen && hidden == 0) {
@@ -765,7 +797,8 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                   },
                 );
                 return DHeaderMotionSettings(
-                  tuning: route?.isTopicListFilter == true
+                  tuning:
+                      (retainedSearchFeed ?? route)?.isTopicListFilter == true
                       ? const DHeaderTuning(
                           settle: DHeaderSettle.stay,
                           slack: 0,
