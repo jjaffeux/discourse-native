@@ -125,6 +125,13 @@ void main() {
     expect(find.text('Never').hitTestable(), findsOneWidget);
     await tester.tap(find.byTooltip('Choose status emoji'));
     await tester.pumpAndSettle();
+    expect(
+      find.ancestor(
+        of: find.byType(EmojiPicker),
+        matching: find.byType(DSheetContent),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(
       find.byKey(const ValueKey('emoji-picker-cell-default-0-smile')),
     );
@@ -440,8 +447,15 @@ void main() {
         final shell = ShellScope.read(
           tester.element(find.byKey(const ValueKey('user-status-editor'))),
         );
-        await tester.tap(find.byTooltip('Choose status emoji'));
+        final trigger = find.byTooltip('Choose status emoji');
+        final triggerBounds = tester.getRect(trigger);
+        await tester.tap(trigger);
         await tester.pumpAndSettle();
+        final popup = find.byKey(const ValueKey('status-emoji-picker'));
+        final popupBounds = tester.getRect(popup);
+        expect(popupBounds.size, const Size(376, 380));
+        expect(popupBounds.left, closeTo(triggerBounds.left, 0.01));
+        expect(popupBounds.top - triggerBounds.bottom, closeTo(6, 0.01));
         final picker = tester.widget<EmojiPicker>(find.byType(EmojiPicker));
         if (reconnect) {
           await shell.disconnectCurrentInstance();

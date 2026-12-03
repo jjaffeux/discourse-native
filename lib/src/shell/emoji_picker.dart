@@ -144,17 +144,38 @@ Future<String?> showEmojiPicker({
         anchorMode: DPopoverAnchorMode.rectangle,
         anchorPresence: anchorPresence,
         transitionDuration: const Duration(milliseconds: 140),
-        builder: (context) => _desktopPickerContent(
-          context,
-          controller: controller,
-          searchFocus: searchFocus,
-          centered: resolvedAnchor == null || !(anchorPresence?.value ?? true),
-          onPicked: (code) {
+        builder: (context) {
+          void pick(String code) {
             picked = code;
             popup.close();
-          },
-          onDismiss: popup.close,
-        ),
+          }
+
+          final centered =
+              resolvedAnchor == null || !(anchorPresence?.value ?? true);
+          final picker = _EmojiPickerFocusOwner(
+            focusNode: searchFocus,
+            child: EmojiPicker(
+              controller: controller,
+              searchFocusNode: searchFocus,
+              touch: false,
+              onPicked: pick,
+              onDismiss: popup.close,
+            ),
+          );
+          if (pickerContext == CoreEmojiUsageContexts.userStatus) {
+            return _statusPickerContent(
+              context,
+              centered: centered,
+              child: picker,
+            );
+          }
+          return _desktopPickerContent(
+            context,
+            centered: centered,
+            onDismiss: popup.close,
+            child: picker,
+          );
+        },
       );
       return picked;
     } finally {
@@ -257,13 +278,43 @@ Rect? _anchorRect(BuildContext context) => anchorRect(
           as RenderBox?,
 );
 
+DPopoverContent _statusPickerContent(
+  BuildContext context, {
+  required bool centered,
+  required Widget child,
+}) {
+  const sideOffset = 6.0;
+  return DPopoverContent(
+    key: const ValueKey('status-emoji-picker'),
+    semanticLabel: context.l10n.emoji,
+    width: 376,
+    cornerRadius: 12,
+    align: DPopoverAlign.start,
+    sideOffset: sideOffset,
+    collisionPadding: 8,
+    motion: DPopoverMotion.picker,
+    centered: centered,
+    placementResolver: (placement) {
+      final target = placement.target;
+      final above = target.top - sideOffset - placement.boundary.top;
+      final below = placement.boundary.bottom - target.bottom - sideOffset;
+      final height = placement.contentSize.height;
+      final top = height > below && above > below
+          ? target.top - sideOffset - height
+          : target.bottom + sideOffset;
+      return Offset(placement.defaultOffset.dx, top);
+    },
+    padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+    scrollable: false,
+    child: SizedBox(height: 372, child: child),
+  );
+}
+
 DPopoverContent _desktopPickerContent(
   BuildContext context, {
-  required EmojiPickerController controller,
-  required FocusNode searchFocus,
-  required ValueChanged<String> onPicked,
   required VoidCallback onDismiss,
   required bool centered,
+  required Widget child,
 }) {
   final theme = Theme.of(context);
   return DPopoverContent(
@@ -311,16 +362,7 @@ DPopoverContent _desktopPickerContent(
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-              child: _EmojiPickerFocusOwner(
-                focusNode: searchFocus,
-                child: EmojiPicker(
-                  controller: controller,
-                  searchFocusNode: searchFocus,
-                  touch: false,
-                  onPicked: onPicked,
-                  onDismiss: onDismiss,
-                ),
-              ),
+              child: child,
             ),
           ),
         ],

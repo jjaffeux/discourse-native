@@ -141,7 +141,7 @@ class _UserStatusEditorState extends State<_UserStatusEditor> {
     )!;
   }
 
-  Future<void> _pickEmoji() async {
+  Future<void> _pickEmoji(BuildContext anchorContext) async {
     if (!_canAct) return;
     _picking = true;
     final shell = widget.controller;
@@ -161,7 +161,7 @@ class _UserStatusEditorState extends State<_UserStatusEditor> {
           final aliases = await shell.ensureEmojiSearchAliases(widget.siteUrl);
           return _isCurrent ? aliases : null;
         },
-        anchorContext: context,
+        anchorContext: anchorContext,
       );
       if (_isCurrent && picked != null) setState(() => _emoji = picked);
     } finally {
@@ -366,16 +366,20 @@ class _UserStatusEditorState extends State<_UserStatusEditor> {
                     DBubbleContent(
                       child: Row(
                         children: [
-                          DButton.iconOnly(
-                            onPressed: _busy ? null : _pickEmoji,
-                            variant: DButtonVariant.inline,
-                            density: DButtonDensity.inlineMetadata,
-                            tooltip: context.l10n.chooseStatusEmoji,
-                            icon: SiteEmojiImage(
-                              siteUrl: widget.siteUrl,
-                              name: _emoji,
-                              size: 15,
-                              alt: '',
+                          Builder(
+                            builder: (anchorContext) => DButton.iconOnly(
+                              onPressed: _busy
+                                  ? null
+                                  : () => _pickEmoji(anchorContext),
+                              variant: DButtonVariant.inline,
+                              density: DButtonDensity.inlineMetadata,
+                              tooltip: context.l10n.chooseStatusEmoji,
+                              icon: SiteEmojiImage(
+                                siteUrl: widget.siteUrl,
+                                name: _emoji,
+                                size: 15,
+                                alt: '',
+                              ),
                             ),
                           ),
                           const SizedBox(width: 6),
