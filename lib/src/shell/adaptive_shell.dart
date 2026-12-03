@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 
 import '../app_shortcuts.dart';
 
+import '../data/mobile_dock_hint_store.dart';
 import '../data/sidebar_width_store.dart';
 
 import '../foundation/icons/d_icons.dart';
@@ -907,10 +908,9 @@ class _MobileShell extends StatefulWidget {
 }
 
 class _MobileShellState extends State<_MobileShell> {
+  static const _dockHintStore = MobileDockHintStore();
   final _dockPanelOut = ValueNotifier(false);
-  // Once for as long as the phone shell stands, however often its bar is
-  // built again.
-  final _dockPeek = DMobileDockPeek();
+  final _dockPeek = DMobileDockPeek(showHintOnce: _dockHintStore.showOnce);
 
   // On a phone what a toast says is said by the bar; the toasts it does not
   // take, and every toast once the phone shell has gone, are cards.
