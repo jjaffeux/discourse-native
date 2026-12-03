@@ -1,7 +1,7 @@
 # Mobile swipe navigation
 
 The phone shell selects sidebar access or Back from the available history and the gesture's starting position.
-`DHistoryTransition` owns recognition and interactive page motion, including motion over retained reading sheets.
+`DHistoryTransition` owns recognition and interactive page motion.
 
 ## Gesture regions
 
@@ -16,12 +16,12 @@ Logical pixels correspond to iOS points and Android density-independent pixels, 
 
 The shell uses these rules:
 
-- A rightward swipe starting in the corner opens the sidebar from any page, including a reading sheet.
+- A rightward swipe starting in the corner opens the sidebar from a page that supports horizontal navigation.
 - A rightward swipe elsewhere goes back one visit. When no Back route is available, it opens the sidebar.
-- Back from a topic, channel, direct message, thread, or board restores its previous visit. Returning to a list dismisses the sheet.
+- Horizontal navigation swipes are disabled while a sheet is in the foreground. Pull down, use the sheet's close control when available, or use system Back to dismiss it.
 - Opening the sidebar preserves the current visit and its Back and Forward history.
 - A leftward swipe from the trailing 48 logical pixels goes Forward, or closes an open sidebar.
-- Descendant horizontal controls keep their gestures. Board columns remain horizontally scrollable. The board header and shared header accept Back.
+- Descendant horizontal controls keep their gestures. Board columns remain horizontally scrollable.
 
 The starting position and initial horizontal direction select the action for the whole gesture.
 Moving out of the corner cannot turn sidebar access into Back.
@@ -65,7 +65,8 @@ Start near the menu button, inside the app, to use the sidebar shortcut.
 `DHistoryNavigation` supplies a navigation entry, an inert live preview, and an open callback.
 `backSwipeAnywhere` enables Back across the `DHistoryTransition` frame, with sidebar access across the same frame when Back is unavailable.
 The phone shell supplies these options and routes completed gestures through its existing history controller.
-`DSheetViewport` continues to own downward dismissal. A second horizontal recognizer on each sheet would compete with corner navigation and risk popping two visits.
+When a sheet is in the foreground, the shell disables the gesture destinations and keeps the previous visit available as the dismissal underlay.
+`DSheetViewport` owns downward dismissal.
 Plugins do not need to implement their own navigation gestures.
 
 The component styleguide's **History transition** example demonstrates corner navigation and sidebar access at the history root.

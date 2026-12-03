@@ -1327,6 +1327,13 @@ class MobileHistoryGestures extends StatelessWidget {
     final navigation = shell.mobileNavigation;
     final sidebarOpen = navigation.sidebarOpen;
     final sidebarEntry = (navigation.historyId, 'sidebar');
+    final presentation = MobilePresentationScope.maybeOf(context);
+    final pageSheetOpen =
+        presentation?.pageSheetOpen == true ||
+        presentation?.route?.isGlobalSearch == true;
+    final historyGesturesEnabled =
+        (sidebarOpen || !pageSheetOpen) &&
+        !ComposerPresentationScope.hasMobileSheetOf(context);
     return DSheetDragScope(
       child: Builder(
         builder: (context) => DHistoryTransition(
@@ -1347,26 +1354,30 @@ class MobileHistoryGestures extends StatelessWidget {
                 ),
           entry: sidebarOpen ? sidebarEntry : navigation.entryId,
           backSwipeAnywhere: true,
-          navigation: DHistoryNavigation(
-            entry: sidebarEntry,
-            preview: navigationPreview,
-            onOpen: () {
-              FocusManager.instance.primaryFocus?.unfocus();
-              shell.toggleMobileSidebar();
-            },
-          ),
+          navigation: sidebarOpen || historyGesturesEnabled
+              ? DHistoryNavigation(
+                  entry: sidebarEntry,
+                  preview: navigationPreview,
+                  onOpen: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    shell.toggleMobileSidebar();
+                  },
+                )
+              : null,
+          // Keep the previous visit available as the sheet's dismissal underlay.
           previousEntry: sidebarOpen ? null : navigation.previousEntryId,
           nextEntry: sidebarOpen ? navigation.entryId : navigation.nextEntryId,
           rebuildPreview: rebuildPreview == null
               ? null
               : (entry) => rebuildPreview!(context, entry),
-          onBack: !sidebarOpen && navigation.canGoBack
+          onBack: historyGesturesEnabled && !sidebarOpen && navigation.canGoBack
               ? () {
                   FocusManager.instance.primaryFocus?.unfocus();
                   shell.handleBack();
                 }
               : null,
-          onForward: sidebarOpen || navigation.canGoForward
+          onForward:
+              historyGesturesEnabled && (sidebarOpen || navigation.canGoForward)
               ? () {
                   FocusManager.instance.primaryFocus?.unfocus();
                   if (sidebarOpen) {

@@ -126,9 +126,15 @@ void main() {
       ],
     );
     final list = shell.mobileNavigation.entryId;
-    await tester.tap(find.byKey(const ValueKey('topic-card-7')));
+    shell.pushContent(
+      const ContentRoute(
+        destination: PageDestination(CorePage.users),
+        title: 'Users',
+        icon: DIcons.user,
+      ),
+    );
     await tester.pumpAndSettle();
-    final topic = shell.mobileNavigation.entryId;
+    final users = shell.mobileNavigation.entryId;
 
     final size = tester.view.physicalSize;
     tester.view.physicalSize = Size(size.width + 20, size.height);
@@ -144,7 +150,7 @@ void main() {
     await tester.pump();
     expect(preview, findsOneWidget);
     expect(preview.hitTestable(), findsNothing);
-    expect(shell.mobileNavigation.entryId, same(topic));
+    expect(shell.mobileNavigation.entryId, same(users));
 
     await gesture.up();
     await tester.pumpAndSettle();
@@ -342,7 +348,7 @@ void main() {
       await tester.pumpAndSettle();
       final originalRoute = shell.currentContent;
       final root = shell.mobileNavigation.entryId;
-      const dismissals = ['cancel', 'system back', 'swipe', 'pull down'];
+      const dismissals = ['cancel', 'system back', 'pull down'];
       for (final (index, dismissal) in dismissals.indexed) {
         final query = 'remember this $dismissal';
         await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
@@ -355,9 +361,12 @@ void main() {
             final sheet = tester.getRect(find.byType(DSheetContent));
             await tester.tapAt(Offset(sheet.center.dx, sheet.top - 10));
           case 'system back':
-            await tester.binding.handlePopRoute();
-          case 'swipe':
+            final search = shell.mobileNavigation.entryId;
             await tester.dragFrom(const Offset(2, 400), const Offset(360, 0));
+            await tester.pumpAndSettle();
+            expect(shell.mobileNavigation.entryId, same(search));
+            expect(find.byKey(ForumSearch.inputKey), findsOneWidget);
+            await tester.binding.handlePopRoute();
           case 'pull down':
             final gesture = await tester.startGesture(
               tester.getCenter(find.byKey(const ValueKey('sheet-drag-handle'))),

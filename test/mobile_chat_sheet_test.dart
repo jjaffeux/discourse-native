@@ -453,7 +453,7 @@ void main() {
     testWidgets(
       hasChannelVisit
           ? 'relaunch preserves the channel visit and adds the missing Chat list'
-          : 'relaunch with only a thread restores Back and swipe to the Chat list',
+          : 'relaunch with only a thread restores dismissal to the Chat list',
       (tester) async {
         final channel = ForumTabLocation(
           rootDestinationId: 'chat-c-10',
@@ -504,11 +504,7 @@ void main() {
           expect(shell.mobileNavigation.entryId, same(previousVisit));
         }
 
-        await tester.dragFrom(
-          Offset(100, tester.getCenter(_header).dy),
-          const Offset(180, 0),
-        );
-        await tester.pumpAndSettle();
+        await _dismiss(tester);
         expect(
           find.byKey(const ValueKey('chat-inbox-channel-10')).hitTestable(),
           findsOneWidget,
@@ -528,7 +524,7 @@ void main() {
 
   for (final direct in [false, true]) {
     testWidgets(
-      'rightward Back closes a thread then its ${direct ? 'DM' : 'channel'} sheet',
+      'system Back dismisses a thread then its ${direct ? 'DM' : 'channel'} sheet',
       (tester) async {
         final shell = await _fixture(tester, direct: direct);
         final root = shell.mobileNavigation.entryId;
@@ -538,14 +534,20 @@ void main() {
         shell.openChatThread(siteUrl: _site, channelId: 10, threadId: 3);
         await tester.pumpAndSettle();
         final thread = shell.mobileNavigation.entryId;
-        for (final expected in [conversation, root]) {
+        for (final (current, previous) in [
+          (thread, conversation),
+          (conversation, root),
+        ]) {
           // The shared header is outside message swipe/reply controls.
           await tester.dragFrom(
             Offset(100, tester.getCenter(_header).dy),
             const Offset(180, 0),
           );
           await tester.pumpAndSettle();
-          expect(shell.mobileNavigation.entryId, same(expected));
+          expect(shell.mobileNavigation.entryId, same(current));
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(shell.mobileNavigation.entryId, same(previous));
           expect(shell.mobileNavigation.sidebarOpen, isFalse);
         }
         expect(shell.mobileNavigation.entryId, isNot(same(thread)));
@@ -643,15 +645,12 @@ void main() {
         .hitTestable();
     final messageTop = tester.getTopLeft(message).dy;
 
-    Future<void> swipeBack() async {
-      await tester.dragFrom(
-        Offset(100, tester.getCenter(_header).dy),
-        const Offset(180, 0),
-      );
+    Future<void> dismissChannel() async {
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
     }
 
-    await swipeBack();
+    await dismissChannel();
     expect(shell.mobileNavigation.atRoot, isTrue);
     expect(_channelScroll, findsNothing);
 
@@ -668,7 +667,7 @@ void main() {
     }
 
     await swipeForward();
-    await swipeBack();
+    await dismissChannel();
     chatTime = chatTime.add(const Duration(minutes: 1));
     final pageKey = FakeDiscourseApi.chatMessagesKey(10);
     final page = api.chatMessagesByKey[pageKey]!;
@@ -686,7 +685,7 @@ void main() {
     );
     await swipeForward();
 
-    await swipeBack();
+    await dismissChannel();
     await tester.tap(channel);
     await tester.pumpAndSettle();
     expect(shell.mobileNavigation.entryId, isNot(same(channelVisit)));

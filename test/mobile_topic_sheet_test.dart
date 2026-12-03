@@ -965,51 +965,54 @@ void main() {
   }
 
   testWidgets(
-    'topic swipes open navigation from the corner and go Back elsewhere',
+    'a topic sheet blocks horizontal history swipes until dismissed',
     (tester) async {
       final shell = await pumpMobileShellFixture(tester);
-      final list = find.byType(TopicListView);
-      final element = tester.element(list);
       await tester.tap(find.byKey(const ValueKey('topic-card-7')));
       await tester.pumpAndSettle();
       final visit = shell.mobileNavigation.entryId;
+      shell.pushContent(
+        const ContentRoute(
+          destination: PageDestination(CorePage.users),
+          title: 'Users',
+          icon: DIcons.user,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(shell.mobileNavigation.entryId, same(visit));
+      expect(shell.mobileNavigation.canGoBack, isTrue);
+      expect(shell.mobileNavigation.canGoForward, isTrue);
+
       final bounds = tester.getRect(_sheet);
-      for (final cancel in [true, false]) {
-        final drag = await tester.startGesture(const Offset(150, 400));
-        await drag.moveBy(
-          Offset(cancel ? 120 : 25, 0),
-          timeStamp: const Duration(milliseconds: 400),
-        );
+      final surface = tester.getRect(find.byKey(const ValueKey('mobile-root')));
+      for (final (start, delta) in [
+        (Offset(surface.left + 5, surface.center.dy), const Offset(220, 0)),
+        (surface.center, const Offset(180, 0)),
+        (Offset(surface.right - 5, surface.center.dy), const Offset(-220, 0)),
+        (surface.topLeft + const Offset(24, 24), const Offset(220, 0)),
+      ]) {
+        final drag = await tester.startGesture(start);
+        await drag.moveBy(delta);
         await tester.pump();
-        if (cancel) {
-          await drag.cancel();
-        } else {
-          await drag.up();
-        }
+        expect(tester.getRect(_sheet), bounds);
+        await drag.up();
         await tester.pumpAndSettle();
         expect(shell.mobileNavigation.entryId, same(visit));
-        expect(tester.getRect(_sheet), bounds);
+        expect(shell.mobileNavigation.sidebarOpen, isFalse);
       }
-      final corner = tester.getCenter(
-        find.byKey(const ValueKey('mobile-menu-button')),
-      );
-      final open = await tester.startGesture(corner);
-      await open.moveBy(const Offset(100, 10));
-      await open.moveBy(const Offset(40, 80));
-      await open.up();
-      await tester.pumpAndSettle();
-      expect(shell.mobileNavigation.sidebarOpen, isTrue);
-      expect(shell.mobileNavigation.entryId, same(visit));
-      shell.closeMobileSidebar();
-      await tester.pumpAndSettle();
-      expect(shell.currentContent?.topicId, 7);
-      await tester.dragFrom(const Offset(150, 400), const Offset(180, 0));
+
+      await tester.drag(_handle, const Offset(0, 560));
       await tester.pumpAndSettle();
       expect(shell.currentContent?.id, 'latest');
       expect(shell.mobileNavigation.sidebarOpen, isFalse);
       expect(_sheet, findsNothing);
-      expect(tester.element(list), same(element));
-      await tester.dragFrom(const Offset(388, 400), const Offset(-180, 0));
+      expect(find.byType(TopicListView).hitTestable(), findsOneWidget);
+      await tester.dragFrom(
+        Offset(surface.right - 5, surface.center.dy),
+        const Offset(-220, 0),
+      );
       await tester.pumpAndSettle();
       expect(shell.currentContent?.topicId, 7);
       expect(tester.takeException(), isNull);

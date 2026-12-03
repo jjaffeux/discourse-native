@@ -25,7 +25,6 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../mobile_shell_test.dart' show pumpMobileShellFixture;
 import '../../support/boards_fixture.dart';
 import '../../support/fakes.dart';
-import '../../support/native_ui_evidence.dart';
 import '../../support/topic_post_list.dart';
 
 final _sheet = find.byType(DSheetContent);
@@ -471,15 +470,16 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: platforms);
 
-  testWidgets('a rightward swipe on the board header dismisses its sheet', (
+  testWidgets('a horizontal swipe on the board header keeps its sheet open', (
     tester,
   ) async {
     final shell = await _openBoard(tester);
+    final board = shell.mobileNavigation.entryId;
     await tester.dragFrom(tester.getCenter(_title), const Offset(180, 0));
     await tester.pumpAndSettle();
-    expect(shell.currentContent?.id, 'boards');
+    expect(shell.mobileNavigation.entryId, same(board));
     expect(shell.mobileNavigation.sidebarOpen, isFalse);
-    expect(_sheet, findsNothing);
+    expect(_sheet, findsOneWidget);
     expect(tester.takeException(), isNull);
   }, variant: platforms);
 

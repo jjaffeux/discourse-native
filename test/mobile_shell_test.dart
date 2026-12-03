@@ -4549,7 +4549,7 @@ void main() {
     });
   }
 
-  _mobileTest('a restored board card link swipes back to Boards', (
+  _mobileTest('a restored board card can be dismissed back to Boards', (
     tester,
   ) async {
     final shell = await pumpMobileShellFixture(
@@ -4564,10 +4564,7 @@ void main() {
       ]),
     );
     expect(shell.currentContent?.id, 'boards/1/cards/101');
-    await tester.dragFrom(
-      Offset(100, tester.getCenter(_header).dy),
-      const Offset(180, 0),
-    );
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(shell.currentContent?.id, 'boards');
     expect(find.text('Product roadmap').hitTestable(), findsOneWidget);
@@ -5839,77 +5836,64 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final pullDown in [false, true]) {
-    _mobileTest(
-      pullDown
-          ? 'Pulling down to restored Bookmarks previews its title'
-          : 'Swiping back to restored Bookmarks rebuilds its preview',
-      (tester) async {
-        tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
-        const bookmarks = ContentRoute(
-          destination: PageDestination(CorePage.bookmarks),
-          title: 'Bookmarks',
-          icon: DIcons.bookmark,
-        );
-        final topic = ContentRoute.topic(
-          topicId: 7,
-          slug: 'shared',
-          title: 'Shared topic card',
-        );
-        final shell = await pumpMobileShellFixture(
-          tester,
-          forumTabs: _savedMobileVisits([
-            bookmarks,
-            topic,
-          ], place: 'destination/user-bookmarks'),
-        );
-        final title = find.descendant(
-          of: _header,
-          matching: find.text('Bookmarks'),
-        );
-        expect(shell.currentContent?.isTopic, isTrue);
-        expect(title, findsNothing);
-
-        Future<TestGesture> startSwipe() async {
-          final handle = find.byKey(const ValueKey('sheet-drag-handle'));
-          final swipe = await tester.startGesture(
-            pullDown ? tester.getCenter(handle.last) : const Offset(8, 400),
-          );
-          if (pullDown) await swipe.moveBy(const Offset(0, 20));
-          await swipe.moveBy(
-            pullDown ? const Offset(0, 300) : Offset(phone.width * .8, 0),
-            timeStamp: const Duration(milliseconds: 240),
-          );
-          await tester.pump();
-          expect(shell.currentContent?.isTopic, isTrue);
-          expect(title, findsOneWidget);
-          expect(title.hitTestable(), findsNothing);
-          if (!pullDown) {
-            expect(
-              find.byKey(const ValueKey('history-previous-preview')),
-              findsOneWidget,
-            );
-          }
-          return swipe;
-        }
-
-        final cancelled = await startSwipe();
-        await cancelled.cancel();
-        await tester.pumpAndSettle();
-        expect(title, findsNothing);
-
-        final swipe = await startSwipe();
-        await swipe.up();
-        for (var frame = 0; frame < 32; frame++) {
-          await tester.pump(const Duration(milliseconds: 16));
-          expect(title, findsOneWidget, reason: 'return frame $frame');
-        }
-        expect(shell.currentContent?.isPage(CorePage.bookmarks), isTrue);
-        expect(title.hitTestable(), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
+  _mobileTest('Pulling down to restored Bookmarks previews its title', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+    const bookmarks = ContentRoute(
+      destination: PageDestination(CorePage.bookmarks),
+      title: 'Bookmarks',
+      icon: DIcons.bookmark,
     );
-  }
+    final topic = ContentRoute.topic(
+      topicId: 7,
+      slug: 'shared',
+      title: 'Shared topic card',
+    );
+    final shell = await pumpMobileShellFixture(
+      tester,
+      forumTabs: _savedMobileVisits([
+        bookmarks,
+        topic,
+      ], place: 'destination/user-bookmarks'),
+    );
+    final title = find.descendant(
+      of: _header,
+      matching: find.text('Bookmarks'),
+    );
+    expect(shell.currentContent?.isTopic, isTrue);
+    expect(title, findsNothing);
+
+    Future<TestGesture> startSwipe() async {
+      final handle = find.byKey(const ValueKey('sheet-drag-handle'));
+      final swipe = await tester.startGesture(tester.getCenter(handle.last));
+      await swipe.moveBy(const Offset(0, 20));
+      await swipe.moveBy(
+        const Offset(0, 300),
+        timeStamp: const Duration(milliseconds: 240),
+      );
+      await tester.pump();
+      expect(shell.currentContent?.isTopic, isTrue);
+      expect(title, findsOneWidget);
+      expect(title.hitTestable(), findsNothing);
+      return swipe;
+    }
+
+    final cancelled = await startSwipe();
+    await cancelled.cancel();
+    await tester.pumpAndSettle();
+    expect(title, findsNothing);
+
+    final swipe = await startSwipe();
+    await swipe.up();
+    for (var frame = 0; frame < 32; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(title, findsOneWidget, reason: 'return frame $frame');
+    }
+    expect(shell.currentContent?.isPage(CorePage.bookmarks), isTrue);
+    expect(title.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   _mobileTest('edge history gestures move content while chrome remains fixed', (
     tester,
@@ -5941,7 +5925,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('Back from a raised topic keeps the list below the logo', (
+  _mobileTest('dismissing a raised topic keeps the list below the logo', (
     tester,
   ) async {
     await _loadChromeCaptureFonts(tester);
@@ -5953,34 +5937,25 @@ void main() {
     final listTop = tester
         .getTopLeft(find.byKey(const ValueKey('mobile-content-panel')))
         .dy;
-    final listFrameTop = tester
-        .getTopLeft(find.byKey(const ValueKey('history-live-page')))
-        .dy;
     shell.openTopic(
       const Topic(id: 7, title: 'Shared topic card', slug: 'shared-topic-card'),
     );
     await tester.pumpAndSettle();
 
     for (final cancel in [true, false]) {
-      const origin = Offset(8, 400);
+      final handle = find.byKey(const ValueKey('sheet-drag-handle'));
+      final origin = tester.getCenter(handle.last);
       final gesture = await tester.startGesture(origin);
+      await gesture.moveBy(const Offset(0, 20));
       for (final fraction in [.25, .5, .9]) {
         await gesture.moveTo(
-          origin + Offset(phone.width * fraction, 0),
+          origin + Offset(0, phone.height * fraction),
           timeStamp: Duration(milliseconds: (fraction * 1000).round()),
         );
         await tester.pump();
-        final preview = find.descendant(
-          of: find.byKey(const ValueKey('history-previous-preview')),
-          matching: find.byType(RawImage),
-        );
-        expect(preview, findsOneWidget);
-        expect(
-          tester.getTopLeft(preview).dy,
-          greaterThanOrEqualTo(listFrameTop),
-        );
-        expect(tester.getTopLeft(preview).dy, greaterThan(logo.bottom));
-        await _captureChrome(tester, 'topic-back-$cancel-$fraction');
+        final row = find.byKey(const ValueKey('topic-card-7'));
+        expect(tester.getTopLeft(row).dy, greaterThan(logo.bottom));
+        await _captureChrome(tester, 'topic-pull-$cancel-$fraction');
       }
       if (cancel) {
         await gesture.cancel();
@@ -6750,7 +6725,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await swipe(false);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(shell.mobileNavigation.sidebarOpen, isFalse);
     expect(shell.mobileNavigation.entryId, same(root));
     expect(shell.currentContent?.id, 'latest');
@@ -6766,8 +6742,9 @@ void main() {
     expect(shell.mobileNavigation.entryId, same(topic));
     expect(shell.currentContent?.topicId, 7);
 
-    await tester.dragFrom(const Offset(12, 35), const Offset(180, 0));
+    shell.toggleMobileSidebar();
     await tester.pumpAndSettle();
+    expect(shell.mobileNavigation.sidebarOpen, isTrue);
     await swipe(true);
     expect(shell.mobileNavigation.sidebarOpen, isFalse);
     expect(shell.mobileNavigation.entryId, same(topic));
