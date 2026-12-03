@@ -175,7 +175,7 @@ void main() {
   );
 
   testWidgets(
-    'a phone menu uses 17 point type with app and accessibility scaling',
+    'phone popover body text uses 21 points with app and accessibility scaling',
     (tester) async {
       const platform = TextScaler.linear(2);
       const reading = AppTextScaler(
@@ -231,7 +231,7 @@ void main() {
       final drawnFontSize =
           paragraph.textScaler.scale(paragraph.text.style!.fontSize!) *
           paragraph.getTransformTo(null).getMaxScaleOnAxis();
-      expect(drawnFontSize, closeTo(42.5, .001));
+      expect(drawnFontSize, closeTo(52.5, .001));
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
