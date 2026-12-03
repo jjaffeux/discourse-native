@@ -1,6 +1,9 @@
 package org.discourse.nativeapp
 
 import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.view.View
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -10,6 +13,14 @@ class MainActivity : FlutterActivity() {
     private val linkOpens = AndroidLinkOpens()
     private val shares by lazy { AndroidShares(applicationContext) }
     private val keyboardTransitions = AndroidKeyboardTransitions()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Flutter shows keyboard focus on individual controls.
+            findViewById<View>(FLUTTER_VIEW_ID).setDefaultFocusHighlightEnabled(false)
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
