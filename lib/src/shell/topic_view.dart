@@ -5307,11 +5307,17 @@ class _TopicParticipantsMenu extends StatelessWidget {
         semanticLabel: label,
         side: DPopoverSide.top,
         sideOffset: 6,
-        width: 240,
+        width: touch ? 240 : null,
         cornerRadius: 12,
         padding: const EdgeInsets.all(6),
         highlightInitialFocus: false,
-        constraints: const BoxConstraints(maxHeight: 274),
+        constraints: touch
+            ? const BoxConstraints(maxHeight: 274)
+            : const BoxConstraints(
+                minWidth: 220,
+                maxWidth: 340,
+                maxHeight: 274,
+              ),
         children: [
           // The topic serializer returns these in descending post count.
           for (final participant in participants)

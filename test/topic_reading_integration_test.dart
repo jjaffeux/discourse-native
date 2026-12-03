@@ -3659,6 +3659,7 @@ void _registerTopicReadingTests() {
         );
         final rowBounds = tester.getRect(row);
         expect(rowBounds.height, mobile ? 44.5 : 34);
+        if (!mobile) expect(tester.getSize(menu).width, 220);
         await tester.tap(sam);
         await tester.pumpAndSettle();
         expect(api.cardsRequested, ['sam']);

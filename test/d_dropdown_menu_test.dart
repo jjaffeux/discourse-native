@@ -1193,6 +1193,47 @@ void main() {
     expect(row.bottom, lessThanOrEqualTo(viewport.bottom));
   });
 
+  testWidgets('an intrinsic menu clamps long labels and scrolls to focus', (
+    tester,
+  ) async {
+    await pumpMenu(
+      tester,
+      child: DDropdownMenu(
+        content: DDropdownMenuContent(
+          width: null,
+          constraints: const BoxConstraints(
+            minWidth: 220,
+            maxWidth: 340,
+            maxHeight: 120,
+          ),
+          children: [
+            for (var index = 0; index < 8; index++)
+              DDropdownMenuItem(onPressed: _noop, child: Text('Row $index')),
+            const DDropdownMenuItem(
+              onPressed: _noop,
+              child: Text(
+                'Long participant name that needs to be truncated in the menu',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        child: DDropdownMenuTrigger.button(label: const Text('Open')),
+      ),
+    );
+    await open(tester);
+
+    final popup = tester.getRect(find.byType(DPopoverContent));
+    expect(popup.size, const Size(340, 120));
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await tester.pumpAndSettle();
+    final row = tester.getRect(find.byType(DDropdownMenuItem).last);
+    expect(row.top, greaterThanOrEqualTo(popup.top));
+    expect(row.bottom, lessThanOrEqualTo(popup.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'only an overflowing menu gains a draggable scrollbar and wheel input',
     (tester) async {

@@ -258,6 +258,8 @@ class DDropdownMenuContent extends StatefulWidget {
   final DPopoverCollision alignCollision;
   final double collisionPadding;
   final Rect? collisionBoundary;
+
+  /// A fixed width, or null to fit row content within [constraints].
   final double? width;
 
   /// Uniform popup corner radius. Null keeps the Native menu default.
@@ -952,15 +954,7 @@ class _DDropdownMenuContentState extends State<DDropdownMenuContent> {
                   child: _lazyRows != null
                       ? _lazyViewport()
                       : widget.scrollable
-                      ? _DropdownMenuOverflowViewport(
-                          controller: _scrollController,
-                          padding: widget.padding,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: _indexedChildren,
-                          ),
-                        )
+                      ? _scrollingRows()
                       : Padding(
                           padding: widget.padding,
                           child: Column(
@@ -978,6 +972,31 @@ class _DDropdownMenuContentState extends State<DDropdownMenuContent> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _scrollingRows() {
+    final rows = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: _indexedChildren,
+    );
+    if (widget.width == null) {
+      // The fixed-width overflow probe needs a LayoutBuilder, whose render
+      // object cannot supply the intrinsic width of the rows.
+      return DScrollBar(
+        controller: _scrollController,
+        child: DScrollViewport(
+          controller: _scrollController,
+          padding: widget.padding,
+          child: rows,
+        ),
+      );
+    }
+    return _DropdownMenuOverflowViewport(
+      controller: _scrollController,
+      padding: widget.padding,
+      child: rows,
     );
   }
 
