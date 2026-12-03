@@ -211,7 +211,8 @@ void main() {
               builder: (_) => const Align(
                 alignment: Alignment.topLeft,
                 child: DTooltip(
-                  message: 'A long explanation that wraps with enlarged accessible text without leaving this preview.',
+                  message:
+                      'A long explanation that wraps with enlarged accessible text without leaving this preview.',
 
                   child: _target,
                 ),

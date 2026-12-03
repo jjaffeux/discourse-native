@@ -91,8 +91,9 @@ void main() {
                 final png = await image.toByteData(
                   format: ui.ImageByteFormat.png,
                 );
-                await File('$directory/${brightness.name}-${start.name}.png')
-                    .writeAsBytes(png!.buffer.asUint8List());
+                await File(
+                  '$directory/${brightness.name}-${start.name}.png',
+                ).writeAsBytes(png!.buffer.asUint8List());
               }
               final bytes = (await image.toByteData(
                 format: ui.ImageByteFormat.rawRgba,

@@ -129,8 +129,9 @@ void main() {
       expect(note.hintText, 'Add context for the assignee…');
 
       final unassignFinder = find.byKey(const Key('assignment-unassign'));
-      final destructive = DTokens.of(tester.element(unassignFinder))
-          .destructive;
+      final destructive = DTokens.of(
+        tester.element(unassignFinder),
+      ).destructive;
       expect(
         buttonSurface(tester, of: unassignFinder).color,
         destructive.withValues(alpha: destructive.a * .1),
@@ -554,7 +555,8 @@ void main() {
         expect(
           tester.getSemantics(empty),
           isSemantics(
-            label: 'No matching users or groups.\nTry a different name or username.',
+            label:
+                'No matching users or groups.\nTry a different name or username.',
             isLiveRegion: true,
           ),
         );
