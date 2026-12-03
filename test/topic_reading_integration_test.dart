@@ -3542,7 +3542,10 @@ void _registerTopicReadingTests() {
         final mobile = platform != TargetPlatform.linux;
         final api = FakeDiscourseApi(
           feeds: {'/latest.json': listed},
-          cards: const {'sam': UserCard(username: 'sam', name: 'Sam Starter')},
+          cards: const {
+            'sam': UserCard(username: 'sam', name: 'Sam Starter'),
+            'lee': UserCard(username: 'lee', name: 'Lee Baker'),
+          },
           siteConfigs: const {
             'https://meta.discourse.org': SiteConfig(
               prioritizeUsernameInUx: false,
@@ -3673,6 +3676,25 @@ void _registerTopicReadingTests() {
           final cardTopLeft = tester.getTopLeft(card);
           expect(cardTopLeft.dx, closeTo(rowBounds.left, 0.01));
           expect(cardTopLeft.dy, closeTo(rowBounds.bottom + 6, 0.01));
+
+          final lee = find.descendant(of: menu, matching: find.text('Lee'));
+          expect(tester.getRect(card).contains(tester.getCenter(lee)), isTrue);
+          expect(lee.hitTestable(), findsOneWidget);
+          await tester.tap(lee);
+          await tester.pumpAndSettle();
+          expect(api.cardsRequested, ['sam', 'lee']);
+          expect(
+            find.descendant(of: card, matching: find.text('Lee Baker')),
+            findsOneWidget,
+          );
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(card, findsNothing);
+          expect(menu, findsOneWidget);
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(menu, findsNothing);
         }
         expect(tester.takeException(), isNull);
       }, variant: TargetPlatformVariant.only(platform));

@@ -36,6 +36,7 @@ Future<void> showUserCard({
   required String username,
   String? siteUrl,
   double sideOffset = 8,
+  bool belowParent = false,
 }) {
   final controller = ShellScope.read(context);
   final targetSite = siteUrl ?? controller.currentInstance?.url;
@@ -130,7 +131,8 @@ Future<void> showUserCard({
         Navigator.of(context).overlay?.context.findRenderObject() as RenderBox?,
   );
 
-  return showDPopover(
+  final show = belowParent ? showDPopoverBelowParent : showDPopover;
+  return show(
     context: context,
     anchorRect: anchor,
     builder: (context) => DPopoverContent(

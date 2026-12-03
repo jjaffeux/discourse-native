@@ -178,6 +178,26 @@ Future<void> showDPopover({
   ),
 );
 
+/// Opens a popover beneath the open desktop surface containing [context].
+/// A new request replaces the previous lower surface. It closes when its
+/// parent closes. If there is no open desktop parent, this uses ordinary
+/// anchored presentation.
+Future<void> showDPopoverBelowParent({
+  required BuildContext context,
+  required DPopoverContent Function(BuildContext context) builder,
+  required Rect? anchorRect,
+}) {
+  final owner = context.getInheritedWidgetOfExactType<_PopoverScope>()?.owner;
+  if (owner != null && owner._open && anchorRect != null) {
+    return owner._showBelow(anchorRect, builder);
+  }
+  return showDPopover(
+    context: context,
+    builder: builder,
+    anchorRect: anchorRect,
+  );
+}
+
 class _DPopoverHost extends StatelessWidget {
   const _DPopoverHost({
     required this.anchorRect,
@@ -397,10 +417,19 @@ class _DPopoverLayers {
       _open.isNotEmpty && identical(_open.last, state);
 }
 
+typedef _PopoverBelow = ({
+  Rect anchor,
+  DPopoverContent Function(BuildContext) builder,
+  FocusNode? previousFocus,
+  Completer<void> dismissed,
+  GlobalKey surfaceKey,
+});
+
 class _DPopoverState extends State<DPopover>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _portal = OverlayPortalController();
   final _surfaceKey = GlobalKey();
+  _PopoverBelow? _below;
   FocusScopeNode? _allocatedSurfaceFocus;
   FocusScopeNode get _surfaceFocus =>
       _allocatedSurfaceFocus ??= FocusScopeNode(debugLabel: 'DPopover content');
@@ -546,6 +575,10 @@ class _DPopoverState extends State<DPopover>
         (value && (_suspended || !_tickersEnabled))) {
       return;
     }
+    if (!value && reason == DPopoverChangeReason.escape && _below != null) {
+      _closeBelow();
+      return;
+    }
     if (!value &&
         reason == DPopoverChangeReason.escape &&
         (widget.onEscape?.call() ?? false)) {
@@ -652,6 +685,7 @@ class _DPopoverState extends State<DPopover>
       if (!_hoverPreview) _focusOpenContent();
     } else {
       final wasPreview = _hoverPreview;
+      _completeBelow();
       _hoverPreview = false;
       _surfaceHovered = false;
       _hoverClose?.cancel();
@@ -681,6 +715,46 @@ class _DPopoverState extends State<DPopover>
     _syncGlobalListeners();
     if (mounted) setState(() {});
     _controller._changed();
+  }
+
+  Future<void> _showBelow(
+    Rect anchor,
+    DPopoverContent Function(BuildContext) builder,
+  ) {
+    final previousFocus = _below == null || _surfaceFocus.hasFocus
+        ? FocusManager.instance.primaryFocus
+        : _below?.previousFocus;
+    _completeBelow();
+    final dismissed = Completer<void>();
+    setState(() {
+      _below = (
+        anchor: anchor,
+        builder: builder,
+        previousFocus: previousFocus,
+        dismissed: dismissed,
+        surfaceKey: GlobalKey(),
+      );
+    });
+    return dismissed.future;
+  }
+
+  void _completeBelow() {
+    _below?.dismissed.complete();
+    _below = null;
+  }
+
+  void _closeBelow() {
+    if (_below == null) return;
+    final previousFocus = _below!.previousFocus;
+    setState(_completeBelow);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted &&
+          _open &&
+          _below == null &&
+          previousFocus?.canRequestFocus == true) {
+        previousFocus!.requestFocus();
+      }
+    });
   }
 
   // Outside presses and Escape are observed globally only while an anchored
@@ -749,6 +823,10 @@ class _DPopoverState extends State<DPopover>
       if (_hoverPreview) _pinPreview(_interactionFor(event.kind));
       return;
     }
+    if (_globalRect(_below?.surfaceKey.currentContext)?.contains(point) ??
+        false) {
+      return;
+    }
     if (_globalRect(_triggerContext)?.contains(point) ?? false) return;
     if (_globalRect(_anchorContext)?.contains(point) ?? false) return;
     if (_openDescendantMenus().isNotEmpty) return;
@@ -776,6 +854,7 @@ class _DPopoverState extends State<DPopover>
     }
 
     surfaceContext.visitChildElements(visit);
+    _below?.surfaceKey.currentContext?.visitChildElements(visit);
     return found;
   }
 
@@ -915,35 +994,67 @@ class _DPopoverState extends State<DPopover>
         child: surface,
       );
     }
+    final below = _below;
     return Positioned.fill(
       child: DJoinedControlScope.boundary(
-        child: _PopoverScope(
-          preview: _hoverPreview,
-          close: () => _request(
-            false,
-            DPopoverChangeReason.closePress,
-            DPopoverInteraction.keyboard,
-          ),
-          child: _PopoverPositioner(
-            target: target,
-            boundary: boundary,
-            content: widget.content,
-            direction: Directionality.of(context),
-            animation: _curve,
-            child: Actions(
-              actions: {DismissIntent: _PopoverDismissAction(this)},
-              child: FocusScope(
-                node: _surfaceFocus,
-                canRequestFocus: _open,
-                descendantsAreFocusable: _open,
-                child: KeyedSubtree(key: _surfaceKey, child: surface),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (below != null) _belowSurface(below, boundary),
+            _PopoverScope(
+              key: const ValueKey('foreground'),
+              owner: this,
+              preview: _hoverPreview,
+              close: () => _request(
+                false,
+                DPopoverChangeReason.closePress,
+                DPopoverInteraction.keyboard,
+              ),
+              child: _PopoverPositioner(
+                target: target,
+                boundary: boundary,
+                content: widget.content,
+                direction: Directionality.of(context),
+                animation: _curve,
+                child: Actions(
+                  actions: {DismissIntent: _PopoverDismissAction(this)},
+                  child: FocusScope(
+                    node: _surfaceFocus,
+                    canRequestFocus: _open,
+                    descendantsAreFocusable: _open,
+                    child: KeyedSubtree(key: _surfaceKey, child: surface),
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
+
+  Widget _belowSurface(_PopoverBelow below, Rect boundary) => _PopoverScope(
+    key: ObjectKey(below.dismissed),
+    close: () {
+      if (identical(_below?.dismissed, below.dismissed)) _closeBelow();
+    },
+    child: Builder(
+      builder: (context) {
+        final content = below.builder(context);
+        return _PopoverPositioner(
+          target: below.anchor,
+          boundary: boundary,
+          content: content,
+          direction: Directionality.of(context),
+          animation: kAlwaysCompleteAnimation,
+          child: FocusScope(
+            autofocus: true,
+            child: KeyedSubtree(key: below.surfaceKey, child: content),
+          ),
+        );
+      },
+    ),
+  );
 
   void _registerTrigger(BuildContext context, FocusNode focusNode) {
     _triggerContext = context;
@@ -1148,6 +1259,7 @@ class _DPopoverState extends State<DPopover>
 
   @override
   void dispose() {
+    _completeBelow();
     _hoverClose?.cancel();
     _tickerMode?.removeListener(_tickerModeChanged);
     _DPopoverLayers.deactivate(this);
@@ -1601,6 +1713,8 @@ class DPopoverClose extends StatelessWidget {
 
 class _PopoverScope extends InheritedWidget {
   const _PopoverScope({
+    super.key,
+    this.owner,
     required this.close,
     required super.child,
     this.preview = false,
@@ -1608,10 +1722,13 @@ class _PopoverScope extends InheritedWidget {
 
   final VoidCallback close;
   final bool preview;
+  final _DPopoverState? owner;
 
   @override
   bool updateShouldNotify(_PopoverScope oldWidget) =>
-      close != oldWidget.close || preview != oldWidget.preview;
+      close != oldWidget.close ||
+      preview != oldWidget.preview ||
+      owner != oldWidget.owner;
 }
 
 class _PopoverAnchorTracker extends SingleChildRenderObjectWidget {

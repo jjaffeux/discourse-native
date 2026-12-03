@@ -5273,6 +5273,7 @@ class _TopicParticipantsMenu extends StatelessWidget {
             username: participant.username,
             siteUrl: siteUrl,
             sideOffset: 6,
+            belowParent: true,
           ),
         ),
         padding: EdgeInsets.symmetric(
