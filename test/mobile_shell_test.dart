@@ -1354,14 +1354,22 @@ void main() {
     // A fold after the first page lands would show here as a run of partial
     // fractions, and as a composer that changes shape partway through.
     Future<List<(double, bool)>> openRecordingFrames(
-      WidgetTester tester,
-    ) async {
+      WidgetTester tester, {
+      VoidCallback? onVisibleFrame,
+    }) async {
       await _tapDockTab(tester, 'panel/chat');
       await tester.tap(find.text('Support').first);
       final frames = <(double, bool)>[];
       for (var frame = 0; frame < 45; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
         if (dock.evaluate().isEmpty) continue;
+        final visible = Visibility.of(tester.element(dock));
+        if (find.byType(DMessageScrollerViewport).evaluate().isEmpty) {
+          expect(visible, isFalse);
+          continue;
+        }
+        expect(visible, isTrue);
+        onVisibleFrame?.call();
         frames.add((
           DScrollChrome.maybeOf(tester.element(dock))!.hiddenFraction,
           tester.widget<DInputGroup>(find.byType(DInputGroup).first).compact,
@@ -1389,6 +1397,46 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    _mobileTest('one tall unread message opens with a stable composer', (
+      tester,
+    ) async {
+      await pumpMobileShellFixture(
+        tester,
+        conversations: support(lastRead: 49, unread: 1),
+        chatMessages: [
+          ...history.take(49),
+          ChatMessage(
+            id: 50,
+            channelId: 10,
+            author: history.last.author,
+            createdAt: history.last.createdAt,
+            cooked: '<p>${List.filled(45, 'Another line').join('<br>')}</p>',
+          ),
+        ],
+      );
+
+      final composer = find.byKey(const ValueKey('chat-composer'));
+      final message = find.byKey(const ValueKey('chat-message-bubble-49'));
+      final composerRects = <Rect>[];
+      final messageTops = <double>[];
+      final frames = await openRecordingFrames(
+        tester,
+        onVisibleFrame: () {
+          final origin = tester.getTopLeft(
+            find.byType(DMessageScrollerViewport),
+          );
+          composerRects.add(tester.getRect(composer).shift(-origin));
+          messageTops.add(tester.getTopLeft(message).dy - origin.dy);
+        },
+      );
+      expect(frames.toSet(), {(1.0, true)});
+      expect(
+        composerRects,
+        everyElement(rectMoreOrLessEquals(composerRects.first)),
+      );
+      expect(messageTops, everyElement(closeTo(messageTops.first, .01)));
+    });
 
     _mobileTest('a folded start rests where a fold would have left it', (
       tester,

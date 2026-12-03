@@ -136,7 +136,8 @@ class _DComposerDockState extends State<DComposerDock> {
     // as far in from the other side as the circle is from its own.
     final corner = geometry.cornerAt(geometry.circle);
     final compact = _compact;
-    final reduced = MediaQuery.disableAnimationsOf(context);
+    final reduced =
+        MediaQuery.disableAnimationsOf(context) || !Visibility.of(context);
     final duration = reduced
         ? Duration.zero
         : const Duration(milliseconds: 420);

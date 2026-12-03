@@ -173,6 +173,21 @@ class DScrollChrome extends StatefulWidget {
   static DScrollChromeController? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_ChromeScope>()?.controller;
 
+  /// Apply the end-only policy at a page's measured opening position before
+  /// revealing it. Subsequent scrolls use the normal animated transitions.
+  static void settleInitialPosition(ScrollPosition position) {
+    final context = position.context.notificationContext;
+    if (context == null || !TickerMode.valuesOf(context).enabled) return;
+    final chrome = context.findAncestorStateOfType<_DScrollChromeState>();
+    final source = Scrollable.maybeOf(context);
+    if (chrome == null ||
+        source == null ||
+        !identical(source.position, position)) {
+      return;
+    }
+    chrome._syncEndVisibility(source, context, position, initial: true);
+  }
+
   /// Whether the footer is put away: hidden by an owner that needs its room,
   /// such as a composer, or not shown at all. What the footer holds that
   /// stands beyond it, a phone bar's grown panel, goes with it.
@@ -473,14 +488,16 @@ class _DScrollChromeState extends State<DScrollChrome>
 
   bool _gone = false;
 
-  void _setHidden(bool hidden) {
+  void _setHidden(bool hidden, {bool immediate = false}) {
     if (hidden &&
         (_footerFocus.hasFocus ||
             _controller._hasFocus ||
             _controller._revealHeld)) {
       return;
     }
-    if (hidden) {
+    if (immediate) {
+      _animation.reset(hidden: hidden);
+    } else if (hidden) {
       _animation.hide();
     } else {
       _animation.reveal(fresh: true);
@@ -599,19 +616,21 @@ class _DScrollChromeState extends State<DScrollChrome>
   bool _syncEndVisibility(
     ScrollableState source,
     BuildContext? context,
-    ScrollMetrics metrics,
-  ) {
+    ScrollMetrics metrics, {
+    bool initial = false,
+  }) {
     if (!_revealOnlyAtEnd(context)) return false;
     if (!widget.visible || !widget.enabled) return true;
     _activeSource = source;
     final intent = _intents[source] ??= _ScrollIntent();
+    if (initial) intent.endContentExtent = null;
     final bottom = metrics.axisDirection == AxisDirection.up
         ? metrics.extentBefore
         : metrics.extentAfter;
     if (bottom <= 4 && !_canContinue(context)) {
       intent.endContentExtent = _contentExtent(metrics);
     }
-    _setHidden(!intent.holdAtEnd);
+    _setHidden(!intent.holdAtEnd, immediate: initial);
     return true;
   }
 

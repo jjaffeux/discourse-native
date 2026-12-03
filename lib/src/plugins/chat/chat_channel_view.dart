@@ -125,6 +125,11 @@ class _ChatChannelBody extends StatefulWidget {
 
 class _ChatChannelBodyState extends State<_ChatChannelBody> {
   static const _maxHeaderShare = 0.4;
+  static const _loading = DPageReadingLaneBox(
+    limitContentSize: true,
+    child: _ChatLoadingSkeleton(key: ValueKey('chat-loading-skeleton')),
+  );
+  bool _positioned = false;
 
   final _headerScrollController = ScrollController();
   late final ChatViewLifetime _viewing = ChatViewLifetime(
@@ -301,6 +306,7 @@ class _ChatChannelBodyState extends State<_ChatChannelBody> {
           target: ChatChannelTarget(widget.channelId),
           items: _items,
           stream: stream,
+          onLandingSettled: _preparingPhoneLayout ? _finishPhoneLayout : null,
           highlightMessageId: _highlightMessageId,
           highlightRequest: _highlightRequest,
           onHighlightComplete: _clearHighlight,
@@ -317,16 +323,29 @@ class _ChatChannelBodyState extends State<_ChatChannelBody> {
         ),
       );
     } else if (stream.loading) {
-      return const DPageReadingLaneBox(
-        limitContentSize: true,
-        child: _ChatLoadingSkeleton(key: ValueKey('chat-loading-skeleton')),
-      );
+      return _loading;
     } else if (stream.error case final error?) {
       return _Message(icon: DIcons.triangleExclamation, text: error);
     } else if (stream.isEmpty) {
+      // The empty state is already at the live edge. Its first incoming
+      // message must not put an active composer back into the loading state.
+      _positioned = true;
       return _Message(icon: DIcons.comment, text: appL10n.noMessagesHereYet);
     }
     return const SizedBox.shrink();
+  }
+
+  bool get _preparingPhoneLayout =>
+      !_positioned && context.isTouch && DScrollChrome.maybeOf(context) != null;
+
+  void _finishPhoneLayout(ScrollPosition position) {
+    DScrollChrome.settleInitialPosition(position);
+    // Let the measured footer and the reversed list lay out together before
+    // either paints. Normal scroll and focus transitions resume on reveal.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_positioned) setState(() => _positioned = true);
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   Widget _buildChannel(
@@ -337,6 +356,17 @@ class _ChatChannelBodyState extends State<_ChatChannelBody> {
   }) {
     final hasMessages =
         stream.messageIds.isNotEmpty || stream.localMessageIds.isNotEmpty;
+    final prepare =
+        _preparingPhoneLayout && (hasMessages || stream.error == null);
+    final footer = context.isTouch
+        ? Visibility(
+            visible: !prepare,
+            maintainState: true,
+            maintainAnimation: true,
+            maintainSize: true,
+            child: composer,
+          )
+        : composer;
     return ChatUploadDropRegion(
       controller: _uploadDropController,
       title: appL10n.dropFilesToUploadTo(
@@ -417,10 +447,19 @@ class _ChatChannelBodyState extends State<_ChatChannelBody> {
                   allowMove: true,
                 )
               : stream.error == null || hasMessages
-              ? composer
+              ? footer
               : null,
-          bodyBuilder: (_, header) =>
-              hasMessages ? content : header.inset(content, fullExtent: true),
+          bodyBuilder: (_, header) {
+            if (!hasMessages) return header.inset(content, fullExtent: true);
+            if (!context.isTouch) return content;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Offstage(offstage: prepare, child: content),
+                if (prepare) header.inset(_loading, fullExtent: true),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -800,6 +839,7 @@ class ChatMessageStream extends StatefulWidget {
     this.onSelectionChanged,
     this.autofocus = true,
     this.clock = DateTime.now,
+    this.onLandingSettled,
   });
 
   final String siteUrl;
@@ -824,6 +864,9 @@ class ChatMessageStream extends StatefulWidget {
 
   /// Time source for preserving read dwell across inactive surfaces.
   final DateTime Function() clock;
+
+  /// Called once the list has landed using measured row heights.
+  final ValueChanged<ScrollPosition>? onLandingSettled;
 
   int get channelId => target.channelId;
 
@@ -1343,6 +1386,7 @@ class _StreamState extends State<ChatMessageStream>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_viewport.isCurrentLanding(token)) return;
       _viewport.settleLanding(token);
+      if (_scroll.hasClients) widget.onLandingSettled?.call(_scroll.position);
       _releaseHistoryReveal?.call();
       _releaseHistoryReveal = null;
       _syncFloatingDay();
