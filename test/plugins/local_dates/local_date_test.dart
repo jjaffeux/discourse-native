@@ -824,74 +824,81 @@ void main() {
       }
     });
 
-    test('regional week rules override language defaults and normalize locale separators', () {
-      final cases = [
-        (const Locale('en', 'AU'), DateTime.utc(2026, 1, 1), '1 2026 1 2026 4'),
-        (
-          const Locale('en-au'),
-          DateTime.utc(2026, 12, 31),
-          '53 2026 53 2026 4',
-        ),
-        (
-          const Locale('en', 'AU'),
-          DateTime.utc(2027, 1, 1),
-          '53 2026 53 2026 5',
-        ),
-        (
-          const Locale('en', 'AU'),
-          DateTime.utc(2027, 1, 3),
-          '1 2027 53 2026 0',
-        ),
-        (
-          const Locale('en', 'GB'),
-          DateTime.utc(2025, 12, 28),
-          '52 2025 52 2025 6',
-        ),
-        (
-          const Locale('en', 'NZ'),
-          DateTime.utc(2025, 12, 28),
-          '52 2025 52 2025 6',
-        ),
-        (
-          const Locale('en', 'SG'),
-          DateTime.utc(2025, 12, 28),
-          '52 2025 52 2025 6',
-        ),
-        (
-          const Locale('zh', 'CN'),
-          DateTime.utc(2025, 12, 28),
-          '52 2025 52 2025 6',
-        ),
-        (
-          const Locale('fr', 'CA'),
-          DateTime.utc(2026, 12, 31),
-          '1 2027 53 2026 4',
-        ),
-        (
-          const Locale('fr', 'XX'),
-          DateTime.utc(2026, 12, 31),
-          '53 2026 53 2026 3',
-        ),
-        (
-          const Locale('unknown', 'XX'),
-          DateTime.utc(2026, 12, 31),
-          '1 2027 53 2026 4',
-        ),
-        (
-          const Locale('ar', 'KW'),
-          DateTime.utc(2026, 12, 31),
-          '2 2027 53 2026 4',
-        ),
-        (const Locale('dv'), DateTime.utc(2022, 1, 1), '53 2021 52 2021 6'),
-      ];
-      for (final (locale, date, expected) in cases) {
-        expect(
-          LocalDateFormatter.formatMoment(date, 'w gggg W GGGG e', locale),
-          expected,
-          reason: '$locale $date',
-        );
-      }
-    });
+    test(
+      'regional week rules override language defaults and normalize locale separators',
+      () {
+        final cases = [
+          (
+            const Locale('en', 'AU'),
+            DateTime.utc(2026, 1, 1),
+            '1 2026 1 2026 4',
+          ),
+          (
+            const Locale('en-au'),
+            DateTime.utc(2026, 12, 31),
+            '53 2026 53 2026 4',
+          ),
+          (
+            const Locale('en', 'AU'),
+            DateTime.utc(2027, 1, 1),
+            '53 2026 53 2026 5',
+          ),
+          (
+            const Locale('en', 'AU'),
+            DateTime.utc(2027, 1, 3),
+            '1 2027 53 2026 0',
+          ),
+          (
+            const Locale('en', 'GB'),
+            DateTime.utc(2025, 12, 28),
+            '52 2025 52 2025 6',
+          ),
+          (
+            const Locale('en', 'NZ'),
+            DateTime.utc(2025, 12, 28),
+            '52 2025 52 2025 6',
+          ),
+          (
+            const Locale('en', 'SG'),
+            DateTime.utc(2025, 12, 28),
+            '52 2025 52 2025 6',
+          ),
+          (
+            const Locale('zh', 'CN'),
+            DateTime.utc(2025, 12, 28),
+            '52 2025 52 2025 6',
+          ),
+          (
+            const Locale('fr', 'CA'),
+            DateTime.utc(2026, 12, 31),
+            '1 2027 53 2026 4',
+          ),
+          (
+            const Locale('fr', 'XX'),
+            DateTime.utc(2026, 12, 31),
+            '53 2026 53 2026 3',
+          ),
+          (
+            const Locale('unknown', 'XX'),
+            DateTime.utc(2026, 12, 31),
+            '1 2027 53 2026 4',
+          ),
+          (
+            const Locale('ar', 'KW'),
+            DateTime.utc(2026, 12, 31),
+            '2 2027 53 2026 4',
+          ),
+          (const Locale('dv'), DateTime.utc(2022, 1, 1), '53 2021 52 2021 6'),
+        ];
+        for (final (locale, date, expected) in cases) {
+          expect(
+            LocalDateFormatter.formatMoment(date, 'w gggg W GGGG e', locale),
+            expected,
+            reason: '$locale $date',
+          );
+        }
+      },
+    );
 
     test(
       'minimal and numeric weekdays retain their distinct locale meanings',

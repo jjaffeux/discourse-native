@@ -114,6 +114,19 @@ Files:
 - `lib/src/core_html_widget.dart`
 - `test/cooperative_conversion_test.dart`
 
+## Unordered list marker alignment
+
+For `list-style-position: inside`, the list item reserves a leading gutter for
+its marker and gap. Bullet markers use their painted width so top-level bullets
+start at the post text edge and nested bullets align with the parent item text
+in both reading directions. Markers outside the item keep their usual layout.
+
+Files:
+
+- `lib/src/internal/ops/tag_li.dart`
+- `lib/src/widgets/html_list_item.dart`
+- `lib/src/widgets/html_list_marker.dart`
+
 ## Provenance metadata
 
 Files:

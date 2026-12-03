@@ -1254,8 +1254,9 @@ void main() {
       tester.view.physicalSize = const Size(320, 600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final mediaQuery = MediaQueryData.fromView(tester.view)
-          .copyWith(textScaler: const TextScaler.linear(2));
+      final mediaQuery = MediaQueryData.fromView(
+        tester.view,
+      ).copyWith(textScaler: const TextScaler.linear(2));
 
       await tester.pumpWidget(
         MaterialApp(

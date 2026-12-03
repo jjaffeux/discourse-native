@@ -126,8 +126,9 @@ void main() {
           final source = scenario.before.replaceAll('\n', newline);
           final root = await _restore(tester, editor, source);
           editor = root;
-          final body = bodies(tester)
-              .singleWhere((body) => body.text.text.startsWith('Alpha'));
+          final body = bodies(
+            tester,
+          ).singleWhere((body) => body.text.text.startsWith('Alpha'));
           final originalBody = body.text.text;
           final originalBodyCount = bodies(tester).length;
           await focusBody(tester, body, caret: scenario.caret);
@@ -185,8 +186,9 @@ void main() {
         final root = await _restore(tester, editor, source);
         editor = root;
         final reason = '$marker nested=$nested';
-        final body = bodies(tester)
-            .singleWhere((body) => body.text.text.startsWith('Alpha'));
+        final body = bodies(
+          tester,
+        ).singleWhere((body) => body.text.text.startsWith('Alpha'));
         final count = bodies(tester).length;
         await focusBody(tester, body, caret: 5);
         await nativeInsert(tester, ' /todo');

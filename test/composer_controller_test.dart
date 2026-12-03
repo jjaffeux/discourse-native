@@ -265,8 +265,9 @@ void main() {
           onEmojiAccepted: (_) => accepted++,
         );
         addTearDown(composer.dispose);
-        composer.text.value = _typed(':smi')
-            .copyWith(composing: const TextRange(start: 1, end: 4));
+        composer.text.value = _typed(
+          ':smi',
+        ).copyWith(composing: const TextRange(start: 1, end: 4));
         composer.autocomplete.update(_typed(':smi'));
         final before = composer.value;
         final open = composer.autocomplete.trigger;
@@ -346,8 +347,9 @@ void main() {
       addTearDown(parent.dispose);
       addTearDown(child.dispose);
       parent.text.value = _typed('parent');
-      child.text.value = _typed('hello')
-          .copyWith(composing: const TextRange(start: 0, end: 5));
+      child.text.value = _typed(
+        'hello',
+      ).copyWith(composing: const TextRange(start: 0, end: 5));
       final before = child.value;
       var formatted = false;
       child.text.selection = const TextSelection(
@@ -372,29 +374,32 @@ void main() {
       expect(parent.raw, 'parent');
     });
 
-    test('raw projection commits preserve typing coalescence and explicit transactions', () {
-      final composer = ComposerController(_target);
-      addTearDown(composer.dispose);
-      composer.history.startSession();
-      expect(
-        composer.commit(expectedValue: composer.value, value: _typed('h')),
-        isTrue,
-      );
-      expect(
-        composer.commitText(expectedText: 'h', value: _typed('hello')),
-        isTrue,
-      );
-      composer.history.transact(() {
+    test(
+      'raw projection commits preserve typing coalescence and explicit transactions',
+      () {
+        final composer = ComposerController(_target);
+        addTearDown(composer.dispose);
+        composer.history.startSession();
         expect(
-          composer.commitText(expectedText: 'hello', value: _typed('hello!')),
+          composer.commit(expectedValue: composer.value, value: _typed('h')),
           isTrue,
         );
-      });
-      expect(composer.history.undo(), isTrue);
-      expect(composer.raw, 'hello');
-      expect(composer.history.undo(), isTrue);
-      expect(composer.raw, '');
-    });
+        expect(
+          composer.commitText(expectedText: 'h', value: _typed('hello')),
+          isTrue,
+        );
+        composer.history.transact(() {
+          expect(
+            composer.commitText(expectedText: 'hello', value: _typed('hello!')),
+            isTrue,
+          );
+        });
+        expect(composer.history.undo(), isTrue);
+        expect(composer.raw, 'hello');
+        expect(composer.history.undo(), isTrue);
+        expect(composer.raw, '');
+      },
+    );
   });
 
   test('plugin document replacement retires submission authority', () {
@@ -2345,8 +2350,9 @@ void main() {
       await tester.pump();
 
       expect(
-        parseComposerImageGalleries(composer.text.text).single.images
-            .map((image) => image.url),
+        parseComposerImageGalleries(
+          composer.text.text,
+        ).single.images.map((image) => image.url),
         ['upload://one', 'upload://two', 'upload://three'],
       );
     });
@@ -2502,8 +2508,9 @@ void main() {
       await tester.pump();
 
       expect(
-        parseComposerImageGalleries(composer.text.text).single.images
-            .map((image) => image.url),
+        parseComposerImageGalleries(
+          composer.text.text,
+        ).single.images.map((image) => image.url),
         ['upload://two', 'upload://three'],
       );
 
@@ -2512,8 +2519,9 @@ void main() {
       await tester.pump();
 
       expect(
-        parseComposerImageGalleries(composer.text.text).single.images
-            .map((image) => image.url),
+        parseComposerImageGalleries(
+          composer.text.text,
+        ).single.images.map((image) => image.url),
         ['upload://one', 'upload://two', 'upload://three'],
       );
     });
@@ -2614,8 +2622,9 @@ void main() {
 
       expect(composer.notice, contains('gallery changed'));
       expect(
-        parseComposerImageGalleries(composer.text.text)
-            .map((gallery) => gallery.images.length),
+        parseComposerImageGalleries(
+          composer.text.text,
+        ).map((gallery) => gallery.images.length),
         [1, 2],
       );
       expect(composer.standaloneImages.single.url, 'upload://late');
@@ -2640,11 +2649,9 @@ void main() {
       await tester.pump();
 
       expect(
-        parseComposerImageGalleries(composer.text.text)
-            .single
-            .images
-            .single
-            .url,
+        parseComposerImageGalleries(
+          composer.text.text,
+        ).single.images.single.url,
         'upload://late',
       );
     });
@@ -2824,8 +2831,9 @@ void main() {
       await tester.pump();
 
       expect(
-        parseComposerImageGalleries(composer.text.text).single.images
-            .map((image) => image.url),
+        parseComposerImageGalleries(
+          composer.text.text,
+        ).single.images.map((image) => image.url),
         ['upload://existing', 'upload://standalone', 'upload://late'],
       );
       await tester.pump(ComposerEditHistory.typingDelay);
@@ -2845,8 +2853,9 @@ void main() {
           '[grid]\n'
           '![existing](upload://existing)\n'
           '[/grid]';
-      final capturedGallery = parseComposerImageGalleries(composer.text.text)
-          .single;
+      final capturedGallery = parseComposerImageGalleries(
+        composer.text.text,
+      ).single;
       final capturedStandalone = composer.standaloneImages.single;
 
       composer.addImagesToGallery([_file('uploaded.png')], capturedGallery);
@@ -2857,8 +2866,9 @@ void main() {
       ]);
 
       expect(
-        parseComposerImageGalleries(composer.text.text).single.images
-            .map((image) => image.url),
+        parseComposerImageGalleries(
+          composer.text.text,
+        ).single.images.map((image) => image.url),
         ['upload://existing', 'upload://uploaded', 'upload://standalone'],
       );
     });
@@ -2881,11 +2891,9 @@ void main() {
 
       expect(composer.text.text, changed);
       expect(
-        parseComposerImageGalleries(composer.text.text)
-            .single
-            .images
-            .single
-            .url,
+        parseComposerImageGalleries(
+          composer.text.text,
+        ).single.images.single.url,
         'upload://existing',
       );
     });
@@ -3060,16 +3068,18 @@ void main() {
       calls[1].complete(_result('two'));
       await tester.pump();
       expect(
-        parseComposerImageGalleries(composer.text.text).single.images
-            .map((image) => image.url),
+        parseComposerImageGalleries(
+          composer.text.text,
+        ).single.images.map((image) => image.url),
         ['upload://existing', 'upload://two'],
       );
 
       calls[0].complete(_result('one'));
       await tester.pump();
       expect(
-        parseComposerImageGalleries(composer.text.text).single.images
-            .map((image) => image.url),
+        parseComposerImageGalleries(
+          composer.text.text,
+        ).single.images.map((image) => image.url),
         ['upload://existing', 'upload://one', 'upload://two'],
       );
     });
@@ -3153,8 +3163,9 @@ void main() {
         await tester.pump();
 
         expect(
-          parseComposerImageGalleries(composer.text.text).single.images
-              .map((image) => image.url),
+          parseComposerImageGalleries(
+            composer.text.text,
+          ).single.images.map((image) => image.url),
           ['upload://one', 'upload://two', 'upload://three', 'upload://later'],
         );
       },
