@@ -43,6 +43,11 @@ final class ChatViewportChange {
 
 /// Owns reading-position policy without holding rows or scheduling frames.
 final class ChatViewportTransitions {
+  // Match Core's live-edge tolerance. The jump button also appears farther
+  // into history without an arrival.
+  static const double liveEdgeDistance = 10;
+  static const double _jumpToPresentDistance = 120;
+
   ChatViewportAnchor? _anchored;
   Object? _windowRevision;
   ({Object token, Object? windowRevision})? _landing;
@@ -56,8 +61,9 @@ final class ChatViewportTransitions {
 
   ChatViewportChange observeWindow(
     ChatViewportWindow previous,
-    ChatViewportWindow current,
-  ) {
+    ChatViewportWindow current, {
+    required bool followLiveEdge,
+  }) {
     _windowRevision = current.revision;
     final changedRoute = previous.route != current.route;
     final sameFetch = previous.fetches == current.fetches;
@@ -79,7 +85,7 @@ final class ChatViewportTransitions {
         newestChanged;
     final holdArrival =
         !holdForwardGrowth &&
-        _away &&
+        !followLiveEdge &&
         sameFetch &&
         previous.atPresent &&
         current.atPresent &&
@@ -164,15 +170,18 @@ final class ChatViewportTransitions {
   bool isCurrentBoundaryJump(int revision) => revision == _boundaryRevision;
   void cancelBoundaryJump() => _boundaryRevision++;
 
-  void observePresent({required bool atPresent, required bool beyondSlack}) {
-    _away = !atPresent || beyondSlack;
-    if (!_away) _unseen = 0;
+  void observePresent({
+    required bool atPresent,
+    required double distanceFromPresent,
+  }) {
+    _away = !atPresent || distanceFromPresent > _jumpToPresentDistance;
+    if (atPresent && distanceFromPresent <= liveEdgeDistance) clearUnseen();
   }
 
   void clearUnseen() => _unseen = 0;
 
   ({bool away, int pendingCount}) presentState(int pendingNewMessages) =>
-      (away: _away, pendingCount: pendingNewMessages + _unseen);
+      (away: _away || _unseen > 0, pendingCount: pendingNewMessages + _unseen);
 
   static int _messagesAfterHeldNewest(List<int> held, List<int> current) {
     final newest = held.lastOrNull;

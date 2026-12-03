@@ -67,17 +67,28 @@ void main() {
 
   test('only same-fetch live growth while away counts unseen arrivals', () {
     final owner = ChatViewportTransitions();
-    owner.observePresent(atPresent: true, beyondSlack: true);
     final previous = _window();
     final current = _window(ids: [2, 3, 4, 5]);
-    final change = owner.observeWindow(previous, current);
+    final change = owner.observeWindow(
+      previous,
+      current,
+      followLiveEdge: false,
+    );
     expect(change.holdArrival, isTrue);
     expect(change.forwardAnchorId, isNull);
     expect(owner.presentState(7), (away: true, pendingCount: 9));
-    owner.observePresent(atPresent: true, beyondSlack: false);
+    owner.observePresent(atPresent: true, distanceFromPresent: 40);
+    expect(owner.presentState(0), (away: true, pendingCount: 2));
+    owner.observePresent(atPresent: true, distanceFromPresent: 0);
     expect(owner.presentState(0), (away: false, pendingCount: 0));
     expect(
-      owner.observeWindow(current, _window(ids: [3, 4, 5, 6])).holdArrival,
+      owner
+          .observeWindow(
+            current,
+            _window(ids: [3, 4, 5, 6]),
+            followLiveEdge: true,
+          )
+          .holdArrival,
       isFalse,
     );
   });
@@ -86,34 +97,40 @@ void main() {
     'bounded windows count arrivals even when the old newest is evicted',
     () {
       final owner = ChatViewportTransitions();
-      owner.observePresent(atPresent: true, beyondSlack: true);
-      owner.observeWindow(_window(), _window(ids: [4, 5, 6]));
+      owner.observeWindow(
+        _window(),
+        _window(ids: [4, 5, 6]),
+        followLiveEdge: false,
+      );
       expect(owner.presentState(0).pendingCount, 3);
     },
   );
 
   test('forward history pages retain the prior newest without live counts', () {
     final owner = ChatViewportTransitions();
-    owner.observePresent(atPresent: false, beyondSlack: false);
     final old = _window(atPresent: false, canLoadMoreFuture: true);
     final page = _window(ids: [1, 2, 3, 4, 5]);
-    final change = owner.observeWindow(old, page);
+    final change = owner.observeWindow(old, page, followLiveEdge: false);
     expect(change.forwardAnchorId, 3);
     expect(change.holdArrival, isFalse);
     expect(owner.presentState(0).pendingCount, 0);
     final landing = owner.beginForwardPage();
     expect(owner.isCurrentLanding(landing), isTrue);
-    owner.observeWindow(page, _window(ids: [1, 2, 3, 4, 5]));
+    owner.observeWindow(
+      page,
+      _window(ids: [1, 2, 3, 4, 5]),
+      followLiveEdge: false,
+    );
     expect(owner.isCurrentLanding(landing), isFalse);
     expect(owner.anchoring, isFalse);
   });
 
   test('replacement fetches neither count live arrivals nor retain a page', () {
     final owner = ChatViewportTransitions();
-    owner.observePresent(atPresent: true, beyondSlack: true);
     final change = owner.observeWindow(
       _window(canLoadMoreFuture: true),
       _window(fetches: 2, ids: [40, 41]),
+      followLiveEdge: false,
     );
     expect(change.forwardAnchorId, isNull);
     expect(change.holdArrival, isFalse);
@@ -122,7 +139,6 @@ void main() {
 
   test('foreground catchup pages retain the reader without live counts', () {
     final owner = ChatViewportTransitions();
-    owner.observePresent(atPresent: false, beyondSlack: false);
     final change = owner.observeWindow(
       _window(
         atPresent: false,
@@ -131,6 +147,7 @@ void main() {
         revalidating: true,
       ),
       _window(ids: [1, 2, 3, 4, 5], foregroundResyncs: 1),
+      followLiveEdge: false,
     );
     expect(change.holdArrival, isTrue);
     expect(change.forwardAnchorId, isNull);
@@ -139,7 +156,6 @@ void main() {
 
   test('repeated foreground catchups survive coalesced request states', () {
     final owner = ChatViewportTransitions();
-    owner.observePresent(atPresent: true, beyondSlack: true);
     for (var generation = 1; generation <= 2; generation++) {
       final change = owner.observeWindow(
         _window(ids: [generation + 1], foregroundResyncs: generation - 1),
@@ -147,6 +163,7 @@ void main() {
           ids: [generation + 1, generation + 2],
           foregroundResyncs: generation,
         ),
+        followLiveEdge: false,
       );
       expect(change.holdArrival, isTrue);
       expect(change.forwardAnchorId, isNull);
@@ -160,14 +177,18 @@ void main() {
       final owner = ChatViewportTransitions();
       final previous = _window(foregroundResyncs: 1);
       final current = _window(ids: [1, 2, 3, 4], foregroundResyncs: 1);
-      final atEdge = owner.observeWindow(previous, current);
+      final atEdge = owner.observeWindow(
+        previous,
+        current,
+        followLiveEdge: true,
+      );
       expect(atEdge.holdArrival, isFalse);
       expect(atEdge.forwardAnchorId, isNull);
 
-      owner.observePresent(atPresent: true, beyondSlack: true);
       final away = owner.observeWindow(
         current,
         _window(ids: [1, 2, 3, 4, 5], foregroundResyncs: 1),
+        followLiveEdge: false,
       );
       expect(away.holdArrival, isTrue);
       expect(owner.presentState(0).pendingCount, 1);
@@ -180,6 +201,7 @@ void main() {
     final change = owner.observeWindow(
       _window(foregroundResyncs: 2, canLoadMoreFuture: true),
       replacement,
+      followLiveEdge: false,
     );
     expect(change.holdArrival, isFalse);
     expect(change.forwardAnchorId, isNull);
@@ -191,6 +213,7 @@ void main() {
     final change = owner.observeWindow(
       _window(atPresent: false, canLoadMoreFuture: true, foregroundResyncs: 2),
       _window(ids: [1, 2, 3, 4], foregroundResyncs: 2),
+      followLiveEdge: false,
     );
     expect(change.holdArrival, isFalse);
     expect(change.forwardAnchorId, 3);
@@ -202,12 +225,19 @@ void main() {
       (siteUrl: 'https://two.example', target: const ChatChannelTarget(9)),
     ]) {
       final owner = ChatViewportTransitions();
-      owner.observePresent(atPresent: true, beyondSlack: true);
       final old = _window();
-      owner.observeWindow(old, _window(ids: [1, 2, 3, 4]));
+      owner.observeWindow(
+        old,
+        _window(ids: [1, 2, 3, 4]),
+        followLiveEdge: false,
+      );
       final arrival = owner.beginArrivalHold();
       final day = owner.beginDayJump();
-      final change = owner.observeWindow(old, _window(route: route));
+      final change = owner.observeWindow(
+        old,
+        _window(route: route),
+        followLiveEdge: false,
+      );
       expect(change.changedRoute, isTrue);
       expect(owner.isCurrentArrival(arrival), isFalse);
       expect(owner.isCurrentDayJump(day), isFalse);
@@ -223,7 +253,11 @@ void main() {
       final arrival = owner.beginArrivalHold();
       final day = owner.beginDayJump();
       owner.cancelArrivalHold();
-      owner.observeWindow(_window(), _window(ids: [0, 1, 2, 3]));
+      owner.observeWindow(
+        _window(),
+        _window(ids: [0, 1, 2, 3]),
+        followLiveEdge: false,
+      );
       expect(owner.isCurrentArrival(arrival), isFalse);
       expect(owner.isCurrentDayJump(day), isTrue);
       final nextArrival = owner.beginArrivalHold();
@@ -236,7 +270,11 @@ void main() {
   test('route replacement retires deferred boundary correction', () {
     final owner = ChatViewportTransitions();
     final boundary = owner.beginBoundaryJump();
-    owner.observeWindow(_window(), _window(route: _thread));
+    owner.observeWindow(
+      _window(),
+      _window(route: _thread),
+      followLiveEdge: false,
+    );
     expect(owner.isCurrentBoundaryJump(boundary), isFalse);
   });
 
@@ -256,9 +294,13 @@ void main() {
       final owner = ChatViewportTransitions();
       final old = _window();
       final day = owner.beginDayJump();
-      owner.observeWindow(old, _window(ids: [0, 1, 2, 3]));
+      owner.observeWindow(
+        old,
+        _window(ids: [0, 1, 2, 3]),
+        followLiveEdge: false,
+      );
       expect(owner.isCurrentDayJump(day), isTrue);
-      owner.observeWindow(old, _window(fetches: 2));
+      owner.observeWindow(old, _window(fetches: 2), followLiveEdge: false);
       expect(owner.isCurrentDayJump(day), isFalse);
     },
   );

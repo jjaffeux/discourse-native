@@ -4070,7 +4070,7 @@ void main() {
       variant: const TargetPlatformVariant({TargetPlatform.iOS}),
     );
 
-    for (final distance in [160.0, 320.0, 800.0]) {
+    for (final distance in [11.0, 120.0, 160.0, 320.0, 800.0]) {
       testWidgets(
         'a live message leaves a reader ${distance.round()}px into history '
         'seeing the same messages in the same place',
@@ -4081,25 +4081,24 @@ void main() {
           final seen = _visibleMessageTops(tester);
           final heldHtml = find.byType(CookedHtml).evaluate().toSet();
           expect(heldHtml, isNotEmpty);
-          expect(seen.keys, isNot(contains(40)));
+          if (distance > 120) expect(seen.keys, isNot(contains(40)));
 
           await deliverArrival();
           await tester.pumpAndSettle();
 
-          _expectSameTops(_visibleMessageTops(tester), seen);
+          _expectSameTops(_visibleMessageTops(tester)..remove(41), seen);
           expect(heldHtml.every((element) => element.mounted), isTrue);
-          expect(
-            find.bySemanticsLabel('Jump to latest messages, 1 new'),
-            findsOneWidget,
-          );
+          final jump = find.bySemanticsLabel('Jump to latest messages, 1 new');
+          expect(jump, findsOneWidget);
+          await tester.tap(jump);
+          await tester.pumpAndSettle();
+          expect(_visibleMessageTops(tester), contains(41));
+          expect(jump, findsNothing);
         },
       );
     }
 
-    // Within the present slack an arrival is not counted as unseen, and the
-    // transcript follows its live edge rather than holding the reader.
-    // Keep the live edge and the exact inclusive slack boundary.
-    for (final distance in [0.0, 120.0]) {
+    for (final distance in [0.0, 10.0]) {
       testWidgets(
         'a live message moves the transcript with the live edge for a reader '
         '${distance.round()}px from it',
@@ -4142,6 +4141,26 @@ void main() {
       expect(
         tester.getBottomLeft(find.byKey(const ValueKey('chat-message-41'))).dy,
         newestBottom,
+      );
+    });
+
+    testWidgets('a live message keeps the inactive reader at their message', (
+      tester,
+    ) async {
+      final deliverArrival = await openPresentWindow(tester);
+      addTearDown(() => _resumeLifecycle(tester));
+      final seen = _visibleMessageTops(tester);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await deliverArrival();
+      await tester.pumpAndSettle();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      _expectSameTops(_visibleMessageTops(tester)..remove(41), seen);
+      expect(
+        find.bySemanticsLabel('Jump to latest messages, 1 new'),
+        findsOneWidget,
       );
     });
 

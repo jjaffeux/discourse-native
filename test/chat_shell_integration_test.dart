@@ -39,6 +39,7 @@ import 'package:discourse_native/src/plugins/chat/chat_reactors.dart';
 import 'package:discourse_native/src/plugins/chat/chat_route.dart';
 import 'package:discourse_native/src/plugins/chat/chat_search.dart';
 import 'package:discourse_native/src/plugins/chat/chat_shell_service.dart';
+import 'package:discourse_native/src/plugins/chat/chat_stream_target.dart';
 import 'package:discourse_native/src/plugins/chat/chat_thread.dart';
 import 'package:discourse_native/src/plugins/chat/chat_uploads.dart';
 import 'package:discourse_native/src/plugins/chat/chat_user_avatar.dart';
@@ -1393,17 +1394,9 @@ void _registerChatShellTests() {
         );
       }
 
-      testWidgets('a live chat message shows a temporary arrival ring', (
+      testWidgets('a live chat message renders without an arrival highlight', (
         tester,
       ) async {
-        const notifications = MethodChannel(
-          'org.discourse.native/notification_opens',
-        );
-        final messenger = tester.binding.defaultBinaryMessenger;
-        messenger.setMockMethodCallHandler(notifications, (_) async => null);
-        addTearDown(
-          () => messenger.setMockMethodCallHandler(notifications, null),
-        );
         await pumpChat(
           tester,
           size: phone,
@@ -1416,13 +1409,8 @@ void _registerChatShellTests() {
         final shell = ShellScope.read(
           tester.element(find.byKey(const ValueKey('mobile-root'))),
         );
-        await shell.forumSettings.setShared(
-          shell.forumSettings.shared.copyWith(interfaceFont: ForumFont.lato),
-        );
         shell.openChatChannel(9);
         await tester.pumpAndSettle();
-        const ringKey = ValueKey('chat-arrival-ring');
-        expect(find.byKey(ringKey), findsNothing);
         FakeSiteTracker.built.single.deliverPluginMessage('/chat/9', {
           'type': 'sent',
           'chat_message': {
@@ -1435,51 +1423,109 @@ void _registerChatShellTests() {
           },
         });
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 150));
-        const captureDirectory = String.fromEnvironment(
-          'CHAT_ARRIVAL_CAPTURE_DIR',
-        );
-        if (captureDirectory.isNotEmpty) {
-          await tester.runAsync(() async {
-            final builder = SceneBuilder();
-            tester.binding.renderViews.first.debugLayer!.addToScene(builder);
-            final scene = builder.build();
-            final image = await scene.toImage(
-              tester.view.physicalSize.width.toInt(),
-              tester.view.physicalSize.height.toInt(),
-            );
-            final bytes = await image.toByteData(format: ImageByteFormat.png);
-            await File(
-              '$captureDirectory/chat-live-arrival.png',
-            ).writeAsBytes(bytes!.buffer.asUint8List());
-            image.dispose();
-            scene.dispose();
-          });
-        }
+        await tester.pump();
         final bubble = find.byKey(const ValueKey('chat-message-bubble-2'));
-        final ring = find.descendant(of: bubble, matching: find.byKey(ringKey));
-        expect(ring, findsOneWidget);
-        BorderSide edge() {
-          final decoration =
-              tester
-                      .widget<DecoratedBox>(
-                        find
-                            .descendant(
-                              of: ring,
-                              matching: find.byType(DecoratedBox),
-                            )
-                            .first,
-                      )
-                      .decoration
-                  as BoxDecoration;
-          return (decoration.border! as Border).top;
-        }
-
-        expect(edge().color.a, 1);
-        await tester.pump(const Duration(seconds: 2));
-        expect(edge().color.a, 0);
+        expect(bubble, findsOneWidget);
+        expect(find.byKey(const ValueKey('chat-arrival-ring')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('chat-message-highlight')),
+          findsNothing,
+        );
         expect(tester.takeException(), isNull);
       }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+      testWidgets(
+        'typing and live arrivals keep the phone chat reader in place',
+        (tester) async {
+          final api = _TypingFixtureApi(
+            channels: ChatChannels(public: [channel(9)]),
+            messages: {
+              key(9): page([for (var id = 1; id <= 24; id++) msg(id)]),
+            },
+          );
+          await pumpChat(tester, size: phone, api: api);
+          await selectChatSidebar(tester);
+          final shell = ShellScope.read(
+            tester.element(find.byKey(const ValueKey('mobile-root'))),
+          );
+          shell.openChatChannel(9);
+          await tester.pumpAndSettle();
+
+          final tracker = FakeSiteTracker.built.single;
+          final scrollable = find
+              .descendant(
+                of: find.byType(DMessageScrollerViewport),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+          tester.state<ScrollableState>(scrollable).position.jumpTo(40);
+          await tester.pumpAndSettle();
+          final held = find.byKey(const ValueKey('chat-message-21'));
+          final top = tester.getTopLeft(held).dy;
+          final typing = find.byKey(const ValueKey('chat-typing-bubble'));
+          final typists = shell.chat.typingUsers(
+            site,
+            const ChatChannelTarget(9),
+          );
+          Future<void> startTyping(int cursor) async {
+            tracker.deliverPluginMessage('/presence/chat-reply/9', {
+              'entering_users': [
+                {'id': 3, 'username': 'hawk'},
+              ],
+            }, messageId: cursor);
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 16));
+            await tester.pump(const Duration(milliseconds: 16));
+            expect(typists.value.single.username, 'hawk');
+            expect(tester.getTopLeft(held).dy, closeTo(top, .01));
+          }
+
+          void stopTyping(int cursor) =>
+              tracker.deliverPluginMessage('/presence/chat-reply/9', {
+                'leaving_user_ids': [3],
+              }, messageId: cursor);
+
+          void receiveMessage(int id) =>
+              tracker.deliverPluginMessage('/chat/9', {
+                'type': 'sent',
+                'chat_message': {
+                  'id': id,
+                  'chat_channel_id': 9,
+                  'created_at': '2026-05-05T10:$id:00.000Z',
+                  'message': 'Live message $id',
+                  'cooked': '<p>Live message $id</p>',
+                  'user': {'id': 3, 'username': 'hawk'},
+                },
+              }, messageId: id);
+
+          await startTyping(13);
+          expect(typing, findsOneWidget);
+          receiveMessage(25);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(tester.getTopLeft(held).dy, closeTo(top, .01));
+          expect(
+            find.bySemanticsLabel('Jump to latest messages, 1 new'),
+            findsOneWidget,
+          );
+          stopTyping(14);
+          await tester.pumpAndSettle();
+          expect(typing, findsNothing);
+          expect(tester.getTopLeft(held).dy, closeTo(top, .01));
+
+          await startTyping(15);
+          stopTyping(16);
+          receiveMessage(26);
+          await tester.pumpAndSettle();
+          expect(typing, findsNothing);
+          expect(tester.getTopLeft(held).dy, closeTo(top, .01));
+          expect(
+            find.bySemanticsLabel('Jump to latest messages, 2 new'),
+            findsOneWidget,
+          );
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      );
 
       testWidgets(
         'a topic sheet swiped away over a mobile channel leaves its composer and dock in place',

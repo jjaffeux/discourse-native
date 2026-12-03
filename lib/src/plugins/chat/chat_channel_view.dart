@@ -944,6 +944,11 @@ class _StreamState extends State<ChatMessageStream>
 
   bool get _readerActive => _tickerEnabled && (_shell?.forumActive ?? false);
 
+  bool get _followsLiveEdge =>
+      _readerActive &&
+      _appResumed &&
+      _distanceFromPresent <= ChatViewportTransitions.liveEdgeDistance;
+
   /// Null covers launch before the first lifecycle event and tests.
   bool get _appResumed {
     final lifecycle = WidgetsBinding.instance.lifecycleState;
@@ -969,6 +974,7 @@ class _StreamState extends State<ChatMessageStream>
     final change = _viewport.observeWindow(
       _viewportWindow(oldWidget),
       _viewportWindow(widget),
+      followLiveEdge: _followsLiveEdge,
     );
     final changedStream = change.changedRoute;
 
@@ -992,7 +998,7 @@ class _StreamState extends State<ChatMessageStream>
       _acceptHighlightRequest();
     }
 
-    if (change.holdArrival) _holdStillThroughArrival();
+    if (change.holdArrival) _holdStillThroughTrailingChange();
     if (change.forwardAnchorId case final messageId?) {
       _holdStillThroughForwardPage(messageId);
     }
@@ -1000,13 +1006,9 @@ class _StreamState extends State<ChatMessageStream>
     _scheduleLook();
   }
 
-  /// Keeps what a reader away from the present is reading in place while live
-  /// arrivals join the reversed list below them. The viewport holds its
-  /// pixels rather than its content, so otherwise every row on screen moves up
-  /// by the extent the arrivals add. Within the present slack, the boundary
-  /// that also decides whether an arrival counts as unseen, the list follows
-  /// its live edge instead.
-  void _holdStillThroughArrival() {
+  /// Offsets changes to the reversed list below the reader so the same
+  /// messages stay in view when the pane is away from the live edge.
+  void _holdStillThroughTrailingChange() {
     _viewport.cancelArrivalHold();
     if (_viewport.anchoring || !_list.isAttached || !_scroll.hasClients) return;
     // Correcting is a jump, and a jump ends a drag or fling. A moving reader
@@ -1429,8 +1431,8 @@ class _StreamState extends State<ChatMessageStream>
   ValueListenable<List<FoundUser>>? _typing;
   ({ChatController chat, String siteUrl, ChatStreamTarget target})?
   _typingSource;
-  List<FoundUser> get _typingUsers => _typing?.value ?? const [];
-  bool get _showTyping => widget.stream.atPresent && _typingUsers.isNotEmpty;
+  List<FoundUser> _renderedTypingUsers = const [];
+  bool get _hasTypingRow => _renderedTypingUsers.isNotEmpty;
 
   void _watchTyping() {
     final chat = _chat;
@@ -1458,7 +1460,7 @@ class _StreamState extends State<ChatMessageStream>
   void _typingChanged() => setState(() {});
 
   int get _leadingRows =>
-      _showTyping || widget.stream.loadingNewer && !widget.stream.revalidating
+      _hasTypingRow || widget.stream.loadingNewer && !widget.stream.revalidating
       ? 1
       : 0;
 
@@ -1496,7 +1498,7 @@ class _StreamState extends State<ChatMessageStream>
   }
 
   String _rowId(int row, {required int lastRow}) {
-    if (row < _leadingRows) return _showTyping ? 'typing' : 'loading-newer';
+    if (row < _leadingRows) return _hasTypingRow ? 'typing' : 'loading-newer';
     if (row > lastRow) return 'loading-older';
     return switch (_itemAt(row)) {
       ChatStreamMessage(:final id) => 'message-$id',
@@ -1693,11 +1695,13 @@ class _StreamState extends State<ChatMessageStream>
     return null;
   }
 
+  double get _distanceFromPresent =>
+      _scroll.hasClients ? _scroll.position.pixels : 0;
+
   void _syncAwayFromPresent() {
     _viewport.observePresent(
       atPresent: widget.stream.atPresent,
-      beyondSlack:
-          _scroll.hasClients && _scroll.position.pixels > _presentSlack,
+      distanceFromPresent: _distanceFromPresent,
     );
     _publishPresentState();
   }
@@ -1708,7 +1712,6 @@ class _StreamState extends State<ChatMessageStream>
     );
   }
 
-  static const double _presentSlack = 120;
   static const _composerFadeExtent = 40.0;
 
   /// Held because dispose cannot depend on an inherited-widget lookup.
@@ -1817,6 +1820,21 @@ class _StreamState extends State<ChatMessageStream>
     final chat = PluginUiScope.require(context, chatControllerService);
     _startHighlightIfReady();
     _watchTyping();
+
+    final typingUsers = stream.atPresent
+        ? _typing?.value ?? const <FoundUser>[]
+        : const <FoundUser>[];
+    if (!identical(_renderedTypingUsers, typingUsers)) {
+      // The typing row contributes to the same reversed scroll extent as a
+      // live message. Capture the old layout even when both change together.
+      if (stream.atPresent &&
+          !_followsLiveEdge &&
+          !_viewport.needsAnchor(_viewportWindow(widget).anchor)) {
+        _holdStillThroughTrailingChange();
+      }
+      _renderedTypingUsers = typingUsers;
+      _scheduleLook();
+    }
 
     final leading = _leadingRows;
     final lastRow = leading + items.length - 1;
@@ -1930,10 +1948,10 @@ class _StreamState extends State<ChatMessageStream>
                   return ChatScrollLayoutObserver(
                     index: row,
                     onLayout: _noteDayRowLayout,
-                    child: _showTyping
+                    child: typingUsers.isNotEmpty
                         ? _ChatTypingBubble(
-                            siteUrl: widget.siteUrl,
-                            users: _typingUsers,
+                            siteUrl: siteUrl,
+                            users: typingUsers,
                           )
                         : const _LoadingNewerRow(),
                   );
@@ -2111,7 +2129,6 @@ class _StreamState extends State<ChatMessageStream>
       _ => true,
     };
     final selected = widget.selectedMessageIds.contains(id);
-    final arrival = widget.reader?.arrivalAge(id);
     return _HeldChatMessageTile(
       inputs: (
         message: chat.messageRef(widget.siteUrl, id).value,
@@ -2121,7 +2138,6 @@ class _StreamState extends State<ChatMessageStream>
         selecting: widget.selectingMessages,
         selected: selected,
         ambient: ambient,
-        arriving: arrival != null,
       ),
       tile: ChatMessageTile(
         siteUrl: widget.siteUrl,
@@ -2129,7 +2145,6 @@ class _StreamState extends State<ChatMessageStream>
         chained: chained,
         previousMessageId: previousMessageId,
         endsGroup: endsGroup,
-        arrivalAge: arrival,
         contextThreadId: widget.target.threadId,
         onOpenThread: widget.onOpenThread,
         onJumpToMessage: widget.onJumpToMessage,
@@ -3277,7 +3292,6 @@ typedef _ChatRowInputs = ({
   bool selecting,
   bool selected,
   _ChatRowAmbient ambient,
-  bool arriving,
 });
 
 /// Keeps one [ChatMessageTile] while the row's [inputs] are unchanged, so a
