@@ -8,6 +8,11 @@
   2. Deploy to the connected iPhone.
   3. Describe more changes to make.
 
+## Native mockup API requirements
+
+- Before implementing a Native mockup UI, verify that Discourse core already exposes the API and response fields it needs.
+- Skip any part of a mockup that depends on a missing endpoint, response field, or server capability. Continue with the parts supported by existing APIs and report the missing dependency.
+
 ## UI kit usage
 
 - All application UI components must use the project's Native component library (the UI kit), imported through `package:discourse_native/discourse_ui.dart`. This is mandatory for every screen, plugin, toolbar, dialog, picker, menu, and styleguide example. Follow `docs/component-library/conventions.md` and consult the styleguide and catalogue before choosing or implementing UI.
