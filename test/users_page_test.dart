@@ -108,8 +108,9 @@ void main() {
         );
         final context = tester.element(label);
         expect(
-          MediaQuery.textScalerOf(context)
-              .scale(DefaultTextStyle.of(context).style.fontSize!),
+          MediaQuery.textScalerOf(
+            context,
+          ).scale(DefaultTextStyle.of(context).style.fontSize!),
           textSize,
         );
         expect(tester.takeException(), isNull);
@@ -1177,8 +1178,9 @@ void main() {
         tester,
         Builder(
           builder: (context) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: const TextScaler.linear(2)),
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
             child: const UsersPage(
               siteUrl: 'https://example.com',
               data: UsersPageData(

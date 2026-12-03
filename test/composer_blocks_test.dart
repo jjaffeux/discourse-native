@@ -104,8 +104,9 @@ void main() {
         '> [ ] Quoted\n> [x] Quoted',
       ]) {
         expect(
-          parse(source).blocks
-              .any((block) => block.kind == ComposerBlockKind.todo),
+          parse(
+            source,
+          ).blocks.any((block) => block.kind == ComposerBlockKind.todo),
           isFalse,
         );
       }
@@ -153,17 +154,14 @@ void main() {
     expect(index.blocks.single.kind, ComposerBlockKind.paragraph);
   });
 
-  test(
-    'unknown and nested BBCode is opaque instead of draggable fragments',
-    () {
-      final index = parse(
-        'Before\n\n[custom]\nText\n\n[custom]\nNested\n[/custom]\n[/custom]\n\nAfter',
-      );
-      expect(index.blocks, hasLength(3));
-      expect(index.blocks[1].kind, ComposerBlockKind.opaque);
-      expect(index.blocks[1].movable, isFalse);
-    },
-  );
+  test('unknown and nested BBCode is opaque instead of draggable fragments', () {
+    final index = parse(
+      'Before\n\n[custom]\nText\n\n[custom]\nNested\n[/custom]\n[/custom]\n\nAfter',
+    );
+    expect(index.blocks, hasLength(3));
+    expect(index.blocks[1].kind, ComposerBlockKind.opaque);
+    expect(index.blocks[1].movable, isFalse);
+  });
 
   test('unclosed HTML and reference definitions are not move handles', () {
     expect(parse('<div>\n\nBody\n\nAfter').blocks.single.movable, isFalse);
@@ -353,37 +351,40 @@ void main() {
     },
   );
 
-  test('empty-line moves retain Markdown separation and reject unsafe destinations', () {
-    final index = parse('Move\n\nBefore\n\n\nAfter');
-    final move = index.move(
-      index.blocks.first.id,
-      2,
-      offset: index.blocks.last.start,
-    )!;
-    expect(move.after.blocks.map((block) => block.source), [
-      'Before',
-      'Move',
-      'After',
-    ]);
-    expect(index.move(index.blocks.first.id, 2, offset: -1), isNull);
-    expect(
-      index.move(index.blocks.first.id, 2, offset: index.source.length + 1),
-      isNull,
-    );
-    expect(
-      index.move(index.blocks.first.id, 2, offset: index.blocks[1].start + 2),
-      isNull,
-    );
-    expect(index.move(index.blocks.first.id, 0, offset: 0), isNull);
+  test(
+    'empty-line moves retain Markdown separation and reject unsafe destinations',
+    () {
+      final index = parse('Move\n\nBefore\n\n\nAfter');
+      final move = index.move(
+        index.blocks.first.id,
+        2,
+        offset: index.blocks.last.start,
+      )!;
+      expect(move.after.blocks.map((block) => block.source), [
+        'Before',
+        'Move',
+        'After',
+      ]);
+      expect(index.move(index.blocks.first.id, 2, offset: -1), isNull);
+      expect(
+        index.move(index.blocks.first.id, 2, offset: index.source.length + 1),
+        isNull,
+      );
+      expect(
+        index.move(index.blocks.first.id, 2, offset: index.blocks[1].start + 2),
+        isNull,
+      );
+      expect(index.move(index.blocks.first.id, 0, offset: 0), isNull);
 
-    final lists = parse('- One\n\nSeparator\n\n- Two\n\n\n');
-    expect(
-      lists.move(lists.blocks[1].id, 3, offset: lists.source.length - 1),
-      isNull,
-    );
-    final fence = parse('Before\n\n```\n\nunfinished');
-    expect(fence.move(fence.blocks.first.id, 1, offset: 12), isNull);
-  });
+      final lists = parse('- One\n\nSeparator\n\n- Two\n\n\n');
+      expect(
+        lists.move(lists.blocks[1].id, 3, offset: lists.source.length - 1),
+        isNull,
+      );
+      final fence = parse('Before\n\n```\n\nunfinished');
+      expect(fence.move(fence.blocks.first.id, 1, offset: 12), isNull);
+    },
+  );
 
   test('duplicate paragraphs retain distinct identities during movement', () {
     final index = parse('Same\n\nDifferent\n\nSame');
@@ -559,8 +560,9 @@ void main() {
       // the parse, where no snapshot cache can answer a repeated text, and an
       // eightfold document separates one walk from a search per new block.
       (ComposerBlockIndex, String) typing(int count) {
-        final source = [for (var i = 0; i < count; i++) 'Paragraph $i']
-            .join('\n\n');
+        final source = [
+          for (var i = 0; i < count; i++) 'Paragraph $i',
+        ].join('\n\n');
         final middle = source.indexOf('Paragraph ${count ~/ 2}');
         return (parse(source), source.replaceRange(middle, middle, 'x'));
       }

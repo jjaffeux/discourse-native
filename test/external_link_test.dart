@@ -36,26 +36,29 @@ void main() {
     expect(launched, links);
   });
 
-  test('rejects unsafe, credentialed, and malformed links before invoking the launcher', () async {
-    const links = [
-      'javascript:alert(1)',
-      'file:///tmp/private.txt',
-      'data:text/html,<script>alert(1)</script>',
-      'discourse-native://settings',
-      'https://reader:secret@meta.discourse.org/faq',
-      'https://meta.discourse.org@attacker.example/faq',
-      'http://reader@127.0.0.1:3000/private',
-      'not a URL',
-      '/t/a-topic/1',
-      'https:missing-host',
-      'http:///missing-host',
-      'mailto:',
-    ];
-    for (final link in links) {
-      expect(await openExternalLink(link), isFalse, reason: link);
-      expect(launched, isEmpty, reason: link);
-    }
-  });
+  test(
+    'rejects unsafe, credentialed, and malformed links before invoking the launcher',
+    () async {
+      const links = [
+        'javascript:alert(1)',
+        'file:///tmp/private.txt',
+        'data:text/html,<script>alert(1)</script>',
+        'discourse-native://settings',
+        'https://reader:secret@meta.discourse.org/faq',
+        'https://meta.discourse.org@attacker.example/faq',
+        'http://reader@127.0.0.1:3000/private',
+        'not a URL',
+        '/t/a-topic/1',
+        'https:missing-host',
+        'http:///missing-host',
+        'mailto:',
+      ];
+      for (final link in links) {
+        expect(await openExternalLink(link), isFalse, reason: link);
+        expect(launched, isEmpty, reason: link);
+      }
+    },
+  );
 
   test('reports a platform launcher failure without throwing', () async {
     messenger.setMockMethodCallHandler(channel, (call) async {

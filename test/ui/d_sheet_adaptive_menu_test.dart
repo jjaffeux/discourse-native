@@ -61,8 +61,9 @@ Future<void> openMenu(
     MaterialApp(
       theme: ThemeData(platform: platform),
       home: MediaQuery(
-        data: MediaQueryData.fromView(tester.view)
-            .copyWith(disableAnimations: reducedMotion),
+        data: MediaQueryData.fromView(
+          tester.view,
+        ).copyWith(disableAnimations: reducedMotion),
         child: Scaffold(
           body: Center(
             child: ValueListenableBuilder<bool>(

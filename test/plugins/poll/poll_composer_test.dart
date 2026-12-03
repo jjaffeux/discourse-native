@@ -350,9 +350,9 @@ void main() {
           );
           expect(result.failure, isNull, reason: source);
           expect(
-            RegExp(r'class="poll"[^>]*data-poll-name="([^"]+)"')
-                .allMatches(result.html)
-                .map((match) => match[1]),
+            RegExp(
+              r'class="poll"[^>]*data-poll-name="([^"]+)"',
+            ).allMatches(result.html).map((match) => match[1]),
             names,
             reason: source,
           );
@@ -410,9 +410,9 @@ void main() {
           );
           expect(result.failure, isNull, reason: source);
           expect(
-            RegExp(r'class="poll"[^>]*data-poll-name="([^"]+)"')
-                .allMatches(result.html)
-                .map((match) => match[1]),
+            RegExp(
+              r'class="poll"[^>]*data-poll-name="([^"]+)"',
+            ).allMatches(result.html).map((match) => match[1]),
             ['live'],
             reason: source,
           );
@@ -457,9 +457,9 @@ void main() {
           );
           expect(result.failure, isNull, reason: source);
           expect(
-            RegExp(r'class="poll"[^>]*data-poll-name="([^"]+)"')
-                .allMatches(result.html)
-                .map((match) => match[1]),
+            RegExp(
+              r'class="poll"[^>]*data-poll-name="([^"]+)"',
+            ).allMatches(result.html).map((match) => match[1]),
             ['live'],
             reason: source,
           );
@@ -555,9 +555,9 @@ void main() {
           );
           expect(result.failure, isNull, reason: source);
           expect(
-            RegExp(r'class="poll"[^>]*data-poll-name="([^"]+)"')
-                .allMatches(result.html)
-                .map((match) => match[1]),
+            RegExp(
+              r'class="poll"[^>]*data-poll-name="([^"]+)"',
+            ).allMatches(result.html).map((match) => match[1]),
             example.names,
             reason: source,
           );
@@ -627,9 +627,9 @@ void main() {
           );
           expect(result.failure, isNull, reason: raw);
           expect(
-            RegExp(r'class="poll"[^>]*data-poll-name="([^"]+)"')
-                .allMatches(result.html)
-                .map((match) => match[1]),
+            RegExp(
+              r'class="poll"[^>]*data-poll-name="([^"]+)"',
+            ).allMatches(result.html).map((match) => match[1]),
             ['live'],
             reason: raw,
           );
@@ -672,9 +672,9 @@ void main() {
             );
             expect(result.failure, isNull, reason: source);
             expect(
-              RegExp(r'class="poll"[^>]*data-poll-name="([^"]+)"')
-                  .allMatches(result.html)
-                  .map((match) => match[1]),
+              RegExp(
+                r'class="poll"[^>]*data-poll-name="([^"]+)"',
+              ).allMatches(result.html).map((match) => match[1]),
               ['poll', 'live'],
               reason: source,
             );
@@ -750,9 +750,9 @@ void main() {
           );
           expect(result.failure, isNull, reason: source);
           expect(
-            RegExp(r'class="poll"[^>]*data-poll-name="([^"]+)"')
-                .allMatches(result.html)
-                .map((match) => match[1]),
+            RegExp(
+              r'class="poll"[^>]*data-poll-name="([^"]+)"',
+            ).allMatches(result.html).map((match) => match[1]),
             ['live'],
             reason: source,
           );
@@ -1119,30 +1119,27 @@ void main() {
       expect(draft.copyWith(title: 'Lunch').serialize(), source);
     });
 
-    test(
-      'an edit preserves unknown attributes, order, spelling, and quotes',
-      () {
-        const source =
-            '[poll future = "keep me" public = "true" name=lunch type=multiple max=2 min=1]\r\n'
-            '# Lunch\r\n'
-            '* Soup\r\n'
-            '* Salad\r\n'
-            '[/poll]';
-        final draft = PollComposerDraft.fromBlock(
-          parsePollComposerBlocks(source).single,
-        ).copyWith(publicVoters: false, title: 'Dinner');
-
-        expect(
-          draft.serialize(),
-          '[poll future = "keep me" public = "false" name=lunch '
-          'type=multiple max=2 min=1 results=always]\r\n'
-          '# Dinner\r\n'
+    test('an edit preserves unknown attributes, order, spelling, and quotes', () {
+      const source =
+          '[poll future = "keep me" public = "true" name=lunch type=multiple max=2 min=1]\r\n'
+          '# Lunch\r\n'
           '* Soup\r\n'
           '* Salad\r\n'
-          '[/poll]',
-        );
-      },
-    );
+          '[/poll]';
+      final draft = PollComposerDraft.fromBlock(
+        parsePollComposerBlocks(source).single,
+      ).copyWith(publicVoters: false, title: 'Dinner');
+
+      expect(
+        draft.serialize(),
+        '[poll future = "keep me" public = "false" name=lunch '
+        'type=multiple max=2 min=1 results=always]\r\n'
+        '# Dinner\r\n'
+        '* Soup\r\n'
+        '* Salad\r\n'
+        '[/poll]',
+      );
+    });
 
     test('an edit retains whitespace around both source tags', () {
       const source =
@@ -1381,8 +1378,9 @@ void main() {
 
         expect(reopened.close, localWallTimeWithOffset('2026-08-30T18:00:00'));
         expect(
-          DateTime.parse(reopened.close)
-              .isAtSameMomentAs(DateTime(2026, 8, 30, 18)),
+          DateTime.parse(
+            reopened.close,
+          ).isAtSameMomentAs(DateTime(2026, 8, 30, 18)),
           isTrue,
         );
         expect(

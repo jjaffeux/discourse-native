@@ -192,8 +192,9 @@ void main() {
         final shell = ShellController(
           plugins: installedPlugins,
           instanceStore: FakeInstanceStore([
-            instance('meta.example')
-                .copyWith(user: const DiscourseUser(username: 'reader')),
+            instance(
+              'meta.example',
+            ).copyWith(user: const DiscourseUser(username: 'reader')),
           ]),
           api: FakeDiscourseApi(),
           authenticator: FakeAuthenticator()..keys[_site] = 'key',
