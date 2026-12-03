@@ -179,9 +179,9 @@ Future<void> showDPopover({
 );
 
 /// Opens a popover beneath the open desktop surface containing [context].
-/// A new request replaces the previous lower surface. It closes when its
-/// parent closes. If there is no open desktop parent, this uses ordinary
-/// anchored presentation.
+/// A new request replaces the previous lower surface. Pressing the exposed
+/// lower surface dismisses the menu above it. If there is no open desktop
+/// parent, this uses ordinary anchored presentation.
 Future<void> showDPopoverBelowParent({
   required BuildContext context,
   required DPopoverContent Function(BuildContext context) builder,
@@ -454,6 +454,7 @@ class _DPopoverState extends State<DPopover>
   FocusNode? _triggerFocus;
   FocusNode? _previousFocus;
   bool _open = false;
+  bool get _hasOpenLayer => _open || _below != null;
   bool _sheet = false;
   FocusNode? _allocatedMenuFocus;
   FocusNode get _menuFocus =>
@@ -511,7 +512,7 @@ class _DPopoverState extends State<DPopover>
           _ => false,
         };
     if (sheet == _sheet) return;
-    if (!_open) {
+    if (!_hasOpenLayer) {
       _sheet = sheet;
       return;
     }
@@ -570,15 +571,15 @@ class _DPopoverState extends State<DPopover>
     DPopoverChangeReason reason,
     DPopoverInteraction interaction,
   ) {
-    if (!mounted ||
-        value == _open ||
-        (value && (_suspended || !_tickersEnabled))) {
-      return;
+    if (!mounted || (value && (_suspended || !_tickersEnabled))) return;
+    if (!value && reason == DPopoverChangeReason.lifecycle) {
+      _closeBelow(restoreFocus: false);
     }
     if (!value && reason == DPopoverChangeReason.escape && _below != null) {
       _closeBelow();
       return;
     }
+    if (value == _open) return;
     if (!value &&
         reason == DPopoverChangeReason.escape &&
         (widget.onEscape?.call() ?? false)) {
@@ -661,6 +662,7 @@ class _DPopoverState extends State<DPopover>
     bool restoreFocus = true,
   }) {
     if (!mounted) return;
+    if (!value && immediate) _closeBelow(restoreFocus: false);
     if (value == _open) {
       // A closing portal can outlive its logical open state. Finish it when
       // its screen is hidden instead of waiting for a muted animation ticker.
@@ -685,11 +687,10 @@ class _DPopoverState extends State<DPopover>
       if (!_hoverPreview) _focusOpenContent();
     } else {
       final wasPreview = _hoverPreview;
-      _completeBelow();
       _hoverPreview = false;
       _surfaceHovered = false;
       _hoverClose?.cancel();
-      _DPopoverLayers.deactivate(this);
+      if (_below == null) _DPopoverLayers.deactivate(this);
       if (noMotion) {
         _animation.value = 0;
         if (_portal.isShowing) _hidePortal();
@@ -698,6 +699,7 @@ class _DPopoverState extends State<DPopover>
       }
       if (!_sheet &&
           !wasPreview &&
+          _below == null &&
           restoreFocus &&
           _restoreFocusForNextClose &&
           widget.restoreFocus) {
@@ -743,15 +745,18 @@ class _DPopoverState extends State<DPopover>
     _below = null;
   }
 
-  void _closeBelow() {
+  void _closeBelow({bool restoreFocus = true}) {
     if (_below == null) return;
-    final previousFocus = _below!.previousFocus;
+    final previousFocus = _open ? _below!.previousFocus : _triggerFocus;
     setState(_completeBelow);
+    if (!_open) {
+      _DPopoverLayers.deactivate(this);
+      _syncGlobalListeners();
+      if (_animation.isDismissed) _hidePortal();
+    }
+    if (!restoreFocus) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted &&
-          _open &&
-          _below == null &&
-          previousFocus?.canRequestFocus == true) {
+      if (mounted && _below == null && previousFocus?.canRequestFocus == true) {
         previousFocus!.requestFocus();
       }
     });
@@ -761,7 +766,7 @@ class _DPopoverState extends State<DPopover>
   // popup is open, so the closed menus of a message list cost nothing per
   // event. A sheet owns its own dismissal.
   void _syncGlobalListeners() {
-    final needed = mounted && _open && !_sheet;
+    final needed = mounted && _hasOpenLayer && !_sheet;
     if (needed == _listening) return;
     _listening = needed;
     if (needed) {
@@ -774,12 +779,13 @@ class _DPopoverState extends State<DPopover>
   }
 
   void _hidePortal() {
+    if (_hasOpenLayer || !_portal.isShowing) return;
     if (WidgetsBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_open && _portal.isShowing) _portal.hide();
+        if (mounted && !_hasOpenLayer && _portal.isShowing) _portal.hide();
       });
-    } else if (_portal.isShowing) {
+    } else {
       _portal.hide();
     }
   }
@@ -787,7 +793,11 @@ class _DPopoverState extends State<DPopover>
   void _animationStatus(AnimationStatus status) {
     if (!mounted || _sheet) return;
     if (status == AnimationStatus.dismissed) {
-      if (_portal.isShowing) _hidePortal();
+      if (_below == null) {
+        _hidePortal();
+      } else {
+        setState(() {});
+      }
       widget.onOpenChangeComplete?.call(false);
     } else if (status == AnimationStatus.completed) {
       widget.onOpenChangeComplete?.call(true);
@@ -813,23 +823,32 @@ class _DPopoverState extends State<DPopover>
 
   void _globalPointer(PointerEvent event) {
     if (_sheet ||
-        !_open ||
+        !_hasOpenLayer ||
         !_DPopoverLayers.isTopmost(this) ||
         event is! PointerDownEvent) {
       return;
     }
     final point = event.position;
-    if (_globalRect(_surfaceKey.currentContext)?.contains(point) ?? false) {
+    if (_open &&
+        (_globalRect(_surfaceKey.currentContext)?.contains(point) ?? false)) {
       if (_hoverPreview) _pinPreview(_interactionFor(event.kind));
       return;
     }
     if (_globalRect(_below?.surfaceKey.currentContext)?.contains(point) ??
         false) {
+      if (_open && _openDescendantMenus().isEmpty) {
+        _request(
+          false,
+          DPopoverChangeReason.outsidePress,
+          _interactionFor(event.kind),
+        );
+      }
       return;
     }
+    if (_openDescendantMenus().isNotEmpty) return;
+    _closeBelow(restoreFocus: false);
     if (_globalRect(_triggerContext)?.contains(point) ?? false) return;
     if (_globalRect(_anchorContext)?.contains(point) ?? false) return;
-    if (_openDescendantMenus().isNotEmpty) return;
     _request(
       false,
       DPopoverChangeReason.outsidePress,
@@ -839,8 +858,9 @@ class _DPopoverState extends State<DPopover>
 
   List<MenuController> _openDescendantMenus() {
     final surfaceContext = _surfaceKey.currentContext;
-    if (surfaceContext is! Element) return const [];
-    final surroundingMenu = MenuController.maybeOf(surfaceContext);
+    final surroundingMenu = surfaceContext == null
+        ? null
+        : MenuController.maybeOf(surfaceContext);
     final found = <MenuController>[];
     void visit(Element element) {
       final menu = MenuController.maybeOf(element);
@@ -853,14 +873,16 @@ class _DPopoverState extends State<DPopover>
       element.visitChildElements(visit);
     }
 
-    surfaceContext.visitChildElements(visit);
+    if (_open && surfaceContext is Element) {
+      surfaceContext.visitChildElements(visit);
+    }
     _below?.surfaceKey.currentContext?.visitChildElements(visit);
     return found;
   }
 
   KeyEventResult _observeGlobalKey(KeyEvent event) {
     if (!_sheet &&
-        _open &&
+        _hasOpenLayer &&
         _DPopoverLayers.isTopmost(this) &&
         event is KeyDownEvent &&
         event.logicalKey == LogicalKeyboardKey.escape) {
@@ -890,7 +912,7 @@ class _DPopoverState extends State<DPopover>
   }
 
   KeyEventResult _guardComposingEscape(FocusNode node, KeyEvent event) {
-    if (_open &&
+    if (_hasOpenLayer &&
         !_sheet &&
         _DPopoverLayers.isTopmost(this) &&
         event.logicalKey == LogicalKeyboardKey.escape &&
@@ -920,7 +942,7 @@ class _DPopoverState extends State<DPopover>
         !anchorBox.hasSize ||
         !overlayBox.attached) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _open) {
+        if (mounted && _hasOpenLayer) {
           _request(
             false,
             DPopoverChangeReason.lifecycle,
@@ -970,7 +992,7 @@ class _DPopoverState extends State<DPopover>
     }
     if (target.intersect(boundary).isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _open) {
+        if (mounted && _hasOpenLayer) {
           _request(
             false,
             DPopoverChangeReason.lifecycle,
@@ -1001,32 +1023,33 @@ class _DPopoverState extends State<DPopover>
           fit: StackFit.expand,
           children: [
             if (below != null) _belowSurface(below, boundary),
-            _PopoverScope(
-              key: const ValueKey('foreground'),
-              owner: this,
-              preview: _hoverPreview,
-              close: () => _request(
-                false,
-                DPopoverChangeReason.closePress,
-                DPopoverInteraction.keyboard,
-              ),
-              child: _PopoverPositioner(
-                target: target,
-                boundary: boundary,
-                content: widget.content,
-                direction: Directionality.of(context),
-                animation: _curve,
-                child: Actions(
-                  actions: {DismissIntent: _PopoverDismissAction(this)},
-                  child: FocusScope(
-                    node: _surfaceFocus,
-                    canRequestFocus: _open,
-                    descendantsAreFocusable: _open,
-                    child: KeyedSubtree(key: _surfaceKey, child: surface),
+            if (_open || !_animation.isDismissed)
+              _PopoverScope(
+                key: const ValueKey('foreground'),
+                owner: this,
+                preview: _hoverPreview,
+                close: () => _request(
+                  false,
+                  DPopoverChangeReason.closePress,
+                  DPopoverInteraction.keyboard,
+                ),
+                child: _PopoverPositioner(
+                  target: target,
+                  boundary: boundary,
+                  content: widget.content,
+                  direction: Directionality.of(context),
+                  animation: _curve,
+                  child: Actions(
+                    actions: {DismissIntent: _PopoverDismissAction(this)},
+                    child: FocusScope(
+                      node: _surfaceFocus,
+                      canRequestFocus: _open,
+                      descendantsAreFocusable: _open,
+                      child: KeyedSubtree(key: _surfaceKey, child: surface),
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -1065,9 +1088,9 @@ class _DPopoverState extends State<DPopover>
     if (_triggerContext != context) return;
     _triggerContext = null;
     _triggerFocus = null;
-    if (_open) {
+    if (_hasOpenLayer) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _open && _triggerContext == null) {
+        if (mounted && _hasOpenLayer && _triggerContext == null) {
           _setOpen(false, immediate: true, restoreFocus: false);
         }
       });
@@ -1088,10 +1111,10 @@ class _DPopoverState extends State<DPopover>
   void _unregisterAnchor(BuildContext context) {
     if (_anchorContext != context) return;
     _anchorContext = null;
-    if (_open && _triggerContext == null) {
+    if (_hasOpenLayer && _triggerContext == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted &&
-            _open &&
+            _hasOpenLayer &&
             _anchorContext == null &&
             _triggerContext == null) {
           _setOpen(false, immediate: true, restoreFocus: false);
@@ -1113,7 +1136,7 @@ class _DPopoverState extends State<DPopover>
   @override
   void didChangeMetrics() {
     // Scaffold may consume keyboard insets before they reach the trigger.
-    if ((_sheet || _open) && mounted) setState(() {});
+    if ((_sheet || _hasOpenLayer) && mounted) setState(() {});
   }
 
   @override

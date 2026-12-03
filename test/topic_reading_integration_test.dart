@@ -3692,9 +3692,28 @@ void _registerTopicReadingTests() {
           await tester.pumpAndSettle();
           expect(card, findsNothing);
           expect(menu, findsOneWidget);
-          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+
+          await tester.tap(sam);
+          await tester.pumpAndSettle();
+          final openedCard = tester.element(card);
+          final cardBounds = tester.getRect(card);
+          final exposedCard = Offset(
+            cardBounds.right - 12,
+            cardBounds.top + 16,
+          );
+          expect(tester.getRect(menu).contains(exposedCard), isFalse);
+          await tester.tapAt(exposedCard);
           await tester.pumpAndSettle();
           expect(menu, findsNothing);
+          expect(tester.element(card), same(openedCard));
+          expect(
+            find.descendant(of: card, matching: find.text('Sam Starter')),
+            findsOneWidget,
+          );
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(card, findsNothing);
         }
         expect(tester.takeException(), isNull);
       }, variant: TargetPlatformVariant.only(platform));
