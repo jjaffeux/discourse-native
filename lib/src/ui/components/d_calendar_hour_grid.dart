@@ -264,10 +264,16 @@ class _DCalendarHourGridState extends State<DCalendarHourGrid> {
     );
   }
 
-  Widget _tick(BuildContext context, int minute, double rail) {
-    final tokens = DTokens.of(context);
-    final color = tokens.mutedForeground.withValues(alpha: .26);
-    if (minute % 60 != 0) {
+  static const _timeLabelGap = 7.0;
+
+  Widget _tick(
+    BuildContext context,
+    String? label,
+    TextStyle style,
+    double rail,
+  ) {
+    final color = DTokens.of(context).mutedForeground.withValues(alpha: .26);
+    if (label == null) {
       return Padding(
         padding: EdgeInsetsDirectional.only(start: rail),
         child: CustomPaint(
@@ -281,18 +287,13 @@ class _DCalendarHourGridState extends State<DCalendarHourGrid> {
         SizedBox(
           width: rail,
           child: Padding(
-            padding: const EdgeInsetsDirectional.only(end: 7),
+            padding: const EdgeInsetsDirectional.only(end: _timeLabelGap),
             child: Text(
-              widget.formatTime(widget.dayStart.add(Duration(minutes: minute))),
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.end,
-              style: TextStyle(
-                color: tokens.mutedForeground,
-                fontSize: DiscourseTypography.xs,
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: style,
             ),
           ),
         ),
@@ -317,10 +318,6 @@ class _DCalendarHourGridState extends State<DCalendarHourGrid> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final scaler = MediaQuery.textScalerOf(context);
-      final rail = math.min(
-        bounds.maxWidth / 3,
-        math.max(44.0, scaler.scale(36) + 8),
-      );
       final scale = math.max(1.0, scaler.scale(14) / 14);
       final tickHeight = scaler.scale(DiscourseTypography.xs) + 3;
       final dayMinutes = math.max(
@@ -354,6 +351,35 @@ class _DCalendarHourGridState extends State<DCalendarHourGrid> {
       final allDayArea = allDay.length * (allDayHeight + _gap);
       final room = widget.compact ? bounds.maxHeight / scale - allDayArea : 0.0;
       final runs = _runs(timed, now, dayMinutes, room);
+      final labelStyle = TextStyle(
+        color: DTokens.of(context).mutedForeground,
+        fontSize: DiscourseTypography.xs,
+        fontWeight: FontWeight.w600,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+      final labels = {
+        for (final run in runs)
+          for (var minute = run.start; minute <= run.end; minute += 60)
+            minute: widget.formatTime(
+              widget.dayStart.add(Duration(minutes: minute)),
+            ),
+      };
+      final measure = TextPainter(
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      );
+      final measuringStyle = DefaultTextStyle.of(
+        context,
+      ).style.merge(labelStyle);
+      var railWidth = 44.0;
+      for (final label in labels.values) {
+        measure.text = TextSpan(text: label, style: measuringStyle);
+        measure.layout();
+        railWidth = math.max(railWidth, measure.width.ceil() + _timeLabelGap);
+      }
+      measure.dispose();
+      final rail = math.min(bounds.maxWidth / 3, railWidth);
       final placed = _placeEvents(timed);
       final cardOffsets = <double>[];
       final children = <Widget>[];
@@ -398,7 +424,9 @@ class _DCalendarHourGridState extends State<DCalendarHourGrid> {
               start: 0,
               end: 0,
               top: y(minute) - (minute % 60 == 0 ? tickHeight / 2 : 0),
-              child: ExcludeSemantics(child: _tick(context, minute, rail)),
+              child: ExcludeSemantics(
+                child: _tick(context, labels[minute], labelStyle, rail),
+              ),
             ),
           );
         }
