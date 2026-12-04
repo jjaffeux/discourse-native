@@ -1125,22 +1125,82 @@ final class _EventCalendarState extends State<EventCalendar> {
         for (final day in dates)
           (
             label: DateFormat.yMMMMEEEEd(_locale).format(day),
-            child: Builder(
-              builder: (context) => EventDayAgenda(
-                day: day,
-                creatorAvatar: widget.creatorAvatar,
-                namePolicy: widget.namePolicy,
-                events: _eventsOn(day),
-                formatTime: _scheduleTime,
-                onOpen: (event) {
-                  _dismissPhoneDay();
-                  widget.onOpen(event);
-                },
-              ),
-            ),
+            child: _hourGrid(day, _eventsOn(day), compact: true),
           ),
       ],
     );
+  }
+
+  Widget _hourGrid(
+    DateTime day,
+    List<EventCalendarEntry> events, {
+    bool compact = false,
+  }) {
+    final start = tz.TZDateTime(widget.location, day.year, day.month, day.day);
+    final end = tz.TZDateTime(
+      widget.location,
+      day.year,
+      day.month,
+      day.day + 1,
+    );
+    final clock = _now();
+    final now = day == _todayDate ? clock : null;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: DSpacing.sm),
+      child: DCalendarHourGrid(
+        dayStart: start,
+        dayEnd: end,
+        now: now,
+        compact: compact,
+        formatTime: _scheduleClock,
+        empty: compact
+            ? DEmpty(children: [DEmptyDescription(context.l10n.nothingPlanned)])
+            : const EventAgendaEmpty(),
+        events: [
+          for (final event in events)
+            DCalendarHourEvent(
+              id: event.id,
+              title: event.title,
+              start: event.isAllDay ? null : event.localStart,
+              end: event.isAllDay ? null : event.localEnd,
+              time: event.isAllDay
+                  ? context.l10n.allDay
+                  : '${_scheduleClock(event.localStart.isBefore(start) ? start : event.localStart)} – '
+                        '${_scheduleClock(event.localEnd.isAfter(end) ? end : event.localEnd)}',
+              color: event.color,
+              metadata: _hourGridMetadata(event, day),
+              leading: event.event.creator == null
+                  ? null
+                  : widget.creatorAvatar?.call(event.event.creator!),
+              attending: event.event.watching?.status == 'going',
+              onPressed: () {
+                _dismissPhoneDay();
+                widget.onOpen(event);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  String? _hourGridMetadata(EventCalendarEntry event, DateTime day) {
+    final creator = event.event.creator;
+    final host = creator == null
+        ? eventText(eventObject(event.event.fields['post'])?['username'])
+        : widget.namePolicy.person(
+            username: creator.username,
+            name: creator.name,
+          );
+    final parts = [
+      ?event.categoryName,
+      ?host,
+      if (event.spansDays)
+        context.l10n.dayOf(
+          '${day.difference(event.firstDay).inDays + 1}',
+          '${event.lastDay.difference(event.firstDay).inDays + 1}',
+        ),
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   Widget _phoneSchedule() {
@@ -1162,27 +1222,11 @@ final class _EventCalendarState extends State<EventCalendar> {
           (searching || day != initial && day != _todayDate)) {
         continue;
       }
-      final gaps = eventAgendaGaps(events, day);
-      final date = day;
       sections.add((
-        date: date,
-        label: DateFormat.yMMMMEEEEd(_locale).format(date),
-        children: [
-          if (events.isEmpty) const EventAgendaEmpty(),
-          for (final event in events)
-            EventAgendaRow(
-              event: event,
-              day: date,
-              creatorAvatar: widget.creatorAvatar,
-              namePolicy: widget.namePolicy,
-              time: _scheduleTime(event),
-              gapAbove: gaps.contains(event.id),
-              onOpen: () {
-                _dismissPhoneDay();
-                widget.onOpen(event);
-              },
-            ),
-        ],
+        date: day,
+        label: DateFormat('EEE d', _locale).format(day),
+        semanticLabel: DateFormat.yMMMMEEEEd(_locale).format(day),
+        children: [_hourGrid(day, events)],
       ));
     }
     return Column(
@@ -1257,14 +1301,13 @@ final class _EventCalendarState extends State<EventCalendar> {
           return time != 0 ? time : a.id.compareTo(b.id);
         });
 
-  String _scheduleTime(EventCalendarEntry event) => event.isAllDay
-      ? context.l10n.allDay
-      : _use24HourClock
-      ? _time(event.localStart)
-      : (event.localStart.minute == 0
-                ? DateFormat.j(_locale)
-                : DateFormat.jm(_locale))
-            .format(event.localStart)
+  String _scheduleTime(EventCalendarEntry event) =>
+      event.isAllDay ? context.l10n.allDay : _scheduleClock(event.localStart);
+
+  String _scheduleClock(DateTime time) => _use24HourClock
+      ? _time(time)
+      : (time.minute == 0 ? DateFormat.j(_locale) : DateFormat.jm(_locale))
+            .format(time)
             .toLowerCase()
             .replaceAll('\u202f', ' ');
 

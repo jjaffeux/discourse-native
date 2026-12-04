@@ -29,6 +29,7 @@ export 'src/ui/components/d_button_group.dart';
 export 'src/ui/components/d_calendar.dart';
 export 'src/ui/components/d_calendar_day_panels.dart';
 export 'src/ui/components/d_calendar_events.dart';
+export 'src/ui/components/d_calendar_hour_grid.dart';
 export 'src/ui/components/d_card.dart';
 export 'src/ui/components/d_carousel.dart';
 export 'src/ui/components/d_chart.dart';

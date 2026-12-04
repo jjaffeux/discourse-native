@@ -8,63 +8,6 @@ import 'package:flutter/material.dart';
 import 'event_calendar_data.dart';
 import 'event_data.dart' show EventPerson, eventObject, eventText;
 
-/// The agenda of one calendar day, formatted in the reader's timezone.
-final class EventDayAgenda extends StatelessWidget {
-  const EventDayAgenda({
-    super.key,
-    required this.day,
-    required this.events,
-    required this.formatTime,
-    required this.onOpen,
-    this.creatorAvatar,
-    this.namePolicy = NamePolicy.usernameFirst,
-  });
-
-  final DateTime day;
-  final List<EventCalendarEntry> events;
-  final String Function(EventCalendarEntry) formatTime;
-  final ValueChanged<EventCalendarEntry> onOpen;
-  final Widget? Function(EventPerson)? creatorAvatar;
-  final NamePolicy namePolicy;
-
-  @override
-  Widget build(BuildContext context) {
-    if (events.isEmpty) {
-      return Center(
-        child: DEmpty(
-          children: [DEmptyDescription(context.l10n.nothingPlanned)],
-        ),
-      );
-    }
-    final gaps = eventAgendaGaps(events, day);
-    return DScrollBar(
-      showScrollbar: false,
-      child: ListView.builder(
-        primary: false,
-        padding: EdgeInsets.fromLTRB(
-          DSpacing.sm,
-          0,
-          DSpacing.sm,
-          MediaQuery.paddingOf(context).bottom + DSpacing.sm,
-        ),
-        itemCount: events.length,
-        itemBuilder: (context, index) {
-          final event = events[index];
-          return EventAgendaRow(
-            event: event,
-            day: day,
-            creatorAvatar: creatorAvatar,
-            namePolicy: namePolicy,
-            time: formatTime(event),
-            gapAbove: gaps.contains(event.id),
-            onOpen: () => onOpen(event),
-          );
-        },
-      ),
-    );
-  }
-}
-
 Set<String> eventAgendaGaps(List<EventCalendarEntry> events, DateTime day) {
   final gaps = <String>{};
   DateTime? latestEnd;

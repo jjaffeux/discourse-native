@@ -724,11 +724,13 @@ class DCalendarScheduleDay extends StatelessWidget {
   const DCalendarScheduleDay({
     super.key,
     required this.label,
+    this.semanticLabel,
     this.today = false,
     this.pinned = false,
   });
 
   final String label;
+  final String? semanticLabel;
   final bool today;
   final bool pinned;
 
@@ -749,7 +751,7 @@ class DCalendarScheduleDay extends StatelessWidget {
           child: Row(
             spacing: DSpacing.sm,
             children: [
-              Expanded(child: Text(label)),
+              Expanded(child: Text(label, semanticsLabel: semanticLabel)),
               if (today)
                 DBadge(
                   backgroundColor: tokens.primary,

@@ -163,6 +163,7 @@ class DCalendarDayPanels extends StatelessWidget {
 typedef DCalendarScheduleSection = ({
   DateTime date,
   String label,
+  String semanticLabel,
   List<Widget> children,
 });
 
@@ -248,6 +249,7 @@ class _DCalendarDayScheduleState extends State<DCalendarDaySchedule> {
           DCalendarScheduleDayData(
             date: section.date,
             label: section.label,
+            semanticLabel: section.semanticLabel,
             rows: [section.date],
             today: section.date == widget.today,
           ),
@@ -274,6 +276,7 @@ class _DCalendarDayScheduleState extends State<DCalendarDaySchedule> {
                   children: [
                     DCalendarScheduleDay(
                       label: section.label,
+                      semanticLabel: section.semanticLabel,
                       today: section.date == widget.today,
                     ),
                     ...section.children,

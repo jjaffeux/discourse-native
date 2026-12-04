@@ -7,10 +7,12 @@ class DCalendarScheduleDayData {
     required this.date,
     required this.label,
     required this.rows,
+    this.semanticLabel,
     this.today = false,
   });
   final DateTime date;
   final String label;
+  final String? semanticLabel;
   final List<Object> rows;
   final bool today;
 }
@@ -108,6 +110,7 @@ class _CalendarScheduleViewportState extends State<DCalendarScheduleViewport> {
                     day: day.date,
                     child: DCalendarScheduleDay(
                       label: day.label,
+                      semanticLabel: day.semanticLabel,
                       today: day.today,
                       pinned: true,
                     ),

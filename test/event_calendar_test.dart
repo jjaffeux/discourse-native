@@ -3,7 +3,6 @@ import 'package:discourse_native/src/foundation/icons/d_native_icons.dart';
 import 'package:discourse_native/src/plugins/discourse_events/event_calendar.dart';
 import 'package:discourse_native/src/plugins/discourse_events/event_calendar_data.dart';
 import 'package:discourse_native/src/plugins/discourse_events/event_data.dart';
-import 'package:discourse_native/src/plugins/discourse_events/event_day_agenda.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:discourse_native/src/ui/foundation/control_artwork.dart';
 import 'package:flutter/material.dart';
@@ -476,17 +475,12 @@ void main() {
       );
       expect(tester.getSize(day).height, greaterThanOrEqualTo(48));
       expect(find.byType(DDialogContent), findsNothing);
-      final scroll = find.descendant(
-        of: panel,
-        matching: find.byType(ListView),
-      );
-      await tester.drag(scroll, const Offset(0, -115));
-      await tester.pumpAndSettle();
       await tester.drag(
-        find.descendant(of: panel, matching: find.byType(CustomScrollView)),
-        const Offset(0, -350),
+        find.text('Event 1').hitTestable(),
+        const Offset(0, -115),
       );
       await tester.pumpAndSettle();
+      expect(find.byType(DCalendarDaySchedule), findsOneWidget);
       await tester.tap(find.text('Event 7').hitTestable());
       await tester.pumpAndSettle();
       expect(opened, [7]);
@@ -533,10 +527,7 @@ void main() {
         final schedule = find.byKey(const ValueKey('calendar-day-schedule'));
         expect(schedule, findsOneWidget);
         expect(
-          find.descendant(
-            of: schedule,
-            matching: find.text('Wednesday, September 9, 2026'),
-          ),
+          find.descendant(of: schedule, matching: find.text('Wed 9')),
           findsWidgets,
         );
         expect(find.text('Test dock').hitTestable(), findsNothing);
@@ -589,6 +580,56 @@ void main() {
     );
   }
 
+  testWidgets('phone hour grid places overlaps by start and duration', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      [
+        event(
+          1,
+          name: 'Long workshop',
+          start: '2026-09-08T10:00:00+02:00',
+          end: '2026-09-08T14:00:00+02:00',
+        ),
+        event(
+          2,
+          name: 'Parallel start',
+          start: '2026-09-08T10:00:00+02:00',
+          end: '2026-09-08T11:00:00+02:00',
+        ),
+        event(
+          3,
+          name: 'Later overlap',
+          start: '2026-09-08T11:30:00+02:00',
+          end: '2026-09-08T12:30:00+02:00',
+        ),
+      ],
+      platform: TargetPlatform.iOS,
+      size: const Size(390, 844),
+    );
+    final grid = find.byType(DCalendarHourGrid).first;
+    final long = find.descendant(
+      of: grid,
+      matching: find.text('Long workshop'),
+    );
+    await tester.drag(long.hitTestable(), const Offset(0, -115));
+    await tester.pumpAndSettle();
+    expect(find.byType(DCalendarDaySchedule), findsOneWidget);
+    Rect card(String title) => tester.getRect(
+      find.ancestor(of: find.text(title), matching: find.byType(DItem)).first,
+    );
+    final workshop = card('Long workshop');
+    final parallel = card('Parallel start');
+    final later = card('Later overlap');
+    expect(workshop.top, closeTo(parallel.top, 1));
+    expect(workshop.right, lessThan(parallel.left));
+    expect(later.top - workshop.top, closeTo(96, 1));
+    expect(later.left, greaterThan(workshop.left));
+    expect(workshop.height - parallel.height, closeTo(192, 1));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('empty phone days center their message in the agenda', (
     tester,
   ) async {
@@ -601,7 +642,7 @@ void main() {
     final empty = find.text('Nothing planned').hitTestable();
     final agenda = find.ancestor(
       of: empty,
-      matching: find.byType(EventDayAgenda),
+      matching: find.byType(DCalendarHourGrid),
     );
     expect(tester.getCenter(empty), tester.getCenter(agenda));
   });
