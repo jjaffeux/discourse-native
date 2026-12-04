@@ -69,6 +69,8 @@ final class _EventCalendarState extends State<EventCalendar> {
   int _phonePanelRevision = 0;
   DateTime? _phonePanelAnchor;
   String _query = '';
+  String _agendaQuery = '';
+  DateTime? _agendaStart;
   late List<EventCalendarEntry> _shownEvents;
   DScrollChromeController? _chrome;
   bool _hideDock = false;
@@ -206,28 +208,7 @@ final class _EventCalendarState extends State<EventCalendar> {
   }
 
   void _replaceEvents() {
-    final words = _query
-        .toLowerCase()
-        .split(RegExp(r'\s+'))
-        .where((word) => word.isNotEmpty)
-        .toList();
-    _shownEvents = words.isEmpty
-        ? widget.events
-        : widget.events.where((entry) {
-            final creator = entry.event.creator;
-            final fields = <String>[
-              entry.title,
-              ?entry.categoryName,
-              ?creator?.name,
-              ?(creator?.username ??
-                  eventText(
-                    eventObject(entry.event.fields['post'])?['username'],
-                  )),
-            ].map((value) => value.toLowerCase()).toList();
-            return words.every(
-              (word) => fields.any((field) => field.contains(word)),
-            );
-          }).toList();
+    _shownEvents = _matchingEvents(widget.events, _query);
     final events = [..._shownEvents]
       ..sort((a, b) {
         if (_schedule) {
@@ -242,6 +223,34 @@ final class _EventCalendarState extends State<EventCalendar> {
         return order != 0 ? order : a.id.compareTo(b.id);
       });
     _events.replaceEvents(events);
+  }
+
+  List<EventCalendarEntry> _matchingEvents(
+    List<EventCalendarEntry> events,
+    String query,
+  ) {
+    final words = query
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .toList();
+    return words.isEmpty
+        ? events
+        : events.where((entry) {
+            final creator = entry.event.creator;
+            final fields = <String>[
+              entry.title,
+              ?entry.categoryName,
+              ?creator?.name,
+              ?(creator?.username ??
+                  eventText(
+                    eventObject(entry.event.fields['post'])?['username'],
+                  )),
+            ].map((value) => value.toLowerCase()).toList();
+            return words.every(
+              (word) => fields.any((field) => field.contains(word)),
+            );
+          }).toList();
   }
 
   void _configure() {
@@ -401,55 +410,9 @@ final class _EventCalendarState extends State<EventCalendar> {
       spacing: DSpacing.sm,
       children: [
         Expanded(
-          child: DInputGroup(
-            variant: DInputGroupVariant.quiet,
-            size: DControlSize.filter,
-            children: [
-              DInput(
-                value: _query,
-                hintText: l10n.findAnEvent,
-                semanticLabel: l10n.findAnEvent,
-                onChanged: _search,
-              ),
-              const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
-              if (_query.isNotEmpty)
-                DInputGroupAddon(
-                  alignment: DInputGroupAddonAlignment.inlineEnd,
-                  child: DInputGroupButton.icon(
-                    icon: const DIcon(DIcons.xmark),
-                    tooltip: l10n.clearSearch,
-                    onPressed: () => _search(''),
-                  ),
-                ),
-            ],
-          ),
+          child: _eventSearchField(context, value: _query, onChanged: _search),
         ),
-        DReferenceTextScale(
-          child: DToggleGroup<bool>(
-            size: DControlSize.segment,
-            inset: true,
-            allowEmptySelection: false,
-            semanticLabel: l10n.eventFilter,
-            values: [widget.mine],
-            items: [
-              DToggleGroupItem.iconOnly(
-                value: false,
-                icon: const DIcon(DIcons.users, size: 13),
-                semanticLabel: l10n.allEvents,
-                tooltip: l10n.allEvents,
-              ),
-              DToggleGroupItem.iconOnly(
-                value: true,
-                icon: const DIcon(DIcons.user, size: 13),
-                semanticLabel: l10n.myEvents,
-                tooltip: l10n.myEvents,
-              ),
-            ],
-            onChanged: widget.onMineChanged == null
-                ? null
-                : (values) => widget.onMineChanged?.call(values.single),
-          ),
-        ),
+        _participationFilter(context),
         if (!_schedule && _view != EventCalendarView.month) Text(_view.label),
         if (!phoneMonth)
           DReferenceTextScale(
@@ -479,6 +442,66 @@ final class _EventCalendarState extends State<EventCalendar> {
             ),
           ),
       ],
+    );
+  }
+
+  Widget _eventSearchField(
+    BuildContext context, {
+    required String value,
+    required ValueChanged<String> onChanged,
+  }) {
+    final l10n = context.l10n;
+    return DInputGroup(
+      variant: DInputGroupVariant.quiet,
+      size: DControlSize.filter,
+      children: [
+        DInput(
+          value: value,
+          hintText: l10n.findAnEvent,
+          semanticLabel: l10n.findAnEvent,
+          onChanged: onChanged,
+        ),
+        const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
+        if (value.isNotEmpty)
+          DInputGroupAddon(
+            alignment: DInputGroupAddonAlignment.inlineEnd,
+            child: DInputGroupButton.icon(
+              icon: const DIcon(DIcons.xmark),
+              tooltip: l10n.clearSearch,
+              onPressed: () => onChanged(''),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _participationFilter(BuildContext context) {
+    final l10n = context.l10n;
+    return DReferenceTextScale(
+      child: DToggleGroup<bool>(
+        size: DControlSize.segment,
+        inset: true,
+        allowEmptySelection: false,
+        semanticLabel: l10n.eventFilter,
+        values: [widget.mine],
+        items: [
+          DToggleGroupItem.iconOnly(
+            value: false,
+            icon: const DIcon(DIcons.users, size: 13),
+            semanticLabel: l10n.allEvents,
+            tooltip: l10n.allEvents,
+          ),
+          DToggleGroupItem.iconOnly(
+            value: true,
+            icon: const DIcon(DIcons.user, size: 13),
+            semanticLabel: l10n.myEvents,
+            tooltip: l10n.myEvents,
+          ),
+        ],
+        onChanged: widget.onMineChanged == null
+            ? null
+            : (values) => widget.onMineChanged?.call(values.single),
+      ),
     );
   }
 
@@ -562,29 +585,24 @@ final class _EventCalendarState extends State<EventCalendar> {
       final compact = constraints.maxWidth < 600;
       final phoneMonth = compact && _touch && _view == EventCalendarView.month;
       final phoneDay = phoneMonth && _phoneDayVisible;
-      final weekFocused = phoneDay && _phoneDayExpanded;
-      _syncDock(context, phoneDay);
-      return DPageSurface.headed(
+      final showPanels = phoneDay && !widget.loading;
+      final scheduleOpen = showPanels && _phoneDayExpanded;
+      final motion = DMotion.duration(context, DMotion.change);
+      final dockInset = DScrollChrome.bottomInsetOf(context);
+      final rest = constraints.maxHeight * .42;
+      _syncDock(context, scheduleOpen);
+      final page = DPageSurface.headed(
         title: Text(context.l10n.events),
         controls: _filters(context, phoneMonth: phoneMonth),
         secondaryControls: Column(
           key: const ValueKey('event-calendar-header'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AnimatedSwitcher(
-              duration: DMotion.duration(context, DMotion.change),
-              transitionBuilder: (child, animation) => SizeTransition(
-                sizeFactor: animation,
-                child: FadeTransition(opacity: animation, child: child),
+            DReferenceTextScale(
+              child: _periodControls(
+                context,
+                showToday: !_schedule && !phoneMonth,
               ),
-              child: weekFocused
-                  ? const SizedBox.shrink()
-                  : DReferenceTextScale(
-                      child: _periodControls(
-                        context,
-                        showToday: !_schedule && !phoneMonth,
-                      ),
-                    ),
             ),
             if (widget.events.isNotEmpty && _shownEvents.isEmpty)
               Padding(
@@ -597,112 +615,77 @@ final class _EventCalendarState extends State<EventCalendar> {
         child: Padding(
           // Mobile scroll fades reach the page edge beneath the dock.
           padding: EdgeInsets.only(bottom: _touch ? 0 : 16),
-          child: LayoutBuilder(
-            builder: (context, bounds) {
-              final weekdayExtent = math.max(
-                32.0,
-                MediaQuery.textScalerOf(context).scale(12) * 1.3 + 8,
-              );
-              final weekRoom =
-                  DKalenderCompactMonthBody.phoneWeekExtentOf(context) +
-                  weekdayExtent +
-                  DSpacing.sm;
-              final rest = bounds.maxHeight * .51;
-              final showPanels = phoneDay && !widget.loading;
-              final panelHeight = weekFocused
-                  ? math.max(rest, bounds.maxHeight - weekRoom)
-                  : rest;
-              final motion = DMotion.duration(context, DMotion.change);
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  // Retain Kalender while showing the next month's loading state.
-                  AnimatedPadding(
-                    duration: motion,
-                    curve: Curves.easeOutCubic,
-                    padding: EdgeInsets.only(
-                      bottom: showPanels ? panelHeight : 0,
-                    ),
-                    child: ExcludeFocus(
-                      excluding: widget.loading,
-                      child: Visibility(
-                        visible: !widget.loading,
-                        maintainState: true,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: _buildCalendar(
-                            compact: compact,
-                            phoneMonth: phoneMonth,
-                            weekFocused: weekFocused,
-                          ),
-                        ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Retain Kalender while showing the next month's loading state.
+              AnimatedPadding(
+                duration: motion,
+                curve: Curves.easeOutCubic,
+                padding: EdgeInsets.only(
+                  bottom: showPanels ? rest + dockInset : 0,
+                ),
+                child: ExcludeFocus(
+                  excluding: widget.loading,
+                  child: Visibility(
+                    visible: !widget.loading,
+                    maintainState: true,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: _buildCalendar(
+                        compact: compact,
+                        phoneMonth: phoneMonth,
                       ),
                     ),
                   ),
-                  if (phoneMonth)
-                    AnimatedPositioned(
-                      duration: motion,
-                      curve: Curves.easeOutCubic,
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: panelHeight,
-                      child: IgnorePointer(
-                        ignoring: !showPanels,
-                        child: AnimatedSwitcher(
-                          duration: widget.loading ? Duration.zero : motion,
-                          transitionBuilder: (child, animation) =>
-                              SlideTransition(
-                                position:
-                                    Tween(
-                                      begin: const Offset(0, 1),
-                                      end: Offset.zero,
-                                    ).animate(
-                                      CurvedAnimation(
-                                        parent: animation,
-                                        curve: Curves.easeOutCubic,
-                                      ),
-                                    ),
-                                child: child,
-                              ),
-                          child: showPanels
-                              ? KeyedSubtree(
-                                  key: const ValueKey('open-agenda'),
-                                  child: _phoneDayPanels(),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ),
+                ),
+              ),
+              if (widget.loading)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: EventCalendarSkeleton(
+                    view: _view,
+                    dayCount: _days.duration.inDays,
+                    month: EventMonthMetrics(
+                      layout: compact
+                          ? EventMonthLayout.compact
+                          : EventMonthLayout.grid,
+                      dayHeaderHeight: _dayHeaderHeight,
+                      laneHeight: _monthTileHeight,
                     ),
-                  if (widget.loading)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: EventCalendarSkeleton(
-                        view: _view,
-                        dayCount: _days.duration.inDays,
-                        month: EventMonthMetrics(
-                          layout: compact
-                              ? EventMonthLayout.compact
-                              : EventMonthLayout.grid,
-                          dayHeaderHeight: _dayHeaderHeight,
-                          laneHeight: _monthTileHeight,
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
+                  ),
+                ),
+            ],
           ),
         ),
+      );
+      if (!phoneMonth) return page;
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          IgnorePointer(
+            ignoring: scheduleOpen,
+            child: ExcludeFocus(
+              excluding: scheduleOpen,
+              child: ExcludeSemantics(excluding: scheduleOpen, child: page),
+            ),
+          ),
+          if (showPanels)
+            AnimatedPositioned(
+              duration: motion,
+              curve: Curves.easeOutCubic,
+              left: 0,
+              right: 0,
+              bottom: scheduleOpen ? 0 : dockInset,
+              height: scheduleOpen ? constraints.maxHeight : rest,
+              child: _phoneDayPanels(),
+            ),
+        ],
       );
     },
   );
 
-  Widget _buildCalendar({
-    required bool compact,
-    required bool phoneMonth,
-    required bool weekFocused,
-  }) {
+  Widget _buildCalendar({required bool compact, required bool phoneMonth}) {
     final tokens = DTokens.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     final rowHeight = math.max(
@@ -857,7 +840,6 @@ final class _EventCalendarState extends State<EventCalendar> {
                     selectedDate: phoneMonth && _phoneDayVisible
                         ? _selectedDay
                         : null,
-                    visibleWeek: weekFocused ? _selectedDay : null,
                     onVerticalPage: phoneMonth ? _movePhoneCalendar : null,
                     onDayPressed: phoneMonth ? _showPhoneDay : _openDay,
                     eventColor: (event) => (event as EventCalendarEntry).color,
@@ -1056,35 +1038,36 @@ final class _EventCalendarState extends State<EventCalendar> {
   void _dismissPhoneDay() => setState(() {
     _phoneDayVisible = false;
     _phoneDayExpanded = false;
+    _agendaQuery = '';
   });
 
   void _movePhoneCalendar(int direction) {
     if (_turningPhoneMonth) return;
-    if (!_phoneDayExpanded) {
-      unawaited(_turnPhoneMonth(widget.page.move(direction)));
-      return;
-    }
-    final selected = _selectedDay;
-    final startOfMonth = DateTime.utc(selected.year, selected.month);
-    final endOfMonth = DateTime.utc(selected.year, selected.month + 1);
-    final startOfWeek = selected.subtract(
-      Duration(days: (selected.weekday % 7 - widget.firstDay + 7) % 7),
-    );
-    final targetWeek = startOfWeek.add(Duration(days: direction * 7));
-    final targetEnd = targetWeek.add(const Duration(days: 7));
-    final next = !targetWeek.isBefore(endOfMonth)
-        ? endOfMonth
-        : !targetEnd.isAfter(startOfMonth)
-        ? startOfMonth.subtract(const Duration(days: 1))
-        : _firstAgendaDay(
-            targetWeek.isBefore(startOfMonth) ? startOfMonth : targetWeek,
-            targetEnd.isAfter(endOfMonth) ? endOfMonth : targetEnd,
-          );
-    if (next.year < 1900 || next.year >= 2200) return;
-    _showPhoneDay(next);
-    if (!_inPageMonth(next)) {
+    unawaited(_turnPhoneMonth(widget.page.move(direction)));
+  }
+
+  void _expandPhoneAgenda() => setState(() {
+    _agendaStart = _selectedDay;
+    _phoneDayExpanded = true;
+  });
+
+  void _collapsePhoneAgenda() => setState(() {
+    _phoneDayExpanded = false;
+    _phonePanelAnchor = _selectedDay;
+    _phonePanelRevision++;
+    _agendaQuery = '';
+  });
+
+  void _pickScheduleDay(DCalendarDate? choice) {
+    if (choice == null) return;
+    final day = choice.dateTimeUtc;
+    setState(() {
+      _pickedDay = day;
+      _agendaStart = day;
+    });
+    if (!_inPageMonth(day)) {
       unawaited(
-        _turnPhoneMonth(EventCalendarPage(EventCalendarView.month, next)),
+        _turnPhoneMonth(EventCalendarPage(EventCalendarView.month, day)),
       );
     }
   }
@@ -1128,14 +1111,15 @@ final class _EventCalendarState extends State<EventCalendar> {
     return DCalendarDayPanels(
       key: ValueKey((_phonePanelRevision, Object.hashAll(dates))),
       initialIndex: selected,
-      selectedIndex: selected,
       expanded: _phoneDayExpanded,
       onSelected: (index) {
         final day = dates[index];
         if (day != _pickedDay) setState(() => _pickedDay = day);
       },
-      onExpand: () => setState(() => _phoneDayExpanded = true),
-      onCollapse: () => setState(() => _phoneDayExpanded = false),
+      onExpand: _expandPhoneAgenda,
+      onCollapse: _collapsePhoneAgenda,
+      onSchedulePage: _agendaQuery.trim().isEmpty ? _movePhoneCalendar : null,
+      schedule: _phoneDayExpanded ? _phoneSchedule() : const SizedBox.shrink(),
       onDismiss: _dismissPhoneDay,
       days: [
         for (final day in dates)
@@ -1159,14 +1143,119 @@ final class _EventCalendarState extends State<EventCalendar> {
     );
   }
 
-  List<EventCalendarEntry> _eventsOn(DateTime day) =>
-      _shownEvents.where((event) => event.includes(day)).toList()..sort((a, b) {
-        if (a.isAllDay != b.isAllDay) return a.isAllDay ? -1 : 1;
-        final time = (a.localStart.hour * 60 + a.localStart.minute).compareTo(
-          b.localStart.hour * 60 + b.localStart.minute,
-        );
-        return time != 0 ? time : a.id.compareTo(b.id);
-      });
+  Widget _phoneSchedule() {
+    final selected = _selectedDay;
+    final start = DateTime.utc(selected.year, selected.month);
+    final end = DateTime.utc(selected.year, selected.month + 1);
+    final filtered = _matchingEvents(_shownEvents, _agendaQuery);
+    final anchor = _agendaStart ?? selected;
+    final initial = _inPageMonth(anchor) ? anchor : selected;
+    final searching = _agendaQuery.trim().isNotEmpty;
+    final sections = <DCalendarScheduleSection>[];
+    for (
+      var day = start;
+      day.isBefore(end);
+      day = day.add(const Duration(days: 1))
+    ) {
+      final events = _eventsOn(day, source: filtered);
+      if (events.isEmpty &&
+          (searching || day != initial && day != _todayDate)) {
+        continue;
+      }
+      final gaps = eventAgendaGaps(events, day);
+      final date = day;
+      sections.add((
+        date: date,
+        label: DateFormat.yMMMMEEEEd(_locale).format(date),
+        children: [
+          if (events.isEmpty) const EventAgendaEmpty(),
+          for (final event in events)
+            EventAgendaRow(
+              event: event,
+              day: date,
+              creatorAvatar: widget.creatorAvatar,
+              namePolicy: widget.namePolicy,
+              time: _scheduleTime(event),
+              gapAbove: gaps.contains(event.id),
+              onOpen: () {
+                _dismissPhoneDay();
+                widget.onOpen(event);
+              },
+            ),
+        ],
+      ));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(DSpacing.sm),
+          child: DTouchFields(
+            child: _eventSearchField(
+              context,
+              value: _agendaQuery,
+              onChanged: (value) => setState(() => _agendaQuery = value),
+            ),
+          ),
+        ),
+        Expanded(
+          child: sections.isEmpty
+              ? Center(
+                  child: DEmpty(
+                    children: [
+                      DEmptyDescription(context.l10n.noEventsMatchYourSearch),
+                    ],
+                  ),
+                )
+              : DCalendarDaySchedule(
+                  key: ValueKey((start, _agendaQuery)),
+                  sections: sections,
+                  initialDay: initial,
+                  today: _todayDate,
+                  onDayChanged: (day) {
+                    if (day != _pickedDay) setState(() => _pickedDay = day);
+                  },
+                ),
+        ),
+        SafeArea(
+          top: false,
+          child: DSheetFooter(
+            padding: const EdgeInsets.all(DSpacing.sm),
+            children: [
+              Row(
+                spacing: DSpacing.sm,
+                children: [
+                  _participationFilter(context),
+                  Flexible(
+                    child: DDatePicker.controlled(
+                      value: DCalendarDate.fromDateTime(selected),
+                      onChanged: _pickScheduleDay,
+                      size: DButtonSize.action,
+                      closeBehavior: DDatePickerCloseBehavior.onSelection,
+                      semanticLabel: context.l10n.selectDate,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<EventCalendarEntry> _eventsOn(
+    DateTime day, {
+    List<EventCalendarEntry>? source,
+  }) =>
+      (source ?? _shownEvents).where((event) => event.includes(day)).toList()
+        ..sort((a, b) {
+          if (a.isAllDay != b.isAllDay) return a.isAllDay ? -1 : 1;
+          final time = (a.localStart.hour * 60 + a.localStart.minute).compareTo(
+            b.localStart.hour * 60 + b.localStart.minute,
+          );
+          return time != 0 ? time : a.id.compareTo(b.id);
+        });
 
   String _scheduleTime(EventCalendarEntry event) => event.isAllDay
       ? context.l10n.allDay

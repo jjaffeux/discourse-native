@@ -3,6 +3,7 @@ import 'package:discourse_native/src/foundation/icons/d_native_icons.dart';
 import 'package:discourse_native/src/plugins/discourse_events/event_calendar.dart';
 import 'package:discourse_native/src/plugins/discourse_events/event_calendar_data.dart';
 import 'package:discourse_native/src/plugins/discourse_events/event_data.dart';
+import 'package:discourse_native/src/plugins/discourse_events/event_day_agenda.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:discourse_native/src/ui/foundation/control_artwork.dart';
 import 'package:flutter/material.dart';
@@ -481,7 +482,10 @@ void main() {
       );
       await tester.drag(scroll, const Offset(0, -115));
       await tester.pumpAndSettle();
-      await tester.drag(scroll, const Offset(0, -350));
+      await tester.drag(
+        find.descendant(of: panel, matching: find.byType(CustomScrollView)),
+        const Offset(0, -350),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Event 7').hitTestable());
       await tester.pumpAndSettle();
@@ -493,7 +497,7 @@ void main() {
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     testWidgets(
-      'phone day panels swipe, expand to a week and dismiss on $platform',
+      'phone day panels swipe, expand to a searchable schedule and dismiss on $platform',
       (tester) async {
         await prepareNativeUiEvidence(tester);
         await pump(
@@ -514,7 +518,7 @@ void main() {
         final panels = find.byType(DCalendarDayPanels);
         final rest = tester.getSize(panels).height;
         expect(find.text('Today review').hitTestable(), findsOneWidget);
-        expect(find.text('Test dock').hitTestable(), findsNothing);
+        expect(find.text('Test dock').hitTestable(), findsOneWidget);
         await captureNativeUi(tester, 'native-events-month-${platform.name}');
         await tester.drag(panels, const Offset(-290, 0));
         await tester.pumpAndSettle();
@@ -526,30 +530,46 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.getSize(panels).height, greaterThan(rest));
+        final schedule = find.byKey(const ValueKey('calendar-day-schedule'));
+        expect(schedule, findsOneWidget);
         expect(
-          find.text('Wednesday, September 9, 2026').hitTestable(),
-          findsOneWidget,
+          find.descendant(
+            of: schedule,
+            matching: find.text('Wednesday, September 9, 2026'),
+          ),
+          findsWidgets,
         );
-        expect(find.text('September 2026'), findsNothing);
-        expect(find.text('15'), findsNothing);
-        await captureNativeUi(tester, 'native-events-week-${platform.name}');
+        expect(find.text('Test dock').hitTestable(), findsNothing);
+        await captureNativeUi(
+          tester,
+          'native-events-schedule-${platform.name}',
+        );
 
-        final grid = find.byType(DKalenderCompactMonthBody);
-        await tester.drag(grid, const Offset(0, -120));
+        final field = find.descendant(
+          of: schedule,
+          matching: find.byType(EditableText),
+        );
+        await tester.enterText(field, 'Today review');
         await tester.pumpAndSettle();
+        final rows = find.byType(DCalendarDaySchedule);
         expect(
-          find.text('Monday, September 14, 2026').hitTestable(),
+          find
+              .descendant(of: rows, matching: find.text('Today review'))
+              .hitTestable(),
           findsOneWidget,
         );
-        await tester.drag(
-          find.text('Nothing planned').hitTestable(),
-          const Offset(0, 110),
+        expect(
+          find.descendant(of: rows, matching: find.text('Next day review')),
+          findsNothing,
         );
+        final handle = find.byKey(const ValueKey('calendar-schedule-handle'));
+        await tester.drag(handle, const Offset(0, 110));
         await tester.pumpAndSettle();
+        expect(schedule, findsNothing);
         expect(tester.getSize(panels).height, rest);
         expect(find.text('September 2026'), findsOneWidget);
         await tester.drag(
-          find.text('Nothing planned').hitTestable(),
+          find.text('Today review').hitTestable(),
           const Offset(0, 125),
         );
         await tester.pumpAndSettle();
@@ -568,6 +588,23 @@ void main() {
       },
     );
   }
+
+  testWidgets('empty phone days center their message in the agenda', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      [],
+      size: const Size(390, 844),
+      platform: TargetPlatform.iOS,
+    );
+    final empty = find.text('Nothing planned').hitTestable();
+    final agenda = find.ancestor(
+      of: empty,
+      matching: find.byType(EventDayAgenda),
+    );
+    expect(tester.getCenter(empty), tester.getCenter(agenda));
+  });
 
   testWidgets('event times follow the reader clock', (tester) async {
     await pump(tester, [event(1, name: 'Morning call')]);

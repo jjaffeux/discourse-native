@@ -29,6 +29,13 @@ final class EventDayAgenda extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (events.isEmpty) {
+      return Center(
+        child: DEmpty(
+          children: [DEmptyDescription(context.l10n.nothingPlanned)],
+        ),
+      );
+    }
     final gaps = eventAgendaGaps(events, day);
     return DScrollBar(
       showScrollbar: false,
@@ -40,18 +47,19 @@ final class EventDayAgenda extends StatelessWidget {
           DSpacing.sm,
           MediaQuery.paddingOf(context).bottom + DSpacing.sm,
         ),
-        itemCount: math.max(1, events.length),
-        itemBuilder: (context, index) => events.isEmpty
-            ? const EventAgendaEmpty()
-            : EventAgendaRow(
-                event: events[index],
-                day: day,
-                creatorAvatar: creatorAvatar,
-                namePolicy: namePolicy,
-                time: formatTime(events[index]),
-                gapAbove: gaps.contains(events[index].id),
-                onOpen: () => onOpen(events[index]),
-              ),
+        itemCount: events.length,
+        itemBuilder: (context, index) {
+          final event = events[index];
+          return EventAgendaRow(
+            event: event,
+            day: day,
+            creatorAvatar: creatorAvatar,
+            namePolicy: namePolicy,
+            time: formatTime(event),
+            gapAbove: gaps.contains(event.id),
+            onOpen: () => onOpen(event),
+          );
+        },
       ),
     );
   }
