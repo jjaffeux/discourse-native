@@ -253,6 +253,7 @@ final class DiscourseModelCodec {
           json['staff'] == true ||
           json['admin'] == true ||
           json['moderator'] == true,
+      trustLevel: jsonInt(json['trust_level']),
       whisperer: json['whisperer'] == true,
       canSendPrivateMessages: json['can_send_private_messages'] == true,
       canInviteToForum: json['can_invite_to_forum'] == true,

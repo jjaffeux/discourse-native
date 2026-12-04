@@ -10,8 +10,10 @@ import '../../theme/discourse_typography.dart';
 import '../platform.dart';
 import '../shell_metrics.dart';
 import '../shell_scope.dart';
+import '../topic_title.dart';
 import 'controller.dart';
 import 'draft_tabs.dart';
+import 'mobile_more.dart';
 import 'placement_icon.dart';
 import 'presentation_controller.dart';
 
@@ -230,22 +232,65 @@ class ComposerHeader extends StatelessWidget {
 
     if (context.isTouch) {
       final status = [
-        if (canToggleWhisper) heading,
+        if (!target.isPlugin)
+          MobileComposerMore(
+            composer: composer,
+            modeLabel: modeLabel,
+            registry: registry,
+          ),
         ...pluginControls,
         if (composer.canSaveDraft && !target.isEdit)
           _DraftSaveFailure(composer: composer),
       ];
+      final reply = target is ReplyComposerTarget ? target : null;
       return SizedBox(
         key: const ValueKey('composer-header'),
         width: double.infinity,
-        child: status.isEmpty
+        child: status.isEmpty && reply == null
             ? const SizedBox(height: DSpacing.sm)
             : DSheetHeader(
                 children: [
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    reverse: true,
-                    child: Row(spacing: DSpacing.controlGap, children: status),
+                  Row(
+                    spacing: DSpacing.controlGap,
+                    children: [
+                      if (reply == null)
+                        const Spacer()
+                      else
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              TopicTitle(
+                                reply.topicTitle,
+                                siteUrl: reply.siteUrl,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall,
+                              ),
+                              if (reply.replyToUsername case final username?)
+                                Text(
+                                  '@$username',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: DTokens.of(context).mutedForeground,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          reverse: true,
+                          child: Row(
+                            spacing: DSpacing.controlGap,
+                            children: status,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

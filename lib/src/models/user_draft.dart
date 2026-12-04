@@ -81,26 +81,31 @@ class UserDraft {
 
   bool get isNewTopic => key.startsWith(ComposerDraft.newTopicDraftKey);
 
+  bool get isNewPrivateMessage =>
+      key.startsWith(ComposerDraft.newPrivateMessageDraftKey);
+
   bool get isPrivateMessage =>
-      key.startsWith('new_private_message') || archetype == 'private_message';
+      isNewPrivateMessage || archetype == 'private_message';
 
   bool get isEdit => key.startsWith('edit_topic') || (data?.isEdit ?? false);
 
   bool get canResume =>
       data != null &&
-      (isNewTopic ||
-          (!isEdit &&
-              !key.startsWith('new_private_message') &&
-              topicId != null));
+      (isNewTopic || isNewPrivateMessage || (!isEdit && topicId != null));
 
-  String get displayTitle =>
-      (isNewTopic ? data?.title : title) ??
-      title ??
-      data?.title ??
-      appL10n.untitledDraft;
+  String get displayTitle {
+    for (final value in [
+      if (isNewTopic || isNewPrivateMessage) data?.title,
+      title,
+      data?.title,
+    ]) {
+      if (value != null && value.trim().isNotEmpty) return value;
+    }
+    return isNewPrivateMessage ? appL10n.newMessage : appL10n.untitledDraft;
+  }
 
   String get kindLabel {
-    if (key.startsWith('new_private_message')) {
+    if (isNewPrivateMessage) {
       return appL10n.newPersonalMessageDraft;
     }
     if (isNewTopic) return appL10n.newTopicDraft;

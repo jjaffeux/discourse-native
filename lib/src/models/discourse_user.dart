@@ -22,6 +22,7 @@ class DiscourseUser {
     this.canChangePostOwner = false,
     this.admin = false,
     this.staff = false,
+    this.trustLevel = 0,
     this.whisperer = false,
     this.canSendPrivateMessages = false,
     this.canInviteToForum = false,
@@ -68,6 +69,7 @@ class DiscourseUser {
     canChangePostOwner: json['canChangePostOwner'] == true,
     admin: json['admin'] == true,
     staff: json['staff'] == true,
+    trustLevel: jsonInt(json['trustLevel']),
     whisperer: json['whisperer'] == true,
     canSendPrivateMessages: json['canSendPrivateMessages'] == true,
     canInviteToForum: json['canInviteToForum'] == true,
@@ -142,6 +144,11 @@ class DiscourseUser {
   final bool admin;
 
   final bool staff;
+
+  final int trustLevel;
+
+  /// Mirrors the eligibility check for the posts endpoint’s no-bump flag.
+  bool get canSkipBump => staff || trustLevel >= 4;
 
   final bool whisperer;
 
@@ -225,6 +232,7 @@ class DiscourseUser {
       'canChangePostOwner': canChangePostOwner,
       'admin': admin,
       'staff': staff,
+      'trustLevel': trustLevel,
       'whisperer': whisperer,
       'canSendPrivateMessages': canSendPrivateMessages,
       'canInviteToForum': canInviteToForum,
@@ -276,6 +284,7 @@ class DiscourseUser {
     canChangePostOwner: canChangePostOwner,
     admin: admin,
     staff: staff,
+    trustLevel: trustLevel,
     whisperer: whisperer,
     canSendPrivateMessages: canSendPrivateMessages,
     canInviteToForum: canInviteToForum,
@@ -317,6 +326,7 @@ class DiscourseUser {
     canChangePostOwner: canChangePostOwner,
     admin: admin,
     staff: staff,
+    trustLevel: trustLevel,
     whisperer: whisperer,
     canSendPrivateMessages: canSendPrivateMessages,
     canInviteToForum: canInviteToForum,
@@ -358,6 +368,7 @@ class DiscourseUser {
     canChangePostOwner: canChangePostOwner,
     admin: admin,
     staff: staff,
+    trustLevel: trustLevel,
     whisperer: whisperer,
     canSendPrivateMessages: canSendPrivateMessages,
     canInviteToForum: canInviteToForum,
@@ -399,6 +410,7 @@ class DiscourseUser {
     canChangePostOwner: canChangePostOwner,
     admin: admin,
     staff: staff,
+    trustLevel: trustLevel,
     whisperer: whisperer,
     canSendPrivateMessages: canSendPrivateMessages,
     canInviteToForum: canInviteToForum,
@@ -441,6 +453,7 @@ class DiscourseUser {
         canChangePostOwner: canChangePostOwner,
         admin: admin,
         staff: staff,
+        trustLevel: trustLevel,
         whisperer: whisperer,
         canSendPrivateMessages: canSendPrivateMessages,
         canInviteToForum: canInviteToForum,
@@ -482,6 +495,7 @@ class DiscourseUser {
     canChangePostOwner: canChangePostOwner,
     admin: admin,
     staff: staff,
+    trustLevel: trustLevel,
     whisperer: whisperer,
     canSendPrivateMessages: canSendPrivateMessages,
     canInviteToForum: canInviteToForum,
@@ -529,6 +543,7 @@ class DiscourseUser {
     canChangePostOwner: canChangePostOwner,
     admin: admin,
     staff: staff,
+    trustLevel: trustLevel,
     whisperer: whisperer,
     canSendPrivateMessages: canSendPrivateMessages,
     canInviteToForum: canInviteToForum,
@@ -572,6 +587,7 @@ class DiscourseUser {
     canChangePostOwner: canChangePostOwner,
     admin: admin,
     staff: staff,
+    trustLevel: trustLevel,
     whisperer: whisperer,
     canSendPrivateMessages: canSendPrivateMessages,
     canInviteToForum: canInviteToForum,
@@ -613,6 +629,7 @@ class DiscourseUser {
     canChangePostOwner: canChangePostOwner,
     admin: admin,
     staff: staff,
+    trustLevel: trustLevel,
     whisperer: whisperer,
     canSendPrivateMessages: canSendPrivateMessages,
     canInviteToForum: canInviteToForum,

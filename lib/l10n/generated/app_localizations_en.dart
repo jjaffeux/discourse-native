@@ -10859,6 +10859,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get replyAsNewMessage => 'Reply as new message';
 
   @override
+  String get composerDoNotBump => 'Do not bump';
+
+  @override
+  String get composerDoNotBumpDescription =>
+      'Reply without changing the latest reply date';
+
+  @override
+  String get composerLinkedTopicDescription =>
+      'Create a new topic linked to this topic';
+
+  @override
+  String get composerMessageDescription => 'Create a new personal message';
+
+  @override
+  String get composerTopicDescription => 'Create a new topic everyone can see';
+
+  @override
   String get replyAsNewTopic => 'Reply as new topic';
 
   @override

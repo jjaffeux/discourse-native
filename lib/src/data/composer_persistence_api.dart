@@ -15,6 +15,7 @@ abstract interface class ComposerPersistenceApi {
     required Duration composerOpenDuration,
     int? replyToPostNumber,
     bool whisper = false,
+    bool noBump = false,
     String? draftKey,
     String? clientId,
   });

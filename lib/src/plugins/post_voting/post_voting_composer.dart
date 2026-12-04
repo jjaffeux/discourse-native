@@ -113,7 +113,8 @@ final class PostVotingComposerPlugin
     return [
       DDropdownMenuCheckboxItem(
         checked: _selected(metadata, held),
-        closeOnSelect: true,
+        closeOnSelect: !DControlStyle.isTouch(context),
+        switchIndicator: DControlStyle.isTouch(context),
         onChanged: editor.isEditing
             ? (value) => editor.updateMetadata(
                 context,

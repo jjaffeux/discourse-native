@@ -596,6 +596,17 @@ class ComposerController extends ChangeNotifier
 
   void toggleWhisper() => setWhisper(!_whisper);
 
+  bool _noBump = false;
+  bool get noBump => _noBump;
+
+  void setNoBump(bool value) {
+    if (!isEditing || _target is! ReplyComposerTarget || _noBump == value) {
+      return;
+    }
+    _noBump = value;
+    _notify();
+  }
+
   String _originalTitle;
   final String _originalRecipients;
   int? _originalCategoryId;

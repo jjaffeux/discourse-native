@@ -14306,6 +14306,26 @@
   "@replyAsNewMessage": {
     "description": "English UI message used by shell/topic_share.dart. Keep placeholders intact."
   },
+  "composerDoNotBump": "Do not bump",
+  "@composerDoNotBump": {
+    "description": "Composer option to post a reply without bumping the topic"
+  },
+  "composerDoNotBumpDescription": "Reply without changing the latest reply date",
+  "@composerDoNotBumpDescription": {
+    "description": "Description of the composer option to reply without bumping"
+  },
+  "composerLinkedTopicDescription": "Create a new topic linked to this topic",
+  "@composerLinkedTopicDescription": {
+    "description": "Description of the composer action that continues the reply in a linked topic"
+  },
+  "composerMessageDescription": "Create a new personal message",
+  "@composerMessageDescription": {
+    "description": "Description of the composer action that changes a topic draft into a message"
+  },
+  "composerTopicDescription": "Create a new topic everyone can see",
+  "@composerTopicDescription": {
+    "description": "Description of the composer action that changes a message draft into a topic"
+  },
   "replyAsNewTopic": "Reply as new topic",
   "@replyAsNewTopic": {
     "description": "English UI message used by shell/topic_share.dart. Keep placeholders intact."

@@ -18560,6 +18560,36 @@ abstract class AppLocalizations {
   /// **'Reply as new message'**
   String get replyAsNewMessage;
 
+  /// Composer option to post a reply without bumping the topic
+  ///
+  /// In en, this message translates to:
+  /// **'Do not bump'**
+  String get composerDoNotBump;
+
+  /// Description of the composer option to reply without bumping
+  ///
+  /// In en, this message translates to:
+  /// **'Reply without changing the latest reply date'**
+  String get composerDoNotBumpDescription;
+
+  /// Description of the composer action that continues the reply in a linked topic
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new topic linked to this topic'**
+  String get composerLinkedTopicDescription;
+
+  /// Description of the composer action that changes a topic draft into a message
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new personal message'**
+  String get composerMessageDescription;
+
+  /// Description of the composer action that changes a message draft into a topic
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new topic everyone can see'**
+  String get composerTopicDescription;
+
   /// English UI message used by shell/topic_share.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:

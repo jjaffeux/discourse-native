@@ -1298,6 +1298,7 @@ class DiscourseApi
     required Duration composerOpenDuration,
     int? replyToPostNumber,
     bool whisper = false,
+    bool noBump = false,
     String? draftKey,
     String? clientId,
   }) async => _composer.createPost(
@@ -1309,6 +1310,7 @@ class DiscourseApi
     composerOpenDuration: composerOpenDuration,
     replyToPostNumber: replyToPostNumber,
     whisper: whisper,
+    noBump: noBump,
     draftKey: draftKey,
     clientId: clientId,
   );

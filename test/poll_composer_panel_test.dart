@@ -94,6 +94,7 @@ final class _PollCloseWriteApi extends FakeDiscourseApi {
     required Duration composerOpenDuration,
     int? replyToPostNumber,
     bool whisper = false,
+    bool noBump = false,
     String? draftKey,
     String? clientId,
   }) => writer.createPost(

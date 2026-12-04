@@ -2806,6 +2806,7 @@ class FakeDiscourseApi
     required Duration composerOpenDuration,
     int? replyToPostNumber,
     bool whisper = false,
+    bool noBump = false,
     String? draftKey,
     String? clientId,
   }) async {
@@ -2815,6 +2816,7 @@ class FakeDiscourseApi
       'raw': raw,
       'replyToPostNumber': replyToPostNumber,
       'whisper': whisper,
+      if (noBump) 'noBump': true,
       'typingDurationMsecs': typingDuration.inMilliseconds,
       'composerOpenDurationMsecs': composerOpenDuration.inMilliseconds,
       'draftKey': draftKey,

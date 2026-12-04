@@ -16,6 +16,7 @@ class DComposerActionBar extends StatelessWidget {
     required this.history,
     required this.submitLabel,
     required this.onSubmit,
+    this.submitIcon,
     this.closeHasChoices = false,
     this.submitting = false,
     this.closeKey,
@@ -26,6 +27,7 @@ class DComposerActionBar extends StatelessWidget {
   final VoidCallback onClose;
   final Widget history;
   final String submitLabel;
+  final Widget? submitIcon;
   final VoidCallback? onSubmit;
   final bool closeHasChoices;
   final bool submitting;
@@ -80,6 +82,7 @@ class DComposerActionBar extends StatelessWidget {
                     tooltip: submitLabel,
                     loading: submitting,
                     onPressed: submitting ? null : onSubmit,
+                    icon: submitIcon,
                     label: Text(
                       submitLabel,
                       maxLines: 1,

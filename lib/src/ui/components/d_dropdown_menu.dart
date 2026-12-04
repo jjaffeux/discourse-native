@@ -19,6 +19,7 @@ import 'd_popover.dart';
 import 'd_scroll_area.dart';
 import 'd_separator.dart';
 import 'd_sheet.dart';
+import 'd_switch.dart';
 
 typedef DDropdownMenuController = DPopoverController;
 typedef DDropdownMenuOpenChange = DPopoverOpenChange;
@@ -1383,6 +1384,7 @@ class DDropdownMenuItem extends StatelessWidget {
   const DDropdownMenuItem({
     super.key,
     required this.child,
+    this.description,
     this.onPressed,
     this.leading,
     this.trailing,
@@ -1396,6 +1398,7 @@ class DDropdownMenuItem extends StatelessWidget {
   });
 
   final Widget child;
+  final String? description;
   final VoidCallback? onPressed;
   final Widget? leading;
   final Widget? trailing;
@@ -1411,7 +1414,7 @@ class DDropdownMenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _DropdownMenuItemSurface(
-    label: semanticLabel ?? _plainText(child),
+    label: semanticLabel ?? [_plainText(child), ?description].join(', '),
     enabled: onPressed != null,
     focusNode: focusNode,
     variant: variant,
@@ -1424,7 +1427,7 @@ class DDropdownMenuItem extends StatelessWidget {
       onPressed?.call();
       if (closeOnSelect) _DropdownMenuRootScope.of(context).closeAll();
     },
-    child: child,
+    child: _menuItemText(context, child, description),
   );
 }
 
@@ -1434,6 +1437,7 @@ class DDropdownMenuCheckboxItem extends StatelessWidget {
     required this.checked,
     required this.onChanged,
     required this.child,
+    this.description,
     this.leading,
     this.trailing,
     this.inset = false,
@@ -1442,12 +1446,14 @@ class DDropdownMenuCheckboxItem extends StatelessWidget {
     this.semanticValue,
     this.focusNode,
     this.indicatorSize = 11,
+    this.switchIndicator = false,
     this.leadingGap = 6,
   });
 
   final bool checked;
   final ValueChanged<bool>? onChanged;
   final Widget child;
+  final String? description;
   final Widget? leading;
   final Widget? trailing;
   final bool inset;
@@ -1456,11 +1462,14 @@ class DDropdownMenuCheckboxItem extends StatelessWidget {
   final String? semanticValue;
   final FocusNode? focusNode;
   final double indicatorSize;
+
+  /// Paints an inline switch while the whole menu row remains the control.
+  final bool switchIndicator;
   final double leadingGap;
 
   @override
   Widget build(BuildContext context) => _DropdownMenuItemSurface(
-    label: semanticLabel ?? _plainText(child),
+    label: semanticLabel ?? [_plainText(child), ?description].join(', '),
     semanticValue: semanticValue,
     enabled: onChanged != null,
     focusNode: focusNode,
@@ -1470,13 +1479,35 @@ class DDropdownMenuCheckboxItem extends StatelessWidget {
     // The reference reserves its absolute indicator column even while the
     // choice is unchecked, so labels do not reflow when state changes.
     trailing:
-        trailing ?? _CheckIndicator(checked: checked, size: indicatorSize),
+        trailing ??
+        (switchIndicator
+            ? ExcludeSemantics(child: DSwitch(value: checked, readOnly: true))
+            : _CheckIndicator(checked: checked, size: indicatorSize)),
     checked: checked,
     onActivate: () {
       onChanged?.call(!checked);
       if (closeOnSelect) _DropdownMenuRootScope.of(context).closeAll();
     },
-    child: child,
+    child: _menuItemText(context, child, description),
+  );
+}
+
+Widget _menuItemText(BuildContext context, Widget title, String? description) {
+  if (description == null) return title;
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 2,
+    children: [
+      title,
+      Text(
+        description,
+        style: TextStyle(
+          color: DTokens.of(context).mutedForeground,
+          fontSize: DiscourseTypography.xs,
+        ),
+      ),
+    ],
   );
 }
 

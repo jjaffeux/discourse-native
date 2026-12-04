@@ -4141,6 +4141,7 @@ void _writeGroups() {
     String? draftKey = 'topic_12',
     Duration typing = const Duration(seconds: 9),
     bool whisper = false,
+    bool noBump = false,
   }) => api.createPost(
     siteUrl: 'https://meta.discourse.org',
     apiKey: 'the-key',
@@ -4148,6 +4149,7 @@ void _writeGroups() {
     raw: 'hi',
     replyToPostNumber: replyToPostNumber,
     whisper: whisper,
+    noBump: noBump,
     draftKey: draftKey,
     typingDuration: typing,
     composerOpenDuration: const Duration(seconds: 30),
@@ -5047,6 +5049,18 @@ void _writeGroups() {
       final body = jsonDecode(sent.body) as Map<String, dynamic>;
       expect(body['reply_to_post_number'], 3);
       expect(body.containsKey('reply_to_post_id'), isFalse);
+    });
+
+    test('sends no_bump only when explicitly selected', () async {
+      late http.Request sent;
+      final api = DiscourseApi(client: accepting(onRequest: (r) => sent = r));
+      await create(api, noBump: true);
+      expect((jsonDecode(sent.body) as Map<String, dynamic>)['no_bump'], true);
+      await create(api);
+      expect(
+        (jsonDecode(sent.body) as Map<String, dynamic>).containsKey('no_bump'),
+        isFalse,
+      );
     });
 
     test('omits the reply target when replying to the topic', () async {

@@ -59,6 +59,70 @@ void main({bool profile = false}) {
     }),
   );
 
+  testWidgets('phone More changes the kind and keeps the original draft', (
+    tester,
+  ) async {
+    final shell = await _pumpMobileShell(tester);
+    await shell.openNewTopicFromSidebar();
+    await tester.pumpAndSettle();
+    final topic = shell.visibleComposer!;
+    topic.title.text = 'Workshop notes';
+    topic.text.text = 'Bring a copy of the agenda.';
+    await tester.pumpAndSettle();
+    final more = find.byKey(const ValueKey('composer-more'));
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('composer-change-to-message')));
+    await tester.pumpAndSettle();
+    final message = shell.visibleComposer!;
+    expect(message.target.isPrivateMessage, isTrue);
+    expect(message.title.text, 'Workshop notes');
+    expect(message.raw, 'Bring a copy of the agenda.');
+    expect(topic.target.draftKey, isNot(message.target.draftKey));
+    expect(shell.liveComposers, contains(topic));
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('Drafts'), findsOneWidget);
+    expect(find.text('Workshop notes').hitTestable(), findsOneWidget);
+    for (final draft in [topic, message]) {
+      await tester.runAsync(draft.finishDraftSaves);
+    }
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('an eligible phone reply can send without bumping', (
+    tester,
+  ) async {
+    late FakeDiscourseApi api;
+    final shell = await _pumpMobileShell(
+      tester,
+      trustLevel: 4,
+      onApi: (value) => api = value,
+    );
+    shell.openTopic(_focusTopic);
+    await tester.pumpAndSettle();
+    shell.openReply();
+    await tester.pumpAndSettle();
+    final composer = shell.visibleComposer!;
+    composer.text.text = 'A reply that should leave the topic where it was.';
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('composer-reply-options')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('composer-no-bump')));
+    await tester.pumpAndSettle();
+    expect(composer.noBump, isTrue);
+    await tester.tapAt(const Offset(380, 350));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => shell.submitComposer(composer: composer));
+    await tester.pumpAndSettle();
+    expect(api.created.single['noBump'], isTrue);
+    expect(api.created.single['whisper'], isFalse);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('mobile composer keyboard retains the covered reader viewport', (
     tester,
   ) async {
@@ -294,40 +358,47 @@ const _focusPost = Post(
   canEdit: true,
 );
 
-Future<ShellController> _pumpMobileShell(WidgetTester tester) async {
+Future<ShellController> _pumpMobileShell(
+  WidgetTester tester, {
+  int trustLevel = 0,
+  void Function(FakeDiscourseApi)? onApi,
+}) async {
   SharedPreferences.setMockInitialValues({});
   const channel = MethodChannel('org.discourse.native/notification_opens');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   messenger.setMockMethodCallHandler(channel, (_) async => null);
   addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-  const user = DiscourseUser(
+  final user = DiscourseUser(
     id: 7,
     username: 'sam',
     canCreateTopic: true,
     canSendPrivateMessages: true,
+    trustLevel: trustLevel,
   );
+  final api = FakeDiscourseApi(
+    user: user,
+    feeds: const {'/latest.json': []},
+    creatableFeedPaths: const {'/latest.json'},
+    topics: {
+      _focusTopic.id: topicPayload(
+        id: _focusTopic.id,
+        title: _focusTopic.title,
+        posts: const [_focusPost],
+        stream: [_focusPost.id],
+        postsCount: 1,
+        canCreatePost: true,
+      ),
+    },
+  );
+  onApi?.call(api);
   final shell = ShellController(
     mobileNavigationEnabled: true,
     forumTabsEnabled: false,
     instanceStore: FakeInstanceStore([
       instance('meta.discourse.org').copyWith(user: user),
     ]),
-    api: FakeDiscourseApi(
-      user: user,
-      feeds: const {'/latest.json': []},
-      creatableFeedPaths: const {'/latest.json'},
-      topics: {
-        _focusTopic.id: topicPayload(
-          id: _focusTopic.id,
-          title: _focusTopic.title,
-          posts: const [_focusPost],
-          stream: [_focusPost.id],
-          postsCount: 1,
-          canCreatePost: true,
-        ),
-      },
-    ),
+    api: api,
     authenticator: FakeAuthenticator()
       ..keys['https://meta.discourse.org'] = 'key',
     drafts: FakeDraftStore(),

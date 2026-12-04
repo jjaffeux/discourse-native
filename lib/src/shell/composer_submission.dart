@@ -7,6 +7,7 @@ final class _ComposerAttempt {
     required this.lease,
     required this.username,
     required this.whisper,
+    required this.noBump,
     required this.sourceTabId,
   });
 
@@ -15,6 +16,7 @@ final class _ComposerAttempt {
   final SiteLease lease;
   final String? username;
   final bool whisper;
+  final bool noBump;
   final String? sourceTabId;
 }
 
@@ -173,6 +175,9 @@ final class _ComposerSubmissionOwner {
       lease: shell.lifecycle.capture(target.siteUrl),
       username: shell._instanceAt(target.siteUrl)?.user?.username,
       whisper: editor.whisper,
+      noBump:
+          editor.noBump &&
+          shell.currentUserFor(target.siteUrl)?.canSkipBump == true,
       sourceTabId: shell._workspace.forSite(target.siteUrl)?.activeTabId,
     );
     final edit = target is EditComposerTarget ? _ComposerEdit(editor) : null;
@@ -285,6 +290,7 @@ final class _ComposerSubmissionOwner {
             raw: sent.raw,
             replyToPostNumber: target.replyToPostNumber,
             whisper: attempt.whisper,
+            noBump: attempt.noBump,
             typingDuration: sent.typingDuration,
             composerOpenDuration: sent.openDuration,
             draftKey: target.draftKey,

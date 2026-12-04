@@ -79,6 +79,7 @@ final class DiscourseComposerApi {
     required Duration composerOpenDuration,
     int? replyToPostNumber,
     bool whisper = false,
+    bool noBump = false,
     String? draftKey,
     String? clientId,
   }) async {
@@ -100,6 +101,7 @@ final class DiscourseComposerApi {
         // lands in the topic addressed to nobody.
         'reply_to_post_number': replyToPostNumber,
         'whisper': whisper ? true : null,
+        if (noBump) 'no_bump': true,
         'typing_duration_msecs': typingDuration.inMilliseconds,
         'composer_open_duration_msecs': composerOpenDuration.inMilliseconds,
         'draft_key': draftKey,

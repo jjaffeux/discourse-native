@@ -716,6 +716,9 @@ class ComposerPanel extends StatelessWidget {
                                       _ComposerHistoryPlacement.actionBar,
                                 ),
                                 submitLabel: submitLabel,
+                                submitIcon: composer.whisper
+                                    ? const DIcon(DIcons.farEyeSlash)
+                                    : null,
                                 submitting: busy,
                                 onSubmit: onSubmit,
                               )
@@ -876,6 +879,21 @@ class _MobileComposerViewportState extends State<_MobileComposerViewport> {
               ),
             ),
           ),
+          if (widget.composer.whisper)
+            const Positioned.fill(
+              left: 8,
+              right: 8,
+              top: 3,
+              bottom: 3,
+              child: IgnorePointer(
+                child: DCard(
+                  key: ValueKey('composer-whisper-outline'),
+                  dashedBorder: true,
+                  backgroundColor: Colors.transparent,
+                  child: SizedBox.expand(),
+                ),
+              ),
+            ),
           Positioned(
             bottom: 8,
             left: 0,
@@ -4275,7 +4293,9 @@ class _Toolbar extends StatelessWidget {
     final registry =
         PluginScope.maybeOf(context)?.registry ?? PluginRegistry.empty;
     final actions = registry.composerToolbar(context, composer);
-    final options = registry.composerOptions(context, composer);
+    final options = context.isTouch && !composer.target.isEdit
+        ? const <Widget>[]
+        : registry.composerOptions(context, composer);
     final emojiEnabled =
         !composer.target.isTaxonomyEdit &&
         ShellScope.read(

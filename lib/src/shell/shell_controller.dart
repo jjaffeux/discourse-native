@@ -6127,6 +6127,60 @@ class ShellController extends FrameSafeNotifier
     return composer;
   }
 
+  /// Copies the exact opened draft into a fresh composer of the other kind.
+  /// Retaining the source keeps its draft history and recovery data available.
+  Future<void> changeComposerKind(ComposerController source) async {
+    final target = source.target;
+    final instance = currentInstance;
+    final siteUrl = target.siteUrl;
+    if (!identical(_composer, source) ||
+        !source.isEditing ||
+        source.hasPendingOperation ||
+        target is! TopicCreationComposerTarget ||
+        instance?.url != siteUrl) {
+      return;
+    }
+    final lease = lifecycle.capture(siteUrl);
+    if (!await _composerDrafts.finishRestore(source) ||
+        !lease.isCurrent ||
+        !identical(_composer, source) ||
+        !source.isEditing ||
+        source.hasPendingOperation) {
+      return;
+    }
+    final title = source.title.text;
+    final raw = source.raw;
+    void seed(ComposerController editor) {
+      editor.title.text = title;
+      editor.insertText(raw);
+    }
+
+    if (target is PrivateMessageComposerTarget) {
+      await _openNewTopic(
+        permitted: canCreateTopicFromSidebar,
+        revealContent: true,
+        sourceRoute: topicListContent,
+        onOpened: seed,
+      );
+    } else if (instance?.user?.canSendPrivateMessages == true) {
+      final editor = _buildTextComposer(
+        PrivateMessageComposerTarget(
+          siteUrl: siteUrl,
+          topicTitle: appL10n.newMessage,
+          tabId: activeTabId,
+          originFeedId: currentFeedId,
+          draftKey: _newDraftKey(ComposerDraft.newPrivateMessageDraftKey),
+          targetRecipients: '',
+        ),
+        persistsDraft: true,
+      );
+      _composerRegistry.add(editor);
+      _composerDrafts.startNewDraft(editor);
+      seed(editor);
+      _notify();
+    }
+  }
+
   /// Whether [topic] offers continuing in a new topic, or, from a message, in
   /// a new message to the same participants.
   bool canReplyAsNewTopic(TopicDetail topic) =>
@@ -6141,14 +6195,21 @@ class ShellController extends FrameSafeNotifier
       !topic.archived &&
       topic.deletedAt == null;
 
-  Future<void> openReplyAsNewTopic(String continuation) async {
+  Future<void> openReplyAsNewTopic(
+    String continuation, {
+    ComposerController? draft,
+  }) async {
     final instance = currentInstance;
     final topic = currentTopic;
     final tabId = activeTabId;
     if (instance == null ||
         topic == null ||
         tabId == null ||
-        currentContent?.topicId == null) {
+        currentContent?.topicId == null ||
+        (draft != null &&
+            (!identical(_composer, draft) ||
+                draft.whisper ||
+                !draft.isEditing))) {
       return;
     }
     final plan = await _composerOpening.prepareContinuation(
@@ -6163,9 +6224,14 @@ class ShellController extends FrameSafeNotifier
     );
     if (plan == null ||
         !_composerOpening.isCurrentContinuation(plan) ||
+        (draft != null &&
+            (!identical(_composer, draft) ||
+                draft.whisper ||
+                !draft.isEditing)) ||
         !_replaceComposer()) {
       return;
     }
+    final raw = draft?.raw;
     final composer = _buildTextComposer(
       plan.target,
       persistsDraft: true,
@@ -6173,6 +6239,7 @@ class ShellController extends FrameSafeNotifier
     );
     _composerRegistry.add(composer);
     _notify();
+    if (raw != null) composer.insertText(raw);
     _composerOpening.startContinuation(plan, composer, continuation);
   }
 
@@ -8579,6 +8646,30 @@ class ShellController extends FrameSafeNotifier
         .firstOrNull;
     if (retained != null) {
       selectComposer(retained);
+      return;
+    }
+    if (draft.isNewPrivateMessage) {
+      if (instance.user?.canSendPrivateMessages != true ||
+          !await _composerOpening.prepareReplacement() ||
+          !isCurrent() ||
+          currentInstance?.url != siteUrl ||
+          !_replaceComposer()) {
+        return;
+      }
+      final composer = _buildTextComposer(
+        PrivateMessageComposerTarget(
+          siteUrl: siteUrl,
+          topicTitle: appL10n.newMessage,
+          tabId: activeTabId,
+          originFeedId: currentFeedId,
+          draftKey: draft.key,
+          targetRecipients: '',
+        ),
+        persistsDraft: true,
+      );
+      _composerRegistry.add(composer);
+      _composerDrafts.startRestore(composer, listedDraft: draft);
+      _notify();
       return;
     }
     if (draft.isNewTopic) {
