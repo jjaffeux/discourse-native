@@ -246,14 +246,18 @@ class _DCalendarHourGridState extends State<DCalendarHourGrid> {
                   ),
                 ),
                 if (displayTime && width >= scaler.scale(160))
-                  Text(
-                    event.time,
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: tokens.mutedForeground,
-                      fontSize: DiscourseTypography.xs,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: width * .52),
+                    child: Text(
+                      event.time,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: tokens.mutedForeground,
+                        fontSize: DiscourseTypography.xs,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
               ],
