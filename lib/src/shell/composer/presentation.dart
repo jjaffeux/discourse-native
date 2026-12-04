@@ -62,6 +62,7 @@ class _ComposerPresentationHostState extends State<ComposerPresentationHost>
   final dockKey = GlobalKey();
   final _docks = <_ComposerDockState>{};
   _ComposerDockState? _activeDock;
+  _ComposerEntry? _shownMobileEntry;
   bool _dockSyncScheduled = false;
   late final _presentation =
       widget.controller ?? ComposerPresentationController();
@@ -162,13 +163,15 @@ class _ComposerPresentationHostState extends State<ComposerPresentationHost>
     _knownRevealRevision = _shell!.composerRevealRevision;
     if (reveal && visible != null) {
       _entries[visible]?.minimized = false;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted &&
-            !visible.isDisposed &&
-            identical(_presentableComposer, visible)) {
-          visible.focus.requestFocus();
-        }
-      });
+      if (!context.isTouch) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted &&
+              !visible.isDisposed &&
+              identical(_presentableComposer, visible)) {
+            visible.focus.requestFocus();
+          }
+        });
+      }
     }
     _changed();
   }
@@ -205,6 +208,7 @@ class _ComposerPresentationHostState extends State<ComposerPresentationHost>
 
   void _restore(_ComposerEntry entry) {
     setState(() => entry.minimized = false);
+    if (context.isTouch) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!entry.composer.isDisposed) entry.composer.focus.requestFocus();
     });
@@ -381,6 +385,24 @@ class _ComposerPresentationHostState extends State<ComposerPresentationHost>
     final current = _presentableComposer;
     _activeDock = _docks.where((dock) => dock.mounted).lastOrNull;
     final mobileSheet = _mobileSheetEntry;
+    if (!identical(_shownMobileEntry, mobileSheet)) {
+      _shownMobileEntry = mobileSheet;
+      if (mobileSheet != null) {
+        final composer = mobileSheet.composer;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              !identical(_mobileSheetEntry, mobileSheet) ||
+              composer.isDisposed ||
+              composer.target.isEdit) {
+            return;
+          }
+          final focus = composer.target.createsTopic
+              ? composer.titleFocus
+              : composer.focus;
+          focus.requestFocus();
+        });
+      }
+    }
     return ComposerPresentationScope(
       view: this,
       hasMobileSheet: mobileSheet != null,
@@ -593,7 +615,8 @@ class _ComposerDockState extends State<ComposerDock> {
         : composerEntry;
     if (!identical(_visibleComposer, composer)) {
       _visibleComposer = composer;
-      if (composer != null &&
+      if (!mobile &&
+          composer != null &&
           composerEntry != null &&
           !composerEntry.minimized) {
         // Autofocus may already have run while the retained editor was parked

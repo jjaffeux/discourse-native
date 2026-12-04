@@ -1,11 +1,14 @@
 import 'dart:convert';
 
 import 'package:discourse_native/src/models/discourse_user.dart';
+import 'package:discourse_native/src/models/post.dart';
+import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/shell/adaptive_shell.dart';
 import 'package:discourse_native/src/shell/composer/panel.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +17,48 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fakes.dart';
 
 void main({bool profile = false}) {
+  testWidgets(
+    'phone composer opens ready for the requested kind of writing',
+    (tester) async {
+      final shell = await _pumpMobileShell(tester);
+      await shell.openNewTopicFromSidebar();
+      await tester.pumpAndSettle();
+      expect(shell.visibleComposer!.titleFocus.hasPrimaryFocus, isTrue);
+      shell.closeComposer();
+      await tester.pumpAndSettle();
+
+      shell.openPrivateMessage(
+        siteUrl: 'https://meta.discourse.org',
+        targetRecipients: 'alex',
+      );
+      await tester.pumpAndSettle();
+      expect(shell.visibleComposer!.titleFocus.hasPrimaryFocus, isTrue);
+      shell.closeComposer();
+      await tester.pumpAndSettle();
+
+      shell.openTopic(_focusTopic);
+      await tester.pumpAndSettle();
+      shell.openReply();
+      await tester.pumpAndSettle();
+      expect(shell.visibleComposer!.focus.hasPrimaryFocus, isTrue);
+      shell.closeComposer();
+      await tester.pumpAndSettle();
+
+      shell.openEdit(_focusPost);
+      await tester.pumpAndSettle();
+      final edit = shell.visibleComposer!;
+      expect(edit.text.text, _focusPost.raw);
+      expect(edit.focus.hasFocus, isFalse);
+      expect(edit.titleFocus.hasFocus, isFalse);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
   testWidgets('mobile composer keyboard retains the covered reader viewport', (
     tester,
   ) async {
@@ -239,6 +284,16 @@ void main({bool profile = false}) {
   );
 }
 
+const _focusTopic = Topic(id: 7, slug: 'writing', title: 'Writing');
+const _focusPost = Post(
+  id: 8,
+  postNumber: 1,
+  username: 'sam',
+  cooked: '<p>Already published</p>',
+  raw: 'Already published',
+  canEdit: true,
+);
+
 Future<ShellController> _pumpMobileShell(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
   const channel = MethodChannel('org.discourse.native/notification_opens');
@@ -246,7 +301,12 @@ Future<ShellController> _pumpMobileShell(WidgetTester tester) async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   messenger.setMockMethodCallHandler(channel, (_) async => null);
   addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-  const user = DiscourseUser(id: 7, username: 'sam', canCreateTopic: true);
+  const user = DiscourseUser(
+    id: 7,
+    username: 'sam',
+    canCreateTopic: true,
+    canSendPrivateMessages: true,
+  );
   final shell = ShellController(
     mobileNavigationEnabled: true,
     forumTabsEnabled: false,
@@ -257,6 +317,16 @@ Future<ShellController> _pumpMobileShell(WidgetTester tester) async {
       user: user,
       feeds: const {'/latest.json': []},
       creatableFeedPaths: const {'/latest.json'},
+      topics: {
+        _focusTopic.id: topicPayload(
+          id: _focusTopic.id,
+          title: _focusTopic.title,
+          posts: const [_focusPost],
+          stream: [_focusPost.id],
+          postsCount: 1,
+          canCreatePost: true,
+        ),
+      },
     ),
     authenticator: FakeAuthenticator()
       ..keys['https://meta.discourse.org'] = 'key',
@@ -277,7 +347,7 @@ Future<ShellController> _pumpMobileShell(WidgetTester tester) async {
     ShellScope(
       controller: shell,
       child: MaterialApp(
-        theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+        theme: AppTheme.light.copyWith(platform: defaultTargetPlatform),
         home: const AdaptiveShell(),
       ),
     ),

@@ -303,6 +303,7 @@ class ComposerPanel extends StatelessWidget {
                           ),
                           child: ComposerEditor(
                             composer: composer,
+                            autofocus: !mobile,
                             expands: !mobile,
                             onKeyEvent: (event) {
                               final keyboard = HardwareKeyboard.instance;
