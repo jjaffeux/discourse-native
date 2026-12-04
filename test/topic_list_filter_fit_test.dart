@@ -31,7 +31,7 @@ void main() {
       expect(badge, query.isEmpty ? findsNothing : findsOneWidget);
       await tester.tap(search);
       await tester.pumpAndSettle();
-      final filters = find.byKey(const ValueKey('search-filters-button'));
+      final filters = find.byKey(const ValueKey('global-search-scope-forum'));
       expect(filters.hitTestable(), findsOneWidget);
       final posts = find.byKey(const ValueKey('global-search-scope-forum'));
       final postFilterCount = find.byKey(

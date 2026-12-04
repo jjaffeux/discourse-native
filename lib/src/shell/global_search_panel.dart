@@ -25,6 +25,7 @@ import 'keyboard_navigation.dart';
 import 'name_policy_builder.dart';
 import 'open_link.dart';
 import 'search_words.dart';
+import 'sheet_search.dart';
 import 'shell_scope.dart';
 import 'site_emoji_text.dart';
 import 'site_url.dart';
@@ -71,13 +72,10 @@ class GlobalSearchPanel extends StatefulWidget {
     this.footerControls = false,
     this.phoneHeader,
     this.phoneOverlay,
-    this.feedFilterChips = const [],
     this.feedFilterClauses = const [],
     this.feedFilterChoices = const [],
     this.hasFilterPicker = false,
-    this.showsFilterCount = false,
     this.onOpenScopeFilters,
-    this.onClosePhoneSearch,
     this.onFeedFilterChoice,
   });
 
@@ -96,13 +94,10 @@ class GlobalSearchPanel extends StatefulWidget {
   final bool footerControls;
   final Widget? phoneHeader;
   final Widget? phoneOverlay;
-  final List<Widget> feedFilterChips;
   final List<String> feedFilterClauses;
   final List<TopicFilterSuggestion> feedFilterChoices;
   final bool hasFilterPicker;
-  final bool showsFilterCount;
   final VoidCallback? onOpenScopeFilters;
-  final VoidCallback? onClosePhoneSearch;
   final ValueChanged<TopicFilterSuggestion>? onFeedFilterChoice;
 
   @override
@@ -1148,71 +1143,13 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     },
   );
 
-  bool get _hasPhoneFooterChips =>
-      widget.controller.conditions.isNotEmpty ||
-      !widget.controller.scope.isCore ||
-      widget.feedFilterChips.isNotEmpty ||
-      widget.controller.hasOrderFilter;
-
   bool get _largeText => MediaQuery.textScalerOf(context).scale(14) > 21;
 
-  Widget _phoneFooter(BuildContext context) {
-    final controller = widget.controller;
-    final showChips = _hasPhoneFooterChips;
-    return DSheetFooter(
-      key: const ValueKey('global-search-phone-footer'),
-      padding: EdgeInsets.zero,
-      children: [
-        if (showChips)
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 4),
-            child: LayoutBuilder(
-              builder: (context, constraints) => DScrollArea(
-                axes: DScrollAxes.horizontal,
-                showScrollbar: false,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
-                  children: [
-                    ...widget.feedFilterChips,
-                    GlobalSearchChips(
-                      controller: controller,
-                      maxWidth: constraints.maxWidth,
-                      inSheetFooter: true,
-                      onRefocus: widget.onRefocus,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            4,
-            _largeText || showChips ? 0 : 13,
-            4,
-            9,
-          ),
-          child: Row(
-            spacing: 8,
-            children: [
-              if (widget.onClosePhoneSearch != null)
-                DButton.iconOnly(
-                  key: const ValueKey('mobile-search-dismiss'),
-                  icon: const DIcon(DIcons.chevronDown),
-                  tooltip: context.l10n.close,
-                  size: DButtonSize.action,
-                  shape: DButtonShape.pill,
-                  variant: DButtonVariant.secondary,
-                  onPressed: widget.onClosePhoneSearch,
-                ),
-              Expanded(child: _scopeBar(context)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _phoneFooter(BuildContext context) => DSheetFooter(
+    key: const ValueKey('global-search-phone-footer'),
+    padding: EdgeInsets.fromLTRB(4, _largeText ? 0 : 13, 4, 9),
+    children: [_scopeBar(context)],
+  );
 
   int _scopeCount(GlobalSearchScope scope) => widget.controller.sections
       .where((section) => section.scope == scope && section.topicId == null)
@@ -1297,7 +1234,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                   children: [
                     if (widget.footerControls)
                       DIcon(_phoneScopeIcon(scope), size: 15),
-                    if (!widget.footerControls)
+                    if (!widget.footerControls || scope == controller.scope)
                       Text(_scopeLabel(context, scope)),
                     if (counts[scope]! > 0)
                       Text(
@@ -1312,12 +1249,11 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                       ),
                     if (openFilters != null && scope == controller.scope) ...[
                       if (filterCount > 0)
-                        Text(
-                          '$filterCount',
+                        DBadge(
                           key: const ValueKey(
                             'global-search-scope-filter-count',
                           ),
-                          style: TextStyle(color: DTokens.of(context).primary),
+                          child: Text('$filterCount'),
                         ),
                       const DIcon(DIcons.chevronDown, size: 12),
                     ],
@@ -1535,11 +1471,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
             query.isEmpty
                 ? context.l10n.noResultsFound
                 : context.l10n.noResultsForQuery(query),
-            // The inline count makes the field taller. Redistribute the
-            // label's padding to keep its baseline at the same sheet offset.
-            padding: widget.showsFilterCount
-                ? const EdgeInsets.fromLTRB(11, 15, 11, 21)
-                : const EdgeInsets.fromLTRB(11, 18, 11, 18),
+            padding: const EdgeInsets.fromLTRB(11, 18, 11, 18),
           ),
         );
       }

@@ -476,33 +476,6 @@ class _ForumSearchState extends State<ForumSearch> {
     _focus.requestFocus();
   }
 
-  List<Widget> _feedFilterChips(BuildContext context) => [
-    for (final clause in _feedClauses)
-      if (topicFilterClauseKey(clause) case final key?)
-        DFilterToken(
-          label: key.substring(0, key.length - 1),
-          value: clause.substring(key.length),
-          size: DControlSize.filter,
-          editLabel: context.l10n.editCondition(clause),
-          removeLabel: context.l10n.removeCondition(clause),
-          editKey: ValueKey('search-edit-feed-clause:$clause'),
-          removeKey: ValueKey('search-remove-feed-clause:$clause'),
-          onEdited: () {
-            _feedClauses.remove(clause);
-            _pageRevision.value++;
-            final words = _global.query.trimRight();
-            _setQuery([if (words.isNotEmpty) words, clause].join(' '));
-            _focus.requestFocus();
-          },
-          onRemoved: () {
-            _feedClauses.remove(clause);
-            _pageRevision.value++;
-            _setQuery(_global.query);
-            _focus.requestFocus();
-          },
-        ),
-  ];
-
   String get _listExpression {
     final shell = _shell;
     final tab = _document;
@@ -1513,11 +1486,6 @@ class _ForumSearchState extends State<ForumSearch> {
                 ),
               ),
             ),
-          if (phonePage && _canOpenScopeFilters)
-            DInputGroupAddon(
-              alignment: DInputGroupAddonAlignment.inlineEnd,
-              child: _feedPickerButton(context),
-            ),
           if (!phonePage && (_query.isNotEmpty || hasConditions))
             DInputGroupAddon(
               alignment: DInputGroupAddonAlignment.inlineEnd,
@@ -1819,36 +1787,6 @@ class _ForumSearchState extends State<ForumSearch> {
     super.dispose();
   }
 
-  int get _feedPickerCount => _showsFeedFilters
-      ? topicFilterMenuCount(_feedFilterExpression(words: ''))
-      : _global.conditions.length + (_global.hasOrderFilter ? 1 : 0);
-
-  Widget _feedPickerButton(BuildContext context) {
-    final count = _feedPickerCount;
-    final label = context.l10n.filters;
-    const key = ValueKey('search-filters-button');
-    const icon = DIcon(DIcons.filter, size: 16);
-    if (count == 0) {
-      return DInputGroupButton.icon(
-        key: key,
-        icon: icon,
-        tooltip: label,
-        onPressed: _openScopeFilters,
-      );
-    }
-    return DInputGroupButton(
-      key: key,
-      icon: icon,
-      label: Text(
-        '$count',
-        style: const TextStyle(fontWeight: FontWeight.w700),
-      ),
-      foregroundColor: DTokens.of(context).primary,
-      tooltip: '$label · $count',
-      onPressed: _openScopeFilters,
-    );
-  }
-
   Widget _buildPageTrigger() {
     final count = _listFilterCount;
     final button = DButton.iconOnly(
@@ -1936,15 +1874,10 @@ class _ForumSearchState extends State<ForumSearch> {
             : null,
         showConditions: false,
         footerControls: phone,
-        feedFilterChips: _showsFeedFilters
-            ? _feedFilterChips(context)
-            : const [],
         feedFilterChoices: _showsFeedFilters ? _feedChoices : const [],
         feedFilterClauses: _showsFeedFilters ? _feedClauses : const [],
         hasFilterPicker: _usesFeedFilters,
-        showsFilterCount: phone && _feedPickerCount > 0,
         onOpenScopeFilters: _openScopeFilters,
-        onClosePhoneSearch: phone ? _closeSearch : null,
         onFeedFilterChoice: _pickFeedFilter,
         showClearFilters:
             _listExpression.isNotEmpty &&

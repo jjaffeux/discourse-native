@@ -322,19 +322,18 @@ void main() {
     expect(filteredEmpty.bottom, closeTo(844, .1));
     expect(tester.getRect(fieldGroup).top - filteredEmpty.top, closeTo(24, .1));
     final emptyMessage = find.text('No results for “tag:sourdough zzzzzz”');
-    final tagChip = find.descendant(
-      of: footer,
-      matching: find.byType(DFilterToken),
+    final filters = find.byKey(
+      const ValueKey('global-search-scope-filter-count'),
     );
     final scopes = find.byKey(const ValueKey('global-search-scope-forum'));
     expect(emptyMessage, findsOneWidget);
     expect(find.text('Clear conditions'), findsNothing);
     expect(scopes, findsOneWidget);
-    expect(tagChip, findsOneWidget);
     expect(
-      tester.getRect(tagChip).bottom,
-      lessThan(tester.getRect(scopes).top),
+      find.descendant(of: footer, matching: find.byType(DFilterToken)),
+      findsNothing,
     );
+    expect(find.descendant(of: footer, matching: filters), findsOneWidget);
     expect(filteredEmpty.top, closeTo(8, .1));
     await _verifySearchLabelAndCapture(
       tester,
@@ -358,10 +357,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     expect(emptyMessage, findsOneWidget);
     expect(tester.getRect(surface).top, closeTo(filteredResults.top, .01));
-    expect(
-      tester.getRect(tagChip).bottom,
-      lessThan(tester.getRect(scopes).top),
-    );
+    expect(find.descendant(of: footer, matching: filters), findsOneWidget);
     await _verifySearchLabelAndCapture(
       tester,
       'filtered-retained',
@@ -376,19 +372,16 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     expect(find.text('No results for “order:latest zzzzzz”'), findsOneWidget);
     expect(scopes.hitTestable(), findsOneWidget);
-    expect(tester.getRect(tagChip).left, closeTo(16, .1));
-    expect(
-      tester.getRect(tagChip).bottom,
-      lessThan(tester.getRect(scopes).top),
-    );
+    expect(find.descendant(of: footer, matching: filters), findsOneWidget);
     await _verifySearchLabelAndCapture(
       tester,
       'ordered',
       'No results for “order:latest zzzzzz”',
     );
-    await tester.tap(find.byTooltip('Remove Ordering condition'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.enterText(field, 'zzzzzz');
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
-    expect(tagChip, findsNothing);
+    expect(filters, findsNothing);
     expect(find.text('No results for “zzzzzz”'), findsOneWidget);
     await tester.tapAt(tester.getCenter(scopes));
     await tester.pumpAndSettle();
@@ -868,13 +861,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
     await tester.pumpAndSettle();
     final input = find.byKey(ForumSearch.inputKey);
-    const applied = ValueKey('search-edit-feed-clause:posts-min:17');
+    final filterCount = find.byKey(
+      const ValueKey('global-search-scope-filter-count'),
+    );
     expect(input, findsOneWidget);
-    expect(find.byKey(applied), findsOneWidget);
+    expect(filterCount, findsOneWidget);
     await _capture(tester, 'search-single-field-entry');
     await _capture(tester, 'feed-filters-after-search');
 
-    await tester.tap(find.byKey(const ValueKey('search-filters-button')));
+    await tester.tap(find.byKey(const ValueKey('global-search-scope-forum')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('topic-filter-input')), findsOneWidget);
     expect(input, findsOneWidget);
@@ -887,12 +882,12 @@ void main() {
     await _capture(tester, 'feed-filters-after-picker');
     await tester.tap(find.byKey(const ValueKey('search-back-to-results')));
     await tester.pumpAndSettle();
-    expect(find.byKey(applied), findsOneWidget);
+    expect(filterCount, findsOneWidget);
     final original = tester.widget<DInputGroupInput>(input).controller;
-    await tester.tap(find.byKey(applied));
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
     await tester.pumpAndSettle();
     expect(tester.widget<DInputGroupInput>(input).controller, same(original));
-    expect(original!.text, 'posts-min:17');
+    expect(original!.text, 'posts-min:');
     await tester.enterText(input, 'posts-m');
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
     final suggestion = find.byKey(const ValueKey('feed-filter:posts-min:'));
@@ -907,10 +902,7 @@ void main() {
       find.byKey(const ValueKey('search-apply-feed-filters')),
       findsNothing,
     );
-    expect(
-      find.byKey(const ValueKey('search-edit-feed-clause:posts-min:20')),
-      findsOneWidget,
-    );
+    expect(filterCount, findsOneWidget);
     expect(original.text, 'keyboard');
     expect(
       shell
@@ -938,9 +930,9 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('search-remove-feed-clause:posts-min:20')),
-    );
+    await tester.enterText(input, '');
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.enterText(input, 'keyboard');
     await tester.pumpAndSettle();
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();

@@ -440,9 +440,13 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.textContaining('Design chat'), findsWidgets);
           await capture('-chat');
-          await tester.tap(
+          expect(
             find.byKey(const ValueKey('global-search-remove-scope')),
+            findsNothing,
           );
+          await tester.ensureVisible(forum);
+          await tester.tap(forum);
+
           await tester.pumpAndSettle();
         }
         if (scale == 1) {
@@ -461,7 +465,9 @@ void main() {
         expect(
           find.descendant(
             of: footer,
-            matching: find.byKey(const ValueKey('global-search-condition-0')),
+            matching: find.byKey(
+              const ValueKey('global-search-scope-filter-count'),
+            ),
           ),
           findsOneWidget,
         );
@@ -563,7 +569,7 @@ void main() {
           closeTo(tester.getRect(sheet).bottom, .01),
         );
         await capture('-history-cleared');
-        await tester.tap(find.byKey(const ValueKey('mobile-search-dismiss')));
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(find.byKey(ForumSearch.panelKey), findsNothing);
         await tester.tap(find.byKey(const ValueKey('mobile-search-button')));

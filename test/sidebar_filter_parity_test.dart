@@ -204,7 +204,7 @@ Future<void> _expandSearchFilters(WidgetTester tester) async {
 
 Future<void> openFilters(WidgetTester tester) async {
   final filterButton = find
-      .byKey(const ValueKey('search-filters-button'))
+      .byKey(const ValueKey('global-search-scope-forum'))
       .hitTestable();
   if (filterButton.evaluate().isNotEmpty) {
     await tester.tap(filterButton);
@@ -217,7 +217,7 @@ Future<void> openFilters(WidgetTester tester) async {
   if (search.evaluate().isNotEmpty) {
     await tester.tap(search);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('search-filters-button')));
+    await tester.tap(find.byKey(const ValueKey('global-search-scope-forum')));
   } else {
     await tester.tap(
       find.descendant(
