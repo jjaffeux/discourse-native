@@ -475,6 +475,7 @@ class _DSheetViewportState extends State<DSheetViewport>
                           widget.onSwipeDismissRequested != null,
                       variant: content.variant,
                       paintPageBackdrop: false,
+                      expandUnderStatusBar: content._expandUnderStatusBar,
                       retainKeyboardInsets: true,
                       onRetainedDismiss: widget.onDismiss,
                       onRetainedSwipeDismissRequested:
@@ -1170,6 +1171,7 @@ Widget _sheetPresentation(
           dismissOnSwipe,
           variant: variant,
           topBottomMaxWidth: topBottomMaxWidth,
+          expandUnderStatusBar: expandUnderStatusBar,
           avoidKeyboard: avoidKeyboard,
           retainKeyboardInsets: retainKeyboardInsets,
           onRetainedDismiss: onRetainedDismiss,
@@ -1260,6 +1262,7 @@ Widget _sheetLayout(
   DSheetVariant variant = DSheetVariant.standard,
   double? topBottomMaxWidth,
   bool avoidKeyboard = true,
+  bool expandUnderStatusBar = false,
   bool retainKeyboardInsets = false,
   VoidCallback? onRetainedDismiss,
   VoidCallback? onRetainedSwipeDismissRequested,
@@ -1368,7 +1371,7 @@ Widget _sheetLayout(
             ? Builder(
                 builder: (context) => MediaQuery.removePadding(
                   context: context,
-                  removeTop: true,
+                  removeTop: !expandUnderStatusBar,
                   child: content,
                 ),
               )
@@ -1513,7 +1516,7 @@ Widget _sheetLayout(
             ? null
             : margin,
         top: extendBehindKeyboard
-            ? safeTop + DSpacing.sm
+            ? (expandUnderStatusBar ? 0 : safeTop + DSpacing.sm)
             : fillAvailableHeight
             ? pickerTop
             : side == DSheetSide.bottom
@@ -1536,8 +1539,9 @@ Widget _sheetLayout(
                   maxHeight: math.max(
                     0,
                     bounds.maxHeight -
-                        safeTop -
-                        DSpacing.sm -
+                        (extendBehindKeyboard && expandUnderStatusBar
+                            ? 0
+                            : safeTop + DSpacing.sm) -
                         safeBottom -
                         margin,
                   ),
@@ -2643,7 +2647,7 @@ class DSheetContent extends StatelessWidget {
   final DSheetExpandedChrome? expandedChrome;
 
   bool get _expandUnderStatusBar =>
-      expandedChrome != null && headerImage != null;
+      headerImage != null && (expandedChrome != null || extendBehindKeyboard);
   final DSheetSide side;
   final bool showCloseButton;
 
@@ -2887,13 +2891,21 @@ class DSheetContent extends StatelessWidget {
             writing ? DSurfaceDepth.fullSheet : DSurfaceDepth.menu,
           )
         : null;
+    final artworkTopInset = extendBehindKeyboard && _expandUnderStatusBar
+        ? math.max(
+                MediaQuery.paddingOf(context).top,
+                View.of(context).viewPadding.top /
+                    View.of(context).devicePixelRatio,
+              ) +
+              DSpacing.sm
+        : 0.0;
     final headerArtwork = headerImage == null
         ? null
         : Positioned(
             top: 0,
             left: 0,
             right: 0,
-            height: 132,
+            height: 132 + artworkTopInset,
             child: IgnorePointer(
               child: ExcludeSemantics(
                 child: Stack(
@@ -3032,10 +3044,19 @@ class DSheetContent extends StatelessWidget {
                               ? MainAxisSize.max
                               : MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: parts,
+                          children: [
+                            if (artworkTopInset > 0)
+                              SizedBox(height: artworkTopInset),
+                            ...parts,
+                          ],
                         ),
                       if (resolved == DSheetSide.bottom)
-                        Positioned(top: 0, left: 0, right: 0, child: handle),
+                        Positioned(
+                          top: artworkTopInset,
+                          left: 0,
+                          right: 0,
+                          child: handle,
+                        ),
                       if (showCloseButton)
                         Positioned(
                           top: DSpacing.md,

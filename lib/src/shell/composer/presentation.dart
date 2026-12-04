@@ -14,6 +14,7 @@ import '../../plugin_api/plugin_scope.dart';
 import '../../theme/app_theme.dart';
 import '../desktop_panels_layout.dart';
 import '../platform.dart';
+import '../server_image.dart';
 import '../shell_controller.dart';
 import '../shell_metrics.dart';
 import '../shell_panel.dart';
@@ -21,6 +22,7 @@ import '../shell_scope.dart';
 import 'controller.dart';
 import 'discard.dart';
 import 'header.dart';
+import 'mobile_identity.dart';
 import 'panel.dart';
 import 'presentation_controller.dart';
 import 'presentation_scope.dart';
@@ -454,32 +456,46 @@ class _ComposerPresentationHostState extends State<ComposerPresentationHost>
                         );
                       }
                     },
-                    child: DSheetViewport(
-                      key: ObjectKey(mobileSheet.composer),
-                      covering: _sheetCovers,
-                      onDismiss: () => unawaited(_dismissMobile(mobileSheet)),
-                      content: DSheetContent(
-                        key: const ValueKey('composer-mobile-sheet'),
-                        side: DSheetSide.bottom,
-                        variant: DSheetVariant.menu,
-                        fillAvailableHeight: true,
-                        extendBehindKeyboard: true,
-                        scrollWholeSheet: false,
-                        showCloseButton: false,
-                        semanticLabel: context.l10n.composer,
-                        backgroundColor: Theme.of(context).shell.content,
-                        children: [
-                          Expanded(
-                            child: LayoutBuilder(
-                              builder: (context, bounds) => _surface(
-                                mobileSheet,
-                                placement: ComposerPlacement.fullScreen,
-                                mobile: true,
-                                size: bounds.biggest,
-                              ),
+                    child: ComposerMobileIdentity(
+                      composer: mobileSheet.composer,
+                      child: Builder(
+                        builder: (context) {
+                          final banner = ComposerMobileIdentity.of(
+                            context,
+                          )?.bannerUrl;
+                          return DSheetViewport(
+                            key: ObjectKey(mobileSheet.composer),
+                            covering: _sheetCovers,
+                            onDismiss: () =>
+                                unawaited(_dismissMobile(mobileSheet)),
+                            content: DSheetContent(
+                              key: const ValueKey('composer-mobile-sheet'),
+                              side: DSheetSide.bottom,
+                              variant: DSheetVariant.menu,
+                              fillAvailableHeight: true,
+                              extendBehindKeyboard: true,
+                              scrollWholeSheet: false,
+                              showCloseButton: false,
+                              semanticLabel: context.l10n.composer,
+                              backgroundColor: Theme.of(context).shell.content,
+                              headerImage: banner == null
+                                  ? null
+                                  : serverImageProvider(banner),
+                              children: [
+                                Expanded(
+                                  child: LayoutBuilder(
+                                    builder: (context, bounds) => _surface(
+                                      mobileSheet,
+                                      placement: ComposerPlacement.fullScreen,
+                                      mobile: true,
+                                      size: bounds.biggest,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
+                          );
+                        },
                       ),
                     ),
                   ),

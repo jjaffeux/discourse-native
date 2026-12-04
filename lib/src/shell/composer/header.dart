@@ -7,12 +7,14 @@ import '../../models/composer_placement.dart';
 import '../../plugin_api/plugin_registry.dart';
 import '../../plugin_api/plugin_scope.dart';
 import '../../theme/discourse_typography.dart';
+import '../avatar_image.dart';
 import '../platform.dart';
 import '../shell_metrics.dart';
 import '../shell_scope.dart';
 import '../topic_title.dart';
 import 'controller.dart';
 import 'draft_tabs.dart';
+import 'mobile_identity.dart';
 import 'mobile_more.dart';
 import 'placement_icon.dart';
 import 'presentation_controller.dart';
@@ -242,7 +244,12 @@ class ComposerHeader extends StatelessWidget {
         if (composer.canSaveDraft && !target.isEdit)
           _DraftSaveFailure(composer: composer),
       ];
-      final reply = target is ReplyComposerTarget ? target : null;
+      final identity = ComposerMobileIdentity.of(context);
+      final reply =
+          target is ReplyComposerTarget || target is PostEditingComposerTarget
+          ? target
+          : null;
+      final username = identity?.username ?? target.replyToUsername;
       return SizedBox(
         key: const ValueKey('composer-header'),
         width: double.infinity,
@@ -253,6 +260,20 @@ class ComposerHeader extends StatelessWidget {
                   Row(
                     spacing: DSpacing.controlGap,
                     children: [
+                      if (identity != null)
+                        DAvatar.frame(
+                          child: AvatarImage(
+                            key: const ValueKey('composer-mobile-reply-avatar'),
+                            url: identity.avatarUrl,
+                            size: 30,
+                            fallback: DAvatarFallback(
+                              child: Text(
+                                identity.username.characters.first
+                                    .toUpperCase(),
+                              ),
+                            ),
+                          ),
+                        ),
                       if (reply == null)
                         const Spacer()
                       else
@@ -268,9 +289,11 @@ class ComposerHeader extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.titleSmall,
                               ),
-                              if (reply.replyToUsername case final username?)
+                              if (username != null)
                                 Text(
-                                  '@$username',
+                                  reply is PostEditingComposerTarget
+                                      ? '${context.l10n.editPost(reply.editingPostNumber.toString())} · @$username'
+                                      : '@$username',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.labelSmall?.copyWith(

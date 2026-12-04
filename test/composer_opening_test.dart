@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/topic.dart';
+import 'package:discourse_native/src/models/user_card.dart';
 import 'package:discourse_native/src/shell/adaptive_shell.dart';
 import 'package:discourse_native/src/shell/composer/panel.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
@@ -52,6 +54,41 @@ void main({bool profile = false}) {
       expect(edit.titleFocus.hasFocus, isFalse);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
+  testWidgets(
+    'phone replies use the author’s card banner under the status area',
+    (tester) async {
+      final shell = await _pumpMobileShell(
+        tester,
+        cards: const {
+          'sam': UserCard(
+            username: 'sam',
+            cardBackgroundUrl: 'https://meta.discourse.org/reply-banner.png',
+          ),
+        },
+      );
+      shell.openTopic(_focusTopic);
+      await tester.pumpAndSettle();
+      shell.openReply();
+      await tester.pumpAndSettle();
+      final sheet = find.byKey(const ValueKey('composer-mobile-sheet'));
+      expect(tester.widget<DSheetContent>(sheet).headerImage, isNotNull);
+      expect(tester.getTopLeft(sheet).dy, lessThan(59));
+      final avatar = find.byKey(const ValueKey('composer-mobile-reply-avatar'));
+      expect(avatar, findsOneWidget);
+      expect(tester.getTopLeft(avatar).dy, greaterThan(59));
+      expect(
+        find.descendant(of: sheet, matching: find.text('@sam')),
+        findsOneWidget,
+      );
+      expect(shell.visibleComposer!.focus.hasPrimaryFocus, isTrue);
+      expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.iOS,
@@ -361,6 +398,7 @@ const _focusPost = Post(
 Future<ShellController> _pumpMobileShell(
   WidgetTester tester, {
   int trustLevel = 0,
+  Map<String, UserCard> cards = const {},
   void Function(FakeDiscourseApi)? onApi,
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -378,6 +416,7 @@ Future<ShellController> _pumpMobileShell(
   );
   final api = FakeDiscourseApi(
     user: user,
+    cards: cards,
     feeds: const {'/latest.json': []},
     creatableFeedPaths: const {'/latest.json'},
     topics: {

@@ -505,7 +505,8 @@ class ComposerPanel extends StatelessWidget {
                                 child: LayoutBuilder(
                                   builder: (context, constraints) {
                                     final fields = <Widget>[
-                                      if (target is ReplyComposerTarget &&
+                                      if (!mobile &&
+                                          target is ReplyComposerTarget &&
                                           constraints.maxHeight >= 80)
                                         ConstrainedBox(
                                           constraints: BoxConstraints(
