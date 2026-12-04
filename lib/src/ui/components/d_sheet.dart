@@ -761,9 +761,13 @@ class _DSheetPageMotionScope extends InheritedWidget {
 // A retained sheet stays visible beneath picker routes. Its keyboard belongs
 // to its own editor, so another route's focus handoff must not resize it.
 class _DSheetRetainedKeyboardInsets extends StatefulWidget {
-  const _DSheetRetainedKeyboardInsets({required this.child});
+  const _DSheetRetainedKeyboardInsets({
+    required this.child,
+    this.waitForKeyboardRestore = false,
+  });
 
   final Widget child;
+  final bool waitForKeyboardRestore;
 
   @override
   State<_DSheetRetainedKeyboardInsets> createState() =>
@@ -772,15 +776,63 @@ class _DSheetRetainedKeyboardInsets extends StatefulWidget {
 
 class _DSheetRetainedKeyboardInsetsState
     extends State<_DSheetRetainedKeyboardInsets> {
+  static const _keyboardRestoreWindow = Duration(milliseconds: 350);
+
   EdgeInsets? _insets;
   EdgeInsets? _padding;
+  bool _covered = false;
+  FocusNode? _restoringEditor;
+  Timer? _keyboardRestore;
+
+  void _waitForKeyboard() {
+    final focus = FocusManager.instance.primaryFocus;
+    final editor = focus?.context?.findAncestorStateOfType<EditableTextState>();
+    if (focus == null || editor == null) return;
+    final owner = editor.context
+        .findAncestorStateOfType<_DSheetRetainedKeyboardInsetsState>();
+    if (owner != this) return;
+    _restoringEditor = focus..addListener(_editorFocusChanged);
+    _keyboardRestore = Timer(_keyboardRestoreWindow, () {
+      setState(_finishKeyboardRestore);
+    });
+  }
+
+  void _editorFocusChanged() {
+    if (_restoringEditor?.hasPrimaryFocus == false) {
+      setState(_finishKeyboardRestore);
+    }
+  }
+
+  void _finishKeyboardRestore() {
+    _keyboardRestore?.cancel();
+    _keyboardRestore = null;
+    _restoringEditor?.removeListener(_editorFocusChanged);
+    _restoringEditor = null;
+  }
+
+  @override
+  void dispose() {
+    _finishKeyboardRestore();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
     valueListenable: DOverlayRoute.modalCoverCountOf(context),
     builder: (context, covers, child) {
       final media = MediaQuery.of(context);
-      if (covers == 0 || _insets == null) {
+      final covered = covers > 0;
+      final inset = media.viewInsets.bottom;
+      final heldInset = _insets?.bottom ?? 0;
+      if (covered || inset >= heldInset) {
+        _finishKeyboardRestore();
+      } else if (_covered && widget.waitForKeyboardRestore) {
+        // A dismissed picker can uncover the sheet before the restored
+        // editor's keyboard reports its first frame.
+        _waitForKeyboard();
+      }
+      _covered = covered;
+      if (_insets == null || (!covered && _restoringEditor == null)) {
         _insets = media.viewInsets;
         _padding = media.padding;
       }
@@ -1559,7 +1611,10 @@ Widget _sheetLayout(
     },
   );
   final retainedLayout = retainKeyboardInsets
-      ? _DSheetRetainedKeyboardInsets(child: layout)
+      ? _DSheetRetainedKeyboardInsets(
+          waitForKeyboardRestore: extendBehindKeyboard,
+          child: layout,
+        )
       : layout;
   // Reading pages use their host's remaining inset. Restoring the raw view
   // inset after a Scaffold has resized would reserve the keyboard twice.

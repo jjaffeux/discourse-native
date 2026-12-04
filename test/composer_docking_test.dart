@@ -1822,13 +1822,21 @@ void main() {
         await tester.pump(const Duration(milliseconds: 60));
         expect(picker, findsOneWidget);
         expectStill();
-        setKeyboard(keyboard);
-        await tester.pumpAndSettle();
+        await tester.pumpAndSettle(const Duration(milliseconds: 16));
         expect(picker, findsNothing);
         expectStill();
         expect(tester.getRect(panel), bounds[0]);
         expect(composer.focus.hasFocus, isTrue);
         expect(composer.raw, 'Keep the editor in place.');
+
+        // The keyboard may start coming back only after the picker is gone.
+        if (keyboard > 0) {
+          for (final inset in [60.0, 170.0, keyboard]) {
+            setKeyboard(inset);
+            await tester.pump(const Duration(milliseconds: 16));
+            expectStill();
+          }
+        }
 
         // Once the picker is gone, real keyboard changes resize the composer.
         setKeyboard(keyboard == 0 ? 300 : 0);

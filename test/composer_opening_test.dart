@@ -278,6 +278,49 @@ void main({bool profile = false}) {
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
 
   testWidgets(
+    'phone More keeps the editor steady on dismissal if the keyboard stays down',
+    (tester) async {
+      final shell = await _pumpMobileShell(tester);
+      await shell.openNewTopicFromSidebar();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      tester.view.padding = const FakeViewPadding(top: 59);
+      await tester.pumpAndSettle();
+      final composer = shell.visibleComposer!;
+      final editor = find.byKey(const ValueKey('composer-mobile-scroll'));
+      final bar = find.byKey(const ValueKey('composer-action-bar'));
+      final editorBounds = tester.getRect(editor);
+      final barBounds = tester.getRect(bar);
+      await tester.tap(find.byKey(const ValueKey('composer-more')));
+      await tester.pumpAndSettle();
+      final options = find.byWidgetPredicate(
+        (widget) =>
+            widget is DSheetContent &&
+            widget.variant == DSheetVariant.adaptiveMenu,
+      );
+      expect(options, findsOneWidget);
+
+      tester.view.viewInsets = const FakeViewPadding();
+      tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(20, 100));
+      await tester.pumpAndSettle(const Duration(milliseconds: 16));
+      expect(options, findsNothing);
+      expect(composer.titleFocus.hasPrimaryFocus, isTrue);
+      expect(tester.getRect(editor), editorBounds);
+      expect(tester.getRect(bar), barBounds);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.getRect(editor).height, greaterThan(editorBounds.height));
+      expect(tester.getRect(bar).top, greaterThan(barBounds.top));
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
+  testWidgets(
     'phone composer paints the action bar behind both editor corners',
     (tester) async {
       final shell = await _pumpMobileShell(tester, theme: AppTheme.dark);
