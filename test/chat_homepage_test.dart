@@ -315,7 +315,7 @@ void main() {
     expect(find.byType(ChatChannelView), findsOneWidget);
     expect(find.text('General'), findsWidgets);
     await _capture(tester, 'guest-chat-homepage');
-    await tester.tap(find.byKey(const ValueKey('mobile-home-button')));
+    await tester.tap(find.byKey(const ValueKey('mobile-mode-topics')));
     await tester.pumpAndSettle();
     expect(shell.currentContent?.id, 'latest');
     expect(find.byType(ChatChannelView), findsNothing);

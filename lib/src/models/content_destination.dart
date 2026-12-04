@@ -161,6 +161,7 @@ enum CorePage {
   tags('all-tags'),
   users('users'),
   drafts('drafts'),
+  shortcuts('shortcuts'),
   summary('summary'),
   bookmarks('user-bookmarks'),
   activity('activity'),

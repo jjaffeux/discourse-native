@@ -528,22 +528,10 @@ class _SidebarPanelBodyState extends State<_SidebarPanelBody> {
       return _inForumPanel(panels, owner);
     }
 
-    final customSections = [
-      for (final section in sidebar.sections)
-        if (section.id.startsWith('custom-')) section,
-      for (final section in sidebar.sections)
-        if (section.id == 'community' &&
-            section.moreDestinations.any(
-              (destination) => destination.url != null,
-            ))
-          SidebarSection(
-            id: widget.mobile ? 'mobile-shortcuts' : 'community-shortcuts',
-            title: section.title,
-            destinations: section.moreDestinations
-                .where((destination) => destination.url != null)
-                .toList(),
-          ),
-    ];
+    final customSections = sidebarShortcutSections(
+      sidebar.sections,
+      communityId: widget.mobile ? 'mobile-shortcuts' : 'community-shortcuts',
+    );
     final forumSections = [
       for (final section in sidebar.sections)
         if (section.id == 'community')

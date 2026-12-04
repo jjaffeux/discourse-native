@@ -15936,6 +15936,18 @@ abstract class AppLocalizations {
   /// **'Shortcuts'**
   String get shortcutsInstancesidebar;
 
+  /// Title of the mobile forum picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Forums'**
+  String get forums;
+
+  /// Action that opens the mobile forum picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch forum'**
+  String get switchForum;
+
   /// English UI message used by shell/instance_sidebar.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:

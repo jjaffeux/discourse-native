@@ -285,3 +285,22 @@ class SidebarSection {
   /// it, so keep them complete.
   final WidgetBuilder? bodyBuilder;
 }
+
+/// The custom sections and site links displayed in the Shortcuts navigation.
+List<SidebarSection> sidebarShortcutSections(
+  Iterable<SidebarSection> sections, {
+  required String communityId,
+}) => [
+  for (final section in sections)
+    if (section.id.startsWith('custom-')) section,
+  for (final section in sections)
+    if (section.id == 'community' &&
+        section.moreDestinations.any((destination) => destination.url != null))
+      SidebarSection(
+        id: communityId,
+        title: section.title,
+        destinations: section.moreDestinations
+            .where((destination) => destination.url != null)
+            .toList(),
+      ),
+];

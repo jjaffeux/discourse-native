@@ -185,50 +185,16 @@ void main() {
     expect(tester.getRect(handle).top, 16);
     scroll.jumpTo(600);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('mobile-home-button')));
+    await tester.tap(find.byKey(const ValueKey('mobile-forum-picker')));
     await tester.pumpAndSettle();
-    expect(shell.currentContent?.id, 'latest');
-    expect(sheet, findsNothing);
+    expect(find.byKey(const ValueKey('mobile-forum-sheet')), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(shell.currentContent?.topicId, 7);
+    expect(sheet, findsOneWidget);
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('forum mark clears filters and then scrolls Latest to its top', (
-    tester,
-  ) async {
-    final shell = await pumpMobileShellFixture(
-      tester,
-      topics: [
-        for (var id = 1; id <= 60; id++)
-          Topic(id: id, title: 'Discussion $id', slug: 'discussion-$id'),
-      ],
-    );
-    shell.selectTopicListCategory(
-      const TopicCategory(
-        id: 5,
-        name: 'Support',
-        slug: 'support',
-        color: '0088cc',
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('mobile-home-button')));
-    await tester.pumpAndSettle();
-    expect(shell.currentContent?.id, 'latest');
-    expect(shell.currentContent?.topicFilterQuery, isEmpty);
-    final list = find.byType(TopicListView);
-    await tester.drag(list, const Offset(0, -500));
-    await tester.pumpAndSettle();
-    final scroll = tester
-        .state<ScrollableState>(
-          find.descendant(of: list, matching: find.byType(Scrollable)).first,
-        )
-        .position;
-    expect(scroll.pixels, greaterThan(0));
-    await tester.tap(find.byKey(const ValueKey('mobile-home-button')));
-    await tester.pumpAndSettle();
-    expect(scroll.pixels, 0);
-    expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   testWidgets('phone Search keeps the filtered empty footer in view', (
     tester,
   ) async {

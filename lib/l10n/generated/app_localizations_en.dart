@@ -9282,6 +9282,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutsInstancesidebar => 'Shortcuts';
 
   @override
+  String get forums => 'Forums';
+
+  @override
+  String get switchForum => 'Switch forum';
+
+  @override
   String get forum => 'Forum';
 
   @override

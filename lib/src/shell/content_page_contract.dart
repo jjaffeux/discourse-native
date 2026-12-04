@@ -222,6 +222,11 @@ final class ContentPageContract {
             title: _PageTitle.page,
             header: _ShellHeader.none,
           ),
+          CorePage.shortcuts => const ContentPageContract._(
+            title: _PageTitle.page,
+            header: _ShellHeader.none,
+            allowsTopicCreation: false,
+          ),
           CorePage.summary => const ContentPageContract._(
             refreshLoad: PageLoad.summary,
             header: _ShellHeader.desktopHidden,

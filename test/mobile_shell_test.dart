@@ -2694,7 +2694,7 @@ void main() {
         find.byKey(const ValueKey('forum-identity-logo')),
       );
       final home = tester.getRect(
-        find.byKey(const ValueKey('mobile-home-button')),
+        find.byKey(const ValueKey('mobile-forum-picker')),
       );
       final search = tester.getRect(
         find.byKey(const ValueKey('mobile-search-button')),
@@ -4734,6 +4734,7 @@ void main() {
       'Summary',
       'Activity',
       'Threads',
+      'Shortcuts',
     ]);
     expect(tester.takeException(), isNull);
   });
@@ -4760,6 +4761,7 @@ void main() {
       'Summary',
       'Activity',
       'Threads',
+      'Shortcuts',
     ]);
     expect(tester.takeException(), isNull);
   });
@@ -5534,7 +5536,7 @@ void main() {
     }
   });
 
-  _mobileTest('forum identity stays logo-only and goes home at mobile widths', (
+  _mobileTest('forum identity stays logo-only and opens the forum picker', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -5544,7 +5546,7 @@ void main() {
       final identity = find.byType(ForumIdentityHeader);
       final logo = find.byKey(const ValueKey('forum-identity-logo'));
 
-      void expectHomeLogo() {
+      void expectForumLogo() {
         expect(
           find.descendant(of: _header, matching: identity),
           findsOneWidget,
@@ -5567,9 +5569,9 @@ void main() {
           findsNothing,
         );
         final action = tester
-            .getSemantics(find.byKey(const ValueKey('mobile-home-button')))
+            .getSemantics(find.byKey(const ValueKey('mobile-forum-picker')))
             .getSemanticsData();
-        expect(action.label, 'Latest topics');
+        expect(action.label, 'Switch forum');
         expect(action.flagsCollection.isButton, isTrue);
         expect(action.hasAction(ui.SemanticsAction.tap), isTrue);
       }
@@ -5579,13 +5581,22 @@ void main() {
         for (final scale in [1.0, 2.0]) {
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           await tester.pumpAndSettle();
-          expectHomeLogo();
+          expectForumLogo();
           final content = shell.currentContent;
           await tester.tap(logo);
           await tester.pumpAndSettle();
           expect(shell.currentContent, same(content));
           expect(shell.mobileNavigation.sidebarOpen, isFalse);
-          expect(find.text('Remove forum'), findsNothing);
+          expect(
+            find.byKey(const ValueKey('mobile-forum-sheet')),
+            findsOneWidget,
+          );
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const ValueKey('mobile-forum-sheet')),
+            findsNothing,
+          );
           expect(tester.takeException(), isNull);
         }
       }
@@ -5598,21 +5609,58 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expectHomeLogo();
+      expectForumLogo();
       expect(
-        find.byKey(const ValueKey('mobile-home-button')).hitTestable(),
+        find.byKey(const ValueKey('mobile-forum-picker')).hitTestable(),
         findsOneWidget,
       );
       expect(shell.currentContent?.topicId, 7);
-      await tester.tap(find.byKey(const ValueKey('mobile-home-button')));
+      await tester.tap(find.byKey(const ValueKey('mobile-forum-picker')));
       await tester.pumpAndSettle();
-      expect(shell.currentContent?.isTopicList, isTrue);
-      expect(shell.currentContent?.id, 'latest');
-      expectHomeLogo();
+      expect(shell.currentContent?.topicId, 7);
+      expect(find.byKey(const ValueKey('mobile-forum-sheet')), findsOneWidget);
       expect(tester.takeException(), isNull);
     } finally {
       semantics.dispose();
     }
+  });
+
+  _mobileTest('the forum picker selects another saved forum', (tester) async {
+    final other = instance('other.example', title: 'Other forum');
+    await pumpShell(
+      tester,
+      phone,
+      instances: [
+        instance('meta.discourse.org', title: 'Meta'),
+        other,
+      ],
+      api: FakeDiscourseApi(),
+    );
+    final shell = ShellScope.read(tester.element(find.byType(MobileForumRoot)));
+    expect(shell.currentInstance?.title, 'Meta');
+    await tester.tap(find.byKey(const ValueKey('mobile-forum-picker')));
+    await tester.pumpAndSettle();
+    expect(find.text('Forums'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mobile-forum-add')), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey(('mobile-forum', other.url))));
+    await tester.pumpAndSettle();
+    expect(shell.currentInstance?.url, other.url);
+    expect(find.byKey(const ValueKey('mobile-forum-sheet')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  _mobileTest('Shortcuts opens a page of the forum’s saved links', (
+    tester,
+  ) async {
+    final shell = await pumpMobileShellFixture(tester);
+    await _chooseFromPanel(tester, 'Shortcuts');
+    expect(shell.currentContent?.id, 'shortcuts');
+    expect(find.text('Team links'), findsOneWidget);
+    expect(find.text('Handbook'), findsOneWidget);
+    await tester.tap(find.text('Handbook'));
+    await tester.pumpAndSettle();
+    expect(shell.currentContent?.topicId, 7);
+    expect(tester.takeException(), isNull);
   });
 
   _mobileTest(

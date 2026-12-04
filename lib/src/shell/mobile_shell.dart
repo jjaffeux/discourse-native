@@ -19,6 +19,7 @@ import '../plugin_api/plugin_scope.dart';
 import '../plugin_api/site_plugin_api.dart';
 import '../theme/app_theme.dart';
 import 'account_menu_scope.dart';
+import 'add_instance_sheet.dart';
 import 'composer/presentation_scope.dart';
 import 'forum_search.dart';
 import 'forum_theme_surfaces.dart';
@@ -491,23 +492,16 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                                 children: [
                                   DReferenceTextScale(
                                     child: DButton.iconOnly(
-                                      key: const ValueKey('mobile-home-button'),
-                                      tooltip: context.l10n.latestTopics,
+                                      key: const ValueKey(
+                                        'mobile-forum-picker',
+                                      ),
+                                      tooltip: context.l10n.switchForum,
+                                      hasPopup: true,
                                       variant: DButtonVariant.inline,
                                       size: DButtonSize.segment,
-                                      onPressed: () {
-                                        if (!sidebarOpen &&
-                                            selected == MobileTab.topics &&
-                                            route?.isTopicList == true &&
-                                            route?.id == 'latest' &&
-                                            route!.topicFilterQuery.isEmpty) {
-                                          unawaited(
-                                            header.value?.scrollToTop(),
-                                          );
-                                        } else {
-                                          shell.openMobileHome();
-                                        }
-                                      },
+                                      onPressed: () => unawaited(
+                                        _pickForum(context, shell: shell),
+                                      ),
                                       icon: ForumIdentityHeader(
                                         size: 32,
                                         name: instance.title,
@@ -1089,6 +1083,73 @@ class _MobileForumRootState extends State<MobileForumRoot> {
     );
   }
 
+  Future<void> _pickForum(
+    BuildContext context, {
+    required ShellController shell,
+  }) async {
+    final current = shell.currentInstance?.url;
+    final label = context.l10n.forums;
+    final result = await showDSheet<({String? site, bool add})>(
+      context: context,
+      side: DSheetSide.bottom,
+      variant: DSheetVariant.adaptiveMenu,
+      builder: (context, sheet) => DSheetContent(
+        key: const ValueKey('mobile-forum-sheet'),
+        side: DSheetSide.bottom,
+        variant: DSheetVariant.adaptiveMenu,
+        showCloseButton: false,
+        semanticLabel: label,
+        children: [
+          DSheetHeader(children: [DSheetTitle(child: Text(label))]),
+          for (final forum in shell.instances)
+            DItem(
+              key: ValueKey(('mobile-forum', forum.url)),
+              shape: DItemShape.menu,
+              selectionStyle: DItemSelectionStyle.strongNeutral,
+              showSelectionIndicator: false,
+              selected: forum.url == current,
+              onPressed: () => sheet.close((site: forum.url, add: false)),
+              children: [
+                DItemMedia(
+                  child: ForumIdentityHeader(
+                    size: 32,
+                    name: forum.title,
+                    iconUrl: forum.iconUrl,
+                    monogram: forum.monogram,
+                    accentColor: forum.accentColor,
+                  ),
+                ),
+                DItemContent(children: [DItemTitle(child: Text(forum.title))]),
+                if (forum.url == current) const DIcon(DIcons.check, size: 14),
+              ],
+            ),
+          DItem(
+            key: const ValueKey('mobile-forum-add'),
+            shape: DItemShape.menu,
+            onPressed: () => sheet.close((site: null, add: true)),
+            children: [
+              const DItemMedia(child: DIcon(DIcons.plus, size: 17)),
+              DItemContent(
+                children: [DItemTitle(child: Text(context.l10n.addASite))],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (!context.mounted || result == null) return;
+    if (result.add) {
+      await showAddInstanceSheet(context);
+    } else {
+      final index = shell.instances.indexWhere(
+        (site) => site.url == result.site,
+      );
+      if (index >= 0 && result.site != shell.currentInstance?.url) {
+        shell.selectInstance(index);
+      }
+    }
+  }
+
   Future<void> _openDockMenu(BuildContext context) => showDSheet<void>(
     context: context,
     side: DSheetSide.bottom,
@@ -1385,6 +1446,13 @@ List<_DockDestination> _mobilePlaces(
       ),
     ],
     for (final destination in mobileDestinations) page(destination),
+    page(
+      SidebarDestination(
+        id: CorePage.shortcuts.key,
+        label: context.l10n.shortcutsInstancesidebar,
+        icon: DNativeIcons.bolt,
+      ),
+    ),
     // Deleting the last draft from its own page keeps the page open.
     if (destination('drafts') case final drafts?
         when signedIn &&

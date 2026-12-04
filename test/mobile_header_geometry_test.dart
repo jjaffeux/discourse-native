@@ -48,12 +48,12 @@ void main() {
           skipOffstage: false,
         );
         final home = find.byKey(
-          const ValueKey('mobile-home-button'),
+          const ValueKey('mobile-forum-picker'),
           skipOffstage: false,
         );
         final initial = tester.getRect(header);
         final homeCenter = tester.getCenter(home);
-        if (scale == 1) expect(initial.height, 51);
+        if (scale == 1) expect(initial.height, 56);
         void expectStable(String state) {
           expect(tester.getRect(header), initial, reason: state);
           expect(tester.getCenter(home), homeCenter, reason: state);

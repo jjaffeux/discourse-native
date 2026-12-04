@@ -12091,6 +12091,14 @@
   "@shortcutsInstancesidebar": {
     "description": "English UI message used by shell/instance_sidebar.dart. Keep placeholders intact."
   },
+  "forums": "Forums",
+  "@forums": {
+    "description": "Title of the mobile forum picker."
+  },
+  "switchForum": "Switch forum",
+  "@switchForum": {
+    "description": "Action that opens the mobile forum picker."
+  },
   "forum": "Forum",
   "@forum": {
     "description": "English UI message used by shell/instance_sidebar.dart. Keep placeholders intact."

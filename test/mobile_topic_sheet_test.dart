@@ -135,7 +135,7 @@ void main() {
         );
         final buttons = [
           find.byKey(const ValueKey('mobile-menu-button')),
-          find.byKey(const ValueKey('mobile-home-button')),
+          find.byKey(const ValueKey('mobile-forum-picker')),
           find.byKey(const ValueKey('mobile-search-button')),
         ];
         // A phone's notifications are a place in the bar, not a header bell.
