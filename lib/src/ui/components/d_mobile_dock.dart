@@ -594,21 +594,22 @@ class _DMobileDockState extends State<DMobileDock>
     if (selected != null) _recentPlace = selected.key;
   }
 
-  List<DMobileDockPlace> get _barPlaces {
+  List<DMobileDockPlace> get _displayedPlaces {
     final places = widget.places;
-    if (_out || places.length <= _placeColumns) {
-      return places.take(_placeColumns).toList();
-    }
+    if (places.length <= _placeColumns) return places;
     final pinned = _placeColumns - 1;
     final available = places
         .skip(pinned)
         .where((place) => place.canFillRecentSlot);
-    final recent = available
-        .where((place) => place.key == _recentPlace)
-        .firstOrNull;
+    final recent =
+        available.where((place) => place.key == _recentPlace).firstOrNull ??
+        available.firstOrNull;
+    if (recent == null || recent.key == places[pinned].key) return places;
     return [
       ...places.take(pinned),
-      recent ?? available.firstOrNull ?? places[pinned],
+      recent,
+      for (final place in places.skip(pinned))
+        if (place.key != recent.key) place,
     ];
   }
 
@@ -628,7 +629,7 @@ class _DMobileDockState extends State<DMobileDock>
 
   bool get _compact => widget.collapsed || widget.destinationsHidden;
 
-  Iterable<DMobileDockPlace> get _rest => widget.places.skip(_placeColumns);
+  Iterable<DMobileDockPlace> get _rest => _displayedPlaces.skip(_placeColumns);
 
   int get _tiles => math.max(0, widget.places.length - _placeColumns);
 
@@ -1183,16 +1184,23 @@ class _DMobileDockState extends State<DMobileDock>
     _reportOut();
   }
 
-  /// The panel's slots for its places as it stands open, [width] across,
-  /// from its top-start corner.
-  List<Rect> _slots(double width) => widget.geometry
-      .panel(tiles: _tiles)
-      .placeRects(
-        places: widget.places.length,
-        width: width,
-        fixed: widget.notifications != null,
-        action: widget.action != null,
-      );
+  /// The open panel's visible slots in saved order, from its top-start corner.
+  /// This lets the recent tile keep its drawn position during a reorder.
+  List<Rect> _slots(double width) {
+    final displayed = _displayedPlaces;
+    final slots = widget.geometry
+        .panel(tiles: _tiles)
+        .placeRects(
+          places: displayed.length,
+          width: width,
+          fixed: widget.notifications != null,
+          action: widget.action != null,
+        );
+    final byKey = {
+      for (final (index, place) in displayed.indexed) place.key: slots[index],
+    };
+    return [for (final place in widget.places) byKey[place.key]!];
+  }
 
   bool _canMoveBetween(int from, int to) => widget.places
       .getRange(math.min(from, to), math.max(from, to) + 1)
@@ -1402,7 +1410,7 @@ class _DMobileDockState extends State<DMobileDock>
                 selected: place.selected,
                 customSemanticsActions: _readerActions(
                   context,
-                  index: _placeColumns + index,
+                  index: widget.places.indexOf(place),
                 ),
                 onPressed: () {
                   _closeForPress(markPlace: place.key);
@@ -1816,7 +1824,7 @@ class _DMobileDockState extends State<DMobileDock>
       );
 
       final well = tokens.wellFill;
-      final shown = _barPlaces;
+      final shown = _displayedPlaces.take(_placeColumns).toList();
       final fixed = widget.notifications;
       final slots = geometry.rowSlots(
         constraints.maxWidth,
@@ -1862,7 +1870,10 @@ class _DMobileDockState extends State<DMobileDock>
         semanticLabel: place.semanticLabel,
         badge: place.badge,
         selected: place.selected,
-        customSemanticsActions: _readerActions(context, index: index),
+        customSemanticsActions: _readerActions(
+          context,
+          index: widget.places.indexOf(place),
+        ),
         onPressed: () {
           if (_out) _closeForPress(markPlace: place.key);
           place.onPressed();

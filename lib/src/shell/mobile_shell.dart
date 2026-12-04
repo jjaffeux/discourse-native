@@ -996,7 +996,6 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                 }
               },
             ),
-          'profile': ?_profilePlace(context, shell: shell, instance: instance),
           'theme-mode': DMobileDockPlace(
             key: const ValueKey('mobile-mode-theme'),
             icon: ThemeIcon(dark ? ThemeIcons.sun : ThemeIcons.moon, size: 20),
@@ -1044,6 +1043,22 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                 onPressed: () => unawaited(_openDockMenu(context)),
               ),
               for (final name in order) places[name]!,
+              ?_profilePlace(context, shell: shell, instance: instance),
+              DMobileDockPlace(
+                key: const ValueKey('mobile-dock-forum-picker'),
+                icon: ForumIdentityHeader(
+                  size: 24,
+                  name: instance.title,
+                  iconUrl: instance.iconUrl,
+                  monogram: instance.monogram,
+                  accentColor: instance.accentColor,
+                ),
+                label: instance.title,
+                semanticLabel: '${context.l10n.switchForum}, ${instance.title}',
+                canFillRecentSlot: false,
+                canMove: false,
+                onPressed: () => unawaited(_pickForum(context, shell: shell)),
+              ),
             ],
             onFoldNavigation: chrome?.foldNavigation,
             onRevealNavigation: chrome?.revealNavigation,

@@ -862,17 +862,16 @@ void main() {
         expect(recent.hitTestable(), findsOneWidget);
         expect(tester.widget<DMobileDockItem>(recent).selected, isFalse);
         await openDockPanel(tester);
+        expect(recent.hitTestable(), findsOneWidget);
         expect(
-          find.byKey(const ValueKey('Chat')).hitTestable(),
+          find.byKey(DMobileDock.tileKey(const ValueKey('Chat'))).hitTestable(),
           findsOneWidget,
         );
         expect(
-          find
-              .byKey(
-                DMobileDock.tileKey(const ValueKey('A very long destination')),
-              )
-              .hitTestable(),
-          findsOneWidget,
+          find.byKey(
+            DMobileDock.tileKey(const ValueKey('A very long destination')),
+          ),
+          findsNothing,
         );
         expect(tester.takeException(), isNull);
       },
@@ -985,9 +984,7 @@ void main() {
       final moving = tester.getRect(morph);
       expect(moving.top, greaterThan(handle.top));
       expect(moving.height, inExclusiveRange(4, 5));
-      final destination = label == 'Start'
-          ? tester.getCenter(find.byKey(ValueKey(label))).dx
-          : tester.getCenter(find.byKey(const ValueKey('Chat'))).dx;
+      final destination = tester.getCenter(find.byKey(ValueKey(label))).dx;
       if ((destination - handle.center.dx).abs() < .01) {
         expect(moving.center.dx, closeTo(destination, .01));
       } else {
@@ -1591,9 +1588,7 @@ void main() {
         hasDismissAction: true,
       ),
     );
-    final users = tester.getSemantics(
-      find.byKey(DMobileDock.tileKey(const ValueKey('Users'))),
-    );
+    final users = tester.getSemantics(find.byKey(const ValueKey('Users')));
     expect(
       users,
       matchesSemantics(
@@ -1610,11 +1605,11 @@ void main() {
     );
     expect(
       tester.getSemantics(
-        find.byKey(DMobileDock.tileKey(const ValueKey('Inbox'))),
+        find.byKey(DMobileDock.tileKey(const ValueKey('Chat'))),
       ),
       // The first tile takes focus as the panel opens.
       matchesSemantics(
-        label: 'Inbox',
+        label: 'Chat\n100 urgent messages',
         isButton: true,
         hasSelectedState: true,
         hasEnabledState: true,
@@ -2935,18 +2930,18 @@ void main() {
   });
 
   testWidgets('the keyboard goes round the grabber, the head, notifications, '
-      'the action and the grid in saved order', (tester) async {
+      'the action and the grid in displayed order', (tester) async {
     await tester.pumpWidget(fixture(foot: 34, you: you(), selected: 'Users'));
     await tester.pumpAndSettle();
     await openDockPanel(tester);
-    final inbox = DMobileDock.tileKey(const ValueKey('Inbox'));
-    expect(_focusedKey(), inbox);
+    final chat = DMobileDock.tileKey(const ValueKey('Chat'));
+    expect(_focusedKey(), chat);
     await _tab(tester, back: true);
     expect(_focusedKey(), const ValueKey('action'));
     await _tab(tester, back: true);
     expect(_focusedKey(), const ValueKey('notifications'));
     await _tab(tester, back: true);
-    expect(_focusedKey(), const ValueKey('Chat'));
+    expect(_focusedKey(), const ValueKey('Users'));
     await _tab(tester, back: true);
     expect(_focusedKey(), const ValueKey('Topics'));
     await _tab(tester, back: true);
@@ -2956,10 +2951,10 @@ void main() {
     for (var step = 0; step < 6; step++) {
       await _tab(tester);
     }
-    expect(_focusedKey(), inbox);
-    // The current destination occupies its saved slot in the open grid.
+    expect(_focusedKey(), chat);
+    // The next tile follows the place displaced by the recent destination.
     await _tab(tester);
-    expect(_focusedKey(), DMobileDock.tileKey(const ValueKey('Users')));
+    expect(_focusedKey(), DMobileDock.tileKey(const ValueKey('Inbox')));
     await _tab(tester);
     await _tab(tester);
     expect(_focusedKey(), DMobileDock.tileKey(const ValueKey('profile')));

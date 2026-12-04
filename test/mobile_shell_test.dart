@@ -185,7 +185,7 @@ List<String> _dockLabels(WidgetTester tester) => [
       (element.widget as DMobileDockItem).label,
 ];
 
-/// The names on the panel's tiles, you excepted.
+/// The destination names on the panel, excluding its action tiles.
 List<String> _panelLabels(WidgetTester tester) => [
   for (final element
       in find
@@ -194,7 +194,9 @@ List<String> _panelLabels(WidgetTester tester) => [
     if (element.widget.key !=
             DMobileDock.tileKey(const ValueKey('mobile-mode-profile')) &&
         element.widget.key !=
-            DMobileDock.tileKey(const ValueKey('mobile-mode-theme')))
+            DMobileDock.tileKey(const ValueKey('mobile-mode-theme')) &&
+        element.widget.key !=
+            DMobileDock.tileKey(const ValueKey('mobile-dock-forum-picker')))
       (element.widget as DMobileDockItem).label,
 ];
 
@@ -4749,8 +4751,8 @@ void main() {
     await pumpMobileShellFixture(tester);
     expect(await _placesInOrder(tester), [
       'Interface',
-      'Users',
       'Topics',
+      'Users',
       'Chat',
       'Bookmarks',
       'Inbox',
@@ -4960,10 +4962,14 @@ void main() {
     api.userDraftList = const [_topicDraft];
     await shell.draftList.load(shell.currentInstance!, refresh: true);
     await tester.pumpAndSettle();
+    final saved = MobilePlaceOrderController(_site, 'user:reader');
+    addTearDown(saved.dispose);
+    await saved.load();
+    expect(saved.order.take(3), ['destination/drafts', 'panel/chat', 'topics']);
     expect((await _placesInOrder(tester)).take(3), [
       'Drafts',
-      'Chat',
       'Topics',
+      'Chat',
     ]);
     expect(tester.takeException(), isNull);
   });
@@ -5043,10 +5049,7 @@ void main() {
     expect((reveal.icon as DIcon).icon, DIcons.users);
     await openDockPanel(tester);
     expect(_panel, findsOneWidget);
-    expect(
-      tester.widget<DMobileDockItem>(_panelTile('Users')).selected,
-      isTrue,
-    );
+    expect(tester.widget<DMobileDockItem>(users).selected, isTrue);
     expect(shell.mobileNavigation.tab, MobileTab.users);
     await tester.tap(_panelTile('Events'));
     await tester.pumpAndSettle();
@@ -5638,7 +5641,12 @@ void main() {
     );
     final shell = ShellScope.read(tester.element(find.byType(MobileForumRoot)));
     expect(shell.currentInstance?.title, 'Meta');
-    await tester.tap(find.byKey(const ValueKey('mobile-forum-picker')));
+    await openDockPanel(tester);
+    final tile = find.byKey(
+      DMobileDock.tileKey(const ValueKey('mobile-dock-forum-picker')),
+    );
+    expect(tile.hitTestable(), findsOneWidget);
+    await tester.tap(tile);
     await tester.pumpAndSettle();
     expect(find.text('Forums'), findsOneWidget);
     expect(find.byKey(const ValueKey('mobile-forum-add')), findsOneWidget);
