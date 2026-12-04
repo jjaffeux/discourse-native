@@ -637,6 +637,8 @@ class ComposerController extends ChangeNotifier
 
   int get draftRevision => _draftRevision;
 
+  DateTime get draftLastEditedAt => _lastDraftEditAt ?? _openedAt;
+
   // The draft as opened, independent of continuously advancing autosaves.
   ComposerDraft? _savedDraft;
   ComposerTarget? _savedDraftTarget;
@@ -2095,6 +2097,7 @@ class ComposerController extends ChangeNotifier
   }
 
   Timer? _draftTimer;
+  DateTime? _lastDraftEditAt;
   DateTime? _lastDraftSaveAt;
   int _draftFailures = 0;
   bool _draftsGaveUp = false;
@@ -2255,6 +2258,7 @@ class ComposerController extends ChangeNotifier
         (state != ComposerState.editing && state != ComposerState.unresolved)) {
       return;
     }
+    _lastDraftEditAt = _now();
     _draftTimer?.cancel();
 
     if (_discardPromptOpen) {

@@ -231,6 +231,34 @@ class ComposerPanel extends StatelessWidget {
           ),
         );
 
+        final titleField = target.createsTopic || target.editsTopicMetadata
+            ? ComposerDraftPreview(
+                target: composer.discardPreviewTarget,
+                from: composer.discardPreviewFrom,
+                restoration: composer.rollbackAnimation,
+                title: true,
+                style: theme.textTheme.headlineSmall,
+                child: DInput(
+                  key: const ValueKey('composer-topic-title'),
+                  controller: composer.title,
+                  focusNode: composer.titleFocus,
+                  onSubmitted: (_) {
+                    composer.text.selection = const TextSelection.collapsed(
+                      offset: 0,
+                    );
+                    composer.focus.requestFocus();
+                  },
+                  borderless: true,
+                  size: DControlSize.large,
+                  readOnly: !composer.isEditing,
+                  semanticLabel: context.l10n.title,
+                  style: theme.textTheme.headlineSmall,
+                  hintText: context.l10n.giveYourTopicATitle,
+                  textInputAction: TextInputAction.next,
+                ),
+              )
+            : null;
+        final titleInHeader = mobile && target.createsTopic;
         final header = ComposerHeader(
           composer: composer,
           minimized: minimized,
@@ -243,6 +271,7 @@ class ComposerPanel extends StatelessWidget {
           placement: placement,
           onPlacementChanged: onPlacementChanged,
           canDockSide: canDockSide,
+          mobileTitle: titleInHeader ? titleField : null,
         );
 
         // Keyboard motion changes the available height without changing the
@@ -533,8 +562,8 @@ class ComposerPanel extends StatelessWidget {
                                               target.editsTopicMetadata) ||
                                           target.isTaxonomyEdit)
                                         _TopicTaxonomy(composer: composer),
-                                      if (target.createsTopic ||
-                                          target.editsTopicMetadata) ...[
+                                      if (!titleInHeader &&
+                                          titleField != null) ...[
                                         Padding(
                                           padding: EdgeInsets.fromLTRB(
                                             mobile
@@ -547,41 +576,7 @@ class ComposerPanel extends StatelessWidget {
                                             16,
                                             10,
                                           ),
-                                          child: ComposerDraftPreview(
-                                            target:
-                                                composer.discardPreviewTarget,
-                                            from: composer.discardPreviewFrom,
-                                            restoration:
-                                                composer.rollbackAnimation,
-                                            title: true,
-                                            style:
-                                                theme.textTheme.headlineSmall,
-                                            child: DInput(
-                                              key: const ValueKey(
-                                                'composer-topic-title',
-                                              ),
-                                              controller: composer.title,
-                                              focusNode: composer.titleFocus,
-                                              onSubmitted: (_) {
-                                                composer.text.selection =
-                                                    const TextSelection.collapsed(
-                                                      offset: 0,
-                                                    );
-                                                composer.focus.requestFocus();
-                                              },
-                                              borderless: true,
-                                              size: DControlSize.large,
-                                              readOnly: !composer.isEditing,
-                                              semanticLabel: context.l10n.title,
-                                              style:
-                                                  theme.textTheme.headlineSmall,
-                                              hintText: context
-                                                  .l10n
-                                                  .giveYourTopicATitle,
-                                              textInputAction:
-                                                  TextInputAction.next,
-                                            ),
-                                          ),
+                                          child: titleField,
                                         ),
                                         if (!mobile)
                                           const DSeparator(
@@ -661,6 +656,7 @@ class ComposerPanel extends StatelessWidget {
                                       return _MobileComposerViewport(
                                         header: header,
                                         composer: composer,
+                                        pinHeader: !titleInHeader,
                                         child: content,
                                       );
                                     }
@@ -748,17 +744,19 @@ class ComposerPanel extends StatelessWidget {
   }
 }
 
-/// The mobile title and growing editor share one viewport. The pinned sliver
-/// paints its transparent header above content as the title scrolls behind it.
+/// The mobile title and growing editor share one viewport. A reply's identity
+/// stays visible while its body scrolls.
 class _MobileComposerViewport extends StatefulWidget {
   const _MobileComposerViewport({
     required this.header,
     required this.composer,
+    required this.pinHeader,
     required this.child,
   });
 
   final Widget header;
   final ComposerController composer;
+  final bool pinHeader;
   final Widget child;
 
   @override
@@ -842,21 +840,28 @@ class _MobileComposerViewportState extends State<_MobileComposerViewport> {
                   key: const ValueKey('composer-mobile-scroll'),
                   controller: _scroll,
                   slivers: [
-                    PinnedHeaderSliver(
-                      child: DSheetDragRegion(
-                        child: Stack(
-                          children: [
-                            if (_scrolled)
-                              const Positioned.fill(
-                                child: DGradientBlur(
-                                  key: ValueKey('composer-header-blur'),
+                    if (widget.pinHeader)
+                      PinnedHeaderSliver(
+                        child: DSheetDragRegion(
+                          child: Stack(
+                            children: [
+                              if (_scrolled)
+                                const Positioned.fill(
+                                  child: DGradientBlur(
+                                    key: ValueKey('composer-header-blur'),
+                                  ),
                                 ),
-                              ),
-                            RepaintBoundary(child: widget.header),
-                          ],
+                              RepaintBoundary(child: widget.header),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      SliverToBoxAdapter(
+                        child: DSheetDragRegion(
+                          child: RepaintBoundary(child: widget.header),
                         ),
                       ),
-                    ),
                     SliverLayoutBuilder(
                       builder: (context, scrollConstraints) =>
                           SliverToBoxAdapter(
@@ -959,10 +964,6 @@ class _ComposerBottom extends StatelessWidget {
           if (composer.target.isPlugin && composer.uploads.isNotEmpty)
             ComposerUploadQueue(composer: composer),
           child,
-          if (actionBar case final bar?) ...[
-            const SizedBox(height: DSpacing.controlGap),
-            bar,
-          ],
         ],
       ),
     );
@@ -977,9 +978,32 @@ class _ComposerBottom extends StatelessWidget {
       restingClearance,
       keyboard + DMobileDockGeometry.inset,
     );
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomClearance),
-      child: content,
+    final tokens = DTokens.of(context);
+    // The dock is also the backdrop visible around the editor's lower corners.
+    return ColoredBox(
+      color: tokens.wellFill,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomClearance),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DCard(
+              spacing: 0,
+              border: false,
+              backgroundColor: tokens.background,
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(DRadius.panel),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: DSpacing.controlGap),
+                child: content,
+              ),
+            ),
+            ?actionBar,
+          ],
+        ),
+      ),
     );
   }
 }

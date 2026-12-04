@@ -31,6 +31,7 @@ class ComposerHeader extends StatelessWidget {
     this.placement = ComposerPlacement.right,
     this.onPlacementChanged,
     this.canDockSide,
+    this.mobileTitle,
   });
 
   static const double height = readerHeaderHeight;
@@ -44,6 +45,7 @@ class ComposerHeader extends StatelessWidget {
   final ComposerPlacement placement;
   final ValueChanged<ComposerPlacement>? onPlacementChanged;
   final bool? canDockSide;
+  final Widget? mobileTitle;
 
   @override
   Widget build(BuildContext context) =>
@@ -233,13 +235,14 @@ class ComposerHeader extends StatelessWidget {
     }
 
     if (context.isTouch) {
+      final more = target.isPlugin
+          ? null
+          : MobileComposerMore(
+              composer: composer,
+              modeLabel: modeLabel,
+              registry: registry,
+            );
       final status = [
-        if (!target.isPlugin)
-          MobileComposerMore(
-            composer: composer,
-            modeLabel: modeLabel,
-            registry: registry,
-          ),
         ...pluginControls,
         if (composer.canSaveDraft && !target.isEdit)
           _DraftSaveFailure(composer: composer),
@@ -250,73 +253,90 @@ class ComposerHeader extends StatelessWidget {
           ? target
           : null;
       final username = identity?.username ?? target.replyToUsername;
+      if (mobileTitle == null &&
+          more == null &&
+          status.isEmpty &&
+          reply == null) {
+        return const SizedBox(
+          key: ValueKey('composer-header'),
+          height: DSpacing.sm,
+        );
+      }
       return SizedBox(
         key: const ValueKey('composer-header'),
         width: double.infinity,
-        child: status.isEmpty && reply == null
-            ? const SizedBox(height: DSpacing.sm)
-            : DSheetHeader(
-                children: [
-                  Row(
-                    spacing: DSpacing.controlGap,
-                    children: [
-                      if (identity != null)
-                        DAvatar.frame(
-                          child: AvatarImage(
-                            key: const ValueKey('composer-mobile-reply-avatar'),
-                            url: identity.avatarUrl,
-                            size: 30,
-                            fallback: DAvatarFallback(
-                              child: Text(
-                                identity.username.characters.first
-                                    .toUpperCase(),
-                              ),
+        child: Padding(
+          padding: const EdgeInsets.only(top: DSpacing.lg),
+          child: DSheetHeader(
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  spacing: DSpacing.controlGap,
+                  children: [
+                    if (identity != null)
+                      DAvatar.frame(
+                        child: AvatarImage(
+                          key: const ValueKey('composer-mobile-reply-avatar'),
+                          url: identity.avatarUrl,
+                          size: 30,
+                          fallback: DAvatarFallback(
+                            child: Text(
+                              identity.username.characters.first.toUpperCase(),
                             ),
                           ),
                         ),
-                      if (reply == null)
-                        const Spacer()
-                      else
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              TopicTitle(
-                                reply.topicTitle,
-                                siteUrl: reply.siteUrl,
-                                maxLines: 2,
+                      ),
+                    if (reply == null)
+                      Expanded(child: mobileTitle ?? const SizedBox.shrink())
+                    else
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TopicTitle(
+                              reply.topicTitle,
+                              siteUrl: reply.siteUrl,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            if (username != null)
+                              Text(
+                                reply is PostEditingComposerTarget
+                                    ? '${context.l10n.editPost(reply.editingPostNumber.toString())} · @$username'
+                                    : '@$username',
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleSmall,
-                              ),
-                              if (username != null)
-                                Text(
-                                  reply is PostEditingComposerTarget
-                                      ? '${context.l10n.editPost(reply.editingPostNumber.toString())} · @$username'
-                                      : '@$username',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: DTokens.of(context).mutedForeground,
-                                  ),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: DTokens.of(context).mutedForeground,
                                 ),
-                            ],
-                          ),
+                              ),
+                          ],
                         ),
-                      Flexible(
+                      ),
+                    if (status.isNotEmpty)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: constraints.maxWidth * .4,
+                        ),
                         child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           reverse: true,
                           child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             spacing: DSpacing.controlGap,
                             children: status,
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ],
+                    ?more,
+                  ],
+                ),
               ),
+            ],
+          ),
+        ),
       );
     }
 

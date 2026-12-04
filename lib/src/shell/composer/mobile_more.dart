@@ -24,6 +24,8 @@ class MobileComposerMore extends StatelessWidget {
   final String modeLabel;
   final PluginRegistry registry;
 
+  static const _recentDraftLimit = 10;
+
   DIconData _modeIcon(ComposerTarget target, {bool whisper = false}) =>
       switch (target) {
         ReplyComposerTarget() => whisper ? DIcons.farEyeSlash : DIcons.reply,
@@ -54,17 +56,12 @@ class MobileComposerMore extends StatelessWidget {
             topic != null &&
             topic.id == reply.topicId &&
             shell.canReplyAsNewTopic(topic);
-        final drafts = shell.liveComposers
-            .where(
-              (draft) => draft.target.siteUrl == site && draft.canSaveDraft,
-            )
-            .toList();
         final feed = shell.draftList.feedFor(site);
         final options = <Widget>[
           if (canLink)
             DDropdownMenuItem(
               key: const ValueKey('composer-linked-topic'),
-              leading: const DIcon(DIcons.link),
+              leading: const DIcon(DIcons.penToSquare),
               description: strings.composerLinkedTopicDescription,
               onPressed: !active
                   ? null
@@ -129,12 +126,35 @@ class MobileComposerMore extends StatelessWidget {
             ),
           ...registry.composerOptions(context, composer.activeEditor),
         ];
-        final savedDrafts = feed.drafts.where(
-          (draft) =>
-              draft.key != target.draftKey &&
-              !drafts.any((editor) => editor.target.draftKey == draft.key),
-        );
+        final liveDrafts = {
+          for (final draft in shell.liveComposers)
+            if (draft.target.siteUrl == site &&
+                draft.target.draftKey != target.draftKey &&
+                draft.canSaveDraft)
+              draft.target.draftKey: draft,
+        };
+        // Core orders this feed by last update. A live editor takes the place
+        // of its saved copy so selecting it retains its current changes.
+        final savedDrafts = {
+          for (final draft in feed.drafts)
+            if (draft.key != target.draftKey) draft.key: draft,
+        };
+        final deviceDrafts =
+            liveDrafts.values
+                .where(
+                  (draft) => !savedDrafts.containsKey(draft.target.draftKey),
+                )
+                .toList()
+              ..sort(
+                (a, b) => b.draftLastEditedAt.compareTo(a.draftLastEditedAt),
+              );
+        final recentDraftKeys = [
+          for (final draft in deviceDrafts) draft.target.draftKey,
+          ...savedDrafts.keys,
+        ].take(_recentDraftLimit);
         return DDropdownMenu(
+          sheetOnMobile: true,
+          mobileSheetVariant: DSheetVariant.adaptiveMenu,
           onOpenChange: (open, _) {
             if (open && canLoad) {
               unawaited(shell.draftList.load(instance, refresh: true));
@@ -144,41 +164,54 @@ class MobileComposerMore extends StatelessWidget {
             width: 292,
             align: DPopoverAlign.end,
             semanticLabel: strings.moreActions,
+            highlightInitialFocus: false,
             children: [
-              DDropdownMenuLabel(child: Text(modeLabel)),
-              ...options,
-              if (canLoad || drafts.length > 1 || savedDrafts.isNotEmpty) ...[
-                const DDropdownMenuSeparator(inset: true),
+              if (options.isNotEmpty) ...[
+                DDropdownMenuLabel(child: Text(modeLabel)),
+                ...options,
+              ],
+              if (canLoad || recentDraftKeys.isNotEmpty) ...[
+                if (options.isNotEmpty)
+                  const DDropdownMenuSeparator(inset: true),
                 DDropdownMenuLabel(child: Text(strings.drafts)),
-                for (final draft in drafts)
-                  if (!identical(draft, composer))
+                for (final key in recentDraftKeys)
+                  if (liveDrafts[key] case final draft?)
                     DDropdownMenuItem(
+                      key: ValueKey(('composer-recent-draft', key)),
                       onPressed: () => shell.selectComposer(draft),
                       leading: DIcon(
                         _modeIcon(draft.target, whisper: draft.whisper),
                       ),
                       child: ListenableBuilder(
                         listenable: draft.title,
-                        builder: (context, _) =>
-                            Text(composerDraftLabel(draft)),
+                        builder: (context, _) => Text(
+                          composerDraftLabel(draft),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                  else if (savedDrafts[key] case final draft?)
+                    DDropdownMenuItem(
+                      key: ValueKey(('composer-recent-draft', key)),
+                      onPressed: draft.canResume
+                          ? () => unawaited(shell.resumeDraft(site, draft))
+                          : null,
+                      leading: DIcon(
+                        draft.isPrivateMessage
+                            ? DIcons.envelope
+                            : draft.isNewTopic || draft.isEdit
+                            ? DIcons.penToSquare
+                            : draft.data?.whisper == true
+                            ? DIcons.farEyeSlash
+                            : DIcons.reply,
+                      ),
+                      child: Text(
+                        draft.displayTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                for (final draft in savedDrafts)
-                  DDropdownMenuItem(
-                    onPressed: draft.canResume
-                        ? () => unawaited(shell.resumeDraft(site, draft))
-                        : null,
-                    leading: DIcon(
-                      draft.isPrivateMessage
-                          ? DIcons.envelope
-                          : draft.isNewTopic || draft.isEdit
-                          ? DIcons.penToSquare
-                          : draft.data?.whisper == true
-                          ? DIcons.farEyeSlash
-                          : DIcons.reply,
-                    ),
-                    child: Text(draft.displayTitle),
-                  ),
                 if (feed.loading)
                   DDropdownMenuLabel(
                     child: Text(strings.loadingDraftsTopiccreatebutton),

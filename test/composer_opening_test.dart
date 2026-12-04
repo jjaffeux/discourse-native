@@ -1,10 +1,13 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:discourse_native/discourse_ui.dart';
+import 'package:discourse_native/src/models/composer_draft.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/models/user_card.dart';
+import 'package:discourse_native/src/models/user_draft.dart';
 import 'package:discourse_native/src/shell/adaptive_shell.dart';
 import 'package:discourse_native/src/shell/composer/panel.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
@@ -83,6 +86,15 @@ void main({bool profile = false}) {
       final avatar = find.byKey(const ValueKey('composer-mobile-reply-avatar'));
       expect(avatar, findsOneWidget);
       expect(tester.getTopLeft(avatar).dy, greaterThan(59));
+      final more = find.byKey(const ValueKey('composer-reply-options'));
+      expect(
+        tester.getCenter(more).dy,
+        closeTo(tester.getCenter(avatar).dy, 1),
+      );
+      expect(
+        tester.getRect(sheet).right - tester.getRect(more).right,
+        DSpacing.md,
+      );
       expect(
         find.descendant(of: sheet, matching: find.text('@sam')),
         findsOneWidget,
@@ -96,38 +108,90 @@ void main({bool profile = false}) {
     }),
   );
 
-  testWidgets('phone More changes the kind and keeps the original draft', (
-    tester,
-  ) async {
-    final shell = await _pumpMobileShell(tester);
-    await shell.openNewTopicFromSidebar();
-    await tester.pumpAndSettle();
-    final topic = shell.visibleComposer!;
-    topic.title.text = 'Workshop notes';
-    topic.text.text = 'Bring a copy of the agenda.';
-    await tester.pumpAndSettle();
-    final more = find.byKey(const ValueKey('composer-more'));
-    await tester.tap(more);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('composer-change-to-message')));
-    await tester.pumpAndSettle();
-    final message = shell.visibleComposer!;
-    expect(message.target.isPrivateMessage, isTrue);
-    expect(message.title.text, 'Workshop notes');
-    expect(message.raw, 'Bring a copy of the agenda.');
-    expect(topic.target.draftKey, isNot(message.target.draftKey));
-    expect(shell.liveComposers, contains(topic));
-    await tester.tap(more);
-    await tester.pumpAndSettle();
-    expect(find.text('Drafts'), findsOneWidget);
-    expect(find.text('Workshop notes').hitTestable(), findsOneWidget);
-    for (final draft in [topic, message]) {
-      await tester.runAsync(draft.finishDraftSaves);
-    }
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  testWidgets(
+    'phone More changes the kind and keeps the original draft',
+    (tester) async {
+      late FakeDiscourseApi api;
+      final shell = await _pumpMobileShell(
+        tester,
+        onApi: (value) => api = value,
+      );
+      await shell.openNewTopicFromSidebar();
+      await tester.pumpAndSettle();
+      final topic = shell.visibleComposer!;
+      topic.title.text = 'Workshop notes';
+      topic.text.text = 'Bring a copy of the agenda.';
+      await tester.pumpAndSettle();
+      final more = find.byKey(const ValueKey('composer-more'));
+      final title = find.byKey(const ValueKey('composer-topic-title'));
+      final sheet = find.byKey(const ValueKey('composer-mobile-sheet'));
+      expect(tester.getCenter(more).dy, closeTo(tester.getCenter(title).dy, 1));
+      expect(
+        tester.getRect(sheet).right - tester.getRect(more).right,
+        DSpacing.md,
+      );
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      final options = find.byWidgetPredicate(
+        (widget) =>
+            widget is DSheetContent &&
+            widget.variant == DSheetVariant.adaptiveMenu,
+      );
+      expect(options, findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('composer-change-to-message')),
+      );
+      await tester.pumpAndSettle();
+      final message = shell.visibleComposer!;
+      expect(message.target.isPrivateMessage, isTrue);
+      expect(message.title.text, 'Workshop notes');
+      expect(message.raw, 'Bring a copy of the agenda.');
+      expect(topic.target.draftKey, isNot(message.target.draftKey));
+      expect(shell.liveComposers, contains(topic));
+      const data = ComposerDraft(reply: 'A saved draft');
+      api.userDraftList = [
+        UserDraft(key: message.target.draftKey, sequence: 1, data: data),
+        for (var index = 0; index < 12; index++)
+          UserDraft(
+            key: 'topic_$index',
+            sequence: 1,
+            data: data,
+            topicId: index,
+            title: 'Saved draft $index',
+          ),
+      ];
+      api.userDraftList.insert(
+        2,
+        UserDraft(key: topic.target.draftKey, sequence: 1, data: data),
+      );
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(find.text('Drafts'), findsOneWidget);
+      expect(find.text('Workshop notes').hitTestable(), findsOneWidget);
+      final draftRows = tester.widgetList<DDropdownMenuItem>(
+        find.descendant(of: options, matching: find.byType(DDropdownMenuItem)),
+      );
+      final recentKeys = draftRows
+          .map((row) => row.key)
+          .whereType<ValueKey<(String, String)>>()
+          .map((key) => key.value.$2);
+      expect(recentKeys, [
+        'topic_0',
+        topic.target.draftKey,
+        for (var index = 1; index < 9; index++) 'topic_$index',
+      ]);
+      for (final draft in [topic, message]) {
+        await tester.runAsync(draft.finishDraftSaves);
+      }
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets('an eligible phone reply can send without bumping', (
     tester,
@@ -150,7 +214,7 @@ void main({bool profile = false}) {
     await tester.tap(find.byKey(const ValueKey('composer-no-bump')));
     await tester.pumpAndSettle();
     expect(composer.noBump, isTrue);
-    await tester.tapAt(const Offset(380, 350));
+    await tester.tapAt(const Offset(380, 150));
     await tester.pumpAndSettle();
     await tester.runAsync(() => shell.submitComposer(composer: composer));
     await tester.pumpAndSettle();
@@ -213,6 +277,52 @@ void main({bool profile = false}) {
     await tester.pumpWidget(const SizedBox.shrink());
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
 
+  testWidgets(
+    'phone composer paints the action bar behind both editor corners',
+    (tester) async {
+      final shell = await _pumpMobileShell(tester, theme: AppTheme.dark);
+      await shell.openNewTopicFromSidebar();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      tester.view.padding = const FakeViewPadding(top: 59);
+      await tester.pumpAndSettle();
+      final bar = find.byKey(const ValueKey('composer-action-bar'));
+      final seam = tester.getRect(bar);
+      final tokens = DTokens.of(tester.element(bar));
+      final pixels = (await tester.runAsync(() async {
+        final builder = ui.SceneBuilder();
+        tester.binding.renderViews.single.debugLayer!.addToScene(builder);
+        final scene = builder.build();
+        final image = await scene.toImage(390, 844);
+        try {
+          return await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        } finally {
+          image.dispose();
+          scene.dispose();
+        }
+      }))!;
+      int pixel(double x, double y) {
+        final offset = (y.floor() * 390 + x.floor()) * 4;
+        return Color.fromARGB(
+          pixels.getUint8(offset + 3),
+          pixels.getUint8(offset),
+          pixels.getUint8(offset + 1),
+          pixels.getUint8(offset + 2),
+        ).toARGB32();
+      }
+
+      final dockColor = tokens.wellFill.toARGB32();
+      expect(pixel(seam.center.dx, seam.top + 2), dockColor);
+      expect(pixel(seam.left + 2, seam.top - 2), dockColor);
+      expect(pixel(seam.right - 3, seam.top - 2), dockColor);
+      expect(pixel(seam.center.dx, seam.top - 2), tokens.background.toARGB32());
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
   for (final dismissal in ['swipe', 'close']) {
     testWidgets(
       'mobile composer $dismissal keeps the dock down while its keyboard retracts',
@@ -233,7 +343,7 @@ void main({bool profile = false}) {
 
         if (dismissal == 'swipe') {
           await tester.dragFrom(
-            tester.getCenter(find.byKey(const ValueKey('composer-header'))),
+            tester.getCenter(find.byKey(const ValueKey('sheet-drag-handle'))),
             const Offset(0, 300),
           );
         } else {
@@ -398,6 +508,7 @@ const _focusPost = Post(
 Future<ShellController> _pumpMobileShell(
   WidgetTester tester, {
   int trustLevel = 0,
+  ThemeData? theme,
   Map<String, UserCard> cards = const {},
   void Function(FakeDiscourseApi)? onApi,
 }) async {
@@ -457,7 +568,9 @@ Future<ShellController> _pumpMobileShell(
     ShellScope(
       controller: shell,
       child: MaterialApp(
-        theme: AppTheme.light.copyWith(platform: defaultTargetPlatform),
+        theme: (theme ?? AppTheme.light).copyWith(
+          platform: defaultTargetPlatform,
+        ),
         home: const AdaptiveShell(),
       ),
     ),
