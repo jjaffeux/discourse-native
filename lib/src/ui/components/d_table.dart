@@ -100,6 +100,7 @@ class _VirtualizedRowList extends ListView {
     super.padding,
     super.controller,
     super.primary,
+    super.scrollCacheExtent,
     super.findChildIndexCallback,
     required super.itemCount,
     required super.itemBuilder,
@@ -411,6 +412,10 @@ class _DTableState extends State<DTable> {
           constraints.hasBoundedHeight,
           'Lazy tables require bounded height.',
         );
+        final useShortRowCache =
+            Theme.of(context).platform == TargetPlatform.android &&
+            constraints.maxWidth < 600 &&
+            !MediaQuery.accessibleNavigationOf(context);
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           controller: widget.controller,
@@ -433,6 +438,11 @@ class _DTableState extends State<DTable> {
                       ),
                       controller: widget.verticalScrollController,
                       primary: false,
+                      // Stage roughly the next row without mounting the default
+                      // cache band's worth of cells when the table first opens.
+                      scrollCacheExtent: useShortRowCache
+                          ? const ScrollCacheExtent.pixels(48)
+                          : null,
                       findChildIndexCallback: widget.findChildIndexCallback,
                       itemCount: widget.rowCount == 0 ? 1 : widget.rowCount,
                       itemBuilder: (context, index) {
