@@ -139,6 +139,60 @@ final calendarExamples = ComponentExamples(
 )''',
       builder: (_) => const _EventScheduleExample(),
     ),
+    StyleguideExample(
+      title: 'Phone event hours',
+      description:
+          'Overlapping events sit on the hour rail at their start and duration.',
+      states: const ['Mobile', 'Overlap', 'RSVP'],
+      code: '''DCalendarHourGrid(
+  dayStart: dayStart,
+  dayEnd: dayEnd,
+  now: now,
+  events: events,
+  formatTime: formatTime,
+  empty: empty,
+)''',
+      builder: (context) {
+        final day = DateTime(2026, 9, 23);
+        DateTime at(int hour, [int minute = 0]) =>
+            DateTime(day.year, day.month, day.day, hour, minute);
+        final formatTime = DateFormat.jm();
+        void open(String title) => DToast.show(context, title);
+        return _frame(
+          DCalendarHourGrid(
+            dayStart: day,
+            dayEnd: at(24),
+            now: at(9, 42),
+            formatTime: formatTime.format,
+            empty: const DEmpty(
+              children: [DEmptyDescription('Nothing planned')],
+            ),
+            events: [
+              DCalendarHourEvent(
+                id: 'check-in',
+                title: 'Team check-in',
+                start: at(9),
+                end: at(10, 30),
+                time: '9 am – 10:30 am',
+                metadata: 'Engineering',
+                attending: true,
+                onPressed: () => open('Team check-in'),
+              ),
+              DCalendarHourEvent(
+                id: 'questions',
+                title: 'Community questions',
+                start: at(9, 30),
+                end: at(11),
+                time: '9:30 am – 11 am',
+                color: Colors.teal,
+                onPressed: () => open('Community questions'),
+              ),
+            ],
+          ),
+          width: 390,
+        );
+      },
+    ),
   ],
 );
 

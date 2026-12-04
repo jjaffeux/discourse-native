@@ -25,6 +25,7 @@ void main() {
       'Reference demo',
       'Compact event month',
       'Event schedule',
+      'Phone event hours',
     ]);
   });
 
@@ -58,6 +59,10 @@ void main() {
         expect(find.byType(DKalenderCompactMonthBody), findsOneWidget);
       } else if (example.title == 'Event schedule') {
         expect(find.byType(DCalendarScheduleEntry), findsNWidgets(4));
+      } else if (example.title == 'Phone event hours') {
+        expect(find.byType(DCalendarHourGrid), findsOneWidget);
+        expect(find.text('Team check-in'), findsOneWidget);
+        expect(find.text('Community questions'), findsOneWidget);
       } else {
         expect(find.byType(DCalendar), findsAtLeastNWidgets(1));
       }
