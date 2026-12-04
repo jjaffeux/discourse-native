@@ -1227,7 +1227,10 @@ final class _EventCalendarState extends State<EventCalendar> {
         compact: compact,
         formatTime: _scheduleClock,
         empty: compact
-            ? DEmpty(children: [DEmptyDescription(context.l10n.nothingPlanned)])
+            ? DEmpty(
+                padding: const EdgeInsets.all(DSpacing.sm),
+                children: [DEmptyDescription(context.l10n.nothingPlanned)],
+              )
             : const EventAgendaEmpty(),
         events: [
           for (final event in events)

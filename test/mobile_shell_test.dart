@@ -5141,6 +5141,11 @@ void main() {
     final events = find.byKey(
       const ValueKey('mobile-mode-destination/events-upcoming'),
     );
+    final circle = find.byKey(const ValueKey('mobile-dock-reveal'));
+    expect(circle.hitTestable(), findsOneWidget);
+    expect(events.hitTestable(), findsNothing);
+    await tester.tap(circle);
+    await tester.pumpAndSettle();
     expect(events.hitTestable(), findsOneWidget);
     expect(users, findsNothing);
 
@@ -5206,6 +5211,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DCalendar).hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  _mobileTest('a narrow Events footer fits large text beside its dock', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpMobileShellFixture(
+      tester,
+      size: const Size(320, 720),
+      events: true,
+    );
+    await _tapDockTab(tester, 'destination/events-upcoming');
+    final date = find.byKey(const ValueKey('events-footer-date'));
+    final circle = find.byKey(const ValueKey('mobile-dock-reveal'));
+    expect(date.hitTestable(), findsOneWidget);
+    expect(tester.getRect(circle).right, lessThan(tester.getRect(date).left));
+    expect(tester.getRect(date).right, lessThan(320));
   });
 
   _mobileTest('users and events publish their names in the top bar', (
