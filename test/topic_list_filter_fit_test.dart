@@ -1,3 +1,5 @@
+import 'package:discourse_native/discourse_ui.dart';
+import 'package:discourse_native/src/shell/forum_search.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,9 +33,44 @@ void main() {
       await tester.pumpAndSettle();
       final filters = find.byKey(const ValueKey('search-filters-button'));
       expect(filters.hitTestable(), findsOneWidget);
-      await tester.tap(filters);
+      final posts = find.byKey(const ValueKey('global-search-scope-forum'));
+      final postFilterCount = find.byKey(
+        const ValueKey('global-search-scope-filter-count'),
+      );
+      final postsToggle = find.ancestor(
+        of: posts,
+        matching: find.byType(DToggle),
+      );
+      expect(tester.widget<DToggle>(postsToggle).semanticLabel, 'Posts');
+      expect(postFilterCount, query.isEmpty ? findsNothing : findsOneWidget);
+      final searchInput = find.byKey(ForumSearch.inputKey);
+      final editor = find.descendant(
+        of: searchInput,
+        matching: find.byType(EditableText),
+      );
+      final element = tester.element(editor);
+      final focus = tester.widget<EditableText>(editor).focusNode;
+      expect(focus.hasPrimaryFocus, isTrue);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      await tester.tap(postsToggle.hitTestable());
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('topic-filter-input')), findsOneWidget);
+      final filterSheet = find.byKey(
+        const ValueKey('search-feed-filter-sheet'),
+      );
+      expect(
+        tester.getRect(filterSheet).top,
+        greaterThan(tester.getRect(searchInput).bottom),
+      );
+      expect(tester.getRect(filterSheet).bottom, lessThanOrEqualTo(544));
+      expect(tester.element(editor), same(element));
+      expect(focus.hasPrimaryFocus, isTrue);
+      await tester.enterText(editor, 'design');
+      await tester.pumpAndSettle();
+      expect(filterSheet, findsNothing);
+      expect(tester.element(editor), same(element));
       expect(tester.takeException(), isNull);
     });
   }

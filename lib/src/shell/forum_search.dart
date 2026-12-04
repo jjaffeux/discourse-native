@@ -98,8 +98,6 @@ class _ForumSearchState extends State<ForumSearch> {
   MaterialPageRoute<void>? _page;
   DateTime? _lastSearchSubmission;
   final _pageRevision = ValueNotifier(0);
-  final _showFeedPicker = ValueNotifier(false);
-  final _loadingSearch = ValueNotifier(false);
   ShellController? _shell;
   String? _tabId;
   bool _scoped = false;
@@ -168,8 +166,23 @@ class _ForumSearchState extends State<ForumSearch> {
 
   ({ShellTabContext owner, String site, String words, String filters})?
   _filterVisit;
+  bool _scopeFiltersOpen = false;
 
-  void _openFeedPicker() {
+  bool get _filtersOpen => _filterVisit != null || _scopeFiltersOpen;
+  bool get _canOpenScopeFilters =>
+      _showsFeedFilters || _global.availableFilters.isNotEmpty;
+
+  void _openScopeFilters() {
+    if (_filtersOpen) {
+      _closeFeedPicker();
+      return;
+    }
+    if (!_showsFeedFilters) {
+      if (!_canOpenScopeFilters) return;
+      _scopeFiltersOpen = true;
+      _pageRevision.value++;
+      return;
+    }
     final owner = _document;
     final site = owner?.siteUrl;
     if (!_usesFeedFilters ||
@@ -178,24 +191,24 @@ class _ForumSearchState extends State<ForumSearch> {
         !_ownsInput(owner)) {
       return;
     }
-    _focus.unfocus();
     _filterVisit = (
       owner: owner,
       site: site,
       words: _global.query,
       filters: _feedFilterExpression(words: ''),
     );
-    _showFeedPicker.value = true;
     _pageRevision.value++;
   }
 
-  void _closeFeedPicker() {
+  void _closeFeedPicker({bool refocus = true}) {
     _filterVisit = null;
-    _showFeedPicker.value = false;
+    _scopeFiltersOpen = false;
     _pageRevision.value++;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _surfaceOpen) _requestEditorFocus();
-    });
+    if (refocus && !_focus.hasFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _surfaceOpen) _requestEditorFocus();
+      });
+    }
   }
 
   void _acceptFeedPicker(
@@ -713,7 +726,6 @@ class _ForumSearchState extends State<ForumSearch> {
 
   void _globalChanged() {
     if (!mounted) return;
-    _loadingSearch.value = _global.phase == GlobalSearchPhase.loading;
     _syncText();
     _presentation.reconcileSelection();
     if (_open &&
@@ -872,7 +884,7 @@ class _ForumSearchState extends State<ForumSearch> {
     if (!open) {
       _lastSearchSubmission = null;
       _filterVisit = null;
-      _showFeedPicker.value = false;
+      _scopeFiltersOpen = false;
       _feedLookup?.cancel();
       _feedChoiceRevision++;
       _feedChoices = const [];
@@ -1010,7 +1022,9 @@ class _ForumSearchState extends State<ForumSearch> {
     if (key == LogicalKeyboardKey.escape &&
         widget.fullScreen &&
         DControlStyle.isTouch(context)) {
-      if (_query.isNotEmpty ||
+      if (_filtersOpen) {
+        _closeFeedPicker();
+      } else if (_query.isNotEmpty ||
           _global.conditions.isNotEmpty ||
           _global.hasOrderFilter ||
           _feedClauses.isNotEmpty) {
@@ -1408,11 +1422,7 @@ class _ForumSearchState extends State<ForumSearch> {
       skipTraversal: true,
       onKeyEvent: _handleKey,
       child: DInputGroup(
-        size: phonePage
-            ? DControlSize.command
-            : widget.fullScreen
-            ? DControlSize.filter
-            : widget.size,
+        size: widget.fullScreen ? DControlSize.filter : widget.size,
         variant: phonePage
             ? DInputGroupVariant.quiet
             : DInputGroupVariant.search,
@@ -1423,7 +1433,14 @@ class _ForumSearchState extends State<ForumSearch> {
             controller: _text,
             focusNode: _focus,
             semanticLabel: appL10n.searchThisForum,
-            hintText: hasConditions
+            hintText: phonePage
+                ? appL10n.searchGlobalsearchpanel(
+                    (_global.scope == GlobalSearchScope.forum
+                            ? appL10n.posts
+                            : _global.scope.label)
+                        .toLowerCase(),
+                  )
+                : hasConditions
                 ? appL10n.addWordsOrFilters
                 : appL10n.searchThisForum,
             autocorrect: false,
@@ -1433,6 +1450,7 @@ class _ForumSearchState extends State<ForumSearch> {
                 : TextInputAction.search,
             onTap: _requestFocus,
             onChanged: (value) {
+              if (_filtersOpen) _closeFeedPicker(refocus: false);
               _selectResult(null);
               _setQuery(value);
             },
@@ -1495,7 +1513,7 @@ class _ForumSearchState extends State<ForumSearch> {
                 ),
               ),
             ),
-          if (phonePage && _usesFeedFilters)
+          if (phonePage && _canOpenScopeFilters)
             DInputGroupAddon(
               alignment: DInputGroupAddonAlignment.inlineEnd,
               child: _feedPickerButton(context),
@@ -1798,14 +1816,12 @@ class _ForumSearchState extends State<ForumSearch> {
     _text.dispose();
     _popover.dispose();
     _pageRevision.dispose();
-    _showFeedPicker.dispose();
-    _loadingSearch.dispose();
     super.dispose();
   }
 
-  int get _feedPickerCount => _usesFeedFilters
+  int get _feedPickerCount => _showsFeedFilters
       ? topicFilterMenuCount(_feedFilterExpression(words: ''))
-      : 0;
+      : _global.conditions.length + (_global.hasOrderFilter ? 1 : 0);
 
   Widget _feedPickerButton(BuildContext context) {
     final count = _feedPickerCount;
@@ -1817,7 +1833,7 @@ class _ForumSearchState extends State<ForumSearch> {
         key: key,
         icon: icon,
         tooltip: label,
-        onPressed: _openFeedPicker,
+        onPressed: _openScopeFilters,
       );
     }
     return DInputGroupButton(
@@ -1829,7 +1845,7 @@ class _ForumSearchState extends State<ForumSearch> {
       ),
       foregroundColor: DTokens.of(context).primary,
       tooltip: '$label · $count',
-      onPressed: _openFeedPicker,
+      onPressed: _openScopeFilters,
     );
   }
 
@@ -1868,16 +1884,13 @@ class _ForumSearchState extends State<ForumSearch> {
     listenable: _pageRevision,
     builder: (context, _) {
       _builtGlobalReads = _globalReads;
-      if (_filterVisit != null) {
-        return _buildFeedPicker(context);
-      }
       final phone = DControlStyle.isTouch(context);
       final editor = LayoutBuilder(
         builder: (context, constraints) =>
             _editor(constraints.maxWidth, expanded: true),
       );
       final header = phone
-          ? editor
+          ? DTouchFields(child: editor)
           : Row(
               spacing: 10,
               children: [
@@ -1901,6 +1914,26 @@ class _ForumSearchState extends State<ForumSearch> {
       final panel = GlobalSearchPanel(
         key: _panelKey,
         phoneHeader: phone ? sheetHeader : null,
+        phoneOverlay: phone && _filtersOpen
+            ? DSheetViewport.nestedOverlay(
+                onDismiss: _closeFeedPicker,
+                content: DSheetContent(
+                  key: const ValueKey('search-feed-filter-sheet'),
+                  side: DSheetSide.bottom,
+                  variant: DSheetVariant.adaptiveMenu,
+                  sizeToContent: false,
+                  showCloseButton: false,
+                  semanticLabel: context.l10n.filters,
+                  children: [
+                    Expanded(
+                      child: _filterVisit != null
+                          ? _buildFeedPicker(context)
+                          : GlobalSearchScopeFilterView(controller: _global),
+                    ),
+                  ],
+                ),
+              )
+            : null,
         showConditions: false,
         footerControls: phone,
         feedFilterChips: _showsFeedFilters
@@ -1910,6 +1943,8 @@ class _ForumSearchState extends State<ForumSearch> {
         feedFilterClauses: _showsFeedFilters ? _feedClauses : const [],
         hasFilterPicker: _usesFeedFilters,
         showsFilterCount: phone && _feedPickerCount > 0,
+        onOpenScopeFilters: _openScopeFilters,
+        onClosePhoneSearch: phone ? _closeSearch : null,
         onFeedFilterChoice: _pickFeedFilter,
         showClearFilters:
             _listExpression.isNotEmpty &&
@@ -1944,43 +1979,29 @@ class _ForumSearchState extends State<ForumSearch> {
     },
   );
 
-  Widget _buildPageSurface(
-    BuildContext context,
-    Widget content,
-  ) => ListenableBuilder(
-    listenable: Listenable.merge([_showFeedPicker, _loadingSearch]),
-    child: content,
-    builder: (context, content) {
-      final picking = _showFeedPicker.value;
-      final phone = DControlStyle.isTouch(context);
-      return NotificationListener<ScrollNotification>(
-        // Search overlays the feed. Its scrolling cannot fold the feed dock.
-        onNotification: (_) => true,
-        child: DSheetViewport(
-          dismissOnBackdrop: phone,
-          onDismiss: _surfaceOpen ? _closeSearch : null,
-          content: DSheetContent(
-            side: DSheetSide.bottom,
-            variant: DSheetVariant.adaptiveMenu,
-            sizeToContent: phone,
-            keepFootInView: phone,
-            holdContentHeight: phone,
-            contentLoading: !picking && _loadingSearch.value,
-            initiallyExpanded: picking,
-            showCloseButton: false,
-            semanticLabel: context.l10n.globalSearch,
-            children: [
-              const DSheetHeader(children: []),
-              Flexible(
-                fit: picking || !phone ? FlexFit.tight : FlexFit.loose,
-                child: DPhoneSheet.page(child: content!),
-              ),
-            ],
-          ),
+  Widget _buildPageSurface(BuildContext context, Widget content) {
+    final phone = DControlStyle.isTouch(context);
+    return NotificationListener<ScrollNotification>(
+      // Search overlays the feed. Its scrolling cannot fold the feed dock.
+      onNotification: (_) => true,
+      child: DSheetViewport(
+        dismissOnBackdrop: phone,
+        onDismiss: _surfaceOpen ? _closeSearch : null,
+        content: DSheetContent(
+          side: DSheetSide.bottom,
+          variant: DSheetVariant.adaptiveMenu,
+          sizeToContent: false,
+          initiallyExpanded: phone,
+          showCloseButton: false,
+          semanticLabel: context.l10n.globalSearch,
+          children: [
+            const DSheetHeader(children: []),
+            Expanded(child: DPhoneSheet.page(child: content)),
+          ],
         ),
-      );
-    },
-  );
+      ),
+    );
+  }
 
   void _openPage() {
     final content = _buildPageContent();

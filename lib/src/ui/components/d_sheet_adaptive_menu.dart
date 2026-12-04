@@ -300,6 +300,7 @@ class _DSheetAdaptiveMenu extends StatefulWidget {
     required this.holdContentHeight,
     required this.initiallyExpanded,
     required this.contentLoading,
+    required this.avoidKeyboard,
     this.restAt,
     this.initialFocusNode,
     this.onDismissRequested,
@@ -313,6 +314,7 @@ class _DSheetAdaptiveMenu extends StatefulWidget {
   final bool holdContentHeight;
   final bool initiallyExpanded;
   final bool contentLoading;
+  final bool avoidKeyboard;
   final GlobalKey? restAt;
   final FocusNode? initialFocusNode;
   final VoidCallback? onDismissRequested;
@@ -500,7 +502,9 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
       DControlStyle.isTouch(context) ? _sheetMotionCurve : _curve;
 
   bool get _tracksViewKeyboard =>
-      widget.keepFootInView && _nativeKeyboardFrame != null;
+      _nativeKeyboardFrame != null &&
+      (widget.keepFootInView ||
+          (widget.initiallyExpanded && !widget.sizeToContent));
 
   double get _keyboardInset =>
       _tracksViewKeyboard ? _viewKeyboardInset : _keyboardInsetAnimation.value;
@@ -663,6 +667,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   void _keyboardFrameChanged() {
     final frame = _DSheetKeyboardTransitions.frame.value;
     if (!mounted ||
+        !widget.avoidKeyboard ||
         frame == null ||
         _exit.geometry != null ||
         _retainedExitHeightOffset != null ||
@@ -889,13 +894,15 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
     final wasLow = _low;
     _low = low;
     if (_keyboard == 0 && _keyboardInset == 0) _footDetent = low;
+    final settledAtRest =
+        wasLow > 0 &&
+        (_travel.value - wasLow).abs() < 1 &&
+        !_dragging &&
+        !_travel.isAnimating;
     final followsLow = widget.holdContentHeight
-        ? _keyboard == 0 &&
-              wasLow > 0 &&
-              (_travel.value - wasLow).abs() < 1 &&
-              !_dragging &&
-              !_travel.isAnimating
-        : !_interacted;
+        ? _keyboard == 0 && settledAtRest
+        : !_interacted ||
+              (!widget.sizeToContent && _keyboard == 0 && settledAtRest);
     final firstLayout = !_measured;
     if (firstLayout || (followsLow && !_peeking && (wasLow - low).abs() > 1)) {
       _measured = true;

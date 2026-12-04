@@ -228,7 +228,23 @@ class DSheetViewport extends StatefulWidget {
     this.opaqueUnderlayCard = false,
     this.covering,
     this.readerStart,
-  });
+  }) : _nestedOverlay = false;
+
+  /// Covers the bounded body of another sheet while its header stays active.
+  /// The parent already accounts for system and keyboard insets.
+  const DSheetViewport.nestedOverlay({
+    super.key,
+    required DSheetContent this.content,
+    required VoidCallback this.onDismiss,
+  }) : dismissOnBackdrop = true,
+       onSwipeDismissRequested = null,
+       underlay = null,
+       opaqueUnderlayCard = false,
+       covering = null,
+       readerStart = null,
+       _nestedOverlay = true;
+
+  final bool _nestedOverlay;
 
   /// Enables a sheet that follows its reader, starting above or below the bar.
   final DSheetReaderStart? readerStart;
@@ -361,14 +377,28 @@ class _DSheetViewportState extends State<DSheetViewport>
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _retainsSource || widget.content?.variant == DSheetVariant.page
-      ? _DSheetPageCorners(
-          child: Builder(
-            builder: _retainsSource ? _buildRetainedPage : _buildPage,
+  Widget build(BuildContext context) {
+    if (widget._nestedOverlay) {
+      return LayoutBuilder(
+        builder: (context, bounds) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            size: bounds.biggest,
+            padding: EdgeInsets.zero,
+            viewPadding: EdgeInsets.zero,
+            viewInsets: EdgeInsets.zero,
           ),
-        )
-      : _buildPage(context);
+          child: Builder(builder: _buildPage),
+        ),
+      );
+    }
+    return _retainsSource || widget.content?.variant == DSheetVariant.page
+        ? _DSheetPageCorners(
+            child: Builder(
+              builder: _retainsSource ? _buildRetainedPage : _buildPage,
+            ),
+          )
+        : _buildPage(context);
+  }
 
   Widget _buildRetainedPage(BuildContext context) {
     final content = widget.content;
@@ -505,6 +535,7 @@ class _DSheetViewportState extends State<DSheetViewport>
           initiallyExpanded: content.initiallyExpanded,
           contentLoading: content.contentLoading,
           restAt: content.restAt,
+          avoidKeyboard: content.avoidKeyboard && !widget._nestedOverlay,
           retainKeyboardInsets: true,
           onRetainedDismiss: widget.onDismiss,
           onRetainedSwipeDismissRequested: widget.onSwipeDismissRequested,
@@ -1085,6 +1116,7 @@ Widget _sheetPresentation(
       holdContentHeight: holdContentHeight,
       initiallyExpanded: initiallyExpanded,
       contentLoading: contentLoading,
+      avoidKeyboard: avoidKeyboard,
       restAt: restAt,
       initialFocusNode: adaptiveInitialFocus,
     );

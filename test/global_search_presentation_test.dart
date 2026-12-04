@@ -377,6 +377,47 @@ void main({bool useDeviceMetrics = false}) {
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     _testPresentation(
+      'mobile $platform opens only the selected kinds filters',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = platform;
+        final shell = await _pumpSearch(tester, size: phone);
+        await _openAndSearch(tester, '', scope: GlobalSearchScope.messages);
+        final toggle = find.byKey(
+          const ValueKey(('toggle-group-item', GlobalSearchScope.messages)),
+        );
+        await tester.ensureVisible(toggle);
+        await tester.tap(toggle.hitTestable());
+        await tester.pumpAndSettle();
+        expect(_editor(tester).focusNode.hasFocus, isTrue);
+        expect(
+          find.byKey(const ValueKey('phone-search-filter-author')),
+          findsNothing,
+        );
+        final messageKind = find.byKey(
+          const ValueKey('phone-search-filter-messageKind'),
+        );
+        await tester.ensureVisible(messageKind);
+        await tester.tap(messageKind);
+        await tester.pumpAndSettle();
+        final direct = find.text('One-to-one personal messages');
+        await tester.ensureVisible(direct);
+        await tester.tap(direct);
+        await tester.pumpAndSettle();
+        final apply = find.byKey(const ValueKey('global-search-filter-apply'));
+        await tester.ensureVisible(apply);
+        await tester.tap(apply);
+        await tester.pumpAndSettle();
+        expect(shell.globalSearch.scope, GlobalSearchScope.messages);
+        expect(shell.globalSearch.conditions.single.text, 'direct');
+        await tester.enterText(_editorFinder(), 'design');
+        await tester.pumpAndSettle();
+        expect(messageKind, findsNothing);
+        expect(shell.globalSearch.scope, GlobalSearchScope.messages);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    _testPresentation(
       'mobile $platform search keeps keyboard insets out of the topic feed',
       (tester) async {
         if (_useDeviceMetrics) return;
@@ -535,7 +576,7 @@ void main({bool useDeviceMetrics = false}) {
       if (!_useDeviceMetrics) ...[true, false],
     ]) {
       _testPresentation(
-        'mobile $platform Search grows with the keyboard (native timing: $native)',
+        'mobile $platform Search keeps its head fixed with the keyboard (native timing: $native)',
         (tester) async {
           debugDefaultTargetPlatformOverride = platform;
           const channel = MethodChannel('org.discourse.native/keyboard');
@@ -555,44 +596,28 @@ void main({bool useDeviceMetrics = false}) {
             matching: find.byType(DSheetContent),
           );
           final opened = tester.getRect(surface).top;
-          const shown = 8.0;
-          expect(opened, greaterThan(shown + 300));
+          expect(opened, closeTo(8, 1));
 
           if (native) await sendKeyboardFrame(tester, milliseconds: 256);
-          var previous = opened;
+          final panel = find.byKey(ForumSearch.panelKey);
           for (var frame = 1; frame <= 16; frame++) {
             final inset = 300 * (1 - math.pow(1 - frame / 16, 3));
             tester.view.viewInsets = FakeViewPadding(
               bottom: inset * tester.view.devicePixelRatio,
             );
             await tester.pump(const Duration(milliseconds: 16));
-            final top = tester.getRect(surface).top;
+            expect(tester.getRect(surface).top, closeTo(opened, 1));
             if (native) {
               expect(
-                top,
-                closeTo(opened + (shown - opened) * inset / 300, 1),
-                reason: 'the sheet rises with the keyboard at $inset',
-              );
-              expect(
-                tester.getRect(find.byKey(ForumSearch.panelKey)).bottom,
+                tester.getRect(panel).bottom,
                 closeTo(phone.height - inset, 1),
               );
-            } else {
-              expect(top, opened, reason: 'the sheet waits for the keyboard');
             }
-            previous = top;
           }
-          for (var frame = 0; frame < 40 && previous > shown; frame++) {
-            await tester.pump(const Duration(milliseconds: 16));
-            final top = tester.getRect(surface).top;
-            expect(
-              previous - top,
-              lessThan((opened - shown) / 2),
-              reason: 'the sheet animates to its keyboard height',
-            );
-            previous = top;
-          }
-          expect(previous, closeTo(shown, .01));
+          await tester.pump(const Duration(milliseconds: 350));
+          await tester.pumpAndSettle();
+          expect(tester.getRect(surface).top, closeTo(opened, 1));
+          expect(tester.getRect(panel).bottom, closeTo(phone.height - 300, 1));
           expect(_editor(tester).focusNode.hasFocus, isTrue);
           expect(tester.takeException(), isNull);
         },
@@ -1072,7 +1097,7 @@ void main({bool useDeviceMetrics = false}) {
             }
             final before = tester.getTopLeft(editor);
             if (filtered && !_useDeviceMetrics) {
-              expect(before.dy, greaterThan(phone.height / 3));
+              expect(before.dy, lessThan(phone.height / 3));
             }
             await tester.tap(result);
             await tester.pump();

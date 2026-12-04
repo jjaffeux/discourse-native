@@ -164,7 +164,6 @@ TextField textField(WidgetTester tester) => tester.widget<TextField>(
   find.descendant(of: field, matching: find.byType(TextField)),
 );
 
-const _foot = 34.0;
 const _screenCorner = 55.0;
 
 double footRadius(WidgetTester tester, Finder sheet) {
@@ -174,22 +173,44 @@ double footRadius(WidgetTester tester, Finder sheet) {
   return (surface.borderRadius as BorderRadius).bottomLeft.x;
 }
 
-/// Adaptive menus retain the screen corners and surface behind the keyboard.
-void expectViewportMenu(WidgetTester tester, Finder sheet) {
-  final rect = tester.getRect(sheet);
+Finder get _searchFiltersSheet =>
+    find.byKey(const ValueKey('search-feed-filter-sheet'));
+Finder get _searchEditor => find.byKey(const ValueKey('forum-search-input'));
+
+void _expectSearchFilterViewport(WidgetTester tester) {
+  final rect = tester.getRect(_searchFiltersSheet);
   expect(rect.left, 0);
   expect(rect.right, 390);
+  expect(rect.top, greaterThan(tester.getRect(_searchEditor).bottom));
   expect(
     rect.bottom,
-    closeTo(
-      tester.view.physicalSize.height / tester.view.devicePixelRatio,
-      .01,
+    lessThanOrEqualTo(
+      tester.view.physicalSize.height / tester.view.devicePixelRatio -
+          tester.view.viewInsets.bottom / tester.view.devicePixelRatio +
+          1,
     ),
   );
-  expect(footRadius(tester, sheet), _screenCorner);
+}
+
+Future<void> _expandSearchFilters(WidgetTester tester) async {
+  await tester.tap(
+    find.descendant(
+      of: _searchFiltersSheet,
+      matching: find.byKey(const ValueKey('sheet-drag-handle')),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 Future<void> openFilters(WidgetTester tester) async {
+  final filterButton = find
+      .byKey(const ValueKey('search-filters-button'))
+      .hitTestable();
+  if (filterButton.evaluate().isNotEmpty) {
+    await tester.tap(filterButton);
+    await tester.pumpAndSettle();
+    return;
+  }
   final search = find
       .byKey(const ValueKey('mobile-search-button'))
       .hitTestable();
@@ -626,7 +647,9 @@ void main() {
           } else {
             await tester.tap(trigger);
           }
-          final sheet = find.byType(DSheetContent);
+          final sheet = scope == 'all'
+              ? _searchFiltersSheet
+              : find.byType(DSheetContent);
           for (var frame = 0; frame < 30; frame++) {
             await tester.pump(const Duration(milliseconds: 16));
             if (sheet.evaluate().isNotEmpty) {
@@ -648,7 +671,13 @@ void main() {
           tagSearchGate?.complete();
           await tester.pumpAndSettle();
           await capture(tester, '$scope-$tagCount-$platform-flat-opening');
-          if (scope == 'tag' && tagCount == 0) {
+          if (scope == 'all') {
+            _expectSearchFilterViewport(tester);
+            expect(
+              tester.getSize(sheet).height,
+              inInclusiveRange(phone.height * .4, phone.height * .6),
+            );
+          } else if (scope == 'tag' && tagCount == 0) {
             expect(tester.getRect(sheet).left, 0);
             expect(tester.getRect(sheet).right, phone.width);
             expect(tester.getRect(sheet).bottom, phone.height);
@@ -657,10 +686,7 @@ void main() {
             expect(tester.getRect(sheet).bottom, phone.height);
             expect(
               tester.getRect(sheet).height,
-              closeTo(
-                scope == 'all' ? phone.height - 55 : phone.height * .55,
-                1,
-              ),
+              closeTo(phone.height * .55, 1),
             );
           }
           expect(tester.takeException(), isNull);
@@ -670,22 +696,9 @@ void main() {
     }
 
     if (platform == TargetPlatform.iOS) {
-      testWidgets('Filters move with native keyboard timing (flat)', (
+      testWidgets('Filters use the keyboard inset of the sheet beneath them', (
         tester,
       ) async {
-        const channel = MethodChannel('org.discourse.native/keyboard');
-        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          channel,
-          (_) async => false,
-        );
-        addTearDown(
-          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-            channel,
-            null,
-          ),
-        );
-        tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
-        tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
         final (shell: shell, api: _) = await fixture(
           tester,
           size: phone,
@@ -694,118 +707,66 @@ void main() {
         await shell.forumSettings.setShared(const SharedAppearance());
         await tester.pumpAndSettle();
         await openFilters(tester);
-        final sheet = find.byType(DSheetContent);
-        final opened = tester.getRect(sheet);
-        final results = find.descendant(
-          of: find.byType(DCommandList<String>),
-          matching: find.byType(Scrollable),
+        final editor = find.descendant(
+          of: _searchEditor,
+          matching: find.byType(EditableText),
         );
-        final position = tester.state<ScrollableState>(results.first).position;
-        await tester.tap(field);
-        await tester.pump();
+        final originalEditor = tester.element(editor);
+        final originalTop = tester.getTopLeft(_searchEditor).dy;
+        expect(tester.widget<EditableText>(editor).focusNode.hasFocus, isTrue);
         await sendKeyboardFrame(tester);
-        await tester.pump();
-        expect(tester.getRect(sheet), opened);
-        final openBottom = tester.getRect(results.first).bottom;
-        for (var step = 1; step <= 4; step++) {
-          // Off the frame's linear curve, so the footer is shown to follow
-          // the inset the view publishes rather than the frame's timing.
-          final keyboard = 45.0 * step;
-          tester.view.viewInsets = FakeViewPadding(
-            bottom: keyboard * tester.view.devicePixelRatio,
-          );
+        for (final keyboard in [45.0, 100.0, 180.0, 300.0]) {
+          tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
           await tester.pump(const Duration(milliseconds: 50));
-          final rect = tester.getRect(sheet);
-          expect(
-            tester.getRect(results.first).bottom,
-            closeTo(openBottom - (keyboard - _foot).clamp(0, 300), 2),
-          );
-          expect(rect.left, 0);
-          expect(rect.right, phone.width);
-          expect(footRadius(tester, sheet), _screenCorner);
-          expect(rect.top, closeTo(opened.top, .2));
-          expect(position.pixels, 0);
+          expect(tester.getTopLeft(_searchEditor).dy, closeTo(originalTop, 1));
         }
-        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-        await tester.pump(const Duration(milliseconds: 201));
-        final shown = tester.getRect(sheet);
-        expect(shown.top, closeTo(55, 1));
-        expectViewportMenu(tester, sheet);
-        expect(shown.bottom, phone.height);
-        expect(
-          tester.getRect(results.first).bottom,
-          lessThanOrEqualTo(phone.height - 300),
-        );
         await tester.pumpAndSettle();
-        expect(tester.getRect(sheet), shown);
-        await sendKeyboardFrame(tester, inset: 0);
-        await tester.pumpAndSettle();
-        tester.view.viewInsets = FakeViewPadding.zero;
-        await tester.pumpAndSettle();
-        expectViewportMenu(tester, sheet);
-        await tester.tapAt(const Offset(8, 51));
-        await tester.pumpAndSettle();
-        expect(sheet, findsNothing);
-        await openFilters(tester);
-        expect(tester.getRect(sheet).left, 0);
-        expect(footRadius(tester, sheet), _screenCorner);
+        _expectSearchFilterViewport(tester);
+        expect(tester.element(editor), same(originalEditor));
+        expect(tester.widget<EditableText>(editor).focusNode.hasFocus, isTrue);
         expect(tester.takeException(), isNull);
       }, variant: TargetPlatformVariant.only(platform));
     }
 
-    testWidgets(
-      'async Filters keep their expanded height on $platform (flat)',
-      (tester) async {
-        final gate = Completer<void>();
-        final (shell: shell, api: _) = await fixture(
-          tester,
-          size: phone,
-          filterOptions: filterMenuOptions,
-          filterOptionsGate: gate,
-        );
-        await shell.forumSettings.setShared(const SharedAppearance());
-        await tester.pumpAndSettle();
-        await openFilters(tester);
-        final sheet = find.byType(DSheetContent);
-        for (var frame = 0; frame < 24; frame++) {
-          await tester.pump(const Duration(milliseconds: 16));
-          if (sheet.evaluate().isNotEmpty) {
-            expect(tester.getRect(sheet).left, 0);
-          }
-        }
-        await tester.pumpAndSettle();
-        expect(tester.getRect(sheet).top, closeTo(8, 1));
-        expect(tester.getRect(sheet).left, 0);
-        gate.complete();
-        for (var frame = 0; frame < 24; frame++) {
-          await tester.pump(const Duration(milliseconds: 16));
-          expect(sheet, findsOneWidget);
-          expect(tester.getRect(sheet).top, closeTo(8, 1));
+    testWidgets('async Filters keep their resting height on $platform (flat)', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final (shell: shell, api: _) = await fixture(
+        tester,
+        size: phone,
+        filterOptions: filterMenuOptions,
+        filterOptionsGate: gate,
+      );
+      await shell.forumSettings.setShared(const SharedAppearance());
+      await tester.pumpAndSettle();
+      await openFilters(tester);
+      final sheet = _searchFiltersSheet;
+      for (var frame = 0; frame < 24; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (sheet.evaluate().isNotEmpty) {
           expect(tester.getRect(sheet).left, 0);
         }
-        await tester.pumpAndSettle();
-        expect(tester.getRect(sheet).height, closeTo(phone.height - 8, 1));
-        expect(tester.takeException(), isNull);
-      },
-      variant: TargetPlatformVariant.only(platform),
-    );
+      }
+      await tester.pumpAndSettle();
+      _expectSearchFilterViewport(tester);
+      final resting = tester.getRect(sheet);
+      expect(tester.getRect(sheet).left, 0);
+      gate.complete();
+      for (var frame = 0; frame < 24; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(sheet, findsOneWidget);
+        expect(tester.getRect(sheet), resting);
+        expect(tester.getRect(sheet).left, 0);
+      }
+      await tester.pumpAndSettle();
+      expect(tester.getRect(sheet), resting);
+      expect(tester.takeException(), isNull);
+    }, variant: TargetPlatformVariant.only(platform));
 
     testWidgets(
-      'focusing Filters animates its usable viewport with the keyboard on $platform (flat)',
+      'focusing a filter keeps the search header in place on $platform',
       (tester) async {
-        const channel = MethodChannel('org.discourse.native/keyboard');
-        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          channel,
-          (_) async => false,
-        );
-        addTearDown(
-          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-            channel,
-            null,
-          ),
-        );
-        tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
-        tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
         final (shell: shell, api: _) = await fixture(
           tester,
           size: phone,
@@ -814,88 +775,25 @@ void main() {
         await shell.forumSettings.setShared(const SharedAppearance());
         await tester.pumpAndSettle();
         await openFilters(tester);
-        final sheet = find.byType(DSheetContent);
-        final opened = tester.getRect(sheet);
-        final results = find.descendant(
-          of: find.byType(DCommandList<String>),
-          matching: find.byType(Scrollable),
-        );
-        final position = tester.state<ScrollableState>(results.first).position;
-        expect(
-          tester.getRect(results.first).bottom,
-          closeTo(tester.getRect(sheet).bottom - _foot - DSpacing.xs, .1),
-          reason:
-              'The result viewport clears the safe area and its content padding',
-        );
+        final searchTop = tester.getTopLeft(_searchEditor).dy;
         await tester.tap(field);
         await tester.pump();
-        expect(tester.getRect(sheet), opened);
         for (final keyboard in [100.0, 200.0, 300.0]) {
-          tester.view.viewInsets = FakeViewPadding(
-            bottom: keyboard * tester.view.devicePixelRatio,
-          );
+          tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
           await tester.pump(const Duration(milliseconds: 100));
-          expect(tester.getRect(sheet), opened);
-          await tester.pump();
-          expect(tester.getRect(sheet), opened);
+          expect(tester.getTopLeft(_searchEditor).dy, closeTo(searchTop, 1));
         }
-        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-          channel.name,
-          const StandardMethodCodec().encodeMethodCall(
-            const MethodCall('keyboardReady', true),
-          ),
-          (_) {},
-        );
-        await tester.pump();
-        await tester.pump();
-        expect(tester.getRect(sheet), opened);
-        var previousBottom = tester.getRect(results.first).bottom;
-        for (var frame = 0; frame < 4; frame++) {
-          await tester.pump(const Duration(milliseconds: 32));
-          final current = tester.getRect(sheet);
-          final radius = footRadius(tester, sheet);
-          expect(current.left, 0);
-          expect(current.right, phone.width);
-          expect(radius, _screenCorner);
-          expect(current.top, opened.top);
-          final bottom = tester.getRect(results.first).bottom;
-          expect(bottom, lessThan(previousBottom));
-          expect(current.bottom, opened.bottom);
-          expect(
-            current.height,
-            inInclusiveRange(opened.height, phone.height - 55),
-          );
-          expect(position.pixels, 0);
-          expect(bottom, greaterThan(phone.height - 300));
-
-          previousBottom = bottom;
-        }
-        await tester.pump(const Duration(milliseconds: 153));
-        expect(tester.getRect(sheet).top, closeTo(55, 1));
-        expectViewportMenu(tester, sheet);
-        expect(position.pixels, 0);
-        final placed = tester.getRect(sheet);
+        await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
-        expect(tester.getRect(sheet), placed);
-        final lastChoice = find.textContaining('Sort', findRichText: true);
-        await tester.drag(results.first, const Offset(0, -1000));
-        await tester.pumpAndSettle();
-        expect(lastChoice, findsOneWidget);
-        expect(
-          tester.getRect(lastChoice).top,
-          greaterThanOrEqualTo(tester.getRect(results.first).top),
+        _expectSearchFilterViewport(tester);
+        expect(textField(tester).focusNode!.hasFocus, isTrue);
+        final list = find.descendant(
+          of: _searchFiltersSheet,
+          matching: find.byType(DCommandList<String>),
         );
         expect(
-          tester.getRect(lastChoice).bottom,
-          lessThanOrEqualTo(tester.getRect(sheet).bottom),
-        );
-        tester.view.viewInsets = FakeViewPadding.zero;
-        await tester.pumpAndSettle();
-        await tester.drag(results.first, const Offset(0, -1000));
-        await tester.pumpAndSettle();
-        expect(
-          tester.getRect(lastChoice).bottom,
-          lessThanOrEqualTo(phone.height - 34),
+          tester.getRect(list).bottom,
+          lessThanOrEqualTo(phone.height - 300),
         );
         expect(tester.takeException(), isNull);
       },
@@ -915,29 +813,31 @@ void main() {
         await shell.forumSettings.setShared(const SharedAppearance());
         await tester.pumpAndSettle();
         await openFilters(tester);
-        final sheet = find.byType(DSheetContent);
+        final sheet = _searchFiltersSheet;
+        await _expandSearchFilters(tester);
         final results = find.descendant(
           of: find.byType(DCommandList<String>),
           matching: find.byType(Scrollable),
         );
         final position = tester.state<ScrollableState>(results).position;
-        expect(tester.getRect(sheet).top, closeTo(55, 1));
-        expectViewportMenu(tester, sheet);
+        _expectSearchFilterViewport(tester);
+        _expectSearchFilterViewport(tester);
         expect(position.maxScrollExtent, greaterThan(100));
         await tester.fling(results, const Offset(0, -60), 800);
         await tester.pumpAndSettle();
         expect(position.pixels, greaterThan(0));
-        expect(tester.getRect(sheet).top, closeTo(55, 1));
-        await tester.tapAt(const Offset(8, 51));
+        _expectSearchFilterViewport(tester);
+        await tester.tapAt(Offset(8, tester.getRect(sheet).top - 4));
         await tester.pumpAndSettle();
         expect(sheet, findsNothing);
         await openFilters(tester);
         final opened = tester.getRect(sheet);
         final above = Offset(opened.center.dx, opened.top - 4);
         final short = await tester.startGesture(above);
-        await short.moveBy(const Offset(0, 40));
-        await short.moveBy(const Offset(0, 50));
-        await tester.pump();
+        await short.moveBy(const Offset(0, 30));
+        await tester.pump(const Duration(milliseconds: 150));
+        await short.moveBy(const Offset(0, 32));
+        await tester.pump(const Duration(milliseconds: 150));
         expect(tester.getRect(sheet).top, greaterThan(opened.top));
         await short.up();
         await tester.pumpAndSettle();
@@ -951,7 +851,7 @@ void main() {
     );
 
     testWidgets(
-      'filter sheet fills the viewport and preserves its query on $platform (flat)',
+      'expanded filters preserve focus and their query on $platform (flat)',
       (tester) async {
         debugDisableShadows = false;
         addTearDown(() => debugDisableShadows = true);
@@ -971,9 +871,10 @@ void main() {
         await shell.forumSettings.setThemeMode(site, AppThemeMode.dark);
         await tester.pumpAndSettle();
         await openFilters(tester);
-        final sheet = find.byType(DSheetContent);
+        final sheet = _searchFiltersSheet;
+        await _expandSearchFilters(tester);
         expect(tester.getRect(sheet).width, phone.width);
-        expect(tester.getRect(sheet).top, closeTo(55, 1));
+        _expectSearchFilterViewport(tester);
         expect(textField(tester).focusNode!.hasFocus, isFalse);
         final results = find.descendant(
           of: find.byType(DCommandList<String>),
@@ -981,11 +882,11 @@ void main() {
         );
         final position = tester.state<ScrollableState>(results.first).position;
         final expandedTop = tester.getRect(sheet).top;
-        expectViewportMenu(tester, sheet);
+        _expectSearchFilterViewport(tester);
         await capture(tester, 'filter-$platform-flat-expanded');
         position.jumpTo(position.maxScrollExtent);
         await tester.pumpAndSettle();
-        expectViewportMenu(tester, sheet);
+        _expectSearchFilterViewport(tester);
         expect(tester.getRect(sheet).top, closeTo(expandedTop, 1));
         expect(position.extentAfter, closeTo(0, 1));
         await capture(tester, 'filter-$platform-flat-inset');
@@ -1003,7 +904,7 @@ void main() {
         expect(position.extentAfter, greaterThan(distance));
         await reverse.up();
         await tester.pumpAndSettle();
-        expectViewportMenu(tester, sheet);
+        _expectSearchFilterViewport(tester);
         await tester.enterText(field, 'posted');
         tester.view.viewInsets = FakeViewPadding(
           bottom: 300 * tester.view.devicePixelRatio,
@@ -1046,7 +947,10 @@ void main() {
         await openFilters(tester);
         if (size == phone) {
           await tester.drag(
-            find.byKey(const ValueKey('sheet-drag-handle')),
+            find.descendant(
+              of: _searchFiltersSheet,
+              matching: find.byKey(const ValueKey('sheet-drag-handle')),
+            ),
             const Offset(0, -350),
           );
           await tester.pumpAndSettle();

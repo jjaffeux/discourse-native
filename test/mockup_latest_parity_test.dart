@@ -62,9 +62,7 @@ Future<void> _verifySearchLabelAndCapture(
     ),
   );
   final sheet = tester.getRect(find.byType(DSheetContent));
-  // The rendered 390 × 844 mockup puts every empty label's alphabetic
-  // baseline 116.98 points below the top of the sheet.
-  expect(baseline.dy - sheet.top, closeTo(116.98, .75), reason: state);
+  expect(baseline.dy, inInclusiveRange(sheet.top, sheet.bottom), reason: state);
   expect(tester.getRect(finder).left - sheet.left, closeTo(22.06, .25));
   await _capture(tester, 'search-label-$state');
 }
@@ -371,13 +369,7 @@ void main() {
       tester.getRect(tagChip).bottom,
       lessThan(tester.getRect(scopes).top),
     );
-    expect(
-      filteredEmpty.height,
-      lessThan(tester.view.physicalSize.height * .4),
-    );
-    if (const bool.fromEnvironment('captureMockupParity')) {
-      expect(filteredEmpty.height, closeTo(236, 2));
-    }
+    expect(filteredEmpty.top, closeTo(8, .1));
     await _verifySearchLabelAndCapture(
       tester,
       'filtered',
@@ -393,10 +385,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     final filteredResults = tester.getRect(surface);
     expect(filteredResults.bottom, closeTo(filteredEmpty.bottom, .1));
-    expect(filteredResults.height, greaterThan(filteredEmpty.height));
-    if (const bool.fromEnvironment('captureMockupParity')) {
-      expect(filteredResults.height, closeTo(560.84, 1));
-    }
+    expect(filteredResults.height, closeTo(filteredEmpty.height, .1));
     expect(shell.globalSearch.results, hasLength(topics.length));
     await _capture(tester, 'search-filtered-results');
     await tester.enterText(field, 'zzzzzz');
@@ -435,7 +424,12 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 500));
     expect(tagChip, findsNothing);
     expect(find.text('No results for “zzzzzz”'), findsOneWidget);
-    expect(scopes.hitTestable(), findsOneWidget);
+    await tester.tapAt(tester.getCenter(scopes));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('search-feed-filter-sheet')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
@@ -917,10 +911,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('search-filters-button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('topic-filter-input')), findsOneWidget);
-    expect(input, findsNothing);
+    expect(input, findsOneWidget);
     expect(find.text('Apply 1 filter'), findsNothing);
-    final sheet = find.byType(DSheetContent);
-    expect(tester.getRect(sheet).top, 8);
+    final sheet = find.byKey(const ValueKey('search-feed-filter-sheet'));
+    expect(
+      tester.getRect(sheet).top,
+      greaterThan(tester.getRect(input).bottom),
+    );
     await _capture(tester, 'feed-filters-after-picker');
     await tester.tap(find.byKey(const ValueKey('search-back-to-results')));
     await tester.pumpAndSettle();

@@ -1,5 +1,108 @@
 part of 'global_search_panel.dart';
 
+/// A phone search sheet browses only the conditions for the current scope.
+class GlobalSearchScopeFilterView extends StatefulWidget {
+  const GlobalSearchScopeFilterView({super.key, required this.controller});
+
+  final GlobalSearchController controller;
+
+  @override
+  State<GlobalSearchScopeFilterView> createState() =>
+      _GlobalSearchScopeFilterViewState();
+}
+
+class _GlobalSearchScopeFilterViewState
+    extends State<GlobalSearchScopeFilterView> {
+  GlobalSearchFilter? _editor;
+
+  void _back() => setState(() => _editor = null);
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) {
+      final controller = widget.controller;
+      if (_editor case final editor? when editor.scope == controller.scope) {
+        final index = controller.conditions.indexWhere(
+          (item) => item.filterId == editor.id,
+        );
+        final initial = index == -1 ? null : controller.conditions[index];
+        void apply(GlobalSearchCondition condition) {
+          if (index == -1) {
+            controller.addCondition(condition);
+          } else {
+            controller.updateCondition(index, condition);
+          }
+          _back();
+        }
+
+        return DScrollArea(
+          child: editor.id == 'category'
+              ? _GlobalSearchCategoryEditor(
+                  controller: controller,
+                  initial: initial,
+                  onBack: _back,
+                  onCancel: _back,
+                  onApply: apply,
+                )
+              : _GlobalSearchConditionEditor(
+                  controller: controller,
+                  filter: editor,
+                  initial: initial,
+                  onBack: _back,
+                  onApply: apply,
+                ),
+        );
+      }
+      final conditions = controller.conditions;
+      return DScrollArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DSheetHeader(
+              children: [DSheetTitle(child: Text(context.l10n.filters))],
+            ),
+            for (final filter in controller.availableFilters)
+              Builder(
+                builder: (context) {
+                  final index = conditions.indexWhere(
+                    (condition) => condition.filterId == filter.id,
+                  );
+                  final value = index >= 0 ? conditions[index].text : null;
+                  return DItem(
+                    key: ValueKey('phone-search-filter-${filter.id}'),
+                    onPressed: () => setState(() => _editor = filter),
+                    children: [
+                      DItemMedia(
+                        child: DIcon(_filterIcon(context, filter.icon)),
+                      ),
+                      DItemContent(
+                        children: [
+                          DItemTitle(child: Text(filter.label)),
+                          if (value != null)
+                            DItemDescription(child: Text(value)),
+                        ],
+                      ),
+                      if (index >= 0)
+                        DButton.iconOnly(
+                          icon: const DIcon(DIcons.xmark),
+                          tooltip: context.l10n.clear,
+                          variant: DButtonVariant.ghost,
+                          onPressed: () => controller.removeCondition(index),
+                        )
+                      else
+                        const DIcon(DIcons.chevronRight, size: 12),
+                    ],
+                  );
+                },
+              ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
 class _GlobalSearchFilterPicker extends StatefulWidget {
   const _GlobalSearchFilterPicker({
     super.key,

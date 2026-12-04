@@ -70,11 +70,14 @@ class GlobalSearchPanel extends StatefulWidget {
     this.showClearFilters = false,
     this.footerControls = false,
     this.phoneHeader,
+    this.phoneOverlay,
     this.feedFilterChips = const [],
     this.feedFilterClauses = const [],
     this.feedFilterChoices = const [],
     this.hasFilterPicker = false,
     this.showsFilterCount = false,
+    this.onOpenScopeFilters,
+    this.onClosePhoneSearch,
     this.onFeedFilterChoice,
   });
 
@@ -92,11 +95,14 @@ class GlobalSearchPanel extends StatefulWidget {
   /// Phone search keeps scope and condition controls at the sheet foot.
   final bool footerControls;
   final Widget? phoneHeader;
+  final Widget? phoneOverlay;
   final List<Widget> feedFilterChips;
   final List<String> feedFilterClauses;
   final List<TopicFilterSuggestion> feedFilterChoices;
   final bool hasFilterPicker;
   final bool showsFilterCount;
+  final VoidCallback? onOpenScopeFilters;
+  final VoidCallback? onClosePhoneSearch;
   final ValueChanged<TopicFilterSuggestion>? onFeedFilterChoice;
 
   @override
@@ -993,7 +999,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
       if (_revealedScope != controller.scope) {
         _revealedScope = controller.scope;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || widget.footerControls && _compactPhoneFooter) return;
+          if (!mounted) return;
           final target = _scopeKeys[widget.controller.scope]?.currentContext;
           final scroll = target == null
               ? null
@@ -1069,22 +1075,33 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
             }
           }
           if (widget.footerControls) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            final panel = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                Expanded(child: DPhoneSheet(child: body)),
+                _phoneFooter(context),
+              ],
+            );
+            final overlay = widget.phoneOverlay;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ?widget.phoneHeader,
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      ?widget.phoneHeader,
-                      Flexible(child: DPhoneSheet(child: body)),
+                      ExcludeFocus(
+                        excluding: overlay != null,
+                        child: ExcludeSemantics(
+                          excluding: overlay != null,
+                          child: panel,
+                        ),
+                      ),
+                      ?overlay,
                     ],
                   ),
                 ),
-                _phoneFooter(context),
               ],
             );
           }
@@ -1139,19 +1156,16 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
 
   bool get _largeText => MediaQuery.textScalerOf(context).scale(14) > 21;
 
-  bool get _compactPhoneFooter => _hasPhoneFooterChips && _largeText;
-
   Widget _phoneFooter(BuildContext context) {
     final controller = widget.controller;
     final showChips = _hasPhoneFooterChips;
-    final compact = _compactPhoneFooter;
     return DSheetFooter(
       key: const ValueKey('global-search-phone-footer'),
       padding: EdgeInsets.zero,
       children: [
         if (showChips)
           Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(16, 8, 16, compact ? 9 : 4),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 4),
             child: LayoutBuilder(
               builder: (context, constraints) => DScrollArea(
                 axes: DScrollAxes.horizontal,
@@ -1167,22 +1181,35 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                       inSheetFooter: true,
                       onRefocus: widget.onRefocus,
                     ),
-                    if (compact) _scopeBar(context, scrollable: false),
                   ],
                 ),
               ),
             ),
           ),
-        if (!compact)
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              4,
-              _largeText || showChips ? 0 : 13,
-              4,
-              9,
-            ),
-            child: _scopeBar(context),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            4,
+            _largeText || showChips ? 0 : 13,
+            4,
+            9,
           ),
+          child: Row(
+            spacing: 8,
+            children: [
+              if (widget.onClosePhoneSearch != null)
+                DButton.iconOnly(
+                  key: const ValueKey('mobile-search-dismiss'),
+                  icon: const DIcon(DIcons.chevronDown),
+                  tooltip: context.l10n.close,
+                  size: DButtonSize.action,
+                  shape: DButtonShape.pill,
+                  variant: DButtonVariant.secondary,
+                  onPressed: widget.onClosePhoneSearch,
+                ),
+              Expanded(child: _scopeBar(context)),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -1193,7 +1220,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
 
   /// The scope bar is drawn again only when a scope, its count or the
   /// selection changes; every keystroke and result delivery notifies.
-  Widget _scopeBar(BuildContext context, {bool scrollable = true}) {
+  Widget _scopeBar(BuildContext context) {
     final controller = widget.controller;
     final phone = DControlStyle.isTouch(context);
     final scopes = widget.footerControls
@@ -1206,45 +1233,61 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
             GlobalSearchScope.groups,
           ].where(controller.scopes.contains).toList()
         : controller.scopes;
-    final counts = {for (final scope in scopes) scope: _scopeCount(scope)};
+    final counts = {
+      for (final scope in scopes)
+        scope: widget.footerControls ? 0 : _scopeCount(scope),
+    };
+    final openFilters =
+        controller.availableFilters.isNotEmpty ||
+            widget.hasFilterPicker &&
+                controller.scope == GlobalSearchScope.forum
+        ? widget.onOpenScopeFilters
+        : null;
+    final filterCount = openFilters == null
+        ? 0
+        : controller.conditions.length +
+              widget.feedFilterClauses.length +
+              (controller.hasOrderFilter ? 1 : 0);
     final reads = <Object?>[
       controller,
       context.l10n,
       phone,
       widget.footerControls,
-      scrollable,
       controller.scope,
+      openFilters,
+      filterCount,
       for (final scope in scopes) ...[scope, counts[scope]],
     ];
     if (_builtScopeBar == null || !listEquals(reads, _scopeBarReads)) {
       _scopeBarReads = reads;
       _builtScopeBar = DToggleGroup<GlobalSearchScope>(
         values: [controller.scope],
+        onItemActivated: openFilters == null
+            ? null
+            : (scope) {
+                if (scope == controller.scope) openFilters();
+              },
         onChanged: (values) {
           controller.setScope(values.single);
           if (widget.footerControls) widget.onRefocus?.call();
         },
         allowEmptySelection: false,
-        density: phone && !widget.footerControls
-            ? DToggleDensity.standard
-            : DToggleDensity.menuFilter,
-        variant: phone && !widget.footerControls
-            ? DToggleVariant.standard
-            : DToggleVariant.outline,
-        size: widget.footerControls
-            ? DToggleSize.filter
-            : phone
-            ? DToggleSize.segment
-            : DToggleSize.regular,
-        inset: phone && !widget.footerControls,
-        scrollable: scrollable,
+        density: phone ? DToggleDensity.standard : DToggleDensity.menuFilter,
+        variant: phone ? DToggleVariant.standard : DToggleVariant.outline,
+        size: phone ? DToggleSize.segment : DToggleSize.regular,
+        inset: phone,
         spacing: 1.5,
-        semanticLabel: context.l10n.globalSearch,
+        semanticLabel: widget.footerControls
+            ? context.l10n.searchIn
+            : context.l10n.globalSearch,
         items: [
           for (final scope in scopes)
             DToggleGroupItem(
               value: scope,
-              semanticLabel: scope.label,
+              semanticLabel: _scopeLabel(context, scope),
+              tooltip: openFilters != null && scope == controller.scope
+                  ? context.l10n.filters
+                  : null,
               child: KeyedSubtree(
                 key: _scopeKeys.putIfAbsent(scope, GlobalKey.new),
                 child: Row(
@@ -1252,7 +1295,10 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                   mainAxisSize: MainAxisSize.min,
                   spacing: 6,
                   children: [
-                    Text(scope.label),
+                    if (widget.footerControls)
+                      DIcon(_phoneScopeIcon(scope), size: 15),
+                    if (!widget.footerControls)
+                      Text(_scopeLabel(context, scope)),
                     if (counts[scope]! > 0)
                       Text(
                         counts[scope]! > 99 ? '99+' : '${counts[scope]}',
@@ -1264,6 +1310,17 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
+                    if (openFilters != null && scope == controller.scope) ...[
+                      if (filterCount > 0)
+                        Text(
+                          '$filterCount',
+                          key: const ValueKey(
+                            'global-search-scope-filter-count',
+                          ),
+                          style: TextStyle(color: DTokens.of(context).primary),
+                        ),
+                      const DIcon(DIcons.chevronDown, size: 12),
+                    ],
                   ],
                 ),
               ),
@@ -1278,6 +1335,20 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
           )
         : _builtScopeBar!;
   }
+
+  String _scopeLabel(BuildContext context, GlobalSearchScope scope) =>
+      widget.footerControls && scope == GlobalSearchScope.forum
+      ? context.l10n.posts
+      : scope.label;
+
+  DIconData _phoneScopeIcon(GlobalSearchScope scope) => switch (scope) {
+    GlobalSearchScope.forum => DIcons.layerGroup,
+    GlobalSearchScope.messages => DIcons.envelope,
+    GlobalSearchScope.places => DIcons.tag,
+    GlobalSearchScope.users => DIcons.user,
+    GlobalSearchScope.groups => DIcons.userGroup,
+    _ => DIcons.comment,
+  };
 
   Widget _conditions(BuildContext context) {
     final controller = widget.controller;

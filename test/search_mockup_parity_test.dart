@@ -394,7 +394,7 @@ void main() {
         expect(tester.getSize(field).width, greaterThan(width * .9));
         expect(clear, findsNothing);
         if (scale == 1) {
-          expect(tester.getRect(field).height, closeTo(36, .2));
+          expect(tester.getRect(field).height, closeTo(48, .2));
           expect(
             tester
                 .widget<EditableText>(find.byType(EditableText))
@@ -408,11 +408,8 @@ void main() {
 
       if (width < 700) {
         final resultHeight = tester.getSize(sheet).height;
-        if (scale == 1) {
-          expect(resultHeight, greaterThan(entryHeight));
-        } else {
-          expect(resultHeight, closeTo(900 * .55, 1));
-        }
+        expect(entryHeight, greaterThan(900 * .9));
+        expect(resultHeight, closeTo(entryHeight, 1));
         expect(find.byKey(const ValueKey('section:forum:')), findsNothing);
         final firstTopic = find.byKey(const ValueKey('search-row:forum:99'));
         expect(
@@ -453,7 +450,7 @@ void main() {
             of: forum,
             matching: find.byType(DToggle),
           );
-          expect(tester.getSize(toggle).height, closeTo(36, .1));
+          expect(tester.getSize(toggle).height, closeTo(44, .1));
         }
         shell.globalSearch.addCondition(
           const GlobalSearchCondition(filterId: 'author', value: ['mira']),
@@ -566,17 +563,14 @@ void main() {
           closeTo(tester.getRect(sheet).bottom, .01),
         );
         await capture('-history-cleared');
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.tap(find.byKey(const ValueKey('mobile-search-dismiss')));
         await tester.pumpAndSettle();
         expect(find.byKey(ForumSearch.panelKey), findsNothing);
         await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
         await tester.pumpAndSettle();
         expect(find.text('Nothing searched for lately.'), findsOneWidget);
         final emptyHeight = tester.getSize(sheet).height;
-        expect(emptyHeight, lessThan(entryHeight));
-        if (scale == 1 && Platform.environment['SEARCH_CAPTURE'] == '1') {
-          expect(emptyHeight, closeTo(236, 2));
-        }
+        expect(emptyHeight, closeTo(entryHeight, 1));
         await capture('-empty-history-entry');
       }
     });
