@@ -1353,7 +1353,9 @@ List<_DockDestination> _mobilePlaces(
       label: label ?? destination.label,
       icon: destination.icon,
       badge: null,
-      onPressed: () => shell.selectMobileDestination(tab, destination),
+      onPressed:
+          destination.onTap ??
+          () => shell.selectMobileDestination(tab, destination),
     );
   }
 

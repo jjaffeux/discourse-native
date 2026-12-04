@@ -14,6 +14,7 @@ import 'chat_inbox.dart';
 import 'chat_inbox_filters.dart';
 import 'chat_inbox_room_row.dart';
 import 'chat_inbox_rooms.dart';
+import 'chat_my_threads_view.dart';
 import 'chat_plugin_data.dart';
 import 'chat_services.dart';
 import 'chat_shell_service.dart';
@@ -386,7 +387,13 @@ class _ChatListingState extends State<ChatListing> {
             ? l10n.chatThreadsNewReplies(layout.unreadThreads)
             : l10n.chatThreadsWay,
         count: layout.unreadThreads,
-        onPressed: () => _shell!.openMyThreads(),
+        onPressed: () {
+          if (context.isTouch) {
+            unawaited(showChatThreadsSheet(context, siteUrl: widget.siteUrl));
+          } else {
+            _shell!.openMyThreads();
+          }
+        },
       ),
     );
 

@@ -271,6 +271,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatUnreadMuted => 'Unread, muted';
 
   @override
+  String get findAThread => 'Find a thread';
+
+  @override
   String get findAChat => 'Find a chat';
 
   @override

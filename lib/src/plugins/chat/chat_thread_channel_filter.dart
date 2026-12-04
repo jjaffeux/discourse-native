@@ -1,3 +1,4 @@
+import 'package:discourse_native/discourse_plugin_contracts.dart' show DIcons;
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
@@ -14,9 +15,11 @@ class ChatThreadChannelFilter extends StatelessWidget {
     super.key,
     required this.directory,
     required this.onSelected,
+    this.sheet = false,
   });
 
   final ChatThreadDirectory directory;
+  final bool sheet;
   ChatChannel? get selected => directory.selectedChannel;
 
   final ValueChanged<ChatChannel?> onSelected;
@@ -30,7 +33,9 @@ class ChatThreadChannelFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selected = this.selected;
-    final label = selected?.title ?? context.l10n.channel;
+    final label =
+        selected?.title ??
+        (sheet ? context.l10n.allChannels : context.l10n.channel);
     return DReferenceTextScale(
       child: DButton(
         key: const ValueKey('chat-threads-channel-filter'),
@@ -40,13 +45,17 @@ class ChatThreadChannelFilter extends StatelessWidget {
             : DButtonVariant.quietSelected,
         semanticLabel: '${context.l10n.channel}, $label',
         label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        icon: Text(
-          '■',
-          style: TextStyle(
-            color:
-                selected?.categoryColor ?? DTokens.of(context).mutedForeground,
-          ),
-        ),
+        trailing: sheet ? const DIcon(DIcons.chevronDown, size: 12) : null,
+        icon: sheet
+            ? null
+            : Text(
+                '■',
+                style: TextStyle(
+                  color:
+                      selected?.categoryColor ??
+                      DTokens.of(context).mutedForeground,
+                ),
+              ),
         hasPopup: true,
         onPressed: () => _pick(context),
       ),

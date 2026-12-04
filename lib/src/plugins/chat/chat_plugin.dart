@@ -512,7 +512,7 @@ class ChatPlugin
           id: ChatRoute.myThreadsRouteId,
           label: context.l10n.threads,
           icon: DIcons.comments,
-          onTap: shell.openMyThreads,
+          onTap: () => unawaited(showChatThreadsSheet(context, siteUrl: site)),
         ),
     ];
   }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import 'chat_browse_navigation.dart';
 import 'chat_browse_skeleton.dart';
+import 'chat_channel.dart';
 import 'chat_controller.dart';
 import 'chat_conversation_avatar.dart';
 import 'chat_inbox_row.dart';
@@ -21,10 +22,43 @@ import 'chat_thread_channel_filter.dart';
 import 'chat_thread_directory.dart';
 import 'chat_user_avatar.dart';
 
+Future<void> showChatThreadsSheet(
+  BuildContext context, {
+  required String siteUrl,
+}) => showDSheet<void>(
+  context: context,
+  side: DSheetSide.bottom,
+  variant: DSheetVariant.adaptiveMenu,
+  sizeToContent: false,
+  builder: (context, sheet) => DSheetContent(
+    key: const ValueKey('chat-threads-sheet'),
+    side: DSheetSide.bottom,
+    variant: DSheetVariant.adaptiveMenu,
+    sizeToContent: false,
+    scrollWholeSheet: false,
+    showCloseButton: false,
+    semanticLabel: context.l10n.threads,
+    children: [
+      const DSheetHeader(children: []),
+      Expanded(
+        child: PluginUiScope.own(
+          chatControllerService.owner,
+          ChatMyThreadsView(siteUrl: siteUrl, onOpenFromSheet: sheet.close),
+        ),
+      ),
+    ],
+  ),
+);
+
 class ChatMyThreadsView extends StatefulWidget {
-  const ChatMyThreadsView({super.key, required this.siteUrl});
+  const ChatMyThreadsView({
+    super.key,
+    required this.siteUrl,
+    this.onOpenFromSheet,
+  });
 
   final String siteUrl;
+  final VoidCallback? onOpenFromSheet;
 
   @override
   State<ChatMyThreadsView> createState() => _ChatMyThreadsViewState();
@@ -37,6 +71,8 @@ class _ChatMyThreadsViewState extends State<ChatMyThreadsView> {
   ChatShellService? _shell;
   VoidCallback? _unregisterRefresher;
   bool _ready = false;
+  String _words = '';
+  final _field = FocusNode(debugLabel: 'Find a thread');
 
   @override
   void initState() {
@@ -84,6 +120,7 @@ class _ChatMyThreadsViewState extends State<ChatMyThreadsView> {
   void dispose() {
     _unregisterRefresher?.call();
     if (_ready) _directory.dispose();
+    _field.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -92,7 +129,19 @@ class _ChatMyThreadsViewState extends State<ChatMyThreadsView> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _directory,
     builder: (context, _) {
-      final threads = _directory.threads;
+      final terms = _words.trim().toLowerCase().split(RegExp(r'\s+'));
+      final threads = _words.trim().isEmpty
+          ? _directory.threads
+          : _directory.threads.where((thread) {
+              final original = thread.originalMessage;
+              final text = [
+                thread.title,
+                _chat.channel(widget.siteUrl, thread.channelId)?.title,
+                thread.preview?.lastReplyExcerpt,
+                original?.excerpt ?? original?.message,
+              ].whereType<String>().join(' ').toLowerCase();
+              return terms.every(text.contains);
+            }).toList();
       final error = _directory.error;
       final hasMore = _directory.hasMore;
       final hasFooter = _directory.loading || error != null || hasMore;
@@ -101,6 +150,7 @@ class _ChatMyThreadsViewState extends State<ChatMyThreadsView> {
           final row = ChatBrowseThreadRow(
             siteUrl: widget.siteUrl,
             thread: threads[index],
+            onOpened: widget.onOpenFromSheet,
           );
           // The rule parts one read row from the next. A boxed row has none
           // on either side, and there is no row before the first.
@@ -150,6 +200,77 @@ class _ChatMyThreadsViewState extends State<ChatMyThreadsView> {
         );
       }
 
+      void selectChannel(ChatChannel? channel) {
+        if (_directory.select(channel?.id) && _scroll.hasClients) {
+          _scroll.jumpTo(0);
+        }
+      }
+
+      if (widget.onOpenFromSheet != null) {
+        final l10n = context.l10n;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: DSpacing.md),
+              child: SheetSearch(
+                inputKey: const ValueKey('chat-threads-search'),
+                focusNode: _field,
+                hintText: l10n.findAThread,
+                onChanged: (value) {
+                  setState(() => _words = value);
+                  if (_scroll.hasClients) _scroll.jumpTo(0);
+                },
+              ),
+            ),
+            Expanded(
+              child: SheetSearchHold(
+                focusNode: _field,
+                child: CustomScrollView(
+                  controller: _scroll,
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Padding(
+                          padding: const EdgeInsets.all(DSpacing.sm),
+                          child: ChatThreadChannelFilter(
+                            directory: _directory,
+                            onSelected: selectChannel,
+                            sheet: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (threads.isEmpty && !hasFooter)
+                      SliverToBoxAdapter(
+                        child: DEmpty(
+                          children: [
+                            DEmptyDescription(
+                              _words.trim().isNotEmpty
+                                  ? l10n.noResults
+                                  : _directory.selectedChannel == null
+                                  ? l10n.noChatThreadsYet
+                                  : l10n.noThreadsInThisChannel,
+                            ),
+                          ],
+                        ),
+                      ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+                      sliver: SliverList.builder(
+                        itemCount: threads.length + (hasFooter ? 1 : 0),
+                        itemBuilder: item,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      }
+
       final content = DPageSurface.headed(
         title: Text(context.l10n.threads),
         controls: ContentReadingLaneBox(
@@ -162,11 +283,7 @@ class _ChatMyThreadsViewState extends State<ChatMyThreadsView> {
               const ChatBrowseBack(),
               ChatThreadChannelFilter(
                 directory: _directory,
-                onSelected: (channel) {
-                  if (_directory.select(channel?.id) && _scroll.hasClients) {
-                    _scroll.jumpTo(0);
-                  }
-                },
+                onSelected: selectChannel,
               ),
             ],
           ),
@@ -252,9 +369,11 @@ class ChatBrowseThreadRow extends StatelessWidget {
     super.key,
     required this.siteUrl,
     required this.thread,
+    this.onOpened,
   });
   final String siteUrl;
   final ChatThread thread;
+  final VoidCallback? onOpened;
 
   @override
   Widget build(BuildContext context) =>
@@ -372,7 +491,7 @@ class ChatBrowseThreadRow extends StatelessWidget {
   }
 
   Future<void> _open(BuildContext context, ChatController chat) async {
-    await _openThreadRow(context, chat, siteUrl, thread);
+    await _openThreadRow(context, chat, siteUrl, thread, onOpened: onOpened);
   }
 }
 
@@ -548,8 +667,9 @@ Future<void> _openThreadRow(
   BuildContext context,
   ChatController chat,
   String siteUrl,
-  ChatThread thread,
-) async {
+  ChatThread thread, {
+  VoidCallback? onOpened,
+}) async {
   final shell = PluginUiScope.require(context, chatShellService);
   final session = chat.captureSession(siteUrl);
   final sourceTab = shell.activeTabId;
@@ -567,6 +687,7 @@ Future<void> _openThreadRow(
     final channel = await chat.ensureChannel(siteUrl, thread.channelId);
     if (!context.mounted || !ownsActivation()) return;
     if (channel == null) throw StateError('Channel unavailable');
+    onOpened?.call();
     shell.openThread(
       siteUrl: siteUrl,
       channelId: channel.id,

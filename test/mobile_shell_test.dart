@@ -33,6 +33,8 @@ import 'package:discourse_native/src/plugins/chat/chat_mobile_sidebar.dart';
 import 'package:discourse_native/src/plugins/chat/chat_my_threads_view.dart';
 import 'package:discourse_native/src/plugins/chat/chat_notification_counter.dart';
 import 'package:discourse_native/src/plugins/chat/chat_plugin_data.dart';
+import 'package:discourse_native/src/plugins/chat/chat_route.dart';
+import 'package:discourse_native/src/plugins/chat/chat_services.dart';
 import 'package:discourse_native/src/plugins/chat/chat_thread.dart';
 import 'package:discourse_native/src/plugins/discourse_events/event_data.dart';
 import 'package:discourse_native/src/plugins/voice/voice_module.dart';
@@ -4866,7 +4868,6 @@ void main() {
   for (final (label, id, page) in [
     ('Summary', 'summary', find.byType(UserSummaryView)),
     ('Activity', 'activity', find.byType(UserActivityView)),
-    ('Threads', 'chat-my-threads', find.byType(ChatMyThreadsView)),
   ]) {
     _mobileTest(
       '$label opens its page from the panel and becomes the current place',
@@ -4890,6 +4891,85 @@ void main() {
       },
     );
   }
+
+  _mobileTest('Threads opens over the current dock page', (tester) async {
+    final shell = await pumpMobileShellFixture(
+      tester,
+      conversations: const ChatChannels(
+        hasThreads: true,
+        public: [
+          ChatChannel(
+            id: 9,
+            title: 'General',
+            kind: ChatChannelKind.category,
+            threadingEnabled: true,
+            membership: ChatMembership(following: true),
+          ),
+        ],
+      ),
+      channelThreadPages: {
+        FakeDiscourseApi.chatChannelThreadPageKey(9, 0): const ChatThreadPage(
+          threads: [
+            ChatThread(
+              id: 1,
+              channelId: 9,
+              status: 'open',
+              title: 'Release notes',
+              lastMessageId: 10,
+              replyCount: 1,
+            ),
+            ChatThread(
+              id: 2,
+              channelId: 9,
+              status: 'open',
+              title: 'Design samples',
+              lastMessageId: 20,
+              replyCount: 1,
+            ),
+          ],
+        ),
+      },
+    );
+    final chat = shell.pluginSession.require(chatControllerService);
+    await chat.loadChannels(_site);
+    await chat.loadChannelThreads(_site, 9);
+    final content = shell.currentContent;
+    await _chooseFromPanel(tester, 'Threads');
+    final sheet = find.byKey(const ValueKey('chat-threads-sheet'));
+    expect(sheet, findsOneWidget);
+    expect(find.byType(ChatMyThreadsView), findsOneWidget);
+    expect(shell.currentContent, same(content));
+    expect(find.text('All channels'), findsOneWidget);
+    expect(
+      find.text('Release notes'),
+      findsOneWidget,
+      reason: chat
+          .channelThreads(_site, 9)
+          .map((thread) => thread.title)
+          .join(', '),
+    );
+    expect(find.text('Design samples'), findsOneWidget);
+    await tester.enterText(
+      find.descendant(of: sheet, matching: find.byType(EditableText)),
+      'release',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Release notes'), findsOneWidget);
+    expect(find.text('Design samples'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(shell.currentContent, same(content));
+    await _chooseFromPanel(tester, 'Threads');
+    await tester.tap(find.text('Release notes'));
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(
+      shell.currentContent?.id,
+      ChatRoute.thread(channelId: 9, threadId: 1).routeId,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   _mobileTest('Drafts comes last and only while a draft can be resumed', (
     tester,
@@ -5905,8 +5985,8 @@ void main() {
     await tester.ensureVisible(peer('Threads'));
     await tester.tap(peer('Threads'));
     await tester.pumpAndSettle();
-    expect(shell.currentContent?.id, 'chat-my-threads');
-    shell.handleBack();
+    expect(find.byKey(const ValueKey('chat-threads-sheet')), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byType(ChatMobileSidebar), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -5923,8 +6003,8 @@ void main() {
 
       await tester.tap(find.byKey(ValueKey('chat-inbox-$directory-card')));
       await tester.pumpAndSettle();
-      expect(shell.currentContent?.id, 'chat-my-threads');
-      await tester.tap(find.byKey(const ValueKey('chat-inbox-back')));
+      expect(find.byKey(const ValueKey('chat-threads-sheet')), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
 
       expect(find.byType(ChatMobileSidebar), findsOneWidget);

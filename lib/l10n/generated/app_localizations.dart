@@ -532,6 +532,12 @@ abstract class AppLocalizations {
   /// **'Unread, muted'**
   String get chatUnreadMuted;
 
+  /// Search field in the phone Chat threads sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a thread'**
+  String get findAThread;
+
   /// Editable field narrowing chat's list by name and by what was said.
   ///
   /// In en, this message translates to:

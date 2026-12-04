@@ -159,6 +159,8 @@
   "@chatMutedChannel": {"description": "Accessible label for the struck bell after a muted chat's name in chat's list."},
   "chatUnreadMuted": "Unread, muted",
   "@chatUnreadMuted": {"description": "Accessible label for the quiet dot on a muted chat that has unread messages."},
+  "findAThread": "Find a thread",
+  "@findAThread": {"description": "Search field in the phone Chat threads sheet."},
   "findAChat": "Find a chat",
   "@findAChat": {"description": "Editable field narrowing chat's list by name and by what was said."},
   "chatThreadsNewReplies": "{count, plural, =1{New replies in 1 thread} other{New replies in {count} threads}}",
