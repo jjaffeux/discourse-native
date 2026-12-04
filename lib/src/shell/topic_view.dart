@@ -4527,6 +4527,7 @@ class _PostTileState extends State<_PostTile> {
                 siteUrl: widget.siteUrl,
                 userId: post.userId,
                 status: post.userStatus,
+                profileUsername: post.username,
                 size: 15,
                 leadingGap: 6,
               ),

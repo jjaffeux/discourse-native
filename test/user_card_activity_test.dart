@@ -153,8 +153,7 @@ Future<(ShellController, FakeDiscourseApi)> pumpCard(
   await tester.pump();
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
-  await tester.pump();
-  await tester.pump();
+  await tester.pumpAndSettle();
   return (controller, api);
 }
 
@@ -227,6 +226,10 @@ void main() {
         const Offset(0, -700),
       );
       await tester.pumpAndSettle();
+      final header = find.byKey(const ValueKey('user-card-compact-header'));
+      final footer = find.byKey(const ValueKey('user-card-activity-footer'));
+      expect(header.hitTestable(), findsOneWidget);
+      expect(footer.hitTestable(), findsOneWidget);
       expect(find.text('A post Sam liked').hitTestable(), findsOneWidget);
       expect(api.userActivityRequests.single.username, 'sam');
       await export(tester, 'phone-expanded');
@@ -235,6 +238,16 @@ void main() {
       expect(find.text('A reply from Sam'), findsNothing);
       expect(find.text("Liked alice's post"), findsOneWidget);
       await export(tester, 'phone-likes');
+      await tester.tap(find.byKey(const ValueKey('user-card-collapse')));
+      await tester.pumpAndSettle();
+      expect(header, findsNothing);
+      expect(footer, findsNothing);
+      expect(tester.getTopLeft(find.text('Sam Example')).dy, closeTo(rest, 1));
+      await tester.drag(
+        find.byKey(const ValueKey('sheet-drag-handle')),
+        const Offset(0, -700),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('A post Sam liked'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('user-card-surface')), findsNothing);
@@ -364,11 +377,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 401));
       await tester.pump(const Duration(milliseconds: 460));
       final tab = find.text('Replies');
-      expect(tester.getCenter(tab).dy, inExclusiveRange(844 - 40, 844));
       expect(
-        tab.hitTestable(),
+        tab,
         findsNothing,
-        reason: 'the peeking card stops above the home indicator',
+        reason: 'Activity filters wait for the full card',
       );
       await tester.drag(
         find.byKey(const ValueKey('sheet-drag-handle')),
@@ -401,9 +413,8 @@ void main() {
 
       final overInset = row('History 20');
       await scrollTo(overInset);
-      position.jumpTo(position.pixels + tester.getCenter(overInset).dy - 830);
-      await tester.pump();
-      expect(overInset.hitTestable(), findsOneWidget);
+      expect(tab.hitTestable(), findsOneWidget);
+      expect(tester.getBottomLeft(tab).dy, lessThan(844 - 34));
       await export(tester, 'phone-expanded-foot');
       final last = row('History 29');
       await scrollTo(last);
@@ -416,7 +427,7 @@ void main() {
   );
 
   testWidgets(
-    'the banner stays attached to the card while activity scrolls it away',
+    'the expanded header retains the banner while the resting identity scrolls away',
     (tester) async {
       final bytes = await tester.runAsync(() async {
         final recorder = ui.PictureRecorder();
@@ -478,10 +489,21 @@ void main() {
       await tester.pump();
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(banner).dy, lessThan(0));
+      expect(banner, findsNWidgets(2));
+      expect(tester.getTopLeft(banner.first).dy, lessThan(0));
+      expect(tester.getTopLeft(banner.last).dy, closeTo(0, 1));
+      final compactHeader = find.byKey(
+        const ValueKey('user-card-compact-header'),
+      );
+      expect(tester.getTopLeft(compactHeader).dy, greaterThanOrEqualTo(47));
+      final compactName = find.descendant(
+        of: compactHeader,
+        matching: find.text('Sam Example'),
+      );
+      expect(tester.getTopLeft(compactName).dx, lessThan(80));
       expect(
-        tester.getTopLeft(find.text('Sam Example')).dy -
-            tester.getTopLeft(banner).dy,
+        tester.getTopLeft(find.text('Sam Example').first).dy -
+            tester.getTopLeft(banner.first).dy,
         closeTo(originalOffset, .01),
       );
       await export(tester, 'phone-banner-scrolled');

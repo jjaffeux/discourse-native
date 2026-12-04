@@ -83,10 +83,23 @@ class _ChatUserCardButtonState extends State<ChatUserCardButton> {
 
   @override
   Widget build(BuildContext context) {
+    final key = ValueKey<String>('user-card-chat-${widget.user.username}');
+    if (DSheetExpandedChrome.inHeader(context)) {
+      return DButton.iconOnly(
+        key: key,
+        icon: const DIcon(DIcons.comment),
+        tooltip: context.l10n.chat,
+        onPressed: _open,
+        size: DButtonSize.action,
+        shape: DButtonShape.pill,
+        variant: DButtonVariant.secondary,
+        loading: _opening,
+      );
+    }
     return SizedBox(
       width: double.infinity,
       child: DButton(
-        key: ValueKey<String>('user-card-chat-${widget.user.username}'),
+        key: key,
         label: Text(context.l10n.chat),
         onPressed: _open,
         icon: const DIcon(DIcons.comment),

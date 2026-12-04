@@ -301,6 +301,7 @@ class _DSheetAdaptiveMenu extends StatefulWidget {
     required this.initiallyExpanded,
     required this.contentLoading,
     required this.avoidKeyboard,
+    required this.expandUnderStatusBar,
     this.restAt,
     this.initialFocusNode,
     this.onDismissRequested,
@@ -315,6 +316,7 @@ class _DSheetAdaptiveMenu extends StatefulWidget {
   final bool initiallyExpanded;
   final bool contentLoading;
   final bool avoidKeyboard;
+  final bool expandUnderStatusBar;
   final GlobalKey? restAt;
   final FocusNode? initialFocusNode;
   final VoidCallback? onDismissRequested;
@@ -1302,7 +1304,8 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
             ? media.size.height
             : bounds.maxHeight;
         _room = math.max(0, bounds.maxHeight - keyboard);
-        final maximum = math.max(0.0, _room - safeTop - 8);
+        final topGap = widget.expandUnderStatusBar ? 0.0 : safeTop + 8;
+        final maximum = math.max(0.0, _room - topGap);
         _fixedLow = math.max(
           0,
           bounds.maxHeight - safeTop - 8 - _viewportHeight * .55,

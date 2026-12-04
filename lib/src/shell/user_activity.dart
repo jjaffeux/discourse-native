@@ -38,6 +38,7 @@ class UserActivityView extends StatelessWidget {
     this.title,
     this.embedded = false,
     this.embeddedFilterVariant = DTabListVariant.line,
+    this.embeddedKind,
     this.onOpen,
   });
 
@@ -46,6 +47,7 @@ class UserActivityView extends StatelessWidget {
   final String? title;
   final bool embedded;
   final DTabListVariant embeddedFilterVariant;
+  final ValueNotifier<UserActivityKind>? embeddedKind;
   final ValueChanged<UserActivityItem>? onOpen;
 
   @override
@@ -62,6 +64,7 @@ class UserActivityView extends StatelessWidget {
         title: title,
         embedded: embedded,
         embeddedFilterVariant: embeddedFilterVariant,
+        embeddedKind: embeddedKind,
         onOpen: onOpen,
       ),
     ),
@@ -76,6 +79,7 @@ class _UserActivityBody extends StatelessWidget {
     required this.title,
     required this.embedded,
     required this.embeddedFilterVariant,
+    required this.embeddedKind,
     required this.onOpen,
   });
 
@@ -85,6 +89,7 @@ class _UserActivityBody extends StatelessWidget {
   final String? title;
   final bool embedded;
   final DTabListVariant embeddedFilterVariant;
+  final ValueNotifier<UserActivityKind>? embeddedKind;
   final ValueChanged<UserActivityItem>? onOpen;
   String get pageTitle => title ?? appL10n.activity;
 
@@ -191,6 +196,7 @@ class _UserActivityBody extends StatelessWidget {
     title: pageTitle,
     embedded: embedded,
     embeddedFilterVariant: embeddedFilterVariant,
+    embeddedKind: embeddedKind,
     username: username,
     session: controller.lifecycle.capture(siteUrl).session,
     feed: feed,
@@ -201,7 +207,7 @@ class _UserActivityBody extends StatelessWidget {
   );
 }
 
-enum _ActivityKind { all, topics, replies, likes }
+enum UserActivityKind { all, topics, replies, likes }
 
 /// An embedded list arrives while its sheet is opening, so its first rows are
 /// built one a frame, which fits the budget where a screenful does not. They
@@ -230,6 +236,7 @@ class _ActivityList extends StatefulWidget {
     required this.username,
     required this.embedded,
     required this.embeddedFilterVariant,
+    required this.embeddedKind,
     required this.session,
     required this.feed,
     required this.onRefresh,
@@ -243,6 +250,7 @@ class _ActivityList extends StatefulWidget {
   final String? username;
   final bool embedded;
   final DTabListVariant embeddedFilterVariant;
+  final ValueNotifier<UserActivityKind>? embeddedKind;
   final Object session;
   final UserActivityFeed feed;
   final Future<void> Function() onRefresh;
@@ -255,7 +263,20 @@ class _ActivityList extends StatefulWidget {
 }
 
 class _ActivityListState extends State<_ActivityList> {
-  _ActivityKind _kind = _ActivityKind.all;
+  UserActivityKind _localKind = UserActivityKind.all;
+  UserActivityKind get _kind => widget.embeddedKind?.value ?? _localKind;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.embeddedKind?.addListener(_embeddedKindChanged);
+  }
+
+  void _embeddedKindChanged() {
+    setState(() => _embeddedRowCount = _embeddedFirstRows);
+    if (feed.hasPrevious) unawaited(onRefresh());
+  }
+
   UserActivityFeed get feed => widget.feed;
   String get siteUrl => widget.siteUrl;
   Future<void> Function() get onLoadMore => widget.onLoadMore;
@@ -265,10 +286,14 @@ class _ActivityListState extends State<_ActivityList> {
   @override
   void didUpdateWidget(_ActivityList oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.embeddedKind != widget.embeddedKind) {
+      oldWidget.embeddedKind?.removeListener(_embeddedKindChanged);
+      widget.embeddedKind?.addListener(_embeddedKindChanged);
+    }
     if (oldWidget.siteUrl != widget.siteUrl ||
         oldWidget.session != widget.session ||
         oldWidget.username != widget.username) {
-      _kind = _ActivityKind.all;
+      _localKind = UserActivityKind.all;
     }
     _keepEmbeddedAnchor(oldWidget);
   }
@@ -378,6 +403,7 @@ class _ActivityListState extends State<_ActivityList> {
 
   @override
   void dispose() {
+    widget.embeddedKind?.removeListener(_embeddedKindChanged);
     _outerScroll?.removeListener(_outerMoved);
     _embeddedList.dispose();
     super.dispose();
@@ -441,39 +467,40 @@ class _ActivityListState extends State<_ActivityList> {
     };
     return SliverMainAxisGroup(
       slivers: [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: DTabs<_ActivityKind>.controlled(
-              value: _kind,
-              onChanged: (value) {
-                if (value == null) return;
-                setState(() {
-                  _kind = value;
-                  _embeddedRowCount = _embeddedFirstRows;
-                });
-                if (feed.hasPrevious) unawaited(onRefresh());
-              },
-              children: [
-                DTabList<_ActivityKind>(
-                  variant: widget.embeddedFilterVariant,
-                  children: [
-                    for (final (kind, label) in [
-                      (_ActivityKind.all, appL10n.all),
-                      (_ActivityKind.topics, appL10n.topics),
-                      (_ActivityKind.replies, appL10n.replies),
-                      (_ActivityKind.likes, appL10n.likes),
-                    ])
-                      DTabTrigger<_ActivityKind>(
-                        value: kind,
-                        child: Text(label),
-                      ),
-                  ],
-                ),
-              ],
+        if (widget.embeddedKind == null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: DTabs<UserActivityKind>.controlled(
+                value: _kind,
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() {
+                    _localKind = value;
+                    _embeddedRowCount = _embeddedFirstRows;
+                  });
+                  if (feed.hasPrevious) unawaited(onRefresh());
+                },
+                children: [
+                  DTabList<UserActivityKind>(
+                    variant: widget.embeddedFilterVariant,
+                    children: [
+                      for (final (kind, label) in [
+                        (UserActivityKind.all, appL10n.all),
+                        (UserActivityKind.topics, appL10n.topics),
+                        (UserActivityKind.replies, appL10n.replies),
+                        (UserActivityKind.likes, appL10n.likes),
+                      ])
+                        DTabTrigger<UserActivityKind>(
+                          value: kind,
+                          child: Text(label),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
         if (feed.hasPrevious)
           SliverToBoxAdapter(
             child: Center(
@@ -543,10 +570,10 @@ class _ActivityListState extends State<_ActivityList> {
   List<UserActivityItem> _itemsOf(UserActivityFeed feed) => feed.items
       .where(
         (item) => switch (_kind) {
-          _ActivityKind.all => true,
-          _ActivityKind.topics => item.isTopic,
-          _ActivityKind.replies => item.isReply,
-          _ActivityKind.likes => item.isLike,
+          UserActivityKind.all => true,
+          UserActivityKind.topics => item.isTopic,
+          UserActivityKind.replies => item.isReply,
+          UserActivityKind.likes => item.isLike,
         },
       )
       .toList();
@@ -589,22 +616,22 @@ class _ActivityListState extends State<_ActivityList> {
             padding: EdgeInsets.zero,
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: DSelect<_ActivityKind>.controlled(
+              child: DSelect<UserActivityKind>.controlled(
                 size: DControlSize.filter,
                 key: const ValueKey('activity-kind-filter'),
                 value: _kind,
                 semanticLabel: context.l10n.activity,
                 onChanged: (value) {
                   if (value == null) return;
-                  setState(() => _kind = value);
+                  setState(() => _localKind = value);
                   if (feed.hasPrevious) unawaited(onRefresh());
                 },
                 entries: [
                   for (final (value, label) in [
-                    (_ActivityKind.all, context.l10n.allActivity),
-                    (_ActivityKind.topics, context.l10n.topics),
-                    (_ActivityKind.replies, context.l10n.replies),
-                    (_ActivityKind.likes, context.l10n.likes),
+                    (UserActivityKind.all, context.l10n.allActivity),
+                    (UserActivityKind.topics, context.l10n.topics),
+                    (UserActivityKind.replies, context.l10n.replies),
+                    (UserActivityKind.likes, context.l10n.likes),
                   ])
                     DSelectOption(
                       value: value,

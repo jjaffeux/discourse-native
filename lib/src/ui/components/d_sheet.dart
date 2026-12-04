@@ -26,6 +26,7 @@ import 'd_mobile_dock_geometry.dart';
 import 'd_modal_header_action.dart';
 import 'd_page_header.dart';
 import 'd_page_surface.dart';
+import 'd_sheet_scroll_body.dart';
 import 'd_swipe_hint.dart';
 
 part 'd_sheet_adaptive_menu.dart';
@@ -169,6 +170,7 @@ class DSheet<T> extends StatelessWidget {
       initiallyExpanded: content.initiallyExpanded,
       contentLoading: content.contentLoading,
       restAt: content.restAt,
+      expandUnderStatusBar: content._expandUnderStatusBar,
       adaptiveInitialFocus: _focusAfterLayout ? initialFocusNode : null,
       avoidKeyboard: content.avoidKeyboard,
     ),
@@ -535,6 +537,7 @@ class _DSheetViewportState extends State<DSheetViewport>
           initiallyExpanded: content.initiallyExpanded,
           contentLoading: content.contentLoading,
           restAt: content.restAt,
+          expandUnderStatusBar: content._expandUnderStatusBar,
           avoidKeyboard: content.avoidKeyboard && !widget._nestedOverlay,
           retainKeyboardInsets: true,
           onRetainedDismiss: widget.onDismiss,
@@ -1089,6 +1092,7 @@ Widget _sheetPresentation(
   bool initiallyExpanded = false,
   bool contentLoading = false,
   GlobalKey? restAt,
+  bool expandUnderStatusBar = false,
   FocusNode? adaptiveInitialFocus,
   double? topBottomMaxWidth,
   bool avoidKeyboard = true,
@@ -1117,6 +1121,7 @@ Widget _sheetPresentation(
       initiallyExpanded: initiallyExpanded,
       contentLoading: contentLoading,
       avoidKeyboard: avoidKeyboard,
+      expandUnderStatusBar: expandUnderStatusBar,
       restAt: restAt,
       initialFocusNode: adaptiveInitialFocus,
     );
@@ -2524,6 +2529,33 @@ class _DSheetKeyboardInsets extends StatelessWidget {
   }
 }
 
+/// Chrome revealed after an identity sheet expands beyond its resting card.
+class DSheetExpandedChrome {
+  const DSheetExpandedChrome({
+    required this.start,
+    required this.header,
+    required this.footer,
+  });
+
+  /// The first point in the scroll view shown below the expanded header.
+  final GlobalKey start;
+
+  final Widget Function(BuildContext context, VoidCallback collapse) header;
+  final Widget Function(BuildContext context, VoidCallback collapse) footer;
+
+  static bool inHeader(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_DSheetExpandedHeaderScope>() !=
+      null;
+}
+
+class _DSheetExpandedHeaderScope extends InheritedWidget {
+  const _DSheetExpandedHeaderScope({required super.child});
+
+  @override
+  bool updateShouldNotify(_DSheetExpandedHeaderScope oldWidget) => false;
+}
+
 /// The base-nova fixed-edge sheet surface.
 class DSheetContent extends StatelessWidget {
   const DSheetContent({
@@ -2537,6 +2569,7 @@ class DSheetContent extends StatelessWidget {
     this.initiallyExpanded = false,
     this.contentLoading = false,
     this.restAt,
+    this.expandedChrome,
     this.showCloseButton = true,
     this.card = false,
 
@@ -2564,6 +2597,7 @@ class DSheetContent extends StatelessWidget {
        assert(!keepFootInView || (sizeToContent && restAt == null)),
        assert(!holdContentHeight || keepFootInView),
        assert(slivers == null || scrollWholeSheet == true),
+       assert(expandedChrome == null || (restAt != null && slivers != null)),
 
        assert(sidePanelMaxWidth > 0),
        assert(sidePanelWidth == null || sidePanelWidth > 0),
@@ -2606,6 +2640,10 @@ class DSheetContent extends StatelessWidget {
   /// by raising the sheet and reaches the screen's foot once it is raised.
   /// The key must identify a laid-out descendant.
   final GlobalKey? restAt;
+  final DSheetExpandedChrome? expandedChrome;
+
+  bool get _expandUnderStatusBar =>
+      expandedChrome != null && headerImage != null;
   final DSheetSide side;
   final bool showCloseButton;
 
@@ -2791,7 +2829,13 @@ class DSheetContent extends StatelessWidget {
     final edgeBorder = BorderSide(color: tokens.border);
     final sideScope = context
         .dependOnInheritedWidgetOfExactType<_DSheetSideScope>();
-    final border = writing
+    final adaptive = context
+        .dependOnInheritedWidgetOfExactType<_DSheetAdaptiveMenuScope>();
+    final hasExpandedChrome =
+        expandedChrome != null &&
+        adaptive?.expanded == true &&
+        adaptive?.menu._interacted == true;
+    final border = writing || hasExpandedChrome
         ? null
         : inset
         ? Border.all(color: tokens.border)
@@ -2819,6 +2863,8 @@ class DSheetContent extends StatelessWidget {
         ? const BorderRadius.vertical(top: Radius.circular(DRadius.panel * 2))
         : BorderRadius.zero;
     final radius = baseRadius.copyWith(
+      topLeft: hasExpandedChrome ? Radius.zero : null,
+      topRight: hasExpandedChrome ? Radius.zero : null,
       bottomLeft: menuFootCorners?.bottomLeft,
       bottomRight: menuFootCorners?.bottomRight,
     );
@@ -2929,21 +2975,27 @@ class DSheetContent extends StatelessWidget {
                       if (headerArtwork != null && restAt == null)
                         headerArtwork,
                       if (scrollWholeSheet)
-                        _DSheetRestContentClip(
-                          enabled: restAt != null,
-                          child: _DSheetWholeScroll(
-                            controller: restAt == null
-                                ? null
-                                : context
-                                      .dependOnInheritedWidgetOfExactType<
-                                        _DSheetAdaptiveMenuScope
-                                      >()
-                                      ?.menu
-                                      ._restScroll,
-                            artwork: restAt != null ? headerArtwork : null,
-                            throughFoot: scrollsThroughFoot,
-                            slivers: slivers,
-                            children: parts,
+                        _DSheetExpandedChromeLayer(
+                          chrome: expandedChrome,
+                          artwork: headerArtwork,
+                          scroll: (footerInset) => _DSheetRestContentClip(
+                            enabled: restAt != null,
+                            child: _DSheetWholeScroll(
+                              controller: restAt == null
+                                  ? null
+                                  : context
+                                        .dependOnInheritedWidgetOfExactType<
+                                          _DSheetAdaptiveMenuScope
+                                        >()
+                                        ?.menu
+                                        ._restScroll,
+                              artwork: restAt != null ? headerArtwork : null,
+                              throughFoot: scrollsThroughFoot,
+                              footerInset: footerInset,
+                              canRevealActivityTop: expandedChrome != null,
+                              slivers: slivers,
+                              children: parts,
+                            ),
                           ),
                         )
                       else if (holdContentHeight)
@@ -3273,6 +3325,9 @@ Future<T?> showDSheet<T>({
   bool contentLoading = false,
   GlobalKey? restAt,
 
+  /// Lets an adaptive identity sheet paint behind the status bar when raised.
+  bool expandUnderStatusBar = false,
+
   bool fillAvailableHeight = false,
 
   /// Set to false for a compact bottom menu that takes focus from an editor
@@ -3332,6 +3387,7 @@ Future<T?> showDSheet<T>({
       initiallyExpanded: initiallyExpanded,
       contentLoading: contentLoading,
       restAt: restAt,
+      expandUnderStatusBar: expandUnderStatusBar,
       topBottomMaxWidth: topBottomMaxWidth,
       avoidKeyboard: avoidKeyboard,
     ),
@@ -3367,17 +3423,160 @@ class DSheetSwipeHint extends StatelessWidget {
   }
 }
 
+class _DSheetExpandedChromeLayer extends StatefulWidget {
+  const _DSheetExpandedChromeLayer({
+    required this.chrome,
+    required this.artwork,
+    required this.scroll,
+  });
+
+  final DSheetExpandedChrome? chrome;
+  final Widget? artwork;
+  final Widget Function(double footerInset) scroll;
+
+  @override
+  State<_DSheetExpandedChromeLayer> createState() =>
+      _DSheetExpandedChromeLayerState();
+}
+
+class _DSheetExpandedChromeLayerState
+    extends State<_DSheetExpandedChromeLayer> {
+  final _header = GlobalKey();
+  final _footer = GlobalKey();
+  bool _expanded = false;
+  double _footerInset = 0;
+
+  void _measureFooter() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted || !_expanded) return;
+    final size = _footer.currentContext?.size;
+    if (size != null && size.height != _footerInset) {
+      final firstMeasurement = _footerInset == 0;
+      setState(() => _footerInset = size.height);
+      final chrome = widget.chrome;
+      if (firstMeasurement && chrome != null) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _bringStartIntoView(chrome),
+        );
+      }
+    }
+  });
+
+  void _bringStartIntoView(DSheetExpandedChrome chrome) {
+    if (!mounted || !_expanded || widget.chrome?.start != chrome.start) return;
+    final start = chrome.start.currentContext;
+    final header = _header.currentContext?.findRenderObject();
+    final anchor = start?.findRenderObject();
+    final position = start == null ? null : Scrollable.maybeOf(start)?.position;
+    if (header is! RenderBox || anchor == null || position == null) return;
+    final viewport = RenderAbstractViewport.maybeOf(anchor);
+    if (viewport == null) return;
+    final offset = viewport.getOffsetToReveal(anchor, 0).offset;
+    final beginning = (offset - header.size.height).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (position.pixels < beginning) position.jumpTo(beginning);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chrome = widget.chrome;
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<_DSheetAdaptiveMenuScope>();
+    final menu = scope?.menu;
+    final view = View.of(context);
+    final statusBarInset = menu?.widget.expandUnderStatusBar == true
+        ? view.viewPadding.top / view.devicePixelRatio
+        : 0.0;
+    final expanded =
+        chrome != null && scope?.expanded == true && menu?._interacted == true;
+    if (_expanded != expanded) {
+      _expanded = expanded;
+      if (expanded) {
+        _measureFooter();
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _bringStartIntoView(chrome),
+        );
+      }
+    }
+    void collapse() {
+      final scroll = menu!._restScroll;
+      if (scroll.hasClients) scroll.jumpTo(scroll.position.minScrollExtent);
+      menu._toggle();
+    }
+
+    return DSheetScrollBody.overlaid(
+      footer: expanded
+          ? ColoredBox(
+              color: DTokens.of(context).surface,
+              child: SafeArea(
+                top: false,
+                child: NotificationListener<SizeChangedLayoutNotification>(
+                  onNotification: (_) {
+                    _measureFooter();
+                    return false;
+                  },
+                  child: SizeChangedLayoutNotifier(
+                    key: _footer,
+                    child: Builder(
+                      builder: (context) => chrome.footer(context, collapse),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : null,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          widget.scroll(chrome == null ? 0 : _footerInset),
+          if (expanded)
+            Positioned(
+              key: _header,
+              top: 0,
+              left: 0,
+              right: 0,
+              child: ClipRect(
+                child: ColoredBox(
+                  color: DTokens.of(context).surface,
+                  child: Stack(
+                    children: [
+                      ?widget.artwork,
+                      _DSheetExpandedHeaderScope(
+                        child: Padding(
+                          padding: EdgeInsets.only(top: statusBarInset),
+                          child: Builder(
+                            builder: (context) =>
+                                chrome.header(context, collapse),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _DSheetWholeScroll extends StatelessWidget {
   const _DSheetWholeScroll({
     required this.controller,
     required this.artwork,
     required this.throughFoot,
+    required this.footerInset,
+    required this.canRevealActivityTop,
     required this.slivers,
     required this.children,
   });
   final ScrollController? controller;
   final Widget? artwork;
   final bool throughFoot;
+  final double footerInset;
+  final bool canRevealActivityTop;
   final List<Widget>? slivers;
   final List<Widget> children;
 
@@ -3416,7 +3615,29 @@ class _DSheetWholeScroll extends StatelessWidget {
         shrinkWrap: true,
         slivers: [
           SliverToBoxAdapter(child: _content(foot: false)),
-          ...slivers,
+          if (canRevealActivityTop)
+            SliverLayoutBuilder(
+              builder: (context, region) => SliverMainAxisGroup(
+                slivers: [
+                  ...slivers,
+                  if (footerInset > 0)
+                    SliverLayoutBuilder(
+                      builder: (context, after) => SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: math.max(
+                            footerInset,
+                            after.viewportMainAxisExtent -
+                                (after.precedingScrollExtent -
+                                    region.precedingScrollExtent),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            )
+          else
+            ...slivers,
           if (throughFoot)
             const SliverToBoxAdapter(
               child: SafeArea(

@@ -14,6 +14,7 @@ import '../models/user_card.dart';
 import '../plugin_api/plugin_scope.dart';
 import '../theme/app_theme.dart';
 import 'anchored_layout.dart';
+import 'avatar_image.dart';
 import 'cooked_html.dart';
 import 'external_link.dart';
 import 'image_decode.dart';
@@ -49,80 +50,13 @@ Future<void> showUserCard({
       inset: true,
       variant: DSheetVariant.adaptiveMenu,
       restAt: restAt,
-      builder: (context, sheet) =>
-          ShellSelector<({ShellController controller, Object session})>(
-            select: (controller) => (
-              controller: controller,
-              session: controller.lifecycle.capture(targetSite).session,
-            ),
-            builder: (context, owner, _) => ListenableBuilder(
-              listenable: owner.controller.store.ref<UserCard>(
-                targetSite,
-                username.toLowerCase(),
-              ),
-              builder: (context, _) {
-                final controller = owner.controller;
-                final card = controller.userCard(username, siteUrl: targetSite);
-                final lease = controller.lifecycle.capture(targetSite);
-                final activityEnabled =
-                    controller.instanceFor(targetSite)?.isConnected == true;
-                return DSheetContent(
-                  key: const ValueKey<String>('user-card-surface'),
-                  card: true,
-                  side: DSheetSide.bottom,
-                  inset: true,
-                  variant: DSheetVariant.adaptiveMenu,
-                  restAt: restAt,
-                  scrollWholeSheet: true,
-                  showCloseButton: false,
-                  semanticLabel: context.l10n.profileFor(username),
-
-                  headerImage: card?.cardBackgroundUrl == null
-                      ? null
-                      : imageForCover(
-                          context,
-                          serverImageProvider(card!.cardBackgroundUrl!),
-                          // The sheet is never wider than the screen.
-                          logicalSize: Size(
-                            MediaQuery.sizeOf(context).width,
-                            _sheetBannerHeight,
-                          ),
-                        ),
-                  slivers: [
-                    if (card != null && activityEnabled)
-                      UserActivityView(
-                        siteUrl: targetSite,
-                        username: card.username,
-                        embedded: true,
-                        onOpen: (item) {
-                          if (!lease.isCurrent) return;
-                          sheet.close();
-                          if (controller.currentInstance?.url != targetSite) {
-                            controller.selectInstance(
-                              controller.instances.indexWhere(
-                                (instance) => instance.url == targetSite,
-                              ),
-                            );
-                          }
-                          controller.openUserActivityItem(item);
-                        },
-                      ),
-                  ],
-                  children: [
-                    _ControllerUserCardPopup(
-                      key: ValueKey(owner),
-                      restAt: restAt,
-                      showActivityHint: activityEnabled,
-                      controller: owner.controller,
-                      username: username,
-                      siteUrl: targetSite,
-                      close: sheet.close,
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
+      expandUnderStatusBar: true,
+      builder: (context, sheet) => _MobileUserCardSheet(
+        username: username,
+        siteUrl: targetSite,
+        restAt: restAt,
+        close: sheet.close,
+      ),
     );
   }
   final anchor = anchorRect(
@@ -162,6 +96,138 @@ Future<void> showUserCard({
       ),
     ),
   );
+}
+
+class _MobileUserCardSheet extends StatefulWidget {
+  const _MobileUserCardSheet({
+    required this.username,
+    required this.siteUrl,
+    required this.restAt,
+    required this.close,
+  });
+
+  final String username;
+  final String siteUrl;
+  final GlobalKey restAt;
+  final VoidCallback close;
+
+  @override
+  State<_MobileUserCardSheet> createState() => _MobileUserCardSheetState();
+}
+
+class _MobileUserCardSheetState extends State<_MobileUserCardSheet> {
+  final _activityStart = GlobalKey();
+  final _activityKind = ValueNotifier(UserActivityKind.all);
+
+  @override
+  void dispose() {
+    _activityKind.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ShellSelector<({ShellController controller, Object session})>(
+        select: (controller) => (
+          controller: controller,
+          session: controller.lifecycle.capture(widget.siteUrl).session,
+        ),
+        builder: (context, owner, _) => ListenableBuilder(
+          listenable: owner.controller.store.ref<UserCard>(
+            widget.siteUrl,
+            widget.username.toLowerCase(),
+          ),
+          builder: (context, _) {
+            final controller = owner.controller;
+            final card = controller.userCard(
+              widget.username,
+              siteUrl: widget.siteUrl,
+            );
+            final lease = controller.lifecycle.capture(widget.siteUrl);
+            final activityEnabled =
+                controller.instanceFor(widget.siteUrl)?.isConnected == true;
+            return DSheetContent(
+              key: const ValueKey<String>('user-card-surface'),
+              card: true,
+              side: DSheetSide.bottom,
+              inset: true,
+              variant: DSheetVariant.adaptiveMenu,
+              restAt: widget.restAt,
+              scrollWholeSheet: true,
+              showCloseButton: false,
+              semanticLabel: context.l10n.profileFor(widget.username),
+
+              headerImage: card?.cardBackgroundUrl == null
+                  ? null
+                  : imageForCover(
+                      context,
+                      serverImageProvider(card!.cardBackgroundUrl!),
+                      // The sheet is never wider than the screen.
+                      logicalSize: Size(
+                        MediaQuery.sizeOf(context).width,
+                        _sheetBannerHeight,
+                      ),
+                    ),
+              expandedChrome: card == null || !activityEnabled
+                  ? null
+                  : DSheetExpandedChrome(
+                      start: _activityStart,
+                      header: (context, collapse) => _CompactUserCardHeader(
+                        card: card,
+                        siteUrl: widget.siteUrl,
+                        close: widget.close,
+                        collapse: collapse,
+                      ),
+                      footer: (context, collapse) =>
+                          ValueListenableBuilder<UserActivityKind>(
+                            valueListenable: _activityKind,
+                            builder: (context, kind, _) =>
+                                _UserCardActivityFooter(
+                                  kind: kind,
+                                  onChanged: (kind) =>
+                                      _activityKind.value = kind,
+                                  collapse: collapse,
+                                ),
+                          ),
+                    ),
+              slivers: [
+                if (card != null && activityEnabled)
+                  SliverToBoxAdapter(child: SizedBox(key: _activityStart)),
+                if (card != null && activityEnabled)
+                  UserActivityView(
+                    siteUrl: widget.siteUrl,
+                    username: card.username,
+                    embedded: true,
+                    embeddedKind: _activityKind,
+                    onOpen: (item) {
+                      if (!lease.isCurrent) return;
+                      widget.close();
+                      if (controller.currentInstance?.url != widget.siteUrl) {
+                        controller.selectInstance(
+                          controller.instances.indexWhere(
+                            (instance) => instance.url == widget.siteUrl,
+                          ),
+                        );
+                      }
+                      controller.openUserActivityItem(item);
+                    },
+                  ),
+              ],
+              children: [
+                _ControllerUserCardPopup(
+                  key: ValueKey(owner),
+                  restAt: widget.restAt,
+                  showActivityHint: activityEnabled,
+                  controller: owner.controller,
+                  username: widget.username,
+                  siteUrl: widget.siteUrl,
+                  close: widget.close,
+                ),
+              ],
+            );
+          },
+        ),
+      );
 }
 
 class _ControllerUserCardPopup extends StatefulWidget {
@@ -459,6 +525,189 @@ class _CardContent extends StatelessWidget {
   }
 }
 
+List<Widget> _mobileCardActions(
+  BuildContext context,
+  UserCard card,
+  String siteUrl,
+  VoidCallback close,
+) {
+  final shell = ShellScope.read(context);
+  final current = shell.currentUserFor(siteUrl);
+  final own =
+      current != null &&
+      (card.id != null && current.id != null
+          ? card.id == current.id
+          : card.username.toLowerCase() == current.username.toLowerCase());
+  final lease = shell.lifecycle.capture(siteUrl);
+  final compact = DSheetExpandedChrome.inHeader(context);
+  Widget action(DIconData icon, String label, VoidCallback onPressed) => compact
+      ? DButton.iconOnly(
+          icon: DIcon(icon),
+          tooltip: label,
+          size: DButtonSize.action,
+          shape: DButtonShape.pill,
+          variant: DButtonVariant.secondary,
+          onPressed: onPressed,
+        )
+      : DButton(
+          size: DButtonSize.toolbar,
+          shape: DButtonShape.pill,
+          borderColor: Colors.transparent,
+          label: Text(label),
+          icon: DIcon(icon),
+          onPressed: onPressed,
+        );
+  return [
+    if (own)
+      action(DIcons.pencil, context.l10n.userCardEditProfileAction, () {
+        if (!lease.isCurrent) return;
+        close();
+        shell.openPreferences(siteUrl);
+      }),
+    if (!own &&
+        card.canSendPrivateMessage &&
+        current?.canSendPrivateMessages == true)
+      action(DIcons.envelope, context.l10n.userCardMessageAction, () {
+        if (!lease.isCurrent || shell.currentInstance?.url != siteUrl) return;
+        close();
+        shell.openPrivateMessage(
+          siteUrl: siteUrl,
+          targetRecipients: card.username,
+        );
+      }),
+    if (!own)
+      ...PluginScope.of(
+        context,
+      ).registry.userCardActions(context, siteUrl, card, close),
+  ];
+}
+
+class _CompactUserCardHeader extends StatelessWidget {
+  const _CompactUserCardHeader({
+    required this.card,
+    required this.siteUrl,
+    required this.close,
+    required this.collapse,
+  });
+
+  final UserCard card;
+  final String siteUrl;
+  final VoidCallback close;
+  final VoidCallback collapse;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 8),
+    child: Row(
+      key: const ValueKey('user-card-compact-header'),
+      spacing: DSpacing.sm,
+      children: [
+        Expanded(
+          child: DButton(
+            key: const ValueKey('user-card-collapse'),
+            alignment: AlignmentDirectional.centerStart,
+            variant: DButtonVariant.inline,
+            onPressed: collapse,
+            tooltip: context.l10n.collapse,
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: DSpacing.sm,
+              children: [
+                DAvatar.frame(
+                  child: AvatarImage(
+                    url: card.avatarUrl,
+                    size: 32,
+                    fallback: Center(
+                      child: Text(card.username.characters.firstOrNull ?? ''),
+                    ),
+                  ),
+                ),
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        card.name ?? card.username,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: DiscourseTypography.control,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (card.name != null && card.name != card.username)
+                        Text(
+                          '@${card.username}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        ..._mobileCardActions(context, card, siteUrl, close),
+      ],
+    ),
+  );
+}
+
+class _UserCardActivityFooter extends StatelessWidget {
+  const _UserCardActivityFooter({
+    required this.kind,
+    required this.onChanged,
+    required this.collapse,
+  });
+
+  final UserActivityKind kind;
+  final ValueChanged<UserActivityKind> onChanged;
+  final VoidCallback collapse;
+
+  @override
+  Widget build(BuildContext context) => DSheetFooter(
+    key: const ValueKey('user-card-activity-footer'),
+    padding: const EdgeInsets.all(DSpacing.sm),
+    children: [
+      Row(
+        children: [
+          DButton.iconOnly(
+            icon: const DIcon(DIcons.chevronDown),
+            tooltip: context.l10n.collapse,
+            size: DButtonSize.action,
+            shape: DButtonShape.pill,
+            variant: DButtonVariant.secondary,
+            onPressed: collapse,
+          ),
+          const SizedBox(width: DSpacing.sm),
+          Expanded(
+            child: DToggleGroup<UserActivityKind>(
+              values: [kind],
+              allowEmptySelection: false,
+              inset: true,
+              size: DToggleSize.segment,
+              semanticLabel: context.l10n.activity,
+              onChanged: (values) => onChanged(values.single),
+              items: [
+                for (final (kind, label) in [
+                  (UserActivityKind.all, context.l10n.all),
+                  (UserActivityKind.topics, context.l10n.topics),
+                  (UserActivityKind.replies, context.l10n.replies),
+                  (UserActivityKind.likes, context.l10n.likes),
+                ])
+                  DToggleGroupItem(value: kind, child: Text(label)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
 class _MobileCardContent extends StatelessWidget {
   const _MobileCardContent({
     required this.card,
@@ -476,52 +725,8 @@ class _MobileCardContent extends StatelessWidget {
     final pluginMetadata = PluginScope.of(
       context,
     ).registry.userCardMetadata(context, siteUrl, card, close);
-    final current = shell.currentUserFor(siteUrl);
-    final own =
-        current != null &&
-        (card.id != null && current.id != null
-            ? card.id == current.id
-            : card.username.toLowerCase() == current.username.toLowerCase());
     final lease = shell.lifecycle.capture(siteUrl);
-    final actions = <Widget>[
-      if (own)
-        DButton(
-          size: DButtonSize.toolbar,
-          shape: DButtonShape.pill,
-          borderColor: Colors.transparent,
-          label: Text(context.l10n.userCardEditProfileAction),
-          icon: const DIcon(DIcons.pencil),
-          onPressed: () {
-            if (lease.isCurrent) {
-              close();
-              shell.openPreferences(siteUrl);
-            }
-          },
-        ),
-      if (!own &&
-          card.canSendPrivateMessage &&
-          current?.canSendPrivateMessages == true)
-        DButton(
-          size: DButtonSize.toolbar,
-          shape: DButtonShape.pill,
-          borderColor: Colors.transparent,
-          label: Text(context.l10n.userCardMessageAction),
-          icon: const DIcon(DIcons.envelope),
-          onPressed: () {
-            if (lease.isCurrent && shell.currentInstance?.url == siteUrl) {
-              close();
-              shell.openPrivateMessage(
-                siteUrl: siteUrl,
-                targetRecipients: card.username,
-              );
-            }
-          },
-        ),
-      if (!own)
-        ...PluginScope.of(
-          context,
-        ).registry.userCardActions(context, siteUrl, card, close),
-    ];
+    final actions = _mobileCardActions(context, card, siteUrl, close);
     void openProfile() {
       if (!lease.isCurrent) return;
       close();
@@ -587,69 +792,6 @@ class _MobileCardContent extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              LayoutBuilder(
-                builder: (context, bounds) {
-                  final profile = DButton.iconOnly(
-                    size: DButtonSize.toolbar,
-                    shape: DButtonShape.pill,
-                    borderColor: Colors.transparent,
-                    tooltip: context.l10n.viewProfile,
-                    icon: const DIcon(DIcons.user),
-                    onPressed: openProfile,
-                  );
-                  // The profile action stays an icon beside the others: as
-                  // one more label it wraps the row, and as one more stacked
-                  // button it pushes the resting card under the foot.
-                  Widget withProfile(Widget? action) => Row(
-                    children: [
-                      if (action == null)
-                        const Spacer()
-                      else
-                        Expanded(child: action),
-                      const SizedBox(width: 8),
-                      profile,
-                    ],
-                  );
-                  if (MediaQuery.textScalerOf(context).scale(13) > 19) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Stacked actions stay one width, so each row keeps
-                        // the gutter the profile icon takes on the last.
-                        for (final action in actions.take(actions.length - 1))
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Row(
-                              children: [
-                                Expanded(child: action),
-                                const SizedBox(width: 8),
-                                Visibility.maintain(
-                                  visible: false,
-                                  child: profile,
-                                ),
-                              ],
-                            ),
-                          ),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: withProfile(actions.lastOrNull),
-                        ),
-                      ],
-                    );
-                  }
-                  if (actions.isEmpty) return withProfile(null);
-                  return Row(
-                    children: [
-                      for (final action in actions) ...[
-                        Expanded(child: action),
-                        const SizedBox(width: 8),
-                      ],
-                      profile,
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: 14),
               if (card.bioExcerpt case final bio?) ...[
                 CookedHtml(
                   html: bio,
@@ -766,6 +908,69 @@ class _MobileCardContent extends StatelessWidget {
                       ),
                   ],
                 ),
+              const SizedBox(height: 8),
+              LayoutBuilder(
+                builder: (context, bounds) {
+                  final profile = DButton.iconOnly(
+                    size: DButtonSize.toolbar,
+                    shape: DButtonShape.pill,
+                    borderColor: Colors.transparent,
+                    tooltip: context.l10n.viewProfile,
+                    icon: const DIcon(DIcons.user),
+                    onPressed: openProfile,
+                  );
+                  // The profile action stays an icon beside the others: as
+                  // one more label it wraps the row, and as one more stacked
+                  // button it pushes the resting card under the foot.
+                  Widget withProfile(Widget? action) => Row(
+                    children: [
+                      if (action == null)
+                        const Spacer()
+                      else
+                        Expanded(child: action),
+                      const SizedBox(width: 8),
+                      profile,
+                    ],
+                  );
+                  if (MediaQuery.textScalerOf(context).scale(13) > 19) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Stacked actions stay one width, so each row keeps
+                        // the gutter the profile icon takes on the last.
+                        for (final action in actions.take(actions.length - 1))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              children: [
+                                Expanded(child: action),
+                                const SizedBox(width: 8),
+                                Visibility.maintain(
+                                  visible: false,
+                                  child: profile,
+                                ),
+                              ],
+                            ),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: withProfile(actions.lastOrNull),
+                        ),
+                      ],
+                    );
+                  }
+                  if (actions.isEmpty) return withProfile(null);
+                  return Row(
+                    children: [
+                      for (final action in actions) ...[
+                        Expanded(child: action),
+                        const SizedBox(width: 8),
+                      ],
+                      profile,
+                    ],
+                  );
+                },
+              ),
             ],
           ),
         ),

@@ -10,6 +10,7 @@ import '../foundation/timezone_environment.dart';
 import '../models/user_status.dart';
 import 'shell_scope.dart';
 import 'site_emoji_image.dart';
+import 'user_card_target.dart';
 import 'user_status_overrides.dart';
 
 class UserStatusMessage extends StatelessWidget {
@@ -27,6 +28,7 @@ class UserStatusMessage extends StatelessWidget {
     this.badgeBackgroundColor,
     this.badgePadding = 0,
     this.fallback,
+    this.profileUsername,
   });
 
   final String siteUrl;
@@ -41,6 +43,7 @@ class UserStatusMessage extends StatelessWidget {
   final Color? badgeBackgroundColor;
   final double badgePadding;
   final Widget? fallback;
+  final String? profileUsername;
 
   @override
   Widget build(BuildContext context) {
@@ -67,6 +70,7 @@ class UserStatusMessage extends StatelessWidget {
     badgeBackgroundColor: badgeBackgroundColor,
     badgePadding: badgePadding,
     fallback: fallback,
+    profileUsername: profileUsername,
   );
 }
 
@@ -146,6 +150,7 @@ class _ExpiringUserStatus extends StatefulWidget {
     required this.badgeBackgroundColor,
     required this.badgePadding,
     required this.fallback,
+    required this.profileUsername,
   });
 
   final String siteUrl;
@@ -159,6 +164,7 @@ class _ExpiringUserStatus extends StatefulWidget {
   final Color? badgeBackgroundColor;
   final double badgePadding;
   final Widget? fallback;
+  final String? profileUsername;
 
   @override
   State<_ExpiringUserStatus> createState() => _ExpiringUserStatusState();
@@ -256,6 +262,27 @@ class _ExpiringUserStatusState extends State<_ExpiringUserStatus> {
         child: Padding(
           padding: EdgeInsets.all(widget.badgePadding),
           child: content,
+        ),
+      );
+    }
+    final username = widget.profileUsername;
+    final openProfile = UserCardOpenerScope.maybeOf(context);
+    if (username != null && username.isNotEmpty && openProfile != null) {
+      final label = content;
+      content = Builder(
+        builder: (context) => DButton(
+          variant: DButtonVariant.inline,
+          density: DButtonDensity.inlineMetadata,
+          semanticLabel:
+              '$tooltip. ${context.l10n.viewProfileForUsercard(username)}',
+          label: label,
+          onPressed: () => unawaited(
+            openProfile(
+              context: context,
+              username: username,
+              siteUrl: widget.siteUrl,
+            ),
+          ),
         ),
       );
     }

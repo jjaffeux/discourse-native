@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 
 import '../../theme/tokens.dart';
 
@@ -11,11 +12,17 @@ class DSheetScrollBody extends StatefulWidget {
     required this.child,
     this.footer,
     this.fill = false,
-  });
+  }) : _overlaid = false;
+
+  /// Draws a retracting footer over a bounded scroll view.
+  const DSheetScrollBody.overlaid({super.key, required this.child, this.footer})
+    : fill = false,
+      _overlaid = true;
 
   final Widget child;
   final Widget? footer;
   final bool fill;
+  final bool _overlaid;
 
   @override
   State<DSheetScrollBody> createState() => _DSheetScrollBodyState();
@@ -27,6 +34,7 @@ class _DSheetScrollBodyState extends State<DSheetScrollBody> {
   static const _slack = 10.0;
 
   bool _hidden = false;
+  bool _reading = false;
   double _travel = 0;
   Timer? _holdTimer;
   ({ScrollPosition position, double contentExtent})? _listEnd;
@@ -75,17 +83,21 @@ class _DSheetScrollBodyState extends State<DSheetScrollBody> {
 
   bool _onScroll(ScrollNotification notification) {
     if (widget.footer == null ||
-        notification is! ScrollUpdateNotification ||
         notification.depth != 0 ||
         notification.metrics.axis != Axis.vertical) {
       return false;
     }
+    if (notification is UserScrollNotification) {
+      _reading = notification.direction != ScrollDirection.idle;
+    }
+    if (notification is! ScrollUpdateNotification) return false;
     final metrics = notification.metrics;
     final delta = notification.scrollDelta ?? 0;
     if (delta < 0) _listEnd = null;
     if (_showAtEdge(metrics, notification.context) ||
         metrics.outOfRange ||
-        delta == 0) {
+        delta == 0 ||
+        !_reading && notification.dragDetails == null) {
       return false;
     }
     _travel = _travel.sign == delta.sign ? _travel + delta : delta;
@@ -108,6 +120,7 @@ class _DSheetScrollBodyState extends State<DSheetScrollBody> {
     super.didUpdateWidget(oldWidget);
     if ((widget.footer == null) != (oldWidget.footer == null)) {
       _hidden = false;
+      _reading = false;
       _travel = 0;
       _listEnd = null;
       _holdTimer?.cancel();
@@ -122,42 +135,55 @@ class _DSheetScrollBodyState extends State<DSheetScrollBody> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Flexible(
-        fit: widget.fill ? FlexFit.tight : FlexFit.loose,
-        child: NotificationListener<ScrollMetricsNotification>(
-          onNotification: _onMetrics,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: _onScroll,
-            child: widget.child,
-          ),
-        ),
+  Widget build(BuildContext context) {
+    final body = NotificationListener<ScrollMetricsNotification>(
+      onNotification: _onMetrics,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: widget.child,
       ),
-      if (widget.footer case final footer?)
-        ClipRect(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: _hidden ? 0 : 1),
-            duration: DMotion.duration(context, _motion),
-            curve: _hidden
-                ? const Cubic(.4, 0, 1, 1)
-                : const Cubic(.32, .72, 0, 1),
-            builder: (context, factor, child) => Align(
-              alignment: Alignment.topCenter,
-              heightFactor: factor,
-              child: child,
-            ),
-            child: IgnorePointer(
-              ignoring: _hidden,
-              child: ExcludeFocus(
-                excluding: _hidden,
-                child: ExcludeSemantics(excluding: _hidden, child: footer),
+    );
+    final footer = widget.footer;
+    final slidingFooter = footer == null
+        ? null
+        : ClipRect(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: _hidden ? 0 : 1),
+              duration: DMotion.duration(context, _motion),
+              curve: _hidden
+                  ? const Cubic(.4, 0, 1, 1)
+                  : const Cubic(.32, .72, 0, 1),
+              builder: (context, factor, child) => Align(
+                alignment: Alignment.topCenter,
+                heightFactor: factor,
+                child: child,
+              ),
+              child: IgnorePointer(
+                ignoring: _hidden,
+                child: ExcludeFocus(
+                  excluding: _hidden,
+                  child: ExcludeSemantics(excluding: _hidden, child: footer),
+                ),
               ),
             ),
-          ),
-        ),
-    ],
-  );
+          );
+    if (widget._overlaid) {
+      return Stack(
+        fit: StackFit.passthrough,
+        children: [
+          body,
+          if (slidingFooter != null)
+            Positioned(bottom: 0, left: 0, right: 0, child: slidingFooter),
+        ],
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(fit: widget.fill ? FlexFit.tight : FlexFit.loose, child: body),
+        ?slidingFooter,
+      ],
+    );
+  }
 }

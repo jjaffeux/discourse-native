@@ -15,6 +15,7 @@ import 'package:discourse_native/src/shell/user_card.dart';
 import 'package:discourse_native/src/shell/user_card_header.dart';
 import 'package:discourse_native/src/shell/user_card_target.dart';
 import 'package:discourse_native/src/shell/user_menu.dart';
+import 'package:discourse_native/src/shell/user_status.dart';
 import 'package:discourse_native/src/shell/user_status_editor.dart';
 import 'package:discourse_native/src/shell/users_page.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
@@ -179,6 +180,35 @@ void main() {
     await (FontLoader(
       'ParityFont',
     )..addFont(rootBundle.load('assets/fonts/Lato-Regular.ttf'))).load();
+  });
+  testWidgets('a phone status mark opens the author card', (tester) async {
+    final shell = await _shell();
+    const status = ValueKey('author-status');
+    await _pump(
+      tester,
+      shell,
+      const UserStatusMessage(
+        key: status,
+        siteUrl: _site,
+        userId: 7,
+        status: _status,
+        profileUsername: 'reader',
+      ),
+      width: 390,
+      platform: TargetPlatform.iOS,
+    );
+    final button = find.descendant(
+      of: find.byKey(status),
+      matching: find.byType(DButton),
+    );
+    expect(
+      tester.widget<DButton>(button).semanticLabel,
+      contains(_status.description),
+    );
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('user-card-surface')), findsOneWidget);
+    expect(find.text('Alex Morgan'), findsOneWidget);
   });
   for (final dark in [false, true]) {
     testWidgets(
