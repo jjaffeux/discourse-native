@@ -853,6 +853,7 @@ class DCommandList<T> extends StatefulWidget {
 
     this.maxHeight = 288,
     this.height,
+    this.lazy = false,
     this._semanticLabel,
   }) : assert(maxHeight > 0),
        assert(height == null || height > 0);
@@ -866,6 +867,10 @@ class DCommandList<T> extends StatefulWidget {
   /// change on every keystroke keeps its geometry. Otherwise the list
   /// shrink-wraps its rows up to [maxHeight].
   final double? height;
+
+  /// Builds results on demand in a bounded viewport, even for small lists.
+  final bool lazy;
+
   final String? _semanticLabel;
   String get semanticLabel => _semanticLabel ?? appL10n.commandResults;
 
@@ -1136,7 +1141,7 @@ class _DCommandListState<T> extends State<DCommandList<T>> {
         if (scope.loading) rendered.addAll(loadingNodes);
         if (resultCount == 0 && !scope.loading) rendered.addAll(emptyNodes);
         final showsResults = !scope.loading || resultCount > 0;
-        final lazy = resultCount > 64
+        final lazy = (widget.lazy && resultCount > 0) || resultCount > 64
             ? _lazyRows(
                 resultNodes,
                 scope,

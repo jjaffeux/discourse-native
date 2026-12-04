@@ -726,6 +726,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
               (_activeMenuField == null || _menuDateSelected)))
             Flexible(
               child: DCommandList<String>(
+                lazy: phoneScopePicker && widget.onlyKey == 'category',
                 maxHeight:
                     const {
                       TargetPlatform.iOS,

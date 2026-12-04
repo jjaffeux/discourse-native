@@ -83,6 +83,7 @@ Future<ShellController> _pump(
   double width = 390,
   double scale = 1,
   String query = 'status:open',
+  List<TopicCategory> categories = _categories,
 }) async {
   tester.view.physicalSize = Size(width, 844);
   tester.view.devicePixelRatio = 1;
@@ -94,7 +95,7 @@ Future<ShellController> _pump(
     ]),
     api: FakeDiscourseApi(
       user: user,
-      categoryList: _categories,
+      categoryList: categories,
       siteConfigs: const {_site: _config},
       feeds: const {'/latest.json': [], '/filter.json': []},
       filterOptionsByPath: const {
@@ -151,7 +152,7 @@ Future<ShellController> _pump(
                     ),
                     trailing: TopicListFilterMenu(siteUrl: _site, query: query),
                     siteUrl: _site,
-                    categories: _categories,
+                    categories: categories,
                     maxCategoryNesting: 4,
                     knownTags: const [],
                     selectedCategoryId: route.categoryId,
@@ -482,6 +483,43 @@ void main() {
       },
     );
   }
+
+  testWidgets('phone category picker mounts rows as they scroll into view', (
+    tester,
+  ) async {
+    final shell = await _pump(
+      tester,
+      query: '',
+      categories: [
+        for (var id = 1; id <= 32; id++)
+          TopicCategory(
+            id: id,
+            name: 'Fixture category $id',
+            slug: 'fixture-$id',
+            position: id,
+            color: '3188CC',
+          ),
+      ],
+    );
+    await tester.tap(find.byKey(const ValueKey('topic-list-category-filter')));
+    await tester.pumpAndSettle();
+    expect(find.text('Fixture category 1').hitTestable(), findsOneWidget);
+    final finalRow = find.text('Fixture category 32');
+    expect(finalRow, findsNothing);
+
+    final scrollable = find.descendant(
+      of: find.byType(DCommandList<String>),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(finalRow, 160, scrollable: scrollable);
+    await tester.pumpAndSettle();
+    expect(finalRow.hitTestable(), findsOneWidget);
+    await tester.tap(finalRow);
+    await tester.pumpAndSettle();
+    expect(shell.topicListContent?.categoryId, 32);
+    expect(find.byType(DCommandList<String>), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'the selected category opens its children and keeps the editor while going up',
