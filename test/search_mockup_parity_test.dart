@@ -261,6 +261,40 @@ void main() {
     },
   );
 
+  testWidgets('phone scope filter search narrows the available rows', (
+    tester,
+  ) async {
+    final shell = createGlobalSearchFixtureController();
+    addTearDown(shell.dispose);
+    await shell.load();
+    final controller = shell.globalSearch;
+    controller.configure(
+      siteUrl: globalSearchFixtureSite,
+      capabilities: const GlobalSearchCapabilities(authenticated: true),
+    );
+    controller.setScope(GlobalSearchScope.users);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: GlobalSearchScopeFilterView(controller: controller),
+        ),
+      ),
+    );
+    final group = find.byKey(const ValueKey('phone-search-filter-userGroup'));
+    final username = find.byKey(const ValueKey('phone-search-filter-userName'));
+    expect(group, findsOneWidget);
+    expect(username, findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('phone-search-filter-field')),
+      'username',
+    );
+    await tester.pumpAndSettle();
+    expect(group, findsNothing);
+    expect(username, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final (width, dark, scale) in [
     (1440.0, false, 1.0),
     (1440.0, true, 1.0),
