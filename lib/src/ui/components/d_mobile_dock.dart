@@ -296,6 +296,7 @@ class DMobileDock extends StatefulWidget {
     required this.collapsedDestination,
     this.notifications,
     this.action,
+    this.companion,
     this.collapsed = false,
     this.destinationsHidden = false,
     this.covered = false,
@@ -319,6 +320,9 @@ class DMobileDock extends StatefulWidget {
   final DMobileDockPlace? notifications;
   final Widget collapsedDestination;
   final Widget? action;
+
+  /// Page controls shown alongside the closed circle.
+  final Widget? companion;
 
   final bool collapsed;
   final bool destinationsHidden;
@@ -1325,7 +1329,7 @@ class _DMobileDockState extends State<DMobileDock>
     );
     // The slot keeps the bar's room while the bar is away in the overlay,
     // so the page under it does not move.
-    return OverlayPortal.overlayChildLayoutBuilder(
+    final dock = OverlayPortal.overlayChildLayoutBuilder(
       controller: _portal,
       overlayChildBuilder: _grown,
       child: SizedBox(
@@ -1345,6 +1349,21 @@ class _DMobileDockState extends State<DMobileDock>
                 ),
               ),
       ),
+    );
+    final companion = widget.companion;
+    if (!widget.collapsed || companion == null) return dock;
+    final geometry = widget.geometry;
+    final corner = geometry.cornerAt(geometry.circle) - geometry.reach;
+    return Stack(
+      children: [
+        dock,
+        PositionedDirectional(
+          start: geometry.circle + corner + DSpacing.sm,
+          end: DSpacing.sm,
+          bottom: corner,
+          child: DFoldedDockControls(child: companion),
+        ),
+      ],
     );
   }
 

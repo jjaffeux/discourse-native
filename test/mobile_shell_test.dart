@@ -242,6 +242,11 @@ Future<void> _tapDockTab(
   // The panel from the previous choice may still be closing over the bar,
   // which cannot be pulled again until it has.
   if (_panel.evaluate().isNotEmpty) await tester.pumpAndSettle();
+  final reveal = find.byKey(const ValueKey('mobile-dock-reveal')).hitTestable();
+  if (reveal.evaluate().isNotEmpty) {
+    await tester.tap(reveal);
+    await tester.pumpAndSettle();
+  }
   if (button.hitTestable().evaluate().isNotEmpty) {
     await tester.tap(button);
   } else {
@@ -5179,6 +5184,27 @@ void main() {
     for (final (label, listed) in [('Chat', false), ('Inbox', true)]) {
       expect(_panelTile(label), listed ? findsOneWidget : findsNothing);
     }
+    expect(tester.takeException(), isNull);
+  });
+
+  _mobileTest('Events keeps a date chip beside the folded dock', (
+    tester,
+  ) async {
+    await pumpMobileShellFixture(tester, events: true);
+    await _tapDockTab(tester, 'destination/events-upcoming');
+    final circle = find.byKey(const ValueKey('mobile-dock-reveal'));
+    final date = find.byKey(const ValueKey('events-footer-date'));
+    expect(circle.hitTestable(), findsOneWidget);
+    expect(date.hitTestable(), findsOneWidget);
+    expect(tester.getRect(circle).right, lessThan(tester.getRect(date).left));
+    await tester.drag(find.byType(DCalendarDayPanels), const Offset(0, -180));
+    await tester.pumpAndSettle();
+    expect(find.byType(DCalendarDaySchedule), findsOneWidget);
+    expect(circle.hitTestable(), findsOneWidget);
+    expect(date.hitTestable(), findsOneWidget);
+    await tester.tap(date);
+    await tester.pumpAndSettle();
+    expect(find.byType(DCalendar).hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

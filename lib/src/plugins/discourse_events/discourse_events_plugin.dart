@@ -34,7 +34,8 @@ final class DiscourseEventsPlugin
         NotificationTypePlugin,
         CommunitySidebarPlugin,
         ContentPlugin,
-        ContentChromePlugin {
+        ContentChromePlugin,
+        ContentMobileChromePlugin {
   const DiscourseEventsPlugin();
 
   @override
@@ -198,6 +199,14 @@ final class DiscourseEventsPlugin
       ),
     ];
   }
+
+  @override
+  bool startsMobileChromeFolded(BuildContext context, ContentRoute route) =>
+      switch (EventCalendarPage.readRoute(route.id)) {
+        (page: final page, mine: _) =>
+          page == null || page.view == EventCalendarView.month,
+        null => false,
+      };
 
   @override
   bool ownsContentChrome(BuildContext context, ContentRoute route) =>

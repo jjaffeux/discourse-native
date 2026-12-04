@@ -33,6 +33,9 @@ class DDatePickerLabels {
   String get calendar => appL10n.selectDate;
 }
 
+/// How the date trigger fits alongside other phone footer controls.
+enum DDatePickerFooterStyle { named, dayNumber }
+
 /// A typed shadcn Date Picker composition built from Button, Popover and the
 /// kalender-backed Calendar.
 ///
@@ -54,6 +57,7 @@ class DDatePicker extends StatefulWidget {
     this.size = DButtonSize.regular,
     this.width = 212,
     this.showChevron = true,
+    this.footerStyle,
     this.closeBehavior = DDatePickerCloseBehavior.never,
 
     this.popoverController,
@@ -85,6 +89,7 @@ class DDatePicker extends StatefulWidget {
     this.size = DButtonSize.regular,
     this.width = 212,
     this.showChevron = true,
+    this.footerStyle,
     this.closeBehavior = DDatePickerCloseBehavior.never,
 
     this.popoverController,
@@ -114,6 +119,9 @@ class DDatePicker extends StatefulWidget {
   final DButtonSize size;
   final double width;
   final bool showChevron;
+
+  /// Styles the trigger as a day chip in a page’s phone footer.
+  final DDatePickerFooterStyle? footerStyle;
   final DDatePickerCloseBehavior closeBehavior;
 
   final DPopoverController? popoverController;
@@ -196,6 +204,12 @@ class _DDatePickerState extends State<DDatePicker> {
           width: widget.width,
           child: DButton(
             size: widget.size,
+            shape: widget.footerStyle != null
+                ? DButtonShape.pill
+                : DButtonShape.rounded,
+            icon: widget.footerStyle == DDatePickerFooterStyle.named
+                ? const DIcon(DIcons.calendarDays, size: 13)
+                : null,
             label: Row(
               children: [
                 Expanded(
@@ -206,7 +220,14 @@ class _DDatePickerState extends State<DDatePicker> {
                             color: DTokens.of(context).mutedForeground,
                           ),
                         )
-                      : Text(widget.dateCodec.format(date.dateTimeUtc, locale)),
+                      : Text(
+                          widget.dateCodec.format(date.dateTimeUtc, locale),
+                          textAlign:
+                              widget.footerStyle ==
+                                  DDatePickerFooterStyle.dayNumber
+                              ? TextAlign.center
+                              : TextAlign.start,
+                        ),
                 ),
                 if (widget.showChevron) ...[
                   const SizedBox(width: 8),
@@ -216,7 +237,11 @@ class _DDatePickerState extends State<DDatePicker> {
                 ],
               ],
             ),
-            variant: DButtonVariant.outline,
+            variant: widget.footerStyle != null
+                ? date != null && date == widget.today
+                      ? DButtonVariant.quietSelected
+                      : DButtonVariant.secondary
+                : DButtonVariant.outline,
             invalid: widget.errorText != null,
             alignment: AlignmentDirectional.centerStart,
             semanticLabel: widget.semanticLabel ?? widget.label,

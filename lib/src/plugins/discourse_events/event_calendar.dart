@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:discourse_native/discourse_plugin_contracts.dart';
+import 'package:discourse_native/discourse_plugin_sdk.dart'
+    show MobileFooterActionController, MobileFooterActionScope;
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
@@ -74,6 +76,7 @@ final class _EventCalendarState extends State<EventCalendar> {
   late List<EventCalendarEntry> _shownEvents;
   DScrollChromeController? _chrome;
   bool _hideDock = false;
+  MobileFooterActionController? _footer;
   bool _turningPhoneMonth = false;
   static final _interaction = kalender.KalenderInteraction(
     allowEventCreation: false,
@@ -343,6 +346,7 @@ final class _EventCalendarState extends State<EventCalendar> {
   @override
   void dispose() {
     _chrome?.setFooterHidden(this, hidden: false);
+    _footer?.clearCompanion(this);
     _calendar.dispose();
     _events.dispose();
     _monthScroll.dispose();
@@ -404,7 +408,11 @@ final class _EventCalendarState extends State<EventCalendar> {
     }
   }
 
-  Widget _filters(BuildContext context, {required bool phoneMonth}) {
+  Widget _filters(
+    BuildContext context, {
+    required bool phoneMonth,
+    required bool dockControls,
+  }) {
     final l10n = context.l10n;
     return Row(
       spacing: DSpacing.sm,
@@ -412,7 +420,7 @@ final class _EventCalendarState extends State<EventCalendar> {
         Expanded(
           child: _eventSearchField(context, value: _query, onChanged: _search),
         ),
-        _participationFilter(context),
+        if (!dockControls) _participationFilter(context),
         if (!_schedule && _view != EventCalendarView.month) Text(_view.label),
         if (!phoneMonth)
           DReferenceTextScale(
@@ -475,7 +483,7 @@ final class _EventCalendarState extends State<EventCalendar> {
     );
   }
 
-  Widget _participationFilter(BuildContext context) {
+  Widget _participationFilter(BuildContext context, {bool named = false}) {
     final l10n = context.l10n;
     return DReferenceTextScale(
       child: DToggleGroup<bool>(
@@ -485,18 +493,23 @@ final class _EventCalendarState extends State<EventCalendar> {
         semanticLabel: l10n.eventFilter,
         values: [widget.mine],
         items: [
-          DToggleGroupItem.iconOnly(
-            value: false,
-            icon: const DIcon(DIcons.users, size: 13),
-            semanticLabel: l10n.allEvents,
-            tooltip: l10n.allEvents,
-          ),
-          DToggleGroupItem.iconOnly(
-            value: true,
-            icon: const DIcon(DIcons.user, size: 13),
-            semanticLabel: l10n.myEvents,
-            tooltip: l10n.myEvents,
-          ),
+          for (final (mine, label, icon) in [
+            (false, l10n.allEvents, DIcons.users),
+            (true, l10n.myEvents, DIcons.user),
+          ])
+            if (named)
+              DToggleGroupItem(
+                value: mine,
+                semanticLabel: label,
+                child: Text(label),
+              )
+            else
+              DToggleGroupItem.iconOnly(
+                value: mine,
+                icon: DIcon(icon, size: 13),
+                semanticLabel: label,
+                tooltip: label,
+              ),
         ],
         onChanged: widget.onMineChanged == null
             ? null
@@ -579,6 +592,59 @@ final class _EventCalendarState extends State<EventCalendar> {
     });
   }
 
+  bool _publishFooter(BuildContext context, {required bool enabled}) {
+    final active = enabled && TickerMode.valuesOf(context).enabled;
+    final next = active ? MobileFooterActionScope.maybeOf(context) : null;
+    final previous = _footer;
+    _footer = next;
+    final controls = next == null ? null : _phoneFooter(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!identical(previous, _footer)) previous?.clearCompanion(this);
+      if (mounted && identical(next, _footer) && controls != null) {
+        next?.publishCompanion(this, controls);
+      }
+    });
+    return next != null;
+  }
+
+  Widget _phoneFooter(BuildContext context) {
+    final day = _selectedDay;
+    final today = DCalendarDate.fromDateTime(_todayDate);
+    return DLayoutSelector<bool>(
+      select: (context, bounds) =>
+          bounds.maxWidth >= MediaQuery.textScalerOf(context).scale(280),
+      builder: (context, roomy) => Row(
+        spacing: DSpacing.sm,
+        children: [
+          _participationFilter(context, named: roomy),
+          const Spacer(),
+          Flexible(
+            flex: 5,
+            child: DDatePicker.controlled(
+              key: const ValueKey('events-footer-date'),
+              value: DCalendarDate.fromDateTime(day),
+              today: today,
+              onChanged: _pickScheduleDay,
+              size: DButtonSize.action,
+              width: roomy ? 134 : 76,
+              showChevron: false,
+              footerStyle: roomy
+                  ? DDatePickerFooterStyle.named
+                  : DDatePickerFooterStyle.dayNumber,
+              dateCodec: _EventFooterDateCodec(
+                today: _todayDate,
+                todayLabel: context.l10n.todayDcalendarevents,
+                roomy: roomy,
+              ),
+              closeBehavior: DDatePickerCloseBehavior.onSelection,
+              semanticLabel: context.l10n.selectDate,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -590,10 +656,15 @@ final class _EventCalendarState extends State<EventCalendar> {
       final motion = DMotion.duration(context, DMotion.change);
       final dockInset = DScrollChrome.bottomInsetOf(context);
       final rest = constraints.maxHeight * .42;
-      _syncDock(context, scheduleOpen);
+      final dockControls = _publishFooter(context, enabled: phoneMonth);
+      _syncDock(context, scheduleOpen && !dockControls);
       final page = DPageSurface.headed(
         title: Text(context.l10n.events),
-        controls: _filters(context, phoneMonth: phoneMonth),
+        controls: _filters(
+          context,
+          phoneMonth: phoneMonth,
+          dockControls: dockControls,
+        ),
         secondaryControls: Column(
           key: const ValueKey('event-calendar-header'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -678,7 +749,7 @@ final class _EventCalendarState extends State<EventCalendar> {
               right: 0,
               bottom: scheduleOpen ? 0 : dockInset,
               height: scheduleOpen ? constraints.maxHeight : rest,
-              child: _phoneDayPanels(),
+              child: _phoneDayPanels(dockControls: dockControls),
             ),
         ],
       );
@@ -1091,7 +1162,7 @@ final class _EventCalendarState extends State<EventCalendar> {
     }
   }
 
-  Widget _phoneDayPanels() {
+  Widget _phoneDayPanels({required bool dockControls}) {
     final active = _selectedDay;
     final start = DateTime.utc(active.year, active.month);
     final end = DateTime.utc(active.year, active.month + 1);
@@ -1119,7 +1190,9 @@ final class _EventCalendarState extends State<EventCalendar> {
       onExpand: _expandPhoneAgenda,
       onCollapse: _collapsePhoneAgenda,
       onSchedulePage: _agendaQuery.trim().isEmpty ? _movePhoneCalendar : null,
-      schedule: _phoneDayExpanded ? _phoneSchedule() : const SizedBox.shrink(),
+      schedule: _phoneDayExpanded
+          ? _phoneSchedule(dockControls: dockControls)
+          : const SizedBox.shrink(),
       onDismiss: _dismissPhoneDay,
       days: [
         for (final day in dates)
@@ -1203,7 +1276,7 @@ final class _EventCalendarState extends State<EventCalendar> {
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  Widget _phoneSchedule() {
+  Widget _phoneSchedule({required bool dockControls}) {
     final selected = _selectedDay;
     final start = DateTime.utc(selected.year, selected.month);
     final end = DateTime.utc(selected.year, selected.month + 1);
@@ -1243,47 +1316,53 @@ final class _EventCalendarState extends State<EventCalendar> {
           ),
         ),
         Expanded(
-          child: sections.isEmpty
-              ? Center(
-                  child: DEmpty(
-                    children: [
-                      DEmptyDescription(context.l10n.noEventsMatchYourSearch),
-                    ],
-                  ),
-                )
-              : DCalendarDaySchedule(
-                  key: ValueKey((start, _agendaQuery)),
-                  sections: sections,
-                  initialDay: initial,
-                  today: _todayDate,
-                  onDayChanged: (day) {
-                    if (day != _pickedDay) setState(() => _pickedDay = day);
-                  },
-                ),
-        ),
-        SafeArea(
-          top: false,
-          child: DSheetFooter(
-            padding: const EdgeInsets.all(DSpacing.sm),
-            children: [
-              Row(
-                spacing: DSpacing.sm,
-                children: [
-                  _participationFilter(context),
-                  Flexible(
-                    child: DDatePicker.controlled(
-                      value: DCalendarDate.fromDateTime(selected),
-                      onChanged: _pickScheduleDay,
-                      size: DButtonSize.action,
-                      closeBehavior: DDatePickerCloseBehavior.onSelection,
-                      semanticLabel: context.l10n.selectDate,
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: dockControls ? DScrollChrome.bottomInsetOf(context) : 0,
+            ),
+            child: sections.isEmpty
+                ? Center(
+                    child: DEmpty(
+                      children: [
+                        DEmptyDescription(context.l10n.noEventsMatchYourSearch),
+                      ],
                     ),
+                  )
+                : DCalendarDaySchedule(
+                    key: ValueKey((start, _agendaQuery)),
+                    sections: sections,
+                    initialDay: initial,
+                    today: _todayDate,
+                    onDayChanged: (day) {
+                      if (day != _pickedDay) setState(() => _pickedDay = day);
+                    },
                   ),
-                ],
-              ),
-            ],
           ),
         ),
+        if (!dockControls)
+          SafeArea(
+            top: false,
+            child: DSheetFooter(
+              padding: const EdgeInsets.all(DSpacing.sm),
+              children: [
+                Row(
+                  spacing: DSpacing.sm,
+                  children: [
+                    _participationFilter(context),
+                    Flexible(
+                      child: DDatePicker.controlled(
+                        value: DCalendarDate.fromDateTime(selected),
+                        onChanged: _pickScheduleDay,
+                        size: DButtonSize.action,
+                        closeBehavior: DDatePickerCloseBehavior.onSelection,
+                        semanticLabel: context.l10n.selectDate,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -1598,5 +1677,24 @@ final class _EventCalendarState extends State<EventCalendar> {
         },
       ),
     );
+  }
+}
+
+class _EventFooterDateCodec extends DIntlDateTextCodec {
+  const _EventFooterDateCodec({
+    required this.today,
+    required this.todayLabel,
+    required this.roomy,
+  });
+
+  final DateTime today;
+  final String todayLabel;
+  final bool roomy;
+
+  @override
+  String format(DateTime date, Locale locale) {
+    if (!roomy) return DateFormat.d(locale.toString()).format(date);
+    if (DateUtils.isSameDay(date, today)) return todayLabel;
+    return DateFormat('EEE d MMM', locale.toString()).format(date);
   }
 }

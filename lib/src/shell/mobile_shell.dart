@@ -913,6 +913,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
     required bool readerOpen,
   }) {
     final pageAction = _footerAction.action;
+    final companion = _footerAction.companion;
     final actionIcon =
         pageAction?.icon ??
         (showReply
@@ -957,6 +958,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         onPressed: () => unawaited(shell.openNewTopicFromSidebar()),
       );
     }
+    if (hideDestinations && companion != null) primaryAction = null;
     final active = destinations
         .where((item) => item.tab == selected)
         .firstOrNull;
@@ -1020,6 +1022,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
             key: const ValueKey('mobile-bottom-bar'),
             geometry: geometry,
             collapsed: hideDestinations && pageAction == null,
+            companion: companion,
             destinationsHidden: hideDestinations && pageAction != null,
             // A composer's sheet covers the shell from inside it; the panel, which
             // paints over the shell, must not stand over the sheet.

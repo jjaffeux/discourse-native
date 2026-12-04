@@ -198,6 +198,14 @@ class DScrollChrome extends StatefulWidget {
   State<DScrollChrome> createState() => _DScrollChromeState();
 }
 
+/// Marks controls whose keyboard focus should keep the dock folded.
+class DFoldedDockControls extends InheritedWidget {
+  const DFoldedDockControls({super.key, required super.child});
+
+  @override
+  bool updateShouldNotify(DFoldedDockControls oldWidget) => false;
+}
+
 /// Shared animation and header geometry for [DScrollChrome] participants.
 class DScrollChromeController extends ChangeNotifier
     implements ValueListenable<double> {
@@ -405,7 +413,9 @@ class _DScrollChromeState extends State<DScrollChrome>
       widget.startFolded && widget.visible && widget.enabled;
 
   void _revealFocusedFooter() {
-    if (_footerFocus.hasFocus) {
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (_footerFocus.hasFocus &&
+        focused?.getInheritedWidgetOfExactType<DFoldedDockControls>() == null) {
       _animation.reveal(fresh: true);
     }
   }
