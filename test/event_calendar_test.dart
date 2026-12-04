@@ -6,6 +6,7 @@ import 'package:discourse_native/src/plugins/discourse_events/event_data.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:discourse_native/src/ui/foundation/control_artwork.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalender/kalender.dart' as kalender;
@@ -627,6 +628,14 @@ void main() {
     expect(later.top - workshop.top, closeTo(96, 1));
     expect(later.left, greaterThan(workshop.left));
     expect(workshop.height - parallel.height, closeTo(192, 1));
+    final noon = find.descendant(
+      of: find.byType(DCalendarDaySchedule),
+      matching: find.text('12 pm'),
+    );
+    expect(
+      tester.renderObject<RenderParagraph>(noon).didExceedMaxLines,
+      isFalse,
+    );
     expect(tester.takeException(), isNull);
   });
 
