@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../foundation/frame_safe_notifier.dart';
 import '../foundation/icons/d_icons.dart';
 import '../foundation/icons/d_native_icons.dart';
+import '../models/app_settings.dart';
 import '../models/content_route.dart';
 import '../models/discourse_instance.dart';
 import '../models/sidebar.dart';
@@ -37,6 +38,7 @@ import 'mobile_scroll_dock.dart';
 import 'shell_controller.dart';
 import 'shell_metrics.dart';
 import 'shell_scope.dart';
+import 'theme_icons.dart';
 import 'user_menu.dart';
 import 'user_menu_button.dart';
 
@@ -712,6 +714,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                       shell: shell,
                       placeOrder: placeOrder,
                       hideDestinations: hidden,
+                      readerOpen: pageSheetOpen,
                     ),
                   ),
                 ),
@@ -913,6 +916,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
     required ShellController shell,
     required MobilePlaceOrderController? placeOrder,
     required bool hideDestinations,
+    required bool readerOpen,
   }) {
     final pageAction = _footerAction.action;
     final actionIcon =
@@ -966,6 +970,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
     // is no longer one to look up from.
     final panelScope = MobileDockPanelScope.of(context);
     final panelOut = panelScope?.out;
+    final chrome = DScrollChrome.maybeOf(context);
     // Notifications paused rings the you tile; what has arrived, and the
     // menu opening, count on the notifications place. Nothing else here.
     return ListenableBuilder(
@@ -977,6 +982,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         _notificationsMenu,
       ]),
       builder: (context, _) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
         final places = <String, DMobileDockPlace>{
           for (final item in destinations)
             item.tab.name: DMobileDockPlace(
@@ -987,66 +993,125 @@ class _MobileForumRootState extends State<MobileForumRoot> {
               selected: selected == item.tab,
               onPressed: () {
                 FocusManager.instance.primaryFocus?.unfocus();
-                item.onPressed();
+                if (readerOpen &&
+                    selected == item.tab &&
+                    shell.mobileNavigation.canGoBack) {
+                  shell.handleBack();
+                } else {
+                  item.onPressed();
+                }
               },
             ),
           'profile': ?_profilePlace(context, shell: shell, instance: instance),
+          'theme-mode': DMobileDockPlace(
+            key: const ValueKey('mobile-mode-theme'),
+            icon: ThemeIcon(dark ? ThemeIcons.sun : ThemeIcons.moon, size: 20),
+            label: dark ? context.l10n.light : context.l10n.dark,
+            canFillRecentSlot: false,
+            onPressed: () => unawaited(
+              shell.forumSettings.setThemeMode(
+                instance.url,
+                dark ? AppThemeMode.light : AppThemeMode.dark,
+              ),
+            ),
+          ),
         };
         final order = MobilePlaceOrderController.apply(
           places.keys.toList(),
           placeOrder?.order ?? const [],
           (name) => name,
         );
-        return DMobileDock(
-          key: const ValueKey('mobile-bottom-bar'),
-          geometry: geometry,
-          collapsed: hideDestinations && pageAction == null,
-          destinationsHidden: hideDestinations && pageAction != null,
-          // A composer's sheet covers the shell from inside it; the panel, which
-          // paints over the shell, must not stand over the sheet.
-          covered: ComposerPresentationScope.hasMobileSheetOf(context),
-          peek: DMobileDockPeek.maybeOf(context),
-          collapsedDestination: DMobileDockItem(
-            key: const ValueKey('mobile-dock-reveal'),
-            collapsed: true,
-            icon: DIcon(active?.icon ?? DIcons.ellipsisVertical),
-            label:
-                '${active?.label ?? context.l10n.more}, ${context.l10n.openNavigation}',
-            onPressed: () => DScrollChrome.maybeOf(context)?.revealNavigation(),
-          ),
-          places: [for (final name in order) places[name]!],
-          notifications: _notificationsPlace(
-            context,
-            shell: shell,
-            instance: instance,
-          ),
-          onPanelChanged: panelOut == null
-              ? null
-              : (out) => panelOut.value = out,
-          // The order written is the one shown, the moved place in its new
-          // slot; a place hidden for now, Drafts between drafts, keeps the
-          // slot it had.
-          onMoved: placeOrder == null
-              ? null
-              : (from, to) => unawaited(
-                  placeOrder.place(DMobileDockReorder.moved(order, from, to)),
-                ),
-          action: primaryAction == null
-              ? null
-              : DActionTransition(
-                  key: ValueKey((
-                    shell.currentInstance?.url,
-                    shell.currentAccountIdentity,
-                  )),
-                  child: KeyedSubtree(
-                    key: ValueKey(actionIcon),
-                    child: primaryAction,
+        return KeyedSubtree(
+          key: ValueKey((instance.url, shell.currentAccountIdentity)),
+          child: DMobileDock(
+            key: const ValueKey('mobile-bottom-bar'),
+            geometry: geometry,
+            collapsed: hideDestinations && pageAction == null,
+            destinationsHidden: hideDestinations && pageAction != null,
+            // A composer's sheet covers the shell from inside it; the panel, which
+            // paints over the shell, must not stand over the sheet.
+            covered: ComposerPresentationScope.hasMobileSheetOf(context),
+            peek: DMobileDockPeek.maybeOf(context),
+            collapsedDestination: DMobileDockItem(
+              key: const ValueKey('mobile-dock-reveal'),
+              collapsed: true,
+              icon: DIcon(active?.icon ?? DIcons.ellipsisVertical),
+              label:
+                  '${active?.label ?? context.l10n.more}, ${context.l10n.openNavigation}',
+              onPressed: () => chrome?.revealNavigation(),
+            ),
+            places: [
+              DMobileDockPlace(
+                key: const ValueKey('mobile-dock-menu'),
+                icon: const DIcon(DNativeIcons.bars),
+                label: context.l10n.openNavigation,
+                canFillRecentSlot: false,
+                canMove: false,
+                onPressed: () => unawaited(_openDockMenu(context)),
+              ),
+              for (final name in order) places[name]!,
+            ],
+            onFoldNavigation: chrome?.foldNavigation,
+            onRevealNavigation: chrome?.revealNavigation,
+            notifications: _notificationsPlace(
+              context,
+              shell: shell,
+              instance: instance,
+            ),
+            onPanelChanged: panelOut == null
+                ? null
+                : (out) => panelOut.value = out,
+            // The order written is the one shown, the moved place in its new
+            // slot; a place hidden for now, Drafts between drafts, keeps the
+            // slot it had.
+            onMoved: placeOrder == null
+                ? null
+                : (from, to) => unawaited(
+                    placeOrder.place(
+                      DMobileDockReorder.moved(order, from - 1, to - 1),
+                    ),
                   ),
-                ),
+            action: primaryAction == null
+                ? null
+                : DActionTransition(
+                    key: ValueKey((
+                      shell.currentInstance?.url,
+                      shell.currentAccountIdentity,
+                    )),
+                    child: KeyedSubtree(
+                      key: ValueKey(actionIcon),
+                      child: primaryAction,
+                    ),
+                  ),
+          ),
         );
       },
     );
   }
+
+  Future<void> _openDockMenu(BuildContext context) => showDSheet<void>(
+    context: context,
+    side: DSheetSide.bottom,
+    variant: DSheetVariant.adaptiveMenu,
+    sizeToContent: false,
+    builder: (context, sheet) => DSheetContent(
+      key: const ValueKey('mobile-dock-menu-sheet'),
+      side: DSheetSide.bottom,
+      variant: DSheetVariant.adaptiveMenu,
+      showCloseButton: false,
+      semanticLabel: context.l10n.openNavigation,
+      children: [
+        const DSheetHeader(children: []),
+        Expanded(
+          child: InstanceSidebar(
+            mobile: true,
+            mobilePlaceOf: _placeOf,
+            onNavigate: sheet.close,
+          ),
+        ),
+      ],
+    ),
+  );
 
   /// Notifications, fixed in the bar before the action once signed in: its
   /// count is what has arrived since the menu was last open, said as the

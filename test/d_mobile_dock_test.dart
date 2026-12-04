@@ -24,6 +24,8 @@ Widget fixture({
   TextDirection direction = TextDirection.ltr,
   double scale = 1,
   VoidCallback? onReveal,
+  VoidCallback? onFoldNavigation,
+  VoidCallback? onRevealNavigation,
   VoidCallback? onAction,
   ValueChanged<String>? onPlace,
   void Function(int from, int to)? onMoved,
@@ -118,6 +120,8 @@ Widget fixture({
                                 )
                               : null,
                           onPanelChanged: onPanelChanged,
+                          onFoldNavigation: onFoldNavigation,
+                          onRevealNavigation: onRevealNavigation,
                           onMoved: onMoved,
                           collapsedDestination: DMobileDockItem(
                             key: const ValueKey('reveal'),
@@ -391,7 +395,7 @@ void main() {
         expect(destination.height, 50);
         expect(destination.top - surface.top, 6);
         expect(surface.bottom - destination.bottom, 6);
-        expect(surface.right - action.right, 6);
+        expect(surface.right - action.right, 16);
         final decoration =
             tester.widget<AnimatedContainer>(capsule).decoration
                 as BoxDecoration;
@@ -424,11 +428,11 @@ void main() {
         expect(destination.height, 50);
         expect(destination.top - surface.top, 6);
         expect(surface.bottom - destination.bottom, 30);
-        // The action's middle stands 37 in from the screen's edge.
+        // The action is centered in the fifth column, 6 + 72.4 / 2 from the edge.
         if (direction == TextDirection.ltr) {
-          expect(surface.right - action.center.dx, 37);
+          expect(surface.right - action.center.dx, closeTo(42.2, .01));
         } else {
-          expect(action.center.dx - surface.left, 37);
+          expect(action.center.dx - surface.left, closeTo(42.2, .01));
         }
         final decoration =
             tester.widget<AnimatedContainer>(_surface).decoration
@@ -494,7 +498,7 @@ void main() {
           expect(rect.height, 50);
         }
         final action = tester.getRect(find.byType(DMobileDockAction));
-        expect(fromStart(action), closeTo(322, .01));
+        expect(fromStart(action), closeTo(316.8, .01));
         expect(action.size, const Size(50, 50));
         expect(find.byKey(const ValueKey('Inbox')).hitTestable(), findsNothing);
         expect(find.byKey(const ValueKey('Inbox')), findsNothing);
@@ -817,60 +821,62 @@ void main() {
     );
   }
   for (final direction in TextDirection.values) {
-    testWidgets('the current page past the bar\'s columns is added before '
-        'notifications, the five sharing the four columns\' room, and eases '
-        'away as the bar grows ($direction)', (tester) async {
-      await tester.pumpWidget(
-        fixture(
-          foot: 34,
-          direction: direction,
-          selected: 'A very long destination',
-        ),
-      );
-      await tester.pumpAndSettle();
-      final surface = tester.getRect(_surface);
-      double fromStart(Rect rect) => direction == TextDirection.ltr
-          ? rect.left - surface.left - 6
-          : surface.right - 6 - rect.right;
-      final here = find.byKey(const ValueKey('A very long destination'));
-      expect(here.hitTestable(), findsOneWidget);
-      expect(tester.widget<DMobileDockItem>(here).hasPopup, isTrue);
-      expect(tester.widget<DMobileDockItem>(here).selected, isTrue);
-      // (4 * 72.4 + 3 * 4 - 4 * 4) / 5, with the gaps kept.
-      for (final (index, key) in [
-        'Start',
-        'Topics',
-        'Chat',
-        'A very long destination',
-        'notifications',
-      ].indexed) {
-        final rect = tester.getRect(find.byKey(ValueKey(key)));
-        expect(fromStart(rect), closeTo(index * 61.12, .01), reason: key);
-        expect(rect.width, closeTo(57.12, .01), reason: key);
-      }
-      expect(find.text('A very long destination'), findsNothing);
-      final action = tester.getRect(find.byType(DMobileDockAction));
-      expect(fromStart(action), closeTo(322, .01));
-      // Pressed, it grows the bar; grown, it has eased away, its gap with
-      // it, and the places after it stand in their columns.
-      await tester.tap(here);
-      await tester.pumpAndSettle();
-      expect(_panel, findsOneWidget);
-      expect(tester.getSize(here).width, 0);
-      expect(here.hitTestable(), findsNothing);
-      for (final (index, key) in [
-        'Start',
-        'Topics',
-        'Chat',
-        'notifications',
-      ].indexed) {
-        final rect = tester.getRect(find.byKey(ValueKey(key)));
-        expect(fromStart(rect), closeTo(index * 76.4, .01), reason: key);
-        expect(rect.width, closeTo(72.4, .01), reason: key);
-      }
-      expect(fromStart(tester.getRect(here)), closeTo(3 * 76.4, .01));
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'the recent place replaces the last regular column ($direction)',
+      (tester) async {
+        final visited = <String>[];
+        await tester.pumpWidget(
+          fixture(
+            foot: 34,
+            direction: direction,
+            selected: 'A very long destination',
+            onPlace: visited.add,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final surface = tester.getRect(_surface);
+        double fromStart(Rect rect) => direction == TextDirection.ltr
+            ? rect.left - surface.left - 6
+            : surface.right - 6 - rect.right;
+        final recent = find.byKey(const ValueKey('A very long destination'));
+        expect(tester.widget<DMobileDockItem>(recent).hasPopup, isFalse);
+        expect(tester.widget<DMobileDockItem>(recent).selected, isTrue);
+        for (final (index, key) in [
+          'Start',
+          'Topics',
+          'A very long destination',
+          'notifications',
+        ].indexed) {
+          final rect = tester.getRect(find.byKey(ValueKey(key)));
+          expect(fromStart(rect), closeTo(index * 76.4, .01), reason: key);
+          expect(rect.width, closeTo(72.4, .01), reason: key);
+        }
+        await tester.tap(recent);
+        await tester.pumpAndSettle();
+        expect(visited, ['A very long destination']);
+        expect(_panel, findsNothing);
+        await tester.pumpWidget(
+          fixture(foot: 34, direction: direction, selected: 'Topics'),
+        );
+        await tester.pumpAndSettle();
+        expect(recent.hitTestable(), findsOneWidget);
+        expect(tester.widget<DMobileDockItem>(recent).selected, isFalse);
+        await openDockPanel(tester);
+        expect(
+          find.byKey(const ValueKey('Chat')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          find
+              .byKey(
+                DMobileDock.tileKey(const ValueKey('A very long destination')),
+              )
+              .hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   for (final reduced in [false, true]) {
@@ -936,8 +942,8 @@ void main() {
 
   for (final (label, direction, index, reduced) in [
     ('Start', TextDirection.ltr, 0, false),
-    ('Users', TextDirection.rtl, 3, false),
-    ('Users', TextDirection.ltr, 3, true),
+    ('Users', TextDirection.rtl, 2, false),
+    ('Users', TextDirection.ltr, 2, true),
   ]) {
     testWidgets('the sheet handle morphs into the mark for $label '
         '(reduced motion: $reduced)', (tester) async {
@@ -959,7 +965,7 @@ void main() {
       final mark = find.byKey(ValueKey('mobile-dock-mark-$index'));
 
       await tester.tap(
-        index < 3 ? find.byKey(ValueKey(label)) : dockPanelTile(label),
+        label == 'Start' ? find.byKey(ValueKey(label)) : dockPanelTile(label),
       );
       await tester.pump();
       expect(selected, label);
@@ -979,8 +985,17 @@ void main() {
       final moving = tester.getRect(morph);
       expect(moving.top, greaterThan(handle.top));
       expect(moving.height, inExclusiveRange(4, 5));
-      final destination = tester.getCenter(find.byKey(ValueKey(label))).dx;
-      expect(moving.center.dx, inExclusiveRange(destination, handle.center.dx));
+      final destination = label == 'Start'
+          ? tester.getCenter(find.byKey(ValueKey(label))).dx
+          : tester.getCenter(find.byKey(const ValueKey('Chat'))).dx;
+      if ((destination - handle.center.dx).abs() < .01) {
+        expect(moving.center.dx, closeTo(destination, .01));
+      } else {
+        expect(
+          moving.center.dx,
+          inExclusiveRange(destination, handle.center.dx),
+        );
+      }
 
       await tester.pump(
         DMobileDock.settleDuration - const Duration(milliseconds: 97),
@@ -1107,11 +1122,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the page added to the bar carries the mark', (tester) async {
+  testWidgets('the recent place carries the mark in the last regular column', (
+    tester,
+  ) async {
     await tester.pumpWidget(fixture(foot: 34, selected: 'Users'));
     await tester.pumpAndSettle();
     final mark = tester.getRect(
-      find.byKey(const ValueKey('mobile-dock-mark-3')),
+      find.byKey(const ValueKey('mobile-dock-mark-2')),
     );
     expect(mark.size, const Size(28, 4));
     expect(mark.top, tester.getRect(_surface).top);
@@ -1119,7 +1136,7 @@ void main() {
       mark.center.dx,
       closeTo(tester.getCenter(find.byKey(const ValueKey('Users'))).dx, .01),
     );
-    for (final index in [0, 1, 2]) {
+    for (final index in [0, 1, 3]) {
       expect(
         tester.getRect(find.byKey(ValueKey('mobile-dock-mark-$index'))).width,
         0,
@@ -1398,48 +1415,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the page added to the bar opens the panel and gives its room '
-      'back', (tester) async {
-    await tester.pumpWidget(fixture(foot: 34, selected: 'Users'));
-    await tester.pumpAndSettle();
-    final users = find.byKey(const ValueKey('Users'));
-    expect(tester.getSize(users).width, closeTo(57.12, .01));
-    final rest = tester.getRect(_surface);
-    await tester.tap(users);
-    // The first frame out: the bar has not moved, so nothing jumps.
-    await tester.pump();
-    expect(tester.getRect(_surface), rest);
-    expect(_panel, findsOneWidget);
-    await tester.pumpAndSettle();
-    expect(tester.getSize(users).width, 0);
-    for (final name in ['Start', 'Topics', 'Chat', 'notifications']) {
-      expect(
-        tester.getSize(find.byKey(ValueKey(name))).width,
-        closeTo(72.4, .01),
-        reason: name,
-      );
-    }
-    final tile = find.byKey(DMobileDock.tileKey(const ValueKey('Users')));
-    expect(tester.widget<DMobileDockItem>(tile).selected, isTrue);
-    expect(
-      tester
-          .widget<DButton>(
-            find.descendant(of: tile, matching: find.byType(DButton)),
-          )
-          .backgroundColor,
-      DTokens.of(tester.element(tile)).foreground.withValues(alpha: .10),
-    );
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('under reduced motion the panel is out at once', (tester) async {
     await tester.pumpWidget(
       fixture(foot: 34, reducedMotion: true, selected: 'Users'),
     );
     await tester.pumpAndSettle();
     final frame = tester.getRect(_frame);
-    await tester.tap(find.byKey(const ValueKey('Users')));
-    await tester.pump();
+    await openDockPanel(tester);
     expect(tester.getRect(_surface).top, closeTo(frame.bottom - 86 - 88, .01));
     expect(tester.widget<ColoredBox>(_dim).color.a, closeTo(.32, .001));
     await tester.tap(find.byKey(const ValueKey('Topics')));
@@ -1599,8 +1581,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('Users')));
-    await tester.pumpAndSettle();
+    await openDockPanel(tester);
     expect(
       tester.getSemantics(find.bySemanticsLabel('Places')),
       matchesSemantics(
@@ -1882,6 +1863,46 @@ void main() {
     await gesture.up(timeStamp: const Duration(milliseconds: 1032));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a down swipe folds navigation and an up swipe reveals it', (
+    tester,
+  ) async {
+    var folds = 0;
+    var reveals = 0;
+    var folded = false;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => fixture(
+          foot: 34,
+          collapsed: folded,
+          onFoldNavigation: () => setState(() {
+            folded = true;
+            folds++;
+          }),
+          onRevealNavigation: () => setState(() {
+            folded = false;
+            reveals++;
+          }),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byKey(const ValueKey('Topics')),
+      const Offset(0, 60),
+    );
+    await tester.pumpAndSettle();
+    expect(folds, 1);
+    expect(_panel, findsNothing);
+    await tester.drag(
+      find.byKey(const ValueKey('reveal')),
+      const Offset(0, -60),
+    );
+    await tester.pumpAndSettle();
+    expect(reveals, 1);
+    expect(_panel, findsNothing);
+    expect(find.byKey(const ValueKey('Topics')).hitTestable(), findsOneWidget);
   });
 
   testWidgets('a second finger carries the drag on from where the first has '
@@ -2245,7 +2266,7 @@ void main() {
       ),
     );
     await openDockPanel(tester);
-    // Every place, including the profile, can move; the action stays fixed.
+    // The account tile and action are fixed.
     expect(
       tester.getSemantics(find.byKey(const ValueKey('Start'))),
       place('Start', actions: [later]),
@@ -2264,13 +2285,13 @@ void main() {
       tester.getSemantics(
         find.byKey(DMobileDock.tileKey(const ValueKey('Last'))),
       ),
-      place('Last', actions: [earlier, later]),
+      place('Last', actions: [earlier]),
     );
     expect(
       tester.getSemantics(
         find.byKey(DMobileDock.tileKey(const ValueKey('profile'))),
       ),
-      place('Your account, online', actions: [earlier]),
+      place('Your account, online'),
     );
     expect(
       tester.getSemantics(find.byType(DMobileDockAction)),
@@ -2672,19 +2693,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(_panel, findsNothing);
     expect(startFocus.hasFocus, isTrue);
-    // The page added to the bar opened it, and takes the focus back.
-    await tester.pumpWidget(fixture(foot: 34, selected: 'Users'));
-    await tester.pumpAndSettle();
-    final users = find.byKey(const ValueKey('Users'));
-    final usersFocus = tester.widget<DMobileDockItem>(users).focusNode!;
-    await tester.tap(users);
-    await tester.pumpAndSettle();
-    expect(_panel, findsOneWidget);
-    expect(usersFocus.hasFocus, isFalse);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(_panel, findsNothing);
-    expect(usersFocus.hasFocus, isTrue);
     expect(tester.takeException(), isNull);
   });
 
@@ -2927,12 +2935,9 @@ void main() {
   });
 
   testWidgets('the keyboard goes round the grabber, the head, notifications, '
-      'the action and the grid, and never the page added while the panel '
-      'is out', (tester) async {
+      'the action and the grid in saved order', (tester) async {
     await tester.pumpWidget(fixture(foot: 34, you: you(), selected: 'Users'));
     await tester.pumpAndSettle();
-    final users = find.byKey(const ValueKey('Users'));
-    final usersFocus = tester.widget<DMobileDockItem>(users).focusNode!;
     await openDockPanel(tester);
     final inbox = DMobileDock.tileKey(const ValueKey('Inbox'));
     expect(_focusedKey(), inbox);
@@ -2952,7 +2957,7 @@ void main() {
       await _tab(tester);
     }
     expect(_focusedKey(), inbox);
-    // The page added keeps its tile in the grid, lit as the current one.
+    // The current destination occupies its saved slot in the open grid.
     await _tab(tester);
     expect(_focusedKey(), DMobileDock.tileKey(const ValueKey('Users')));
     await _tab(tester);
@@ -2961,13 +2966,11 @@ void main() {
     // Past the last tile, the grabber comes round again.
     await _tab(tester);
     expect(_focusedKey(), DMobileDock.grabberKey);
-    expect(usersFocus.hasFocus, isFalse);
-    // Nothing in particular had the focus before the panel was pulled out,
-    // so the page added to the bar takes it as the panel closes.
+    // Closing puts keyboard focus back at the start of the bar.
     await tester.tapAt(tester.getTopLeft(_dim) + const Offset(10, 10));
     await tester.pumpAndSettle();
     expect(_panel, findsNothing);
-    expect(usersFocus.hasFocus, isTrue);
+    expect(_focusedKey(), const ValueKey('Start'));
     expect(tester.takeException(), isNull);
   });
 
@@ -3383,24 +3386,6 @@ void main() {
         closeTo(rest.top - 47 - 88 * 10 / 104, .01),
       );
       await tester.pump(const Duration(milliseconds: 200));
-      await tester.pumpAndSettle();
-      expect(tester.getRect(_surface).top, closeTo(rest.top - 88, .01));
-      expect(hint, findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('the page added to the bar, pressed during the peek, opens '
-        'the panel from where the bar has lifted', (tester) async {
-      await tester.pumpWidget(
-        fixture(foot: 34, peek: DMobileDockPeek(), selected: 'Users'),
-      );
-      final rest = tester.getRect(_surface);
-      await tester.pump(const Duration(milliseconds: 900));
-      await tester.pump(const Duration(milliseconds: 500));
-      await tester.tap(find.byKey(const ValueKey('Users')));
-      await tester.pump();
-      expect(_panel, findsOneWidget);
-      expect(tester.getRect(_surface).top, closeTo(rest.top - 47, .01));
       await tester.pumpAndSettle();
       expect(tester.getRect(_surface).top, closeTo(rest.top - 88, .01));
       expect(hint, findsNothing);

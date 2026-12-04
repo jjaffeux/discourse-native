@@ -254,6 +254,13 @@ class DScrollChromeController extends ChangeNotifier
     reveal();
   }
 
+  /// Folds the dock on a direct navigation gesture.
+  void foldNavigation() {
+    _stopPageScroll();
+    _revealHeld = false;
+    _animation.hide();
+  }
+
   bool _revealHeld = false;
   final _composerHolds = <Object>{};
 

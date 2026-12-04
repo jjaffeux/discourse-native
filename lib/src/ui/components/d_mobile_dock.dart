@@ -36,6 +36,8 @@ class DMobileDockPlace {
     this.badge,
     this.semanticLabel,
     this.selected = false,
+    this.canFillRecentSlot = true,
+    this.canMove = true,
   });
 
   DMobileDockPlace.avatar({
@@ -47,7 +49,9 @@ class DMobileDockPlace {
     this.semanticLabel,
   }) : icon = _Face(face: face, ring: ring),
        badge = null,
-       selected = false;
+       selected = false,
+       canFillRecentSlot = false,
+       canMove = false;
 
   /// The bar's item carries this key; the panel's tile carries
   /// [DMobileDock.tileKey] of it.
@@ -59,57 +63,16 @@ class DMobileDockPlace {
 
   /// Whether this is the page a person is on.
   final bool selected;
+
+  /// Action-only places can be moved by the user but do not follow visits.
+  final bool canFillRecentSlot;
+  final bool canMove;
   final VoidCallback onPressed;
-}
-
-/// Where the page a person is on stands among a bar's places.
-sealed class DMobileDockCurrent {
-  const DMobileDockCurrent();
-
-  /// No place is the current page.
-  const factory DMobileDockCurrent.none() = DMobileDockNowhere;
-
-  /// The current page is the place at [index], within the bar's columns.
-  const factory DMobileDockCurrent.place(int index) = DMobileDockAtPlace;
-
-  /// The current page is the place at [index], one the bar has no column
-  /// for. It is added to the bar after its places, and pressing it grows the
-  /// bar into its panel.
-  const factory DMobileDockCurrent.overflowed(int index) =
-      DMobileDockOverflowed;
-
-  /// Where the selected one of [places] stands with [placeColumns] available.
-  factory DMobileDockCurrent.of(
-    List<DMobileDockPlace> places, {
-    required int placeColumns,
-  }) {
-    final index = places.indexWhere((place) => place.selected);
-    return index < 0
-        ? const DMobileDockCurrent.none()
-        : index < placeColumns
-        ? DMobileDockCurrent.place(index)
-        : DMobileDockCurrent.overflowed(index);
-  }
 }
 
 const _liftedTile = BorderRadius.all(
   Radius.circular(DMobileDockPanelGeometry.tileRadius),
 );
-
-final class DMobileDockNowhere extends DMobileDockCurrent {
-  const DMobileDockNowhere();
-}
-
-final class DMobileDockAtPlace extends DMobileDockCurrent {
-  const DMobileDockAtPlace(this.index)
-    : assert(index >= 0 && index < DMobileDockGeometry.columns);
-  final int index;
-}
-
-final class DMobileDockOverflowed extends DMobileDockCurrent {
-  const DMobileDockOverflowed(this.index) : assert(index >= 0);
-  final int index;
-}
 
 /// How far the bar around a [DMobileDockAction] has grown into its panel,
 /// so the action can become one of the places it then stands among, how
@@ -305,9 +268,8 @@ class DMobileDockSaying {
 /// the row's five columns, with space reserved for [DMobileDock.notifications]
 /// and the action when present. Closed, each place shows its glyph with a
 /// count in the corner. A mark above the glyph indicates the current place.
-/// An overflowed current page appears after the ordered places. Pressing
-/// it grows the bar. Folded, the bar is a circle in the screen's
-/// bottom-start corner.
+/// The last regular column keeps the most recently visited unpinned place.
+/// Opening the panel restores the saved ordering for drag and drop.
 ///
 /// Pulled up, pressed on the page added to it, or asked by a screen reader's
 /// "More places" or the keyboard's Arrow Up from any of its places, the bar
@@ -339,6 +301,8 @@ class DMobileDock extends StatefulWidget {
     this.covered = false,
     this.peek,
     this.onPanelChanged,
+    this.onFoldNavigation,
+    this.onRevealNavigation,
     this.onMoved,
   });
 
@@ -373,6 +337,9 @@ class DMobileDock extends StatefulWidget {
   /// the sidebar takes the bar, tells as it is disposed that the panel is
   /// in: a listener that outlives the dock is not left thinking it out.
   final ValueChanged<bool>? onPanelChanged;
+
+  /// Direct swipe or wheel actions on the resting and folded dock.
+  final VoidCallback? onFoldNavigation, onRevealNavigation;
 
   /// Told, as a place let go in the open panel settles into its slot, that
   /// the place at [from] among [places] now stands at [to]; the next build
@@ -564,10 +531,6 @@ class _DMobileDockState extends State<DMobileDock>
   // The surface drops its decoration while the panel is out, which changes
   // the tree above its content; the key carries the content's state across.
   final _surfaceContentKey = GlobalKey(debugLabel: 'mobile-dock-surface');
-  // The page added to the bar, which opened the panel in a person's stead,
-  // or else the bar's first place: where the focus goes as the panel closes
-  // when nothing in particular had it.
-  final _hereFocus = FocusNode(debugLabel: 'mobile-dock-here');
   final _headFocus = FocusNode(debugLabel: 'mobile-dock-head');
   final _panelFocus = FocusScopeNode(debugLabel: 'mobile-dock-panel');
   final _firstTile = FocusNode(debugLabel: 'mobile-dock-first-tile');
@@ -588,6 +551,7 @@ class _DMobileDockState extends State<DMobileDock>
   // A trackpad swipe under way: how far it has pushed, upward positive,
   // the rest that settles it, and until when its momentum is ignored.
   double _swipePushed = 0;
+  double _compactPull = 0;
   Timer? _swipeRest;
   Duration? _swipeSpentUntil;
 
@@ -619,8 +583,34 @@ class _DMobileDockState extends State<DMobileDock>
     action: widget.action != null,
   );
 
-  DMobileDockCurrent get _current =>
-      DMobileDockCurrent.of(widget.places, placeColumns: _placeColumns);
+  Key? _recentPlace;
+
+  void _rememberSelectedPlace() {
+    final firstRecent = _placeColumns - 1;
+    final selected = widget.places
+        .skip(firstRecent)
+        .where((place) => place.selected && place.canFillRecentSlot)
+        .firstOrNull;
+    if (selected != null) _recentPlace = selected.key;
+  }
+
+  List<DMobileDockPlace> get _barPlaces {
+    final places = widget.places;
+    if (_out || places.length <= _placeColumns) {
+      return places.take(_placeColumns).toList();
+    }
+    final pinned = _placeColumns - 1;
+    final available = places
+        .skip(pinned)
+        .where((place) => place.canFillRecentSlot);
+    final recent = available
+        .where((place) => place.key == _recentPlace)
+        .firstOrNull;
+    return [
+      ...places.take(pinned),
+      recent ?? available.firstOrNull ?? places[pinned],
+    ];
+  }
 
   bool get _hasPanel => _tiles > 0;
 
@@ -635,6 +625,8 @@ class _DMobileDockState extends State<DMobileDock>
   /// A closed bar that can grow, which a screen reader's action and the
   /// keyboard open for whoever cannot pull it.
   bool get _opens => _grows && !_out;
+
+  bool get _compact => widget.collapsed || widget.destinationsHidden;
 
   Iterable<DMobileDockPlace> get _rest => widget.places.skip(_placeColumns);
 
@@ -657,6 +649,7 @@ class _DMobileDockState extends State<DMobileDock>
   @override
   void initState() {
     super.initState();
+    _rememberSelectedPlace();
     widget.peek?._dock = this;
     _takePeek();
   }
@@ -664,6 +657,7 @@ class _DMobileDockState extends State<DMobileDock>
   @override
   void didUpdateWidget(DMobileDock oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _rememberSelectedPlace();
     if (!identical(oldWidget.peek, widget.peek)) {
       _leave(oldWidget.peek);
       widget.peek?._dock = this;
@@ -719,7 +713,6 @@ class _DMobileDockState extends State<DMobileDock>
     _fade.dispose();
     _land.dispose();
     _repaint.dispose();
-    _hereFocus.dispose();
     _headFocus.dispose();
     _panelFocus.dispose();
     _firstTile.dispose();
@@ -889,7 +882,11 @@ class _DMobileDockState extends State<DMobileDock>
   /// never from another finger. A place lifted to be moved has the drag
   /// suspended.
   void _dragStart(_GrowDragRecognizer finger) {
-    if (!_grows || _reorder is! _Still) return;
+    if (_compact || !_grows) {
+      _compactPull = 0;
+      return;
+    }
+    if (_reorder is! _Still) return;
     if (_phase case _Dragging(finger: _?)) return;
     _settle++;
     _swipeRest?.cancel();
@@ -908,6 +905,10 @@ class _DMobileDockState extends State<DMobileDock>
   }
 
   void _dragUpdate(_GrowDragRecognizer finger, DragUpdateDetails details) {
+    if (_compact || !_grows) {
+      _compactPull += details.delta.dy;
+      return;
+    }
     if (_phase case final _Dragging drag when drag.finger == finger) {
       final panel = widget.geometry.panel(tiles: _tiles);
       final travel = math.max(1.0, panel.reveal);
@@ -920,8 +921,22 @@ class _DMobileDockState extends State<DMobileDock>
     }
   }
 
-  void _dragEnd(_GrowDragRecognizer finger) {
+  void _dragEnd(_GrowDragRecognizer finger, {bool cancelled = false}) {
+    if ((_compact || !_grows) && !cancelled) {
+      final pull = _compactPull;
+      _compactPull = 0;
+      if (_compact && pull < -38) widget.onRevealNavigation?.call();
+      if (!_compact && pull > 38) widget.onFoldNavigation?.call();
+    }
     if (_phase case final _Dragging drag when drag.finger == finger) {
+      if (!cancelled &&
+          drag.start == 0 &&
+          drag.pulled < -38 &&
+          widget.onFoldNavigation != null) {
+        _putAway();
+        widget.onFoldNavigation!();
+        return;
+      }
       _grow(
         DMobileDockDrag.settlesOpen(
           start: drag.start,
@@ -941,7 +956,7 @@ class _DMobileDockState extends State<DMobileDock>
     return _swipeable(
       RawGestureDetector(
         behavior: HitTestBehavior.translucent,
-        gestures: widget.collapsed
+        gestures: _compact && widget.onRevealNavigation == null
             ? const {}
             : {
                 _GrowDragRecognizer:
@@ -955,7 +970,8 @@ class _DMobileDockState extends State<DMobileDock>
                         recognizer.onUpdate = (details) =>
                             _dragUpdate(recognizer, details);
                         recognizer.onEnd = (_) => _dragEnd(recognizer);
-                        recognizer.onCancel = () => _dragEnd(recognizer);
+                        recognizer.onCancel = () =>
+                            _dragEnd(recognizer, cancelled: true);
                       },
                     ),
               },
@@ -968,11 +984,24 @@ class _DMobileDockState extends State<DMobileDock>
   /// the bar as a sheet's does: [push] upward positive, at the event's
   /// [at]. Settled once it rests, by the way the whole swipe went.
   void _swipe(double push, Duration at) {
-    if (!_grows || push == 0 || _reorder is! _Still) return;
+    if (push == 0 || _reorder is! _Still) return;
     if (_swipeSpentUntil case final until? when at < until) {
       _swipeSpentUntil = at + DMobileDock.swipeSpent;
       return;
     }
+    if (!_out) {
+      final direct = _compact && push > 0
+          ? widget.onRevealNavigation
+          : !_compact && push < 0
+          ? widget.onFoldNavigation
+          : null;
+      if (direct != null) {
+        _swipeSpentUntil = at + DMobileDock.swipeSpent;
+        direct();
+        return;
+      }
+    }
+    if (!_grows) return;
     switch (_phase) {
       case _Dragging(finger: _?):
         return;
@@ -1114,8 +1143,6 @@ class _DMobileDockState extends State<DMobileDock>
             before.enclosingScope != null &&
             before.canRequestFocus
         ? before
-        : _current is DMobileDockOverflowed
-        ? _hereFocus
         : _headFocus;
     target.requestFocus();
   }
@@ -1167,13 +1194,18 @@ class _DMobileDockState extends State<DMobileDock>
         action: widget.action != null,
       );
 
-  /// A place can be lifted at [at], in the panel's coordinates, while the
-  /// panel is open with nothing on the move and a place stands there.
-  bool _canLift(Offset at, double width) =>
-      _phase is _Open &&
-      _reorder is _Still &&
-      widget.onMoved != null &&
-      _slots(width).any((slot) => slot.contains(at));
+  bool _canMoveBetween(int from, int to) => widget.places
+      .getRange(math.min(from, to), math.max(from, to) + 1)
+      .every((place) => place.canMove);
+
+  /// A place can be lifted when it stands in a movable slot of the open panel.
+  bool _canLift(Offset at, double width) {
+    if (_phase is! _Open || _reorder is! _Still || widget.onMoved == null) {
+      return false;
+    }
+    final slot = _slots(width).indexWhere((slot) => slot.contains(at));
+    return slot >= 0 && widget.places[slot].canMove;
+  }
 
   void _lift(_LiftRecognizer finger, Offset at, double width) {
     if (!_canLift(at, width)) return;
@@ -1198,7 +1230,8 @@ class _DMobileDockState extends State<DMobileDock>
   void _follow(_LiftRecognizer finger, Offset at) {
     if (_reorder case final _Lifted lifted when lifted.finger == finger) {
       lifted.at = at;
-      lifted.to = DMobileDockReorder.slotAt(lifted.slots, at) ?? lifted.to;
+      final to = DMobileDockReorder.slotAt(lifted.slots, at);
+      if (to != null && _canMoveBetween(lifted.from, to)) lifted.to = to;
       _repaint();
     }
   }
@@ -1243,14 +1276,15 @@ class _DMobileDockState extends State<DMobileDock>
     }
     final onMoved = widget.onMoved;
     if (!_out || index == null || onMoved == null) return null;
-    return {
-      if (index > 0)
+    final actions = <CustomSemanticsAction, VoidCallback>{
+      if (index > 0 && _canMoveBetween(index, index - 1))
         CustomSemanticsAction(label: l10n.moveEarlier): () =>
             onMoved(index, index - 1),
-      if (index < widget.places.length - 1)
+      if (index < widget.places.length - 1 && _canMoveBetween(index, index + 1))
         CustomSemanticsAction(label: l10n.moveLater): () =>
             onMoved(index, index + 1),
     };
+    return actions.isEmpty ? null : actions;
   }
 
   /// A move ends with nothing told when the panel closes or its places or
@@ -1782,66 +1816,17 @@ class _DMobileDockState extends State<DMobileDock>
       );
 
       final well = tokens.wellFill;
-      final places = widget.places;
-      final shown = places.take(_placeColumns).toList();
-      final current = _current;
-      final here = switch (current) {
-        DMobileDockOverflowed(:final index) => places[index],
-        DMobileDockNowhere() || DMobileDockAtPlace() => null,
-      };
+      final shown = _barPlaces;
       final fixed = widget.notifications;
-      final hasAction = widget.action != null;
-      final atRest = geometry.rowSlots(
+      final slots = geometry.rowSlots(
         constraints.maxWidth,
         places: shown.length,
-        here: here != null,
         fixed: fixed != null,
-        action: hasAction,
+        action: widget.action != null,
       );
-      // Grown, the page added to the bar gives its room back, and the places
-      // after it return to their columns.
-      final grownSlots = here == null
-          ? atRest
-          : geometry.rowSlots(
-              constraints.maxWidth,
-              places: shown.length,
-              fixed: fixed != null,
-              action: hasAction,
-            );
-      DMobileDockSlot between(DMobileDockSlot from, DMobileDockSlot to) => (
-        start: lerpDouble(from.start, to.start, grown)!,
-        width: lerpDouble(from.width, to.width, grown)!,
-      );
-      final placeSlots = [
-        for (final (index, slot) in atRest.places.indexed)
-          between(slot, grownSlots.places[index]),
-      ];
-      // Eased away, it stands where the next column begins, and the gap
-      // after it goes with it.
-      final hereSlot = here == null
-          ? null
-          : between(atRest.here!, (
-              start:
-                  grownSlots.fixed?.start ??
-                  shown.length *
-                      (grownSlots.places.first.width +
-                          DMobileDockGeometry.columnGap),
-              width: 0,
-            ));
-      final fixedSlot = fixed == null
-          ? null
-          : between(atRest.fixed!, grownSlots.fixed!);
-      // The action moves over to the middle of the last column, taking a
-      // place's tile there.
-      final column = geometry.gridColumn(constraints.maxWidth);
-      final actionSlot = atRest.action == null
-          ? null
-          : between(atRest.action!, (
-              start:
-                  (DMobileDockGeometry.columns - 1) *
-                  (column + DMobileDockGeometry.columnGap),
-              width: column,
-            ));
+      final placeSlots = slots.places;
+      final fixedSlot = slots.fixed;
+      final actionSlot = slots.action;
       // What cannot be moved steps back while a place is being moved, so
       // what can stands out from it.
       final fixedOpacity = _reorder is _Still ? 1.0 : DMobileDock.fixedDimmed;
@@ -1869,7 +1854,7 @@ class _DMobileDockState extends State<DMobileDock>
         // The panel's focus follows its place into the head.
         focusNode: out && place.key == _firstTileKey
             ? _firstTile
-            : index == 0 && here == null
+            : index == 0
             ? _headFocus
             : null,
         icon: place.icon,
@@ -1883,33 +1868,6 @@ class _DMobileDockState extends State<DMobileDock>
           place.onPressed();
         },
       );
-      // The slot clips the current page's icon as its width changes, so
-      // the icon and its space appear together as the panel closes.
-      final hereItem = here == null
-          ? null
-          : ClipRect(
-              child: IgnorePointer(
-                ignoring: out,
-                child: ExcludeSemantics(
-                  excluding: out,
-                  child: DMobileDockItem(
-                    key: here.key,
-                    growth: out ? grown : 0,
-                    bare: grown == 0,
-                    icon: here.icon,
-                    label: here.label,
-                    semanticLabel: here.semanticLabel,
-                    badge: here.badge,
-                    selected: true,
-                    focusNode: _hereFocus,
-                    hasPopup: true,
-                    expanded: out,
-                    customSemanticsActions: _readerActions(context),
-                    onPressed: () => _grow(true),
-                  ),
-                ),
-              ),
-            );
       // Notifications: pressed in the head, the panel closes first, as it
       // does for the places beside it.
       final fixedItem = fixed == null
@@ -1962,18 +1920,6 @@ class _DMobileDockState extends State<DMobileDock>
                   destination(_whileStill(place(index, entry))),
                   key: _slotKey(entry.key),
                 ),
-              // Grown, the page added is out of the keyboard's round, not
-              // out of reach: it takes the focus back as the panel closes.
-              // Keyed, so the page added coming and going never hands the
-              // action's or notifications' element to the other.
-              if (hereSlot case final slot?)
-                at(
-                  slot,
-                  destination(
-                    ExcludeFocusTraversal(excluding: out, child: hereItem!),
-                  ),
-                  key: _slotKey(here!.key),
-                ),
               if (fixedSlot case final slot?)
                 at(slot, destination(fixedItem!), key: _slotKey(fixed!.key)),
               if (actionSlot case final slot?)
@@ -2012,21 +1958,20 @@ class _DMobileDockState extends State<DMobileDock>
       // the current place, over the page added for it, and over
       // notifications while its menu is open. Grown, the lit tile says it
       // instead.
-      final markSlots = [...placeSlots, ?hereSlot, ?fixedSlot];
+      final markSlots = [...placeSlots, ?fixedSlot];
       final marked = {
-        if (current case DMobileDockAtPlace(:final index)) index,
-        if (here != null) shown.length,
+        for (final (index, entry) in shown.indexed)
+          if (entry.selected) index,
         if (fixed != null && fixed.selected) markSlots.length - 1,
       };
       Widget? movingMark;
       if (_markMorph case (:final place, :final startGrowth)) {
+        final landing = widget.places.indexWhere((item) => item.key == place);
         final target = fixed?.key == place
-            ? atRest.fixed
-            : switch (current) {
-                DMobileDockAtPlace(:final index) => atRest.places[index],
-                DMobileDockOverflowed() => atRest.here,
-                DMobileDockNowhere() => null,
-              };
+            ? fixedSlot
+            : landing < 0 || placeSlots.isEmpty
+            ? null
+            : placeSlots[math.min(landing, placeSlots.length - 1)];
         if (target != null) {
           final panel = geometry.panel(tiles: _tiles);
           final progress = (1 - growth / startGrowth).clamp(0.0, 1.0);

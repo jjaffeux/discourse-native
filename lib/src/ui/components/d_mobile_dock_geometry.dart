@@ -7,12 +7,9 @@ import '../foundation/app_text_scaler.dart';
 /// Where one item of the row sits, from the row's start.
 typedef DMobileDockSlot = ({double start, double width});
 
-/// The open row from its start: each shown place's column; the page a person
-/// is on when the bar has no column for it, added after them; the fixed
-/// place after those; and the action at the row's end.
+/// The open row from its start: the shown places, notifications and action.
 typedef DMobileDockRowSlots = ({
   List<DMobileDockSlot> places,
-  DMobileDockSlot? here,
   DMobileDockSlot? fixed,
   DMobileDockSlot? action,
 });
@@ -99,10 +96,6 @@ class DMobileDockGeometry {
   static int placeColumns({required bool fixed, required bool action}) =>
       columns - (fixed ? 1 : 0) - (action ? 1 : 0);
 
-  /// On the closed bar the action's middle stands this far in from the
-  /// screen's end edge; grown, it travels to the last column's middle.
-  static const actionInset = 37.0;
-
   /// The current place's mark on the bar's top edge: as the rail marks its
   /// forum, the same bar of the text's colour, with its bottom corners round.
   static const markWidth = 28.0;
@@ -180,48 +173,28 @@ class DMobileDockGeometry {
   /// the bar and its margins.
   double get footerExtent => margin.vertical + barHeight;
 
-  /// Lays the open row out across a bar [barWidth] wide. The places take the
-  /// first columns and the [fixed] place the one after them; the action
-  /// stands [actionInset] in from the screen's end edge, in the last column,
-  /// which grows to hold it on a bar too narrow, the others sharing what is
-  /// left. With the current page added ([here]), the destinations share
-  /// all the room outside the action's column.
+  /// Lays out the dock using the same columns as its expanded panel.
   DMobileDockRowSlots rowSlots(
     double barWidth, {
     required int places,
-    bool here = false,
     bool fixed = false,
     required bool action,
   }) {
     assert(places <= placeColumns(fixed: fixed, action: action));
     final inner = barWidth - padding.horizontal;
-    final actionWidth = action ? rowHeight : 0.0;
+    final column = gridColumn(barWidth);
+    // At large text scales, give the centered action its visible diameter.
+    final actionWidth = math.max(column, rowHeight);
     const gaps = (columns - 1) * columnGap;
-    var column = (inner - gaps) / columns;
-    // The row's end is the bar's inset in from the bar's edge, which is the
-    // screen's edge or the bar's own margin in from it.
-    final actionStart = action
-        ? math.min(
-            inner + padding.end + margin.end - actionInset - actionWidth / 2,
-            inner - actionWidth,
-          )
-        : inner;
-    final last = action ? math.max(column, inner - actionStart) : column;
-    if (last > column) column = (inner - gaps - last) / (columns - 1);
-    final destinationColumns = columns - (action ? 1 : 0);
-    final room =
-        destinationColumns * column + (destinationColumns - 1) * columnGap;
-    final destinations = places + (here ? 1 : 0) + (fixed ? 1 : 0);
-    final width = here
-        ? (room - (destinations - 1) * columnGap) / destinations
+    final width = action
+        ? (inner - gaps - actionWidth) / (columns - 1)
         : column;
     DMobileDockSlot at(int index) =>
         (start: index * (width + columnGap), width: width);
     return (
       places: [for (var index = 0; index < places; index++) at(index)],
-      here: here ? at(places) : null,
-      fixed: fixed ? at(places + (here ? 1 : 0)) : null,
-      action: action ? (start: actionStart, width: actionWidth) : null,
+      fixed: fixed ? at(places) : null,
+      action: action ? (start: inner - actionWidth, width: actionWidth) : null,
     );
   }
 

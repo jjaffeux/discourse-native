@@ -179,7 +179,9 @@ List<String> _dockLabels(WidgetTester tester) => [
             matching: find.byType(DMobileDockItem),
           )
           .evaluate())
-    if (element.widget.key != const ValueKey('mobile-mode-notifications'))
+    if (element.widget.key != const ValueKey('mobile-mode-notifications') &&
+        element.widget.key != const ValueKey('mobile-dock-menu') &&
+        element.widget.key != const ValueKey('mobile-mode-theme'))
       (element.widget as DMobileDockItem).label,
 ];
 
@@ -190,7 +192,9 @@ List<String> _panelLabels(WidgetTester tester) => [
           .descendant(of: _panel, matching: find.byType(DMobileDockItem))
           .evaluate())
     if (element.widget.key !=
-        DMobileDock.tileKey(const ValueKey('mobile-mode-profile')))
+            DMobileDock.tileKey(const ValueKey('mobile-mode-profile')) &&
+        element.widget.key !=
+            DMobileDock.tileKey(const ValueKey('mobile-mode-theme')))
       (element.widget as DMobileDockItem).label,
 ];
 
@@ -249,7 +253,9 @@ Future<void> _tapDockTab(
       _ => throw StateError('No panel label for $tab'),
     };
     await openDockPanel(tester);
-    await tester.tap(_panelTile(label));
+    await tester.tap(
+      button.hitTestable().evaluate().isNotEmpty ? button : _panelTile(label),
+    );
   }
   if (settle) await tester.pumpAndSettle();
 }
@@ -2716,6 +2722,38 @@ void main() {
     },
   );
 
+  _mobileTest('the dock menu opens as an adaptive sheet and keeps the feed', (
+    tester,
+  ) async {
+    final shell = await pumpMobileShellFixture(tester);
+    final menu = find.byKey(const ValueKey('mobile-dock-menu'));
+    final topics = find.byKey(const ValueKey('mobile-mode-topics'));
+    final feed = shell.currentContent;
+    expect(tester.getCenter(menu).dx, lessThan(tester.getCenter(topics).dx));
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    final sheet = find.byKey(const ValueKey('mobile-dock-menu-sheet'));
+    expect(sheet, findsOneWidget);
+    final restingTop = tester.getTopLeft(sheet).dy;
+    expect(restingTop, greaterThan(200));
+    await tester.dragFrom(
+      tester.getCenter(
+        find.descendant(
+          of: sheet,
+          matching: find.byKey(const ValueKey('sheet-drag-handle')),
+        ),
+      ),
+      const Offset(0, -350),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(sheet).dy, lessThan(restingTop));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(shell.currentContent, same(feed));
+    expect(tester.takeException(), isNull);
+  });
+
   _mobileTest(
     'ordinary chat activity uses a dot on the glyph\'s corner within one tap '
     'target',
@@ -3750,7 +3788,23 @@ void main() {
     );
     expect(tester.widget<DButton>(topic).tooltip, 'New topic');
     expect(tester.getSize(topic).width, tester.getSize(topic).height);
-    expect(tester.getRect(topic).right, tester.getRect(_bar).right - 6);
+    final bar = tester.getRect(_bar);
+    final geometry = tester
+        .widget<DMobileDock>(find.byType(DMobileDock))
+        .geometry;
+    final actionSlot = geometry
+        .rowSlots(bar.width, places: 3, fixed: true, action: true)
+        .action!;
+    expect(
+      tester.getCenter(topic).dx,
+      closeTo(
+        bar.left +
+            geometry.padding.start +
+            actionSlot.start +
+            actionSlot.width / 2,
+        .01,
+      ),
+    );
     await _tapDockTab(tester, 'messages', settle: false);
     await tester.pump();
     final message = find.byKey(const ValueKey('new-message-button'));
@@ -3880,7 +3934,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('Inbox fills the tab bar when New Topic is unavailable', (
+  _mobileTest('Inbox uses the recent slot when New Topic is unavailable', (
     tester,
   ) async {
     final shell = await pumpMobileShellFixture(
@@ -3889,19 +3943,14 @@ void main() {
     );
     final inbox = find.byKey(const ValueKey('mobile-mode-messages'));
     expect(find.byType(DMobileDockAction), findsNothing);
-    expect(_dockLabels(tester), ['Topics', 'Chat', 'Bookmarks', 'Inbox']);
+    expect(_dockLabels(tester), ['Topics', 'Chat', 'Bookmarks']);
     expect(_notifications.hitTestable(), findsOneWidget);
-    expect(inbox.hitTestable(), findsOneWidget);
+    expect(inbox, findsNothing);
 
-    await openDockPanel(tester);
-    expect(_panelTile('Inbox'), findsNothing);
-    expect(_panelTile('Users'), findsOneWidget);
-    await tester.tap(find.byKey(DMobileDock.grabberKey));
-    await tester.pumpAndSettle();
-
-    await tester.tap(inbox);
-    await tester.pumpAndSettle();
+    await _chooseFromPanel(tester, 'Inbox');
     expect(shell.mobileNavigation.tab, MobileTab.messages);
+    expect(inbox.hitTestable(), findsOneWidget);
+    expect(_dockLabels(tester), ['Topics', 'Inbox']);
     expect(_panel, findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -3913,47 +3962,24 @@ void main() {
     for (final width in [320.0, 390.0, 430.0]) {
       tester.view.physicalSize = Size(width, 844);
       await tester.pumpAndSettle();
-      Map<Key?, Rect>? expected;
-      Map<Key?, Rect> slots() => {
+      List<Rect> bounds() => [
         for (final item
             in find
                 .descendant(of: _bar, matching: find.byType(DMobileDockItem))
                 .evaluate())
-          item.widget.key: tester.getRect(
-            find.byElementPredicate((e) => e == item),
-          ),
-      };
-      // Topics has its own trailing action, Chat carries its panel action,
-      // and Bookmarks the fallback one: none may move a slot.
+          tester.getRect(find.byElementPredicate((e) => e == item)),
+      ];
+      final expected = bounds();
       for (final tab in [
         'destination/user-bookmarks',
         'topics',
         'panel/chat',
+        'messages',
         'destination/user-bookmarks',
       ]) {
         await _tapDockTab(tester, tab);
-        expect(slots(), expected ?? slots(), reason: '$tab at $width');
-        expected ??= slots();
+        expect(bounds(), expected, reason: '$tab at $width');
       }
-      // Messages has no column: it is added before notifications and the
-      // places share the room with it, then take their slots back.
-      await _tapDockTab(tester, 'messages');
-      final shared = slots();
-      final messages = shared[const ValueKey('mobile-mode-messages')]!;
-      for (final key in expected!.keys) {
-        expect(
-          shared[key]!.width,
-          closeTo(messages.width, .01),
-          reason: '$key',
-        );
-        expect(
-          shared[key]!.width,
-          lessThan(expected[key]!.width),
-          reason: '$key',
-        );
-      }
-      await _tapDockTab(tester, 'destination/user-bookmarks');
-      expect(slots(), expected, reason: 'back from messages at $width');
     }
     expect(tester.takeException(), isNull);
   });
@@ -4846,11 +4872,11 @@ void main() {
         expect(page, findsOneWidget);
         expect(shell.currentContent?.id, id);
         expect(shell.mobileNavigation.tab, MobileTab.destination(id));
-        // The page is added to the bar before notifications, marked current.
+        // The page takes the recent slot before notifications, marked current.
         final place = find.byKey(ValueKey('mobile-mode-destination/$id'));
         expect(place.hitTestable(), findsOneWidget);
         expect(tester.widget<DMobileDockItem>(place).selected, isTrue);
-        expect(tester.widget<DMobileDockItem>(place).hasPopup, isTrue);
+        expect(tester.widget<DMobileDockItem>(place).hasPopup, isFalse);
         expect(
           tester.getRect(place).right,
           lessThanOrEqualTo(tester.getRect(_notifications).left),
@@ -4910,7 +4936,7 @@ void main() {
     // The draft finished, Drafts goes, and Chat is moved before Topics.
     shell.draftList.recordDeleted(_site, 'new_topic', knownToExist: true);
     await tester.pumpAndSettle();
-    expect(_dockLabels(tester), ['Topics', 'Chat', 'Bookmarks']);
+    expect(_dockLabels(tester), ['Topics', 'Chat']);
     final semantics = tester.ensureSemantics();
     await openDockPanel(tester);
     final chat = tester.getSemantics(
@@ -4924,7 +4950,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(_dockLabels(tester), ['Chat', 'Topics', 'Bookmarks']);
+    expect(_dockLabels(tester), ['Chat', 'Topics']);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     semantics.dispose();
@@ -4978,13 +5004,13 @@ void main() {
       ))
         (item.icon as DIcon).icon,
     ];
-    // Three places, the page added for Categories, and notifications.
-    expect(glyphs, hasLength(5));
+    // Menu, Topics, the recent place and notifications.
+    expect(glyphs, hasLength(4));
     expect(glyphs.toSet(), hasLength(glyphs.length));
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('a page past the bar\'s columns is added to the bar', (
+  _mobileTest('a page past the bar\'s columns takes the recent slot', (
     tester,
   ) async {
     final shell = await pumpMobileShellFixture(tester, events: true);
@@ -5000,22 +5026,9 @@ void main() {
     await tester.tap(_panelTile('Users'));
     await tester.pumpAndSettle();
     expect(shell.mobileNavigation.tab, MobileTab.users);
-    // Users is added before notifications, the five sharing the four
-    // columns' room; the circle would show its glyph.
     expect(users.hitTestable(), findsOneWidget);
     expect(tester.widget<DMobileDockItem>(users).selected, isTrue);
-    for (final tab in ['topics', 'panel/chat', 'destination/user-bookmarks']) {
-      expect(
-        tester.getSize(find.byKey(ValueKey('mobile-mode-$tab'))).width,
-        closeTo(tester.getSize(users).width, .01),
-        reason: tab,
-      );
-    }
-    expect(tester.getSize(users).width, lessThan(chat.width));
-    expect(
-      tester.getSize(_notifications).width,
-      closeTo(tester.getSize(users).width, .01),
-    );
+    expect(tester.getRect(users), chat);
     expect(
       tester.getRect(users).right,
       lessThanOrEqualTo(tester.getRect(_notifications).left),
@@ -5026,12 +5039,8 @@ void main() {
                 .collapsedDestination
             as DMobileDockItem;
     expect((reveal.icon as DIcon).icon, DIcons.users);
-    // Pressing it grows the bar into the panel, Users still among them and
-    // lit as the current place.
-    await tester.tap(users);
-    await tester.pumpAndSettle();
+    await openDockPanel(tester);
     expect(_panel, findsOneWidget);
-    expect(_panelTile('Users'), findsOneWidget);
     expect(
       tester.widget<DMobileDockItem>(_panelTile('Users')).selected,
       isTrue,
@@ -5049,20 +5058,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(events, findsOneWidget);
     await _tapDockTab(tester, 'topics');
-    expect(events, findsNothing);
+    expect(events.hitTestable(), findsOneWidget);
+    expect(tester.widget<DMobileDockItem>(events).selected, isFalse);
     expect(_notifications.hitTestable(), findsOneWidget);
     expect(tester.widget<DMobileDockItem>(_notifications).selected, isFalse);
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('large text keeps three places, notifications and the action '
+  _mobileTest('large text keeps the menu, places, notifications and the action '
       'on a narrow bar', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await pumpMobileShellFixture(tester, size: const Size(320, 720));
     final action = find.byKey(const ValueKey('mobile-new-topic'));
     expect(_notifications, findsOneWidget);
-    for (final tab in ['topics', 'panel/chat', 'destination/user-bookmarks']) {
+    expect(
+      find.byKey(const ValueKey('mobile-dock-menu')).hitTestable(),
+      findsOneWidget,
+    );
+    for (final tab in ['topics', 'panel/chat']) {
       expect(
         find.byKey(ValueKey('mobile-mode-$tab')).hitTestable(),
         findsOneWidget,
