@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/data/discourse_api.dart';
+import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/composer_draft.dart';
 import 'package:discourse_native/src/models/composer_placement.dart';
 import 'package:discourse_native/src/models/content_route.dart';
@@ -753,12 +754,18 @@ void main() {
             expect(tester.widget<DButton>(submit).onPressed, isNull);
             expect(
               find.descendant(of: submit, matching: find.text('Create topic')),
-              findsOneWidget,
-            );
-            expect(
-              find.descendant(of: submit, matching: find.byType(DIcon)),
               findsNothing,
             );
+            expect(
+              tester
+                  .widget<DIcon>(
+                    find.descendant(of: submit, matching: find.byType(DIcon)),
+                  )
+                  .icon,
+              DIcons.plus,
+            );
+            expect(find.byTooltip('Create topic'), findsOneWidget);
+            expect(tester.getRect(submit).width, closeTo(72.4, .01));
             final neutralFill = buttonSurface(tester, of: close).color;
 
             final composer = h.shell.visibleComposer!;

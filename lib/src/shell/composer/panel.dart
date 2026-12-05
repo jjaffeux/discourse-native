@@ -216,6 +216,17 @@ class ComposerPanel extends StatelessWidget {
           _ when composer.whisper => context.l10n.whisper,
           _ => context.l10n.reply,
         };
+        final hasCustomSubmit =
+            composer.canRecheck ||
+            composer.pluginLabels?.submit != null ||
+            target.isPlugin;
+        final submitIcon = switch (target) {
+          _ when hasCustomSubmit => null,
+          _ when target.isEdit => DIcons.pencil,
+          _ when target.isPrivateMessage => DIcons.envelope,
+          _ when target.isNewTopic => DIcons.plus,
+          _ => DIcons.reply,
+        };
         final VoidCallback? onSubmit = switch (composer) {
           _ when composer.canRecheck => () => controller.recheckComposer(
             composer: composer,
@@ -713,9 +724,8 @@ class ComposerPanel extends StatelessWidget {
                                       _ComposerHistoryPlacement.actionBar,
                                 ),
                                 submitLabel: submitLabel,
-                                submitIcon: composer.whisper
-                                    ? const DIcon(DIcons.farEyeSlash)
-                                    : null,
+                                submitIcon: submitIcon,
+                                whispering: composer.whisper,
                                 submitting: busy,
                                 onSubmit: onSubmit,
                               )
@@ -894,9 +904,9 @@ class _MobileComposerViewportState extends State<_MobileComposerViewport> {
               child: IgnorePointer(
                 child: DCard(
                   key: ValueKey('composer-whisper-outline'),
+                  spacing: 0,
                   dashedBorder: true,
                   backgroundColor: Colors.transparent,
-                  child: SizedBox.expand(),
                 ),
               ),
             ),

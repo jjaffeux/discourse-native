@@ -940,7 +940,7 @@ void main() {
       expect(submit.top, greaterThanOrEqualTo(toolbar.bottom));
       expect(taxonomy.top, greaterThan(title.bottom));
       expect(toolbar.contains(taxonomy.center), isTrue);
-      expect(find.text('Create topic'), findsOneWidget);
+      expect(find.byTooltip('Create topic'), findsOneWidget);
       expect(find.text('Discard'), findsNothing);
       expect(
         tester.getRect(find.byKey(const ValueKey('composer-submit'))).bottom,

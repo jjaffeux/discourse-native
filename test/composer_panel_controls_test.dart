@@ -1999,6 +1999,81 @@ void main() {
     }
 
     testWidgets(
+      'phone reply uses a quiet whisper badge in the same dock slot',
+      (tester) async {
+        final composer = ComposerController(_replyTarget);
+        final shell = await _InteractionTrackingShellController.create();
+        addTearDown(composer.dispose);
+        addTearDown(shell.dispose);
+        composer.text.text = 'For the team only.';
+        await _pumpPanel(
+          tester,
+          shell,
+          composer,
+          size: const Size(390, 844),
+          height: 844,
+          theme: Platform.environment['COMPOSER_TOOLBAR_CAPTURE_DIR'] == null
+              ? null
+              : AppTheme.forBrightness(
+                  Brightness.dark,
+                  fontFamily: 'Open Sans',
+                ),
+        );
+
+        final submit = find.byKey(const ValueKey('composer-submit'));
+        final tokens = DTokens.of(tester.element(submit));
+        final publicBounds = tester.getRect(submit);
+        final icons = find.descendant(of: submit, matching: find.byType(DIcon));
+        final badge = find.descendant(
+          of: submit,
+          matching: find.byType(DBadge),
+        );
+        final outline = find.byKey(const ValueKey('composer-whisper-outline'));
+        expect(buttonSurface(tester, of: submit).color, tokens.primary);
+        expect(badge, findsNothing);
+        expect(outline, findsNothing);
+
+        composer.setWhisper(true);
+        await tester.pumpAndSettle();
+
+        final quietFill = Color.lerp(
+          tokens.panelBackground,
+          Color.lerp(tokens.background, tokens.foreground, .90),
+          .24,
+        );
+        expect(buttonSurface(tester, of: submit).color, quietFill);
+        expect(tester.getRect(submit), publicBounds);
+        expect(tester.widgetList<DIcon>(icons).map((icon) => icon.icon), [
+          DIcons.reply,
+          DIcons.farEyeSlash,
+        ]);
+        expect(badge, findsOneWidget);
+        expect(tester.widget<DCard>(outline).dashedBorder, isTrue);
+        final semantics = tester.ensureSemantics();
+        try {
+          expect(tester.getSemantics(submit).label, 'Whisper');
+        } finally {
+          semantics.dispose();
+        }
+        if (Platform.environment['COMPOSER_TOOLBAR_CAPTURE_DIR'] != null) {
+          await _toolbarPixels(
+            tester,
+            name: 'whisper-${defaultTargetPlatform.name}',
+          );
+        }
+
+        await tester.tap(submit);
+        await tester.pump();
+        expect(shell.submitCalls, 1);
+        expect(tester.takeException(), isNull);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
+
+    testWidgets(
       'phone tools scroll in one row and dock undo keeps the keyboard open',
       (tester) async {
         const size = Size(320, 800);
