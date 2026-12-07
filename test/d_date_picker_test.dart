@@ -92,6 +92,27 @@ void main() {
     expect(triggerFocus.hasFocus, isTrue);
   });
 
+  testWidgets('close-on-selection commits the date again when reselected', (
+    tester,
+  ) async {
+    final changes = <DCalendarDate?>[];
+    await pump(
+      tester,
+      DDatePicker.controlled(
+        value: DCalendarDate(2026, 9, 8),
+        onChanged: changes.add,
+        closeBehavior: DDatePickerCloseBehavior.onSelection,
+      ),
+    );
+    await tester.tap(find.text('September 08, 2026'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Tuesday, September 8, 2026'));
+    await tester.pumpAndSettle();
+
+    expect(changes, [DCalendarDate(2026, 9, 8)]);
+    expect(find.byType(DCalendar), findsNothing);
+  });
+
   testWidgets('controlled picker reports but does not accept a declined date', (
     tester,
   ) async {

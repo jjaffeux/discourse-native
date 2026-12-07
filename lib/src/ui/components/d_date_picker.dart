@@ -22,7 +22,12 @@ import 'd_sheet.dart';
 
 final _dateFormattingInitialization = initializeDateFormatting();
 
-enum DDatePickerCloseBehavior { never, onSelection }
+enum DDatePickerCloseBehavior {
+  never,
+
+  /// Confirm and close on a date press, including the current date.
+  onSelection,
+}
 
 @immutable
 class DDatePickerLabels {
@@ -156,13 +161,15 @@ class _DDatePickerState extends State<DDatePicker> {
   FocusNode get _focus => widget.focusNode ?? _ownedFocus;
 
   void _select(DCalendarSelection selection, DCalendarSelectReason reason) {
-    final date = (selection as DCalendarSingleSelection).date;
+    final closesOnSelection =
+        widget.closeBehavior == DDatePickerCloseBehavior.onSelection;
+    final selected = (selection as DCalendarSingleSelection).date;
+    final date = closesOnSelection && reason != DCalendarSelectReason.controller
+        ? selected ?? _effectiveValue
+        : selected;
     if (!widget._controlled) setState(() => _value = date);
     widget.onChanged?.call(date);
-    if (widget.closeBehavior == DDatePickerCloseBehavior.onSelection &&
-        date != null) {
-      _popover.close();
-    }
+    if (closesOnSelection && date != null) _popover.close();
   }
 
   @override

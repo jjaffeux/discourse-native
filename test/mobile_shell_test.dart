@@ -5213,6 +5213,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  _mobileTest('the Events footer date picker reopens a dismissed agenda', (
+    tester,
+  ) async {
+    await pumpMobileShellFixture(tester, events: true);
+    await _tapDockTab(tester, 'destination/events-upcoming');
+    final panels = find.byType(DCalendarDayPanels);
+    await tester.drag(panels, const Offset(0, 170));
+    await tester.pumpAndSettle();
+    expect(panels, findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('events-footer-date')));
+    await tester.pumpAndSettle();
+    final pickerDay = find.descendant(
+      of: find.byType(DCalendar),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is DCalendarDayButton && widget.details.selected,
+      ),
+    );
+    expect(pickerDay.hitTestable(), findsOneWidget);
+    await tester.tap(pickerDay);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DCalendar), findsNothing);
+    expect(panels, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   _mobileTest('a narrow Events footer fits large text beside its dock', (
     tester,
   ) async {

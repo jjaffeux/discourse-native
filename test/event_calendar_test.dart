@@ -581,6 +581,49 @@ void main() {
     );
   }
 
+  testWidgets('reselecting a phone date returns to the start of its agenda', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      [event(1, name: 'Day-long workshop', end: '2026-09-08T21:00:00+02:00')],
+      platform: TargetPlatform.iOS,
+      size: const Size(390, 844),
+    );
+    await tester.drag(
+      find.text('Day-long workshop').hitTestable(),
+      const Offset(0, -115),
+    );
+    await tester.pumpAndSettle();
+    final schedule = find.byType(DCalendarDaySchedule);
+    final eventTitle = find.descendant(
+      of: schedule,
+      matching: find.text('Day-long workshop'),
+    );
+    final top = tester.getTopLeft(eventTitle).dy;
+    await tester.drag(schedule, const Offset(0, -320));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(eventTitle).dy, lessThan(top - 100));
+
+    await tester.tap(find.bySemanticsLabel('Select date').hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(DCalendar),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DCalendarDayButton &&
+              widget.details.date == DCalendarDate(2026, 9, 8),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(eventTitle.hitTestable(), findsOneWidget);
+    expect(tester.getTopLeft(eventTitle).dy, closeTo(top, 1));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('phone hour grid places overlaps by start and duration', (
     tester,
   ) async {

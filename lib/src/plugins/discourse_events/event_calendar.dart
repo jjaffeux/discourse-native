@@ -1102,6 +1102,7 @@ final class _EventCalendarState extends State<EventCalendar> {
   void _showPhoneDay(DateTime day) => setState(() {
     _pickedDay = day;
     _phonePanelAnchor = day;
+    _agendaStart = day;
     _phoneDayVisible = true;
     _phonePanelRevision++;
   });
@@ -1132,10 +1133,7 @@ final class _EventCalendarState extends State<EventCalendar> {
   void _pickScheduleDay(DCalendarDate? choice) {
     if (choice == null) return;
     final day = choice.dateTimeUtc;
-    setState(() {
-      _pickedDay = day;
-      _agendaStart = day;
-    });
+    _showPhoneDay(day);
     if (!_inPageMonth(day)) {
       unawaited(
         _turnPhoneMonth(EventCalendarPage(EventCalendarView.month, day)),
