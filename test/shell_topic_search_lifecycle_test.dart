@@ -84,15 +84,17 @@ void main() {
     },
   );
 
-  for (final departure in [
-    'back',
-    'replace',
-    'topic',
-    'tab',
-    'site',
-    'close',
-  ]) {
-    test('$departure clears only the departed topic search words', () {
+  test('each topic departure clears only its search words', () async {
+    final firstShell = shell;
+    for (final (index, departure) in [
+      'back',
+      'replace',
+      'topic',
+      'tab',
+      'site',
+      'close',
+    ].indexed) {
+      final shell = index == 0 ? firstShell : await createShell();
       shell.applySearchToList('list words', const []);
       final list = shell.currentContent!;
       final tab = shell.activeTabId!;
@@ -129,8 +131,8 @@ void main() {
         shell.search.wordsFor(site, shell.activeTabId, 'topic-1'),
         'fresh words',
       );
-    });
-  }
+    }
+  });
 
   test('post jumps and closing the search panel keep topic words', () {
     shell.openSearchResult(_hit, words: 'matched words');
