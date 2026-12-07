@@ -9,7 +9,7 @@ import 'package:discourse_native/src/plugins/chat/chat_plugin_data.dart';
 import 'package:discourse_native/src/plugins/chat/chat_user_preferences.dart';
 import 'package:discourse_native/src/shell/preferences_page.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,18 +53,19 @@ void main() {
   setUpAll(TimezoneEnvironment.instance.ensureDatabase);
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final operation in _Operation.values) {
-    for (final control in _Control.values) {
-      for (final repaint in [
-        false,
-        if ((operation == _Operation.failedDisconnect &&
-                control == _Control.timezone) ||
-            (operation == _Operation.failedReconnect &&
-                control == _Control.plugin))
-          true,
-      ]) {
-        testWidgets(
-          'Native ${control.name} control ${operation.name} ${repaint ? 'after repaint' : 'before repaint'} owns its rendered account',
-          (tester) async {
+    testWidgets(
+      'native preference controls keep their rendered account after ${operation.name}',
+      (tester) async {
+        for (final control in _Control.values) {
+          for (final repaint in [
+            false,
+            if ((operation == _Operation.failedDisconnect &&
+                    control == _Control.timezone) ||
+                (operation == _Operation.failedReconnect &&
+                    control == _Control.plugin))
+              true,
+          ]) {
+            SharedPreferences.setMockInitialValues({});
             final site = instance('meta.discourse.org').copyWith(
               user: _user,
               config: SiteConfig(
@@ -156,15 +157,17 @@ void main() {
               _Control.plugin => {'chat_separate_sidebar_mode': 'always'},
             });
             expect(tester.takeException(), isNull);
-          },
-          variant: const TargetPlatformVariant({
-            TargetPlatform.iOS,
-            TargetPlatform.android,
-            TargetPlatform.macOS,
-          }),
-        );
-      }
-    }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      }),
+    );
   }
 }
 
