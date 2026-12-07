@@ -67,8 +67,8 @@ Future<String> _cook(OfflineCookingService service, String source) async {
 String _prose(String text) => text.trim().replaceAll(RegExp(r'\s+'), ' ');
 
 void main() {
-  for (final example in _cases) {
-    test('${example.name} round-trips both newline styles', () {
+  test('each nested list example round-trips both newline styles', () {
+    for (final example in _cases) {
       for (final newline in ['\n', '\r\n']) {
         final source = example.source.replaceAll('\n', newline);
         final chain = [composerListItems(source).single];
@@ -113,8 +113,8 @@ void main() {
           reason: '${example.name} with a ${newline.length}-character newline',
         );
       }
-    });
-  }
+    }
+  });
 
   test('nested lazy examples agree with bundled Discourse cooking', () async {
     final service = OfflineCookingService();
