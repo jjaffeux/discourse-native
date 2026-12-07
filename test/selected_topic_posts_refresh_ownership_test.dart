@@ -120,9 +120,8 @@ void main() {
         _expectLocks(controller, false);
       });
 
-      for (final pendingBatch in [1, 2]) {
-        test('discards its page wave when batch $pendingBatch completes for a '
-            'replaced account', () async {
+      test('discards every delayed page wave for a replaced account', () async {
+        for (final pendingBatch in [1, 2]) {
           final (:controller, :api, authenticator: _) = await _fixture();
           final response = api.holdRefresh(pendingBatch);
           final writing = _write(controller, action);
@@ -194,10 +193,11 @@ void main() {
             everyElement('api-key'),
           );
           _expectLocks(controller, false);
-        });
+        }
+      });
 
-        test('discards its page wave when batch $pendingBatch completes '
-            'following disposal', () async {
+      test('discards every delayed page wave following disposal', () async {
+        for (final pendingBatch in [1, 2]) {
           final (:controller, :api, authenticator: _) = await _fixture();
           final response = api.holdRefresh(pendingBatch);
           final writing = _write(controller, action);
@@ -220,8 +220,8 @@ void main() {
             topicGeneration,
           );
           _expectPosts(controller, 'initial');
-        });
-      }
+        }
+      });
 
       test(
         'refreshes all 41 selected posts with the captured credential',
