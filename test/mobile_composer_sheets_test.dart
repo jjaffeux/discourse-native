@@ -38,135 +38,141 @@ void main() {
   });
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final picker in ['event', 'poll', 'date']) {
-      testWidgets(
-        '$picker retains fixed edit actions with keyboard on $platform',
-        (tester) async {
-          tester.view.physicalSize = const Size(320, 700);
-          tester.view.devicePixelRatio = 1;
-          tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 34);
-          tester.view.padding = const FakeViewPadding(top: 24, bottom: 34);
-          addTearDown(tester.view.reset);
-          final editor = FakeComposerEditorHost(
-            TextEditingValue(text: picker == 'event' ? _eventSource : ''),
-          );
-          Object? result;
-          var completed = false;
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: AppTheme.dark.copyWith(platform: platform),
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: const TextScaler.linear(1.5)),
-                child: child!,
-              ),
-              home: Scaffold(
-                body: Builder(
-                  builder: (context) => DButton(
-                    label: const Text('Open'),
-                    onPressed: () async {
-                      result = await _openPicker(
-                        context,
-                        picker,
-                        editor,
-                        editing: true,
-                      );
-                      completed = true;
-                    },
-                  ),
-                ),
-              ),
-            ),
-          );
-          await tester.tap(find.text('Open'));
-          await tester.pumpAndSettle();
-          final apply = find.widgetWithText(DButton, 'Apply');
-          final remove = find.widgetWithText(
-            DButton,
-            picker == 'event' ? 'Remove event' : 'Remove',
-          );
-          final footer = find.byType(DSheetFooter);
-          expect(find.widgetWithText(DButton, 'Cancel'), findsNothing);
-          expect(apply.hitTestable(), findsOneWidget);
-          expect(remove.hitTestable(), findsOneWidget);
-          expect(tester.getRect(apply).width, tester.getRect(remove).width);
-          expect(tester.getCenter(apply).dy, tester.getCenter(remove).dy);
-          expect(
-            tester.getRect(remove).right,
-            lessThan(tester.getRect(apply).left),
-          );
-          expect(tester.getRect(footer).bottom, lessThanOrEqualTo(666));
-          final footerBounds = tester.getRect(footer);
-          await tester.drag(
-            find.byType(SingleChildScrollView).first,
-            const Offset(0, -300),
-          );
-          await tester.pumpAndSettle();
-          expect(tester.getRect(footer), footerBounds);
-          tester.view.viewInsets = const FakeViewPadding(bottom: 280);
-          tester.view.padding = const FakeViewPadding(top: 24);
-          await tester.pumpAndSettle();
-          expect(apply.hitTestable(), findsOneWidget);
-          expect(remove.hitTestable(), findsOneWidget);
-          expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
-          expect(tester.getRect(footer).bottom, lessThanOrEqualTo(420));
-          expect(tester.getCenter(apply).dy, tester.getCenter(remove).dy);
-          expect(tester.takeException(), isNull);
-          await tester.tap(remove);
-          await tester.pumpAndSettle();
-          expect(find.byType(DSheetContent), findsNothing);
-          expect(completed, isTrue);
-          switch (picker) {
-            case 'date':
-              expect(
-                (result as LocalDateComposerSheetAction).type,
-                LocalDateComposerSheetActionType.remove,
-              );
-            case 'poll':
-              expect(
-                (result as PollComposerSheetAction).type,
-                PollComposerSheetActionType.remove,
-              );
-            case 'event':
-              expect(editor.value.text, isEmpty);
-              expect(editor.commitTextCalls, 1);
-          }
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
-    for (final picker in ['event', 'poll', 'date', 'gif']) {
-      testWidgets('$picker uses the mobile picker sheet on $platform', (
-        tester,
-      ) async {
-        tester.view.physicalSize = const Size(320, 700);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final editor = FakeComposerEditorHost(TextEditingValue.empty);
-        var completions = 0;
-        Object? result;
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light.copyWith(platform: platform),
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => DButton(
-                  label: const Text('Open'),
-                  onPressed: () async {
-                    result = await _openPicker(context, picker, editor);
-                    completions++;
-                  },
-                ),
+    testWidgets('picker edit actions stay fixed with keyboard on $platform', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      const safePadding = FakeViewPadding(top: 24, bottom: 34);
+      tester.view.viewPadding = safePadding;
+      tester.view.padding = safePadding;
+      addTearDown(tester.view.reset);
+      late Future<void> Function(BuildContext) open;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark.copyWith(platform: platform),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.5)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => DButton(
+                label: const Text('Open'),
+                onPressed: () => open(context),
               ),
             ),
           ),
+        ),
+      );
+
+      for (final picker in ['event', 'poll', 'date']) {
+        final editor = FakeComposerEditorHost(
+          TextEditingValue(text: picker == 'event' ? _eventSource : ''),
         );
+        Object? result;
+        var completed = false;
+        open = (context) async {
+          result = await _openPicker(context, picker, editor, editing: true);
+          completed = true;
+        };
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        final apply = find.widgetWithText(DButton, 'Apply');
+        final remove = find.widgetWithText(
+          DButton,
+          picker == 'event' ? 'Remove event' : 'Remove',
+        );
+        final footer = find.byType(DSheetFooter);
+        expect(find.widgetWithText(DButton, 'Cancel'), findsNothing);
+        expect(apply.hitTestable(), findsOneWidget);
+        expect(remove.hitTestable(), findsOneWidget);
+        expect(tester.getRect(apply).width, tester.getRect(remove).width);
+        expect(tester.getCenter(apply).dy, tester.getCenter(remove).dy);
+        expect(
+          tester.getRect(remove).right,
+          lessThan(tester.getRect(apply).left),
+        );
+        expect(tester.getRect(footer).bottom, lessThanOrEqualTo(666));
+        final footerBounds = tester.getRect(footer);
+        await tester.drag(
+          find.byType(SingleChildScrollView).first,
+          const Offset(0, -300),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getRect(footer), footerBounds);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+        tester.view.padding = const FakeViewPadding(top: 24);
+        await tester.pumpAndSettle();
+        expect(apply.hitTestable(), findsOneWidget);
+        expect(remove.hitTestable(), findsOneWidget);
+        expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
+        expect(tester.getRect(footer).bottom, lessThanOrEqualTo(420));
+        expect(tester.getCenter(apply).dy, tester.getCenter(remove).dy);
+        expect(tester.takeException(), isNull);
+        await tester.tap(remove);
+        await tester.pumpAndSettle();
+        expect(find.byType(DSheetContent), findsNothing);
+        expect(completed, isTrue, reason: picker);
+        switch (picker) {
+          case 'date':
+            expect(
+              (result as LocalDateComposerSheetAction).type,
+              LocalDateComposerSheetActionType.remove,
+            );
+          case 'poll':
+            expect(
+              (result as PollComposerSheetAction).type,
+              PollComposerSheetActionType.remove,
+            );
+          case 'event':
+            expect(editor.value.text, isEmpty);
+            expect(editor.commitTextCalls, 1);
+        }
+        expect(tester.takeException(), isNull);
+
+        tester.view.resetViewInsets();
+        tester.view.padding = safePadding;
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('composer pickers use the mobile sheet on $platform', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      late Future<void> Function(BuildContext) open;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light.copyWith(platform: platform),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => DButton(
+                label: const Text('Open'),
+                onPressed: () => open(context),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      for (final picker in ['event', 'poll', 'date', 'gif']) {
+        final editor = FakeComposerEditorHost(TextEditingValue.empty);
+        var completions = 0;
+        Object? result;
+        open = (context) async {
+          result = await _openPicker(context, picker, editor);
+          completions++;
+        };
 
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
         final sheet = find.byType(DSheetContent);
-        expect(sheet, findsOneWidget);
+        expect(sheet, findsOneWidget, reason: picker);
         expect(find.byType(Dialog), findsNothing);
         expect(find.byType(BottomSheet), findsNothing);
         final bounds = tester.getRect(sheet);
@@ -211,7 +217,7 @@ void main() {
         await tester.pumpAndSettle();
         tester.view.viewInsets = const FakeViewPadding(bottom: 280);
         await tester.pumpAndSettle();
-        expect(sheet, findsOneWidget);
+        expect(sheet, findsOneWidget, reason: picker);
         expect(tester.getRect(sheet).bottom, 700);
         final safeArea = tester.widget<SafeArea>(
           find.descendant(of: sheet, matching: find.byType(SafeArea)).first,
@@ -248,57 +254,60 @@ void main() {
         expect(editor.value.text, isEmpty);
         expect(tester.takeException(), isNull);
 
-        if (picker == 'event') return;
-        await tester.tap(find.text('Open'));
-        await tester.pumpAndSettle();
-        if (picker == 'gif') {
-          await tester.enterText(
-            find.byKey(const ValueKey('gif-picker-search')),
-            'cats',
-          );
-          await tester.pump(const Duration(milliseconds: 700));
+        if (picker != 'event') {
+          await tester.tap(find.text('Open'));
           await tester.pumpAndSettle();
-          await tester.tap(find.byKey(const ValueKey('gif-result-0')));
-        } else {
-          if (picker == 'poll') {
-            for (final (label, value) in [
-              ('Option 1', 'A'),
-              ('Option 2', 'B'),
-            ]) {
-              final field = find.byWidgetPredicate(
-                (widget) => widget is DInput && widget.labelText == label,
-              );
-              await tester.ensureVisible(field);
-              await tester.enterText(field, value);
-            }
-          }
-          final apply = find.widgetWithText(DButton, 'Apply');
-          await tester.pumpAndSettle();
-          await tester.ensureVisible(apply);
-          await tester.pumpAndSettle();
-          expect(apply.hitTestable(), findsOneWidget);
-          await tester.tap(apply);
-        }
-        await tester.pumpAndSettle();
-        expect(sheet, findsNothing);
-        expect(completions, 3);
-        switch (picker) {
-          case 'poll':
-            expect((result as PollComposerSheetAction).draft!.options, [
-              'A',
-              'B',
-            ]);
-          case 'date':
-            expect(
-              (result as LocalDateComposerSheetAction).draft!.startDate,
-              '2026-09-30',
+          if (picker == 'gif') {
+            await tester.enterText(
+              find.byKey(const ValueKey('gif-picker-search')),
+              'cats',
             );
-          case 'gif':
-            expect(result, _gif);
+            await tester.pump(const Duration(milliseconds: 700));
+            await tester.pumpAndSettle();
+            await tester.tap(find.byKey(const ValueKey('gif-result-0')));
+          } else {
+            if (picker == 'poll') {
+              for (final (label, value) in [
+                ('Option 1', 'A'),
+                ('Option 2', 'B'),
+              ]) {
+                final field = find.byWidgetPredicate(
+                  (widget) => widget is DInput && widget.labelText == label,
+                );
+                await tester.ensureVisible(field);
+                await tester.enterText(field, value);
+              }
+            }
+            final apply = find.widgetWithText(DButton, 'Apply');
+            await tester.pumpAndSettle();
+            await tester.ensureVisible(apply);
+            await tester.pumpAndSettle();
+            expect(apply.hitTestable(), findsOneWidget);
+            await tester.tap(apply);
+          }
+          await tester.pumpAndSettle();
+          expect(sheet, findsNothing);
+          expect(completions, 3);
+          switch (picker) {
+            case 'poll':
+              expect((result as PollComposerSheetAction).draft!.options, [
+                'A',
+                'B',
+              ]);
+            case 'date':
+              expect(
+                (result as LocalDateComposerSheetAction).draft!.startDate,
+                '2026-09-30',
+              );
+            case 'gif':
+              expect(result, _gif);
+          }
+          expect(tester.takeException(), isNull);
         }
-        expect(tester.takeException(), isNull);
-      });
-    }
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+      }
+    });
   }
 }
 
