@@ -13,6 +13,57 @@ import '../../support/boards_fixture.dart';
 
 void main() {
   test(
+    'reading a standalone card on an older site refreshes its notes',
+    () async {
+      final fixture = BoardsFixture(
+        connected: false,
+        json: boardFixtureJson(canWrite: false),
+      );
+      addTearDown(fixture.dispose);
+      final board = fixture.controller.acquire(boardsSite, 1);
+      addTearDown(board.release);
+      await board.refresh();
+      fixture.transport.failures['GET /boards/api/boards/1/cards/102.json'] =
+          const SiteLookupException(
+            SiteLookupFailure.unreachable,
+            boardsSite,
+            statusCode: 404,
+          );
+      final cards = fixture.columns.first['cards'] as List;
+      (cards.last as Map<String, dynamic>)['notes'] =
+          'Fresh notes from the board';
+
+      final card = await board.readStandaloneCard(102);
+
+      expect(card.notes, 'Fresh notes from the board');
+      expect(card.cookedNotes, isEmpty);
+      expect(fixture.transport.reads.last.apiKey, isNull);
+    },
+  );
+
+  test('reading a refused card does not fall back to board notes', () async {
+    final fixture = BoardsFixture(json: boardFixtureJson(canWrite: false));
+    addTearDown(fixture.dispose);
+    final board = fixture.controller.acquire(boardsSite, 1);
+    addTearDown(board.release);
+    await board.refresh();
+    const refusal = SiteLookupException(
+      SiteLookupFailure.unreachable,
+      boardsSite,
+      statusCode: 403,
+    );
+    fixture.transport.failures['GET /boards/api/boards/1/cards/102.json'] =
+        refusal;
+    final start = fixture.transport.reads.length;
+
+    await expectLater(board.readStandaloneCard(102), throwsA(same(refusal)));
+
+    expect(fixture.transport.reads.skip(start).map((request) => request.path), [
+      '/boards/api/boards/1/cards/102.json',
+    ]);
+  });
+
+  test(
     'Boards navigation stays available to managers with no boards',
     () async {
       final fixture = BoardsFixture();

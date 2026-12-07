@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:discourse_native/discourse_plugin_sdk.dart'
-    show CategoryIcon, DIcons, TopicLink, failureText, skeletonFill;
+    show CategoryIcon, CookedHtml, DIcons, TopicLink, failureText, skeletonFill;
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
@@ -215,6 +215,7 @@ class _BoardsPageState extends State<BoardsPage> {
     Widget page(
       String title, {
       Widget? controls,
+      Widget? description,
       required Widget body,
       int columns = 0,
     }) => DPageSurface.headed(
@@ -243,6 +244,7 @@ class _BoardsPageState extends State<BoardsPage> {
         )),
         slivers: [
           SliverToBoxAdapter(child: header.spacer),
+          if (description != null) SliverToBoxAdapter(child: description),
           SliverLayoutBuilder(
             builder: (context, constraints) {
               final dock = DScrollChrome.bottomInsetOf(context);
@@ -338,6 +340,15 @@ class _BoardsPageState extends State<BoardsPage> {
     return page(
       board.name,
       columns: board.columns.length,
+      description: board.descriptionCooked.isEmpty
+          ? null
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: CookedHtml(
+                html: board.descriptionCooked,
+                siteUrl: widget.site,
+              ),
+            ),
       controls: categories.isEmpty && !board.archived
           ? null
           : DControlWrap(
@@ -712,9 +723,12 @@ class _BoardsPageState extends State<BoardsPage> {
           ? null
           : (name: category.name, color: category.colorValue),
       selected: widget.route.cardId == card.id && !_linkHighlightExpired,
-      onPressed: card.kind == BoardCardKind.topic && card.topicId != null
-          ? () => widget.navigation.openTopic(widget.site, card)
-          : () => _edit(column, card: card),
+      onPressed: switch (card.kind) {
+        BoardCardKind.topic when card.topicId != null =>
+          () => widget.navigation.openTopic(widget.site, card),
+        BoardCardKind.standalone when !board.canWrite => () => _readCard(card),
+        _ => () => _edit(column, card: card),
+      },
       menu: board.canWrite && card.kind != BoardCardKind.unsupported
           ? _menu(board, column, card)
           : null,
@@ -952,6 +966,66 @@ class _BoardsPageState extends State<BoardsPage> {
       ),
     );
     if (result != null) _report(result);
+  }
+
+  Future<void> _readCard(BoardCard card) async {
+    final handle = _handle;
+    if (handle == null) return;
+    final site = handle.site;
+    final controller = handle.owner;
+    final lease = controller.requests.capture(site);
+    final revision = controller.accountRevision(site);
+    late final notes = handle.readStandaloneCard(card.id);
+    await showDDialog<void>(
+      context: context,
+      builder: (context, dialog) => boardDialogGuard(
+        controller,
+        site,
+        lease,
+        revision,
+        Builder(
+          builder: (context) => FutureBuilder(
+            future: notes,
+            builder: (context, response) => DDialogContent(
+              children: [
+                if (!response.hasError)
+                  DDialogHeader(
+                    children: [
+                      DDialogTitle(
+                        child: Text(response.data?.title ?? card.title),
+                      ),
+                      if (response.data?.tags case final tags?
+                          when tags.isNotEmpty)
+                        DDialogDescription(child: Text(tags.join(', '))),
+                    ],
+                  ),
+                if (response.hasError)
+                  Text(
+                    failureText(
+                      response.error!,
+                      fallback: context.l10n.boardsUnavailableCard,
+                    ),
+                  )
+                else if (response.connectionState == ConnectionState.waiting)
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: DSpinner(),
+                  )
+                else if (response.data case final detail?) ...[
+                  if (detail.cookedNotes.isNotEmpty)
+                    CookedHtml(html: detail.cookedNotes, siteUrl: site)
+                  else if (detail.notes.isNotEmpty)
+                    Text(detail.notes),
+                ],
+              ],
+            ),
+          ),
+        ),
+        sourceCurrent: () =>
+            identical(_handle, handle) &&
+            handle.snapshot?.card(card.id)?.kind == BoardCardKind.standalone,
+      ),
+    );
   }
 
   Future<void> _addTopic(BoardColumn column) async {

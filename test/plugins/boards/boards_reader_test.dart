@@ -91,6 +91,69 @@ void boardsReaderTests({
     await tester.pumpAndSettle();
   }
 
+  testWidgets('board shows its formatted description', (tester) async {
+    final json = boardFixtureJson();
+    (json['board'] as Map<String, dynamic>)['description_cooked'] =
+        '<p>Release <strong>plans</strong></p>';
+    final fixture = BoardsFixture(json: json);
+    addTearDown(fixture.dispose);
+
+    await tester.pumpWidget(page(fixture));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Release plans', findRichText: true), findsOneWidget);
+    expect(find.text('Product roadmap'), findsOneWidget);
+  });
+
+  testWidgets('read-only standalone card shows cooked notes and tags', (
+    tester,
+  ) async {
+    final fixture = BoardsFixture(json: boardFixtureJson(canWrite: false));
+    addTearDown(fixture.dispose);
+    fixture.transport.responders['GET /boards/api/boards/1/cards/102.json'] =
+        (_) => {
+          'card': {
+            'id': 102,
+            'column_id': 10,
+            'card_type': 'floater',
+            'title': 'Write release notes',
+            'tags': [
+              {'name': 'docs'},
+            ],
+            'cooked_notes': '<p>Check the <strong>release guide</strong>.</p>',
+          },
+        };
+    await tester.pumpWidget(page(fixture));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('board-card-102')));
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(DDialogContent);
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.text('Check the release guide.', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('docs')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.byType(DTextarea)),
+      findsNothing,
+    );
+
+    fixture.requests.forget(boardsSite);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Check the release guide.', findRichText: true),
+      findsNothing,
+    );
+  });
+
   testWidgets(
     'reader presents screenshot-like constraints and activity metadata',
     (tester) async {

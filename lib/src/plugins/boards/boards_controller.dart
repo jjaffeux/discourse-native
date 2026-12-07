@@ -435,6 +435,19 @@ final class BoardHandle extends ChangeNotifier {
   bool get canWrite =>
       enabled && !reading && !writing && snapshot?.canWrite == true;
   bool get canManage => canWrite && snapshot?.canManage == true;
+
+  Future<BoardCard> readStandaloneCard(int cardId) async {
+    final lease = owner.requests.capture(site);
+    final revision = owner.accountRevision(site);
+    final credentials = await owner.requests.credentialsFor(site);
+    if (_disposed || !owner.sourceCurrent(site, lease, revision)) {
+      throw const WriteException(WriteFailure.forbidden);
+    }
+    return credentials.run(
+      () => owner.api.readStandaloneCard(site, id, cardId, credentials),
+    );
+  }
+
   bool _current(PluginSiteLease lease, int generation) =>
       enabled && lease.isCurrent && generation == _generation;
   void _changed() {

@@ -51,6 +51,36 @@ final class BoardsApi {
     return board;
   }
 
+  Future<BoardCard> readStandaloneCard(
+    String site,
+    int boardId,
+    int cardId,
+    PluginRequestCredentials credentials,
+  ) async {
+    try {
+      final json = await _get(
+        site,
+        'boards/$boardId/cards/$cardId.json',
+        credentials,
+      );
+      final card = BoardCard.decode(json['card']);
+      if (card == null ||
+          card.id != cardId ||
+          card.kind != BoardCardKind.standalone) {
+        throw const FormatException('Invalid standalone card response');
+      }
+      return card;
+    } on SiteLookupException catch (error) {
+      if (error.statusCode != 404) rethrow;
+      // Older versions only serve raw notes with the board. Recheck access
+      // and card existence there instead of showing the cached snapshot.
+      final board = await read(site, boardId, credentials);
+      final card = board.card(cardId);
+      if (card == null || card.kind != BoardCardKind.standalone) rethrow;
+      return card;
+    }
+  }
+
   Future<BoardConstraintCheck> constraints(
     String site,
     int boardId,

@@ -302,6 +302,8 @@ class _BoardDirectoryRow extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (board.descriptionExcerpt.isNotEmpty)
+                  DItemDescription(child: Text(board.descriptionExcerpt)),
                 if (board.columns.isNotEmpty)
                   DItemDescription(
                     child: Wrap(

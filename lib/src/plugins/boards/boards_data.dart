@@ -70,6 +70,7 @@ final class BoardCard {
     this.kind,
     this.title,
     this.notes,
+    this.cookedNotes,
     this.topicId,
     this.categoryId,
     this.tags,
@@ -113,6 +114,7 @@ final class BoardCard {
             : json['unicode_title'] ?? json['title'],
       ),
       boardText(json['notes']),
+      boardText(json['cooked_notes']),
       boardInt(json['topic_id']),
       boardInt(topic['category_id']),
       kind == BoardCardKind.topic
@@ -150,7 +152,7 @@ final class BoardCard {
 
   final int id, columnId;
   final BoardCardKind kind;
-  final String title, notes, assignee;
+  final String title, notes, cookedNotes, assignee;
   final int? topicId, categoryId;
   final List<String> tags;
   final int position;
@@ -232,6 +234,8 @@ final class BoardSnapshot {
     this.id,
     this.name,
     this.slug,
+    this.descriptionExcerpt,
+    this.descriptionCooked,
     this.archived,
     this.canWrite,
     this.canManage,
@@ -254,6 +258,8 @@ final class BoardSnapshot {
       id,
       boardText(json['unicode_name'] ?? json['name']),
       boardText(json['slug']),
+      boardText(json['description_excerpt']),
+      boardText(json['description_cooked']),
       json['archived'] == true,
       json['can_write'] == true && json['archived'] != true,
       json['can_manage'] == true && json['archived'] != true,
@@ -276,6 +282,7 @@ final class BoardSnapshot {
 
   final int id;
   final String name, slug;
+  final String descriptionExcerpt, descriptionCooked;
   final bool archived, canWrite, canManage, requireConfirmation;
   final bool showTags, showThumbnail, detailed;
   final BoardCreator? createdBy;

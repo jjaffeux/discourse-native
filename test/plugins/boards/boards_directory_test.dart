@@ -114,6 +114,26 @@ void boardsDirectoryWidgetTests({
     }
   }
 
+  testWidgets('directory shows the server description excerpt when present', (
+    tester,
+  ) async {
+    final fixture = BoardsFixture();
+    addTearDown(fixture.dispose);
+    respond(fixture, [
+      {
+        ...directoryBoard(1, 'Product roadmap'),
+        'description_excerpt': 'Release plans and milestones',
+      },
+      directoryBoard(2, 'Older board'),
+    ]);
+
+    await tester.pumpWidget(page(fixture));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Release plans and milestones'), findsOneWidget);
+    expect(find.text('Older board'), findsOneWidget);
+  });
+
   testWidgets(
     'account retirement withdraws directory rows while its consumer loads fresh permissions',
     (tester) async {
