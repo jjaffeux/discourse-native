@@ -110,13 +110,13 @@ void main() {
         ),
       ];
 
-  for (final (field, choose) in choices) {
-    final throws =
-        field == AppSettingsField.reduceMotion ||
-        field == AppSettingsField.themeMode;
-    test(
-      '$field joins pending writes and retries ${throws ? 'throwing' : 'rejected'} saves',
-      () async {
+  test(
+    'each setting joins pending saves and can retry a failed write',
+    () async {
+      for (final (field, choose) in choices) {
+        final throws =
+            field == AppSettingsField.reduceMotion ||
+            field == AppSettingsField.themeMode;
         final gate = Completer<void>();
         final persistence = _ControlledAppSettingsPersistence(
           firstWriteGate: gate,
@@ -131,7 +131,7 @@ void main() {
         final saving = choose(controller);
         await persistence.firstWriteStarted.future;
         final repeated = choose(controller);
-        expect(identical(saving, repeated), isTrue);
+        expect(repeated, same(saving), reason: field.name);
         var completed = false;
         unawaited(repeated.then((_) => completed = true));
         await Future<void>.delayed(Duration.zero);
@@ -164,9 +164,9 @@ void main() {
         expect(persistence.writeCount, 2);
         expect(settingsNotifications, 1);
         expect(saveNotifications, 4);
-      },
-    );
-  }
+      }
+    },
+  );
 
   for (final firstFails in [false, true]) {
     test(
