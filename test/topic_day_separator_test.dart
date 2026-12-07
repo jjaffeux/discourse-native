@@ -153,10 +153,8 @@ void main() {
       await loader.load();
     }
   });
-  for (final lastRead in <int?>[null, 0, 1, 2, 3]) {
-    testWidgets('last visit marker uses the entry boundary $lastRead', (
-      tester,
-    ) async {
+  testWidgets('last visit marker follows each entry boundary', (tester) async {
+    for (final lastRead in <int?>[null, 0, 1, 2, 3]) {
       final site = instance('meta.example');
       final controller = _controller(site);
       addTearDown(controller.dispose);
@@ -242,8 +240,10 @@ void main() {
           image.dispose();
         });
       }
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   for (final postType in [Post.smallActionPostType, Post.regularPostType]) {
     testWidgets('own live post does not introduce an unread marker $postType', (
@@ -309,16 +309,16 @@ void main() {
     });
   }
 
-  for (final scenario in [
-    (authors: {2: 'JoffreyJ'}, loaded: [1, 2], marker: null),
-    (authors: {2: 'JoffreyJ', 3: 'sam'}, loaded: [1, 2, 3], marker: 3),
-    (authors: {2: 'sam', 3: 'JoffreyJ'}, loaded: [1, 2, 3], marker: 2),
-    (authors: {2: 'sam'}, loaded: [1, 2], marker: 2),
-    (authors: {3: 'JoffreyJ', 4: 'sam'}, loaded: [3, 4], marker: null),
-  ]) {
-    testWidgets('unread marker skips own actions on entry $scenario', (
-      tester,
-    ) async {
+  testWidgets('unread entry markers skip the current user’s small actions', (
+    tester,
+  ) async {
+    for (final scenario in [
+      (authors: {2: 'JoffreyJ'}, loaded: [1, 2], marker: null),
+      (authors: {2: 'JoffreyJ', 3: 'sam'}, loaded: [1, 2, 3], marker: 3),
+      (authors: {2: 'sam', 3: 'JoffreyJ'}, loaded: [1, 2, 3], marker: 2),
+      (authors: {2: 'sam'}, loaded: [1, 2], marker: 2),
+      (authors: {3: 'JoffreyJ', 4: 'sam'}, loaded: [3, 4], marker: null),
+    ]) {
       final site = instance(
         'meta.example',
         user: const DiscourseUser(username: 'joffreyj'),
@@ -370,8 +370,10 @@ void main() {
         );
       }
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   for (final layout in [
     (width: 390.0, limited: false, dark: false),
