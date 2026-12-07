@@ -696,14 +696,16 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
 
-  for (final outcome in [
-    'finish',
-    'change topic',
-    'change tab',
-    'return to tab',
-    'focus search',
-  ]) {
-    testWidgets('adjacent topic pagination respects $outcome', (tester) async {
+  testWidgets('adjacent topic pagination honors the opening tab and focus', (
+    tester,
+  ) async {
+    for (final outcome in [
+      'finish',
+      'change topic',
+      'change tab',
+      'return to tab',
+      'focus search',
+    ]) {
       final gate = Completer<void>();
       final setup = await _setup(tester, nextPageGate: gate);
       final rows = setup.api.feeds['/latest.json']!;
@@ -743,8 +745,10 @@ void main() {
         expect(_selectedPosts(tester), isEmpty);
       }
       expect(tester.takeException(), isNull);
-    }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   // The keyboard opens a topic in the list's own tab, so only a reader opened
   // beside the list leaves a list whose cursor can move.
@@ -1059,8 +1063,10 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-  for (final afterRequest in ['finish', 'open topic', 'focus search']) {
-    testWidgets('a pending page respects $afterRequest', (tester) async {
+  testWidgets('pending list pages respect the current route and focus', (
+    tester,
+  ) async {
+    for (final afterRequest in ['finish', 'open topic', 'focus search']) {
       final gate = Completer<void>();
       final setup = await _setup(tester, nextPageGate: gate);
       for (var i = 0; i < 31; i++) {
@@ -1100,8 +1106,10 @@ void main() {
         );
       }
       expect(tester.takeException(), isNull);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets(
     'a refreshed list preserves topic identity and does not skip a removed row',
