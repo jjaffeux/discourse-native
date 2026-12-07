@@ -61,19 +61,19 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: _platforms);
 
-  for (final origin in [
-    'latest',
-    'inbox',
-    'topic',
-    'private message',
-    'users',
-    'chat root',
-    'channel',
-    'thread',
-  ]) {
-    testWidgets('PM notification returns to the visited $origin', (
-      tester,
-    ) async {
+  testWidgets('PM notifications return to the previously visited destination', (
+    tester,
+  ) async {
+    for (final origin in [
+      'latest',
+      'inbox',
+      'topic',
+      'private message',
+      'users',
+      'chat root',
+      'channel',
+      'thread',
+    ]) {
       final shell = await pumpMobileShellFixture(
         tester,
         topic: topicPayload(
@@ -138,15 +138,17 @@ void main() {
       expect(shell.handleBack(), isTrue);
       await tester.pumpAndSettle();
       expect(shell.mobileNavigation.entryId, same(previous));
-      expect(shell.mobileNavigation.location, location);
+      expect(shell.mobileNavigation.location, location, reason: origin);
       expect(shell.handleForward(), isTrue);
       await tester.pumpAndSettle();
       expect(shell.currentContent?.topicId, 8);
       expect(shell.mobileNavigation.entryId, same(message));
       expect(shell.mobileNavigation.previousEntryId, same(previous));
       expect(tester.takeException(), isNull);
-    }, variant: _platforms);
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  }, variant: _platforms);
 
   testWidgets('PM hydration preserves its visit and the forward branch', (
     tester,
