@@ -27,19 +27,19 @@ const _png =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
 void main() {
-  for (final block in _blocks.entries) {
-    testWidgets(
-      '${block.key} reuses embedded artwork while the composer scrolls',
-      (tester) async {
-        final phone = defaultTargetPlatform == TargetPlatform.iOS;
-        tester.view.physicalSize = Size(phone ? 390 : 900, 800);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final previousPlatform =
-            WebViewPlatform.instance ?? FakeMediaWebViewPlatform();
+  testWidgets(
+    'composer scrolling retains embedded editors and artwork across each block type',
+    (tester) async {
+      final phone = defaultTargetPlatform == TargetPlatform.iOS;
+      tester.view.physicalSize = Size(phone ? 390 : 900, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final previousPlatform =
+          WebViewPlatform.instance ?? FakeMediaWebViewPlatform();
+      addTearDown(() => WebViewPlatform.instance = previousPlatform);
+      for (final block in _blocks.entries) {
         final platform = FakeMediaWebViewPlatform();
         WebViewPlatform.instance = platform;
-        addTearDown(() => WebViewPlatform.instance = previousPlatform);
         late final ComposerController composer;
         composer = ComposerController(
           const ReplyComposerTarget(
@@ -208,13 +208,13 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
 }
 
 class _Assets extends CachingAssetBundle {
