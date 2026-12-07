@@ -102,25 +102,25 @@ void main() {
     expect(phoneSheet('Insert link'), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  for (final destination in const [
-    (
-      entered: 'https://example.com/search?q=holiday album#my photos',
-      cooked: 'https://example.com/search?q=holiday%20album#my%20photos',
-    ),
-    (
-      entered: 'https://example.com/a%2Fb%20c?next=%3F%26%3D&name=two words',
-      cooked: 'https://example.com/a%2Fb%20c?next=%3F%26%3D&name=two%20words',
-    ),
-    (entered: '/t/holiday album/7', cooked: '/t/holiday%20album/7'),
-    (entered: '#holiday album', cooked: '#holiday%20album'),
-    (
-      entered: 'mailto:hello@example.com?subject=Holiday album',
-      cooked: 'mailto:hello@example.com?subject=Holiday%20album',
-    ),
-  ]) {
-    testWidgets('link dialog encodes spaces in ${destination.entered}', (
-      tester,
-    ) async {
+  testWidgets('link dialog encodes spaces in each destination form', (
+    tester,
+  ) async {
+    for (final destination in const [
+      (
+        entered: 'https://example.com/search?q=holiday album#my photos',
+        cooked: 'https://example.com/search?q=holiday%20album#my%20photos',
+      ),
+      (
+        entered: 'https://example.com/a%2Fb%20c?next=%3F%26%3D&name=two words',
+        cooked: 'https://example.com/a%2Fb%20c?next=%3F%26%3D&name=two%20words',
+      ),
+      (entered: '/t/holiday album/7', cooked: '/t/holiday%20album/7'),
+      (entered: '#holiday album', cooked: '#holiday%20album'),
+      (
+        entered: 'mailto:hello@example.com?subject=Holiday album',
+        cooked: 'mailto:hello@example.com?subject=Holiday%20album',
+      ),
+    ]) {
       const anchor = 'Holiday [album]';
       final composer = await openDialog(tester, anchor);
       await tester.enterText(
@@ -135,8 +135,10 @@ void main() {
           url: destination.cooked,
         ),
       );
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('link dialog serializes spaces in dot-relative destinations', (
     tester,
