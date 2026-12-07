@@ -635,117 +635,130 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final (subsection, staff, automatic, field, label, value) in [
-    (
-      GroupRoute.membership,
-      false,
-      false,
-      'visibility_level',
-      'Group visibility',
-      1,
-    ),
-    (
-      GroupRoute.membership,
-      false,
-      false,
-      'members_visibility_level',
-      'Member-list visibility',
-      1,
-    ),
-    (GroupRoute.membership, false, false, 'grant_trust_level', '', 2),
-    (GroupRoute.interaction, false, false, 'publish_read_state', '', true),
-    (
-      GroupRoute.interaction,
-      false,
-      false,
-      'incoming_email',
-      '',
-      'new@example.com',
-    ),
-    (GroupRoute.interaction, true, true, 'publish_read_state', '', true),
-    (
-      GroupRoute.interaction,
-      true,
-      true,
-      'incoming_email',
-      '',
-      'new@example.com',
-    ),
-  ]) {
-    testWidgets('setting restricts $field staff=$staff automatic=$automatic', (
-      tester,
-    ) async {
-      final server = _GroupServer(
-        staff: staff,
-        automatic: automatic,
-        subsection: subsection,
-      );
-      addTearDown(server.transport.close);
-      await server.pump(tester);
-      final original = server.group[field];
-      if (label.isNotEmpty) {
-        final select = _level(label);
-        expect(tester.widget<DSelect<int>>(select).enabled, isFalse);
-        tester.widget<DSelect<int>>(select).onChanged?.call(value as int);
-      } else if (value is bool) {
-        expect(tester.widget<DSwitchTile>(_publishReadState).enabled, isFalse);
-        expect(tester.widget<DSwitchTile>(_publishReadState).onChanged, isNull);
-      } else {
-        final input = tester.widget<DInput>(_field(field));
-        expect(input.enabled, isFalse);
-        input.controller!.text = value.toString();
-      }
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<DButton>(find.byKey(ValueKey('save-group-$subsection')))
-            .onPressed,
-        isNull,
-      );
-      if (subsection == GroupRoute.membership) {
-        await tester.tap(find.widgetWithText(DSwitchTile, 'Members can leave'));
-      } else {
-        await _chooseLevel(tester, 'Default notification level', 'Watching');
-      }
-      await tester.pumpAndSettle();
-      await server.save(tester);
-      expect(server.writes, hasLength(1));
-      expect(server.writes.single, isNot(contains(field)));
-      expect(server.group[field], original);
-      expect(
-        server.group[subsection == GroupRoute.membership
-            ? 'public_exit'
-            : 'default_notification_level'],
-        subsection == GroupRoute.membership ? true : 3,
-      );
-      await server.pump(tester);
-      if (label.isNotEmpty) {
-        expect(tester.widget<DSelect<int>>(_level(label)).value, original);
-      } else if (value is bool) {
-        expect(tester.widget<DSwitchTile>(_publishReadState).value, original);
-      } else {
-        expect(
-          tester.widget<DInput>(_field(field)).controller!.text,
-          original.toString(),
+  testWidgets(
+    'restricted group settings stay unchanged while permitted changes save',
+    (tester) async {
+      for (final (subsection, staff, automatic, field, label, value) in [
+        (
+          GroupRoute.membership,
+          false,
+          false,
+          'visibility_level',
+          'Group visibility',
+          1,
+        ),
+        (
+          GroupRoute.membership,
+          false,
+          false,
+          'members_visibility_level',
+          'Member-list visibility',
+          1,
+        ),
+        (GroupRoute.membership, false, false, 'grant_trust_level', '', 2),
+        (GroupRoute.interaction, false, false, 'publish_read_state', '', true),
+        (
+          GroupRoute.interaction,
+          false,
+          false,
+          'incoming_email',
+          '',
+          'new@example.com',
+        ),
+        (GroupRoute.interaction, true, true, 'publish_read_state', '', true),
+        (
+          GroupRoute.interaction,
+          true,
+          true,
+          'incoming_email',
+          '',
+          'new@example.com',
+        ),
+      ]) {
+        final server = _GroupServer(
+          staff: staff,
+          automatic: automatic,
+          subsection: subsection,
         );
+        addTearDown(server.transport.close);
+        await server.pump(tester);
+        final original = server.group[field];
+        if (label.isNotEmpty) {
+          final select = _level(label);
+          expect(tester.widget<DSelect<int>>(select).enabled, isFalse);
+          tester.widget<DSelect<int>>(select).onChanged?.call(value as int);
+        } else if (value is bool) {
+          expect(
+            tester.widget<DSwitchTile>(_publishReadState).enabled,
+            isFalse,
+          );
+          expect(
+            tester.widget<DSwitchTile>(_publishReadState).onChanged,
+            isNull,
+          );
+        } else {
+          final input = tester.widget<DInput>(_field(field));
+          expect(input.enabled, isFalse);
+          input.controller!.text = value.toString();
+        }
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<DButton>(find.byKey(ValueKey('save-group-$subsection')))
+              .onPressed,
+          isNull,
+        );
+        if (subsection == GroupRoute.membership) {
+          await tester.tap(
+            find.widgetWithText(DSwitchTile, 'Members can leave'),
+          );
+        } else {
+          await _chooseLevel(tester, 'Default notification level', 'Watching');
+        }
+        await tester.pumpAndSettle();
+        await server.save(tester);
+        expect(server.writes, hasLength(1));
+        expect(server.writes.single, isNot(contains(field)));
+        expect(server.group[field], original, reason: field);
+        expect(
+          server.group[subsection == GroupRoute.membership
+              ? 'public_exit'
+              : 'default_notification_level'],
+          subsection == GroupRoute.membership ? true : 3,
+        );
+        await server.pump(tester);
+        if (label.isNotEmpty) {
+          expect(tester.widget<DSelect<int>>(_level(label)).value, original);
+        } else if (value is bool) {
+          expect(tester.widget<DSwitchTile>(_publishReadState).value, original);
+        } else {
+          expect(
+            tester.widget<DInput>(_field(field)).controller!.text,
+            original.toString(),
+          );
+        }
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
       }
-      expect(tester.takeException(), isNull);
-    });
-  }
+    },
+  );
 
-  for (final (subsection, field, label, value) in [
-    (GroupRoute.membership, 'visibility_level', 'Group visibility', 1),
-    (
-      GroupRoute.membership,
-      'members_visibility_level',
-      'Member-list visibility',
-      1,
-    ),
-    (GroupRoute.membership, 'grant_trust_level', '', 2),
-    (GroupRoute.interaction, 'publish_read_state', '', true),
-    (GroupRoute.interaction, 'incoming_email', '', 'new@example.com'),
-  ]) {
-    testWidgets('staff custom setting saves $field', (tester) async {
+  testWidgets('staff can save group settings for custom groups', (
+    tester,
+  ) async {
+    for (final (subsection, field, label, value) in [
+      (GroupRoute.membership, 'visibility_level', 'Group visibility', 1),
+      (
+        GroupRoute.membership,
+        'members_visibility_level',
+        'Member-list visibility',
+        1,
+      ),
+      (GroupRoute.membership, 'grant_trust_level', '', 2),
+      (GroupRoute.interaction, 'publish_read_state', '', true),
+      (GroupRoute.interaction, 'incoming_email', '', 'new@example.com'),
+    ]) {
       final server = _GroupServer(
         staff: true,
         automatic: false,
@@ -764,7 +777,7 @@ void main() {
       }
       await tester.pumpAndSettle();
       await server.save(tester);
-      expect(server.writes.single[field], value);
+      expect(server.writes.single[field], value, reason: field);
       expect(server.group[field], value);
       await server.pump(tester);
       if (label.isNotEmpty) {
@@ -778,8 +791,10 @@ void main() {
         );
       }
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 }
 
 Future<void> _chooseLevel(
