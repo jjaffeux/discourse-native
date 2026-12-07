@@ -423,15 +423,15 @@ void main() {
   });
 
   group('composer image parser scaling', () {
-    for (final suffix in const [
-      '](bogus)',
-      '](https://example.test/missing-close',
-      r'\](bogus)',
-    ]) {
-      for (final precomputedCode in [false, true]) {
-        test(
-          'shared failed suffix $suffix (precomputed code: $precomputedCode)',
-          () {
+    test(
+      'failed image suffix recognition scales with or without precomputed code',
+      () {
+        for (final suffix in const [
+          '](bogus)',
+          '](https://example.test/missing-close',
+          r'\](bogus)',
+        ]) {
+          for (final precomputedCode in [false, true]) {
             final smallSource = '${'![missing ' * 128}$suffix';
             final largeSource = '${'![missing ' * 1024}$suffix';
             final smallCode = precomputedCode
@@ -463,12 +463,12 @@ void main() {
               large,
               lessThan(small * 25),
               reason:
-                  'eight times the input took ${large / small} times as long',
+                  'For $suffix with precomputed code $precomputedCode, eight times the input took ${large / small} times as long',
             );
-          },
-        );
-      }
-    }
+          }
+        }
+      },
+    );
 
     for (final suffix in [
       ' "${'x' * 20000}',
