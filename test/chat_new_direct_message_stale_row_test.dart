@@ -20,10 +20,11 @@ Finder _user(String name) =>
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final group in [false, true]) {
-    for (final nextQuery in ['theo', '']) {
-      testWidgets(
-        'a ${group ? 'group' : 'direct'} recipient row cannot accept after changing query to "$nextQuery" before repaint',
-        (tester) async {
+    testWidgets(
+      'a ${group ? 'group' : 'direct'} recipient stays ineligible after editing or clearing its query',
+      (tester) async {
+        for (final nextQuery in ['theo', '']) {
+          SharedPreferences.setMockInitialValues({});
           final api = StartChattingApi();
           final shell = await startChattingShell(api);
           addTearDown(shell.dispose);
@@ -51,6 +52,7 @@ void main() {
           expect(
             tester.widget<DCommandInput<String>>(_search).controller!.text,
             nextQuery,
+            reason: 'replacement query: "$nextQuery"',
           );
           expect(
             find.byKey(const ValueKey('chat-new-group-member-u-2')),
@@ -81,13 +83,15 @@ void main() {
           expect(api.directMessageChannelRequests.single.usernames, ['theo']);
           expect(shell.currentContent?.id, group ? 'chat-c-59' : 'chat-c-57');
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.macOS,
-          TargetPlatform.iOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.iOS,
+      }),
+    );
   }
 
   testWidgets(
