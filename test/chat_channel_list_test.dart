@@ -116,23 +116,21 @@ void main() {
     (.unread, .priority, [4, 3, 2, 7, 6]),
     (.mentions, .recentActivity, [3, 4]),
   ];
-  for (final (filter, sort, expected) in cases) {
-    test(
-      '${filter.wireValue} with ${sort.wireValue} uses core activity semantics',
-      () {
-        expect(
-          projectChatChannelList(
-            channels,
-            filter: filter,
-            sort: sort,
-            section: ChatChannelListSection.channels,
-            now: _now,
-          ).map((c) => c.id),
-          expected,
-        );
-      },
-    );
-  }
+  test('each filter and sort follows core activity semantics', () {
+    for (final (filter, sort, expected) in cases) {
+      expect(
+        projectChatChannelList(
+          channels,
+          filter: filter,
+          sort: sort,
+          section: ChatChannelListSection.channels,
+          now: _now,
+        ).map((c) => c.id),
+        expected,
+        reason: '${filter.wireValue} with ${sort.wireValue}',
+      );
+    }
+  });
 
   test(
     'active cutoff includes exactly 30 days and rejects missing message identity',
