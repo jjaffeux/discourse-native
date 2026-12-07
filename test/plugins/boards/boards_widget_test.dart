@@ -237,19 +237,19 @@ void boardsWidgetTests({bool nativeView = false, BoardCapture? onCapture}) {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  for (final (width, mobile, direction) in [
-    (320.0, true, TextDirection.ltr),
-    (390.0, true, TextDirection.ltr),
-    (599.0, true, TextDirection.ltr),
-    (600.0, true, TextDirection.ltr),
-    (900.0, true, TextDirection.ltr),
-    (390.0, false, TextDirection.ltr),
-    (390.0, true, TextDirection.rtl),
-  ]) {
-    testWidgets(
-      'pending board preserves column width at $width mobile=$mobile $direction',
-      (tester) async {
-        if (nativeView) return;
+  if (!nativeView) {
+    testWidgets('pending board column width matches its loaded width', (
+      tester,
+    ) async {
+      for (final (width, mobile, direction) in [
+        (320.0, true, TextDirection.ltr),
+        (390.0, true, TextDirection.ltr),
+        (599.0, true, TextDirection.ltr),
+        (600.0, true, TextDirection.ltr),
+        (900.0, true, TextDirection.ltr),
+        (390.0, false, TextDirection.ltr),
+        (390.0, true, TextDirection.rtl),
+      ]) {
         tester.view.physicalSize = Size(width, 844);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -325,8 +325,8 @@ void boardsWidgetTests({bool nativeView = false, BoardCapture? onCapture}) {
         expect(loadingCard.right, loadedCard.right);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
-      },
-    );
+      }
+    });
   }
 
   testWidgets('pending board retry uses Retry without a Refresh control', (
