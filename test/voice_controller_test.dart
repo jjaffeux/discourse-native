@@ -2474,49 +2474,36 @@ void main() {
       },
     );
 
-    test('close drains watches detached by tracker replacement', () async {
-      final awaitable = _AwaitableSubscriptionTracker();
-      firstTracker = awaitable;
-      useTransport(transport, userIdFor: (_) => null);
-      await controller.ensureLoaded(firstSite);
-
-      final replacement = tracker(firstSite);
-      controller.attachTracker(firstSite, replacement);
-      await awaitable.firstCancellationStarted.future;
-      expect(awaitable.channels, isEmpty);
-      expect(awaitable.cancellationsStarted, 2);
-      var closed = false;
-      final closing = controller.close().then((_) => closed = true);
-      await pumpEventQueue();
-      expect(replacement.channels, isEmpty);
-      expect(closed, isFalse);
-
-      awaitable.cancellationGate.complete();
-      await closing;
-      expect(closed, isTrue);
-    });
-
     test(
-      'close drains a directory already retired by account removal',
+      'close drains directory watches after tracker or account retirement',
       () async {
-        final awaitable = _AwaitableSubscriptionTracker();
-        firstTracker = awaitable;
-        useTransport(transport, userIdFor: (_) => null);
-        await controller.ensureLoaded(firstSite);
+        for (final forget in [false, true]) {
+          if (forget) resetVoiceController();
+          final awaitable = _AwaitableSubscriptionTracker();
+          firstTracker = awaitable;
+          useTransport(transport, userIdFor: (_) => null);
+          await controller.ensureLoaded(firstSite);
 
-        controller.forget(firstSite);
-        await awaitable.firstCancellationStarted.future;
-        expect(controller.directory(firstSite), isNull);
-        expect(awaitable.channels, isEmpty);
-        expect(awaitable.cancellationsStarted, 2);
-        var closed = false;
-        final closing = controller.close().then((_) => closed = true);
-        await pumpEventQueue();
-        expect(closed, isFalse);
+          final replacement = forget ? null : tracker(firstSite);
+          if (replacement == null) {
+            controller.forget(firstSite);
+          } else {
+            controller.attachTracker(firstSite, replacement);
+          }
+          await awaitable.firstCancellationStarted.future;
+          if (forget) expect(controller.directory(firstSite), isNull);
+          expect(awaitable.channels, isEmpty);
+          expect(awaitable.cancellationsStarted, 2);
+          var closed = false;
+          final closing = controller.close().then((_) => closed = true);
+          await pumpEventQueue();
+          if (replacement != null) expect(replacement.channels, isEmpty);
+          expect(closed, isFalse);
 
-        awaitable.cancellationGate.complete();
-        await closing;
-        expect(closed, isTrue);
+          awaitable.cancellationGate.complete();
+          await closing;
+          expect(closed, isTrue);
+        }
       },
     );
 
