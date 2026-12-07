@@ -54,10 +54,11 @@ enum _Operation { unchangedWhilePaging, failedReconnect, failedDisconnect }
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final operation in _Operation.values) {
-    testWidgets(
-      'loaded GIF ${operation.name} selection belongs to its opening session',
-      (tester) async {
+  testWidgets(
+    'GIF selection keeps its opening account through changes',
+    (tester) async {
+      for (final operation in _Operation.values) {
+        SharedPreferences.setMockInitialValues({});
         final previousClient = debugNetworkImageHttpClientProvider;
         final images = FakeImageHttpClient(blankPng(width: 240, height: 180));
         debugNetworkImageHttpClientProvider = () => images;
@@ -169,14 +170,16 @@ void main() {
           debugNetworkImageHttpClientProvider = previousClient;
           PaintingBinding.instance.imageCache.clear();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 class _GifApi extends FakeDiscourseApi {

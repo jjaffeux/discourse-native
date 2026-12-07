@@ -14,6 +14,7 @@ import 'package:discourse_native/src/shell/composer/panel.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -48,15 +49,16 @@ enum _Stage { preparation, response }
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final stage in _Stage.values) {
-    for (final operation in [
-      _Operation.unchanged,
-      stage == _Stage.preparation
-          ? _Operation.failedDisconnect
-          : _Operation.failedReconnect,
-    ]) {
-      testWidgets(
-        'active upload ${stage.name} ${operation.name} belongs to its opening account',
-        (tester) async {
+    testWidgets(
+      'an active upload keeps its opening account at ${stage.name}',
+      (tester) async {
+        for (final operation in [
+          _Operation.unchanged,
+          stage == _Stage.preparation
+              ? _Operation.failedDisconnect
+              : _Operation.failedReconnect,
+        ]) {
+          SharedPreferences.setMockInitialValues({});
           final previousFiles = FileSelectorPlatform.instance;
           final gate = Completer<void>();
           final selection = _FileSelector(
@@ -177,14 +179,16 @@ void main() {
             if (!gate.isCompleted) gate.complete();
             FileSelectorPlatform.instance = previousFiles;
           }
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-          TargetPlatform.macOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      }),
+    );
   }
 }
 

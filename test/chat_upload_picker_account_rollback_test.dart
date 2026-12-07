@@ -13,6 +13,7 @@ import 'package:discourse_native/src/shell/composer/panel.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -47,13 +48,14 @@ enum _Operation { unchanged, failedReconnect, failedDisconnect }
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final photos in [false, true]) {
-    for (final operation in [
-      _Operation.unchanged,
-      photos ? _Operation.failedReconnect : _Operation.failedDisconnect,
-    ]) {
-      testWidgets(
-        '${photos ? 'photo' : 'file'} picker ${operation.name} owns its opening account',
-        (tester) async {
+    testWidgets(
+      'the ${photos ? 'photo' : 'file'} picker keeps its opening account',
+      (tester) async {
+        for (final operation in [
+          _Operation.unchanged,
+          photos ? _Operation.failedReconnect : _Operation.failedDisconnect,
+        ]) {
+          SharedPreferences.setMockInitialValues({});
           final previousFiles = FileSelectorPlatform.instance;
           final previousPhotos = images.ImagePickerPlatform.instance;
           final selection = _HeldSelection();
@@ -143,14 +145,16 @@ void main() {
             FileSelectorPlatform.instance = previousFiles;
             images.ImagePickerPlatform.instance = previousPhotos;
           }
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-          TargetPlatform.macOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      }),
+    );
   }
 }
 

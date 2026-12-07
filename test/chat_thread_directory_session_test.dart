@@ -39,16 +39,16 @@ ChatChannel _channel(int id) => ChatChannel(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final held in [false, true]) {
-    for (final change in [
-      'connect rollback',
-      'disconnect rollback',
-      'counts',
-    ]) {
-      final rollback = change != 'counts';
-      testWidgets(
-        'Browse threads ${held ? 'pending' : 'loaded'} directory '
-        '${rollback ? 'reloads after failed' : 'keeps its request after'} $change',
-        (tester) async {
+    testWidgets(
+      'the ${held ? 'pending' : 'loaded'} thread directory follows its account',
+      (tester) async {
+        for (final change in [
+          'connect rollback',
+          'disconnect rollback',
+          'counts',
+        ]) {
+          SharedPreferences.setMockInitialValues({});
+          final rollback = change != 'counts';
           final api = _DirectoryApi(held: held);
           final store = _FailingStore();
           final shell = ShellController(
@@ -137,7 +137,7 @@ void main() {
           expect(tester.state(find.byType(ChatMyThreadsView)), same(state));
           if (!api.release.isCompleted) api.release.complete();
           await _pump(tester);
-          expect(api.threadReads, rollback ? 2 : 1);
+          expect(api.threadReads, rollback ? 2 : 1, reason: change);
           expect(
             find.text('Old thread'),
             rollback ? findsNothing : findsOneWidget,
@@ -149,13 +149,15 @@ void main() {
           expect(find.text('No chat threads yet'), findsNothing);
           expect(find.byType(DSkeletonRegion), findsNothing);
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.macOS,
-          TargetPlatform.iOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.iOS,
+      }),
+    );
   }
 }
 

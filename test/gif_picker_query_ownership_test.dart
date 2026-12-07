@@ -56,10 +56,11 @@ enum _Mutation { unchanged, newQuery, shortQuery, clear }
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final mutation in _Mutation.values) {
-    testWidgets(
-      'a GIF tile checks its current results after ${mutation.name} before repaint',
-      (tester) async {
+  testWidgets(
+    'GIF tiles validate current results before repaint',
+    (tester) async {
+      for (final mutation in _Mutation.values) {
+        SharedPreferences.setMockInitialValues({});
         final previousClient = debugNetworkImageHttpClientProvider;
         final images = FakeImageHttpClient(blankPng(width: 240, height: 180));
         debugNetworkImageHttpClientProvider = () => images;
@@ -133,14 +134,16 @@ void main() {
           debugNetworkImageHttpClientProvider = previousClient;
           PaintingBinding.instance.imageCache.clear();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 FakeDiscourseApi _api() => FakeDiscourseApi(
