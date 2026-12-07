@@ -32,68 +32,75 @@ Future<void> _focusBody(
 
 void main() {
   for (final depth in [0, 1, 3]) {
-    for (final checkbox in [false, true]) {
-      final carets = switch ((depth, checkbox)) {
-        (1, true) || (0 || 3, false) => [2],
-        _ => [0, 5],
-      };
-      for (final caret in carets) {
-        testWidgets('shorthand toggle retains caret $caret at depth $depth via '
-            '${checkbox ? 'checkbox' : 'controller'} and undo/redo', (
-          tester,
-        ) async {
-          final source = [
-            for (var i = 0; i < depth; i++) '${'  ' * i}- [ ] Parent$i',
-            '${'  ' * depth}- [] Alpha',
-          ].join('\n');
-          final root = await _pumpEditor(tester, source);
-          final selection = TextSelection.collapsed(offset: caret);
-          await _focusBody(tester, bodies(tester).last, selection);
-          final before = root.value;
+    testWidgets(
+      'each shorthand caret survives toggle and history at depth $depth',
+      (tester) async {
+        final source = [
+          for (var i = 0; i < depth; i++) '${'  ' * i}- [ ] Parent$i',
+          '${'  ' * depth}- [] Alpha',
+        ].join('\n');
+        final root = await _pumpEditor(tester, source);
+        for (final checkbox in [false, true]) {
+          final carets = switch ((depth, checkbox)) {
+            (1, true) || (0 || 3, false) => [2],
+            _ => [0, 5],
+          };
+          for (final caret in carets) {
+            final selection = TextSelection.collapsed(offset: caret);
+            await _focusBody(tester, bodies(tester).last, selection);
+            final before = root.value;
 
-          if (checkbox) {
-            await tester.tap(find.byType(DCheckbox).last);
-          } else {
-            bodies(tester).last.toggle();
-          }
-          await tester.pumpAndSettle();
-          expect(root.text.text, source.replaceFirst('[]', '[x]'));
-          expect(
-            root.value.selection,
-            before.selection.copyWith(
-              baseOffset: before.selection.baseOffset + 1,
-              extentOffset: before.selection.extentOffset + 1,
-            ),
-          );
-          expect(bodies(tester).last.text.selection, selection);
-          if (!checkbox) {
+            if (checkbox) {
+              await tester.tap(find.byType(DCheckbox).last);
+            } else {
+              bodies(tester).last.toggle();
+            }
+            await tester.pumpAndSettle();
+            expect(
+              root.text.text,
+              source.replaceFirst('[]', '[x]'),
+              reason: 'depth $depth, checkbox $checkbox, caret $caret',
+            );
+            expect(
+              root.value.selection,
+              before.selection.copyWith(
+                baseOffset: before.selection.baseOffset + 1,
+                extentOffset: before.selection.extentOffset + 1,
+              ),
+            );
+            expect(bodies(tester).last.text.selection, selection);
+            if (!checkbox) {
+              expect(bodies(tester).last.focus.hasPrimaryFocus, isTrue);
+            }
+
+            root.requestFocus();
+            await tester.pumpAndSettle();
+            expect(bodies(tester).last.text.selection, selection);
             expect(bodies(tester).last.focus.hasPrimaryFocus, isTrue);
+            final after = root.value;
+
+            expect(root.history.undo(), isTrue);
+            await tester.pumpAndSettle();
+            expect(root.value, before);
+            root.requestFocus();
+            await tester.pumpAndSettle();
+            expect(bodies(tester).last.text.selection, selection);
+
+            expect(root.history.redo(), isTrue);
+            await tester.pumpAndSettle();
+            expect(root.value, after);
+            root.requestFocus();
+            await tester.pumpAndSettle();
+            expect(bodies(tester).last.text.selection, selection);
+            expect(bodies(tester).last.focus.hasPrimaryFocus, isTrue);
+            expect(tester.takeException(), isNull);
+            expect(root.history.undo(), isTrue);
+            await tester.pumpAndSettle();
+            expect(root.value, before);
           }
-
-          root.requestFocus();
-          await tester.pumpAndSettle();
-          expect(bodies(tester).last.text.selection, selection);
-          expect(bodies(tester).last.focus.hasPrimaryFocus, isTrue);
-          final after = root.value;
-
-          expect(root.history.undo(), isTrue);
-          await tester.pumpAndSettle();
-          expect(root.value, before);
-          root.requestFocus();
-          await tester.pumpAndSettle();
-          expect(bodies(tester).last.text.selection, selection);
-
-          expect(root.history.redo(), isTrue);
-          await tester.pumpAndSettle();
-          expect(root.value, after);
-          root.requestFocus();
-          await tester.pumpAndSettle();
-          expect(bodies(tester).last.text.selection, selection);
-          expect(bodies(tester).last.focus.hasPrimaryFocus, isTrue);
-          expect(tester.takeException(), isNull);
-        });
-      }
-    }
+        }
+      },
+    );
 
     testWidgets('shorthand toggle retains backward selection at depth $depth', (
       tester,
@@ -141,46 +148,51 @@ void main() {
     final positions = prefix.contains('\n')
         ? ['before', 'after', 'across']
         : ['across'];
-    for (final position in positions) {
-      testWidgets('toggle $prefix preserves a document selection $position', (
-        tester,
-      ) async {
-        final source = 'Before\n\n$prefix Alpha\n\nAfter';
-        final root = await _pumpEditor(tester, source);
-        final selection = TextSelection(
-          baseOffset: position == 'before' ? 4 : source.length,
-          extentOffset: position == 'after' ? source.length - 3 : 1,
-          affinity: TextAffinity.upstream,
-          isDirectional: true,
-        );
-        root.text.selection = selection;
-        root.requestFocus();
-        await tester.pumpAndSettle();
-        final before = root.value;
-        final focus = FocusManager.instance.primaryFocus;
-        // Invoke the actual Native checkbox callback without moving focus.
-        tester.widget<DCheckbox>(find.byType(DCheckbox).last).onChanged!(true);
-        await tester.pumpAndSettle();
-        expect(root.text.text, source.replaceFirst('[]', '[x]'));
-        expect(
-          root.value.selection,
-          selection.copyWith(
-            baseOffset: selection.baseOffset + (position == 'before' ? 0 : 1),
-            extentOffset:
-                selection.extentOffset + (position == 'after' ? 1 : 0),
-          ),
-        );
-        expect(FocusManager.instance.primaryFocus, same(focus));
-        final after = root.value;
-        expect(root.history.undo(), isTrue);
-        await tester.pumpAndSettle();
-        expect(root.value, before);
-        expect(root.history.redo(), isTrue);
-        await tester.pumpAndSettle();
-        expect(root.value, after);
-        expect(tester.takeException(), isNull);
-      });
-    }
+    testWidgets(
+      'toggling $prefix keeps every corresponding document selection',
+      (tester) async {
+        for (final position in positions) {
+          final source = 'Before\n\n$prefix Alpha\n\nAfter';
+          final root = await _pumpEditor(tester, source);
+          final selection = TextSelection(
+            baseOffset: position == 'before' ? 4 : source.length,
+            extentOffset: position == 'after' ? source.length - 3 : 1,
+            affinity: TextAffinity.upstream,
+            isDirectional: true,
+          );
+          root.text.selection = selection;
+          root.requestFocus();
+          await tester.pumpAndSettle();
+          final before = root.value;
+          final focus = FocusManager.instance.primaryFocus;
+          // Invoke the actual Native checkbox callback without moving focus.
+          tester.widget<DCheckbox>(find.byType(DCheckbox).last).onChanged!(
+            true,
+          );
+          await tester.pumpAndSettle();
+          expect(root.text.text, source.replaceFirst('[]', '[x]'));
+          expect(
+            root.value.selection,
+            selection.copyWith(
+              baseOffset: selection.baseOffset + (position == 'before' ? 0 : 1),
+              extentOffset:
+                  selection.extentOffset + (position == 'after' ? 1 : 0),
+            ),
+          );
+          expect(FocusManager.instance.primaryFocus, same(focus));
+          final after = root.value;
+          expect(root.history.undo(), isTrue);
+          await tester.pumpAndSettle();
+          expect(root.value, before);
+          expect(root.history.redo(), isTrue);
+          await tester.pumpAndSettle();
+          expect(root.value, after);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   }
 
   const siblingCases = [
@@ -189,45 +201,49 @@ void main() {
     (true, 0, true),
     (true, 1, false),
   ];
-  for (final (nested, activeIndex, selected) in siblingCases) {
-    testWidgets('toggle retains ${selected ? 'selection' : 'caret'} in sibling '
-        '$activeIndex nested=$nested', (tester) async {
-      final source = nested
-          ? '- [ ] Parent\n  - [] First\n  - [] Second'
-          : '- [] First\n- [] Second';
-      final root = await _pumpEditor(tester, source);
-      final selection = TextSelection(
-        baseOffset: 4,
-        extentOffset: selected ? 1 : 4,
-        isDirectional: selected,
-      );
-      final active = bodies(tester)[activeIndex + (nested ? 1 : 0)];
-      await _focusBody(tester, active, selection);
-      final before = root.value;
-      final toggledIndex = 1 - activeIndex + (nested ? 1 : 0);
-      bodies(tester)[toggledIndex].toggle();
-      await tester.pumpAndSettle();
-      final expected = before.selection.copyWith(
-        baseOffset: before.selection.baseOffset + (activeIndex == 1 ? 1 : 0),
-        extentOffset:
-            before.selection.extentOffset + (activeIndex == 1 ? 1 : 0),
-      );
-      expect(root.value.selection, expected);
-      expect(active.text.selection, selection);
-      expect(active.focus.hasPrimaryFocus, isTrue);
-      expect(root.history.undo(), isTrue);
-      await tester.pumpAndSettle();
-      expect(root.value, before);
-      expect(active.text.selection, selection);
-      expect(active.focus.hasPrimaryFocus, isTrue);
-      expect(root.history.redo(), isTrue);
-      await tester.pumpAndSettle();
-      expect(root.value.selection, expected);
-      expect(active.text.selection, selection);
-      expect(active.focus.hasPrimaryFocus, isTrue);
-      expect(tester.takeException(), isNull);
-    });
-  }
+  testWidgets(
+    'toggle preserves active caret and selection among sibling tasks',
+    (tester) async {
+      for (final (nested, activeIndex, selected) in siblingCases) {
+        final source = nested
+            ? '- [ ] Parent\n  - [] First\n  - [] Second'
+            : '- [] First\n- [] Second';
+        final root = await _pumpEditor(tester, source);
+        final selection = TextSelection(
+          baseOffset: 4,
+          extentOffset: selected ? 1 : 4,
+          isDirectional: selected,
+        );
+        final active = bodies(tester)[activeIndex + (nested ? 1 : 0)];
+        await _focusBody(tester, active, selection);
+        final before = root.value;
+        final toggledIndex = 1 - activeIndex + (nested ? 1 : 0);
+        bodies(tester)[toggledIndex].toggle();
+        await tester.pumpAndSettle();
+        final expected = before.selection.copyWith(
+          baseOffset: before.selection.baseOffset + (activeIndex == 1 ? 1 : 0),
+          extentOffset:
+              before.selection.extentOffset + (activeIndex == 1 ? 1 : 0),
+        );
+        expect(root.value.selection, expected);
+        expect(active.text.selection, selection);
+        expect(active.focus.hasPrimaryFocus, isTrue);
+        expect(root.history.undo(), isTrue);
+        await tester.pumpAndSettle();
+        expect(root.value, before);
+        expect(active.text.selection, selection);
+        expect(active.focus.hasPrimaryFocus, isTrue);
+        expect(root.history.redo(), isTrue);
+        await tester.pumpAndSettle();
+        expect(root.value.selection, expected);
+        expect(active.text.selection, selection);
+        expect(active.focus.hasPrimaryFocus, isTrue);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
   testWidgets('bare shorthand retains caret through focus and undo/redo', (
     tester,
