@@ -60,35 +60,6 @@ void main() {
     }
   });
 
-  testWidgets('composition example opens and updates checkbox and radio', (
-    tester,
-  ) async {
-    final example = menubarExamples.examples.first;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        home: Scaffold(body: Builder(builder: example.builder)),
-      ),
-    );
-
-    await tester.tap(find.text('View'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Bookmarks Bar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Bookmarks Bar'), findsOneWidget);
-
-    await tester.tapAt(const Offset(340, 300));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Profiles'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Andy'));
-    await tester.pumpAndSettle();
-    expect(
-      tester.getSemantics(find.text('Andy')).flagsCollection.isChecked,
-      CheckedState.isTrue,
-    );
-  });
-
   testWidgets('composition reveals a focused trigger at narrow 200 percent', (
     tester,
   ) async {
@@ -210,7 +181,37 @@ void main() {
     }
   });
 
-  testWidgets('icon example exposes the destructive command', (tester) async {
+  testWidgets('interactive examples keep their checkboxes, radios and icons', (
+    tester,
+  ) async {
+    final composition = menubarExamples.examples.first;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(body: Builder(builder: composition.builder)),
+      ),
+    );
+
+    await tester.tap(find.text('View'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bookmarks Bar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bookmarks Bar'), findsOneWidget);
+
+    await tester.tapAt(const Offset(340, 300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profiles'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Andy'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.text('Andy')).flagsCollection.isChecked,
+      CheckedState.isTrue,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+
     final example = menubarExamples.examples.firstWhere(
       (example) => example.title == 'With Icons',
     );
