@@ -6726,19 +6726,19 @@ void _roomDialogSessionTests() {
       );
     }
     for (final rollback in [false, true]) {
-      for (final action in [
-        if (!rollback) 'typed invite',
-        'suggested invite',
-        if (!rollback) 'add',
-        'role',
-        if (!rollback) 'remove',
-        if (!rollback) 'suggestions completion',
-        'invite completion',
-        'add completion',
-      ]) {
-        testWidgets(
-          '$action stops after ${rollback ? 'rollback' : 'reconnect'}',
-          (tester) async {
+      testWidgets(
+        'room dialog actions stop after ${rollback ? 'rollback' : 'reconnect'}',
+        (tester) async {
+          for (final action in [
+            if (!rollback) 'typed invite',
+            'suggested invite',
+            if (!rollback) 'add',
+            'role',
+            if (!rollback) 'remove',
+            if (!rollback) 'suggestions completion',
+            'invite completion',
+            'add completion',
+          ]) {
             final room = _room(
               canManage: true,
               canInvite: true,
@@ -6960,9 +6960,9 @@ void _roomDialogSessionTests() {
               shell.dispose();
               await shell.pluginTeardown;
             });
-          },
-        );
-      }
+          }
+        },
+      );
     }
   });
 }
