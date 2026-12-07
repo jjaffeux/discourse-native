@@ -307,14 +307,14 @@ void main() {
   );
 
   for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
-    for (final suffix in [
-      '',
-      if (kind == PointerDeviceKind.mouse) '\n' else '\n\n',
-      '\n\nAfter',
-    ]) {
-      testWidgets(
-        'backspace after clicking below code removes the block (${suffix.length}, $kind)',
-        (tester) async {
+    testWidgets(
+      'backspace removes the code block after a $kind selection',
+      (tester) async {
+        for (final suffix in [
+          '',
+          if (kind == PointerDeviceKind.mouse) '\n' else '\n\n',
+          '\n\nAfter',
+        ]) {
           const block = '```dart\nprint(1);\n```';
           final composer = await _pump(tester, '$block$suffix', width: 390);
           await tester.tap(_codeInput, kind: kind);
@@ -342,16 +342,22 @@ void main() {
             );
           }
           expect(find.byType(DCodeEditor), findsNothing);
-          expect(composer.raw, suffix.trimRight());
+          expect(
+            composer.raw,
+            suffix.trimRight(),
+            reason: 'suffix length ${suffix.length}',
+          );
           expect(tester.takeException(), isNull);
-        },
-        variant: TargetPlatformVariant.only(
-          kind == PointerDeviceKind.mouse
-              ? TargetPlatform.macOS
-              : TargetPlatform.iOS,
-        ),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: TargetPlatformVariant.only(
+        kind == PointerDeviceKind.mouse
+            ? TargetPlatform.macOS
+            : TargetPlatform.iOS,
+      ),
+    );
   }
 
   for (final kind in [PointerDeviceKind.mouse, PointerDeviceKind.touch]) {
