@@ -368,15 +368,15 @@ void main() {
   });
 
   for (final newline in ['\n', '\r\n']) {
-    for (final (label, suffix) in [
-      ('no whitespace', ''),
-      ('trailing spaces', '  '),
-      ('trailing tab', '\t'),
-      ('indented separator', '\n  '),
-    ]) {
-      testWidgets(
-        'task image spacing stays compact with $label and ${newline.length}-character line endings',
-        (tester) async {
+    testWidgets(
+      'task images keep compact spacing with ${newline.length}-character line endings',
+      (tester) async {
+        for (final (label, suffix) in [
+          ('no whitespace', ''),
+          ('trailing spaces', '  '),
+          ('trailing tab', '\t'),
+          ('indented separator', '\n  '),
+        ]) {
           final source =
               ('- [ ] Task\n  ![photo|100x80](upload://photo)$suffix\n'
                       '- [ ] Next\n  - Child')
@@ -404,10 +404,12 @@ void main() {
           bodies(tester)[1].requestFocus();
           await tester.pumpAndSettle();
           expect(tester.getRect(find.byType(DCheckbox).last), nextBefore);
-          expect(root.raw, source);
-        },
-      );
-    }
+          expect(root.raw, source, reason: label);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   }
 
   testWidgets('extra blank lines after a task image remain visible', (
