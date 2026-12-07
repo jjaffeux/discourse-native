@@ -559,23 +559,30 @@ void main() {
   });
 
   group('chatInboxActivityAt', () {
-    for (final kind in ['Category', 'DirectMessage']) {
-      for (final messageId in [null, 0]) {
-        test('ignores a $kind placeholder with message ID $messageId', () {
-          final channel = ChatChannel.fromJson({
-            'id': 9,
-            'title': 'Empty conversation',
-            'chatable_type': kind,
-            'last_message': {
-              'id': messageId,
-              'created_at': '2026-09-27T09:28:00.000Z',
-            },
-          }, _site);
+    test(
+      'chat activity ignores placeholder IDs in channels and direct messages',
+      () {
+        for (final kind in ['Category', 'DirectMessage']) {
+          for (final messageId in [null, 0]) {
+            final channel = ChatChannel.fromJson({
+              'id': 9,
+              'title': 'Empty conversation',
+              'chatable_type': kind,
+              'last_message': {
+                'id': messageId,
+                'created_at': '2026-09-27T09:28:00.000Z',
+              },
+            }, _site);
 
-          expect(chatInboxActivityAt(channel), isNull);
-        });
-      }
-    }
+            expect(
+              chatInboxActivityAt(channel),
+              isNull,
+              reason: "$kind ID $messageId",
+            );
+          }
+        }
+      },
+    );
 
     test('uses the timestamp of a real message', () {
       final channel = ChatChannel.fromJson(const {
