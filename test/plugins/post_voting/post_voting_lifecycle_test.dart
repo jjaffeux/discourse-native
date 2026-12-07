@@ -254,11 +254,11 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  for (final target in [_root, _subfolder]) {
-    for (final endpoint in ['p/103', 't/project/7/3', 't/project/7']) {
-      testWidgets(
-        '$target/$endpoint comment link preserves serving site, query and panel intent',
-        (tester) async {
+  testWidgets(
+    'comment links retain destination, query and panel intent for each endpoint',
+    (tester) async {
+      for (final target in [_root, _subfolder]) {
+        for (final endpoint in ['p/103', 't/project/7/3', 't/project/7']) {
           final f = await _twoSites(tester);
           expect(f.shell.currentInstance!.url, _root);
           final source = f.shell.activeTab;
@@ -280,7 +280,11 @@ void main() {
           expect(tab.panel, ForumPanel.secondary);
           final route = tab.currentContent;
           expect(route.topicId, 7);
-          expect(route.postNumber, endpoint == 't/project/7' ? 1 : 3);
+          expect(
+            route.postNumber,
+            endpoint == 't/project/7' ? 1 : 3,
+            reason: '$target/$endpoint',
+          );
           expect(Uri(query: route.topicQuery).queryParameters, {
             'filter': 'activity',
             'source': 'notification',
@@ -297,11 +301,11 @@ void main() {
           await fixture.frames(tester);
           await tester.pumpWidget(const SizedBox());
           await tester.pump(const Duration(seconds: 1));
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-      );
-    }
-  }
+        }
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
   testWidgets('post permalink opens a cross-forum background secondary tab', (
     tester,
   ) async {
