@@ -61,38 +61,39 @@ void main() {
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
 
-  for (final source in [
-    'route',
-    'anchor',
-    'row',
-    'detail',
-    'first',
-    'unknown',
-    'session',
-    'activity',
-  ]) {
-    testWidgets(
-      'opening header uses $source through loading and restoration',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(390, 844));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'opening header uses each source through loading and restoration',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final payload = topicPayload(
+        id: 7,
+        title: 'Returning to a familiar discussion',
+        posts: [
+          for (var number = 1; number <= 30; number++)
+            Post(
+              id: number,
+              postNumber: number,
+              username: 'reader',
+              cooked: List.filled(
+                5,
+                '<p>Post $number: keeping our place in the discussion.</p>',
+              ).join(),
+            ),
+        ],
+      );
+
+      for (final source in [
+        'route',
+        'anchor',
+        'row',
+        'detail',
+        'first',
+        'unknown',
+        'session',
+        'activity',
+      ]) {
         final gate = Completer<void>();
-        final payload = topicPayload(
-          id: 7,
-          title: 'Returning to a familiar discussion',
-          posts: [
-            for (var number = 1; number <= 30; number++)
-              Post(
-                id: number,
-                postNumber: number,
-                username: 'reader',
-                cooked: List.filled(
-                  5,
-                  '<p>Post $number: keeping our place in the discussion.</p>',
-                ).join(),
-              ),
-          ],
-        );
         final detail = TopicDetail(
           id: 7,
           title: payload.detail.title,
@@ -192,7 +193,8 @@ void main() {
             ),
           ),
         );
-        void expectOpeningLayout() => expect(_compact, findsNothing);
+        void expectOpeningLayout() =>
+            expect(_compact, findsNothing, reason: source);
         expectOpeningLayout();
         await _frames(tester, 12);
         expectOpeningLayout();
@@ -240,11 +242,11 @@ void main() {
         await _export(tester, '$source-top');
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 }
