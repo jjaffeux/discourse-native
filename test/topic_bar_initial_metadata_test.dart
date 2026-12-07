@@ -34,11 +34,11 @@ final _posts = [
 ];
 
 void main() {
-  for (final resolveReader in [false, true]) {
-    for (final privateMessage in [false, true]) {
-      testWidgets(
-        'cached taxonomy accompanies the first bar title (reader: $resolveReader, private: $privateMessage)',
-        (tester) async {
+  testWidgets(
+    'cached taxonomy accompanies the first bar title across reader and message routes',
+    (tester) async {
+      for (final resolveReader in [false, true]) {
+        for (final privateMessage in [false, true]) {
           final gate = Completer<void>();
           addTearDown(() {
             if (!gate.isCompleted) gate.complete();
@@ -95,7 +95,8 @@ void main() {
             expect(
               tester.getTopLeft(_barTitle).dy,
               closeTo(titleTop, .01),
-              reason: 'resolution frame $frame',
+              reason:
+                  'reader=$resolveReader private=$privateMessage frame $frame',
             );
             expect(_metadata, findsOneWidget);
           }
@@ -104,11 +105,13 @@ void main() {
           expect(loaded.contains('sam, hawk'), privateMessage);
           expect(loaded, isNot(contains('#cached-tag')));
           expect(tester.takeException(), isNull);
-        },
-        variant: _platforms,
-      );
-    }
-  }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+    variant: _platforms,
+  );
 
   for (final sparsePreview in [false, true]) {
     testWidgets(
