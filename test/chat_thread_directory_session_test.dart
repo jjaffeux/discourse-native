@@ -38,10 +38,10 @@ ChatChannel _channel(int id) => ChatChannel(
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final held in [false, true]) {
-    testWidgets(
-      'the ${held ? 'pending' : 'loaded'} thread directory follows its account',
-      (tester) async {
+  testWidgets(
+    'pending and loaded thread directories follow their current account',
+    (tester) async {
+      for (final held in [false, true]) {
         for (final change in [
           'connect rollback',
           'disconnect rollback',
@@ -137,7 +137,11 @@ void main() {
           expect(tester.state(find.byType(ChatMyThreadsView)), same(state));
           if (!api.release.isCompleted) api.release.complete();
           await _pump(tester);
-          expect(api.threadReads, rollback ? 2 : 1, reason: change);
+          expect(
+            api.threadReads,
+            rollback ? 2 : 1,
+            reason: "$change held=$held",
+          );
           expect(
             find.text('Old thread'),
             rollback ? findsNothing : findsOneWidget,
@@ -152,13 +156,13 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
 }
 
 Future<void> _pump(WidgetTester tester) async {
