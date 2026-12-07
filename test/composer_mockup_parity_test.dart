@@ -542,56 +542,60 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final dark in [false, true]) {
-    for (final (name, size, scale, mobile) in [
-      ('desktop', const Size(1200, 800), 1.0, false),
-      ('desktop-large', const Size(1200, 900), 2.0, false),
-      ('phone', const Size(390, 844), 1.0, true),
-      ('phone-large', const Size(390, 844), 2.0, true),
-    ]) {
-      testWidgets('composer retains state through minimize at $name dark=$dark', (
-        tester,
-      ) async {
-        final h = await _Harness.create(
-          tester,
-          size: size,
-          dark: dark,
-          scale: scale,
-          mobile: mobile,
-        );
-        final composer = h.shell.visibleComposer!;
-        composer.title.text = 'Planning the next community gathering';
-        composer.text.value = const TextEditingValue(
-          text:
-              'We can share a few ideas here.\n\nBring a question and something you have learned.',
-          selection: TextSelection.collapsed(offset: 8),
-        );
-        await tester.pumpAndSettle();
-        await _render(tester, '$name-${dark ? 'dark' : 'light'}-open');
-        await _minimize(tester, mobile: mobile);
-        await tester.pumpAndSettle();
-        final card = find
-            .byKey(const ValueKey('composer-restore'))
-            .hitTestable();
-        expect(card, findsOneWidget);
-        expect(
-          tester.getSize(card).width,
-          lessThanOrEqualTo(mobile ? size.width : 460),
-        );
-        expect(tester.getSize(card).height, scale == 1 ? 52 : 85);
-        expect(find.text('15 words'), findsOneWidget);
-        await _render(tester, '$name-${dark ? 'dark' : 'light'}-minimized');
-        await tester.tap(card);
-        await tester.pumpAndSettle();
-        expect(h.shell.visibleComposer, same(composer));
-        expect(composer.text.selection.baseOffset, 8);
-        expect(find.byType(ComposerEditor).hitTestable(), findsOneWidget);
-        await tester.runAsync(composer.finishDraftSaves);
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-      });
-    }
-  }
+  testWidgets(
+    'minimizing and restoring the composer keeps its state at each viewport and brightness',
+    (tester) async {
+      for (final dark in [false, true]) {
+        for (final (name, size, scale, mobile) in [
+          ('desktop', const Size(1200, 800), 1.0, false),
+          ('desktop-large', const Size(1200, 900), 2.0, false),
+          ('phone', const Size(390, 844), 1.0, true),
+          ('phone-large', const Size(390, 844), 2.0, true),
+        ]) {
+          SharedPreferences.setMockInitialValues({});
+          final h = await _Harness.create(
+            tester,
+            size: size,
+            dark: dark,
+            scale: scale,
+            mobile: mobile,
+          );
+          final composer = h.shell.visibleComposer!;
+          composer.title.text = 'Planning the next community gathering';
+          composer.text.value = const TextEditingValue(
+            text:
+                'We can share a few ideas here.\n\nBring a question and something you have learned.',
+            selection: TextSelection.collapsed(offset: 8),
+          );
+          await tester.pumpAndSettle();
+          await _render(tester, '$name-${dark ? 'dark' : 'light'}-open');
+          await _minimize(tester, mobile: mobile);
+          await tester.pumpAndSettle();
+          final card = find
+              .byKey(const ValueKey('composer-restore'))
+              .hitTestable();
+          expect(card, findsOneWidget);
+          expect(
+            tester.getSize(card).width,
+            lessThanOrEqualTo(mobile ? size.width : 460),
+          );
+          expect(tester.getSize(card).height, scale == 1 ? 52 : 85);
+          expect(find.text('15 words'), findsOneWidget);
+          await _render(tester, '$name-${dark ? 'dark' : 'light'}-minimized');
+          await tester.tap(card);
+          await tester.pumpAndSettle();
+          expect(h.shell.visibleComposer, same(composer));
+          expect(composer.text.selection.baseOffset, 8);
+          expect(find.byType(ComposerEditor).hitTestable(), findsOneWidget);
+          await tester.runAsync(composer.finishDraftSaves);
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+  );
 
   {
     for (final dark in [false, true]) {
