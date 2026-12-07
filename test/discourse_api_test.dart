@@ -1656,11 +1656,11 @@ void _feedGroups() {
       },
     );
 
-    for (final siteUrl in [
-      'https://example.com',
-      'https://example.com/forum',
-    ]) {
-      test('follows the next page of a forum at $siteUrl', () async {
+    test('follows pagination for both root and subfolder forums', () async {
+      for (final siteUrl in [
+        'https://example.com',
+        'https://example.com/forum',
+      ]) {
         // Discourse writes a subfolder forum's cursor with that subfolder in
         // front of it, the way its Rails path helpers write every route.
         final subfolder = Uri.parse(siteUrl).path;
@@ -1697,10 +1697,10 @@ void _feedGroups() {
           Uri.parse('$siteUrl/latest.json'),
           Uri.parse('$siteUrl/latest.json?page=1'),
         ]);
-        expect(second.topics.single.id, 2);
+        expect(second.topics.single.id, 2, reason: siteUrl);
         expect(second.nextPagePath, '/latest.json?page=2');
-      });
-    }
+      }
+    });
 
     test('keeps a subfolder forum\'s percent-encoded cursor intact', () async {
       final api = DiscourseApi(
