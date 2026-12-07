@@ -298,42 +298,49 @@ void main() {
     (true, false, TextDirection.rtl),
     (true, true, TextDirection.ltr),
   ];
-  for (final (group, outgoing, direction) in alignmentCases) {
-    testWidgets('group=$group outgoing=$outgoing aligns in $direction', (
-      tester,
-    ) async {
-      final controller = await _controller(
-        _message(author: outgoing ? 1 : 2),
-        channel: _channel(group: group),
-      );
-      await tester.pumpWidget(_tile(controller, direction: direction));
-      await tester.pumpAndSettle();
-      final bubble = tester.getRect(find.byType(DBubbleContent));
-      final content = tester.getRect(find.byType(DMessageContent));
-      final right = direction == TextDirection.rtl;
-      expect(
-        right ? bubble.right : bubble.left,
-        closeTo(right ? content.right : content.left, .01),
-      );
-      final avatar = tester.getRect(find.byType(ChatUserAvatar));
-      expect(
-        right ? avatar.left > bubble.right : avatar.right < bubble.left,
-        isTrue,
-      );
-      expect(avatar.size, const Size.square(28));
-      expect(
-        avatar.top,
-        closeTo(tester.getTopLeft(find.byType(DMessageHeader)).dy, .01),
-      );
-      expect(find.byType(DMessageHeader), findsOneWidget);
-      expect(find.text(outgoing ? 'user1' : 'user2'), findsOneWidget);
-      expect(
-        tester.widget<DBubble>(find.byType(DBubble)).variant,
-        DBubbleVariant.ghost,
-      );
-      expect(bubble.width, closeTo(content.width, .01));
-    });
-  }
+  testWidgets(
+    'direct message bubbles align for each sender and reading direction',
+    (tester) async {
+      for (final (group, outgoing, direction) in alignmentCases) {
+        final controller = await _controller(
+          _message(author: outgoing ? 1 : 2),
+          channel: _channel(group: group),
+        );
+        await tester.pumpWidget(_tile(controller, direction: direction));
+        await tester.pumpAndSettle();
+        final bubble = tester.getRect(find.byType(DBubbleContent));
+        final content = tester.getRect(find.byType(DMessageContent));
+        final right = direction == TextDirection.rtl;
+        expect(
+          right ? bubble.right : bubble.left,
+          closeTo(right ? content.right : content.left, .01),
+        );
+        final avatar = tester.getRect(find.byType(ChatUserAvatar));
+        expect(
+          right ? avatar.left > bubble.right : avatar.right < bubble.left,
+          isTrue,
+        );
+        expect(avatar.size, const Size.square(28));
+        expect(
+          avatar.top,
+          closeTo(tester.getTopLeft(find.byType(DMessageHeader)).dy, .01),
+        );
+        expect(find.byType(DMessageHeader), findsOneWidget);
+        expect(find.text(outgoing ? 'user1' : 'user2'), findsOneWidget);
+        expect(
+          tester.widget<DBubble>(find.byType(DBubble)).variant,
+          DBubbleVariant.ghost,
+        );
+        expect(
+          bubble.width,
+          closeTo(content.width, .01),
+          reason: "$group $outgoing $direction",
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
   group('desktop DM dropdown', () {
     final trigger = find.byKey(const ValueKey('chat-message-more-actions-7'));
@@ -830,46 +837,51 @@ void main() {
     );
   }
 
-  for (final width in [240.0, 720.0]) {
-    for (final direction in TextDirection.values) {
-      testWidgets(
-        'pending DM keeps its bubble size after confirmation at $width in $direction',
-        (tester) async {
-          final controller = await _controller(
-            const ChatMessage(
-              id: 7,
-              channelId: 9,
-              stagedId: 'pending-7',
-              cooked: '',
-              author: ChatMessageAuthor(id: 1, username: 'user1'),
-              optimisticRaw: 'azdz adzaldzlkjzalk',
-              canonicalReceived: false,
-              delivery: ChatMessageDelivery.sending,
-            ),
-          );
-          await tester.pumpWidget(
-            _tile(
-              controller,
-              width: width,
-              direction: direction,
-              theme: AppTheme.dark.copyWith(platform: TargetPlatform.macOS),
-            ),
-          );
-          await tester.pumpAndSettle();
-          final pending = tester.getRect(find.byType(DBubbleContent));
-          controller.chatRecords.put(
-            _site,
-            _message(cooked: '<p>azdz adzaldzlkjzalk</p>'),
-          );
-          await tester.pumpAndSettle();
-          final confirmed = tester.getRect(find.byType(DBubbleContent));
-          expect(confirmed.width, closeTo(pending.width, .01));
-          expect(confirmed.height, closeTo(pending.height, .01));
-          expect(confirmed.right, closeTo(pending.right, .01));
-        },
-      );
+  testWidgets('direct message bubble geometry stays fixed on confirmation', (
+    tester,
+  ) async {
+    for (final width in [240.0, 720.0]) {
+      for (final direction in TextDirection.values) {
+        final controller = await _controller(
+          const ChatMessage(
+            id: 7,
+            channelId: 9,
+            stagedId: 'pending-7',
+            cooked: '',
+            author: ChatMessageAuthor(id: 1, username: 'user1'),
+            optimisticRaw: 'azdz adzaldzlkjzalk',
+            canonicalReceived: false,
+            delivery: ChatMessageDelivery.sending,
+          ),
+        );
+        await tester.pumpWidget(
+          _tile(
+            controller,
+            width: width,
+            direction: direction,
+            theme: AppTheme.dark.copyWith(platform: TargetPlatform.macOS),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final pending = tester.getRect(find.byType(DBubbleContent));
+        controller.chatRecords.put(
+          _site,
+          _message(cooked: '<p>azdz adzaldzlkjzalk</p>'),
+        );
+        await tester.pumpAndSettle();
+        final confirmed = tester.getRect(find.byType(DBubbleContent));
+        expect(
+          confirmed.width,
+          closeTo(pending.width, .01),
+          reason: "$width $direction",
+        );
+        expect(confirmed.height, closeTo(pending.height, .01));
+        expect(confirmed.right, closeTo(pending.right, .01));
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     }
-  }
+  });
 
   for (final projected in [false, true]) {
     testWidgets(
