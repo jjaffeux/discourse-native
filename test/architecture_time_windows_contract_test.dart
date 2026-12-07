@@ -58,20 +58,22 @@ String _code(String path) => File(
 ).readAsLinesSync().map((line) => line.split('//').first).join('\n');
 
 void main() {
-  for (final site in _windowSites.entries) {
-    test('${site.key} measures only its named exceptions', () {
-      expect(
-        _difference.allMatches(_code(site.key)).map((m) => m[0]).toSet(),
-        site.value,
-      );
-    });
-  }
+  test('timer owners measure only their named differences', () {
+    expect({
+      for (final path in _windowSites.keys)
+        path: _difference
+            .allMatches(_code(path))
+            .map((match) => match[0])
+            .toSet(),
+    }, _windowSites);
+  });
 
-  for (final path in _ownedClocks) {
-    test('$path reads only its injected clock', () {
-      expect(_code(path), isNot(contains('DateTime.now()')));
-    });
-  }
+  test('clock owners read only their injected clocks', () {
+    expect([
+      for (final path in _ownedClocks)
+        if (_code(path).contains('DateTime.now()')) path,
+    ], isEmpty);
+  });
 
   test('no library compares a time difference against a window itself', () {
     final compared = {
