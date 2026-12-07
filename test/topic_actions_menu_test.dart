@@ -339,42 +339,52 @@ void main() {
     expect(api.writes, isEmpty);
   });
 
-  for (final (status, enableLabel, disableLabel) in [
-    (TopicStatusProperty.closed, 'Close topic', 'Open topic'),
-    (TopicStatusProperty.archived, 'Archive topic', 'Unarchive topic'),
-    (TopicStatusProperty.visible, 'Make topic visible', 'Make topic unlisted'),
-  ]) {
-    for (final enabled in [false, true]) {
-      final label = enabled ? enableLabel : disableLabel;
-      final opposite = enabled ? disableLabel : enableLabel;
-      testWidgets('$label keeps its intent after a live status refresh', (
-        tester,
-      ) async {
-        final api = _MenuApi();
-        final shell = await _fixture(tester, api);
-        shell.store.put(
-          _site,
-          shell.currentTopic!.withStatus(status, !enabled),
-        );
-        await _pumpButton(tester, shell);
-        final anchor = tester.element(_trigger);
-        await _open(tester);
+  testWidgets(
+    'each retained topic status action keeps its rendered intent after refresh',
+    (tester) async {
+      for (final (status, enableLabel, disableLabel) in [
+        (TopicStatusProperty.closed, 'Close topic', 'Open topic'),
+        (TopicStatusProperty.archived, 'Archive topic', 'Unarchive topic'),
+        (
+          TopicStatusProperty.visible,
+          'Make topic visible',
+          'Make topic unlisted',
+        ),
+      ]) {
+        for (final enabled in [false, true]) {
+          final label = enabled ? enableLabel : disableLabel;
+          final opposite = enabled ? disableLabel : enableLabel;
+          final api = _MenuApi();
+          final shell = await _fixture(tester, api);
+          shell.store.put(
+            _site,
+            shell.currentTopic!.withStatus(status, !enabled),
+          );
+          await _pumpButton(tester, shell);
+          final anchor = tester.element(_trigger);
+          await _open(tester);
 
-        shell.store.put(_site, shell.currentTopic!.withStatus(status, enabled));
-        await _pumpButton(tester, shell);
-        expect(tester.element(_trigger), same(anchor));
-        expect(find.text(label), findsOneWidget);
-        await _choose(tester, label);
+          shell.store.put(
+            _site,
+            shell.currentTopic!.withStatus(status, enabled),
+          );
+          await _pumpButton(tester, shell);
+          expect(tester.element(_trigger), same(anchor));
+          expect(find.text(label), findsOneWidget);
+          await _choose(tester, label);
 
-        expect(api.writes, isEmpty);
-        expect(shell.currentTopic!.statusValue(status), enabled);
-        await _open(tester);
-        await _choose(tester, opposite);
-        expect(api.writes, [_write(status.name, !enabled)]);
-        expect(shell.currentTopic!.statusValue(status), !enabled);
-      });
-    }
-  }
+          expect(api.writes, isEmpty, reason: label);
+          expect(shell.currentTopic!.statusValue(status), enabled);
+          await _open(tester);
+          await _choose(tester, opposite);
+          expect(api.writes, [_write(status.name, !enabled)]);
+          expect(shell.currentTopic!.statusValue(status), !enabled);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+  );
 
   testWidgets('archiving is offered on a topic but not a private message', (
     tester,
@@ -522,53 +532,56 @@ void main() {
     }
   }
 
-  for (final change in ['replacement', 'reconnect', 'direct reconnect']) {
-    for (final rebuild in [false, true]) {
-      testWidgets('old menu rejects $change credentials (rebuild: $rebuild)', (
-        tester,
-      ) async {
-        final api = _MenuApi();
-        if (change == 'replacement') {
-          api
-            ..accounts['original-key'] = _reader
-            ..reader = _replacement;
+  testWidgets(
+    'retained topic actions reject obsolete credentials before and after rebuild',
+    (tester) async {
+      for (final change in ['replacement', 'reconnect', 'direct reconnect']) {
+        for (final rebuild in [false, true]) {
+          final api = _MenuApi();
+          if (change == 'replacement') {
+            api
+              ..accounts['original-key'] = _reader
+              ..reader = _replacement;
+          }
+          final shell = await _fixture(tester, api);
+          final anchor = tester.element(_trigger);
+          await _open(tester);
+          if (change != 'direct reconnect') {
+            await shell.disconnectCurrentInstance();
+          }
+          await shell.connectCurrentInstance();
+          shell.openTopicPost(siteUrl: _site, topicId: 7, postNumber: 1);
+          await shell.loadTopic(7, 'topic');
+          await tester.idle();
+          if (rebuild) await _pumpButton(tester, shell);
+          expect(tester.element(_trigger), same(anchor));
+          expect(shell.currentInstance?.user, api.reader);
+
+          await _choose(tester, 'Close topic');
+          expect(api.writes, isEmpty);
+          expect(shell.currentTopic?.closed, isFalse);
+
+          await _pumpButton(tester, shell);
+          await _open(tester);
+          await _choose(tester, 'Close topic');
+          expect(api.writes, [_write('closed', true, key: 'api-key')]);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
         }
-        final shell = await _fixture(tester, api);
-        final anchor = tester.element(_trigger);
-        await _open(tester);
-        if (change != 'direct reconnect') {
-          await shell.disconnectCurrentInstance();
-        }
-        await shell.connectCurrentInstance();
-        shell.openTopicPost(siteUrl: _site, topicId: 7, postNumber: 1);
-        await shell.loadTopic(7, 'topic');
-        await tester.idle();
-        if (rebuild) await _pumpButton(tester, shell);
-        expect(tester.element(_trigger), same(anchor));
-        expect(shell.currentInstance?.user, api.reader);
+      }
+    },
+  );
 
-        await _choose(tester, 'Close topic');
-        expect(api.writes, isEmpty);
-        expect(shell.currentTopic?.closed, isFalse);
-
-        await _pumpButton(tester, shell);
-        await _open(tester);
-        await _choose(tester, 'Close topic');
-        expect(api.writes, [_write('closed', true, key: 'api-key')]);
-      });
-    }
-  }
-
-  for (final label in [
-    'Unpin topic',
-    'Delete topic',
-    'Recover topic',
-    'Select posts',
-    'Flag topic',
-  ]) {
-    testWidgets('old $label choice cannot act for a replacement account', (
-      tester,
-    ) async {
+  testWidgets('each rendered menu action refuses an account replacement', (
+    tester,
+  ) async {
+    for (final label in [
+      'Unpin topic',
+      'Delete topic',
+      'Recover topic',
+      'Select posts',
+      'Flag topic',
+    ]) {
       final api = _MenuApi(initiallyDeleted: label == 'Recover topic');
       final shell = await _fixture(tester, api);
       await _open(tester, general: label == 'Flag topic');
@@ -580,12 +593,14 @@ void main() {
       await _pumpButton(tester, shell);
       await _choose(tester, label);
 
-      expect(api.writes, isEmpty);
+      expect(api.writes, isEmpty, reason: label);
       expect(shell.topicPostSelectionEnabled(_site, 7), isFalse);
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.byType(PostFlagEditor), findsNothing);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('old menu rejects a replacement controller on the same site', (
     tester,
@@ -619,33 +634,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final label in [
-    'Close topic',
-    'Unpin topic',
-    'Delete topic',
-    'Recover topic',
-    'Select posts',
-    'Flag topic',
-  ]) {
-    testWidgets(
-      'old $label choice rechecks permissions before the next rebuild',
-      (tester) async {
-        final api = _MenuApi(initiallyDeleted: label == 'Recover topic');
-        final shell = await _fixture(tester, api);
-        await _open(tester, general: label == 'Flag topic');
-        shell.store.put(
-          _site,
-          topicPayload(id: 7, title: 'No permissions').detail,
-        );
-        await _choose(tester, label);
+  testWidgets('each rendered menu action rechecks permissions before repaint', (
+    tester,
+  ) async {
+    for (final label in [
+      'Close topic',
+      'Unpin topic',
+      'Delete topic',
+      'Recover topic',
+      'Select posts',
+      'Flag topic',
+    ]) {
+      final api = _MenuApi(initiallyDeleted: label == 'Recover topic');
+      final shell = await _fixture(tester, api);
+      await _open(tester, general: label == 'Flag topic');
+      shell.store.put(
+        _site,
+        topicPayload(id: 7, title: 'No permissions').detail,
+      );
+      await _choose(tester, label);
 
-        expect(api.writes, isEmpty);
-        expect(shell.topicPostSelectionEnabled(_site, 7), isFalse);
-        expect(find.byType(AlertDialog), findsNothing);
-        expect(find.byType(PostFlagEditor), findsNothing);
-      },
-    );
-  }
+      expect(api.writes, isEmpty, reason: label);
+      expect(shell.topicPostSelectionEnabled(_site, 7), isFalse);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(PostFlagEditor), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('a retained menu observes another action becoming busy', (
     tester,
