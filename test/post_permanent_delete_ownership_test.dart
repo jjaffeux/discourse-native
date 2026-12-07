@@ -12,6 +12,7 @@ import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
 import 'support/shell_test_harness.dart';
@@ -175,10 +176,11 @@ void main() {
     }
 
     for (final stage in ['check', 'confirmation', 'credential']) {
-      for (final change in ['permission', 'membership', 'post']) {
-        testWidgets('$targetName rechecks original $change after $stage', (
-          tester,
-        ) async {
+      testWidgets('$targetName rechecks original ownership after $stage', (
+        tester,
+      ) async {
+        for (final change in ['permission', 'membership', 'post']) {
+          SharedPreferences.setMockInitialValues({});
           final api = _DeletionApi();
           final auth = _GatedAuthenticator();
           final controller = await _openTopic(tester, api, authenticator: auth);
@@ -243,8 +245,10 @@ void main() {
             stage == 'check' ? findsNothing : findsOneWidget,
           );
           expect(_writeInFlight(controller, postId), isFalse);
-        }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-      }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
     }
 
     testWidgets('$targetName surfaces the server check refusal', (
