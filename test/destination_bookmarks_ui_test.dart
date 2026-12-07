@@ -269,48 +269,49 @@ void main() {
   );
 
   for (final route in [_page, _category, _chat]) {
-    for (final contextMenu in [false, true]) {
-      testWidgets(
-        'typed content new-tab failures report workspace capacity for ${route.id} with menu $contextMenu',
-        (tester) async {
-          final shell = await tester.runAsync(() => _shell());
-          addTearDown(shell!.dispose);
-          shell.desktopTopicTabs = true;
-          for (var i = 1; i < ForumWorkspace.maximumTabs; i++) {
-            shell.createTab();
-          }
-          final original = shell.activeTab;
-          await _pump(
-            tester,
-            shell,
-            LinkTarget.content(
-              content: route,
-              child: DButton(label: Text(route.title), onPressed: () {}),
-            ),
-          );
-          await tester.tap(
-            find.text(route.title),
-            kind: PointerDeviceKind.mouse,
-            buttons: contextMenu ? kSecondaryMouseButton : kMiddleMouseButton,
-          );
+    testWidgets('new-tab actions report workspace capacity for ${route.id}', (
+      tester,
+    ) async {
+      for (final contextMenu in [false, true]) {
+        final shell = await tester.runAsync(() => _shell());
+        addTearDown(shell!.dispose);
+        shell.desktopTopicTabs = true;
+        for (var i = 1; i < ForumWorkspace.maximumTabs; i++) {
+          shell.createTab();
+        }
+        final original = shell.activeTab;
+        await _pump(
+          tester,
+          shell,
+          LinkTarget.content(
+            content: route,
+            child: DButton(label: Text(route.title), onPressed: () {}),
+          ),
+        );
+        await tester.tap(
+          find.text(route.title),
+          kind: PointerDeviceKind.mouse,
+          buttons: contextMenu ? kSecondaryMouseButton : kMiddleMouseButton,
+        );
+        await tester.pumpAndSettle();
+        if (contextMenu) {
+          await tester.tap(find.text('Open in new main tab'));
           await tester.pumpAndSettle();
-          if (contextMenu) {
-            await tester.tap(find.text('Open in new main tab'));
-            await tester.pumpAndSettle();
-          }
-          expect(shell.activeTab, original);
-          expect(
-            shell.tabsForCurrentForum,
-            hasLength(ForumWorkspace.maximumTabs),
-          );
-          expect(
-            find.text('Close a tab before opening another.'),
-            findsOneWidget,
-          );
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+        }
+        expect(shell.activeTab, original);
+        expect(
+          shell.tabsForCurrentForum,
+          hasLength(ForumWorkspace.maximumTabs),
+        );
+        expect(
+          find.text('Close a tab before opening another.'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    });
   }
 
   testWidgets('typed chat context actions report an unavailable destination', (
