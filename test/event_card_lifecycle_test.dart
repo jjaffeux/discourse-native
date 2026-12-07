@@ -17,7 +17,7 @@ void main() {
   late Map<String, dynamic> current;
   late EventNavigation navigation;
 
-  setUp(() {
+  void resetPorts() {
     ports = EventTestPorts();
     current = eventJson(overrides: {'watching_invitee': watching()});
     ports.transport.responders[read] = (_) => {'event': current};
@@ -28,7 +28,9 @@ void main() {
       ),
       controller: ports.controller,
     );
-  });
+  }
+
+  setUp(resetPorts);
   tearDown(() => ports.close());
 
   Future<void> pumpCard(
@@ -73,10 +75,14 @@ void main() {
     'account',
     'reconnect',
   ]) {
-    for (final withdraw in [false, true]) {
-      testWidgets(
-        '${withdraw ? 'withdrawal' : 'recurring RSVP'} menu opened before $replacement replacement cannot change either owner',
-        (tester) async {
+    testWidgets(
+      'attendance menus retire when the opening $replacement changes',
+      (tester) async {
+        for (final withdraw in [false, true]) {
+          if (withdraw) {
+            ports.close();
+            resetPorts();
+          }
           current = eventJson(
             overrides: {
               'is_public': true,
@@ -178,9 +184,9 @@ void main() {
           expect(ports.channels.channels, isEmpty);
           expect(nextPorts.channels.channels, isEmpty);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+        }
+      },
+    );
   }
 
   for (final withdraw in [false, true]) {
