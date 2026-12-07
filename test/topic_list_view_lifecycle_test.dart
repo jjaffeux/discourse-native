@@ -82,10 +82,10 @@ void main() {
     },
   );
 
-  for (final change in ['focus', 'tab', 'route', 'account', 'controller']) {
-    testWidgets(
-      'delayed adjacent topic command preserves ownership across $change changes',
-      (tester) async {
+  testWidgets(
+    'delayed adjacent navigation remains owned across focus and target changes',
+    (tester) async {
+      for (final change in ['focus', 'tab', 'route', 'account', 'controller']) {
         final api = _ControlledPagingApi();
         final controller = await _controlledShell(api, sites.first);
         addTearDown(controller.dispose);
@@ -150,11 +150,14 @@ void main() {
         expect(
           controller.tabContext(reader).currentContent?.topicId,
           change == 'focus' ? 2 : 1,
+          reason: change,
         );
         expect(tester.takeException(), isNull);
-      },
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
   testWidgets('restores earlier ranges while the long feed stays mounted', (
     tester,
