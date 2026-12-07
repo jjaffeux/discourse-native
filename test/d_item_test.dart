@@ -143,67 +143,70 @@ void main() {
   }
 
   for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
-    for (final kind in ['button', 'checkbox', 'toggle', 'item']) {
-      testWidgets('disabled $kind owns its tap inside an Item on $platform', (
-        tester,
-      ) async {
-        var opened = 0;
-        final focus = FocusNode();
-        addTearDown(focus.dispose);
-        final child = switch (kind) {
-          'button' => const DButton(
-            key: ValueKey('child-control'),
-            onPressed: null,
-            label: Text('Unavailable'),
-          ),
-          'checkbox' => const DCheckbox(
-            key: ValueKey('child-control'),
-            enabled: false,
-            value: false,
-            onChanged: null,
-            semanticLabel: 'Unavailable',
-          ),
-          'toggle' => const DToggle.iconOnly(
-            key: ValueKey('child-control'),
-            enabled: false,
-            icon: Icon(Icons.add),
-            semanticLabel: 'Unavailable',
-          ),
-          _ => DItem(
-            key: const ValueKey('child-control'),
-            enabled: false,
-            fitContent: true,
-            onPressed: () {},
-            children: const [Text('Unavailable')],
-          ),
-        };
-        await tester.pumpWidget(
-          host(
-            DTouchTargets(
-              child: DItem(
-                focusNode: focus,
-                onPressed: () => opened++,
-                children: [
-                  const DItemContent(children: [Text('Message body')]),
-                  child,
-                ],
-              ),
+    testWidgets(
+      'disabled controls own their taps inside an Item on $platform',
+      (tester) async {
+        for (final kind in ['button', 'checkbox', 'toggle', 'item']) {
+          var opened = 0;
+          final focus = FocusNode();
+          addTearDown(focus.dispose);
+          final child = switch (kind) {
+            'button' => const DButton(
+              key: ValueKey('child-control'),
+              onPressed: null,
+              label: Text('Unavailable'),
             ),
-            theme: ThemeData(platform: platform),
-          ),
-        );
-        await tester.tap(find.byKey(const ValueKey('child-control')));
-        await tester.pump();
-        expect(opened, 0);
-        expect(focus.hasFocus, isFalse);
-        await tester.tap(find.text('Message body'));
-        await tester.pump();
-        expect(opened, 1);
-        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        await tester.pump();
-        expect(opened, 2);
-      });
-    }
+            'checkbox' => const DCheckbox(
+              key: ValueKey('child-control'),
+              enabled: false,
+              value: false,
+              onChanged: null,
+              semanticLabel: 'Unavailable',
+            ),
+            'toggle' => const DToggle.iconOnly(
+              key: ValueKey('child-control'),
+              enabled: false,
+              icon: Icon(Icons.add),
+              semanticLabel: 'Unavailable',
+            ),
+            _ => DItem(
+              key: const ValueKey('child-control'),
+              enabled: false,
+              fitContent: true,
+              onPressed: () {},
+              children: const [Text('Unavailable')],
+            ),
+          };
+          await tester.pumpWidget(
+            host(
+              DTouchTargets(
+                child: DItem(
+                  focusNode: focus,
+                  onPressed: () => opened++,
+                  children: [
+                    const DItemContent(children: [Text('Message body')]),
+                    child,
+                  ],
+                ),
+              ),
+              theme: ThemeData(platform: platform),
+            ),
+          );
+          await tester.tap(find.byKey(const ValueKey('child-control')));
+          await tester.pump();
+          expect(opened, 0, reason: kind);
+          expect(focus.hasFocus, isFalse);
+          await tester.tap(find.text('Message body'));
+          await tester.pump();
+          expect(opened, 1);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pump();
+          expect(opened, 2);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   }
 
   testWidgets('phone child control owns its kit touch area inside an Item', (
