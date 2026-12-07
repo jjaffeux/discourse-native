@@ -3614,8 +3614,8 @@ void main() {
       },
     );
 
-    for (final status in [422, 429, 503]) {
-      test('retries token refusal $status and clears it on recovery', () async {
+    test('retries each token refusal and clears it on recovery', () async {
+      for (final status in [422, 429, 503]) {
         var refreshes = 0;
         final adapter = _FakeLiveKitRoomAdapter();
         final media = _liveKitSession(
@@ -3652,8 +3652,8 @@ void main() {
         expect(media.connectionState, VoiceMediaConnectionState.connected);
         expect(media.connectionFailure, isNull);
         expect(adapter.token, 'recovered-token');
-      });
-    }
+      }
+    });
 
     test('stops the token ladder for an ended instance', () async {
       const refusal = WriteException(
@@ -3749,13 +3749,13 @@ void main() {
       );
     }
 
-    for (final endpoint in [
-      'ws://127.0.0.0:7880',
-      'http://127.255.255.255:7880',
-      'ws://DEV.LOCALHOST.:7880',
-      'http://[::1]:7880',
-    ]) {
-      test('connects a room at loopback endpoint $endpoint', () async {
+    test('connects to each supported loopback endpoint', () async {
+      for (final endpoint in [
+        'ws://127.0.0.0:7880',
+        'http://127.255.255.255:7880',
+        'ws://DEV.LOCALHOST.:7880',
+        'http://[::1]:7880',
+      ]) {
         final adapter = _FakeLiveKitRoomAdapter();
         final media = _liveKitSession(adapter, endpoint: endpoint);
         addTearDown(media.dispose);
@@ -3765,8 +3765,8 @@ void main() {
         expect(adapter.calls, ['listen', 'connect']);
         expect(adapter.endpoint, Uri.parse(endpoint).toString());
         expect(adapter.token, 'local-test-token');
-      });
-    }
+      }
+    });
 
     test(
       'coalesces repeated disposal and releases every owned resource',
@@ -3793,12 +3793,12 @@ void main() {
       },
     );
 
-    for (final failingStage in [
-      'cancel-listener',
-      'disconnect',
-      'dispose-room',
-    ]) {
-      test('continues cleanup when $failingStage throws', () async {
+    test('continues media cleanup after each teardown failure', () async {
+      for (final failingStage in [
+        'cancel-listener',
+        'disconnect',
+        'dispose-room',
+      ]) {
         final adapter = _FakeLiveKitRoomAdapter(failingStage: failingStage);
         final media = _liveKitSession(adapter);
         await media.connect();
@@ -3826,8 +3826,8 @@ void main() {
           'dispose-room',
         ]);
         expect(() => media.addListener(() {}), throwsFlutterError);
-      });
-    }
+      }
+    });
 
     test(
       'disconnect settles an in-flight connection before disposal',
