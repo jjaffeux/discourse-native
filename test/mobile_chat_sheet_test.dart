@@ -880,76 +880,76 @@ void main() {
     expect(api.chatBrowseRequested, isEmpty);
   }, variant: _platforms);
 
-  for (final origin in [
-    'channel',
-    'direct',
-    'my-threads',
-    'channel-threads',
-    'channel-info',
-  ]) {
-    testWidgets(
-      'thread opened from $origin dismisses through its parent channel',
-      (tester) async {
-        tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
-        tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 34);
-        final shell = await _fixture(tester, direct: origin == 'direct');
-        final chat = shell.pluginSession.require(chatShellService);
-        if (origin == 'my-threads') chat.openMyThreads();
-        if (origin == 'channel-info') {
-          chat.openChannelInfo(siteUrl: _site, channelId: 10);
-        }
-        if (origin == 'channel-threads') {
-          chat.openChannelThreads(siteUrl: _site, channelId: 10);
-        }
-        await tester.pumpAndSettle();
-        expect(_sheet, findsNothing);
-        final entry = shell.mobileNavigation.entryId;
-        final atRoot = shell.mobileNavigation.atRoot;
-        final route = shell.currentContent?.id;
-        if (origin == 'channel' || origin == 'direct') {
-          shell.openChatChannel(10);
-        }
-        shell.openChatThread(siteUrl: _site, channelId: 10, threadId: 3);
-        await tester.pumpAndSettle();
-        expect(find.byType(ChatThreadView), findsOneWidget);
-        expect(
-          tester.getRect(_sheet).bottom,
-          tester.getRect(find.byKey(const ValueKey('mobile-root'))).bottom,
+  testWidgets('each Chat thread entry dismisses through its parent channel', (
+    tester,
+  ) async {
+    for (final origin in [
+      'channel',
+      'direct',
+      'my-threads',
+      'channel-threads',
+      'channel-info',
+    ]) {
+      tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
+      tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 34);
+      final shell = await _fixture(tester, direct: origin == 'direct');
+      final chat = shell.pluginSession.require(chatShellService);
+      if (origin == 'my-threads') chat.openMyThreads();
+      if (origin == 'channel-info') {
+        chat.openChannelInfo(siteUrl: _site, channelId: 10);
+      }
+      if (origin == 'channel-threads') {
+        chat.openChannelThreads(siteUrl: _site, channelId: 10);
+      }
+      await tester.pumpAndSettle();
+      expect(_sheet, findsNothing);
+      final entry = shell.mobileNavigation.entryId;
+      final atRoot = shell.mobileNavigation.atRoot;
+      final route = shell.currentContent?.id;
+      if (origin == 'channel' || origin == 'direct') {
+        shell.openChatChannel(10);
+      }
+      shell.openChatThread(siteUrl: _site, channelId: 10, threadId: 3);
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatThreadView), findsOneWidget);
+      expect(
+        tester.getRect(_sheet).bottom,
+        tester.getRect(find.byKey(const ValueKey('mobile-root'))).bottom,
+      );
+      expect(tester.getRect(_sheet).top, tester.getRect(_header).bottom + 6);
+      if (origin == 'channel' || origin == 'direct') {
+        await _capture(
+          tester,
+          '${Theme.of(tester.element(_sheet)).platform.name}-$origin-thread-open',
         );
-        expect(tester.getRect(_sheet).top, tester.getRect(_header).bottom + 6);
-        if (origin == 'channel' || origin == 'direct') {
-          await _capture(
-            tester,
-            '${Theme.of(tester.element(_sheet)).platform.name}-$origin-thread-open',
-          );
-        }
-        if (origin == 'channel') {
-          await tester.drag(
-            find
-                .descendant(
-                  of: find.byType(ChatThreadView),
-                  matching: find.byType(DSheetDragRegion),
-                )
-                .hitTestable()
-                .first,
-            const Offset(0, 180),
-          );
-          await tester.pumpAndSettle();
-        } else {
-          await _dismiss(tester);
-        }
-        expect(shell.currentContent?.id, ChatRoute.channel(10).routeId);
-        expect(find.byType(ChatChannelView), findsOneWidget);
+      }
+      if (origin == 'channel') {
+        await tester.drag(
+          find
+              .descendant(
+                of: find.byType(ChatThreadView),
+                matching: find.byType(DSheetDragRegion),
+              )
+              .hitTestable()
+              .first,
+          const Offset(0, 180),
+        );
+        await tester.pumpAndSettle();
+      } else {
         await _dismiss(tester);
-        expect(shell.mobileNavigation.entryId, same(entry));
-        expect(shell.mobileNavigation.atRoot, atRoot);
-        if (!atRoot) expect(shell.currentContent?.id, route);
-        expect(_sheet, findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-      variant: _platforms,
-    );
-  }
+      }
+      expect(shell.currentContent?.id, ChatRoute.channel(10).routeId);
+      expect(find.byType(ChatChannelView), findsOneWidget);
+      await _dismiss(tester);
+      expect(shell.mobileNavigation.entryId, same(entry));
+      expect(shell.mobileNavigation.atRoot, atRoot);
+      if (!atRoot) expect(shell.currentContent?.id, route);
+      expect(_sheet, findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  }, variant: _platforms);
 
   for (final thread in [false, true]) {
     testWidgets(
