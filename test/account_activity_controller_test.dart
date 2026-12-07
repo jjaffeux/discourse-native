@@ -3467,80 +3467,83 @@ void main() {
   });
 
   group('account forgetting and session replacement', () {
-    for (final feed in [
-      (
-        name: 'all',
-        load: (AccountActivityController controller) =>
-            controller.loadNotifications(_connectedInstance()),
-        read: (AccountActivityController controller) =>
-            controller.notificationsFor(_siteUrl),
-      ),
-      (
-        name: 'replies',
-        load: (AccountActivityController controller) =>
-            controller.loadReplyNotifications(_connectedInstance()),
-        read: (AccountActivityController controller) =>
-            controller.replyNotificationsFor(_siteUrl),
-      ),
-      (
-        name: 'likes',
-        load: (AccountActivityController controller) =>
-            controller.loadLikeNotifications(_connectedInstance()),
-        read: (AccountActivityController controller) =>
-            controller.likeNotificationsFor(_siteUrl),
-      ),
-      (
-        name: 'other',
-        load: (AccountActivityController controller) =>
-            controller.loadOtherNotifications(
-              _connectedInstance(),
-              (_) async => const [NotificationTypeName('replied')],
-            ),
-        read: (AccountActivityController controller) =>
-            controller.otherNotificationsFor(_siteUrl),
-      ),
-      (
-        name: 'plugin',
-        load: (AccountActivityController controller) =>
-            controller.loadPluginNotifications(
-              _connectedInstance(),
-              chatNotificationFeed,
-            ),
-        read: (AccountActivityController controller) => controller
-            .pluginNotificationsFor(chatNotificationFeed.id, _siteUrl),
-      ),
-    ]) {
-      test('retirement alone releases the ${feed.name} feed load', () async {
-        final api = _SequencedNotificationsApi(2);
-        final lifecycle = SiteLifecycle();
-        final controller = _controller(
-          api,
-          FakeApiCredentialReader()..keys[_siteUrl] = 'key',
-          lifecycle: lifecycle,
-        );
-        addTearDown(controller.dispose);
-        var retiredCompleted = false;
-        final retired = feed.load(controller);
-        unawaited(retired.then((_) => retiredCompleted = true));
-        await api.started[0].future;
+    test(
+      'retirement releases pending activity across every notification feed',
+      () async {
+        for (final feed in [
+          (
+            name: 'all',
+            load: (AccountActivityController controller) =>
+                controller.loadNotifications(_connectedInstance()),
+            read: (AccountActivityController controller) =>
+                controller.notificationsFor(_siteUrl),
+          ),
+          (
+            name: 'replies',
+            load: (AccountActivityController controller) =>
+                controller.loadReplyNotifications(_connectedInstance()),
+            read: (AccountActivityController controller) =>
+                controller.replyNotificationsFor(_siteUrl),
+          ),
+          (
+            name: 'likes',
+            load: (AccountActivityController controller) =>
+                controller.loadLikeNotifications(_connectedInstance()),
+            read: (AccountActivityController controller) =>
+                controller.likeNotificationsFor(_siteUrl),
+          ),
+          (
+            name: 'other',
+            load: (AccountActivityController controller) =>
+                controller.loadOtherNotifications(
+                  _connectedInstance(),
+                  (_) async => const [NotificationTypeName('replied')],
+                ),
+            read: (AccountActivityController controller) =>
+                controller.otherNotificationsFor(_siteUrl),
+          ),
+          (
+            name: 'plugin',
+            load: (AccountActivityController controller) =>
+                controller.loadPluginNotifications(
+                  _connectedInstance(),
+                  chatNotificationFeed,
+                ),
+            read: (AccountActivityController controller) => controller
+                .pluginNotificationsFor(chatNotificationFeed.id, _siteUrl),
+          ),
+        ]) {
+          final api = _SequencedNotificationsApi(2);
+          final lifecycle = SiteLifecycle();
+          final controller = _controller(
+            api,
+            FakeApiCredentialReader()..keys[_siteUrl] = 'key',
+            lifecycle: lifecycle,
+          );
+          addTearDown(controller.dispose);
+          var retiredCompleted = false;
+          final retired = feed.load(controller);
+          unawaited(retired.then((_) => retiredCompleted = true));
+          await api.started[0].future;
 
-        lifecycle.invalidate(_siteUrl);
-        final replacement = feed.load(controller);
-        await pumpEventQueue();
+          lifecycle.invalidate(_siteUrl);
+          final replacement = feed.load(controller);
+          await pumpEventQueue();
 
-        expect(retiredCompleted, isTrue);
-        expect(api.calls, 2);
-        expect(feed.read(controller).loading, isTrue);
-        api.gates[0].complete();
-        await retired;
-        await pumpEventQueue();
-        expect(feed.load(controller), same(replacement));
-        expect(feed.read(controller).loaded, isFalse);
-        api.gates[1].complete();
-        await replacement;
-        expect(feed.read(controller).loaded, isTrue);
-      });
-    }
+          expect(retiredCompleted, isTrue, reason: feed.name);
+          expect(api.calls, 2);
+          expect(feed.read(controller).loading, isTrue);
+          api.gates[0].complete();
+          await retired;
+          await pumpEventQueue();
+          expect(feed.load(controller), same(replacement));
+          expect(feed.read(controller).loaded, isFalse);
+          api.gates[1].complete();
+          await replacement;
+          expect(feed.read(controller).loaded, isTrue);
+        }
+      },
+    );
 
     test(
       'a completed retired notification load cannot block a later load',
@@ -3719,59 +3722,58 @@ void main() {
       },
     );
 
-    for (final activity
-        in <
-          ({
-            String name,
-            Future<void> Function(
-              AccountActivityController controller,
-              DiscourseInstance instance,
-            )
-            begin,
-          })
-        >[
-          (
-            name: 'totals request',
-            begin: (controller, instance) async {
-              await controller.refresh(instance);
-            },
-          ),
-          (
-            name: 'notification request',
-            begin: (controller, instance) =>
-                controller.loadNotifications(instance),
-          ),
-          (
-            name: 'reply notification request',
-            begin: (controller, instance) =>
-                controller.loadReplyNotifications(instance),
-          ),
-          (
-            name: 'chat notification request',
-            begin: (controller, instance) => controller.loadPluginNotifications(
-              instance,
-              chatNotificationFeed,
-            ),
-          ),
-          (
-            name: 'bookmark request',
-            begin: (controller, instance) => controller.loadBookmarks(instance),
-          ),
-          (
-            name: 'user activity request',
-            begin: (controller, instance) =>
-                controller.loadUserActivity(instance),
-          ),
-          (
-            name: 'mark-read request',
-            begin: (controller, instance) async {
-              controller.readNotification(instance, _notification);
-            },
-          ),
-        ]) {
-      test(
-        'forget during credential lookup prevents stale ${activity.name}',
-        () async {
+    test(
+      'account removal during credential lookup prevents each stale activity dispatch',
+      () async {
+        for (final activity
+            in <
+              ({
+                String name,
+                Future<void> Function(
+                  AccountActivityController controller,
+                  DiscourseInstance instance,
+                )
+                begin,
+              })
+            >[
+              (
+                name: 'totals request',
+                begin: (controller, instance) async {
+                  await controller.refresh(instance);
+                },
+              ),
+              (
+                name: 'notification request',
+                begin: (controller, instance) =>
+                    controller.loadNotifications(instance),
+              ),
+              (
+                name: 'reply notification request',
+                begin: (controller, instance) =>
+                    controller.loadReplyNotifications(instance),
+              ),
+              (
+                name: 'chat notification request',
+                begin: (controller, instance) => controller
+                    .loadPluginNotifications(instance, chatNotificationFeed),
+              ),
+              (
+                name: 'bookmark request',
+                begin: (controller, instance) =>
+                    controller.loadBookmarks(instance),
+              ),
+              (
+                name: 'user activity request',
+                begin: (controller, instance) =>
+                    controller.loadUserActivity(instance),
+              ),
+              (
+                name: 'mark-read request',
+                begin: (controller, instance) async {
+                  controller.readNotification(instance, _notification);
+                },
+              ),
+            ]) {
           final api = _CountingAccountApi();
           final credentials = _GatedCredentialReader();
           final controller = _controller(api, credentials);
@@ -3784,10 +3786,10 @@ void main() {
           await operation;
           await pumpEventQueue();
 
-          expect(api.calls, isEmpty);
-        },
-      );
-    }
+          expect(api.calls, isEmpty, reason: activity.name);
+        }
+      },
+    );
   });
 }
 
