@@ -728,77 +728,74 @@ void main() {
       'invalidation',
       'dispose',
     ]) {
-      for (final outcome in ['success', 'error']) {
-        test(
-          '$abandon suppresses late $stage $outcome during opening',
-          () async {
-            final credentials = _HeldImageCredentials()
-              ..keys[siteUrl] = 'old-key';
-            final held = credentials.hold(stage);
-            final lifecycle = SiteLifecycle();
-            final requests = <http.Request>[];
-            final repository = SiteImageRepository(
-              credentials: credentials,
-              lifecycle: lifecycle,
-              client: MockClient((request) async {
-                requests.add(request);
-                return http.Response.bytes([2], 200);
-              }),
-            );
-            addTearDown(() {
+      test('$abandon suppresses late $stage outcomes during opening', () async {
+        for (final outcome in ['success', 'error']) {
+          final credentials = _HeldImageCredentials()
+            ..keys[siteUrl] = 'old-key';
+          final held = credentials.hold(stage);
+          final lifecycle = SiteLifecycle();
+          final requests = <http.Request>[];
+          final repository = SiteImageRepository(
+            credentials: credentials,
+            lifecycle: lifecycle,
+            client: MockClient((request) async {
+              requests.add(request);
+              return http.Response.bytes([2], 200);
+            }),
+          );
+          addTearDown(() {
+            repository.dispose();
+            held.release();
+          });
+          final stale = repository.load(siteUrl: siteUrl, url: secureUrl);
+          await held.started.future;
+
+          switch (abandon) {
+            case 'replacement' || 'invalidation':
+              lifecycle.invalidate(siteUrl);
+            case 'forget':
+              // The lease remains current; forget must retire the opening.
+              repository.forget(siteUrl);
+            case 'dispose':
               repository.dispose();
-              held.release();
-            });
-            final stale = repository.load(siteUrl: siteUrl, url: secureUrl);
-            await held.started.future;
+          }
+          final replaces = abandon == 'replacement' || abandon == 'forget';
+          SiteImageBytes? fresh;
+          if (replaces) {
+            credentials.keys[siteUrl] = 'new-key';
+            final pending = repository.load(siteUrl: siteUrl, url: secureUrl);
+            expect(credentials.keyReads, [siteUrl, siteUrl]);
+            fresh = await pending;
+            expect(fresh?.bytes, [2]);
+          }
 
-            switch (abandon) {
-              case 'replacement' || 'invalidation':
-                lifecycle.invalidate(siteUrl);
-              case 'forget':
-                // The lease remains current; forget must retire the opening.
-                repository.forget(siteUrl);
-              case 'dispose':
-                repository.dispose();
-            }
-            final replaces = abandon == 'replacement' || abandon == 'forget';
-            SiteImageBytes? fresh;
-            if (replaces) {
-              credentials.keys[siteUrl] = 'new-key';
-              final pending = repository.load(siteUrl: siteUrl, url: secureUrl);
-              expect(credentials.keyReads, [siteUrl, siteUrl]);
-              fresh = await pending;
-              expect(fresh?.bytes, [2]);
-            }
+          if (outcome == 'error') {
+            held.result.completeError(StateError('retired credentials'));
+          } else {
+            held.result.complete('old-credential');
+          }
+          expect(await stale, isNull, reason: outcome);
 
-            if (outcome == 'error') {
-              held.result.completeError(StateError('retired credentials'));
-            } else {
-              held.result.complete('old-credential');
-            }
-            expect(await stale, isNull);
-
-            // A retired key lookup must not continue into the client ID reader.
+          // A retired key lookup must not continue into the client ID reader.
+          expect(
+            credentials.clientIdReads,
+            (stage == 'client ID' ? 1 : 0) + (replaces ? 1 : 0),
+          );
+          expect(
+            repository.cached(siteUrl: siteUrl, url: secureUrl),
+            same(fresh),
+          );
+          if (replaces) {
             expect(
-              credentials.clientIdReads,
-              (stage == 'client ID' ? 1 : 0) + (replaces ? 1 : 0),
-            );
-            expect(
-              repository.cached(siteUrl: siteUrl, url: secureUrl),
+              await repository.load(siteUrl: siteUrl, url: secureUrl),
               same(fresh),
             );
-            if (replaces) {
-              expect(
-                await repository.load(siteUrl: siteUrl, url: secureUrl),
-                same(fresh),
-              );
-            }
-            expect(requests.map(_requestIdentity), [
-              if (replaces) ('GET', secureUrl, 'new-key', 'new-client'),
-            ]);
-          },
-        );
-      }
+          }
+          expect(requests.map(_requestIdentity), [
+            if (replaces) ('GET', secureUrl, 'new-key', 'new-client'),
+          ]);
+        }
+      });
     }
 
     test(
@@ -965,8 +962,8 @@ void main() {
   };
   for (final MapEntry(key: abandon, value: responses)
       in lateResponses.entries) {
-    for (final lateResponse in responses) {
-      test('$abandon aborts transfers and rejects late $lateResponse', () async {
+    test('$abandon aborts transfers and rejects late responses', () async {
+      for (final lateResponse in responses) {
         final credentials = FakeApiCredentialReader()
           ..keys[siteUrl] = 'old-key';
         final lifecycle = SiteLifecycle();
@@ -1017,7 +1014,7 @@ void main() {
             ),
           );
         }
-        expect(await stale, isNull);
+        expect(await stale, isNull, reason: lateResponse);
         expect(
           client.requests.where((r) => r.url.path == '/late-authenticated-hop'),
           isEmpty,
@@ -1032,8 +1029,8 @@ void main() {
         expect(client.closed, isFalse);
         expect((await client.get(Uri.parse('$siteUrl/shared'))).bodyBytes, [2]);
         expect(await repository.load(siteUrl: siteUrl, url: secureUrl), isNull);
-      });
-    }
+      }
+    });
   }
 
   test(
