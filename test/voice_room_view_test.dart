@@ -3681,169 +3681,174 @@ void _joinLoadingTests() {
     await tester.pump();
   });
 
-  for (final mobile in [true, false]) {
-    testWidgets(
-      'join loading covers request and connection on ${mobile ? 'mobile' : 'desktop'}',
-      (tester) async {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = mobile
-            ? const Size(390, 844)
-            : const Size(1000, 800);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        addTearDown(tester.view.resetPhysicalSize);
-        final room = _room(participants: const []);
-        final harness = _Harness(joinRoom: room);
-        addTearDown(harness.dispose);
-        final requestGate = Completer<Map<String, dynamic>>();
-        final connectGate = Completer<void>();
-        harness.media.nextConnectGate = connectGate;
-        harness.transport.responders['POST /voice/rooms/7/join.json'] = (_) =>
-            requestGate.future;
-        harness.transport.responses['GET /voice/rooms.json'] = {
-          'rooms': [_joinPayload(room)['room']],
-        };
-        await harness.controller.ensureLoaded(_siteUrl);
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: ThemeData(
-              platform: mobile ? TargetPlatform.iOS : TargetPlatform.macOS,
-            ),
-            home: Scaffold(
-              body: VoiceRoomView(
-                roomId: room.id,
-                controller: harness.controller,
-                shell: _voiceShell(
-                  harness.controller,
-                  site: const PluginRouteSite(
-                    url: _siteUrl,
-                    title: 'Voice',
-                    isConnected: true,
-                  ),
+  testWidgets('join loading covers request and connection at both widths', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final mobile in [true, false]) {
+      tester.view.physicalSize = mobile
+          ? const Size(390, 844)
+          : const Size(1000, 800);
+      final room = _room(participants: const []);
+      final harness = _Harness(joinRoom: room);
+      addTearDown(harness.dispose);
+      final requestGate = Completer<Map<String, dynamic>>();
+      final connectGate = Completer<void>();
+      harness.media.nextConnectGate = connectGate;
+      harness.transport.responders['POST /voice/rooms/7/join.json'] = (_) =>
+          requestGate.future;
+      harness.transport.responses['GET /voice/rooms.json'] = {
+        'rooms': [_joinPayload(room)['room']],
+      };
+      await harness.controller.ensureLoaded(_siteUrl);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            platform: mobile ? TargetPlatform.iOS : TargetPlatform.macOS,
+          ),
+          home: Scaffold(
+            body: VoiceRoomView(
+              roomId: room.id,
+              controller: harness.controller,
+              shell: _voiceShell(
+                harness.controller,
+                site: const PluginRouteSite(
+                  url: _siteUrl,
+                  title: 'Voice',
+                  isConnected: true,
                 ),
               ),
             ),
           ),
-        );
-        final button = find.widgetWithText(DButton, 'Join room');
-        final leave = mobile
-            ? find.byTooltip('Leave room')
-            : find.text('Leave room');
-        expect(tester.widget<DButton>(button).loading, isFalse);
+        ),
+      );
+      final button = find.widgetWithText(DButton, 'Join room');
+      final leave = mobile
+          ? find.byTooltip('Leave room')
+          : find.text('Leave room');
+      expect(tester.widget<DButton>(button).loading, isFalse);
 
-        await tester.tap(button);
-        await tester.pump();
-        expect(harness.controller.call, isNull);
-        expect(tester.widget<DButton>(button).loading, isTrue);
-        expect(
-          find.descendant(of: button, matching: find.byType(DSpinner)),
-          findsOneWidget,
-        );
-        await tester.tap(button);
-        await tester.pump();
-        expect(
-          harness.transport.writes.where((w) => w.path.endsWith('/join.json')),
-          hasLength(1),
-        );
+      await tester.tap(button);
+      await tester.pump();
+      expect(harness.controller.call, isNull);
+      expect(tester.widget<DButton>(button).loading, isTrue);
+      expect(
+        find.descendant(of: button, matching: find.byType(DSpinner)),
+        findsOneWidget,
+      );
+      await tester.tap(button);
+      await tester.pump();
+      expect(
+        harness.transport.writes.where((w) => w.path.endsWith('/join.json')),
+        hasLength(1),
+      );
 
-        requestGate.complete(_joinPayload(room));
-        await tester.pump();
-        expect(harness.controller.call?.status, VoiceCallStatus.joining);
-        expect(tester.widget<DButton>(button).loading, isTrue);
-        expect(leave, findsNothing);
+      requestGate.complete(_joinPayload(room));
+      await tester.pump();
+      expect(harness.controller.call?.status, VoiceCallStatus.joining);
+      expect(tester.widget<DButton>(button).loading, isTrue);
+      expect(leave, findsNothing);
 
-        connectGate.complete();
-        await tester.pumpAndSettle();
-        expect(harness.controller.call?.status, VoiceCallStatus.connected);
-        expect(button, findsNothing);
-        expect(leave, findsOneWidget);
-        expect(tester.takeException(), isNull);
-        harness.dispose();
-      },
-    );
-  }
+      connectGate.complete();
+      await tester.pumpAndSettle();
+      expect(harness.controller.call?.status, VoiceCallStatus.connected);
+      expect(button, findsNothing);
+      expect(leave, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      harness.dispose();
+    }
+  });
 
-  for (final compact in [false, true]) {
-    testWidgets(
-      'join loading is shared with ${compact ? 'sidebar' : 'inbox'} and clears for retry',
-      (tester) async {
-        final room = _room(participants: const []);
-        final harness = _Harness(joinRoom: room);
-        addTearDown(harness.dispose);
-        final requestGate = Completer<Map<String, dynamic>>();
-        harness.transport.responders['POST /voice/rooms/7/join.json'] = (_) =>
-            requestGate.future;
-        harness.transport.responses['GET /voice/rooms.json'] = {
-          'rooms': [_joinPayload(room)['room']],
-        };
-        await harness.controller.ensureLoaded(_siteUrl);
-        final inbox = VoiceChatInbox(
+  testWidgets(
+    'join loading is shared with sidebar and inbox and clears for retry',
+    (tester) async {
+      final room = _room(participants: const []);
+      final harness = _Harness(joinRoom: room);
+      addTearDown(harness.dispose);
+      const joinPath = '/voice/rooms/7/join.json';
+      harness.transport.responses['GET /voice/rooms.json'] = {
+        'rooms': [_joinPayload(room)['room']],
+      };
+      await harness.controller.ensureLoaded(_siteUrl);
+      final inbox = VoiceChatInbox(
+        harness.controller,
+        _voiceShell(
           harness.controller,
-          _voiceShell(
-            harness.controller,
-            site: const PluginRouteSite(
-              url: _siteUrl,
-              title: 'Voice',
-              isConnected: true,
-            ),
+          site: const PluginRouteSite(
+            url: _siteUrl,
+            title: 'Voice',
+            isConnected: true,
           ),
-        );
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Column(
-                children: [
+        ),
+      );
+      final rows = [
+        find.byKey(const ValueKey('inbox-room')),
+        find.byKey(const ValueKey('sidebar-room')),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                for (final (compact, key) in const [
+                  (false, ValueKey('inbox-room')),
+                  (true, ValueKey('sidebar-room')),
+                ])
                   ListenableBuilder(
                     listenable: inbox,
                     builder: (context, _) => ChatInboxRoomRow(
+                      key: key,
                       room: inbox.rooms(_siteUrl).single,
                       compact: compact,
                     ),
                   ),
-                  Expanded(
-                    child: VoiceRoomContent(
-                      controller: harness.controller,
-                      room: room,
-                      call: null,
-                      siteUrl: _siteUrl,
-                      siteName: 'Voice',
-                      currentUserId: 1,
-                      recordingEnabled: false,
-                      error: null,
-                    ),
+                Expanded(
+                  child: VoiceRoomContent(
+                    controller: harness.controller,
+                    room: room,
+                    call: null,
+                    siteUrl: _siteUrl,
+                    siteName: 'Voice',
+                    currentUserId: 1,
+                    recordingEnabled: false,
+                    error: null,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        );
-        final row = find.byType(ChatInboxRoomRow);
-        final button = find.widgetWithText(DButton, 'Join room');
+        ),
+      );
+      final button = find.widgetWithText(DButton, 'Join room');
+      final writes = harness.transport.writes.where(
+        (write) => write.path == joinPath,
+      );
+      Finder item(Finder row) =>
+          find.descendant(of: row, matching: find.byType(DItem));
+
+      for (final (index, origin) in rows.indexed) {
+        final request = Completer<Map<String, dynamic>>();
+        harness.transport.responders['POST $joinPath'] = (_) => request.future;
         await tester.tap(
-          find.descendant(of: row, matching: find.text('Lounge')),
+          find.descendant(of: origin, matching: find.text('Lounge')),
         );
         await tester.pump();
         expect(tester.widget<DButton>(button).loading, isTrue);
-        expect(
-          find.descendant(of: row, matching: find.byType(DSpinner)),
-          findsOneWidget,
-        );
-        expect(
-          tester
-              .widget<DItem>(
-                find.descendant(of: row, matching: find.byType(DItem)),
-              )
-              .enabled,
-          isFalse,
-        );
-        await tester.tap(row);
+        for (final row in rows) {
+          expect(
+            find.descendant(of: row, matching: find.byType(DSpinner)),
+            findsOneWidget,
+          );
+          expect(tester.widget<DItem>(item(row)).enabled, isFalse);
+          await tester.tap(row);
+        }
         await tester.tap(button);
         await tester.pump();
-        expect(
-          harness.transport.writes.where((w) => w.path.endsWith('/join.json')),
-          hasLength(1),
-        );
+        expect(writes, hasLength(index + 1));
 
-        requestGate.completeError(
+        request.completeError(
           const WriteException(
             WriteFailure.forbidden,
             errors: ['Room unavailable'],
@@ -3853,27 +3858,19 @@ void _joinLoadingTests() {
         await tester.pumpAndSettle();
         expect(tester.widget<DButton>(button).loading, isFalse);
         expect(find.byType(DSpinner), findsNothing);
-        expect(
-          tester
-              .widget<DItem>(
-                find.descendant(of: row, matching: find.byType(DItem)),
-              )
-              .enabled,
-          isTrue,
-        );
+        for (final row in rows) {
+          expect(tester.widget<DItem>(item(row)).enabled, isTrue);
+        }
+      }
 
-        harness.transport.responders.remove('POST /voice/rooms/7/join.json');
-        await tester.tap(button);
-        await tester.pumpAndSettle();
-        expect(harness.controller.call?.status, VoiceCallStatus.connected);
-        expect(
-          harness.transport.writes.where((w) => w.path.endsWith('/join.json')),
-          hasLength(2),
-        );
-        harness.dispose();
-      },
-    );
-  }
+      harness.transport.responders.remove('POST $joinPath');
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(harness.controller.call?.status, VoiceCallStatus.connected);
+      expect(writes, hasLength(3));
+      harness.dispose();
+    },
+  );
 }
 
 void _roomSurfaceTests() {
