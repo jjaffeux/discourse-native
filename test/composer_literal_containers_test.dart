@@ -151,26 +151,26 @@ void main() {
     }
   }
 
-  for (final prefix in [
-    '<!--\n```\n--> ',
-    '[code]\n<!-- unclosed\n[/code]',
-    '<!--\n[code]\n-->',
-    '`<!--`',
-    r' \``',
-    '```\n<!--\n```',
-    '    <!--',
-    '- ```\n  <!--\n  ```',
-  ]) {
-    test('literal delimiters preserve following active image: $prefix', () {
+  test('masked literal delimiters preserve the following active image', () {
+    for (final prefix in [
+      '<!--\n```\n--> ',
+      '[code]\n<!-- unclosed\n[/code]',
+      '<!--\n[code]\n-->',
+      '`<!--`',
+      r' \``',
+      '```\n<!--\n```',
+      '    <!--',
+      '- ```\n  <!--\n  ```',
+    ]) {
       final source = '$prefix\n\n$image';
       final block = parseComposerImages(
         source,
         codeRanges: markdownCodeRanges(source),
       ).single;
-      expect(block.start, source.lastIndexOf(image));
-      expect(block.source, image);
-    });
-  }
+      expect(block.start, source.lastIndexOf(image), reason: prefix);
+      expect(block.source, image, reason: prefix);
+    }
+  });
 
   test(
     'inline BBCode uses its first closer and unclosed code stays ordinary',
@@ -499,51 +499,52 @@ void main() {
     );
   });
 
-  for (final header in ['| A | B <!--', '| A | B [code]']) {
-    test('inline containers cannot claim active table rows $header', () {
+  test('inline containers preserve active and editable table rows', () {
+    for (final header in ['| A | B <!--', '| A | B [code]']) {
       final source = '$header\n| --- | --- |\n| x | y |\n--> | z |';
       final block = parseComposerTables(source).single;
       expect(block.columnCount, 2);
       expect(block.rowCount, 2);
-      expect(block.source, source);
+      expect(block.source, source, reason: header);
       expect(
         block.editCell(1, 0, 'edited'),
         source.replaceFirst('| x |', '| edited |'),
       );
-    });
-  }
+    }
+  });
 
-  for (final codeSource in [
-    '    $image',
-    '\t$image',
-    '- Parent\n\n      $image',
-  ]) {
-    test('indented code excludes projected images: $codeSource', () {
+  test('top-level and nested indented code exclude projected images', () {
+    for (final codeSource in [
+      '    $image',
+      '\t$image',
+      '- Parent\n\n      $image',
+    ]) {
       expect(
         parseComposerImages(
           '$codeSource\n\n$image',
         ).map((block) => block.start),
         [codeSource.length + 2],
+        reason: codeSource,
       );
-    });
-  }
+    }
+  });
 
-  for (final prefix in [
-    '> [code]\n> $image\n> [/code]',
-    '> <!--\n> $image\n> -->',
-    '> ```\n> <!--\n> ```',
-    '- [code]\n  $image\n  [/code]',
-    '- <!--\n  $image\n  -->',
-    'prose [code]\n$image\n[/code]',
-    '[CODE]\n[code]\n$image\n[/code]\n$image\n[/CODE]',
-  ]) {
-    test('nested literal contexts preserve active image $prefix', () {
+  test('nested literal contexts preserve the following active image', () {
+    for (final prefix in [
+      '> [code]\n> $image\n> [/code]',
+      '> <!--\n> $image\n> -->',
+      '> ```\n> <!--\n> ```',
+      '- [code]\n  $image\n  [/code]',
+      '- <!--\n  $image\n  -->',
+      'prose [code]\n$image\n[/code]',
+      '[CODE]\n[code]\n$image\n[/code]\n$image\n[/CODE]',
+    ]) {
       final source = '$prefix\n\n$image';
       expect(parseComposerImages(source).map((block) => block.start), [
         source.lastIndexOf(image),
-      ]);
-    });
-  }
+      ], reason: prefix);
+    }
+  });
 
   test(
     'cooker grammar agrees for complete inline nested and unclosed code',
@@ -641,51 +642,51 @@ void main() {
     },
   );
 
-  for (final (name, outer, closer, outerImages, outerLinks) in [
-    (
-      'image destination comment',
-      '![caption](https://example.test/a<!--.png)',
-      '-->',
-      1,
-      0,
-    ),
-    (
-      'link destination comment',
-      '[caption](https://example.test/a<!--)',
-      '-->',
-      0,
-      1,
-    ),
-    (
-      'image destination BBCode',
-      '![caption](https://example.test/a[code].png)',
-      '[/code]',
-      1,
-      0,
-    ),
-    (
-      'link destination BBCode',
-      '[caption](https://example.test/a[code])',
-      '[/code]',
-      0,
-      1,
-    ),
-    (
-      'image label BBCode',
-      '![caption [code]](https://example.test/a.png)',
-      '[/code]',
-      0,
-      0,
-    ),
-    (
-      'link label BBCode',
-      '[caption [code]](https://example.test/a)',
-      '[/code]',
-      0,
-      1,
-    ),
-  ]) {
-    test('token boundary preserves later active image: $name', () {
+  test('raw token boundaries preserve the later active image', () {
+    for (final (name, outer, closer, outerImages, outerLinks) in [
+      (
+        'image destination comment',
+        '![caption](https://example.test/a<!--.png)',
+        '-->',
+        1,
+        0,
+      ),
+      (
+        'link destination comment',
+        '[caption](https://example.test/a<!--)',
+        '-->',
+        0,
+        1,
+      ),
+      (
+        'image destination BBCode',
+        '![caption](https://example.test/a[code].png)',
+        '[/code]',
+        1,
+        0,
+      ),
+      (
+        'link destination BBCode',
+        '[caption](https://example.test/a[code])',
+        '[/code]',
+        0,
+        1,
+      ),
+      (
+        'image label BBCode',
+        '![caption [code]](https://example.test/a.png)',
+        '[/code]',
+        0,
+        0,
+      ),
+      (
+        'link label BBCode',
+        '[caption [code]](https://example.test/a)',
+        '[/code]',
+        0,
+        1,
+      ),
+    ]) {
       const active = '![active](https://example.test/b.png)';
       final source = '$outer\n$active\n$closer';
       final images = parseComposerImages(source);
@@ -693,28 +694,28 @@ void main() {
         if (outerImages > 0) 0,
         source.indexOf(active),
       ]);
-      expect(images.last.source, active);
+      expect(images.last.source, active, reason: name);
       expect(
         parseComposerLinks(source, enableLinkify: false),
         hasLength(outerLinks),
       );
-    });
-  }
+    }
+  });
 
-  for (final outer in [
-    '[caption <!-- [ -->](https://example.test/a<!--)',
-    '[caption <!-- ](fake) -->](https://example.test/a<!--)',
-    '![caption <!-- [ -->](https://example.test/a[code].png)',
-    '![caption <!-- ](fake) -->](https://example.test/a[code].png)',
-  ]) {
-    test('closed label comment cannot poison token boundary: $outer', () {
+  test('closed label comments preserve the later image boundary', () {
+    for (final outer in [
+      '[caption <!-- [ -->](https://example.test/a<!--)',
+      '[caption <!-- ](fake) -->](https://example.test/a<!--)',
+      '![caption <!-- [ -->](https://example.test/a[code].png)',
+      '![caption <!-- ](fake) -->](https://example.test/a[code].png)',
+    ]) {
       const active = '![active](https://example.test/b.png)';
       final source = '$outer\n$active\n[/code] -->';
       final block = parseComposerImages(source).last;
       expect(block.start, source.indexOf(active));
-      expect(block.source, active);
-    });
-  }
+      expect(block.source, active, reason: outer);
+    }
+  });
 
   test(
     'indented fence-like source preserves a following active image',
@@ -753,20 +754,21 @@ void main() {
     expect(block.source, active);
   });
 
-  for (final outer in [
-    '![caption <!--](https://example.test/a.png)',
-    '[caption <!--](https://example.test/a)',
-  ]) {
-    test('cross-label HTML comment retains later image ownership: $outer', () {
+  test('cross-label HTML comments retain later image ownership', () {
+    for (final outer in [
+      '![caption <!--](https://example.test/a.png)',
+      '[caption <!--](https://example.test/a)',
+    ]) {
       const active = '![active](https://example.test/b.png)';
       final source = '$outer\n$active\n-->';
       expect(
         parseComposerImages(source).map((block) => block.start),
         isNot(contains(source.indexOf(active))),
+        reason: outer,
       );
       expect(parseComposerLinks(source, enableLinkify: false), isEmpty);
-    });
-  }
+    }
+  });
 
   test(
     'actual cooker hides comments and renders BBCode code literally',

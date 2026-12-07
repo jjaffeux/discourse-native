@@ -74,7 +74,7 @@ void main() {
     );
   });
 
-  test('slash commands stay closed in HTML comments and BBCode code', () {
+  test('slash commands respect literal delimiters and escaped backticks', () {
     for (final source in ['<!-- /bold -->', '[code]\n/bold\n[/code]']) {
       final caret = source.indexOf('/bold') + '/bold'.length;
       expect(
@@ -88,29 +88,18 @@ void main() {
         reason: source,
       );
     }
-    const source = '<!-- ` --> /bold';
-    expect(
-      composerSlashQuery(
-        const TextEditingValue(
-          text: source,
-          selection: TextSelection.collapsed(offset: source.length),
-        ),
-      )?.query,
-      'bold',
-    );
-  });
-
-  test('slash commands remain available after an escaped backtick', () {
-    const source = r'Type \` then /bold';
-    expect(
-      composerSlashQuery(
-        const TextEditingValue(
-          text: source,
-          selection: TextSelection.collapsed(offset: source.length),
-        ),
-      )?.query,
-      'bold',
-    );
+    for (final source in ['<!-- ` --> /bold', r'Type \` then /bold']) {
+      expect(
+        composerSlashQuery(
+          TextEditingValue(
+            text: source,
+            selection: TextSelection.collapsed(offset: source.length),
+          ),
+        )?.query,
+        'bold',
+        reason: source,
+      );
+    }
   });
 
   Future<ComposerController> pump(
