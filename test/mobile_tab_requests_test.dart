@@ -113,29 +113,36 @@ Future<void> _showInBar(WidgetTester tester, String tab) async {
 }
 
 void main() {
-  for (final (tab, path) in [
-    ('messages', '/topics/private-messages/reader.json'),
-    ('users', '/directory_items.json'),
-    ('destination/user-bookmarks', '/bookmarks.json'),
-    ('destination/all-categories', '/categories.json'),
-    ('destination/groups', '/groups.json'),
-    ('destination/badges', '/badges.json'),
-  ]) {
-    testWidgets(
-      'rapid $tab taps share a pending request',
-      (tester) async {
-        final api = _TabApi();
-        await pumpShell(
-          tester,
-          phone,
-          api: api,
-          instances: [
-            instance(
-              'meta.discourse.org',
-            ).copyWith(user: _user, config: const SiteConfig()),
-          ],
-          authenticator: FakeAuthenticator()..keys[_site] = 'key',
-        );
+  testWidgets(
+    'rapid tab taps share the selected pending request',
+    (tester) async {
+      final api = _TabApi();
+      await pumpShell(
+        tester,
+        phone,
+        api: api,
+        instances: [
+          instance(
+            'meta.discourse.org',
+          ).copyWith(user: _user, config: const SiteConfig()),
+        ],
+        authenticator: FakeAuthenticator()..keys[_site] = 'key',
+      );
+      final shell = ShellScope.read(
+        tester.element(find.byType(MobileForumRoot)),
+      );
+      for (final (tab, path) in [
+        ('messages', '/topics/private-messages/reader.json'),
+        ('destination/user-bookmarks', '/bookmarks.json'),
+        ('destination/all-categories', '/categories.json'),
+        ('destination/groups', '/groups.json'),
+        ('destination/badges', '/badges.json'),
+        // Leave the Users table mounted for the accessibility teardown.
+        ('users', '/directory_items.json'),
+      ]) {
+        shell.openMobileHome();
+        await tester.pumpAndSettle();
+        expect(shell.mobileNavigation.tab.name, 'topics', reason: tab);
         await _showInBar(tester, tab);
         final gate = Completer<void>();
         addTearDown(() {
@@ -154,26 +161,30 @@ void main() {
           await tester.tap(button);
           await tester.pump(const Duration(milliseconds: 20));
         }
-        expect(requests() - before, 1);
+        expect(requests() - before, 1, reason: tab);
         gate.complete();
         await tester.pumpAndSettle();
-        expect(requests() - before, 1);
-        final shell = ShellScope.read(
-          tester.element(find.byType(MobileForumRoot)),
-        );
+        expect(requests() - before, 1, reason: tab);
         expect(shell.mobileNavigation.tab.name, tab);
 
         await tester.tap(button);
         await tester.pumpAndSettle();
-        expect(requests() - before, tab == 'destination/groups' ? 1 : 2);
+        expect(
+          requests() - before,
+          tab == 'destination/groups' ? 1 : 2,
+          reason: tab,
+        );
+        api.pendingPath = null;
+        api.readGate = null;
+        api.feedGates.remove(path);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   for (final tab in [
     'panel/chat',
