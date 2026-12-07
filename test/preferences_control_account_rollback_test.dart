@@ -52,10 +52,10 @@ enum _Control { timezone, notify, plugin }
 void main() {
   setUpAll(TimezoneEnvironment.instance.ensureDatabase);
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final operation in _Operation.values) {
-    testWidgets(
-      'native preference controls keep their rendered account after ${operation.name}',
-      (tester) async {
+  testWidgets(
+    'native preference controls keep their rendering account through rollback',
+    (tester) async {
+      for (final operation in _Operation.values) {
         for (final control in _Control.values) {
           for (final repaint in [
             false,
@@ -161,14 +161,14 @@ void main() {
             await tester.pumpAndSettle();
           }
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 bool _chosen(UserPreferences draft, _Control control) => switch (control) {
