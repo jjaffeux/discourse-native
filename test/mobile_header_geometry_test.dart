@@ -9,15 +9,15 @@ import 'support/fakes.dart';
 import 'support/topic_post_list.dart';
 
 void main() {
-  for (final (width, scale) in [
-    (390.0, 1.0),
-    (320.0, 1.0),
-    (390.0, 2.0),
-    (320.0, 2.0),
-  ]) {
-    testWidgets(
-      'mobile header keeps one height across pages at $width and ${scale}x',
-      (tester) async {
+  testWidgets(
+    'mobile header keeps its height across pages and viewport sizes',
+    (tester) async {
+      for (final (width, scale) in [
+        (390.0, 1.0),
+        (320.0, 1.0),
+        (390.0, 2.0),
+        (320.0, 2.0),
+      ]) {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         final shell = await pumpMobileShellFixture(
@@ -55,9 +55,21 @@ void main() {
         final homeCenter = tester.getCenter(home);
         if (scale == 1) expect(initial.height, 56);
         void expectStable(String state) {
-          expect(tester.getRect(header), initial, reason: state);
-          expect(tester.getCenter(home), homeCenter, reason: state);
-          expect(tester.takeException(), isNull, reason: state);
+          expect(
+            tester.getRect(header),
+            initial,
+            reason: '$width at ${scale}x: $state',
+          );
+          expect(
+            tester.getCenter(home),
+            homeCenter,
+            reason: '$width at ${scale}x: $state',
+          );
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '$width at ${scale}x: $state',
+          );
         }
 
         await tester.tap(find.byKey(const ValueKey('topic-card-7')));
@@ -96,11 +108,13 @@ void main() {
           await tester.pumpAndSettle();
           expectStable(name);
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 }
