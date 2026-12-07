@@ -8,6 +8,7 @@ import 'package:discourse_native/src/plugins/chat/chat_channel_info_view.dart';
 import 'package:discourse_native/src/plugins/chat/chat_plugin_data.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -51,178 +52,191 @@ void main() {
     for (final operation in operations) {
       testWidgets(
         'the ${action.name} modal ${operation == _Operation.unchanged ? 'saves in its opening session' : 'rejects ${operation.name} session replacement'}',
-        (tester) async {
-          final channel = ChatChannel(
-            id: 9,
-            title: 'Support',
-            slug: 'support',
-            description: 'Original description',
-            kind: ChatChannelKind.category,
-            status: action == _Action.reopen
-                ? ChatChannelStatus.closed
-                : ChatChannelStatus.open,
-            membership: const ChatMembership(following: true),
-          );
-          final site = instance('meta.discourse.org').copyWith(user: _user);
-          final store = _FailingStore([site]);
-          final gate = operation == _Operation.failedReconnectWhileSaving
-              ? Completer<void>()
-              : null;
-          addTearDown(() {
-            if (gate != null && !gate.isCompleted) gate.complete();
-          });
-          final api = _ModalApi(channel, gate: gate);
-          await pumpShell(
-            tester,
-            defaultTargetPlatform == TargetPlatform.macOS ? desktop : phone,
-            instances: [site],
-            store: store,
-            api: api,
-            authenticator: FakeAuthenticator()..keys[_site] = 'key',
-          );
-          final shell = ShellScope.read(tester.element(primaryMainContent));
-          await shell.chat.loadChannels(_site);
-          expect(shell.openChatChannel(9), isTrue);
-          await tester.pumpAndSettle();
-          await tester.tap(
-            find.byKey(const ValueKey('content-header-title-action')),
-          );
-          await tester.pumpAndSettle();
-          expect(find.byType(ChatChannelInfoView), findsOneWidget);
-          final source = tester.element(find.byType(ChatChannelInfoView));
-          final actionButton = find.byKey(
-            ValueKey(
-              action == _Action.details
-                  ? 'chat-channel-edit-details'
-                  : 'chat-channel-toggle-status',
-            ),
-          );
-          await tester.ensureVisible(actionButton);
-          await tester.pumpAndSettle();
-          await tester.tap(actionButton);
-          await tester.pumpAndSettle();
-          final dialog = find.byWidgetPredicate(
-            (widget) =>
-                widget.runtimeType.toString() ==
-                (action == _Action.details
-                    ? '_ChannelDetailsDialog'
-                    : '_ChannelStatusDialog'),
-          );
-          final state = tester.state(dialog);
-          final lease = shell.chat.captureSession(_site);
-          if (action == _Action.details) {
-            await tester.enterText(
-              find.byKey(const ValueKey('chat-channel-title-input')),
-              'Updated name',
-            );
-            await tester.enterText(
-              find.byKey(const ValueKey('chat-channel-description-input')),
-              _description,
-            );
-            await tester.pump();
-          }
-          final confirm = find.byKey(
-            ValueKey(
-              action == _Action.details
-                  ? 'chat-channel-details-save'
-                  : 'chat-channel-status-confirm',
-            ),
-          );
-          if (gate != null) {
-            await tester.tap(confirm);
-            await tester.pump();
-            expect(
-              action == _Action.details
-                  ? api.chatChannelMetadataUpdates
-                  : api.chatChannelStatusesUpdated,
-              hasLength(1),
-            );
-          }
-
-          if (operation != _Operation.unchanged) {
-            store.failSignedOut = operation != _Operation.reconnect;
-            if (operation == _Operation.failedDisconnect) {
-              expect(
-                await tester.runAsync(() => shell.disconnectInstance(_site)),
-                isFalse,
-              );
-            } else {
-              await tester.runAsync(shell.connectCurrentInstance);
-            }
-            expect(
-              shell.currentInstance?.user?.id,
-              operation == _Operation.reconnect ? 2 : 1,
-            );
-            expect(lease.isCurrent, isFalse);
-            await tester.pump();
-            expect(tester.state(dialog), same(state));
-            if (operation == _Operation.reconnect) {
-              expect(source.mounted, isFalse);
-            }
-            await shell.chat.loadChannels(_site);
-            await shell.chat.openChannel(_site, 9, force: true);
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 300));
-            expect(shell.chat.channel(_site, 9), isNotNull);
-            expect(tester.state(dialog), same(state));
-          }
-
-          if (gate == null) {
-            await tester.tap(confirm);
-          } else {
-            gate.complete();
-          }
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 300));
-          if (operation == _Operation.unchanged) {
-            await tester.pumpAndSettle();
-            if (action == _Action.details) {
-              final sent = api.chatChannelMetadataUpdates.single;
-              expect(
-                (sent.name, sent.slug, sent.description),
-                ('Updated name', null, _description),
-              );
-            } else {
-              expect(api.chatChannelStatusesUpdated, [
-                (
-                  channelId: 9,
-                  status: action == _Action.close
-                      ? ChatChannelStatus.closed
-                      : ChatChannelStatus.open,
-                ),
-              ]);
-            }
-            expect(dialog, findsNothing);
-          } else {
-            if (gate == null) {
-              expect(api.chatChannelMetadataUpdates, isEmpty);
-              expect(api.chatChannelStatusesUpdated, isEmpty);
-            } else {
-              expect(
-                action == _Action.details
-                    ? api.chatChannelMetadataUpdates
-                    : api.chatChannelStatusesUpdated,
-                hasLength(1),
-              );
-            }
-            expect(dialog, findsOneWidget);
-            expect(
-              find.text(
-                'Your connection changed. Reopen the action and try again.',
-              ),
-              findsOneWidget,
-            );
-          }
-          expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-          TargetPlatform.macOS,
-        }),
+        (tester) => _checkModalOwnership(tester, action, operation),
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
     }
+    testWidgets(
+      'the ${action.name} modal preserves ownership through account changes',
+      (tester) async {
+        for (final operation in operations) {
+          SharedPreferences.setMockInitialValues({});
+          await _checkModalOwnership(tester, action, operation);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
   }
+}
+
+Future<void> _checkModalOwnership(
+  WidgetTester tester,
+  _Action action,
+  _Operation operation,
+) async {
+  final channel = ChatChannel(
+    id: 9,
+    title: 'Support',
+    slug: 'support',
+    description: 'Original description',
+    kind: ChatChannelKind.category,
+    status: action == _Action.reopen
+        ? ChatChannelStatus.closed
+        : ChatChannelStatus.open,
+    membership: const ChatMembership(following: true),
+  );
+  final site = instance('meta.discourse.org').copyWith(user: _user);
+  final store = _FailingStore([site]);
+  final gate = operation == _Operation.failedReconnectWhileSaving
+      ? Completer<void>()
+      : null;
+  addTearDown(() {
+    if (gate != null && !gate.isCompleted) gate.complete();
+  });
+  final api = _ModalApi(channel, gate: gate);
+  await pumpShell(
+    tester,
+    defaultTargetPlatform == TargetPlatform.macOS ? desktop : phone,
+    instances: [site],
+    store: store,
+    api: api,
+    authenticator: FakeAuthenticator()..keys[_site] = 'key',
+  );
+  final shell = ShellScope.read(tester.element(primaryMainContent));
+  await shell.chat.loadChannels(_site);
+  expect(shell.openChatChannel(9), isTrue);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('content-header-title-action')));
+  await tester.pumpAndSettle();
+  expect(find.byType(ChatChannelInfoView), findsOneWidget);
+  final source = tester.element(find.byType(ChatChannelInfoView));
+  final actionButton = find.byKey(
+    ValueKey(
+      action == _Action.details
+          ? 'chat-channel-edit-details'
+          : 'chat-channel-toggle-status',
+    ),
+  );
+  await tester.ensureVisible(actionButton);
+  await tester.pumpAndSettle();
+  await tester.tap(actionButton);
+  await tester.pumpAndSettle();
+  final dialog = find.byWidgetPredicate(
+    (widget) =>
+        widget.runtimeType.toString() ==
+        (action == _Action.details
+            ? '_ChannelDetailsDialog'
+            : '_ChannelStatusDialog'),
+  );
+  final state = tester.state(dialog);
+  final lease = shell.chat.captureSession(_site);
+  if (action == _Action.details) {
+    await tester.enterText(
+      find.byKey(const ValueKey('chat-channel-title-input')),
+      'Updated name',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('chat-channel-description-input')),
+      _description,
+    );
+    await tester.pump();
+  }
+  final confirm = find.byKey(
+    ValueKey(
+      action == _Action.details
+          ? 'chat-channel-details-save'
+          : 'chat-channel-status-confirm',
+    ),
+  );
+  if (gate != null) {
+    await tester.tap(confirm);
+    await tester.pump();
+    expect(
+      action == _Action.details
+          ? api.chatChannelMetadataUpdates
+          : api.chatChannelStatusesUpdated,
+      hasLength(1),
+    );
+  }
+
+  if (operation != _Operation.unchanged) {
+    store.failSignedOut = operation != _Operation.reconnect;
+    if (operation == _Operation.failedDisconnect) {
+      expect(
+        await tester.runAsync(() => shell.disconnectInstance(_site)),
+        isFalse,
+      );
+    } else {
+      await tester.runAsync(shell.connectCurrentInstance);
+    }
+    expect(
+      shell.currentInstance?.user?.id,
+      operation == _Operation.reconnect ? 2 : 1,
+    );
+    expect(lease.isCurrent, isFalse);
+    await tester.pump();
+    expect(tester.state(dialog), same(state));
+    if (operation == _Operation.reconnect) {
+      expect(source.mounted, isFalse);
+    }
+    await shell.chat.loadChannels(_site);
+    await shell.chat.openChannel(_site, 9, force: true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(shell.chat.channel(_site, 9), isNotNull);
+    expect(tester.state(dialog), same(state));
+  }
+
+  if (gate == null) {
+    await tester.tap(confirm);
+  } else {
+    gate.complete();
+  }
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  if (operation == _Operation.unchanged) {
+    await tester.pumpAndSettle();
+    if (action == _Action.details) {
+      final sent = api.chatChannelMetadataUpdates.single;
+      expect(
+        (sent.name, sent.slug, sent.description),
+        ('Updated name', null, _description),
+      );
+    } else {
+      expect(api.chatChannelStatusesUpdated, [
+        (
+          channelId: 9,
+          status: action == _Action.close
+              ? ChatChannelStatus.closed
+              : ChatChannelStatus.open,
+        ),
+      ]);
+    }
+    expect(dialog, findsNothing);
+  } else {
+    if (gate == null) {
+      expect(api.chatChannelMetadataUpdates, isEmpty);
+      expect(api.chatChannelStatusesUpdated, isEmpty);
+    } else {
+      expect(
+        action == _Action.details
+            ? api.chatChannelMetadataUpdates
+            : api.chatChannelStatusesUpdated,
+        hasLength(1),
+      );
+    }
+    expect(dialog, findsOneWidget);
+    expect(
+      find.text('Your connection changed. Reopen the action and try again.'),
+      findsOneWidget,
+    );
+  }
+  expect(tester.takeException(), isNull);
 }
 
 class _ModalApi extends FakeDiscourseApi {
