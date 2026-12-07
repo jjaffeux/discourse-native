@@ -41,48 +41,48 @@ void main() {
     },
   );
 
-  for (final testCase
-      in <
-        ({
-          String name,
-          ResizablePaneEdge edge,
-          TextDirection direction,
-          LogicalKeyboardKey growKey,
-          bool handleOnLeft,
-        })
-      >[
-        (
-          name: 'LTR leading',
-          edge: ResizablePaneEdge.leading,
-          direction: TextDirection.ltr,
-          growKey: LogicalKeyboardKey.arrowLeft,
-          handleOnLeft: true,
-        ),
-        (
-          name: 'LTR trailing',
-          edge: ResizablePaneEdge.trailing,
-          direction: TextDirection.ltr,
-          growKey: LogicalKeyboardKey.arrowRight,
-          handleOnLeft: false,
-        ),
-        (
-          name: 'RTL leading',
-          edge: ResizablePaneEdge.leading,
-          direction: TextDirection.rtl,
-          growKey: LogicalKeyboardKey.arrowRight,
-          handleOnLeft: false,
-        ),
-        (
-          name: 'RTL trailing',
-          edge: ResizablePaneEdge.trailing,
-          direction: TextDirection.rtl,
-          growKey: LogicalKeyboardKey.arrowLeft,
-          handleOnLeft: true,
-        ),
-      ]) {
-    testWidgets('${testCase.name} puts the handle on its logical edge', (
-      tester,
-    ) async {
+  testWidgets('resize grip follows its logical edge and keyboard binding', (
+    tester,
+  ) async {
+    for (final testCase
+        in <
+          ({
+            String name,
+            ResizablePaneEdge edge,
+            TextDirection direction,
+            LogicalKeyboardKey growKey,
+            bool handleOnLeft,
+          })
+        >[
+          (
+            name: 'LTR leading',
+            edge: ResizablePaneEdge.leading,
+            direction: TextDirection.ltr,
+            growKey: LogicalKeyboardKey.arrowLeft,
+            handleOnLeft: true,
+          ),
+          (
+            name: 'LTR trailing',
+            edge: ResizablePaneEdge.trailing,
+            direction: TextDirection.ltr,
+            growKey: LogicalKeyboardKey.arrowRight,
+            handleOnLeft: false,
+          ),
+          (
+            name: 'RTL leading',
+            edge: ResizablePaneEdge.leading,
+            direction: TextDirection.rtl,
+            growKey: LogicalKeyboardKey.arrowRight,
+            handleOnLeft: false,
+          ),
+          (
+            name: 'RTL trailing',
+            edge: ResizablePaneEdge.trailing,
+            direction: TextDirection.rtl,
+            growKey: LogicalKeyboardKey.arrowLeft,
+            handleOnLeft: true,
+          ),
+        ]) {
       final writes = <double>[];
       final controller = _controller(writes: writes);
       addTearDown(controller.dispose);
@@ -108,9 +108,11 @@ void main() {
       await tester.pump();
 
       expect(tester.getSize(find.byKey(const ValueKey('pane'))).width, 256);
-      expect(writes, [256]);
-    });
-  }
+      expect(writes, [256], reason: testCase.name);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   for (final direction in TextDirection.values) {
     testWidgets(
