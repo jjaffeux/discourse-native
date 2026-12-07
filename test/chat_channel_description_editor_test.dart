@@ -160,54 +160,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final valid in [
-    'a' * 500,
-    '🧵' * 500,
-    '🇫🇷' * 250,
-    '👩🏽‍💻' * 125,
-    'e\u0301' * 250,
-  ]) {
-    test(
-      'controller description bound uses 500 Unicode scalars (${valid.runes.first})',
-      () async {
-        final original = fixtures.channel(9, slug: 'bugs');
-        final subject = fixtures.build(
-          currentUser: _staff,
-          channels: {
-            _site: ChatChannels(public: [original]),
-          },
-          channelUpdateResponse: fixtures.channel(
-            9,
-            slug: 'bugs',
-            description: valid,
-          ),
-        );
-        addTearDown(subject.chat.dispose);
-        await subject.chat.loadChannels(_site);
-        expect(
-          await subject.chat.updateChannelMetadata(
-            _site,
-            9,
-            description: '$valid!',
-          ),
-          'The channel description cannot exceed 500 characters.',
-        );
-        expect(subject.api.chatChannelMetadataUpdates, isEmpty);
-        expect(
-          await subject.chat.updateChannelMetadata(
-            _site,
-            9,
-            description: valid,
-          ),
-          isNull,
-        );
-        expect(
-          subject.api.chatChannelMetadataUpdates.single.description,
-          valid,
-        );
-      },
-    );
-  }
+  test('Chat descriptions count Unicode scalars for each text form', () async {
+    for (final valid in [
+      'a' * 500,
+      '🧵' * 500,
+      '🇫🇷' * 250,
+      '👩🏽‍💻' * 125,
+      'e\u0301' * 250,
+    ]) {
+      final original = fixtures.channel(9, slug: 'bugs');
+      final subject = fixtures.build(
+        currentUser: _staff,
+        channels: {
+          _site: ChatChannels(public: [original]),
+        },
+        channelUpdateResponse: fixtures.channel(
+          9,
+          slug: 'bugs',
+          description: valid,
+        ),
+      );
+      addTearDown(subject.chat.dispose);
+      await subject.chat.loadChannels(_site);
+      expect(
+        await subject.chat.updateChannelMetadata(
+          _site,
+          9,
+          description: '$valid!',
+        ),
+        'The channel description cannot exceed 500 characters.',
+      );
+      expect(subject.api.chatChannelMetadataUpdates, isEmpty);
+      expect(
+        await subject.chat.updateChannelMetadata(_site, 9, description: valid),
+        isNull,
+      );
+      expect(
+        subject.api.chatChannelMetadataUpdates.single.description,
+        valid,
+        reason: 'starts with U+${valid.runes.first.toRadixString(16)}',
+      );
+    }
+  });
 }
 
 Future<void> _open(
