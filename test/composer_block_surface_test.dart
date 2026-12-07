@@ -1372,20 +1372,21 @@ void main() {
     expect(find.text('Type to search'), findsOneWidget);
   });
 
-  for (final source in [
-    'First\nsoft-wrapped paragraph',
-    '## Heading',
-    '```dart\ncode\n```',
-    '![picture](upload://picture.png)',
-    'First\r\nsecond line',
-  ]) {
-    testWidgets('add inserts after the complete block: $source', (
-      tester,
-    ) async {
+  testWidgets('Add block inserts after each complete source block', (
+    tester,
+  ) async {
+    for (final source in [
+      'First\nsoft-wrapped paragraph',
+      '## Heading',
+      '```dart\ncode\n```',
+      '![picture](upload://picture.png)',
+      'First\r\nsecond line',
+    ]) {
       composer.text.value = TextEditingValue(
         text: source,
         selection: const TextSelection.collapsed(offset: 0),
       );
+      composer.history.reset();
       await mount(tester);
       await tester.tap(find.byTooltip('Add block'));
       await tester.pumpAndSettle();
@@ -1394,8 +1395,10 @@ void main() {
       expect(find.text('Type to search'), findsOneWidget);
       expect(composer.focus.hasFocus, isTrue);
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('add separates adjacent headings without changing their source', (
     tester,
