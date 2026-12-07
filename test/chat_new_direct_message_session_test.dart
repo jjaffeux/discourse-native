@@ -41,10 +41,10 @@ Finder _form() => find.byWidgetPredicate(
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final operation in _Operation.values) {
-    testWidgets(
-      'Start chatting keeps recipients owned after ${operation.name}',
-      (tester) async {
+  testWidgets(
+    'Start chatting keeps direct and group recipients in their owning session',
+    (tester) async {
+      for (final operation in _Operation.values) {
         for (final action in [
           if (operation != _Operation.failedReconnect) _Action.user,
           if (operation != _Operation.failedDisconnect) _Action.group,
@@ -166,13 +166,13 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
 
   for (final pending in ['search', 'creation']) {
     testWidgets(
