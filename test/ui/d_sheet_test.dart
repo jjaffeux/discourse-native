@@ -179,10 +179,10 @@ void main() {
     );
   });
 
-  for (final consumed in [false, true]) {
-    testWidgets('inline page consumes the bottom safe area once ($consumed)', (
-      tester,
-    ) async {
+  testWidgets('the inline page consumes the bottom safe area once', (
+    tester,
+  ) async {
+    for (final consumed in [false, true]) {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       tester.view.viewPadding = const FakeViewPadding(bottom: 34);
@@ -223,8 +223,10 @@ void main() {
         810,
       );
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets(
     'standalone reading viewport restores raw keyboard corner geometry',
@@ -296,25 +298,23 @@ void main() {
     );
   }
 
-  for (final (foot, display, bottomCorners) in [
-    (34.0, null, const BorderRadius.vertical(bottom: Radius.circular(55))),
-    (0.0, null, BorderRadius.zero),
-    (
-      34.0,
-      const BorderRadius.only(
-        bottomLeft: Radius.circular(62),
-        bottomRight: Radius.circular(48),
+  testWidgets('menu corner radii follow each screen inset', (tester) async {
+    for (final (foot, display, bottomCorners) in [
+      (34.0, null, const BorderRadius.vertical(bottom: Radius.circular(55))),
+      (0.0, null, BorderRadius.zero),
+      (
+        34.0,
+        const BorderRadius.only(
+          bottomLeft: Radius.circular(62),
+          bottomRight: Radius.circular(48),
+        ),
+        const BorderRadius.only(
+          bottomLeft: Radius.circular(62),
+          bottomRight: Radius.circular(48),
+        ),
       ),
-      const BorderRadius.only(
-        bottomLeft: Radius.circular(62),
-        bottomRight: Radius.circular(48),
-      ),
-    ),
-    (34.0, BorderRadius.zero, BorderRadius.zero),
-  ]) {
-    testWidgets('a menu follows the screen inset ($foot, $display)', (
-      tester,
-    ) async {
+      (34.0, BorderRadius.zero, BorderRadius.zero),
+    ]) {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       tester.view.viewPadding = FakeViewPadding(bottom: foot);
@@ -356,8 +356,10 @@ void main() {
           topRight: const Radius.circular(22),
         ),
       );
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   for (final (platform, reducedMotion, variant) in [
     (TargetPlatform.iOS, false, DSheetVariant.menu),
@@ -799,10 +801,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (final height in [600.0, 1000.0]) {
-    testWidgets('release threshold scales with a $height viewport', (
-      tester,
-    ) async {
+  testWidgets('the release threshold scales with the viewport height', (
+    tester,
+  ) async {
+    for (final height in [600.0, 1000.0]) {
       await openSwipeSheet(tester, size: Size(390, height));
       final sheet = find.byType(DSheetContent);
       final bounds = tester.getRect(sheet);
@@ -827,8 +829,10 @@ void main() {
       await dismiss.up();
       await tester.pumpAndSettle();
       expect(sheet, findsNothing);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   for (final retained in [false, true]) {
     testWidgets(
@@ -1451,14 +1455,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final scenario in ['desktop', 'side', 'mouse']) {
-    testWidgets('$scenario does not swipe-dismiss', (tester) async {
+  testWidgets('mouse, desktop and side sheets reject swipe dismissal', (
+    tester,
+  ) async {
+    for (final scenario in ['desktop', 'side', 'mouse']) {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await openSwipeSheet(
         tester,
         scroll: scroll,
-        dismissOnSwipe: scenario != 'disabled',
         platform: scenario == 'desktop'
             ? TargetPlatform.macOS
             : TargetPlatform.iOS,
@@ -1485,8 +1490,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.getRect(find.byType(DSheetContent)), bounds);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets(
     'plain phone bottom sheet uses viewport corners without changing its top',
