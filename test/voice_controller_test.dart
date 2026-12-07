@@ -578,7 +578,7 @@ void main() {
     );
   }
 
-  setUp(() {
+  void resetVoiceController() {
     final joinPayload = fixture('join_mesh');
     (joinPayload['room'] as Map<String, dynamic>)['room_type'] = 'stage';
     transport = RecordingPluginTransport(
@@ -617,7 +617,9 @@ void main() {
       heartbeatInterval: const Duration(days: 1),
       signalBatchDelay: Duration.zero,
     );
-  });
+  }
+
+  setUp(resetVoiceController);
 
   tearDown(() => controller.dispose());
 
@@ -1867,11 +1869,14 @@ void main() {
             },
           ),
         ]) {
-      for (final replaceCall in [false, true]) {
-        test(
-          'prevent stale ${action.name} during credential lookup when '
-          '${replaceCall ? 'the call is replaced' : 'the site is forgotten'}',
-          () async {
+      test(
+        'prevent stale ${action.name} during credential lookup when the owner retires',
+        () async {
+          for (final replaceCall in [false, true]) {
+            if (replaceCall) {
+              controller.dispose();
+              resetVoiceController();
+            }
             final gated = _NextGatedRequestHost();
             requests = gated;
             final controlled = privilegedTransport();
@@ -1906,10 +1911,14 @@ void main() {
                 write.path,
               ...controlled.pluginGets.skip(getsBefore),
             };
-            expect(paths.intersection(action.paths), isEmpty);
-          },
-        );
-      }
+            expect(
+              paths.intersection(action.paths),
+              isEmpty,
+              reason: replaceCall ? 'replaced call' : 'forgotten site',
+            );
+          }
+        },
+      );
     }
 
     test(
