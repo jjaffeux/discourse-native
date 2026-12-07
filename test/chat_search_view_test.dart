@@ -332,23 +332,22 @@ void main() {
   );
 
   for (final threaded in [false, true]) {
-    for (final replacement in [
-      'none',
-      'query',
-      if (threaded) ...[
-        'disposed',
-        'account-resolution',
-        'error',
-      ] else ...[
-        'open',
-        'account-before-paint',
-        'account-error',
-      ],
-    ]) {
-      testWidgets(
-        'a held ${threaded ? 'thread' : 'channel'} result opens only with its '
-        'source owner ($replacement)',
-        (tester) async {
+    testWidgets(
+      'a held ${threaded ? 'thread' : 'channel'} result honors its opening owner',
+      (tester) async {
+        for (final replacement in [
+          'none',
+          'query',
+          if (threaded) ...[
+            'disposed',
+            'account-resolution',
+            'error',
+          ] else ...[
+            'open',
+            'account-before-paint',
+            'account-error',
+          ],
+        ]) {
           final gate = Completer<void>();
           addTearDown(() {
             if (!gate.isCompleted) gate.complete();
@@ -423,7 +422,7 @@ void main() {
 
           expect(replacementShell.fullPageChatActive, isFalse);
           final opens = replacement == 'none' || replacement == 'query';
-          expect(sourceShell.fullPageChatActive, opens);
+          expect(sourceShell.fullPageChatActive, opens, reason: replacement);
           if (opens) {
             expect(sourceShell.visibleChannelId, 9);
             expect(
@@ -470,9 +469,11 @@ void main() {
             replacement == 'error' ? findsOneWidget : findsNothing,
           );
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   }
 
   for (final replacement in ['none', 'open', 'disposed']) {
