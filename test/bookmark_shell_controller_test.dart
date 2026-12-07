@@ -801,63 +801,44 @@ void main() {
       expect(api.topicsOpened, [7, 7]);
     });
 
-    test('shares the post write lock between repeated taps', () async {
-      final api = _GatedCreateBookmarkApi();
-      addTearDown(() {
-        if (!api.response.isCompleted) api.response.complete(88);
-      });
-      final shell = await _loadShell(api);
-      addTearDown(shell.dispose);
+    test(
+      'repeated post and Chat bookmark taps share each target write lock',
+      () async {
+        for (final chat in [false, true]) {
+          final api = _GatedCreateBookmarkApi();
+          addTearDown(() {
+            if (!api.response.isCompleted) api.response.complete(88);
+          });
+          final shell = await _loadShell(api);
+          addTearDown(shell.dispose);
 
-      final first = shell.createBookmark(
-        siteUrl: _site,
-        topicId: 7,
-        targetType: BookmarkTargetType.post,
-        targetId: 12,
-      );
-      await api.started.future;
-      final duplicate = await shell.createBookmark(
-        siteUrl: _site,
-        topicId: 7,
-        targetType: BookmarkTargetType.post,
-        targetId: 12,
-      );
+          if (chat) _putChatFixture(shell);
+          final create = chat
+              ? () => shell.pluginSession
+                    .require(chatBookmarkHostService)
+                    .createBookmark(siteUrl: _site, targetId: 42)
+              : () => shell.createBookmark(
+                  siteUrl: _site,
+                  topicId: 7,
+                  targetType: BookmarkTargetType.post,
+                  targetId: 12,
+                );
+          final first = create();
+          await api.started.future;
+          final duplicate = await create();
 
-      expect(duplicate.saved, isFalse);
-      expect(
-        duplicate.message,
-        'Another action on this bookmark is still finishing.',
-      );
-      expect(api.calls, 1);
+          expect(duplicate.saved, isFalse);
+          expect(
+            duplicate.message,
+            'Another action on this bookmark is still finishing.',
+          );
+          expect(api.calls, 1, reason: chat ? 'Chat message' : 'post');
 
-      api.response.complete(88);
-      expect((await first).saved, isTrue);
-    });
-
-    test('shares the chat message write lock between repeated taps', () async {
-      final api = _GatedCreateBookmarkApi();
-      addTearDown(() {
-        if (!api.response.isCompleted) api.response.complete(88);
-      });
-      final shell = await _loadShell(api);
-      addTearDown(shell.dispose);
-      _putChatFixture(shell);
-      final host = shell.pluginSession.require(chatBookmarkHostService);
-
-      final first = host.createBookmark(siteUrl: _site, targetId: 42);
-      await api.started.future;
-      final duplicate = await host.createBookmark(siteUrl: _site, targetId: 42);
-
-      expect(duplicate.saved, isFalse);
-      expect(
-        duplicate.message,
-        'Another action on this bookmark is still finishing.',
-      );
-      expect(api.calls, 1);
-
-      api.response.complete(88);
-      expect((await first).saved, isTrue);
-    });
+          api.response.complete(88);
+          expect((await first).saved, isTrue);
+        }
+      },
+    );
 
     test('forgets a busy listenable once nobody listens to it', () async {
       final api = _GatedCreateBookmarkApi();
