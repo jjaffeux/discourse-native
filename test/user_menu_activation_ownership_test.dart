@@ -12,7 +12,8 @@ import 'package:discourse_native/src/plugins/chat/chat_shell_service.dart';
 import 'package:discourse_native/src/shell/notification_list.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/shell/user_menu.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -43,10 +44,11 @@ DiscourseUser _user(String site) => DiscourseUser(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final section in _Section.values) {
-    for (final switchSite in [false, true]) {
-      testWidgets(
-        'held ${section.name} activation ${switchSite ? 'keeps the replacement site menu' : 'dismisses its source menu'}',
-        (tester) async {
+    testWidgets(
+      'held ${section.name} activation dismisses only its originating menu',
+      (tester) async {
+        for (final switchSite in [false, true]) {
+          SharedPreferences.setMockInitialValues({});
           final completion = Completer<void>();
           addTearDown(() {
             if (!completion.isCompleted) completion.complete();
@@ -163,14 +165,16 @@ void main() {
           }
           expect(launched, isEmpty);
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-          TargetPlatform.macOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      }),
+    );
   }
 }
 
