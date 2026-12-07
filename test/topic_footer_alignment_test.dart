@@ -9,10 +9,10 @@ import 'support/fakes.dart';
 import 'support/topic_post_list.dart';
 
 void main() {
-  for (final foot in [0.0, 48.0]) {
-    testWidgets(
-      'topic footer aligns with collapsed Topics at inset $foot',
-      (tester) async {
+  testWidgets(
+    'topic footer aligns with collapsed Topics at both safe-area insets',
+    (tester) async {
+      for (final foot in [0.0, 48.0]) {
         tester.view.padding = FakeViewPadding(top: 24, bottom: foot);
         tester.view.viewPadding = FakeViewPadding(top: 24, bottom: foot);
         addTearDown(tester.view.reset);
@@ -60,15 +60,17 @@ void main() {
           expect(
             tester.getCenter(control).dy,
             closeTo(topics.center.dy, .01),
-            reason: '$key shares the collapsed Topics center',
+            reason: '$key shares the collapsed Topics center at inset $foot',
           );
         }
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.android,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 }
