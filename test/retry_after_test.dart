@@ -35,16 +35,16 @@ void main() {
       },
     );
 
-    for (final serverDate in [
-      null,
-      '',
-      '30',
-      'Mon Aug',
-      'Mon, 24 NotAMonth 2026 12:00:00 GMT',
-      '2026-08-24T12:00:00Z',
-      'Mon, 24 Aug 2026 12:00:00 GMT, Mon, 24 Aug 2026 12:00:01 GMT',
-    ]) {
-      test('uses the local clock for Date "$serverDate"', () {
+    test('uses the local clock when the server Date is unusable', () {
+      for (final serverDate in [
+        null,
+        '',
+        '30',
+        'Mon Aug',
+        'Mon, 24 NotAMonth 2026 12:00:00 GMT',
+        '2026-08-24T12:00:00Z',
+        'Mon, 24 Aug 2026 12:00:00 GMT, Mon, 24 Aug 2026 12:00:01 GMT',
+      ]) {
         expect(
           parseRetryAfter(
             HttpDate.format(now.add(const Duration(seconds: 30))),
@@ -53,9 +53,10 @@ void main() {
             serverDate: serverDate,
           ),
           const Duration(seconds: 30),
+          reason: 'Date: $serverDate',
         );
-      });
-    }
+      }
+    });
 
     test('accepts surrounding whitespace in date headers', () {
       expect(
@@ -69,8 +70,8 @@ void main() {
       );
     });
 
-    for (final seconds in [-30, 0]) {
-      test('permits an immediate retry $seconds seconds after Date', () {
+    test('permits an immediate retry at or before the server Date', () {
+      for (final seconds in [-30, 0]) {
         expect(
           parseRetryAfter(
             HttpDate.format(now.add(Duration(seconds: seconds))),
@@ -79,9 +80,10 @@ void main() {
             serverDate: HttpDate.format(now),
           ),
           Duration.zero,
+          reason: '$seconds seconds after Date',
         );
-      });
-    }
+      }
+    });
 
     test('permits an elapsed HTTP date without a server Date', () {
       expect(
@@ -106,12 +108,12 @@ void main() {
       );
     });
 
-    for (final (header, expected) in [
-      ('0', Duration.zero),
-      (' 30 ', const Duration(seconds: 30)),
-      ('7200', maximum),
-    ]) {
-      test('keeps numeric Retry-After "$header" independent of Date', () {
+    test('keeps numeric Retry-After independent of Date', () {
+      for (final (header, expected) in [
+        ('0', Duration.zero),
+        (' 30 ', const Duration(seconds: 30)),
+        ('7200', maximum),
+      ]) {
         for (final serverDate in [
           HttpDate.format(DateTime.utc(1970)),
           HttpDate.format(DateTime.utc(9999)),
@@ -125,14 +127,14 @@ void main() {
               serverDate: serverDate,
             ),
             expected,
-            reason: 'Date: $serverDate',
+            reason: 'Retry-After: $header, Date: $serverDate',
           );
         }
-      });
-    }
+      }
+    });
 
-    for (final header in [null, '', '-1', 'Mon Aug']) {
-      test('leaves Retry-After "$header" to the caller fallback', () {
+    test('leaves unusable Retry-After values to the caller fallback', () {
+      for (final header in [null, '', '-1', 'Mon Aug']) {
         expect(
           parseRetryAfter(
             header,
@@ -141,8 +143,9 @@ void main() {
             serverDate: HttpDate.format(now),
           ),
           isNull,
+          reason: 'Retry-After: $header',
         );
-      });
-    }
+      }
+    });
   });
 }
