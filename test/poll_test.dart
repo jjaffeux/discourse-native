@@ -161,59 +161,66 @@ void main() {
       ]);
     });
 
-    for (final type in [
-      'regular',
-      'multiple',
-      'ranked_choice',
-      'quadratic',
-      'number',
-    ]) {
-      test('$type options preserve HTML, text, and numeric values', () {
-        const cases = [
-          (
-            html: ' \n<strong>Soup &amp; bread</strong>\t &#32; today ',
-            text: 'Soup & bread today',
-            number: null,
-          ),
-          (html: ' <b>&#52;2</b>\n', text: '42', number: 42),
-          (html: '\t<em>-2.5</em> ', text: '-2.5', number: -2.5),
-          (html: '<span>12 pieces</span>', text: '12 pieces', number: null),
-        ];
-        final poll = Poll.fromJson(
-          pollJson(
-            type: type,
-            options: [
-              for (var index = 0; index < cases.length; index++)
-                {'id': '$index', 'html': cases[index].html, 'votes': index},
-            ],
-          ),
-          'https://forum.example',
-        )!;
+    test(
+      'options preserve HTML, text, and numeric values in every poll type',
+      () {
+        for (final type in [
+          'regular',
+          'multiple',
+          'ranked_choice',
+          'quadratic',
+          'number',
+        ]) {
+          const cases = [
+            (
+              html: ' \n<strong>Soup &amp; bread</strong>\t &#32; today ',
+              text: 'Soup & bread today',
+              number: null,
+            ),
+            (html: ' <b>&#52;2</b>\n', text: '42', number: 42),
+            (html: '\t<em>-2.5</em> ', text: '-2.5', number: -2.5),
+            (html: '<span>12 pieces</span>', text: '12 pieces', number: null),
+          ];
+          final poll = Poll.fromJson(
+            pollJson(
+              type: type,
+              options: [
+                for (var index = 0; index < cases.length; index++)
+                  {'id': '$index', 'html': cases[index].html, 'votes': index},
+              ],
+            ),
+            'https://forum.example',
+          )!;
 
-        expect(poll.type.value, type);
-        for (var index = 0; index < cases.length; index++) {
-          final expected = cases[index];
-          final option = poll.options[index];
-          final standalone = PollOption.fromJson({
-            'id': '$index',
-            'html': expected.html,
-            'votes': index,
-          })!;
-          expect(option.html, expected.html);
-          expect(option.votes, index);
-          for (var read = 0; read < 3; read++) {
-            expect(option.plainText, expected.text);
-            expect(option.numericValue, expected.number);
-            expect(standalone.plainText, expected.text);
-            expect(standalone.numericValue, expected.number);
+          expect(poll.type.value, type);
+          for (var index = 0; index < cases.length; index++) {
+            final expected = cases[index];
+            final option = poll.options[index];
+            final standalone = PollOption.fromJson({
+              'id': '$index',
+              'html': expected.html,
+              'votes': index,
+            })!;
+            expect(option.html, expected.html);
+            expect(option.votes, index);
+            for (var read = 0; read < 3; read++) {
+              expect(option.plainText, expected.text);
+              expect(
+                option.numericValue,
+                expected.number,
+                reason: '$type, option $index',
+              );
+              expect(standalone.plainText, expected.text);
+              expect(standalone.numericValue, expected.number);
+            }
+            expect(option, standalone);
+            expect(option.hashCode, standalone.hashCode);
           }
-          expect(option, standalone);
-          expect(option.hashCode, standalone.hashCode);
+          expect(poll.options[1].numericValue, isA<int>());
+          expect(poll.options[2].numericValue, isA<double>());
         }
-        expect(poll.options[1].numericValue, isA<int>());
-        expect(poll.options[2].numericValue, isA<double>());
-      });
-    }
+      },
+    );
 
     test('const and parsed options retain their value semantics', () {
       const option = PollOption(id: 'score', html: ' <b>2.5</b> ', votes: 3);
