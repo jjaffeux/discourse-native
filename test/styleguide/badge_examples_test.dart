@@ -15,23 +15,28 @@ void main() {
       isTrue,
     );
   });
-  for (var index = 0; index < badgeExamples.examples.length; index++) {
-    testWidgets(
-      '${badgeExamples.examples[index].title} fits 280px RTL at 200% across palettes',
-      (tester) async {
-        for (final theme in [
-          AppTheme.light,
-          AppTheme.dark,
-          StyleguideTheme.forest.resolve(AppTheme.light),
-          StyleguideTheme.plum.resolve(AppTheme.light),
-        ]) {
-          await _pump(tester, index, theme: theme, width: 280, scale: 2);
-          expect(find.byType(DBadge), findsWidgets);
-          expect(tester.takeException(), isNull);
-        }
-      },
-    );
-  }
+  testWidgets('all Badge examples fit 280px RTL at 200% in each palette', (
+    tester,
+  ) async {
+    for (var index = 0; index < badgeExamples.examples.length; index++) {
+      for (final theme in [
+        AppTheme.light,
+        AppTheme.dark,
+        StyleguideTheme.forest.resolve(AppTheme.light),
+        StyleguideTheme.plum.resolve(AppTheme.light),
+      ]) {
+        await _pump(tester, index, theme: theme, width: 280, scale: 2);
+        expect(find.byType(DBadge), findsWidgets);
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: badgeExamples.examples[index].title,
+        );
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
   testWidgets('loading completion and restart update real spinners', (
     tester,
   ) async {

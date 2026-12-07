@@ -7,12 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final palette in [StyleguideTheme.forest, StyleguideTheme.plum]) {
-    testWidgets('Input examples fit narrow RTL at 200% in ${palette.name}', (
-      tester,
-    ) async {
-      expect(componentExamples['input'], same(inputExamples));
-      expect(inputExamples.examples, hasLength(13));
+  testWidgets('Input examples fit narrow RTL at 200% across palettes', (
+    tester,
+  ) async {
+    expect(componentExamples['input'], same(inputExamples));
+    expect(inputExamples.examples, hasLength(13));
+    for (final palette in [StyleguideTheme.forest, StyleguideTheme.plum]) {
       for (final example in inputExamples.examples) {
         await tester.pumpWidget(
           MaterialApp(
@@ -47,10 +47,16 @@ void main() {
               find.byType(DFileInput).evaluate().isNotEmpty,
           isTrue,
         );
-        expect(tester.takeException(), isNull, reason: example.title);
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${palette.name}: ${example.title}',
+        );
       }
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
   testWidgets(
     'form edits and reset baseline survive grid reflow and live palette changes',
     (tester) async {

@@ -7,35 +7,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final palette in [
-    StyleguideTheme.dark,
-    StyleguideTheme.forest,
-    StyleguideTheme.plum,
-  ]) {
-    testWidgets(
-      'Input Group examples fit narrow RTL at 200% in ${palette.name}',
-      (tester) async {
-        expect(componentExamples['input-group'], same(inputGroupExamples));
-        expect(inputGroupExamples.examples, hasLength(13));
-        for (final example in inputGroupExamples.examples) {
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: palette.resolve(AppTheme.light),
-              home: Scaffold(
-                body: MediaQuery(
-                  data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-                  child: Directionality(
-                    textDirection: TextDirection.rtl,
-                    child: Center(
-                      child: SizedBox(
-                        width: 320,
-                        child: SingleChildScrollView(
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: Builder(
-                              key: ValueKey(example.title),
-                              builder: example.builder,
-                            ),
+  testWidgets('Input Group examples fit narrow RTL at 200% across palettes', (
+    tester,
+  ) async {
+    expect(componentExamples['input-group'], same(inputGroupExamples));
+    expect(inputGroupExamples.examples, hasLength(13));
+    for (final palette in [
+      StyleguideTheme.dark,
+      StyleguideTheme.forest,
+      StyleguideTheme.plum,
+    ]) {
+      for (final example in inputGroupExamples.examples) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: palette.resolve(AppTheme.light),
+            home: Scaffold(
+              body: MediaQuery(
+                data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+                child: Directionality(
+                  textDirection: TextDirection.rtl,
+                  child: Center(
+                    child: SizedBox(
+                      width: 320,
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Builder(
+                            key: ValueKey(example.title),
+                            builder: example.builder,
                           ),
                         ),
                       ),
@@ -44,15 +43,21 @@ void main() {
                 ),
               ),
             ),
-          );
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 200));
-          expect(find.byType(DInputGroup), findsAtLeastNWidgets(1));
-          expect(tester.takeException(), isNull, reason: example.title);
-        }
-      },
-    );
-  }
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.byType(DInputGroup), findsAtLeastNWidgets(1));
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${palette.name}: ${example.title}',
+        );
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('button actions keep editor and action state', (tester) async {
     await tester.pumpWidget(
