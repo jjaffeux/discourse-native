@@ -220,10 +220,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final tab in ['Highlights', 'Connections', 'Reading']) {
-    testWidgets(
-      'scrolling $tab reuses the summary artwork',
-      (tester) async {
+  testWidgets(
+    'scrolling each summary tab reuses its artwork',
+    (tester) async {
+      for (final tab in ['Highlights', 'Connections', 'Reading']) {
         await _pump(tester, size: const Size(390, 400));
         await _openSummaryFromMenu(tester);
         await _selectSummaryTab(tester, tab);
@@ -278,15 +278,21 @@ void main() {
         } finally {
           debugOnProfilePaint = previous;
         }
-        expect(paints, 0, reason: 'Scrolling should composite cached artwork.');
+        expect(
+          paints,
+          0,
+          reason: 'Scrolling $tab should composite cached artwork.',
+        );
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
 
   testWidgets('each tab scrolls its end clear of the phone dock', (
     tester,
