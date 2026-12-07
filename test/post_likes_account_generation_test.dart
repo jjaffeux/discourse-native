@@ -60,11 +60,10 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  for (final oldCompletesFirst in [true, false]) {
-    testWidgets(
-      'pending public likers cannot replace the account result when completing '
-      '${oldCompletesFirst ? 'first' : 'last'}',
-      (tester) async {
+  testWidgets(
+    'the account liker result survives either public response order',
+    (tester) async {
+      for (final oldCompletesFirst in [true, false]) {
         final api = _LikersApi();
         final auth = _PendingAuthenticator();
         final shell = await _openDuringSignIn(tester, api, auth);
@@ -87,16 +86,22 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        expect(shell.likers(1, siteUrl: _site), _accountLikers);
+        expect(
+          shell.likers(1, siteUrl: _site),
+          _accountLikers,
+          reason: 'public response first: $oldCompletesFirst',
+        );
         expect(find.text('account'), findsOneWidget);
         expect(find.text('public'), findsNothing);
         expect(_sheetIndicators, findsNothing);
         expect(api.apiKeys, [null, 'account-key']);
         expect(tester.takeException(), isNull);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.android),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   testWidgets('the replacement liker request can finish with an error', (
     tester,
