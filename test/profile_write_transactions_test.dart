@@ -161,11 +161,13 @@ void main() {
     );
   });
 
-  for (final action in ['presence', 'status', 'retry']) {
-    for (final retirement in ['forget', 'dispose']) {
-      test(
-        '$action $retirement from admission listener stops private reads',
-        () async {
+  test(
+    'admission retirement prevents private reads for each profile action',
+    () async {
+      for (final action in ['presence', 'status', 'retry']) {
+        for (final retirement in ['forget', 'dispose']) {
+          final h = _Harness();
+          addTearDown(h.dispose);
           if (action == 'retry') {
             h.current.replace(_user.withHidePresence(null));
           }
@@ -185,10 +187,10 @@ void main() {
           expect(h.api.presenceRequests, isEmpty);
           expect(h.api.statusRequests, isEmpty);
           expect(h.current.refreshes, 0);
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   for (final action in ['presence', 'status']) {
     test('$action forget during key read prevents client-id IO', () async {
@@ -207,11 +209,13 @@ void main() {
     });
   }
 
-  for (final action in ['presence', 'status']) {
-    for (final failure in [false, true]) {
-      test(
-        '$action same-URL successor survives old ${failure ? 'failure' : 'success'}',
-        () async {
+  test(
+    'presence and status successors survive either old completion',
+    () async {
+      for (final action in ['presence', 'status']) {
+        for (final failure in [false, true]) {
+          final h = _Harness();
+          addTearDown(h.dispose);
           final old = h.act(action);
           await pumpEventQueue();
           h.lifecycle.invalidate(_site);
@@ -259,10 +263,10 @@ void main() {
                 : h.current.instance.user?.status?.description,
             action == 'presence' ? true : 'Working',
           );
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   for (final action in ['presence', 'status']) {
     test(
