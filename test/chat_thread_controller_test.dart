@@ -2208,43 +2208,46 @@ void main() {
   );
 
   group('thread title permissions', () {
-    for (final (label, title, valid) in [
-      ('empty', '', true),
-      ('100 ASCII', 'a' * 100, true),
-      ('100 emoji', '🧵' * 100, true),
-      ('100 combining scalars', 'e\u0301' * 50, true),
-      ('101 ASCII', 'a' * 101, false),
-      ('101 emoji', '🧵' * 101, false),
-      ('102 combining scalars', 'e\u0301' * 51, false),
-    ]) {
-      test('$label title follows the server character limit', () async {
-        final detail = threadDetail(originalAuthorId: currentUser.id!);
-        final api = _AdversarialThreadApi(detail: detail);
-        final store = Store()..put(site, detail);
-        final subject = _controllerFor(api, store: store);
+    test('thread title follows the server Unicode scalar limit', () async {
+      final detail = threadDetail(originalAuthorId: currentUser.id!);
+      final api = _AdversarialThreadApi(detail: detail);
+      final store = Store()..put(site, detail);
+      final subject = _controllerFor(api, store: store);
 
+      for (final (label, title) in [
+        ('101 ASCII', 'a' * 101),
+        ('101 emoji', '🧵' * 101),
+        ('102 combining scalars', 'e\u0301' * 51),
+      ]) {
         expect(
           await subject.chat.updateThreadTitle(site, target, title),
-          valid,
+          isFalse,
+          reason: label,
         );
+        expect(api.chatThreadTitlesUpdated, isEmpty, reason: label);
+        expect(subject.chat.thread(site, target.threadId)?.title, isNull);
+      }
+
+      for (final (index, title) in [
+        '',
+        'a' * 100,
+        '🧵' * 100,
+        'e\u0301' * 50,
+      ].indexed) {
         expect(
-          api.chatThreadTitlesUpdated,
-          valid
-              ? [
-                  (
-                    channelId: target.channelId,
-                    threadId: target.threadId,
-                    title: title,
-                  ),
-                ]
-              : isEmpty,
+          await subject.chat.updateThreadTitle(site, target, title),
+          isTrue,
+          reason: 'accepted title ${index + 1}',
         );
-        expect(
-          subject.chat.thread(site, target.threadId)?.title,
-          valid ? title : null,
-        );
-      });
-    }
+        expect(api.chatThreadTitlesUpdated, hasLength(index + 1));
+        expect(api.chatThreadTitlesUpdated.last, (
+          channelId: target.channelId,
+          threadId: target.threadId,
+          title: title,
+        ));
+        expect(subject.chat.thread(site, target.threadId)?.title, title);
+      }
+    });
 
     for (final (kind, staff) in [
       (ChatChannelKind.category, false),
