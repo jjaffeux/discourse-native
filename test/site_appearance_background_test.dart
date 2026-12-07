@@ -221,17 +221,17 @@ void main() {
     });
   }
 
-  for (final (contentType, encoding) in <(String?, Encoding)>[
-    ('application/json', utf8),
-    ('application/json; charset="utf-8"', utf8),
-    ('application/json; charset=iso-8859-1', latin1),
-    // package:http falls back to Latin-1 for an explicitly unknown charset.
-    ('application/json; charset=unknown', latin1),
-    (null, latin1),
-  ]) {
-    test(
-      'keeps response decoding for large resolver JSON: $contentType',
-      () async {
+  test(
+    'large appearance resolver responses respect each original charset',
+    () async {
+      for (final (contentType, encoding) in <(String?, Encoding)>[
+        ('application/json', utf8),
+        ('application/json; charset="utf-8"', utf8),
+        ('application/json; charset=iso-8859-1', latin1),
+        // package:http falls back to Latin-1 for an explicitly unknown charset.
+        ('application/json; charset=unknown', latin1),
+        (null, latin1),
+      ]) {
         final responses = _responses();
         final href = Uri.parse('$_siteUrl/café.css');
         responses['/color-scheme-stylesheet/10/5.json'] = http.Response.bytes(
@@ -251,10 +251,11 @@ void main() {
         expect(
           await SiteAppearanceLoader(client: client).load(siteUrl: _siteUrl),
           _expectedAppearance(),
+          reason: "$contentType",
         );
-      },
-    );
-  }
+      }
+    },
+  );
 
   // Opt-in scheduling evidence, not a device frame-time benchmark. Fixture
   // generation and result checks stay outside the measured refresh. The
