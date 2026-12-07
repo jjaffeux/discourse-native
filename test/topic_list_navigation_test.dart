@@ -830,12 +830,11 @@ void main() {
     expect(captured.contentStack, hasLength(2));
   });
 
-  for (final multiple in [false, true]) {
-    for (final withCategory in [false, true]) {
-      test(
-        'numeric tag names survive ${multiple ? 'multiple' : 'single'} selection '
-        '${withCategory ? 'with' : 'without'} a category',
-        () async {
+  test(
+    'numeric tag names survive each filter and category selection',
+    () async {
+      for (final multiple in [false, true]) {
+        for (final withCategory in [false, true]) {
           const category = TopicCategory(
             id: 42,
             name: 'Support',
@@ -892,7 +891,9 @@ void main() {
           void expectSelection(TopicListMode mode, int? categoryId) {
             final route = controller.currentContent!;
             expect(controller.currentFeed?.topicIds, [selectedTopic.id]);
-            expect(route.tagNames, [numericTag.name]);
+            expect(route.tagNames, [
+              numericTag.name,
+            ], reason: "multiple=$multiple category=$withCategory");
             expect(route.tagId, isNull);
             expect(route.categoryId, categoryId);
             expect(
@@ -943,10 +944,10 @@ void main() {
           expect(controller.topicListContent?.categoryId, isNull);
           expect(controller.topicListContent?.tagNames, isEmpty);
           expect(controller.currentFeed?.topicIds, [_latestTopic.id]);
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   for (final limit in [2, 3]) {
     testWidgets(
