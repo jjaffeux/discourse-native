@@ -200,27 +200,25 @@ void main() {
       }
     }
   });
-  for (final source in [
-    r'$x$',
-    r'with. $x$',
-    r'Before $x$ after',
-    r'\(x\)',
-    r'%x%',
-    r'- $x$',
-    '[details="Math"]\n\$x\$\n[/details]',
-  ]) {
-    testWidgets('inline notation never becomes a card: $source', (
-      tester,
-    ) async {
+  testWidgets('inline notation never becomes a card', (tester) async {
+    for (final source in [
+      r'$x$',
+      r'with. $x$',
+      r'Before $x$ after',
+      r'\(x\)',
+      r'%x%',
+      r'- $x$',
+      '[details="Math"]\n\$x\$\n[/details]',
+    ]) {
       await pump(tester, source);
-      expect(find.byType(MathComposerCard), findsNothing);
+      expect(find.byType(MathComposerCard), findsNothing, reason: source);
       final math = tester.widget<DMath>(find.byType(DMath));
       expect(math.expression.display, isFalse);
       expect(find.byTooltip('Edit math'), findsNothing);
       expect(tester.takeException(), isNull);
       await finish(tester);
-    });
-  }
+    }
+  });
   test(
     'card trailing gap preserves line endings and existing following text',
     () {
@@ -422,29 +420,29 @@ void main() {
       },
     );
   }
-  for (final (source, expected) in [
-    ('Before\n\n\$\$x\$\$\n\nAfter', 'Before\n\nAfter'),
-    ('Before\r\n\r\n\$\$x\$\$\r\n\r\nAfter', 'Before\r\n\r\nAfter'),
-    ('Before\n\$\$x\$\$\nAfter', 'Before\nAfter'),
-    ('\$\$x\$\$\n\nAfter', 'After'),
-    ('Before\n\n\$\$x\$\$', 'Before'),
-    ('Before\n\n\n\$\$x\$\$\n\n\nAfter', 'Before\n\n\n\nAfter'),
-    ('Before\n\n \t\$\$x\$\$ \t\n\nAfter', 'Before\n\nAfter'),
-  ]) {
-    testWidgets(
-      'host removal removes only the card and its duplicated separator: $source',
-      (tester) async {
+  testWidgets(
+    'host removal removes only the card and its duplicated separator',
+    (tester) async {
+      for (final (source, expected) in [
+        ('Before\n\n\$\$x\$\$\n\nAfter', 'Before\n\nAfter'),
+        ('Before\r\n\r\n\$\$x\$\$\r\n\r\nAfter', 'Before\r\n\r\nAfter'),
+        ('Before\n\$\$x\$\$\nAfter', 'Before\nAfter'),
+        ('\$\$x\$\$\n\nAfter', 'After'),
+        ('Before\n\n\$\$x\$\$', 'Before'),
+        ('Before\n\n\n\$\$x\$\$\n\n\nAfter', 'Before\n\n\n\nAfter'),
+        ('Before\n\n \t\$\$x\$\$ \t\n\nAfter', 'Before\n\nAfter'),
+      ]) {
         final composer = await pump(tester, source);
         await removeCard(tester, composer);
         await tester.pumpAndSettle();
-        expect(composer.text.text, expected);
+        expect(composer.text.text, expected, reason: source);
         expect(composer.history.undo(), isTrue);
         await tester.pumpAndSettle();
         expect(composer.text.text, source);
         await finish(tester);
-      },
-    );
-  }
+      }
+    },
+  );
   testWidgets('native replacement cannot overwrite part of card source', (
     tester,
   ) async {
