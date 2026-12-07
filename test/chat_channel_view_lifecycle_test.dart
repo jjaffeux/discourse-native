@@ -1891,32 +1891,31 @@ void main() {
       }),
     );
 
-    for (final moving in [false, true]) {
-      testWidgets(
-        'tapping jump to latest reaches the bottom after a '
-        '${moving ? 'fling' : 'drag'}',
-        (tester) async {
-          await tester.binding.setSurfaceSize(const Size(390, 844));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          final controller = await _controller(
-            _ChatApi(
-              openPages: {
-                firstSite: [_messagesPage(1, 80)],
-              },
-            ),
-            sites: const [firstSite],
-          );
-          addTearDown(controller.dispose);
-          controller.chatRecords.put(firstSite, _channel(lastRead: 80));
-          await tester.pumpWidget(
-            _TestView(
-              controller: controller,
-              theme: AppTheme.light.copyWith(platform: defaultTargetPlatform),
-            ),
-          );
-          await tester.pumpAndSettle();
-          final scrollable = _verticalChatScroll();
-          final position = tester.state<ScrollableState>(scrollable).position;
+    testWidgets(
+      'jump to latest reaches the bottom after both a drag and an active fling',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final controller = await _controller(
+          _ChatApi(
+            openPages: {
+              firstSite: [_messagesPage(1, 80)],
+            },
+          ),
+          sites: const [firstSite],
+        );
+        addTearDown(controller.dispose);
+        controller.chatRecords.put(firstSite, _channel(lastRead: 80));
+        await tester.pumpWidget(
+          _TestView(
+            controller: controller,
+            theme: AppTheme.light.copyWith(platform: defaultTargetPlatform),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final scrollable = _verticalChatScroll();
+        final position = tester.state<ScrollableState>(scrollable).position;
+        for (final moving in [false, true]) {
           expect(position.pixels, 0);
           if (moving) {
             await tester.fling(scrollable, const Offset(0, 400), 1500);
@@ -1938,14 +1937,14 @@ void main() {
             findsOneWidget,
           );
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-          TargetPlatform.macOS,
-        }),
-      );
-    }
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      }),
+    );
 
     for (final target in const <ChatStreamTarget>[
       ChatChannelTarget(9),
@@ -3940,12 +3939,11 @@ void main() {
     ScrollPosition chatScroll(WidgetTester tester) =>
         tester.state<ScrollableState>(_verticalChatScroll()).position;
 
-    for (final distance in [0.0, 40.0, 320.0]) {
-      for (final missed in [0, 1]) {
-        testWidgets(
-          'foreground revalidation keeps a reader ${distance.round()}px back '
-          'in place with $missed missed messages',
-          (tester) async {
+    testWidgets(
+      'foreground revalidation holds the reader at each distance and catchup size',
+      (tester) async {
+        for (final distance in [0.0, 40.0, 320.0]) {
+          for (final missed in [0, 1]) {
             var now = DateTime.utc(2026, 11, 1, 12);
             final newer = Completer<ChatMessagePage>();
             final api = _ChatApi(
@@ -3983,7 +3981,8 @@ void main() {
                 expect(
                   visible[entry.key],
                   moreOrLessEquals(entry.value),
-                  reason: 'message ${entry.key} moved on foreground',
+                  reason:
+                      'message ${entry.key} moved after reopening $distance px back with $missed missed',
                 );
               }
             }
@@ -4010,11 +4009,13 @@ void main() {
             await tester.pumpAndSettle();
             expect(_mountedReader(tester).stream.newestId, 40 + missed);
             expectHeld();
-          },
-          variant: const TargetPlatformVariant({TargetPlatform.iOS}),
-        );
-      }
-    }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
 
     testWidgets(
       'repeated immediate foreground catchups keep the reader in place',
