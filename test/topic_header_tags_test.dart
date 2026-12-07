@@ -172,92 +172,97 @@ void main() {
     }
   });
 
-  for (final platform in [
-    TargetPlatform.macOS,
-    TargetPlatform.iOS,
-    TargetPlatform.android,
-  ]) {
-    for (final scale in [1.0, 2.0]) {
-      testWidgets('fits long tag names on $platform at text scale $scale', (
-        tester,
-      ) async {
-        final tags = [
-          for (var id = 1; id <= 27; id++)
-            TopicTag(id: id, name: 'long-production-region-$id'),
-        ];
-        for (final width in [72.0, 180.0, 320.0, 700.0]) {
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: AppTheme.dark.copyWith(platform: platform),
-              home: MediaQuery(
-                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-                child: Scaffold(
-                  body: Align(
-                    alignment: Alignment.topLeft,
-                    child: SizedBox(
-                      width: width,
-                      child: TopicHeaderTags(
-                        siteUrl: 'https://meta.example',
-                        onTagNavigate: (_, {newTab = false, panel}) {},
-                        topic: TopicDetail(
-                          id: 1,
-                          title: 'Many tags',
-                          stream: const [],
-                          tags: tags,
-                          canEditTags: true,
+  testWidgets(
+    'long topic tags fit beside the overflow count at every viewport and text scale',
+    (tester) async {
+      for (final platform in [
+        TargetPlatform.macOS,
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      ]) {
+        for (final scale in [1.0, 2.0]) {
+          final tags = [
+            for (var id = 1; id <= 27; id++)
+              TopicTag(id: id, name: 'long-production-region-$id'),
+          ];
+          for (final width in [72.0, 180.0, 320.0, 700.0]) {
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: AppTheme.dark.copyWith(platform: platform),
+                home: MediaQuery(
+                  data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                  child: Scaffold(
+                    body: Align(
+                      alignment: Alignment.topLeft,
+                      child: SizedBox(
+                        width: width,
+                        child: TopicHeaderTags(
+                          siteUrl: 'https://meta.example',
+                          onTagNavigate: (_, {newTab = false, panel}) {},
+                          topic: TopicDetail(
+                            id: 1,
+                            title: 'Many tags',
+                            stream: const [],
+                            tags: tags,
+                            canEditTags: true,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          final strip = find.byType(TopicHeaderTags);
-          final overflow = find.byKey(const ValueKey('topic-header-more-tags'));
-          expect(overflow, findsOneWidget);
-          expect(tester.getRect(overflow).right, lessThanOrEqualTo(width));
-          // One line, one filter control tall: 30 on a desktop and 36 on a
-          // phone, 48.75 and 57 at 200% text.
-          expect(
-            tester.getSize(strip).height,
-            platform == TargetPlatform.macOS
-                ? (scale == 1 ? 30 : 48.75)
-                : (scale == 1 ? 36 : 57),
-          );
-          final visible = tags
-              .where(
-                (tag) => find
-                    .byKey(ValueKey(('topic-header-tag', tag.name)))
-                    .evaluate()
-                    .isNotEmpty,
-              )
-              .toList();
-          // The line keeps the first tags that fit beside the count.
-          expect(visible, tags.take(visible.length));
-          expect(
-            find.descendant(
-              of: overflow,
-              matching: find.text('+${tags.length - visible.length}'),
-            ),
-            findsOneWidget,
-          );
-          for (final tag in visible) {
-            final chip = find.byKey(ValueKey(('topic-header-tag', tag.name)));
-            expect(tester.getRect(chip).right, lessThanOrEqualTo(width));
+            );
+            await tester.pumpAndSettle();
+            final strip = find.byType(TopicHeaderTags);
+            final overflow = find.byKey(
+              const ValueKey('topic-header-more-tags'),
+            );
+            expect(overflow, findsOneWidget);
+            expect(tester.getRect(overflow).right, lessThanOrEqualTo(width));
+            // One line, one filter control tall: 30 on a desktop and 36 on a
+            // phone, 48.75 and 57 at 200% text.
             expect(
-              tester.getCenter(chip).dy,
-              closeTo(tester.getCenter(overflow).dy, 1),
+              tester.getSize(strip).height,
+              platform == TargetPlatform.macOS
+                  ? (scale == 1 ? 30 : 48.75)
+                  : (scale == 1 ? 36 : 57),
+            );
+            final visible = tags
+                .where(
+                  (tag) => find
+                      .byKey(ValueKey(('topic-header-tag', tag.name)))
+                      .evaluate()
+                      .isNotEmpty,
+                )
+                .toList();
+            // The line keeps the first tags that fit beside the count.
+            expect(visible, tags.take(visible.length));
+            expect(
+              find.descendant(
+                of: overflow,
+                matching: find.text('+${tags.length - visible.length}'),
+              ),
+              findsOneWidget,
+            );
+            for (final tag in visible) {
+              final chip = find.byKey(ValueKey(('topic-header-tag', tag.name)));
+              expect(tester.getRect(chip).right, lessThanOrEqualTo(width));
+              expect(
+                tester.getCenter(chip).dy,
+                closeTo(tester.getCenter(overflow).dy, 1),
+              );
+            }
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: 'width $width, scale $scale',
             );
           }
-          expect(
-            tester.takeException(),
-            isNull,
-            reason: 'width $width, scale $scale',
-          );
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
         }
-      });
-    }
-  }
+      }
+    },
+  );
 }
