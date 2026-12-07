@@ -184,10 +184,10 @@ void main() {
     TargetPlatform.android,
     TargetPlatform.macOS,
   ]) {
-    for (final width in [390.0, 1000.0]) {
-      testWidgets('opening a thread composer on $platform at $width', (
-        tester,
-      ) async {
+    testWidgets('thread composer focus follows $platform at both widths', (
+      tester,
+    ) async {
+      for (final width in [390.0, 1000.0]) {
         final fixture = await _fixture();
         addTearDown(fixture.shell.dispose);
 
@@ -204,7 +204,11 @@ void main() {
         );
         final field = tester.widget<TextField>(fieldFinder);
         final autofocus = platform == TargetPlatform.macOS;
-        expect(field.focusNode!.hasPrimaryFocus, autofocus);
+        expect(
+          field.focusNode!.hasPrimaryFocus,
+          autofocus,
+          reason: '$platform at $width',
+        );
         expect(tester.testTextInput.isVisible, autofocus);
 
         fixture.shell.openChatThread(
@@ -214,15 +218,21 @@ void main() {
           focusComposer: true,
         );
         await tester.pumpAndSettle();
-        expect(field.focusNode!.hasPrimaryFocus, autofocus);
+        expect(
+          field.focusNode!.hasPrimaryFocus,
+          autofocus,
+          reason: '$platform at $width',
+        );
         expect(tester.testTextInput.isVisible, autofocus);
 
         await tester.tap(fieldFinder);
         await tester.pumpAndSettle();
         expect(field.focusNode!.hasPrimaryFocus, isTrue);
         expect(tester.testTextInput.isVisible, isTrue);
-      });
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    });
   }
 
   testWidgets(
