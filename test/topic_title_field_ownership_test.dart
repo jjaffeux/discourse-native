@@ -88,10 +88,10 @@ void main() {
       }),
     );
 
-    for (final cancel in [false, true]) {
-      testWidgets(
-        '${cancel ? 'cancel' : 'an unchanged draft'} adopts a live title and starts the next $inbox header edit from it',
-        (tester) async {
+    testWidgets(
+      'cancel and an unchanged draft adopt the live $inbox header title',
+      (tester) async {
+        for (final cancel in [false, true]) {
           final server = _TopicServer();
           final shell = await _fixture(
             server,
@@ -134,14 +134,16 @@ void main() {
           expect(shell.currentTopic?.categoryId, _categoryB.id);
           expect(shell.currentTopic?.tags, isEmpty);
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-          TargetPlatform.macOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      }),
+    );
 
     testWidgets(
       'the $inbox header uses a server-cleaned title for its next edit baseline',
