@@ -344,10 +344,10 @@ void main() {
     });
 
     for (final replacement in ['account', 'shell']) {
-      for (final failure in [false, true]) {
-        testWidgets(
-          '$action late ${failure ? 'failure' : 'success'} leaves a retired $replacement dialog untouched',
-          (tester) async {
+      testWidgets(
+        '$action late completions leave a retired $replacement dialog untouched',
+        (tester) async {
+          for (final failure in [false, true]) {
             final api = _StatusApi();
             final gate = _writeGate(api);
             await _open(tester, api: api);
@@ -383,9 +383,11 @@ void main() {
               findsNothing,
             );
             expect(tester.takeException(), isNull);
-          },
-        );
-      }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        },
+      );
     }
 
     testWidgets('$action admits only one write from same-frame callbacks', (
