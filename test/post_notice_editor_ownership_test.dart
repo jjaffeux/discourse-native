@@ -7,6 +7,7 @@ import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/shell/post_notice_editor.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -80,46 +81,54 @@ void main() {
       expect(find.byKey(const ValueKey('post-notice-dialog')), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    for (final change in ['permission', 'topic membership', 'stored post']) {
-      testWidgets('$action rechecks the original $change after navigation', (
-        tester,
-      ) async {
-        final api = _NoticeApi();
-        final controller = await _openEditor(tester, api);
-        controller.openTopicPost(siteUrl: _siteB, topicId: 9, postNumber: 1);
-        await tester.pumpAndSettle();
-        switch (change) {
-          case 'permission':
-            controller.store.put(
-              _siteA,
-              topicPayload(id: 7, posts: [api.postFor(_siteA)]).detail,
-            );
-          case 'topic membership':
-            controller.store.update<TopicDetail>(
-              _siteA,
-              7,
-              (topic) => topic.withoutPostId(1),
-            );
-          case 'stored post':
-            controller.store.remove<Post>(_siteA, 1);
+    testWidgets(
+      '$action checks the original notice permissions and membership',
+      (tester) async {
+        for (final change in [
+          'permission',
+          'topic membership',
+          'stored post',
+        ]) {
+          final api = _NoticeApi();
+          final controller = await _openEditor(tester, api);
+          controller.openTopicPost(siteUrl: _siteB, topicId: 9, postNumber: 1);
+          await tester.pumpAndSettle();
+          switch (change) {
+            case 'permission':
+              controller.store.put(
+                _siteA,
+                topicPayload(id: 7, posts: [api.postFor(_siteA)]).detail,
+              );
+            case 'topic membership':
+              controller.store.update<TopicDetail>(
+                _siteA,
+                7,
+                (topic) => topic.withoutPostId(1),
+              );
+            case 'stored post':
+              controller.store.remove<Post>(_siteA, 1);
+          }
+          expect(controller.currentTopic?.canEditStaffNotes, isTrue);
+          expect(controller.currentTopic?.stream, contains(1));
+
+          await _submit(tester, delete: delete);
+
+          expect(api.writes, isEmpty, reason: change);
+          expect(api.refreshes, isEmpty);
+          expect(
+            find.text('This post notice can no longer be edited.'),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('post-notice-dialog')),
+            findsOneWidget,
+          );
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
         }
-        expect(controller.currentTopic?.canEditStaffNotes, isTrue);
-        expect(controller.currentTopic?.stream, contains(1));
-
-        await _submit(tester, delete: delete);
-
-        expect(api.writes, isEmpty);
-        expect(api.refreshes, isEmpty);
-        expect(
-          find.text('This post notice can no longer be edited.'),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey('post-notice-dialog')),
-          findsOneWidget,
-        );
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-    }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
 
     testWidgets('$action compares the current stored notice', (tester) async {
       final api = _NoticeApi();
@@ -326,9 +335,16 @@ Future<ShellController> _openEditor(
   await tester.tap(topicListTitle('A real topic'));
   await tester.pumpAndSettle();
   final controller = ShellScope.read(tester.element(primaryMainContent));
-  await hoverPost(tester, body: 'Noticeable body');
-  await tapPostAction(tester, 'Change or remove the staff notice');
-  await tester.pumpAndSettle();
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: Offset.zero);
+  try {
+    await mouse.moveTo(tester.getCenter(renderedText('Noticeable body')));
+    await tester.pumpAndSettle();
+    await tapPostAction(tester, 'Change or remove the staff notice');
+    await tester.pumpAndSettle();
+  } finally {
+    await mouse.removePointer();
+  }
   return controller;
 }
 
