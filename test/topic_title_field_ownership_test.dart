@@ -42,10 +42,10 @@ const _row = Topic(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  for (final inbox in [false, true]) {
-    testWidgets(
-      'a live refresh keeps the $inbox header draft and its opening title conflict baseline',
-      (tester) async {
+  testWidgets(
+    'a live refresh preserves the title draft and conflict baseline in either header',
+    (tester) async {
+      for (final inbox in [false, true]) {
         final server = _TopicServer();
         final api = _RefreshTopicApi(server);
         final shell = await _fixture(server, api: api, inbox: inbox);
@@ -80,17 +80,21 @@ void main() {
         expect(tester.widget<DInput>(field).controller!.text, _renamed);
         expect(find.text('Edit conflict'), findsOneWidget);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
-    testWidgets(
-      'cancel and an unchanged draft adopt the live $inbox header title',
-      (tester) async {
+  testWidgets(
+    'both headers adopt a live title after cancellation or an unchanged draft',
+    (tester) async {
+      for (final inbox in [false, true]) {
         for (final cancel in [false, true]) {
           final server = _TopicServer();
           final shell = await _fixture(
@@ -137,17 +141,19 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
-    testWidgets(
-      'the $inbox header uses a server-cleaned title for its next edit baseline',
-      (tester) async {
+  testWidgets(
+    'both headers use a server-cleaned title for their next edit baseline',
+    (tester) async {
+      for (final inbox in [false, true]) {
         final server = _TopicServer(cleanTitle: _prettify);
         final shell = await _fixture(
           server,
@@ -175,17 +181,21 @@ void main() {
         });
         expect(shell.currentTopic?.title, _renamed);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
-    testWidgets(
-      'the $inbox header shows a localized title and edits the original one',
-      (tester) async {
+  testWidgets(
+    'both headers show a localized title and edit the original one',
+    (tester) async {
+      for (final inbox in [false, true]) {
         final server = _TopicServer(translation: _translation);
         final shell = await _fixture(
           server,
@@ -216,14 +226,16 @@ void main() {
         expect(tester.widget<TopicTitle>(shown).title, _translation);
         expect(shell.currentContent?.title, _translation);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
   test('a localized topic is titled by its translation and every topic write '
       'carries its original title', () async {
