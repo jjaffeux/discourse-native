@@ -270,14 +270,16 @@ void main() {
     late _Harness harness;
     late int changes;
 
-    setUp(() async {
+    Future<void> startAnswer() async {
       harness = _Harness()..confirmInApp = true;
       changes = 0;
       harness.onChanged = () => changes++;
       harness.ring();
       await pumpEventQueue();
       await harness.owner.answerFromSystem();
-    });
+    }
+
+    setUp(startAnswer);
 
     tearDown(() => harness.close());
 
@@ -323,44 +325,55 @@ void main() {
       expect(harness.scheduler.activeTimerCount, 0);
     });
 
-    for (final (retirement, endsSystemCall) in [
-      ('a join', false),
-      ('a joined room', false),
-      ('a leave', false),
-      ('a replacement ring', true),
-      ('account retirement', true),
-      ('close', false),
-    ]) {
-      test('stops waiting after $retirement', () async {
-        switch (retirement) {
-          case 'a join':
-            harness.admissionIdentity = Object();
-          case 'a joined room':
-            harness.owner.roomJoined(_site, 9);
-          case 'a leave':
-            harness.owner.retireAnswer();
-          case 'a replacement ring':
-            harness.ring(sentAt: 1786204805);
-          case 'account retirement':
-            harness.account = Object();
-          case 'close':
+    test(
+      'each call replacement and retirement ends privacy confirmation',
+      () async {
+        for (final (index, (retirement, endsSystemCall)) in [
+          ('a join', false),
+          ('a joined room', false),
+          ('a leave', false),
+          ('a replacement ring', true),
+          ('account retirement', true),
+          ('close', false),
+        ].indexed) {
+          if (index > 0) {
             await harness.close();
-        }
-        expect(harness.owner.awaitingConfirmation, isNull);
-        if (retirement == 'a replacement ring') {
-          expect(
-            harness.owner.call?.sentAt,
-            DateTime.utc(2026, 8, 8, 16, 0, 5),
-          );
-        }
+            await startAnswer();
+          }
+          switch (retirement) {
+            case 'a join':
+              harness.admissionIdentity = Object();
+            case 'a joined room':
+              harness.owner.roomJoined(_site, 9);
+            case 'a leave':
+              harness.owner.retireAnswer();
+            case 'a replacement ring':
+              harness.ring(sentAt: 1786204805);
+            case 'account retirement':
+              harness.account = Object();
+            case 'close':
+              await harness.close();
+          }
+          expect(harness.owner.awaitingConfirmation, isNull);
+          if (retirement == 'a replacement ring') {
+            expect(
+              harness.owner.call?.sentAt,
+              DateTime.utc(2026, 8, 8, 16, 0, 5),
+            );
+          }
 
-        harness.scheduler.advance(voiceAnswerConfirmationWindow);
-        await pumpEventQueue();
-        expect(harness.system.failures, endsSystemCall ? 1 : 0);
-        expect(harness.system.hangUps, 0);
-        expect(harness.joined, isEmpty);
-      });
-    }
+          harness.scheduler.advance(voiceAnswerConfirmationWindow);
+          await pumpEventQueue();
+          expect(
+            harness.system.failures,
+            endsSystemCall ? 1 : 0,
+            reason: retirement,
+          );
+          expect(harness.system.hangUps, 0);
+          expect(harness.joined, isEmpty);
+        }
+      },
+    );
   });
 }
 
