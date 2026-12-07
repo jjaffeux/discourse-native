@@ -28,18 +28,18 @@ const _row = Topic(id: 1, title: 'Tag this topic', slug: 'tag-this-topic');
 const _filter = r"[\s]+";
 
 void main() {
-  for (final (outcome, phase, action) in [
-    ('forbidden', 'debounce', 'keyboard'),
-    ('forbidden', 'lookup', 'button'),
-    ('forbidden', 'settled', 'keyboard'),
-    ('explanation', 'settled', 'button'),
-    ('failed', 'settled', 'keyboard'),
-    ('valid', 'settled', 'button'),
-    ('valid', 'settled', 'keyboard'),
-  ]) {
-    testWidgets(
-      'Native header create $action respects $outcome $phase lookup',
-      (tester) async {
+  testWidgets(
+    'Native tag creation respects pending and settled server lookups',
+    (tester) async {
+      for (final (outcome, phase, action) in [
+        ('forbidden', 'debounce', 'keyboard'),
+        ('forbidden', 'lookup', 'button'),
+        ('forbidden', 'settled', 'keyboard'),
+        ('explanation', 'settled', 'button'),
+        ('failed', 'settled', 'keyboard'),
+        ('valid', 'settled', 'button'),
+        ('valid', 'settled', 'keyboard'),
+      ]) {
         final api = _TagsApi(outcome: outcome);
         final shell = await _fixture(api);
         await _pumpReader(tester, shell);
@@ -69,7 +69,11 @@ void main() {
         }
         await _close(tester);
         final allowed = outcome == 'valid';
-        expect(api.requests, hasLength(allowed ? 1 : 0));
+        expect(
+          api.requests,
+          hasLength(allowed ? 1 : 0),
+          reason: '$outcome $phase $action',
+        );
         expect(
           shell.currentTopic?.tags.map((tag) => tag.name),
           allowed ? ['community', 'new-tag'] : ['community'],
@@ -83,13 +87,15 @@ void main() {
           });
         }
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
 
   for (final target in ['option', 'create']) {
     testWidgets(
