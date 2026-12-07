@@ -55,13 +55,13 @@ void main() {
     ),
   };
 
-  for (final entry in readers.entries) {
-    test('${entry.key} declines malformed UTF-8', () {
+  test('URL readers decline malformed UTF-8', () {
+    for (final entry in readers.entries) {
       for (final value in _malformedUtf8) {
-        expect(entry.value(value), isTrue, reason: value);
+        expect(entry.value(value), isTrue, reason: '${entry.key}: $value');
       }
-    });
-  }
+    }
+  });
 
   test(
     'bookmark payloads remain readable when their URL has malformed UTF-8',
