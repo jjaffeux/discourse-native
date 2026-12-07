@@ -144,14 +144,17 @@ void main() {
   }
 
   for (final dark in [false, true]) {
-    for (final (width, scale, direction) in [
-      (390.0, 1.0, TextDirection.ltr),
-      (1200.0, 1.0, TextDirection.ltr),
-      (390.0, 2.0, TextDirection.rtl),
-    ]) {
-      testWidgets(
-        'topic pointer states preserve mockup insets at $width/$scale/$dark',
-        (tester) async {
+    testWidgets(
+      'topic pointer states preserve layout insets at each viewport in ${dark ? 'dark' : 'light'} mode',
+      (tester) async {
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        for (final (width, scale, direction) in [
+          (390.0, 1.0, TextDirection.ltr),
+          (1200.0, 1.0, TextDirection.ltr),
+          (390.0, 2.0, TextDirection.rtl),
+        ]) {
           await tester.binding.setSurfaceSize(Size(width, 700));
           addTearDown(() => tester.binding.setSurfaceSize(null));
           var selected = false;
@@ -221,11 +224,7 @@ void main() {
           await tester.tapAt(Offset(width - 14, original.center.dy));
           expect(opened, 0);
 
-          final mouse = await tester.createGesture(
-            kind: PointerDeviceKind.mouse,
-          );
-          addTearDown(mouse.removePointer);
-          await mouse.addPointer(location: Offset(width / 2, 600));
+          await mouse.moveTo(Offset(width / 2, 600));
           await mouse.moveTo(original.center);
           await tester.pump();
           expect(painted().color, Colors.transparent);
@@ -255,9 +254,11 @@ void main() {
           await tester.tapAt(Offset(width - 2, original.center.dy));
           expect(opened, 1);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
 
     testWidgets('full-width topic states in ${dark ? 'dark' : 'light'}', (
       tester,
