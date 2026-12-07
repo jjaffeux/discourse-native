@@ -1500,69 +1500,77 @@ void _registerComposerAndDraftTests() {
     TextField field(WidgetTester tester) =>
         tester.widget<TextField>(_composerField);
 
-    for (final username in [
-      'josé',
-      '中文',
-      'jose\u0301',
-      '𐐀name',
-      '𐐀' * 16,
-      '𐐀' * 20,
-      'ب\u0650' * 16,
-    ]) {
-      testWidgets('Unicode mention $username reaches search and inserts', (
-        tester,
-      ) async {
-        final fake = api();
-        fake.userSearches[username] = [
-          FoundUser(username: username, name: 'Unicode person'),
-        ];
-        await openComposer(tester, fake);
-        await tester.enterText(_composerField, '🧵 hello @$username');
-        await tester.pump(ComposerAutocomplete.debounce);
-        await tester.pump();
-        expect(fake.userSearchesRequested, hasLength(1));
-        expect(fake.userSearchesRequested.single.term, username);
-        expect(fake.userSearchesRequested.single.topicId, 7);
-        expect(find.text('Unicode person'), findsOneWidget);
-        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        await tester.pumpAndSettle();
-        expect(field(tester).controller!.text, '🧵 hello @$username ');
-        expect(
-          field(tester).controller!.selection.baseOffset,
-          field(tester).controller!.text.length,
-        );
-        expect(tester.takeException(), isNull);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-    }
+    testWidgets(
+      'each Unicode mention reaches search and inserts its full name',
+      (tester) async {
+        for (final username in [
+          'josé',
+          '中文',
+          'jose\u0301',
+          '𐐀name',
+          '𐐀' * 16,
+          '𐐀' * 20,
+          'ب\u0650' * 16,
+        ]) {
+          final fake = api();
+          fake.userSearches[username] = [
+            FoundUser(username: username, name: 'Unicode person'),
+          ];
+          await openComposer(tester, fake);
+          await tester.enterText(_composerField, '🧵 hello @$username');
+          await tester.pump(ComposerAutocomplete.debounce);
+          await tester.pump();
+          expect(fake.userSearchesRequested, hasLength(1));
+          expect(fake.userSearchesRequested.single.term, username);
+          expect(fake.userSearchesRequested.single.topicId, 7);
+          expect(find.text('Unicode person'), findsOneWidget);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          expect(field(tester).controller!.text, '🧵 hello @$username ');
+          expect(
+            field(tester).controller!.selection.baseOffset,
+            field(tester).controller!.text.length,
+          );
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
 
-    for (final query in ['café', '父:子']) {
-      testWidgets('Unicode hashtag $query reaches search and inserts its ref', (
-        tester,
-      ) async {
-        final fake = api();
-        final ref = '$query::tag';
-        fake.hashtagSearches[query] = [
-          FoundHashtag(
-            type: 'tag',
-            ref: ref,
-            slug: 'different-slug',
-            text: 'Unicode tag',
-            id: 20,
-            styleType: 'icon',
-            icon: 'tag',
-          ),
-        ];
-        await openComposer(tester, fake);
-        await tester.enterText(_composerField, '🧵 see #$query');
-        await tester.pumpAndSettle();
-        expect(fake.hashtagSearchesRequested, [query]);
-        await tester.tap(find.text('Unicode tag'));
-        await tester.pumpAndSettle();
-        expect(field(tester).controller!.text, '🧵 see #$ref ');
-        expect(find.byType(HashtagPill), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-    }
+    testWidgets(
+      'each Unicode hashtag reaches search and inserts its exact ref',
+      (tester) async {
+        for (final query in ['café', '父:子']) {
+          final fake = api();
+          final ref = '$query::tag';
+          fake.hashtagSearches[query] = [
+            FoundHashtag(
+              type: 'tag',
+              ref: ref,
+              slug: 'different-slug',
+              text: 'Unicode tag',
+              id: 20,
+              styleType: 'icon',
+              icon: 'tag',
+            ),
+          ];
+          await openComposer(tester, fake);
+          await tester.enterText(_composerField, '🧵 see #$query');
+          await tester.pumpAndSettle();
+          expect(fake.hashtagSearchesRequested, [query]);
+          await tester.tap(find.text('Unicode tag'));
+          await tester.pumpAndSettle();
+          expect(field(tester).controller!.text, '🧵 see #$ref ');
+          expect(find.byType(HashtagPill), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
 
     testWidgets('offers mentionable groups and inserts their name', (
       tester,
@@ -1739,17 +1747,20 @@ void _registerComposerAndDraftTests() {
       expect(fake.mentionChecksRequested, isEmpty);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    for (final username in [
-      'josé',
-      '中文',
-      'jose\u0301',
-      '𐐀name',
-      'jo𐐀',
-      '𐐀',
-    ]) {
-      testWidgets('accepted Unicode mention $username keeps its full pill', (
-        tester,
-      ) async {
+    testWidgets('each accepted Unicode mention keeps its full pill and caret', (
+      tester,
+    ) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      for (final username in [
+        'josé',
+        '中文',
+        'jose\u0301',
+        '𐐀name',
+        'jo𐐀',
+        '𐐀',
+      ]) {
         final fake = FakeDiscourseApi(
           feeds: {'/latest.json': listed},
           topics: {7: detail()},
@@ -1770,9 +1781,6 @@ void _registerComposerAndDraftTests() {
         expect(pill, findsOneWidget);
         expect(tester.widget<MentionPill>(pill).label, '@$username');
         expect(fake.mentionChecksRequested, isEmpty);
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await mouse.addPointer(location: Offset.zero);
-        addTearDown(mouse.removePointer);
         await mouse.moveTo(tester.getCenter(pill));
         await tester.pump();
         expect(
@@ -1788,8 +1796,10 @@ void _registerComposerAndDraftTests() {
         );
         expect(fake.cardsRequested, isEmpty);
         expect(tester.takeException(), isNull);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('a mention uses the hand cursor over its pill', (tester) async {
       final fake = FakeDiscourseApi(
