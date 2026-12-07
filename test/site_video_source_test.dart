@@ -253,11 +253,11 @@ void main() {
     await expectLater(resolving, throwsStateError);
   });
 
-  for (final stage in ['API key', 'client ID']) {
-    for (final fails in [false, true]) {
-      test(
-        'retirement ends a held $stage read before its late ${fails ? 'failure' : 'success'}',
-        () async {
+  test(
+    'retirement stops held credentials before either late outcome',
+    () async {
+      for (final stage in ['API key', 'client ID']) {
+        for (final fails in [false, true]) {
           final credentials = _HeldCredentials(stage);
           final lifecycle = SiteLifecycle();
           var requests = 0;
@@ -288,16 +288,18 @@ void main() {
             }
           }
           await pumpEventQueue();
-          expect(requests, 0);
+          expect(requests, 0, reason: "$stage fails=$fails");
           expect(credentials.clientIdReads, stage == 'client ID' ? 1 : 0);
-        },
-      );
-    }
+        }
+      }
+    },
+  );
 
-    for (final timeout in [false, true]) {
-      test(
-        '${timeout ? 'deadline' : 'closure'} stops a held $stage read',
-        () async {
+  test(
+    'deadline and resolver closure stop each held credential stage',
+    () async {
+      for (final stage in ['API key', 'client ID']) {
+        for (final timeout in [false, true]) {
           final credentials = _HeldCredentials(stage);
           final scheduler = ManualScheduler();
           var requests = 0;
@@ -334,12 +336,12 @@ void main() {
           expect(scheduler.activeTimerCount, 0);
           credentials.held.complete('late');
           await pumpEventQueue();
-          expect(requests, 0);
+          expect(requests, 0, reason: "$stage timeout=$timeout");
           expect(credentials.clientIdReads, stage == 'client ID' ? 1 : 0);
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   test('an anonymous secure URL skips client ID and probing', () async {
     final credentials = _HeldCredentials('unused', anonymous: true);
