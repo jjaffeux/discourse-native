@@ -468,47 +468,47 @@ void main() {
       },
     );
 
-    for (final (recurring, date, boundary, next) in [
-      (
-        '1.days',
-        '2026-03-06',
-        DateTime.utc(2026, 3, 8, 7, 30),
-        DateTime.utc(2026, 3, 9, 6, 30),
-      ),
-      (
-        '1.weeks',
-        '2026-03-01',
-        DateTime.utc(2026, 3, 8, 7, 30),
-        DateTime.utc(2026, 3, 15, 6, 30),
-      ),
-      (
-        '1.months',
-        '2026-02-08',
-        DateTime.utc(2026, 3, 8, 7, 30),
-        DateTime.utc(2026, 4, 8, 6, 30),
-      ),
-      (
-        '1.months',
-        '2026-01-31',
-        DateTime.utc(2026, 2, 28, 7, 30),
-        DateTime.utc(2026, 3, 31, 6, 30),
-      ),
-      (
-        '1.quarters',
-        '2026-01-31',
-        DateTime.utc(2026, 4, 30, 6, 30),
-        DateTime.utc(2026, 7, 31, 6, 30),
-      ),
-      (
-        '1.years',
-        '2024-02-29',
-        DateTime.utc(2027, 2, 28, 7, 30),
-        DateTime.utc(2028, 2, 29, 7, 30),
-      ),
-    ]) {
-      test(
-        '$recurring from $date keeps its boundary and original wall anchor',
-        () {
+    test(
+      'each recurrence keeps its exact boundary and original wall anchor',
+      () {
+        for (final (recurring, date, boundary, next) in [
+          (
+            '1.days',
+            '2026-03-06',
+            DateTime.utc(2026, 3, 8, 7, 30),
+            DateTime.utc(2026, 3, 9, 6, 30),
+          ),
+          (
+            '1.weeks',
+            '2026-03-01',
+            DateTime.utc(2026, 3, 8, 7, 30),
+            DateTime.utc(2026, 3, 15, 6, 30),
+          ),
+          (
+            '1.months',
+            '2026-02-08',
+            DateTime.utc(2026, 3, 8, 7, 30),
+            DateTime.utc(2026, 4, 8, 6, 30),
+          ),
+          (
+            '1.months',
+            '2026-01-31',
+            DateTime.utc(2026, 2, 28, 7, 30),
+            DateTime.utc(2026, 3, 31, 6, 30),
+          ),
+          (
+            '1.quarters',
+            '2026-01-31',
+            DateTime.utc(2026, 4, 30, 6, 30),
+            DateTime.utc(2026, 7, 31, 6, 30),
+          ),
+          (
+            '1.years',
+            '2024-02-29',
+            DateTime.utc(2027, 2, 28, 7, 30),
+            DateTime.utc(2028, 2, 29, 7, 30),
+          ),
+        ]) {
           expect(
             resolve(
               date: date,
@@ -526,10 +526,11 @@ void main() {
               now: boundary.add(const Duration(microseconds: 1)),
             ),
             next,
+            reason: '$recurring from $date',
           );
-        },
-      );
-    }
+        }
+      },
+    );
 
     test('keeps an invalid recurring source in a DST gap unresolved', () {
       expect(
