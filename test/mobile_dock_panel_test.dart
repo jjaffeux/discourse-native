@@ -151,65 +151,6 @@ void main() {
     }),
   );
 
-  testWidgets('a drag on the bar rebuilds neither the shell nor the page', (
-    tester,
-  ) async {
-    final shell = await fixture.pumpMobileShellFixture(tester);
-    final root = tester.element(find.byType(MobileForumRoot));
-    final chrome = tester.element(
-      find
-          .descendant(
-            of: find.byType(MobileForumRoot),
-            matching: find.byType(ListenableBuilder),
-          )
-          .first,
-    );
-    final page = tester.element(find.byType(TopicListView));
-    final header = tester.element(find.byKey(const ValueKey('mobile-header')));
-    var notifications = 0;
-    void count() => notifications++;
-    shell.addListener(count);
-    addTearDown(() => shell.removeListener(count));
-    final rebuilt = <Element>{};
-    final previous = debugOnRebuildDirtyWidget;
-    debugOnRebuildDirtyWidget = (element, builtOnce) {
-      rebuilt.add(element);
-      previous?.call(element, builtOnce);
-    };
-    addTearDown(() => debugOnRebuildDirtyWidget = previous);
-
-    final topics = tester.getCenter(
-      find.byKey(const ValueKey('mobile-mode-topics')),
-    );
-    final gesture = await tester.createGesture();
-    await gesture.down(topics, timeStamp: Duration.zero);
-    for (var step = 1; step <= 6; step++) {
-      await gesture.moveBy(
-        const Offset(0, -12),
-        timeStamp: Duration(milliseconds: 16 * step),
-      );
-      await tester.pump();
-    }
-    expect(panel, findsOneWidget);
-    expect(rebuilt, isNotEmpty);
-    expect(rebuilt, isNot(contains(root)));
-    expect(rebuilt, isNot(contains(chrome)));
-    expect(rebuilt, isNot(contains(page)));
-    expect(rebuilt, isNot(contains(header)));
-    expect(notifications, 0);
-    await gesture.up(timeStamp: const Duration(milliseconds: 100));
-    await tester.pumpAndSettle();
-    expect(panel, findsOneWidget);
-    expect(rebuilt, isNot(contains(root)));
-    expect(rebuilt, isNot(contains(chrome)));
-    expect(rebuilt, isNot(contains(page)));
-    expect(notifications, 0);
-    // The drag pressed nothing: Topics was under the finger and is still
-    // the place, not a place gone to.
-    expect(shell.mobileNavigation.tab, MobileTab.topics);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('the bar peeks once while the phone shell stands, leaving the '
       'shell and the page alone, and not again as the sidebar gives it back', (
     tester,
@@ -390,39 +331,96 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the sidebar and composer dismiss the dock panel', (
-    tester,
-  ) async {
-    final shell = await fixture.pumpMobileShellFixture(tester);
-    await openDockPanel(tester);
-    expect(panel, findsOneWidget);
-    shell.toggleMobileSidebar();
-    await tester.pumpAndSettle();
-    expect(panel, findsNothing);
-    shell.closeMobileSidebar();
-    await tester.pumpAndSettle();
-    expect(panel, findsNothing);
-    // After the sidebar dismisses the dock, Back belongs to the shell.
-    await tester.tap(find.byKey(const ValueKey('topic-card-7')));
-    await tester.pumpAndSettle();
-    expect(shell.currentContent?.isTopic, isTrue);
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(shell.currentContent?.isTopic, isFalse);
+  testWidgets(
+    'the dock opens without rebuilding and closes for the sidebar or composer',
+    (tester) async {
+      final shell = await fixture.pumpMobileShellFixture(tester);
+      final root = tester.element(find.byType(MobileForumRoot));
+      final chrome = tester.element(
+        find
+            .descendant(
+              of: find.byType(MobileForumRoot),
+              matching: find.byType(ListenableBuilder),
+            )
+            .first,
+      );
+      final page = tester.element(find.byType(TopicListView));
+      final header = tester.element(
+        find.byKey(const ValueKey('mobile-header')),
+      );
+      var notifications = 0;
+      void count() => notifications++;
+      shell.addListener(count);
+      addTearDown(() => shell.removeListener(count));
+      final rebuilt = <Element>{};
+      final previous = debugOnRebuildDirtyWidget;
+      debugOnRebuildDirtyWidget = (element, builtOnce) {
+        rebuilt.add(element);
+        previous?.call(element, builtOnce);
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = previous);
 
-    // Opening the composer hides the dock as soon as the composer appears.
-    await openDockPanel(tester);
-    await tester.tap(find.byKey(const ValueKey('mobile-new-topic')));
-    final composer = find.byKey(const ValueKey('composer-topic-title'));
-    for (var frame = 0; composer.evaluate().isEmpty && frame < 60; frame++) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    expect(composer, findsOneWidget);
-    expect(panel, findsNothing);
-    await tester.pumpAndSettle();
-    expect(panel, findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+      final topics = tester.getCenter(
+        find.byKey(const ValueKey('mobile-mode-topics')),
+      );
+      final opening = await tester.createGesture();
+      await opening.down(topics, timeStamp: Duration.zero);
+      for (var step = 1; step <= 6; step++) {
+        await opening.moveBy(
+          const Offset(0, -12),
+          timeStamp: Duration(milliseconds: 16 * step),
+        );
+        await tester.pump();
+      }
+      expect(panel, findsOneWidget);
+      expect(rebuilt, isNotEmpty);
+      expect(rebuilt, isNot(contains(root)));
+      expect(rebuilt, isNot(contains(chrome)));
+      expect(rebuilt, isNot(contains(page)));
+      expect(rebuilt, isNot(contains(header)));
+      expect(notifications, 0);
+      await opening.up(timeStamp: const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(panel, findsOneWidget);
+      expect(rebuilt, isNot(contains(root)));
+      expect(rebuilt, isNot(contains(chrome)));
+      expect(rebuilt, isNot(contains(page)));
+      expect(notifications, 0);
+      // The drag pressed nothing: Topics was under the finger and is still
+      // the place, not a place gone to.
+      expect(shell.mobileNavigation.tab, MobileTab.topics);
+      debugOnRebuildDirtyWidget = previous;
+      shell.removeListener(count);
+
+      expect(panel, findsOneWidget);
+      shell.toggleMobileSidebar();
+      await tester.pumpAndSettle();
+      expect(panel, findsNothing);
+      shell.closeMobileSidebar();
+      await tester.pumpAndSettle();
+      expect(panel, findsNothing);
+      // After the sidebar dismisses the dock, Back belongs to the shell.
+      await tester.tap(find.byKey(const ValueKey('topic-card-7')));
+      await tester.pumpAndSettle();
+      expect(shell.currentContent?.isTopic, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(shell.currentContent?.isTopic, isFalse);
+
+      // Opening the composer hides the dock as soon as the composer appears.
+      await openDockPanel(tester);
+      await tester.tap(find.byKey(const ValueKey('mobile-new-topic')));
+      final composer = find.byKey(const ValueKey('composer-topic-title'));
+      for (var frame = 0; composer.evaluate().isEmpty && frame < 60; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(composer, findsOneWidget);
+      expect(panel, findsNothing);
+      await tester.pumpAndSettle();
+      expect(panel, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Settings held and dropped on Bookmarks\' slot is the bar\'s '
       'third, the shell left alone, and a remount keeps the order', (
