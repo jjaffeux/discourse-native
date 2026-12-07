@@ -18,56 +18,54 @@ final _save = find.byKey(const ValueKey('theme-save'));
 final _thumbnail = find.byKey(const ValueKey('theme-editor-thumbnail'));
 
 void main() {
-  testWidgets('a completed save keeps a replacement theme editor and preview', (
+  testWidgets('a completed save preserves newer theme edits in either editor', (
     tester,
   ) async {
-    final (shell, persistence) = await _startSave(tester);
-    expect(
-      tester
-          .widget<DButton>(find.byKey(const ValueKey('all-themes')))
-          .onPressed,
-      isNotNull,
-    );
-    await _tap(tester, find.byKey(const ValueKey('all-themes')));
-    await _tap(tester, find.byKey(const ValueKey('new-theme')));
-    await tester.enterText(_name, 'Replacement draft');
-    await _changeBackground(tester);
+    for (final replaceEditor in [false, true]) {
+      final (shell, persistence) = await _startSave(tester);
+      if (replaceEditor) {
+        expect(
+          tester
+              .widget<DButton>(find.byKey(const ValueKey('all-themes')))
+              .onPressed,
+          isNotNull,
+        );
+        await _tap(tester, find.byKey(const ValueKey('all-themes')));
+        await _tap(tester, find.byKey(const ValueKey('new-theme')));
+        await tester.enterText(_name, 'Replacement draft');
+      }
+      await _changeBackground(tester);
 
-    persistence.release();
-    await tester.pumpAndSettle();
-    expect(find.byType(ForumThemeEditor), findsOneWidget);
-    expect(tester.widget<DInput>(_name).controller!.text, 'Replacement draft');
-    expect(
-      tester.widget<ThemeThumbnail>(_thumbnail).theme.shell.content,
-      const Color(0xfff0e8d8),
-    );
-    final saved = await shell.forumSettings.store.loadThemes(_site);
-    expect(saved.customThemes.single.name, 'Original saved theme');
-    expect(saved.customThemes.single.secondary, isNot(const Color(0xfff0e8d8)));
-    expect(tester.takeException(), isNull);
-  });
+      persistence.release();
+      await tester.pumpAndSettle();
+      expect(find.byType(ForumThemeEditor), findsOneWidget);
+      expect(
+        tester.widget<ThemeThumbnail>(_thumbnail).theme.shell.content,
+        const Color(0xfff0e8d8),
+      );
+      final saved = await shell.forumSettings.store.loadThemes(_site);
+      expect(
+        saved.customThemes.single.secondary,
+        isNot(const Color(0xfff0e8d8)),
+      );
 
-  testWidgets('a completed save keeps newer edits in its original editor', (
-    tester,
-  ) async {
-    final (shell, persistence) = await _startSave(tester);
-    await _changeBackground(tester);
-    persistence.release();
-    await tester.pumpAndSettle();
-    expect(find.byType(ForumThemeEditor), findsOneWidget);
-    expect(
-      tester.widget<ThemeThumbnail>(_thumbnail).theme.shell.content,
-      const Color(0xfff0e8d8),
-    );
-    final saved = await shell.forumSettings.store.loadThemes(_site);
-    expect(saved.customThemes.single.secondary, isNot(const Color(0xfff0e8d8)));
-
-    // The original save persists, and the subsequent draft remains savable.
-    await _tap(tester, _save);
-    expect(find.byType(ForumThemeEditor), findsNothing);
-    final updated = await shell.forumSettings.store.loadThemes(_site);
-    expect(updated.customThemes.single.secondary, const Color(0xfff0e8d8));
-    expect(tester.takeException(), isNull);
+      if (replaceEditor) {
+        expect(
+          tester.widget<DInput>(_name).controller!.text,
+          'Replacement draft',
+        );
+        expect(saved.customThemes.single.name, 'Original saved theme');
+      } else {
+        // The original save persists, and the subsequent draft remains savable.
+        await _tap(tester, _save);
+        expect(find.byType(ForumThemeEditor), findsNothing);
+        final updated = await shell.forumSettings.store.loadThemes(_site);
+        expect(updated.customThemes.single.secondary, const Color(0xfff0e8d8));
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
   });
 }
 
