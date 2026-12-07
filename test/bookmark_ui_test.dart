@@ -111,10 +111,11 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  for (final width in [320.0, 1000.0]) {
-    testWidgets(
-      'production bookmark relative reminder fits ${width}px at 200% text',
-      (tester) async {
+  testWidgets(
+    'production bookmark relative reminders fit narrow and wide layouts at 200% text',
+    (tester) async {
+      for (final width in [320.0, 1000.0]) {
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
         final (controller, api) = await _controller();
         addTearDown(controller.dispose);
         await tester.binding.setSurfaceSize(Size(width, 900));
@@ -195,14 +196,16 @@ void main() {
         expect(reminder.isBefore(earliest), isFalse);
         expect(reminder.isAfter(latest), isFalse);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
   testWidgets(
     'footer bookmark opens quick-create and saves editor changes once',
@@ -729,53 +732,55 @@ void main() {
     );
   });
 
-  for (final scenario in [
-    (label: 'past', reminder: DateTime.utc(2026, 4, 14, 8)),
-    (label: 'future', reminder: DateTime.utc(2026, 4, 17, 8)),
-    (label: 'beyond the upper bound', reminder: DateTime.utc(2046, 4, 15, 8)),
-  ]) {
-    for (final stage in ['date', 'time']) {
-      testWidgets(
-        'cancel custom $stage picker preserves a ${scenario.label} reminder',
-        (tester) async {
-          const store = BookmarkReminderStore();
-          final lastCustom = DateTime.utc(2026, 4, 20, 10);
-          await store.write(_site, 'reader', lastCustom);
-          final api = await _openEditor(
-            tester,
-            now: DateTime.utc(2026, 4, 15, 12),
-            reminder: scenario.reminder,
-          );
-          final originalLabel = tester
-              .widget<Text>(
-                find.descendant(
-                  of: find.byKey(const ValueKey('bookmark-custom-reminder')),
-                  matching: find.byType(Text),
-                ),
-              )
-              .data;
+  testWidgets('cancelling either custom picker preserves the prior reminder', (
+    tester,
+  ) async {
+    for (final scenario in [
+      (label: 'past', reminder: DateTime.utc(2026, 4, 14, 8)),
+      (label: 'future', reminder: DateTime.utc(2026, 4, 17, 8)),
+      (label: 'beyond the upper bound', reminder: DateTime.utc(2046, 4, 15, 8)),
+    ]) {
+      for (final stage in ['date', 'time']) {
+        SharedPreferences.setMockInitialValues({});
+        const store = BookmarkReminderStore();
+        final lastCustom = DateTime.utc(2026, 4, 20, 10);
+        await store.write(_site, 'reader', lastCustom);
+        final api = await _openEditor(
+          tester,
+          now: DateTime.utc(2026, 4, 15, 12),
+          reminder: scenario.reminder,
+        );
+        final originalLabel = tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(const ValueKey('bookmark-custom-reminder')),
+                matching: find.byType(Text),
+              ),
+            )
+            .data;
 
-          await _openCustomPicker(tester);
-          await _enterPickerDate(tester, DateTime(2026, 4, 18));
-          if (stage == 'time') {
-            await _confirmPicker(tester);
-            expect(find.byType(BookmarkReminderTimePicker), findsOneWidget);
-          }
-          await tester.tap(find.text('Cancel').last);
-          await tester.pumpAndSettle();
+        await _openCustomPicker(tester);
+        await _enterPickerDate(tester, DateTime(2026, 4, 18));
+        if (stage == 'time') {
+          await _confirmPicker(tester);
+          expect(find.byType(BookmarkReminderTimePicker), findsOneWidget);
+        }
+        await tester.tap(find.text('Cancel').last);
+        await tester.pumpAndSettle();
 
-          expect(find.byType(BookmarkReminderDatePicker), findsNothing);
-          expect(find.byType(BookmarkReminderTimePicker), findsNothing);
-          expect(find.text(originalLabel!), findsOneWidget);
-          expect(await store.read(_site, 'reader'), lastCustom);
-          expect(api.updatedBookmarks, isEmpty);
-          await _saveEditor(tester);
-          expect(api.updatedBookmarks.single.reminderAt, scenario.reminder);
-          expect(find.text('Save'), findsNothing);
-        },
-      );
+        expect(find.byType(BookmarkReminderDatePicker), findsNothing);
+        expect(find.byType(BookmarkReminderTimePicker), findsNothing);
+        expect(find.text(originalLabel!), findsOneWidget);
+        expect(await store.read(_site, 'reader'), lastCustom);
+        expect(api.updatedBookmarks, isEmpty);
+        await _saveEditor(tester);
+        expect(api.updatedBookmarks.single.reminderAt, scenario.reminder);
+        expect(find.text('Save'), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     }
-  }
+  });
 
   for (final scenario in [
     (
