@@ -52,65 +52,74 @@ void main() {
     }
   });
 
-  for (final kind in ['config', 'appearance', 'custom', 'catalog', 'aliases']) {
-    test('retired $kind settlement leaves its replacement joined', () async {
-      const site = 'https://meta.example';
-      final retired = Completer<void>();
-      final replacement = Completer<void>();
-      final started = Completer<void>();
-      var calls = 0;
-      final api = _PresentationApi()
-        ..appearance = siteAppearance()
-        ..config = const SiteConfig(emojiSet: 'google')
-        ..custom = {'party': '/party.png'}
-        ..emojis = const [SiteEmoji(name: 'wave', url: 'wave.png')]
-        ..emojiAliases = const {
-          'wave': ['hello'],
-        }
-        ..beforeLoad = (_) async {
-          calls++;
-          if (calls == 1) {
-            started.complete();
-            await retired.future;
-            throw StateError('retired read failed');
-          }
-          await replacement.future;
-        };
-      final lifecycle = SiteLifecycle();
-      final controller = _controller(api, lifecycle: lifecycle);
-      final old = _ensureResource(controller, kind, site);
-      await started.future;
-      lifecycle.invalidate(site);
-      final current = _ensureResource(controller, kind, site);
-      await pumpEventQueue();
-      expect(calls, 2);
-      retired.complete();
-      await old;
-      final joined = _ensureResource(controller, kind, site);
-      await pumpEventQueue();
-      expect(calls, 2);
-      replacement.complete();
-      await Future.wait([current, joined]);
-      await _ensureResource(controller, kind, site);
-      expect(calls, 2);
-      switch (kind) {
-        case 'config':
-          expect(controller.configFor(site).emojiSet, 'google');
-        case 'appearance':
-          expect(controller.appearanceFor(site), siteAppearance());
-        case 'custom':
-          expect(controller.cachedCustomEmojiFor(site), {
-            'party': '/party.png',
-          });
-        case 'catalog':
-          expect(controller.knowsEmoji(site, 'wave'), isTrue);
-        case 'aliases':
-          expect(controller.emojiSearchAliasesFor(site), {
+  test(
+    'each retired site presentation read leaves its replacement joined',
+    () async {
+      for (final kind in [
+        'config',
+        'appearance',
+        'custom',
+        'catalog',
+        'aliases',
+      ]) {
+        const site = 'https://meta.example';
+        final retired = Completer<void>();
+        final replacement = Completer<void>();
+        final started = Completer<void>();
+        var calls = 0;
+        final api = _PresentationApi()
+          ..appearance = siteAppearance()
+          ..config = const SiteConfig(emojiSet: 'google')
+          ..custom = {'party': '/party.png'}
+          ..emojis = const [SiteEmoji(name: 'wave', url: 'wave.png')]
+          ..emojiAliases = const {
             'wave': ['hello'],
-          });
+          }
+          ..beforeLoad = (_) async {
+            calls++;
+            if (calls == 1) {
+              started.complete();
+              await retired.future;
+              throw StateError('retired read failed');
+            }
+            await replacement.future;
+          };
+        final lifecycle = SiteLifecycle();
+        final controller = _controller(api, lifecycle: lifecycle);
+        final old = _ensureResource(controller, kind, site);
+        await started.future;
+        lifecycle.invalidate(site);
+        final current = _ensureResource(controller, kind, site);
+        await pumpEventQueue();
+        expect(calls, 2, reason: kind);
+        retired.complete();
+        await old;
+        final joined = _ensureResource(controller, kind, site);
+        await pumpEventQueue();
+        expect(calls, 2, reason: kind);
+        replacement.complete();
+        await Future.wait([current, joined]);
+        await _ensureResource(controller, kind, site);
+        expect(calls, 2, reason: kind);
+        switch (kind) {
+          case 'config':
+            expect(controller.configFor(site).emojiSet, 'google');
+          case 'appearance':
+            expect(controller.appearanceFor(site), siteAppearance());
+          case 'custom':
+            expect(controller.cachedCustomEmojiFor(site), {
+              'party': '/party.png',
+            });
+          case 'catalog':
+            expect(controller.knowsEmoji(site, 'wave'), isTrue);
+          case 'aliases':
+            expect(controller.emojiSearchAliasesFor(site), {
+              'wave': ['hello'],
+            });
+        }
       }
-    });
-  }
+    },
+  );
 
   test(
     'retirement drops account authority while retaining persisted display fallback',
