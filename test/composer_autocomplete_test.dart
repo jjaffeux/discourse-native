@@ -682,6 +682,8 @@ void main() {
     testWidgets('wraps around rather than stopping at the ends', (
       tester,
     ) async {
+      expect(popup.moveSelection(1), isFalse);
+
       popup.update(typed('a :sm'));
       await tester.pump(ComposerAutocomplete.debounce);
       await tester.pump();
@@ -696,13 +698,6 @@ void main() {
       popup.moveSelection(-1);
       expect(popup.selected?.value, 'smirk');
     });
-
-    test(
-      'reports that there was nothing to move, so the key falls through',
-      () {
-        expect(popup.moveSelection(1), isFalse);
-      },
-    );
 
     testWidgets('a late key cannot move a disposed list', (tester) async {
       popup.update(typed('a :sm'));

@@ -37,11 +37,9 @@ void main() {
       expect(persistence.channelReadCount, 2);
     });
 
-    test('reads as no preference when nothing was stored', () async {
-      expect(await store.readChannel(), isNull);
-    });
-
     test('persists successive channel selections', () async {
+      expect(await store.readChannel(), isNull);
+
       await store.writeChannel(UpdateChannel.canary);
       expect(await store.readChannel(), UpdateChannel.canary);
 

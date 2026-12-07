@@ -79,22 +79,15 @@ final class _Device {
 }
 
 void main() {
-  test('an unchanged token raises nothing', () async {
-    final device = _Device()..token = 'token-a';
-    final health = device.launch();
-    await health.authorized(_site, 'reader', _authorization('token-a'));
-
-    await health.check();
-
-    expect(health.prompts, isEmpty);
-  });
-
   test(
     'a rotated token prompts for the account that registered the old one',
     () async {
       final device = _Device()..token = 'token-a';
       final health = device.launch();
       await health.authorized(_site, 'reader', _authorization('token-a'));
+      await health.check();
+      expect(health.prompts, isEmpty);
+
       var notifications = 0;
       health.addListener(() => notifications++);
 

@@ -231,17 +231,15 @@ void main() {
     });
 
     test('clearing removes only the one draft', () async {
+      await store.clear(siteUrl, draftKey);
+      expect(await store.read(siteUrl, draftKey), isNull);
+
       await store.write(siteUrl, draftKey, 'kept elsewhere');
       await store.write(siteUrl, 'topic_43', 'also kept');
       await store.clear(siteUrl, draftKey);
 
       expect(await store.read(siteUrl, draftKey), isNull);
       expect(await store.read(siteUrl, 'topic_43'), 'also kept');
-    });
-
-    test('clearing a draft that was never written is nothing', () async {
-      await store.clear(siteUrl, draftKey);
-      expect(await store.read(siteUrl, draftKey), isNull);
     });
 
     test('checked clearing reports when secure deletion fails', () async {
