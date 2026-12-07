@@ -150,11 +150,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  for (var level = 1; level <= 4; level++) {
-    testWidgets('heading $level filters and inserts from the keyboard', (
-      tester,
-    ) async {
-      final composer = await pump(tester);
+  testWidgets('each heading filters and inserts from the keyboard', (
+    tester,
+  ) async {
+    final composer = await pump(tester);
+    for (var level = 1; level <= 4; level++) {
       await type(tester, '/h$level');
       expect(find.text('Heading $level'), findsOneWidget);
       expect(find.text('#' * level), findsOneWidget);
@@ -163,8 +163,8 @@ void main() {
       expect(composer.text.text, '${'#' * level} ');
       expect(composer.text.selection.extentOffset, level + 1);
       expect(composer.focus.hasFocus, isTrue);
-    });
-  }
+    }
+  });
 
   testWidgets('shortening the editor text during layout hides the slash hint', (
     tester,
