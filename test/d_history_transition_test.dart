@@ -337,16 +337,16 @@ void main() {
     },
   );
 
-  for (final invalidation in [
-    'history',
-    'owner',
-    'theme',
-    'width',
-    'padding',
-  ]) {
-    testWidgets('previous underlay clears safely on $invalidation', (
-      tester,
-    ) async {
+  testWidgets('the previous underlay clears on each invalidation', (
+    tester,
+  ) async {
+    for (final invalidation in [
+      'history',
+      'owner',
+      'theme',
+      'width',
+      'padding',
+    ]) {
       final state = await pumpSnapshot(tester);
       state.visit(1);
       await tester.pumpAndSettle();
@@ -369,12 +369,14 @@ void main() {
           state.changePadding();
       }
       await tester.pumpAndSettle();
-      expect(previousUnderlay(tester), isNull);
+      expect(previousUnderlay(tester), isNull, reason: invalidation);
       await drag.cancel();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets(
     'memory pressure retains nested underlays and evicts future pages',
