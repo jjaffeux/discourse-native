@@ -331,56 +331,56 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
-    for (final overflow in [119.0, 120.0, 121.0]) {
-      testWidgets(
-        'page threshold is 120px (overflow=$overflow shared=$shared)',
-        (tester) async {
-          final scroll = ScrollController();
-          addTearDown(scroll.dispose);
-          final page = DPageSurface.headed(
-            title: const Text('Messages', key: _title),
-            controls: DButton(
-              key: _controls,
-              label: const Text('Inbox'),
-              onPressed: () {},
+    testWidgets('page threshold is 120px with shared chrome=$shared', (
+      tester,
+    ) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      for (final overflow in [119.0, 120.0, 121.0]) {
+        final page = DPageSurface.headed(
+          title: const Text('Messages', key: _title),
+          controls: DButton(
+            key: _controls,
+            label: const Text('Inbox'),
+            onPressed: () {},
+          ),
+          child: LayoutBuilder(
+            builder: (_, viewport) => ListView(
+              key: _body,
+              controller: scroll,
+              padding: EdgeInsets.zero,
+              children: [SizedBox(height: viewport.maxHeight + overflow)],
             ),
-            child: LayoutBuilder(
-              builder: (_, viewport) => ListView(
-                key: _body,
-                controller: scroll,
-                padding: EdgeInsets.zero,
-                children: [SizedBox(height: viewport.maxHeight + overflow)],
-              ),
+          ),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SizedBox(
+              width: 320,
+              height: 600,
+              child: shared
+                  ? DScrollChrome(
+                      identity: 'threshold',
+                      floatingFooter: true,
+                      footerBuilder: (_) => const SizedBox(height: 40),
+                      child: page,
+                    )
+                  : page,
             ),
-          );
-          await tester.pumpWidget(
-            MaterialApp(
-              home: SizedBox(
-                width: 320,
-                height: 600,
-                child: shared
-                    ? DScrollChrome(
-                        identity: 'threshold',
-                        floatingFooter: true,
-                        footerBuilder: (_) => const SizedBox(height: 40),
-                        child: page,
-                      )
-                    : page,
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(scroll.position.maxScrollExtent, closeTo(overflow, .001));
-          await _wheel(tester, 80);
-          expect(
-            find.byKey(_title).hitTestable(),
-            overflow < 120 ? findsOneWidget : findsNothing,
-          );
-          expect(find.byKey(_controls).hitTestable(), findsOneWidget);
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(scroll.position.maxScrollExtent, closeTo(overflow, .001));
+        await _wheel(tester, 80);
+        expect(
+          find.byKey(_title).hitTestable(),
+          overflow < 120 ? findsOneWidget : findsNothing,
+        );
+        expect(find.byKey(_controls).hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
   }
 
   for (final size in [const Size(390, 844), const Size(1100, 800)]) {
