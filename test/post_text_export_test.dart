@@ -84,14 +84,15 @@ void main() {
       ),
     ];
 
-    for (final fixture in cases) {
-      test('preserves ${fixture.name}', () {
+    test('preserves text and boundaries for the supported HTML fixtures', () {
+      for (final fixture in cases) {
         expect(
           PostQuoteSelectionResolver(fixture.cooked).exportText,
           fixture.text,
+          reason: fixture.name,
         );
-      });
-    }
+      }
+    });
   });
 
   test(
