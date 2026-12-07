@@ -581,15 +581,16 @@ void main() {
       expect(subject.store.read<ChatThread>(site, 22)?.title, 'Thread 22');
     });
 
-    for (final (label, edits, staleTitle) in [
-      ('rename', ['After'], 'Before'),
-      if (personal) ('clear', [''], 'Before'),
-      if (personal) ('return to original', ['After', 'Before'], 'Intermediate'),
-      if (!personal) ('accepted same value', ['Before'], 'Stale'),
-    ]) {
-      test(
-        '$listName list retains a $label accepted during its request',
-        () async {
+    test(
+      '$listName list retains title changes accepted during its request',
+      () async {
+        for (final (label, edits, staleTitle) in [
+          ('rename', ['After'], 'Before'),
+          if (personal) ('clear', [''], 'Before'),
+          if (personal)
+            ('return to original', ['After', 'Before'], 'Intermediate'),
+          if (!personal) ('accepted same value', ['Before'], 'Stale'),
+        ]) {
           final api = _SequencedThreadListApi();
           final before = threadDetail(title: 'Before', originalAuthorId: 7);
           final subject = _controllerFor(
@@ -620,7 +621,7 @@ void main() {
           final projected = personal
               ? subject.chat.myThreads(site)
               : subject.chat.channelThreads(site, 9);
-          expect(projected.single.title, edits.last);
+          expect(projected.single.title, edits.last, reason: label);
 
           final fresh = load();
           await waitUntil(() => pages.length == 2);
@@ -629,9 +630,9 @@ void main() {
           );
           await fresh;
           expect(subject.chat.thread(site, 22)?.title, isNull);
-        },
-      );
-    }
+        }
+      },
+    );
 
     final liveTitle = personal ? 'Live title' : null;
     test('$listName list retains a live detail title of $liveTitle', () async {
