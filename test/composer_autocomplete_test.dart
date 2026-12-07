@@ -587,11 +587,10 @@ void main() {
       expect(asked, isNot(contains('sam')));
     });
 
-    for (final staleFails in [false, true]) {
-      testWidgets(
-        'a superseded ${staleFails ? 'failure' : 'answer'} landing last '
-        'keeps the newer rows',
-        (tester) async {
+    testWidgets(
+      'a superseded completion leaves newer autocomplete rows in place',
+      (tester) async {
+        for (final staleFails in [false, true]) {
           final answers = <String, Completer<List<ComposerSuggestion>>>{};
           final racing = ComposerAutocomplete(
             search: (
@@ -619,13 +618,15 @@ void main() {
           }
           await tester.pump();
 
-          expect(racing.suggestions, [same(sam)]);
+          expect(racing.suggestions, [
+            same(sam),
+          ], reason: 'older request failed: $staleFails');
           expect(racing.canAccept(sam), isTrue);
           expect(racing.hasError, isFalse);
           expect(racing.isLoading, isFalse);
-        },
-      );
-    }
+        }
+      },
+    );
   });
 
   group('hashtag autocomplete', () {
@@ -679,7 +680,7 @@ void main() {
   });
 
   group('the highlight', () {
-    testWidgets('wraps around rather than stopping at the ends', (
+    testWidgets('wraps at both ends and ignores late keys after disposal', (
       tester,
     ) async {
       expect(popup.moveSelection(1), isFalse);
@@ -697,14 +698,10 @@ void main() {
 
       popup.moveSelection(-1);
       expect(popup.selected?.value, 'smirk');
-    });
 
-    testWidgets('a late key cannot move a disposed list', (tester) async {
-      popup.update(typed('a :sm'));
-      await tester.pump(ComposerAutocomplete.debounce);
-      await tester.pump();
+      popup.moveSelection(-1);
+      expect(popup.selectedIndex, 0);
       expect(popup.isOpen, isTrue);
-
       popup.dispose();
 
       expect(popup.moveSelection(1), isFalse);
