@@ -23,29 +23,18 @@ void main() {
   );
 
   group('safe chat dialect', () {
-    test(
-      'projects plain text and line breaks with complete source accounting',
-      () {
-        final result = project('hello 👋\nworld') as ProjectedPreview;
+    test('accounts for LF and CRLF as single line-break nodes', () {
+      for (final (raw, visible, range) in const [
+        ('hello 👋\nworld', 'hello 👋\nworld', SourceRange(8, 9)),
+        ('hello\r\nworld', 'hello\nworld', SourceRange(5, 7)),
+      ]) {
+        final result = project(raw) as ProjectedPreview;
+        final breaks = result.document.nodes.whereType<ChatPreviewLineBreak>();
 
-        expect(_visibleText(result.document), 'hello 👋\nworld');
+        expect(_visibleText(result.document), visible, reason: raw);
+        expect(breaks.single.range, range, reason: raw);
         _expectFullyAccounted(result.document);
-        expect(
-          result.document.nodes.whereType<ChatPreviewLineBreak>(),
-          hasLength(1),
-        );
-      },
-    );
-
-    test('accounts for a CRLF as one line-break node', () {
-      final result = project('hello\r\nworld') as ProjectedPreview;
-
-      expect(_visibleText(result.document), 'hello\nworld');
-      expect(
-        result.document.nodes.whereType<ChatPreviewLineBreak>().single.range,
-        const SourceRange(5, 7),
-      );
-      _expectFullyAccounted(result.document);
+      }
     });
 
     test('projects nested bold, italic, and strikethrough', () {
@@ -146,43 +135,47 @@ void main() {
   });
 
   group('whole-source fallback', () {
-    final unsupported = <String>[
-      '[label](https://example.com)',
-      '![alt](https://example.com/a.png)',
-      'https://example.com',
-      '- item',
-      '1. item',
-      '> quote',
-      '# heading',
-      '| a | b |\n| --- | --- |',
-      '| a | b |\n|---|:--:|',
-      'a | b\n--- | ---',
-      '<strong>html</strong>',
-      '[wrap]bbcode[/wrap]',
-      r'\*escaped marker*',
-      '/shrug hello',
-      'first\n  \n  /shrug hello',
-      '@someone hello',
-      '#category hello',
-      ':wave: hello',
-      ':CUSTOM: hello',
-      '{{server-widget}}',
-      '    indented code',
-      '\tindented code',
-      '&copy; and &#169;',
-      'wait...',
-      '(tm) and a -- b',
-      'person@example.com',
-    ];
-
-    for (final raw in unsupported) {
-      test('preserves unsupported source ${raw.replaceAll('\n', r'\n')}', () {
-        final result = project(raw) as SourceFallback;
-
-        expect(result.reason, ChatPreviewFallbackReason.unsupportedSyntax);
-        expect(result.raw, raw);
-      });
-    }
+    test('preserves the full source for each unsupported syntax', () {
+      for (final raw in const [
+        '[label](https://example.com)',
+        '![alt](https://example.com/a.png)',
+        'https://example.com',
+        '- item',
+        '1. item',
+        '> quote',
+        '# heading',
+        '| a | b |\n| --- | --- |',
+        '| a | b |\n|---|:--:|',
+        'a | b\n--- | ---',
+        '<strong>html</strong>',
+        '[wrap]bbcode[/wrap]',
+        r'\*escaped marker*',
+        '/shrug hello',
+        'first\n  \n  /shrug hello',
+        '@someone hello',
+        '#category hello',
+        ':wave: hello',
+        ':CUSTOM: hello',
+        '{{server-widget}}',
+        '    indented code',
+        '\tindented code',
+        '&copy; and &#169;',
+        'wait...',
+        '(tm) and a -- b',
+        'person@example.com',
+      ]) {
+        final result = project(raw);
+        final reason = raw.replaceAll('\n', r'\n');
+        expect(result, isA<SourceFallback>(), reason: reason);
+        final fallback = result as SourceFallback;
+        expect(
+          fallback.reason,
+          ChatPreviewFallbackReason.unsupportedSyntax,
+          reason: reason,
+        );
+        expect(fallback.raw, raw, reason: reason);
+      }
+    });
 
     test('does not reject unsupported-looking source inside fenced code', () {
       const raw =
@@ -311,28 +304,21 @@ void main() {
       expect(result.reason, ChatPreviewFallbackReason.pluginBlocked);
     });
 
-    test('duplicate feature IDs force raw fallback', () {
-      final result =
-          project(
-                'plain',
-                withEngine: ChatPreviewEngine(
-                  plugins: [_EmptyPlugin('same'), _EmptyPlugin('same')],
-                ),
-              )
-              as SourceFallback;
+    test('duplicate or blank plugin IDs force raw fallback', () {
+      for (final (label, plugins) in [
+        ('duplicate', [_EmptyPlugin('same'), _EmptyPlugin('same')]),
+        ('blank', [_EmptyPlugin('  ')]),
+      ]) {
+        final result =
+            project('plain', withEngine: ChatPreviewEngine(plugins: plugins))
+                as SourceFallback;
 
-      expect(result.reason, ChatPreviewFallbackReason.duplicatePluginId);
-    });
-
-    test('a blank feature ID forces raw fallback', () {
-      final result =
-          project(
-                'plain',
-                withEngine: ChatPreviewEngine(plugins: [_EmptyPlugin('  ')]),
-              )
-              as SourceFallback;
-
-      expect(result.reason, ChatPreviewFallbackReason.duplicatePluginId);
+        expect(
+          result.reason,
+          ChatPreviewFallbackReason.duplicatePluginId,
+          reason: label,
+        );
+      }
     });
 
     test('overlapping claims force raw fallback', () {
