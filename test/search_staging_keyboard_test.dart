@@ -84,83 +84,84 @@ void main() {
     },
   );
 
-  for (final action in [
-    'remember',
-    'result',
-    'apply',
-    'section',
-    'stale section',
-  ]) {
-    testWidgets(
-      'history account replacement preserves successor search during $action',
-      (tester) async {
-        final shell = createGlobalSearchFixtureController();
-        addTearDown(shell.dispose);
-        await shell.load();
-        shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
-        await tester.pumpWidget(
-          ShellScope(
-            controller: shell,
-            child: MaterialApp(
-              theme: AppTheme.light,
-              home: const Scaffold(
-                body: SizedBox(
-                  width: 600,
-                  child: ForumSearch(showNavigationControls: false),
-                ),
+  testWidgets('each history callback keeps the successor account’s search', (
+    tester,
+  ) async {
+    for (final action in [
+      'remember',
+      'result',
+      'apply',
+      'section',
+      'stale section',
+    ]) {
+      final shell = createGlobalSearchFixtureController();
+      addTearDown(shell.dispose);
+      await shell.load();
+      shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
+      await tester.pumpWidget(
+        ShellScope(
+          controller: shell,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const Scaffold(
+              body: SizedBox(
+                width: 600,
+                child: ForumSearch(showNavigationControls: false),
               ),
             ),
           ),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(ForumSearch.inputKey));
-        await tester.pumpAndSettle();
-        final opensUsers = action == 'section' || action == 'stale section';
-        if (opensUsers) shell.globalSearch.setScope(GlobalSearchScope.users);
-        await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
-        await tester.pump(const Duration(milliseconds: 450));
-        await tester.pumpAndSettle();
-        final panel = tester.widget<GlobalSearchPanel>(
-          find.byType(GlobalSearchPanel),
-        );
-        final result = shell.globalSearch.results.first;
-        final openSection = opensUsers
-            ? tester
-                  .widget<DItem>(find.byKey(const ValueKey('section:users:')))
-                  .onPressed
-            : null;
-        var changed = false;
-        shell.globalSearch.history.addListener(() {
-          if (changed) return;
-          changed = true;
-          shell.selectInstance(1);
-          shell.search.requestFocus();
-          shell.globalSearch.setQuery('design');
-        });
-        switch (action) {
-          case 'remember':
-            shell.globalSearch.rememberSearch();
-          case 'result':
-            panel.onOpen(result);
-          case 'apply':
-            panel.onApply!();
-          case 'section':
-            openSection!();
-          case 'stale section':
-            shell.globalSearch.rememberSearch();
-            openSection!();
-        }
-        await tester.pump(const Duration(milliseconds: 450));
-        await tester.pumpAndSettle();
-        expect(changed, isTrue);
-        expect(shell.currentInstance!.url, globalSearchFixtureOtherSite);
-        expect(shell.currentContent?.isTopicList, isTrue);
-        expect(shell.globalSearch.query, 'design');
-        expect(find.byKey(ForumSearch.panelKey), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ForumSearch.inputKey));
+      await tester.pumpAndSettle();
+      final opensUsers = action == 'section' || action == 'stale section';
+      if (opensUsers) shell.globalSearch.setScope(GlobalSearchScope.users);
+      await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pumpAndSettle();
+      final panel = tester.widget<GlobalSearchPanel>(
+        find.byType(GlobalSearchPanel),
+      );
+      final result = shell.globalSearch.results.first;
+      final openSection = opensUsers
+          ? tester
+                .widget<DItem>(find.byKey(const ValueKey('section:users:')))
+                .onPressed
+          : null;
+      var changed = false;
+      shell.globalSearch.history.addListener(() {
+        if (changed) return;
+        changed = true;
+        shell.selectInstance(1);
+        shell.search.requestFocus();
+        shell.globalSearch.setQuery('design');
+      });
+      switch (action) {
+        case 'remember':
+          shell.globalSearch.rememberSearch();
+        case 'result':
+          panel.onOpen(result);
+        case 'apply':
+          panel.onApply!();
+        case 'section':
+          openSection!();
+        case 'stale section':
+          shell.globalSearch.rememberSearch();
+          openSection!();
+      }
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pumpAndSettle();
+      expect(changed, isTrue);
+      expect(shell.currentInstance!.url, globalSearchFixtureOtherSite);
+      expect(shell.currentContent?.isTopicList, isTrue);
+      expect(shell.globalSearch.query, 'design', reason: action);
+      expect(find.byKey(ForumSearch.panelKey), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('directory loading publication preserves successor search', (
     tester,
