@@ -6579,10 +6579,10 @@ void main() {
       direct: const [],
     );
 
-    for (final first in _MessageAction.values) {
-      test(
-        '${first.name} releases every selected message after a credential refusal',
-        () async {
+    test(
+      'each message action releases its write locks after credential refusal',
+      () async {
+        for (final first in _MessageAction.values) {
           final credentials = FakeApiCredentialReader();
           final subject = build(
             currentUser: staff,
@@ -6607,132 +6607,140 @@ void main() {
             subject.api.chatMessagesRebaked.map((write) => write.messageId),
             [12, 14],
           );
-        },
-      );
-      test(
-        '${first.name} waiting for credentials retires on forget or disposal',
-        () async {
-          for (final dispose in [false, true]) {
-            final credentials = _ControllableCredentials();
-            final subject = build(
-              currentUser: staff,
-              credentialReader: credentials,
-              channels: {site: destinations},
-            );
-            if (!dispose) addTearDown(subject.chat.dispose);
-            await subject.chat.loadChannels(site);
-            subject.store
-              ..put(site, _actionMessage(first, 12))
-              ..put(site, message(14, authorId: 7));
-            final started = credentials.blockApiKey();
-            final writing = _writeMessageAction(subject.chat, first);
-            await started;
-            if (dispose) {
-              subject.chat.dispose();
-            } else {
-              subject.chat.forget(site);
-              subject.store.put(site, message(12, raw: 'replacement'));
-            }
-            final retained = subject.chat.message(site, 12);
-            credentials.releaseApiKey();
-            expect(
-              await writing,
-              isNull,
-              reason: dispose ? 'disposal' : 'forget',
-            );
-            expect(subject.chat.message(site, 12), same(retained));
-            expect(subject.api.chatMessagesEdited, isEmpty);
-            expect(subject.api.chatMessagesDeleted, isEmpty);
-            expect(subject.api.chatMessagesRestored, isEmpty);
-            expect(subject.api.chatMessageBatchesDeleted, isEmpty);
-            expect(subject.api.chatMessageMoves, isEmpty);
-            expect(subject.api.chatMessagePinsUpdated, isEmpty);
-            expect(subject.api.chatMessagesFlagged, isEmpty);
-            expect(subject.api.chatMessagesRebaked, isEmpty);
-            expect(subject.chat.messageEditWriteInFlight(site, 12), isFalse);
-            expect(subject.chat.messageRebakeWriteInFlight(site, 12), isFalse);
-          }
-        },
-      );
-      final otherAction = switch (first) {
-        _MessageAction.edit => _MessageAction.delete,
-        _MessageAction.delete => _MessageAction.restore,
-        _MessageAction.restore => _MessageAction.bulkDelete,
-        _MessageAction.bulkDelete => _MessageAction.move,
-        _MessageAction.move => _MessageAction.pin,
-        _MessageAction.pin => _MessageAction.flag,
-        _MessageAction.flag => _MessageAction.rebake,
-        _MessageAction.rebake => _MessageAction.edit,
-      };
-      final contenders = [
-        first,
-        otherAction,
-        if (first == _MessageAction.move) _MessageAction.bulkDelete,
-      ];
-
-      test('${first.name} excludes other writes on the same message', () async {
-        final credentials = _ControllableCredentials();
-        final subject = build(
-          currentUser: staff,
-          credentialReader: credentials,
-          channels: {site: destinations},
-        );
-        addTearDown(subject.chat.dispose);
-        await subject.chat.loadChannels(site);
-        subject.store
-          ..put(site, _actionMessage(first, 12))
-          ..put(site, message(14, authorId: 7));
-        final started = credentials.blockApiKey();
-        final writing = _writeMessageAction(subject.chat, first);
-        await started;
-        final projected = subject.chat.message(site, 12)!;
-        final calls = credentials.apiKeyCalls;
-        expect(
-          subject.chat.messageEditWriteInFlight(site, 12),
-          first == _MessageAction.edit,
-        );
-        expect(
-          subject.chat.messageRebakeWriteInFlight(site, 12),
-          first == _MessageAction.rebake,
-        );
-
-        for (final second in contenders) {
-          subject.store.put(site, _actionMessage(second, 12));
-          expect(
-            await _writeMessageAction(subject.chat, second),
-            second == _MessageAction.edit
-                ? 'Another edit is still finishing.'
-                : 'Another message change is still finishing.',
-            reason: second.name,
-          );
-          expect(credentials.apiKeyCalls, calls, reason: second.name);
-          subject.store.put(site, projected);
         }
+      },
+    );
 
-        credentials.releaseApiKey();
-        expect(await writing, isNull);
-
-        for (final (index, second) in contenders.indexed) {
+    test('each message action retires while waiting for credentials', () async {
+      for (final first in _MessageAction.values) {
+        for (final dispose in [false, true]) {
+          final credentials = _ControllableCredentials();
+          final subject = build(
+            currentUser: staff,
+            credentialReader: credentials,
+            channels: {site: destinations},
+          );
+          if (!dispose) addTearDown(subject.chat.dispose);
+          await subject.chat.loadChannels(site);
           subject.store
-            ..put(site, _actionMessage(second, 12))
+            ..put(site, _actionMessage(first, 12))
             ..put(site, message(14, authorId: 7));
+          final started = credentials.blockApiKey();
+          final writing = _writeMessageAction(subject.chat, first);
+          await started;
+          if (dispose) {
+            subject.chat.dispose();
+          } else {
+            subject.chat.forget(site);
+            subject.store.put(site, message(12, raw: 'replacement'));
+          }
+          final retained = subject.chat.message(site, 12);
+          credentials.releaseApiKey();
           expect(
-            await _writeMessageAction(subject.chat, second),
+            await writing,
             isNull,
-            reason: second.name,
+            reason: dispose ? 'disposal' : 'forget',
+          );
+          expect(subject.chat.message(site, 12), same(retained));
+          expect(subject.api.chatMessagesEdited, isEmpty);
+          expect(subject.api.chatMessagesDeleted, isEmpty);
+          expect(subject.api.chatMessagesRestored, isEmpty);
+          expect(subject.api.chatMessageBatchesDeleted, isEmpty);
+          expect(subject.api.chatMessageMoves, isEmpty);
+          expect(subject.api.chatMessagePinsUpdated, isEmpty);
+          expect(subject.api.chatMessagesFlagged, isEmpty);
+          expect(subject.api.chatMessagesRebaked, isEmpty);
+          expect(subject.chat.messageEditWriteInFlight(site, 12), isFalse);
+          expect(subject.chat.messageRebakeWriteInFlight(site, 12), isFalse);
+        }
+      }
+    });
+
+    test(
+      'each message action excludes competing writes on its message',
+      () async {
+        for (final first in _MessageAction.values) {
+          final otherAction = switch (first) {
+            _MessageAction.edit => _MessageAction.delete,
+            _MessageAction.delete => _MessageAction.restore,
+            _MessageAction.restore => _MessageAction.bulkDelete,
+            _MessageAction.bulkDelete => _MessageAction.move,
+            _MessageAction.move => _MessageAction.pin,
+            _MessageAction.pin => _MessageAction.flag,
+            _MessageAction.flag => _MessageAction.rebake,
+            _MessageAction.rebake => _MessageAction.edit,
+          };
+          final contenders = [
+            first,
+            otherAction,
+            if (first == _MessageAction.move) _MessageAction.bulkDelete,
+          ];
+
+          final credentials = _ControllableCredentials();
+          final subject = build(
+            currentUser: staff,
+            credentialReader: credentials,
+            channels: {site: destinations},
+          );
+          addTearDown(subject.chat.dispose);
+          await subject.chat.loadChannels(site);
+          subject.store
+            ..put(site, _actionMessage(first, 12))
+            ..put(site, message(14, authorId: 7));
+          final started = credentials.blockApiKey();
+          final writing = _writeMessageAction(subject.chat, first);
+          await started;
+          final projected = subject.chat.message(site, 12)!;
+          final calls = credentials.apiKeyCalls;
+          expect(
+            subject.chat.messageEditWriteInFlight(site, 12),
+            first == _MessageAction.edit,
           );
           expect(
-            credentials.apiKeyCalls,
-            calls + index + 1,
-            reason: second.name,
+            subject.chat.messageRebakeWriteInFlight(site, 12),
+            first == _MessageAction.rebake,
           );
-        }
-      });
 
-      if (first == _MessageAction.move) continue;
-      test(
-        '${first.name} old completion cannot release a replacement write',
-        () async {
+          for (final second in contenders) {
+            subject.store.put(site, _actionMessage(second, 12));
+            expect(
+              await _writeMessageAction(subject.chat, second),
+              second == _MessageAction.edit
+                  ? 'Another edit is still finishing.'
+                  : 'Another message change is still finishing.',
+              reason: second.name,
+            );
+            expect(credentials.apiKeyCalls, calls, reason: second.name);
+            subject.store.put(site, projected);
+          }
+
+          credentials.releaseApiKey();
+          expect(await writing, isNull);
+
+          for (final (index, second) in contenders.indexed) {
+            subject.store
+              ..put(site, _actionMessage(second, 12))
+              ..put(site, message(14, authorId: 7));
+            expect(
+              await _writeMessageAction(subject.chat, second),
+              isNull,
+              reason: second.name,
+            );
+            expect(
+              credentials.apiKeyCalls,
+              calls + index + 1,
+              reason: second.name,
+            );
+          }
+        }
+      },
+    );
+
+    test(
+      'each retired message action preserves its replacement write',
+      () async {
+        for (final first in _MessageAction.values) {
+          if (first == _MessageAction.move) continue;
           for (final fail in [false, true]) {
             final oldGate = Completer<void>();
             const failure = WriteException(WriteFailure.forbidden);
@@ -6787,11 +6795,15 @@ void main() {
             expect(await replacement, fail ? isNotNull : isNull);
             expect(subject.chat.messageRebakeWriteInFlight(site, 12), isFalse);
           }
-        },
-      );
-      test(
-        '${first.name} permits independent reaction emojis, quotes and sends',
-        () async {
+        }
+      },
+    );
+
+    test(
+      'each exclusive write still permits independent reactions, quotes and sends',
+      () async {
+        for (final first in _MessageAction.values) {
+          if (first == _MessageAction.move) continue;
           final writeGate = Completer<void>();
           final reactionGate = Completer<void>();
           final subject = build(
@@ -6835,9 +6847,9 @@ void main() {
           expect((await quote).error, isNull);
           writeGate.complete();
           expect(await writing, isNull);
-        },
-      );
-    }
+        }
+      },
+    );
 
     for (final batch in [_MessageAction.bulkDelete, _MessageAction.move]) {
       test(
