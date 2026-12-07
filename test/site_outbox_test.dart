@@ -86,49 +86,53 @@ void main() {
     expect(await restored, ['two']);
   });
 
-  for (final (name, bytes) in [
-    ('truncated JSON', utf8.encode('{"version":1,"sites":{"https://fo')),
-    ('bytes that are not UTF-8', [0x7b, 0xff, 0xfe, 0x22]),
-    ('a document that is not an object', utf8.encode('[1,2,3]')),
-    (
-      'an older format version',
-      utf8.encode(
-        jsonEncode({
-          'version': 0,
-          'sites': {
-            _site: {
-              'account': 'user:sam',
-              'entries': ['stale'],
-            },
-          },
-        }),
-      ),
-    ),
-    (
-      'a newer format version',
-      utf8.encode(jsonEncode({'version': 2, 'sites': <String, Object?>{}})),
-    ),
-  ]) {
-    test('$name is discarded without throwing', () async {
-      await file.parent.create(recursive: true);
-      await file.writeAsBytes(bytes);
-      final outbox = _outbox(file);
+  test(
+    'unreadable outbox files are removed and their replacements remain readable',
+    () async {
+      for (final (index, (name, bytes)) in [
+        ('truncated JSON', utf8.encode('{"version":1,"sites":{"https://fo')),
+        ('bytes that are not UTF-8', [0x7b, 0xff, 0xfe, 0x22]),
+        ('a document that is not an object', utf8.encode('[1,2,3]')),
+        (
+          'an older format version',
+          utf8.encode(
+            jsonEncode({
+              'version': 0,
+              'sites': {
+                _site: {
+                  'account': 'user:sam',
+                  'entries': ['stale'],
+                },
+              },
+            }),
+          ),
+        ),
+        (
+          'a newer format version',
+          utf8.encode(jsonEncode({'version': 2, 'sites': <String, Object?>{}})),
+        ),
+      ].indexed) {
+        final file = File("${directory.path}/$index/outbox/entries.json");
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(bytes);
+        final outbox = _outbox(file);
 
-      expect(await outbox.sites(), isEmpty);
-      expect(await outbox.restore(_site, 'user:sam'), isNull);
-      await outbox.save(_site, 'user:sam', ['fresh']);
-      expect(await _outbox(file).restore(_site, 'user:sam'), ['fresh']);
-      expect(
-        directory
-            .listSync(recursive: true)
-            .whereType<File>()
-            .map((entity) => entity.path.split('/').last)
-            .where((name) => name.contains('damaged')),
-        isEmpty,
-        reason: 'user content must not linger in a set-aside copy',
-      );
-    });
-  }
+        expect(await outbox.sites(), isEmpty, reason: name);
+        expect(await outbox.restore(_site, 'user:sam'), isNull);
+        await outbox.save(_site, 'user:sam', ['fresh']);
+        expect(await _outbox(file).restore(_site, 'user:sam'), ['fresh']);
+        expect(
+          directory
+              .listSync(recursive: true)
+              .whereType<File>()
+              .map((entity) => entity.path.split('/').last)
+              .where((name) => name.contains('damaged')),
+          isEmpty,
+          reason: 'user content must not linger in a set-aside copy',
+        );
+      }
+    },
+  );
 
   test('a damaged section is dropped and the other sites are kept', () async {
     await file.parent.create(recursive: true);
