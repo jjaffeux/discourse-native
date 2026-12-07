@@ -54,13 +54,13 @@ void main() {
     );
   }
 
-  for (final (label, pageType) in [
-    ('Chats', ChatMobileSidebar),
-    ('Threads', ChatMyThreadsView),
-  ]) {
-    testWidgets(
-      '$label directory swipes collapse the tab bar after closing More',
-      (tester) async {
+  testWidgets(
+    'Chat and Threads directory swipes collapse and restore the tab bar',
+    (tester) async {
+      for (final (label, pageType) in [
+        ('Chats', ChatMobileSidebar),
+        ('Threads', ChatMyThreadsView),
+      ]) {
         final channels = [
           for (var id = 1; id <= 40; id++)
             ChatChannel(
@@ -126,11 +126,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(_bar.hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 }
