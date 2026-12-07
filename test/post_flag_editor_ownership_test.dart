@@ -99,11 +99,10 @@ void main() {
     for (final type in [_flag, _messageFlag]) {
       final action = type.requireMessage ? 'message' : 'flag';
 
-      for (final disconnect in [false, true]) {
-        final change = disconnect ? 'disconnect and reconnect' : 'reconnect';
-        testWidgets(
-          '$target $action rejects the opening account after $change',
-          (tester) async {
+      testWidgets(
+        '$target $action rejects both opening account replacement paths',
+        (tester) async {
+          for (final disconnect in [false, true]) {
             final api = _FlagApi();
             final auth = _CountingAuthenticator();
             final shell = await _loadShell(tester, api, auth);
@@ -133,7 +132,11 @@ void main() {
 
             await _submit(tester);
 
-            expect(api.writes, isEmpty);
+            expect(
+              api.writes,
+              isEmpty,
+              reason: disconnect ? 'disconnect and reconnect' : 'reconnect',
+            );
             expect(auth.keyReads, hasLength(keyReads));
             expect(auth.clientReads, clientReads);
             expect(shell.store.read<Post>(_site, 42), same(post));
@@ -169,16 +172,17 @@ void main() {
               ),
             ]);
             expect(find.byType(PostFlagEditor), findsNothing);
-          },
-          variant: TargetPlatformVariant.only(TargetPlatform.linux),
-        );
-      }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.linux),
+      );
 
-      for (final otherSite in [false, true]) {
-        final destination = otherSite ? 'another forum' : 'another topic';
-        testWidgets(
-          '$target $action keeps its opening target after visiting $destination',
-          (tester) async {
+      testWidgets(
+        '$target $action keeps its opening target while visiting another destination',
+        (tester) async {
+          for (final otherSite in [false, true]) {
             final api = _FlagApi();
             final auth = _CountingAuthenticator();
             final shell = await _loadShell(tester, api, auth);
@@ -212,7 +216,11 @@ void main() {
                 message: type.requireMessage ? _openingMessage : null,
               ),
             ]);
-            expect(shell.currentTopic, same(currentTopic));
+            expect(
+              shell.currentTopic,
+              same(currentTopic),
+              reason: otherSite ? 'another forum' : 'another topic',
+            );
             expect(shell.store.read<Post>(siteUrl, postId), same(currentPost));
             expect(find.byType(PostFlagEditor), findsNothing);
             if (target == 'post') {
@@ -231,10 +239,12 @@ void main() {
                 type.id,
               );
             }
-          },
-          variant: TargetPlatformVariant.only(TargetPlatform.linux),
-        );
-      }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.linux),
+      );
     }
   }
 }
