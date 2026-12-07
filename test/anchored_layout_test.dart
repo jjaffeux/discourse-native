@@ -168,33 +168,35 @@ void main() {
       (750.0, false, true),
       (750.0, true, false),
     ];
-    for (final (anchorTop, preferAbove, keepPreferredPlacement)
-        in offscreenCases) {
-      test('clamps an offscreen anchor at $anchorTop '
-          '(preferAbove: $preferAbove, '
-          'keepPreferredPlacement: $keepPreferredPlacement)', () {
-        const viewport = Size(800, 480);
-        final layout = AnchoredLayout(
-          anchor: Rect.fromLTWH(40, anchorTop, 120, 20),
-          maxWidth: 300,
-          preferAbove: preferAbove,
-          keepPreferredPlacement: keepPreferredPlacement,
-        );
-        final constraints = layout.getConstraintsForChild(
-          BoxConstraints.tight(viewport),
-        );
-        final childSize = constraints.constrain(const Size(200, 200));
+    test(
+      'offscreen anchors clamp each preferred placement within the viewport',
+      () {
+        for (final (anchorTop, preferAbove, keepPreferredPlacement)
+            in offscreenCases) {
+          const viewport = Size(800, 480);
+          final layout = AnchoredLayout(
+            anchor: Rect.fromLTWH(40, anchorTop, 120, 20),
+            maxWidth: 300,
+            preferAbove: preferAbove,
+            keepPreferredPlacement: keepPreferredPlacement,
+          );
+          final constraints = layout.getConstraintsForChild(
+            BoxConstraints.tight(viewport),
+          );
+          final childSize = constraints.constrain(const Size(200, 200));
 
-        expect(
-          layout.getPositionForChild(viewport, childSize),
-          Offset(40, anchorTop < 0 ? 12 : 268),
-        );
-        expect(
-          childSize.height,
-          anchorTop < 0 && preferAbove && keepPreferredPlacement ? 0 : 200,
-        );
-      });
-    }
+          expect(
+            layout.getPositionForChild(viewport, childSize),
+            Offset(40, anchorTop < 0 ? 12 : 268),
+            reason: "$anchorTop $preferAbove $keepPreferredPlacement",
+          );
+          expect(
+            childSize.height,
+            anchorTop < 0 && preferAbove && keepPreferredPlacement ? 0 : 200,
+          );
+        }
+      },
+    );
 
     test('keeps constraints and clamp ranges valid in tiny viewports', () {
       for (final viewport in [
