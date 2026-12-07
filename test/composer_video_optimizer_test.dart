@@ -17,9 +17,7 @@ void main() {
   late _Encoder encoder;
   late ComposerVideoOptimizer optimizer;
 
-  setUp(() async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    temporary = await Directory.systemTemp.createTemp('video-optimizer-test-');
+  void resetEncoder() {
     encoder = _Encoder();
     optimizer = ComposerVideoOptimizer(
       native: encoder,
@@ -27,6 +25,12 @@ void main() {
       minimumBytes: 1,
       maximumBytes: 100,
     );
+  }
+
+  setUp(() async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    temporary = await Directory.systemTemp.createTemp('video-optimizer-test-');
+    resetEncoder();
   });
   tearDown(() async {
     debugDefaultTargetPlatformOverride = null;
@@ -43,44 +47,49 @@ void main() {
     abortTrigger: abort ?? Completer<void>().future,
   );
 
-  for (final platform in [
-    TargetPlatform.iOS,
-    TargetPlatform.macOS,
-    TargetPlatform.android,
-  ]) {
-    test('smaller MP4 owns reusable output on ${platform.name}', () async {
-      debugDefaultTargetPlatformOverride = platform;
-      final result = await prepare();
-      expect(result.file.name, 'movie.mp4');
-      expect(await result.file.length(), 2);
-      expect(await result.file.openRead().expand((chunk) => chunk).toList(), [
-        1,
-        2,
-      ]);
-      expect(await result.file.openRead().expand((chunk) => chunk).toList(), [
-        1,
-        2,
-      ]);
-      final output = await temporary
-          .list(recursive: true)
-          .where((entry) => entry is File)
-          .single;
-      if (Platform.isMacOS || Platform.isLinux) {
-        expect((await output.stat()).mode & 0x1ff, 0x180);
+  test(
+    'optimized output stays available to repeated reads across platforms',
+    () async {
+      for (final platform in [
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+        TargetPlatform.android,
+      ]) {
+        resetEncoder();
+        debugDefaultTargetPlatformOverride = platform;
+        final result = await prepare();
+        expect(result.file.name, 'movie.mp4');
+        expect(await result.file.length(), 2);
+        expect(await result.file.openRead().expand((chunk) => chunk).toList(), [
+          1,
+          2,
+        ]);
+        expect(await result.file.openRead().expand((chunk) => chunk).toList(), [
+          1,
+          2,
+        ]);
+        final output = await temporary
+            .list(recursive: true)
+            .where((entry) => entry is File)
+            .single;
+        if (Platform.isMacOS || Platform.isLinux) {
+          expect((await output.stat()).mode & 0x1ff, 0x180);
+        }
+        await result.dispose();
+        await result.dispose();
+        expect(await temporary.list().length, 0);
+        expect(encoder.starts, 1);
       }
-      await result.dispose();
-      await result.dispose();
-      expect(await temporary.list().length, 0);
-      expect(encoder.starts, 1);
-    });
-  }
+    },
+  );
 
-  for (final (size, shouldOptimize) in [
-    (1024 * 1024 - 1, false),
-    (1024 * 1024, true),
-    (2 * 1024 * 1024, true),
-  ]) {
-    test('default video threshold at $size bytes', () async {
+  test('the default video threshold includes its boundary', () async {
+    for (final (size, shouldOptimize) in [
+      (1024 * 1024 - 1, false),
+      (1024 * 1024, true),
+      (2 * 1024 * 1024, true),
+    ]) {
+      resetEncoder();
       optimizer = ComposerVideoOptimizer(
         native: encoder,
         temporaryDirectory: () async => temporary,
@@ -99,8 +108,8 @@ void main() {
       }
       await result.dispose();
       expect(await temporary.list().length, 0);
-    });
-  }
+    }
+  });
 
   test(
     'Linux passes through without invoking the platform or reading data',
@@ -159,31 +168,34 @@ void main() {
     expect(await temporary.list().length, 0);
   });
 
-  for (final failure in [
-    'unavailable',
-    'exception',
-    'false',
-    'larger',
-    'empty',
-    'missing',
-  ]) {
-    test('$failure falls back and removes temporary data', () async {
-      encoder.available = failure != 'unavailable';
-      encoder.encode = (input, output) async {
-        if (failure == 'exception') {
-          throw PlatformException(code: 'unsupported_codec');
-        }
-        if (failure == 'missing') return true;
-        await File(
-          output,
-        ).writeAsBytes(failure == 'larger' ? List.filled(20, 0) : []);
-        return failure != 'false';
-      };
-      final source = _file();
-      expect((await prepare(file: source)).file, same(source));
-      expect(await temporary.list().length, 0);
-    });
-  }
+  test(
+    'each encoder refusal uses the original and clears temporary files',
+    () async {
+      for (final failure in [
+        'unavailable',
+        'exception',
+        'false',
+        'larger',
+        'empty',
+        'missing',
+      ]) {
+        encoder.available = failure != 'unavailable';
+        encoder.encode = (input, output) async {
+          if (failure == 'exception') {
+            throw PlatformException(code: 'unsupported_codec');
+          }
+          if (failure == 'missing') return true;
+          await File(
+            output,
+          ).writeAsBytes(failure == 'larger' ? List.filled(20, 0) : []);
+          return failure != 'false';
+        };
+        final source = _file();
+        expect((await prepare(file: source)).file, same(source));
+        expect(await temporary.list().length, 0);
+      }
+    },
+  );
 
   test('cancellation stops the encoder before releasing its files', () async {
     final abort = Completer<void>();
@@ -300,10 +312,10 @@ void main() {
     expect(await temporary.list().length, 0);
   });
 
-  for (final failure in ['surplus', 'read-error', 'stalled']) {
-    test(
-      '$failure staging falls back before native encoding and cleans files',
-      () async {
+  test(
+    'invalid staging streams fall back before encoding and leave no files',
+    () async {
+      for (final failure in ['surplus', 'read-error', 'stalled']) {
         optimizer = ComposerVideoOptimizer(
           native: encoder,
           temporaryDirectory: () async => temporary,
@@ -325,9 +337,9 @@ void main() {
         if (failure == 'stalled') await stream.close();
         expect(encoder.starts, 0);
         expect(await temporary.list().length, 0);
-      },
-    );
-  }
+      }
+    },
+  );
 
   test('stalled export is cancelled and falls back', () async {
     optimizer = ComposerVideoOptimizer(
