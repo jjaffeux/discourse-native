@@ -36,19 +36,20 @@ const _user = DiscourseUser(id: 7, username: 'author');
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final action in ['Delete', 'Make wiki', 'Reply', 'Like', 'like count']) {
-    for (final change in [
-      'forum',
-      'topic',
-      'same-key topic',
-      'tab',
-      'connect rollback',
-      'disconnect rollback',
-      'unchanged',
-      'counts',
-    ]) {
-      testWidgets(
-        'rendered $action rejects retired $change owner before repaint',
-        (tester) async {
+    testWidgets(
+      'rendered $action verifies its owner across changes before repaint',
+      (tester) async {
+        for (final change in [
+          'forum',
+          'topic',
+          'same-key topic',
+          'tab',
+          'connect rollback',
+          'disconnect rollback',
+          'unchanged',
+          'counts',
+        ]) {
+          SharedPreferences.setMockInitialValues({});
           final fixture = await _Fixture.open(tester);
           final shell = fixture.shell;
           final control = await _control(tester, action);
@@ -102,7 +103,7 @@ void main() {
             expect(shell.currentContent?.id, originalRoute);
             expect(shell.store.read<Post>(_siteA, 2)!.liked, isFalse);
           }
-          expect(control.hitTestable(), findsOneWidget);
+          expect(control.hitTestable(), findsOneWidget, reason: change);
           await tester.runAsync(() async {
             await tester.tap(control);
             await pumpEventQueue();
@@ -138,13 +139,15 @@ void main() {
           }
           await _settle(tester);
           expect(tester.takeException(), isNull);
-        },
-        variant: TargetPlatformVariant({
-          TargetPlatform.macOS,
-          if (action == 'like count' || action == 'Reply') TargetPlatform.iOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await _settle(tester);
+        }
+      },
+      variant: TargetPlatformVariant({
+        TargetPlatform.macOS,
+        if (action == 'like count' || action == 'Reply') TargetPlatform.iOS,
+      }),
+    );
   }
   for (final action in ['Delete', 'Make wiki', 'Reply', 'like count']) {
     testWidgets('fresh rendered $action works after account rollback', (
@@ -179,10 +182,11 @@ void main() {
   }
 
   for (final action in ['Like', 'quick reaction']) {
-    for (final change in ['topic', 'tab', 'account', 'unchanged']) {
-      testWidgets('pending $action feedback stays with its $change owner', (
-        tester,
-      ) async {
+    testWidgets('pending $action feedback stays with its opening owner', (
+      tester,
+    ) async {
+      for (final change in ['topic', 'tab', 'account', 'unchanged']) {
+        SharedPreferences.setMockInitialValues({});
         final fixture = await _Fixture.open(tester);
         final response = Completer<http.Response>();
         fixture.api.likeResponse = response;
@@ -230,8 +234,10 @@ void main() {
           change == 'unchanged' ? findsOneWidget : findsNothing,
         );
         expect(tester.takeException(), isNull);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _settle(tester);
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
 
   group('PostActionOwner', () {
