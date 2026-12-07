@@ -186,70 +186,85 @@ void main() {
     }),
   );
 
-  for (final tab in [
-    'panel/chat',
-    'destination/summary',
-    'destination/activity',
-    'destination/preferences',
-    'destination/appearance',
-    'destination/events-upcoming',
-    'destination/boards',
-    'destination/dashboard',
-    'destination/drafts',
-  ]) {
-    testWidgets(
-      'rapid $tab taps do not reload the current page',
-      (tester) async {
-        late FakeDiscourseApi api;
-        final shell = await fixture.pumpMobileShellFixture(
-          tester,
-          events: true,
-          board: boardFixtureJson(),
-          user: const DiscourseUser(id: 7, username: 'reader', staff: true),
-          onApi: (value) => api = value,
-        );
-        if (tab == 'destination/drafts') {
-          api.userDraftList = const [
-            UserDraft(
-              key: 'new_topic',
-              sequence: 1,
-              data: ComposerDraft(title: 'Draft topic', reply: 'Draft body'),
-            ),
-          ];
-          await shell.draftList.load(shell.currentInstance!, refresh: true);
-          await tester.pumpAndSettle();
-        }
-        await _showInBar(tester, tab);
-        final button = find.byKey(ValueKey('mobile-mode-$tab'));
-        await tester.tap(button);
-        await tester.pumpAndSettle();
-        final requests = [
-          List.of(api.pluginReadPaths),
-          api.chatChannelsRequested.length,
-          api.userSummaryRequests.length,
-          api.userActivityRequests.length,
-          api.userDraftRequests.length,
-          api.userPreferenceLoads.length,
-        ];
-        for (var tap = 0; tap < 6; tap++) {
-          await tester.tap(button);
-          await tester.pump(const Duration(milliseconds: 20));
-        }
-        await tester.pumpAndSettle();
-        expect([
-          api.pluginReadPaths,
-          api.chatChannelsRequested.length,
-          api.userSummaryRequests.length,
-          api.userActivityRequests.length,
-          api.userDraftRequests.length,
-          api.userPreferenceLoads.length,
-        ], requests);
-        expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
+  const platforms = TargetPlatformVariant({
+    TargetPlatform.iOS,
+    TargetPlatform.android,
+  });
+  const upcoming = 'destination/events-upcoming';
+  testWidgets(
+    'rapid $upcoming taps do not reload the current page',
+    (tester) => _expectNoReload(tester, upcoming),
+    variant: platforms,
+  );
+
+  testWidgets('rapid taps do not reload the current mobile page', (
+    tester,
+  ) async {
+    for (final tab in [
+      'panel/chat',
+      'destination/summary',
+      'destination/activity',
+      'destination/preferences',
+      'destination/appearance',
+      'destination/boards',
+      'destination/dashboard',
+      'destination/drafts',
+    ]) {
+      await _expectNoReload(tester, tab);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  }, variant: platforms);
+}
+
+Future<void> _expectNoReload(WidgetTester tester, String tab) async {
+  late FakeDiscourseApi api;
+  final shell = await fixture.pumpMobileShellFixture(
+    tester,
+    events: true,
+    board: boardFixtureJson(),
+    user: const DiscourseUser(id: 7, username: 'reader', staff: true),
+    onApi: (value) => api = value,
+  );
+  if (tab == 'destination/drafts') {
+    api.userDraftList = const [
+      UserDraft(
+        key: 'new_topic',
+        sequence: 1,
+        data: ComposerDraft(title: 'Draft topic', reply: 'Draft body'),
+      ),
+    ];
+    await shell.draftList.load(shell.currentInstance!, refresh: true);
+    await tester.pumpAndSettle();
   }
+  await _showInBar(tester, tab);
+  final button = find.byKey(ValueKey('mobile-mode-$tab'));
+  await tester.tap(button);
+  await tester.pumpAndSettle();
+  final requests = [
+    List.of(api.pluginReadPaths),
+    api.chatChannelsRequested.length,
+    api.userSummaryRequests.length,
+    api.userActivityRequests.length,
+    api.userDraftRequests.length,
+    api.userPreferenceLoads.length,
+  ];
+  for (var tap = 0; tap < 6; tap++) {
+    await tester.tap(button);
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  await tester.pumpAndSettle();
+  expect(
+    [
+      api.pluginReadPaths,
+      api.chatChannelsRequested.length,
+      api.userSummaryRequests.length,
+      api.userActivityRequests.length,
+      api.userDraftRequests.length,
+      api.userPreferenceLoads.length,
+    ],
+    requests,
+    reason: tab,
+  );
+  expect(tester.takeException(), isNull);
 }
