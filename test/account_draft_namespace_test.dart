@@ -210,27 +210,25 @@ void main() {
     },
   );
 
-  for (final scopedActive in [false, true]) {
-    for (final failingDelete in [1, 2]) {
-      test(
-        'cleanup failure $failingDelete keeps active ${scopedActive ? 'scoped' : 'flat'} text',
-        () async {
-          final backend = _ControlledPersistence();
-          final drafts = DraftStore(persistence: backend);
-          final activeSite = scopedActive
-              ? DraftStore.accountSiteKey(_site, 'id:2')
-              : _site;
-          await drafts.write(activeSite, 'topic_42', 'Active account writing');
-          backend.failingDelete = failingDelete;
-          await expectLater(drafts.clearSite(activeSite), throwsStateError);
-          expect(
-            await drafts.read(activeSite, 'topic_42'),
-            'Active account writing',
-          );
-        },
-      );
+  test('failed cleanup preserves both scoped and flat active drafts', () async {
+    for (final scopedActive in [false, true]) {
+      for (final failingDelete in [1, 2]) {
+        final backend = _ControlledPersistence();
+        final drafts = DraftStore(persistence: backend);
+        final activeSite = scopedActive
+            ? DraftStore.accountSiteKey(_site, 'id:2')
+            : _site;
+        await drafts.write(activeSite, 'topic_42', 'Active account writing');
+        backend.failingDelete = failingDelete;
+        await expectLater(drafts.clearSite(activeSite), throwsStateError);
+        expect(
+          await drafts.read(activeSite, 'topic_42'),
+          'Active account writing',
+          reason: '$activeSite failed delete $failingDelete',
+        );
+      }
     }
-  }
+  });
 
   test(
     'cleanup rechecks ownership between separate persistence roots',
