@@ -1051,18 +1051,18 @@ void main() {
     );
   }
 
-  for (final platform in [
-    TargetPlatform.macOS,
-    TargetPlatform.iOS,
-    TargetPlatform.android,
-  ]) {
-    for (final canEdit in [
-      if (platform != TargetPlatform.android) true,
-      if (platform != TargetPlatform.iOS) false,
-    ]) {
-      testWidgets(
-        'posted checkbox interaction follows can_edit=$canEdit on $platform',
-        (tester) async {
+  testWidgets(
+    'posted checkbox preserves the edit permission on every platform',
+    (tester) async {
+      for (final platform in [
+        TargetPlatform.macOS,
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      ]) {
+        for (final canEdit in [
+          if (platform != TargetPlatform.android) true,
+          if (platform != TargetPlatform.iOS) false,
+        ]) {
           final api = ChecklistApi()..writeGates.add(Completer<void>());
           final shell = await shellFor(api, initial: post(canEdit: canEdit));
           addTearDown(shell.dispose);
@@ -1114,10 +1114,12 @@ void main() {
           api.writeGates.single.complete();
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
-  }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+  );
 
   testWidgets('post-body wrapper keeps an editable checklist interactive', (
     tester,
