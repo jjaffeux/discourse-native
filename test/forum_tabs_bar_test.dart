@@ -32,16 +32,17 @@ import 'support/fakes.dart';
 import 'support/media_pipeline.dart';
 
 void forumTabShadowTests() {
-  for (final (width, count, scale, theme) in [
-    (220.0, 12, 1.0, AppTheme.dark),
-    (500.0, 12, 1.0, AppTheme.dark),
-    (500.0, 12, 2.0, AppTheme.dark),
-    (500.0, 1, 1.0, AppTheme.dark),
-    (500.0, 12, 1.0, AppTheme.light),
-    (500.0, 1, 1.0, AppTheme.light),
-  ]) {
-    testWidgets('tab shadows fade past the strip at '
-        '$width/$count/${scale}x/${theme.brightness}', (tester) async {
+  testWidgets('tab shadows fade at each strip width and appearance', (
+    tester,
+  ) async {
+    for (final (width, count, scale, theme) in [
+      (220.0, 12, 1.0, AppTheme.dark),
+      (500.0, 12, 1.0, AppTheme.dark),
+      (500.0, 12, 2.0, AppTheme.dark),
+      (500.0, 1, 1.0, AppTheme.dark),
+      (500.0, 12, 1.0, AppTheme.light),
+      (500.0, 1, 1.0, AppTheme.light),
+    ]) {
       final previous = debugDisableShadows;
       debugDisableShadows = false;
       try {
@@ -109,7 +110,11 @@ void forumTabShadowTests() {
               red(Offset(x, tab.bottom + 2)),
               closeTo(red(Offset(x, tab.bottom + 9)), 1),
             );
-            expect(red(Offset(x, strip.bottom + 1)), closeTo(backgroundRed, 1));
+            expect(
+              red(Offset(x, strip.bottom + 1)),
+              closeTo(backgroundRed, 1),
+              reason: "$width/$count/$scale/${theme.brightness}",
+            );
             expect(
               red(Offset(x, strip.bottom - .5)),
               closeTo(red(Offset(x, strip.bottom + .5)), 1),
@@ -147,8 +152,10 @@ void forumTabShadowTests() {
       } finally {
         debugDisableShadows = previous;
       }
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 }
 
 void main() {
