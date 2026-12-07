@@ -106,50 +106,59 @@ void main() {
     expect(h.owner.prepareReply(h.origin()), isNull);
   });
 
-  for (final changed in [
-    'none',
-    'route',
-    'reader',
-    'account',
-    'editor',
-    'owner',
-  ]) {
-    test('quote waits for restoration with $changed replacement', () async {
-      final h = _Harness();
-      addTearDown(h.dispose);
-      h.local.readGate = Completer<void>();
-      h.local.saved['$_site::topic_7'] = const ComposerDraft(
-        reply: 'Restored draft',
-      ).encode();
-      final reply = h.owner.prepareReply(h.origin()) as CreateReplyOpeningPlan;
-      final composer = h.build(reply.target, drafting: true);
-      h.owner.startReply(reply, composer);
-      final plan = h.owner.prepareQuote(h.origin(), _post, _quote)!;
-      expect(plan.composer, same(composer));
-      final insertion = h.owner.insertQuote(plan, composer, _quote);
-      expect(composer.raw, isEmpty);
-      switch (changed) {
-        case 'route':
-          h.route = ContentRoute.topic(
-            topicId: 7,
-            slug: 'topic',
-            title: 'Display',
-          );
-        case 'reader':
-          h.readerCurrent = false;
-        case 'account':
-          h.lifecycle.invalidate(_site);
-        case 'editor':
-          h.members.remove(composer);
-        case 'owner':
-          h.owner.dispose();
+  test(
+    'a restored draft admits quotes only while its opening target remains current',
+    () async {
+      for (final changed in [
+        'none',
+        'route',
+        'reader',
+        'account',
+        'editor',
+        'owner',
+      ]) {
+        final h = _Harness();
+        addTearDown(h.dispose);
+        h.local.readGate = Completer<void>();
+        h.local.saved['$_site::topic_7'] = const ComposerDraft(
+          reply: 'Restored draft',
+        ).encode();
+        final reply =
+            h.owner.prepareReply(h.origin()) as CreateReplyOpeningPlan;
+        final composer = h.build(reply.target, drafting: true);
+        h.owner.startReply(reply, composer);
+        final plan = h.owner.prepareQuote(h.origin(), _post, _quote)!;
+        expect(plan.composer, same(composer));
+        final insertion = h.owner.insertQuote(plan, composer, _quote);
+        expect(composer.raw, isEmpty);
+        switch (changed) {
+          case 'route':
+            h.route = ContentRoute.topic(
+              topicId: 7,
+              slug: 'topic',
+              title: 'Display',
+            );
+          case 'reader':
+            h.readerCurrent = false;
+          case 'account':
+            h.lifecycle.invalidate(_site);
+          case 'editor':
+            h.members.remove(composer);
+          case 'owner':
+            h.owner.dispose();
+        }
+        h.local.readGate!.complete();
+        await insertion;
+        expect(
+          composer.raw.contains(_quote),
+          changed == 'none',
+          reason: changed,
+        );
+        if (changed == 'none')
+          expect(composer.raw, 'Restored draft\n\n$_quote');
       }
-      h.local.readGate!.complete();
-      await insertion;
-      expect(composer.raw.contains(_quote), changed == 'none');
-      if (changed == 'none') expect(composer.raw, 'Restored draft\n\n$_quote');
-    });
-  }
+    },
+  );
 
   test(
     'quote clears first-post reply targeting but keeps an open reply target',
