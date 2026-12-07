@@ -80,39 +80,40 @@ void main() {
     expect(host.calls.skip(6), ['timezone', 'cache', 'directories']);
   });
 
-  for (final stage in ['timezone', 'cache', 'directories']) {
-    test('contains optional $stage failure after launch', () async {
+  test('bootstrap contains optional failures after launch', () async {
+    for (final stage in ['timezone', 'cache', 'directories']) {
       final host = _BootstrapHost(failAt: stage);
       AppBootstrap(host: host).start();
 
-      await expectLater(host.deferred!(), completes);
-
+      await expectLater(host.deferred!(), completes, reason: stage);
       expect(
         host.calls,
         containsAllInOrder(['launch', 'timezone', 'cache', 'directories']),
+        reason: stage,
       );
-    });
-  }
+    }
+  });
 
-  for (final stage in [
-    'errors',
-    'binding',
-    'preferences',
-    'preload',
-    'plugins',
-    'launch',
-  ]) {
-    test('propagates fatal $stage failure', () {
+  test('bootstrap propagates fatal failures from every startup stage', () {
+    for (final stage in [
+      'errors',
+      'binding',
+      'preferences',
+      'preload',
+      'plugins',
+      'launch',
+    ]) {
       final host = _BootstrapHost(failAt: stage);
 
       expect(
         () => AppBootstrap(host: host).start(),
         throwsA(same(host.failure)),
+        reason: stage,
       );
 
       expect(host.deferred, isNull);
-    });
-  }
+    }
+  });
 
   test('records an uncaught asynchronous error and still reports it, '
       'with no binding', () async {
