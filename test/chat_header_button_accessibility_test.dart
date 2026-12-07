@@ -361,13 +361,13 @@ void main() {
     );
   }
 
-  for (final scenario in [
-    (siteEnabled: false, userEnabled: true),
-    (siteEnabled: true, userEnabled: false),
-  ]) {
-    testWidgets(
-      'chat header respects site and account availability $scenario',
-      (tester) async {
+  testWidgets(
+    'chat header respects both site and account availability',
+    (tester) async {
+      for (final scenario in [
+        (siteEnabled: false, userEnabled: true),
+        (siteEnabled: true, userEnabled: false),
+      ]) {
         await _pump(
           tester,
           siteEnabled: scenario.siteEnabled,
@@ -381,14 +381,16 @@ void main() {
             .isNotEmpty) {
           _expectMobileHeaderGaps(tester);
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 }
 
 void _expectMobileHeaderGaps(WidgetTester tester) {
