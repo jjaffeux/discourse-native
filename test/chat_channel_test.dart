@@ -939,43 +939,6 @@ void main() {
       ),
     );
 
-    test('says nothing when there is nothing unread', () {
-      expect(withCounts(categoryChannel()).badge.isVisible, isFalse);
-    });
-
-    test(
-      'is quiet for an unread public channel, which is not addressed to you',
-      () {
-        final badge = withCounts(categoryChannel(), unread: 4).badge;
-
-        expect(badge.dot, isTrue);
-        expect(badge.urgent, isFalse);
-      },
-    );
-
-    test('is urgent for a mention addressed to the reader', () {
-      final badge = withCounts(categoryChannel(), unread: 4, mentions: 1).badge;
-
-      expect(badge.urgent, isTrue);
-    });
-
-    test(
-      'is urgent for an unread direct message, addressed to you by construction',
-      () {
-        final badge = withCounts(directChannel(), unread: 1).badge;
-
-        expect(badge.dot, isTrue);
-        expect(badge.urgent, isTrue);
-      },
-    );
-
-    test('is urgent for an unread watched thread', () {
-      expect(
-        withCounts(categoryChannel(), watchedThreads: 1).badge.urgent,
-        isTrue,
-      );
-    });
-
     test('hides thread activity from before the channel was viewed', () {
       final channel = ChatChannel.parse(
         payload(
@@ -1011,28 +974,41 @@ void main() {
       expect(channel.unreadBadge.count, 2);
     });
 
-    // Web: chat-channel-unread-indicator.gjs and chat-sidebar-indicators.gjs.
-    for (final (name, direct, unread, mentions, watched, expected) in [
-      ('read', false, 0, 0, 0, 0),
-      ('ordinary public', false, 42, 0, 0, 0),
-      ('public mentions', false, 42, 2, 0, 2),
-      ('public watched replies', false, 1, 2, 3, 5),
-      ('direct messages', true, 7, 2, 3, 12),
-      ('large direct count', true, 120, 3, 0, 123),
-    ]) {
-      test('$name keeps sidebar dots separate from channel-list counts', () {
-        final channel = withCounts(
-          direct ? directChannel() : categoryChannel(),
-          unread: unread,
-          mentions: mentions,
-          watchedThreads: watched,
-        );
-        expect(channel.unreadBadge.count, expected);
-        expect(channel.unreadBadge.dot, unread > 0 && expected == 0);
-        expect(channel.badge.count, 0);
-        expect(channel.badge.dot, unread + mentions + watched > 0);
-      });
-    }
+    test(
+      'channel-list counts and sidebar dot urgency follow unread activity',
+      () {
+        // Core renders a count in the channel list and at most a dot in the sidebar.
+        for (final (name, direct, unread, mentions, watched, result) in const [
+          ('read', false, 0, 0, 0, (0, false, false, false)),
+          ('quiet public', false, 4, 0, 0, (0, true, true, false)),
+          ('ordinary public', false, 42, 0, 0, (0, true, true, false)),
+          ('large public count', false, 99, 0, 0, (0, true, true, false)),
+          ('mention', false, 4, 1, 0, (1, false, true, true)),
+          ('public mentions', false, 42, 2, 0, (2, false, true, true)),
+          ('unread watched thread', false, 0, 0, 1, (0, false, true, true)),
+          ('public watched replies', false, 1, 2, 3, (5, false, true, true)),
+          ('one direct message', true, 1, 0, 0, (1, false, true, true)),
+          ('direct messages', true, 7, 2, 3, (12, false, true, true)),
+          ('large direct count', true, 120, 3, 0, (123, false, true, true)),
+        ]) {
+          final channel = withCounts(
+            direct ? directChannel() : categoryChannel(),
+            unread: unread,
+            mentions: mentions,
+            watchedThreads: watched,
+          );
+          final sidebar = channel.badge;
+          final channelList = channel.unreadBadge;
+          final (listCount, listDot, sidebarDot, sidebarUrgent) = result;
+          expect(channelList.count, listCount, reason: name);
+          expect(channelList.dot, listDot, reason: name);
+          expect(sidebar.count, 0, reason: name);
+          expect(sidebar.dot, sidebarDot, reason: name);
+          expect(sidebar.urgent, sidebarUrgent, reason: name);
+          expect(sidebar.isVisible, sidebarDot, reason: name);
+        }
+      },
+    );
 
     test(
       'watched-only tracking needs recent activity for a channel-list badge',
@@ -1047,10 +1023,6 @@ void main() {
         expect(recent.unreadBadge.count, 4);
       },
     );
-
-    test('draws a dot rather than a number, whatever the count', () {
-      expect(withCounts(categoryChannel(), unread: 99).badge.count, 0);
-    });
   });
 
   test(
