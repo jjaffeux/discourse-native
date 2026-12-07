@@ -25,44 +25,45 @@ const _draft = UserDraft(
 );
 
 void main() {
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final textScale in [1.0, 2.0]) {
-      testWidgets(
-        'mobile drafts divider follows artwork on $platform at $textScale',
-        (tester) async {
-          await _pump(
-            tester,
-            compact: true,
-            platform: platform,
-            textScale: textScale,
+  testWidgets('mobile draft divider follows artwork at both text scales', (
+    tester,
+  ) async {
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      for (final textScale in [1.0, 2.0]) {
+        await _pump(
+          tester,
+          compact: true,
+          platform: platform,
+          textScale: textScale,
+        );
+        final create = find.byKey(TopicCreateButton.buttonKey);
+        final drafts = find.byKey(TopicCreateButton.draftsButtonKey);
+        final surface = tester.getRect(
+          find.descendant(of: create, matching: find.byType(Material)),
+        );
+        final divider = tester.getRect(find.byType(DButtonGroupSeparator));
+        expect(divider.top, surface.top, reason: "$platform $textScale");
+        expect(divider.bottom, surface.bottom);
+        for (final button in [create, drafts]) {
+          final painted = find.descendant(
+            of: button,
+            matching: find.byType(Material),
           );
-          final create = find.byKey(TopicCreateButton.buttonKey);
-          final drafts = find.byKey(TopicCreateButton.draftsButtonKey);
-          final surface = tester.getRect(
-            find.descendant(of: create, matching: find.byType(Material)),
-          );
-          final divider = tester.getRect(find.byType(DButtonGroupSeparator));
-          expect(divider.top, surface.top);
-          expect(divider.bottom, surface.bottom);
-          for (final button in [create, drafts]) {
-            final painted = find.descendant(
-              of: button,
-              matching: find.byType(Material),
-            );
-            expect(tester.getRect(button), tester.getRect(painted));
-          }
-          await tester.tap(drafts);
-          await tester.pumpAndSettle();
-          expect(find.text('All drafts'), findsOneWidget);
-          expect(
-            find.byKey(const ValueKey('recent-draft-new_topic')),
-            findsOneWidget,
-          );
-          expect(tester.takeException(), isNull);
-        },
-      );
+          expect(tester.getRect(button), tester.getRect(painted));
+        }
+        await tester.tap(drafts);
+        await tester.pumpAndSettle();
+        expect(find.text('All drafts'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('recent-draft-new_topic')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     }
-  }
+  });
 
   for (final theme in [AppTheme.light, AppTheme.dark]) {
     testWidgets(
@@ -205,51 +206,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final direction in TextDirection.values) {
-    for (final compact in [false, true]) {
-      testWidgets(
-        'joins ${compact ? 'compact' : 'labeled'} button surfaces in $direction',
-        (tester) async {
-          await _pump(tester, direction: direction, compact: compact);
-          final create = find.byKey(TopicCreateButton.buttonKey);
-          final drafts = find.byKey(TopicCreateButton.draftsButtonKey);
-          final createSurface = tester.getRect(
-            find.descendant(of: create, matching: find.byType(Material)),
-          );
-          final draftsSurface = tester.getRect(
-            find.descendant(of: drafts, matching: find.byType(Material)),
-          );
-          expect(
-            direction == TextDirection.ltr
-                ? draftsSurface.left - createSurface.right
-                : createSurface.left - draftsSurface.right,
-            2,
-          );
-          final createRadius = buttonSurface(tester, of: create).borderRadius;
-          final draftsRadius = buttonSurface(tester, of: drafts).borderRadius;
-          if (direction == TextDirection.ltr) {
-            expect(createRadius.topLeft.x, greaterThan(0));
-            expect(createRadius.topRight, Radius.zero);
-            expect(draftsRadius.topLeft, Radius.zero);
-            expect(draftsRadius.topRight.x, greaterThan(0));
-            expect(
-              tester.getRect(drafts).left - tester.getRect(create).right,
-              2,
-            );
-          } else {
-            expect(createRadius.topRight.x, greaterThan(0));
-            expect(createRadius.topLeft, Radius.zero);
-            expect(draftsRadius.topRight, Radius.zero);
-            expect(draftsRadius.topLeft.x, greaterThan(0));
-            expect(
-              tester.getRect(create).left - tester.getRect(drafts).right,
-              2,
-            );
-          }
-        },
-      );
+  testWidgets('compact and labeled create surfaces join in both directions', (
+    tester,
+  ) async {
+    for (final direction in TextDirection.values) {
+      for (final compact in [false, true]) {
+        await _pump(tester, direction: direction, compact: compact);
+        final create = find.byKey(TopicCreateButton.buttonKey);
+        final drafts = find.byKey(TopicCreateButton.draftsButtonKey);
+        final createSurface = tester.getRect(
+          find.descendant(of: create, matching: find.byType(Material)),
+        );
+        final draftsSurface = tester.getRect(
+          find.descendant(of: drafts, matching: find.byType(Material)),
+        );
+        expect(
+          direction == TextDirection.ltr
+              ? draftsSurface.left - createSurface.right
+              : createSurface.left - draftsSurface.right,
+          2,
+        );
+        final createRadius = buttonSurface(tester, of: create).borderRadius;
+        final draftsRadius = buttonSurface(tester, of: drafts).borderRadius;
+        if (direction == TextDirection.ltr) {
+          expect(createRadius.topLeft.x, greaterThan(0));
+          expect(createRadius.topRight, Radius.zero);
+          expect(draftsRadius.topLeft, Radius.zero);
+          expect(draftsRadius.topRight.x, greaterThan(0));
+          expect(tester.getRect(drafts).left - tester.getRect(create).right, 2);
+        } else {
+          expect(createRadius.topRight.x, greaterThan(0));
+          expect(createRadius.topLeft, Radius.zero);
+          expect(draftsRadius.topRight, Radius.zero);
+          expect(draftsRadius.topLeft.x, greaterThan(0));
+          expect(tester.getRect(create).left - tester.getRect(drafts).right, 2);
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     }
-  }
+  });
 
   testWidgets('keeps a standalone create action when there are no drafts', (
     tester,
