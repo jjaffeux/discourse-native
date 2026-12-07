@@ -266,10 +266,10 @@ void main() {
   });
 
   for (final duringLookup in [false, true]) {
-    for (final activation in ['Enter', 'Numpad Enter', 'Tab', 'tap']) {
-      testWidgets(
-        '$activation does not accept a retained mention ${duringLookup ? 'during lookup' : 'before debounce'}',
-        (tester) async {
+    testWidgets(
+      'retained mention rows reject activation ${duringLookup ? 'during lookup' : 'before debounce'}',
+      (tester) async {
+        for (final activation in ['Enter', 'Numpad Enter', 'Tab', 'tap']) {
           final pending = Completer<List<ComposerSuggestion>>();
           final asked = <String>[];
           const sam = ComposerSuggestion(
@@ -361,12 +361,14 @@ void main() {
           );
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.pumpAndSettle();
-          expect(composer.text.text, '@alice ');
+          expect(composer.text.text, '@alice ', reason: activation);
           expect(composer.autocomplete.isOpen, isFalse);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   }
 
   testWidgets('retained emoji action rows wait for the current query', (
