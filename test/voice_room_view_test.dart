@@ -6419,10 +6419,10 @@ final class _Harness {
 
 void _preferenceRemovalTests() {
   for (final remove in [false, true]) {
-    for (final camera in [false, true]) {
-      testWidgets(
-        'queued Voice ${camera ? 'camera' : 'volume'} choices ${remove ? 'stay forgotten after removal' : 'survive reconnect'}',
-        (tester) async {
+    testWidgets(
+      'queued Voice camera and volume choices ${remove ? 'stay forgotten after removal' : 'survive reconnect'}',
+      (tester) async {
+        for (final camera in [false, true]) {
           final key = camera
               ? '${SharedPreferencesVoicePreferences.cameraEnabledKeys.of(_siteUrl)}.1'
               : '${SharedPreferencesVoicePreferences.volumeKeys.of(_siteUrl)}.7.2';
@@ -6634,14 +6634,16 @@ void _preferenceRemovalTests() {
           await controller.leave();
           await tester.pump();
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-          TargetPlatform.macOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      }),
+    );
   }
 }
 
