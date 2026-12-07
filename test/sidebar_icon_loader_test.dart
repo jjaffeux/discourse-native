@@ -218,17 +218,17 @@ void main() {
     },
   );
 
-  for (final failure in [
-    'missing',
-    'offline',
-    'html',
-    'malformed',
-    'empty',
-    'empty-body',
-    'cycle',
-    'dependency',
-  ]) {
-    test('keeps links usable when artwork is $failure', () async {
+  test('links stay usable for unsupported or unavailable artwork', () async {
+    for (final failure in [
+      'missing',
+      'offline',
+      'html',
+      'malformed',
+      'empty',
+      'empty-body',
+      'cycle',
+      'dependency',
+    ]) {
       var recovered = false;
       final api = DiscourseApi(
         client: MockClient((request) async {
@@ -271,16 +271,16 @@ void main() {
       )).single.destinations.single;
       expect(link.label, 'Link 0');
       expect(link.url, '/link-0');
-      expect(link.icon, DIcons.link);
+      expect(link.icon, DIcons.link, reason: failure);
       recovered = true;
       if (failure != 'cycle' && failure != 'dependency') {
         final retry = (await api.customSidebarSections(
           siteUrl: 'https://forum.example',
         )).single.destinations.single;
-        expect(retry.icon.name, 'theme-logo');
+        expect(retry.icon.name, 'theme-logo', reason: failure);
       }
-    });
-  }
+    }
+  });
 
   testWidgets('server icons render and activate in Native sidebar rows', (
     tester,
