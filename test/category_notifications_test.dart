@@ -76,10 +76,10 @@ Future<void> _openList(
 const _tagBell = ValueKey('tag-notification-level-button');
 
 void main() {
-  for (final tag in [false, true]) {
-    testWidgets(
-      'phone ${tag ? 'tag' : 'category'} notifications open in a sheet',
-      (tester) async {
+  testWidgets(
+    'phone category and tag notifications open in a sheet',
+    (tester) async {
+      for (final tag in [false, true]) {
         const opens = MethodChannel('org.discourse.native/notification_opens');
         final messenger = tester.binding.defaultBinaryMessenger;
         messenger.setMockMethodCallHandler(opens, (_) async => null);
@@ -119,13 +119,15 @@ void main() {
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   group('tag lists', () {
     FakeDiscourseApi api() => FakeDiscourseApi(
