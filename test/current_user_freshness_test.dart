@@ -383,10 +383,10 @@ void main() {
       },
     );
 
-    for (final settlesBeforeRead in [true, false]) {
-      test(
-        'a read begun during a ${succeeds ? 'successful' : 'failed'} write stays stale ${settlesBeforeRead ? 'after' : 'before'} settlement',
-        () async {
+    test(
+      'a read begun during a ${succeeds ? 'successful' : 'failed'} write stays stale across either settlement order',
+      () async {
+        for (final settlesBeforeRead in [true, false]) {
           final localUntil = DateTime.utc(2030);
           final confirmedUntil = DateTime.utc(2040);
           final api = _GatedFreshnessApi()
@@ -408,7 +408,11 @@ void main() {
             _expectPause(shell, localUntil);
           }
           _settlePause(api, succeeds, confirmedUntil);
-          expect(await pause, succeeds ? isNull : 'Not saved');
+          expect(
+            await pause,
+            succeeds ? isNull : 'Not saved',
+            reason: 'write settled first: $settlesBeforeRead',
+          );
           final heldUntil = succeeds ? confirmedUntil : localUntil;
           if (settlesBeforeRead) await _completeRead(api, 1, _user);
           _expectPause(shell, heldUntil);
@@ -417,9 +421,9 @@ void main() {
           await api.started[2].future;
           await _completeRead(api, 2, _user);
           _expectPause(shell, null);
-        },
-      );
-    }
+        }
+      },
+    );
   }
 
   test(
