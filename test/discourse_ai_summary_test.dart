@@ -543,20 +543,22 @@ void main() {
     },
   );
 
-  for (final (label, payload) in <(String, Object?)>[
-    ('absent', null),
-    ('partial', summaryResponse()),
-    ('malformed', {'done': true}),
-  ]) {
-    testWidgets(
-      'a lost HTTP reply with $label output reaches its stream deadline',
-      (tester) async {
-        final api = _DelayedSummaryApi();
-        final fixture = _SummaryFixture(api: api);
+  testWidgets(
+    'a lost HTTP reply reaches its stream deadline without complete output',
+    (tester) async {
+      final api = _DelayedSummaryApi();
+      final fixture = _SummaryFixture(api: api);
+      for (final (label, payload) in <(String, Object?)>[
+        ('absent', null),
+        ('partial', summaryResponse()),
+        ('malformed', {'done': true}),
+      ]) {
+        final previousRequests = api.responses.length;
         final request = _Settled(fixture.load().result);
         await tester.pump();
+        expect(api.responses, hasLength(previousRequests + 1));
         if (payload != null) fixture.deliver(payload);
-        api.response.completeError(
+        api.responses.last.completeError(
           const WriteException(WriteFailure.unreachable),
         );
         await tester.pump();
@@ -566,68 +568,76 @@ void main() {
 
         await tester.pump(const Duration(seconds: 1));
 
-        expect(request.error, isA<TimeoutException>());
+        expect(request.error, isA<TimeoutException>(), reason: label);
         expect(request.value, isNull);
         expect(fixture.callbacks, isEmpty);
-      },
-    );
-  }
+      }
+    },
+  );
 
-  for (final failureFirst in [true, false]) {
-    testWidgets(
-      'stream error wins around lost HTTP reply with failureFirst=$failureFirst',
-      (tester) async {
-        final api = _DelayedSummaryApi();
-        final fixture = _SummaryFixture(api: api);
-        final request = _Settled(fixture.load().result);
-        await tester.pump();
-        if (failureFirst) {
-          fixture.deliver(summaryResponse(done: true));
-          fixture.deliver(creditLimitPayload());
-        }
-        api.response.completeError(
-          const WriteException(WriteFailure.unreachable),
-        );
-        await tester.pump();
-        if (!failureFirst) fixture.deliver(creditLimitPayload());
-        await tester.pump();
-
-        expect(request.error, isA<AiSummaryStreamFailure>());
-        expect(request.value, isNull);
-        expect(fixture.callbacks, isEmpty);
-      },
-    );
-  }
-
-  for (final (label, error) in <(String, Object)>[
-    ('not sent', const WriteException(WriteFailure.unreachable, notSent: true)),
-    (
-      'HTTP 404',
-      const WriteException(WriteFailure.unreachable, statusCode: 404),
-    ),
-    (
-      'HTTP 500',
-      const WriteException(WriteFailure.unreachable, statusCode: 500),
-    ),
-    for (final failure in WriteFailure.values)
-      if (failure != WriteFailure.unreachable)
-        (failure.name, WriteException(failure)),
-    ('arbitrary exception', StateError('Network failure')),
-  ]) {
-    testWidgets('$label rejects a retained completed summary', (tester) async {
-      final api = _DelayedSummaryApi();
-      final fixture = _SummaryFixture(api: api);
+  testWidgets('a stream error wins before and after a lost HTTP reply', (
+    tester,
+  ) async {
+    final api = _DelayedSummaryApi();
+    final fixture = _SummaryFixture(api: api);
+    for (final failureFirst in [true, false]) {
+      final previousRequests = api.responses.length;
       final request = _Settled(fixture.load().result);
       await tester.pump();
-      fixture.deliver(summaryResponse(done: true));
-      api.response.completeError(error);
+      expect(api.responses, hasLength(previousRequests + 1));
+      if (failureFirst) {
+        fixture.deliver(summaryResponse(done: true));
+        fixture.deliver(creditLimitPayload());
+      }
+      api.responses.last.completeError(
+        const WriteException(WriteFailure.unreachable),
+      );
+      await tester.pump();
+      if (!failureFirst) fixture.deliver(creditLimitPayload());
       await tester.pump();
 
-      expect(request.error, same(error));
+      expect(request.error, isA<AiSummaryStreamFailure>());
       expect(request.value, isNull);
       expect(fixture.callbacks, isEmpty);
-    });
-  }
+    }
+  });
+
+  testWidgets('definite failures reject a retained completed summary', (
+    tester,
+  ) async {
+    final api = _DelayedSummaryApi();
+    final fixture = _SummaryFixture(api: api);
+    for (final (label, error) in <(String, Object)>[
+      (
+        'not sent',
+        const WriteException(WriteFailure.unreachable, notSent: true),
+      ),
+      (
+        'HTTP 404',
+        const WriteException(WriteFailure.unreachable, statusCode: 404),
+      ),
+      (
+        'HTTP 500',
+        const WriteException(WriteFailure.unreachable, statusCode: 500),
+      ),
+      for (final failure in WriteFailure.values)
+        if (failure != WriteFailure.unreachable)
+          (failure.name, WriteException(failure)),
+      ('arbitrary exception', StateError('Network failure')),
+    ]) {
+      final previousRequests = api.responses.length;
+      final request = _Settled(fixture.load().result);
+      await tester.pump();
+      expect(api.responses, hasLength(previousRequests + 1));
+      fixture.deliver(summaryResponse(done: true));
+      api.responses.last.completeError(error);
+      await tester.pump();
+
+      expect(request.error, same(error), reason: label);
+      expect(request.value, isNull);
+      expect(fixture.callbacks, isEmpty);
+    }
+  });
 
   for (final retire in [true, false]) {
     for (final beforeHttp in [true, false]) {

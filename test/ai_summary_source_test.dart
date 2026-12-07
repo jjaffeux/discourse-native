@@ -139,24 +139,25 @@ void main() {
     );
   });
 
-  for (final value in [
-    null,
-    '',
-    ' \n\t ',
-    17,
-    true,
-    ['text'],
-    {'text': 'body'},
-  ]) {
-    test('summary decoder rejects blank or nonstring value $value', () {
+  test('summary decoder rejects blank and nonstring values', () {
+    for (final value in [
+      null,
+      '',
+      ' \n\t ',
+      17,
+      true,
+      ['text'],
+      {'text': 'body'},
+    ]) {
       expect(
         AiTopicSummary.fromJson({
           'ai_topic_summary': {'summarized_text': value},
         }),
         isNull,
+        reason: 'summary value: $value',
       );
-    });
-  }
+    }
+  });
 
   for (final (source, platform) in [
     ('cached', TargetPlatform.android),
