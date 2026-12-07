@@ -14,61 +14,58 @@ const _siteUrl = 'https://meta.discourse.org';
 void main() {
   for (final bookmarks in [true, false]) {
     final label = bookmarks ? 'bookmarks' : 'activity';
-    for (final pending in [false, true]) {
-      test(
-        '$label reloads after bare account retirement (pending: $pending)',
-        () async {
-          final api = _HistoryApi();
-          final lifecycle = SiteLifecycle();
-          final credentials = FakeApiCredentialReader()
-            ..keys[_siteUrl] = 'old-key';
-          final bookmarkOwner = BookmarkListOwner(
-            api: api,
-            credentials: credentials,
-            lifecycle: lifecycle,
-            changed: () {},
-          );
-          final activityOwner = UserActivityOwner(
-            api: api,
-            credentials: credentials,
-            lifecycle: lifecycle,
-            changed: () {},
-          );
-          addTearDown(bookmarkOwner.dispose);
-          addTearDown(activityOwner.dispose);
-          final site = instance(
-            'meta.discourse.org',
-          ).copyWith(user: const DiscourseUser(id: 7, username: 'sam'));
-          Future<void> load() =>
-              bookmarks ? bookmarkOwner.load(site) : activityOwner.load(site);
-          Iterable<Object> rows() => bookmarks
-              ? bookmarkOwner.feedFor(_siteUrl).bookmarks
-              : activityOwner.feedFor(_siteUrl).items;
-          final old = load();
-          await api.started.future;
-          if (!pending) {
-            api.complete(0);
-            await old;
-            expect(rows(), isNotEmpty);
-          }
-          lifecycle.invalidate(_siteUrl);
-          expect(rows(), isEmpty);
+    test('$label reloads after loaded or pending account retirement', () async {
+      for (final pending in [false, true]) {
+        final api = _HistoryApi();
+        final lifecycle = SiteLifecycle();
+        final credentials = FakeApiCredentialReader()
+          ..keys[_siteUrl] = 'old-key';
+        final bookmarkOwner = BookmarkListOwner(
+          api: api,
+          credentials: credentials,
+          lifecycle: lifecycle,
+          changed: () {},
+        );
+        final activityOwner = UserActivityOwner(
+          api: api,
+          credentials: credentials,
+          lifecycle: lifecycle,
+          changed: () {},
+        );
+        addTearDown(bookmarkOwner.dispose);
+        addTearDown(activityOwner.dispose);
+        final site = instance(
+          'meta.discourse.org',
+        ).copyWith(user: const DiscourseUser(id: 7, username: 'sam'));
+        Future<void> load() =>
+            bookmarks ? bookmarkOwner.load(site) : activityOwner.load(site);
+        Iterable<Object> rows() => bookmarks
+            ? bookmarkOwner.feedFor(_siteUrl).bookmarks
+            : activityOwner.feedFor(_siteUrl).items;
+        final old = load();
+        await api.started.future;
+        if (!pending) {
+          api.complete(0);
+          await old;
+          expect(rows(), isNotEmpty);
+        }
+        lifecycle.invalidate(_siteUrl);
+        expect(rows(), isEmpty);
 
-          credentials.keys[_siteUrl] = 'new-key';
-          final successor = load();
-          if (pending) expect(successor, isNot(same(old)));
-          await pumpEventQueue();
-          expect(api._calls, 2);
-          expect(api.keys, ['old-key', 'new-key']);
-          api.complete(1);
-          await successor;
-          if (pending) {
-            api.complete(0);
-            await old;
-          }
-        },
-      );
-    }
+        credentials.keys[_siteUrl] = 'new-key';
+        final successor = load();
+        if (pending) expect(successor, isNot(same(old)));
+        await pumpEventQueue();
+        expect(api._calls, 2);
+        expect(api.keys, ['old-key', 'new-key']);
+        api.complete(1);
+        await successor;
+        if (pending) {
+          api.complete(0);
+          await old;
+        }
+      }
+    });
   }
 
   for (final bookmarks in [true, false]) {
@@ -196,8 +193,8 @@ void main() {
       expect(changes, 4);
     });
 
-    for (final trigger in ['aspect', 'aggregate', 'earlier observer']) {
-      test('$name $trigger can admit successor before old failure', () async {
+    test('$name admits its successor from each retirement callback', () async {
+      for (final trigger in ['aspect', 'aggregate', 'earlier observer']) {
         final api = _HistoryApi();
         final lifecycle = SiteLifecycle();
         final credentials = FakeApiCredentialReader()
@@ -252,7 +249,7 @@ void main() {
         expect(
           oldSettled,
           isFalse,
-          reason: 'Retirement does not finish physical IO.',
+          reason: '$trigger retirement must leave physical IO pending.',
         );
         expect(api.keys, ['old-key', 'new-key']);
         expect(
@@ -279,8 +276,8 @@ void main() {
               : activityOwner.feedFor(_siteUrl).loaded,
           isTrue,
         );
-      });
-    }
+      }
+    });
 
     test('$name explicit retirement remains silent and idempotent', () async {
       final api = _HistoryApi();
