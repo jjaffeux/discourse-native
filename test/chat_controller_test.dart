@@ -10348,10 +10348,15 @@ void main() {
       );
     }
 
-    for (final fail in [false, true]) {
-      test(
-        'retired confirmed reaction ${fail ? 'response loss' : 'success'} cannot settle or release its replacement',
-        () async {
+    test(
+      'retired confirmed and unconfirmed reactions preserve the replacement write',
+      () async {
+        for (final (confirmed, forget, failure) in const [
+          (true, false, null),
+          (true, false, WriteException(WriteFailure.unreachable)),
+          (false, false, null),
+          (false, true, WriteException(WriteFailure.forbidden)),
+        ]) {
           final gate = Completer<void>();
           final credentials = _ControllableCredentials();
           final lifecycle = SiteLifecycle();
@@ -10360,81 +10365,36 @@ void main() {
             lifecycle: lifecycle,
             credentialReader: credentials,
             reactionGate: gate,
-            reactionFailure: fail
-                ? const WriteException(WriteFailure.unreachable)
-                : null,
+            reactionFailure: failure,
             messages: {
-              key(9): page([message(1)]),
+              if (confirmed) key(9): page([message(1)]),
             },
           );
           addTearDown(subject.chat.dispose);
           subject.store.put(site, channel(9));
-          final tracker = attachTracker(subject.chat);
-          await subject.chat.openChannel(site, 9);
-          final view = subject.chat.beginViewingChannel(site, 9);
-          addTearDown(() => subject.chat.endViewingChannel(site, 9, view));
+          if (!confirmed) subject.store.put(site, message(1));
+          final tracker = confirmed ? attachTracker(subject.chat) : null;
+          if (tracker != null) {
+            await subject.chat.openChannel(site, 9);
+            final view = subject.chat.beginViewingChannel(site, 9);
+            addTearDown(() => subject.chat.endViewingChannel(site, 9, view));
+          }
           final old = subject.chat.addMessageReaction(site, 1, 'clap');
           await Future<void>.delayed(Duration.zero);
           expect(subject.api.chatReactionsSet, hasLength(1));
-          tracker.deliverPluginMessage('/chat/9', {
-            'type': 'reaction',
-            'chat_message_id': 1,
-            'emoji': 'clap',
-            'action': 'add',
-            'user': {'id': currentUser.id},
-          });
-          expect(
-            subject.chat.message(site, 1)!.reactions.single.reacted,
-            isTrue,
-          );
-          lifecycle.invalidate(site);
-          subject.store
-            ..put(site, channel(9))
-            ..put(site, message(1));
-          final started = credentials.blockApiKey();
-          final replacement = subject.chat.addMessageReaction(site, 1, 'clap');
-          await started;
-          final optimistic = subject.chat.message(site, 1);
-          gate.complete();
-
-          expect(await old, fail ? isNotNull : isNull);
-          expect(subject.chat.message(site, 1), same(optimistic));
-          expect(
-            await subject.chat.toggleMessageReaction(site, 1, 'clap'),
-            isNull,
-          );
-          expect(subject.api.chatReactionsSet, hasLength(1));
-          credentials.releaseApiKey();
-          expect(await replacement, fail ? isNotNull : isNull);
-          expect(subject.api.chatReactionsSet, hasLength(2));
-          expect(subject.chat.message(site, 1)!.reactions.isEmpty, fail);
-        },
-      );
-    }
-
-    for (final (forget, fail) in [(false, false), (true, true)]) {
-      test(
-        '${forget ? 'forgotten' : 'replaced'} reaction ${fail ? 'failure' : 'success'} cannot settle or release its replacement',
-        () async {
-          final gate = Completer<void>();
-          final credentials = _ControllableCredentials();
-          final lifecycle = SiteLifecycle();
-          final subject = build(
-            currentUser: currentUser,
-            lifecycle: lifecycle,
-            credentialReader: credentials,
-            reactionGate: gate,
-            reactionFailure: fail
-                ? const WriteException(WriteFailure.forbidden)
-                : null,
-          );
-          addTearDown(subject.chat.dispose);
-          subject.store
-            ..put(site, channel(9))
-            ..put(site, message(1));
-          final old = subject.chat.addMessageReaction(site, 1, 'clap');
-          await Future<void>.delayed(Duration.zero);
-          expect(subject.api.chatReactionsSet, hasLength(1));
+          if (tracker != null) {
+            tracker.deliverPluginMessage('/chat/9', {
+              'type': 'reaction',
+              'chat_message_id': 1,
+              'emoji': 'clap',
+              'action': 'add',
+              'user': {'id': currentUser.id},
+            });
+            expect(
+              subject.chat.message(site, 1)!.reactions.single.reacted,
+              isTrue,
+            );
+          }
           lifecycle.invalidate(site);
           if (forget) subject.chat.forget(site);
           subject.store
@@ -10445,6 +10405,8 @@ void main() {
           await started;
           final optimistic = subject.chat.message(site, 1);
           gate.complete();
+
+          final fail = failure != null;
           expect(await old, fail ? isNotNull : isNull);
           expect(subject.chat.message(site, 1), same(optimistic));
           expect(
@@ -10456,9 +10418,11 @@ void main() {
           expect(await replacement, fail ? isNotNull : isNull);
           expect(subject.api.chatReactionsSet, hasLength(2));
           expect(subject.chat.message(site, 1)!.reactions.isEmpty, fail);
-        },
-      );
+        }
+      },
+    );
 
+    for (final (forget, fail) in [(false, false), (true, true)]) {
       test(
         '${forget ? 'forgotten' : 'replaced'} reactor ${fail ? 'failure' : 'success'} cannot publish or release its replacement',
         () async {
