@@ -439,13 +439,13 @@ void main() {
     }
   }
 
-  for (final (width, platform) in [
-    (320.0, TargetPlatform.iOS),
-    (900.0, TargetPlatform.macOS),
-  ]) {
-    testWidgets('inbox filters and navigation cards fit at width $width', (
-      tester,
-    ) async {
+  testWidgets('inbox filters and navigation cards fit phone and desktop', (
+    tester,
+  ) async {
+    for (final (width, platform) in [
+      (320.0, TargetPlatform.iOS),
+      (900.0, TargetPlatform.macOS),
+    ]) {
       await _pump(tester, size: Size(width, 800), platform: platform);
       final title = tester.getRect(
         find.byKey(const ValueKey('chat-inbox-title')),
@@ -471,8 +471,9 @@ void main() {
       expect(find.text('Threads'), findsOneWidget);
       expect(find.text('2 threads'), findsNothing);
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
 
   testWidgets('grouping switch offers By type and Newest without a popup', (
     tester,
