@@ -1338,63 +1338,62 @@ void main() {
     );
   }
 
-  for (final action in ['close', 'handle', 'swipe']) {
-    for (final cleared in [false, true]) {
-      testWidgets(
-        'mobile $action closes ${cleared ? 'cleared saved' : 'whitespace-only'} drafts',
-        (tester) async {
-          final drafts = FakeDraftStore();
-          final harness = await _Harness.create(
-            tester,
-            mobile: true,
-            platform: TargetPlatform.android,
-            size: const Size(390, 800),
-            drafts: drafts,
-          );
-          final composer = harness.shell.visibleComposer!;
-          final api = harness.shell.api.composerPersistence as FakeDiscourseApi;
-          if (cleared) {
-            composer.title.text = 'A saved topic';
-            composer.text.text = 'A saved body';
-            await tester.runAsync(composer.flushDraft);
-            composer.captureDraftSavepoint();
-          }
-          final savedBefore = api.draftsSaved.length;
-          composer.title.text = '  ';
-          composer.text.text = ' \n\t ';
-          await tester.pump();
-          if (action == 'swipe' || action == 'handle') {
-            await tester.dragFrom(
-              tester.getCenter(
-                find.byKey(
-                  ValueKey(
-                    action == 'handle'
-                        ? 'sheet-drag-handle'
-                        : 'composer-header',
-                  ),
+  testWidgets('each mobile close action discards an empty draft', (
+    tester,
+  ) async {
+    for (final action in ['close', 'handle', 'swipe']) {
+      for (final cleared in [false, true]) {
+        final drafts = FakeDraftStore();
+        final harness = await _Harness.create(
+          tester,
+          mobile: true,
+          platform: TargetPlatform.android,
+          size: const Size(390, 800),
+          drafts: drafts,
+        );
+        final composer = harness.shell.visibleComposer!;
+        final api = harness.shell.api.composerPersistence as FakeDiscourseApi;
+        if (cleared) {
+          composer.title.text = 'A saved topic';
+          composer.text.text = 'A saved body';
+          await tester.runAsync(composer.flushDraft);
+          composer.captureDraftSavepoint();
+        }
+        final savedBefore = api.draftsSaved.length;
+        composer.title.text = '  ';
+        composer.text.text = ' \n\t ';
+        await tester.pump();
+        if (action == 'swipe' || action == 'handle') {
+          await tester.dragFrom(
+            tester.getCenter(
+              find.byKey(
+                ValueKey(
+                  action == 'handle' ? 'sheet-drag-handle' : 'composer-header',
                 ),
               ),
-              const Offset(0, 300),
-            );
-          } else {
-            await tester.tap(find.byKey(ValueKey('composer-$action')));
-          }
-          await tester.pumpAndSettle();
-          expect(harness.shell.visibleComposer, isNull);
-          expect(composer.isDisposed, isTrue);
-          expect(find.byKey(const ValueKey('composer-restore')), findsNothing);
-          expect(
-            find.byKey(const ValueKey('composer-discard-dialog')),
-            findsNothing,
+            ),
+            const Offset(0, 300),
           );
-          expect(api.draftsSaved, hasLength(savedBefore));
-          expect(drafts.saved, isEmpty);
-          expect(api.userDraftsDeleted.last.draftKey, composer.target.draftKey);
-          expect(tester.takeException(), isNull);
-        },
-      );
+        } else {
+          await tester.tap(find.byKey(ValueKey('composer-$action')));
+        }
+        await tester.pumpAndSettle();
+        expect(harness.shell.visibleComposer, isNull);
+        expect(composer.isDisposed, isTrue);
+        expect(find.byKey(const ValueKey('composer-restore')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('composer-discard-dialog')),
+          findsNothing,
+        );
+        expect(api.draftsSaved, hasLength(savedBefore));
+        expect(drafts.saved, isEmpty, reason: "$action cleared=$cleared");
+        expect(api.userDraftsDeleted.last.draftKey, composer.target.draftKey);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     }
-  }
+  });
 
   testWidgets('a title-only draft still minimizes and restores', (
     tester,
