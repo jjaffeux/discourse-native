@@ -71,16 +71,16 @@ void main() {
     expect(artwork.last, same(artwork.first));
   });
 
-  for (final platform in [
-    TargetPlatform.macOS,
-    TargetPlatform.windows,
-    TargetPlatform.linux,
-    TargetPlatform.android,
-    TargetPlatform.iOS,
-  ]) {
-    testWidgets('profile menu opens About and dismisses on $platform', (
-      tester,
-    ) async {
+  testWidgets('profile menu opens About and dismisses on each platform', (
+    tester,
+  ) async {
+    for (final platform in [
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    ]) {
       await _pumpMenu(tester, platform);
       await tester.tap(find.byKey(UserMenuButton.avatarKey));
       await tester.pumpAndSettle();
@@ -114,8 +114,10 @@ void main() {
           findsOneWidget,
         );
       }
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('copies the redacted error log to the clipboard', (tester) async {
     addTearDown(ErrorLog.instance.clear);
@@ -252,8 +254,10 @@ void main() {
     },
   );
 
-  for (final dismiss in ['close', 'barrier', 'escape', 'back']) {
-    testWidgets('About supports $dismiss dismissal', (tester) async {
+  testWidgets('About closes with every supported dismissal gesture and key', (
+    tester,
+  ) async {
+    for (final dismiss in ['close', 'barrier', 'escape', 'back']) {
       await _pumpDialog(tester);
       switch (dismiss) {
         case 'close':
@@ -266,9 +270,11 @@ void main() {
           await tester.binding.handlePopRoute();
       }
       await tester.pumpAndSettle();
-      expect(find.byKey(_dialog), findsNothing);
-    });
-  }
+      expect(find.byKey(_dialog), findsNothing, reason: dismiss);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('About fits a narrow viewport with 200% text', (tester) async {
     tester.view.physicalSize = const Size(320, 568);
