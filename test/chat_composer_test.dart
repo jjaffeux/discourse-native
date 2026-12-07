@@ -3068,17 +3068,19 @@ void main() {
       expect(_field(tester).focusNode!.hasFocus, isTrue);
     });
 
-    for (final (name, staff, allowed) in [
-      ('notes.pdf', false, true),
-      ('video.mp4', false, true),
-      ('audio.mp3', false, true),
-      ('archive.tar.gz', false, true),
-      ('data.custom', false, true),
-      ('staff.zip', false, false),
-      ('staff.zip', true, true),
-      ('blocked.exe', true, false),
-    ]) {
-      testWidgets('chat Upload selects $name (staff: $staff)', (tester) async {
+    testWidgets('chat Upload enforces member and staff filename rules', (
+      tester,
+    ) async {
+      for (final (name, staff, allowed) in [
+        ('notes.pdf', false, true),
+        ('video.mp4', false, true),
+        ('audio.mp3', false, true),
+        ('archive.tar.gz', false, true),
+        ('data.custom', false, true),
+        ('staff.zip', false, false),
+        ('staff.zip', true, true),
+        ('blocked.exe', true, false),
+      ]) {
         final fixture = await _fixture(
           pages: {FakeDiscourseApi.chatMessagesKey(9): _emptyPage},
           sessionUser: DiscourseUser(id: 7, username: 'author', staff: staff),
@@ -3133,9 +3135,15 @@ void main() {
             find.text('That file type is not allowed on this site.'),
             findsOneWidget,
           );
-          return;
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+          continue;
         }
-        expect(fixture.api.composerUploads.single.filename, name);
+        expect(
+          fixture.api.composerUploads.single.filename,
+          name,
+          reason: 'upload for staff=$staff',
+        );
         expect(
           fixture.api.composerUploads.single.uploadType,
           chatMessageUploadType,
@@ -3150,8 +3158,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(fixture.api.chatMessagesSent.single.uploadIds, [73]);
         expect(fixture.api.chatMessagesSent.single.message, isEmpty);
-      });
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    });
 
     testWidgets('opens the file picker from the add menu', (tester) async {
       var pickerCalls = 0;
