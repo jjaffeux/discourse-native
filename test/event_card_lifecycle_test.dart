@@ -68,16 +68,16 @@ void main() {
     withdraw ? 'Remove my response' : 'Every occurrence',
   );
 
-  for (final replacement in [
-    'event',
-    'site',
-    'controller',
-    'account',
-    'reconnect',
-  ]) {
-    testWidgets(
-      'attendance menus retire when the opening $replacement changes',
-      (tester) async {
+  testWidgets(
+    'each event ownership change retires both attendance menu actions',
+    (tester) async {
+      for (final replacement in [
+        'event',
+        'site',
+        'controller',
+        'account',
+        'reconnect',
+      ]) {
         for (final withdraw in [false, true]) {
           if (withdraw) {
             ports.close();
@@ -146,7 +146,7 @@ void main() {
           await tester.tap(choiceItem);
           await tester.pumpAndSettle();
           expect(ports.transport.writes, isEmpty);
-          expect(nextPorts.transport.writes, isEmpty);
+          expect(nextPorts.transport.writes, isEmpty, reason: replacement);
           expect(nextPeer.authoritative, isTrue);
 
           final method = withdraw ? 'DELETE' : 'PUT';
@@ -185,9 +185,11 @@ void main() {
           expect(nextPorts.channels.channels, isEmpty);
           expect(tester.takeException(), isNull);
         }
-      },
-    );
-  }
+        ports.close();
+        resetPorts();
+      }
+    },
+  );
 
   for (final withdraw in [false, true]) {
     testWidgets(
