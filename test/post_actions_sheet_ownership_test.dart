@@ -42,16 +42,14 @@ void main() {
     'counts',
   ]) {
     final valid = change == 'unchanged' || change == 'counts';
-    for (final (action, repaint) in [
-      for (final action in actions) (action, valid),
-      if (!valid) (null, true),
-    ]) {
-      final description = action == null
-          ? 'mobile post menu retires after $change repaint'
-          : 'mobile post menu $action keeps its owner across $change ${repaint ? 'after repaint' : 'before repaint'}';
-      testWidgets(
-        description,
-        (tester) async {
+    testWidgets(
+      'mobile post menu preserves each action owner across $change',
+      (tester) async {
+        for (final (action, repaint) in [
+          for (final action in actions) (action, valid),
+          if (!valid) (null, true),
+        ]) {
+          SharedPreferences.setMockInitialValues({});
           final fixture = await _Fixture.open(tester);
           final shell = fixture.shell;
           final post = find.ancestor(
@@ -126,7 +124,11 @@ void main() {
             expect(find.byType(DSheetContent), findsNothing);
           } else {
             expect(tester.element(find.byType(DSheetContent)), same(sheet));
-            expect(find.text(action).hitTestable(), findsOneWidget);
+            expect(
+              find.text(action).hitTestable(),
+              findsOneWidget,
+              reason: action,
+            );
             await tester.runAsync(() async {
               await tester.tap(find.text(action).hitTestable());
               await pumpEventQueue();
@@ -162,13 +164,15 @@ void main() {
             expect(shell.visibleComposer, isNull);
           }
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await _settle(tester);
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
   }
   testWidgets(
     'mobile post menu scrolls at large text and dismisses without an action',
