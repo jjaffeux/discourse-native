@@ -243,10 +243,10 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final origin in ['reader', 'header', 'handle']) {
-      testWidgets(
-        '$origin page dismissal requires distance even at speed on $platform',
-        (tester) async {
+    testWidgets(
+      'each $platform page dismissal requires distance even at speed',
+      (tester) async {
+        for (final origin in ['reader', 'header', 'handle']) {
           final scroll = ScrollController(
             initialScrollOffset: origin == 'reader' ? 0 : 400,
           );
@@ -260,7 +260,7 @@ void main() {
           final bounds = tester.getRect(_sheet);
           await tester.fling(target, const Offset(0, 70), 1800);
           await tester.pumpAndSettle();
-          expect(_sheet, findsOneWidget);
+          expect(_sheet, findsOneWidget, reason: origin);
           expect(tester.getRect(_sheet), bounds);
 
           final drag = await tester.startGesture(tester.getCenter(target));
@@ -276,8 +276,10 @@ void main() {
           await tester.pumpAndSettle();
           expect(_sheet, findsNothing);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   }
 }
