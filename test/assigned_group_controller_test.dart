@@ -607,13 +607,12 @@ void main() {
     },
   );
 
-  for (final more in [false, true]) {
-    for (final revisit in [false, true]) {
-      final fail = more == revisit;
-      test(
-        'evicted ${more ? 'pages' : 'loads'} ${fail ? 'fail' : 'complete'} '
-        '${revisit ? 'during replacement requests' : 'without a revisit'}',
-        () async {
+  test(
+    'evicted group reads leave active results untouched at each paging boundary',
+    () async {
+      for (final more in [false, true]) {
+        for (final revisit in [false, true]) {
+          final fail = more == revisit;
           final api = _ControlledAssignedGroupApi();
           final store = Store();
           final controller = AssignedGroupController(
@@ -755,17 +754,16 @@ void main() {
               isFalse,
             );
           }
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
-  for (final fail in [false, true]) {
-    for (final refreshing in [false, true]) {
-      test(
-        'stale pagination ${fail ? 'failure' : 'response'} leaves '
-        '${refreshing ? 'refresh' : 'replacement pagination'} pending',
-        () async {
+  test(
+    'stale group topic pagination never releases a pending replacement',
+    () async {
+      for (final fail in [false, true]) {
+        for (final refreshing in [false, true]) {
           final old = Completer<TopicList>();
           final refresh = Completer<TopicList>();
           final replacement = Completer<TopicList>();
@@ -842,10 +840,10 @@ void main() {
                 .map((topic) => topic.id),
             refreshing ? [13] : [13, 14],
           );
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   test('completing a topic request does not promote its query', () async {
     final topics = Completer<TopicList>();
@@ -1270,91 +1268,93 @@ void main() {
     );
   });
 
-  for (final fail in [false, true]) {
-    for (final refreshing in [false, true]) {
-      test('stale member page ${fail ? 'failure' : 'response'} leaves '
-          '${refreshing ? 'refresh' : 'replacement page'} pending', () async {
-        final old = Completer<AssignedGroupMembersPage>();
-        final fresh = Completer<AssignedGroupMembersPage>();
-        final replacement = Completer<AssignedGroupMembersPage>();
-        final api = _ControlledAssignedGroupApi()
-          ..memberResults.addAll([
-            _completed(_members(1, hasMore: true)),
-            old,
-            fresh,
-            replacement,
-          ]);
-        final controller = AssignedGroupController(
-          api: api,
-          requests: _requests(SiteLifecycle()),
-        );
-        addTearDown(controller.dispose);
-        Future<void> load({bool refresh = false}) => controller.loadMembers(
-          siteUrl: _site,
-          groupName: ' support ',
-          search: ' sam ',
-          refresh: refresh,
-        );
-        Future<void> page() => controller.loadMoreMembers(
-          siteUrl: _site,
-          groupName: 'support',
-          search: 'sam',
-        );
-        AssignedGroupMembersState state() =>
-            controller.membersStateFor(_site, 'support', search: 'sam');
+  test(
+    'stale group member pagination never releases a pending replacement',
+    () async {
+      for (final fail in [false, true]) {
+        for (final refreshing in [false, true]) {
+          final old = Completer<AssignedGroupMembersPage>();
+          final fresh = Completer<AssignedGroupMembersPage>();
+          final replacement = Completer<AssignedGroupMembersPage>();
+          final api = _ControlledAssignedGroupApi()
+            ..memberResults.addAll([
+              _completed(_members(1, hasMore: true)),
+              old,
+              fresh,
+              replacement,
+            ]);
+          final controller = AssignedGroupController(
+            api: api,
+            requests: _requests(SiteLifecycle()),
+          );
+          addTearDown(controller.dispose);
+          Future<void> load({bool refresh = false}) => controller.loadMembers(
+            siteUrl: _site,
+            groupName: ' support ',
+            search: ' sam ',
+            refresh: refresh,
+          );
+          Future<void> page() => controller.loadMoreMembers(
+            siteUrl: _site,
+            groupName: 'support',
+            search: 'sam',
+          );
+          AssignedGroupMembersState state() =>
+              controller.membersStateFor(_site, 'support', search: 'sam');
 
-        await load();
-        final oldLoad = page();
-        await pumpEventQueue();
-        final refreshLoad = load(refresh: true);
-        await pumpEventQueue();
-        expect(state().members.single.id, 1);
-        Future<void>? replacementLoad;
-        if (!refreshing) {
-          fresh.complete(_members(3, hasMore: true, assignmentCount: 20));
-          await refreshLoad;
-          replacementLoad = page();
+          await load();
+          final oldLoad = page();
           await pumpEventQueue();
+          final refreshLoad = load(refresh: true);
+          await pumpEventQueue();
+          expect(state().members.single.id, 1);
+          Future<void>? replacementLoad;
+          if (!refreshing) {
+            fresh.complete(_members(3, hasMore: true, assignmentCount: 20));
+            await refreshLoad;
+            replacementLoad = page();
+            await pumpEventQueue();
+          }
+          var notifications = 0;
+          controller.addListener(() => notifications++);
+          if (fail) {
+            old.completeError(StateError('old member page failed'));
+          } else {
+            old.complete(_members(2, offset: 50));
+          }
+          await oldLoad;
+          expect(notifications, 0);
+          expect(state().members.single.id, refreshing ? 1 : 3);
+          expect(state().loading, refreshing);
+          expect(state().loadingMore, !refreshing);
+          expect(state().error, isNull);
+          await load();
+          await page();
+          expect(api.memberCalls, hasLength(refreshing ? 3 : 4));
+          expect(
+            api.memberCalls.every(
+              (call) => call.groupName == 'support' && call.search == 'sam',
+            ),
+            isTrue,
+          );
+          if (refreshing) {
+            fresh.complete(_members(3, assignmentCount: 20));
+            await refreshLoad;
+          } else {
+            replacement.complete(_members(4, offset: 50));
+            await replacementLoad;
+          }
+          expect(
+            state().members.map((member) => member.id),
+            refreshing ? [3] : [3, 4],
+          );
+          expect(state().assignmentCount, refreshing ? 20 : 28);
+          expect(state().loading, isFalse);
+          expect(state().loadingMore, isFalse);
         }
-        var notifications = 0;
-        controller.addListener(() => notifications++);
-        if (fail) {
-          old.completeError(StateError('old member page failed'));
-        } else {
-          old.complete(_members(2, offset: 50));
-        }
-        await oldLoad;
-        expect(notifications, 0);
-        expect(state().members.single.id, refreshing ? 1 : 3);
-        expect(state().loading, refreshing);
-        expect(state().loadingMore, !refreshing);
-        expect(state().error, isNull);
-        await load();
-        await page();
-        expect(api.memberCalls, hasLength(refreshing ? 3 : 4));
-        expect(
-          api.memberCalls.every(
-            (call) => call.groupName == 'support' && call.search == 'sam',
-          ),
-          isTrue,
-        );
-        if (refreshing) {
-          fresh.complete(_members(3, assignmentCount: 20));
-          await refreshLoad;
-        } else {
-          replacement.complete(_members(4, offset: 50));
-          await replacementLoad;
-        }
-        expect(
-          state().members.map((member) => member.id),
-          refreshing ? [3] : [3, 4],
-        );
-        expect(state().assignmentCount, refreshing ? 20 : 28);
-        expect(state().loading, isFalse);
-        expect(state().loadingMore, isFalse);
-      });
-    }
-  }
+      }
+    },
+  );
 
   test(
     'member refresh and paging retain results through failures and retry',
