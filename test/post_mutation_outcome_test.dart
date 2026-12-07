@@ -89,41 +89,38 @@ void main() {
       );
     }
 
-    for (final status in [200, 400, selected ? 422 : 403]) {
-      test(
-        '$path does not accept a failed owner acknowledgment with HTTP $status',
-        () async {
-          final ownerApi = DiscourseApi(
-            client: MockClient(
-              (_) async => http.Response(
-                status == 400
-                    ? '{"errors":["Invalid owner"]}'
-                    : '{"failed":"FAILED"}',
-                status,
-              ),
+    test('$path rejects each failed owner HTTP acknowledgment', () async {
+      for (final status in [200, 400, selected ? 422 : 403]) {
+        final ownerApi = DiscourseApi(
+          client: MockClient(
+            (_) async => http.Response(
+              status == 400
+                  ? '{"errors":["Invalid owner"]}'
+                  : '{"failed":"FAILED"}',
+              status,
             ),
-          );
-          addTearDown(ownerApi.close);
-          final (:shell, :api) = await _fixture(ownerApi: ownerApi);
-          final result = await _changeOwner(shell, selected: selected);
+          ),
+        );
+        addTearDown(ownerApi.close);
+        final (:shell, :api) = await _fixture(ownerApi: ownerApi);
+        final result = await _changeOwner(shell, selected: selected);
 
-          expect(
-            result,
-            (status == 200 || status == 422)
-                ? isA<PostMutationUncertain>()
-                : isA<PostMutationRefused>(),
-          );
-          expect(api.writes, 1);
-          expect(shell.store.read<Post>(_site, 1)?.username, 'author');
-          if (status == 400 || status == 403) expect(api.reads, isEmpty);
-        },
-      );
-    }
+        expect(
+          result,
+          (status == 200 || status == 422)
+              ? isA<PostMutationUncertain>()
+              : isA<PostMutationRefused>(),
+        );
+        expect(api.writes, 1);
+        expect(shell.store.read<Post>(_site, 1)?.username, 'author');
+        if (status == 400 || status == 403) expect(api.reads, isEmpty);
+      }
+    });
 
-    for (final notSent in [if (!selected) false, true]) {
-      test(
-        '$path owner transport failure preserves notSent $notSent',
-        () async {
+    test(
+      '$path preserves the disposition of each owner transport failure',
+      () async {
+        for (final notSent in [if (!selected) false, true]) {
           final ownerApi = DiscourseApi(
             client: MockClient((_) async {
               if (notSent) throw const HandshakeException('TLS unavailable');
@@ -140,9 +137,9 @@ void main() {
           expect(api.writes, 1);
           if (notSent) expect(api.reads, isEmpty);
           expect(shell.store.read<Post>(_site, 1)?.username, 'author');
-        },
-      );
-    }
+        }
+      },
+    );
   }
 
   for (final notSent in [false, true]) {
