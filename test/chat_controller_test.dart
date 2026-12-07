@@ -10980,6 +10980,58 @@ void main() {
     }
   });
 
+  group('Chat window boundary', () {
+    test('a complete window needs no paging or latest fetch', () async {
+      final subject = build(
+        messages: {
+          key(9): page([message(5)]),
+        },
+      );
+      await subject.chat.openChannel(site, 9);
+      expect(subject.chat.stream(site, 9).atPresent, isTrue);
+
+      for (final (label, action) in [
+        ('older', subject.chat.loadOlder),
+        ('newer', subject.chat.loadNewer),
+        ('latest', subject.chat.showLatest),
+      ]) {
+        await action(site, 9);
+        expect(subject.api.chatMessagesRequested, hasLength(1), reason: label);
+      }
+    });
+
+    test('a repeated page closes only its own cursor', () async {
+      final subject = build(
+        messages: {
+          key(9): page(
+            [message(5, minute: 5)],
+            canLoadMorePast: true,
+            canLoadMoreFuture: true,
+          ),
+          key(9, before: 5): page([
+            message(5, minute: 5),
+          ], canLoadMorePast: true),
+          key(9, after: 5): page([
+            message(5, minute: 5),
+          ], canLoadMoreFuture: true),
+        },
+      );
+
+      await subject.chat.openChannel(site, 9);
+      await subject.chat.loadOlder(site, 9);
+      expect(subject.chat.stream(site, 9).canLoadMorePast, isFalse);
+      expect(subject.chat.stream(site, 9).canLoadMoreFuture, isTrue);
+      expect(subject.chat.stream(site, 9).messageIds, [5]);
+      expect(subject.api.chatMessagesRequested.last.before, 5);
+
+      await subject.chat.loadNewer(site, 9);
+      expect(subject.chat.stream(site, 9).atPresent, isTrue);
+      expect(subject.chat.stream(site, 9).canLoadMorePast, isFalse);
+      expect(subject.chat.stream(site, 9).messageIds, [5]);
+      expect(subject.api.chatMessagesRequested.last.after, 5);
+    });
+  });
+
   group('paging towards the present', () {
     ({ChatController chat, FakeDiscourseApi api, Store store}) anchored({
       Map<String, ChatMessagePage> extra = const {},
@@ -11122,35 +11174,6 @@ void main() {
       expect(api.chatMessagesRequested, hasLength(1));
     });
 
-    test('does not ask at all from a window already at the present', () async {
-      final subject = build(
-        messages: {
-          key(9): page([message(5)]),
-        },
-      );
-
-      await subject.chat.openChannel(site, 9);
-      await subject.chat.loadNewer(site, 9);
-
-      expect(subject.api.chatMessagesRequested, hasLength(1));
-    });
-
-    test('stops asking when a page arrives with nothing new in it', () async {
-      final subject = anchored(
-        extra: {
-          key(9, after: 5): page([
-            message(5, minute: 5),
-          ], canLoadMoreFuture: true),
-        },
-      );
-
-      await subject.chat.openChannel(site, 9);
-      await subject.chat.loadNewer(site, 9);
-
-      expect(subject.chat.stream(site, 9).atPresent, isTrue);
-      expect(subject.chat.stream(site, 9).messageIds, [5]);
-    });
-
     test('keeps the messages on screen when a page fails', () async {
       final subject = anchored();
 
@@ -11202,22 +11225,6 @@ void main() {
       expect(subject.chat.stream(site, 9).messageIds, [9]);
       expect(subject.chat.stream(site, 9).atPresent, isTrue);
     });
-
-    test(
-      'is a scroll rather than a fetch when the present is already held',
-      () async {
-        final subject = build(
-          messages: {
-            key(9): page([message(5)]),
-          },
-        );
-        await subject.chat.openChannel(site, 9);
-
-        await subject.chat.showLatest(site, 9);
-
-        expect(subject.api.chatMessagesRequested, hasLength(1));
-      },
-    );
 
     test('tells the view to reposition, which paging does not', () async {
       final subject = build(
@@ -11578,41 +11585,6 @@ void main() {
 
       expect(subject.api.chatMessagesRequested.last.before, 5);
       expect(subject.chat.stream(site, 9).messageIds, [1, 2, 5]);
-    });
-
-    test(
-      'does not ask at all once the site says there is nothing older',
-      () async {
-        final subject = build(
-          messages: {
-            key(9): page([message(5)]),
-          },
-        );
-
-        await subject.chat.openChannel(site, 9);
-        await subject.chat.loadOlder(site, 9);
-
-        expect(subject.api.chatMessagesRequested, hasLength(1));
-      },
-    );
-
-    test('stops asking when a page arrives with nothing new in it', () async {
-      // A cursor the site keeps answering the same page for would otherwise
-      // spin the fill-pane fallback forever.
-      final subject = build(
-        messages: {
-          key(9): page([message(5, minute: 5)], canLoadMorePast: true),
-          key(9, before: 5): page([
-            message(5, minute: 5),
-          ], canLoadMorePast: true),
-        },
-      );
-
-      await subject.chat.openChannel(site, 9);
-      await subject.chat.loadOlder(site, 9);
-
-      expect(subject.chat.stream(site, 9).canLoadMorePast, isFalse);
-      expect(subject.chat.stream(site, 9).messageIds, [5]);
     });
 
     test('collapses two scroll-driven asks into one request', () async {
