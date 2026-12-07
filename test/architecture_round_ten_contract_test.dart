@@ -1,6 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
-
-import '../tool/architecture_graph.dart';
+import 'support/dependency_budget_checks.dart';
 
 const _closureBudgets = <String, (int, int)>{
   'lib/src/shell/group_pages_port.dart': (100, 0),
@@ -15,18 +13,4 @@ const _closureBudgets = <String, (int, int)>{
   'lib/src/plugins/chat/chat_message_body_staging.dart': (3, 2),
 };
 
-void main() {
-  final graph = LibraryGraph.load();
-
-  for (final MapEntry(key: path, value: (libraries, widgets))
-      in _closureBudgets.entries) {
-    test('${path.split('/').last} stays within its dependency budget', () {
-      expect(graph.edges, contains(path));
-      expect(graph.closureOf(path), hasLength(lessThanOrEqualTo(libraries)));
-      expect(
-        graph.widgetLibrariesReachedBy(path),
-        hasLength(lessThanOrEqualTo(widgets)),
-      );
-    });
-  }
-}
+void main() => testDependencyBudgets(_closureBudgets);

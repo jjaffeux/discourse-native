@@ -1,6 +1,4 @@
-import 'package:flutter_test/flutter_test.dart';
-
-import '../tool/architecture_graph.dart';
+import 'support/dependency_budget_checks.dart';
 
 const _closureBudgets = <String, (int, int)>{
   'lib/src/data/dsa_notices_api.dart': (37, 0),
@@ -17,18 +15,4 @@ const _closureBudgets = <String, (int, int)>{
   'lib/src/shell/composer/history_scope.dart': (3, 1),
 };
 
-void main() {
-  final graph = LibraryGraph.load();
-
-  for (final MapEntry(key: path, value: (libraries, widgets))
-      in _closureBudgets.entries) {
-    test('${path.split('/').last} stays within its dependency budget', () {
-      expect(graph.edges, contains(path));
-      expect(graph.closureOf(path).length, lessThanOrEqualTo(libraries));
-      expect(
-        graph.widgetLibrariesReachedBy(path).length,
-        lessThanOrEqualTo(widgets),
-      );
-    });
-  }
-}
+void main() => testDependencyBudgets(_closureBudgets);
