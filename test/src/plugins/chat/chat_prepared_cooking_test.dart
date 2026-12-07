@@ -491,17 +491,17 @@ void main() {
       },
     );
 
-    for (final failure in [
-      'context',
-      'request',
-      'cook',
-      'current',
-      'watch',
-      'stop',
-    ]) {
-      test(
-        '$failure exceptions never escape preparation or teardown',
-        () async {
+    test(
+      'each cooking failure is contained during preparation or teardown',
+      () async {
+        for (final failure in [
+          'context',
+          'request',
+          'cook',
+          'current',
+          'watch',
+          'stop',
+        ]) {
           final harness = _Harness(failure: failure);
           harness.prepare('draft', 'source');
           await harness.debounce();
@@ -511,10 +511,10 @@ void main() {
             expect(harness.ready('draft', 'source'), isNull);
           }
           harness.prepared.dispose();
-          expect(harness.clock.activeTimerCount, 0);
-        },
-      );
-    }
+          expect(harness.clock.activeTimerCount, 0, reason: failure);
+        }
+      },
+    );
 
     test(
       'disposal cancels all observers and timers and observes late worker errors',
