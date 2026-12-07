@@ -117,10 +117,10 @@ void main() {
     }
   }
 
-  for (final target in [1, 12]) {
-    testWidgets(
-      'phone skeleton keeps post $target visible and positioned through reader resolution',
-      (tester) async {
+  testWidgets(
+    'phone skeleton holds both opening post positions through reader resolution',
+    (tester) async {
+      for (final target in [1, 12]) {
         final gate = Completer<void>();
         final api = FakeDiscourseApi(
           feeds: {
@@ -240,13 +240,15 @@ void main() {
           isTrue,
         );
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets(
     'placeholders stay transparent and still through the grace period',
