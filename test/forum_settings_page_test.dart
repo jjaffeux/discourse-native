@@ -166,10 +166,10 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-  for (final (bottom, scale) in [(0.0, 1.0), (34.0, 1.0), (34.0, 2.0)]) {
-    testWidgets(
-      'mobile settings clear the dock at the scroll end ($bottom, $scale)',
-      (tester) async {
+  testWidgets(
+    'mobile settings clear the dock at the scroll end for every inset and scale',
+    (tester) async {
+      for (final (bottom, scale) in [(0.0, 1.0), (34.0, 1.0), (34.0, 2.0)]) {
         tester.view.padding = FakeViewPadding(top: 44, bottom: bottom);
         tester.view.viewPadding = FakeViewPadding(top: 44, bottom: bottom);
         tester.platformDispatcher.textScaleFactorTestValue = scale;
@@ -184,6 +184,8 @@ void main() {
         final shell = ShellScope.read(
           tester.element(find.byType(MobileForumRoot)),
         );
+        await shell.appSettings.setRawMarkdownComposers(false);
+        await shell.appSettings.setDisableGifAnimations(false);
         shell.openCurrentSettings();
         await tester.pumpAndSettle();
 
@@ -240,13 +242,15 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(shell.appSettings.disableGifAnimations, isTrue);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets('Display exposes raw Markdown on narrow screens', (tester) async {
     final shell = controller();
