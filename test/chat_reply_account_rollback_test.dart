@@ -55,10 +55,11 @@ enum _Operation { unchanged, failedReconnect }
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final operation in _Operation.values) {
-    testWidgets(
-      'Native Reply ${operation.name} uses the current account draft ref',
-      (tester) async {
+  testWidgets(
+    'Native Reply uses the current account draft across reconnect',
+    (tester) async {
+      for (final operation in _Operation.values) {
+        SharedPreferences.setMockInitialValues({});
         final previousFiles = FileSelectorPlatform.instance;
         FileSelectorPlatform.instance = _Files();
         try {
@@ -159,14 +160,16 @@ void main() {
         } finally {
           FileSelectorPlatform.instance = previousFiles;
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 Finder get _field => find
