@@ -202,14 +202,14 @@ void topicCompactActionsSheetTests({
           : _mobile,
     );
   }
-  for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
-    for (final (size, scale) in [
-      (const Size(390, 844), 1.0),
-      (const Size(320, 740), 2.0),
-    ]) {
-      testWidgets(
-        'compact topic actions match mobile menu layout ${mode.name} ${size.width} $scale',
-        (tester) async {
+  testWidgets(
+    'compact topic actions retain menu geometry in each theme and text scale',
+    (tester) async {
+      for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
+        for (final (size, scale) in [
+          (const Size(390, 844), 1.0),
+          (const Size(320, 740), 2.0),
+        ]) {
           if (native) {
             expect(ui.ImageFilter.isShaderFilterSupported, isTrue);
           }
@@ -374,13 +374,13 @@ void topicCompactActionsSheetTests({
           expect(scroll.offset, offset);
           expect(tester.widget<DButton>(_more).focusNode!.hasFocus, isTrue);
           expect(tester.takeException(), isNull);
-        },
-        variant: native
-            ? TargetPlatformVariant.only(TargetPlatform.iOS)
-            : _mobile,
-      );
-    }
-  }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+    variant: native ? TargetPlatformVariant.only(TargetPlatform.iOS) : _mobile,
+  );
   testWidgets(
     'compact moderation sits in the actions sheet and applies the selected command',
     (tester) async {
