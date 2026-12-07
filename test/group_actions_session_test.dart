@@ -31,17 +31,17 @@ const _group = {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final (change, repaint) in [
-    ('connect rollback', false),
-    ('connect rollback', true),
-    ('disconnect rollback', false),
-    ('disconnect rollback', true),
-    ('counts', true),
-  ]) {
-    testWidgets(
-      'group deletion confirmation keeps its opening session across $change '
-      '${repaint ? 'after repaint' : 'before repaint'}',
-      (tester) async {
+  testWidgets(
+    'group deletion confirmation keeps its opening account through changes',
+    (tester) async {
+      for (final (change, repaint) in [
+        ('connect rollback', false),
+        ('connect rollback', true),
+        ('disconnect rollback', false),
+        ('disconnect rollback', true),
+        ('counts', true),
+      ]) {
+        SharedPreferences.setMockInitialValues({});
         final server = _Server();
         addTearDown(server.api.close);
         final store = _FailingStore();
@@ -110,7 +110,11 @@ void main() {
         if (repaint) await _settle(tester);
         expect(tester.state(confirmation), same(confirmationState));
         await _confirm(tester);
-        expect(server.deletions, hasLength(rollback ? 0 : 1));
+        expect(
+          server.deletions,
+          hasLength(rollback ? 0 : 1),
+          reason: '$change, repaint=$repaint',
+        );
         expect(server.detailReads, rollback ? 2 : 1);
         if (rollback) {
           // A newly rendered page owns the restored session and remains usable.
@@ -122,13 +126,15 @@ void main() {
         expect(server.deletions.single, 'api-key');
         expect(shell.currentContent?.groupRoute?.isDirectory, isTrue);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
 }
 
 Future<void> _openConfirmation(WidgetTester tester) async {
