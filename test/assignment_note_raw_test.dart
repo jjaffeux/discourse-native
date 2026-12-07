@@ -28,16 +28,16 @@ const _site = 'https://meta.discourse.org';
 void main() {
   for (final prefix in ['    ', '\t']) {
     final note = '${prefix}puts "hi"\n\nFollow up  \nNext line\n';
-    for (final source in [
-      'new topic',
-      'new post',
-      'topic',
-      'post',
-      'indirect post',
-    ]) {
-      testWidgets(
-        '$source assignment keeps ${prefix == '\t' ? 'tab' : 'space'} Markdown note through Native sheet and HTTP',
-        (tester) async {
+    testWidgets(
+      'assignment preserves the ${prefix == '\t' ? 'tab' : 'space'} note for each source',
+      (tester) async {
+        for (final source in [
+          'new topic',
+          'new post',
+          'topic',
+          'post',
+          'indirect post',
+        ]) {
           final (shell, writes, existing, target) = await _fixture(
             tester,
             source,
@@ -107,16 +107,18 @@ void main() {
 
           expect(writes, hasLength(1));
           final body = jsonDecode(writes.single.body) as Map<String, dynamic>;
-          expect(body['note'], note);
+          expect(body['note'], note, reason: source);
           expect(openedNote, note);
           expect(body['target_id'], target.id);
           expect(body['target_type'], target.type.wireName);
           expect(body['username'], 'alice');
           expect(find.byType(AssignmentEditor), findsNothing);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
 
     test(
       'decoded assignment note still cooks indented code and Markdown hard breaks',
