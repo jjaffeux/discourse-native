@@ -86,23 +86,20 @@ void main() {
       (start: 76.4, width: 72.4),
       (start: 152.8, width: 72.4),
     ]);
-    expect(slots.here, isNull);
     expect(slots.fixed!.start, closeTo(229.2, 1e-9));
     expect(slots.fixed!.width, 72.4);
-    // Its middle 37 in from the screen's edge: 353 from the bar's start,
-    // 347 from the row's, 25 to its start.
-    expect(slots.action, (start: 322.0, width: 50.0));
+    expect(slots.action, (start: 305.6, width: 72.4));
     expect(const DMobileDockGeometry(foot: 34).gridColumn(390), 72.4);
     expect(const DMobileDockGeometry(foot: 34).actionNameWidth(390), 64.4);
   });
 
-  test('a capsule keeps the action at its row\'s end, 37 from the screen', () {
+  test('a capsule centers the action in its final column', () {
     final capsule = const DMobileDockGeometry(
       foot: 0,
     ).rowSlots(378, places: 3, fixed: true, action: true);
     expect(capsule.places.map((slot) => slot.width), [70.0, 70.0, 70.0]);
     expect(capsule.fixed, (start: 222.0, width: 70.0));
-    expect(capsule.action, (start: 316.0, width: 50.0));
+    expect(capsule.action, (start: 296.0, width: 70.0));
   });
 
   test('a narrow bar widens the last column so the action fits, the rest '
@@ -111,15 +108,11 @@ void main() {
       foot: 34,
       growth: 11,
     ).rowSlots(320, places: 3, fixed: true, action: true);
-    // The action is 61 across and reaches 61.5 back from the row's end.
-    expect(largeText.places.map((slot) => slot.width), [
-      57.625,
-      57.625,
-      57.625,
-    ]);
-    expect(largeText.fixed, (start: 184.875, width: 57.625));
-    expect(largeText.action, (start: 246.5, width: 61.0));
-    expect(largeText.action!.start, greaterThanOrEqualTo(184.875 + 57.625));
+    // The action uses the 61-point row height. The other four columns share the rest.
+    expect(largeText.places.map((slot) => slot.width), [57.75, 57.75, 57.75]);
+    expect(largeText.fixed, (start: 185.25, width: 57.75));
+    expect(largeText.action, (start: 247.0, width: 61.0));
+    expect(largeText.action!.start, greaterThanOrEqualTo(185.25 + 57.75));
   });
 
   test('without an action or a fixed place the columns stay the grid\'s', () {
@@ -134,33 +127,15 @@ void main() {
     ).rowSlots(390, places: 2, fixed: true, action: true);
     expect(few.places, [(start: 0.0, width: 72.4), (start: 76.4, width: 72.4)]);
     expect(few.fixed, (start: 152.8, width: 72.4), reason: 'after the places');
-    expect(few.action, (start: 322.0, width: 50.0));
+    expect(few.action, (start: 305.6, width: 72.4));
     final unfixed = const DMobileDockGeometry(
       foot: 34,
-    ).rowSlots(390, places: 3, action: true);
+    ).rowSlots(390, places: 4, action: true);
     expect(unfixed.fixed, isNull);
-    expect(unfixed.places.last, (start: 152.8, width: 72.4));
-  });
-
-  test('the current page added shares the four columns\' room before the '
-      'action, the action standing where it stood', () {
-    final slots = const DMobileDockGeometry(
-      foot: 34,
-    ).rowSlots(390, places: 3, here: true, fixed: true, action: true);
-    // (4 * 72.4 + 3 * 4 - 4 * 4) / 5, with the gaps kept.
-    final shared = [...slots.places, slots.here!, slots.fixed!];
-    for (final (index, slot) in shared.indexed) {
-      expect(slot.start, closeTo(index * 61.12, 1e-9), reason: '$index');
-      expect(slot.width, closeTo(57.12, 1e-9), reason: '$index');
-    }
-    expect(slots.action, (start: 322.0, width: 50.0));
-    // With no fixed place, four share the four columns: each is a column.
-    final unfixed = const DMobileDockGeometry(
-      foot: 34,
-    ).rowSlots(390, places: 3, here: true, action: true);
-    expect(unfixed.here!.start, closeTo(229.2, 1e-9));
-    expect(unfixed.here!.width, 72.4);
-    expect(unfixed.fixed, isNull);
+    expect(unfixed.places[2], (start: 152.8, width: 72.4));
+    expect(unfixed.places.last.start, closeTo(229.2, 1e-9));
+    expect(unfixed.places.last.width, 72.4);
+    expect(unfixed.action, (start: 305.6, width: 72.4));
   });
 
   group('the panel the bar grows into', () {
