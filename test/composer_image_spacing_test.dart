@@ -32,13 +32,13 @@ const _target = ReplyComposerTarget(
 );
 
 void main() {
-  for (final scale in [1.0, 1.5]) {
-    testWidgets(
-      'text selection excludes paragraph spacing at scale $scale',
-      (tester) async {
-        const source = '**word**\n\n**word**';
-        final composer = ComposerController(_target);
-        addTearDown(composer.dispose);
+  testWidgets(
+    'text selection excludes paragraph spacing at each scale',
+    (tester) async {
+      const source = '**word**\n\n**word**';
+      final composer = ComposerController(_target);
+      addTearDown(composer.dispose);
+      for (final scale in [1.0, 1.5]) {
         composer.text.value = const TextEditingValue(
           text: source,
           selection: TextSelection(baseOffset: 2, extentOffset: 6),
@@ -63,13 +63,13 @@ void main() {
         expect(last.top - first.top, greaterThan(render.preferredLineHeight));
         expect(composer.raw, source);
         await tester.pumpWidget(const SizedBox.shrink());
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   const spacingCases = [
     ('\n', 1, false, 1.0),
@@ -81,20 +81,19 @@ void main() {
     ('\r\n', 2, false, 1.0),
     ('\r\n', 2, true, 1.5),
   ];
-  for (final (newline, breaks, gallery, scale) in spacingCases) {
-    final separator = newline * breaks;
-    testWidgets('${gallery ? 'gallery' : 'image'} gaps match paragraphs '
-        'with ${separator.length} separator units '
-        '(${newline.length == 1 ? 'LF' : 'CRLF'}) at $scale scale', (
-      tester,
-    ) async {
+  testWidgets('image and gallery gaps match paragraphs across line endings', (
+    tester,
+  ) async {
+    final composer = ComposerController(_target);
+    addTearDown(composer.dispose);
+    for (final (newline, breaks, gallery, scale) in spacingCases) {
+      final separator = newline * breaks;
+      final caseName = (newline.codeUnits, breaks, gallery, scale);
       const image = '![image|80x40](upload://image.png)';
       final media = gallery ? '[grid]$newline$image$newline[/grid]' : image;
       final source =
           'First$newline${newline}Second$separator$media'
           '$separator$media${separator}Last';
-      final composer = ComposerController(_target);
-      addTearDown(composer.dispose);
       composer.text.value = TextEditingValue(
         text: source,
         selection: const TextSelection.collapsed(offset: 0),
@@ -138,7 +137,7 @@ void main() {
         expect(
           rects[i].top - rects[i - 1].bottom,
           closeTo(paragraphGap, 1),
-          reason: 'gap before block $i',
+          reason: 'gap before block $i ($caseName)',
         );
       }
       expect(composer.raw, source);
@@ -161,40 +160,39 @@ void main() {
         expect(render.plainText.length, withEmptyLines.length);
       }
       await tester.pumpWidget(const SizedBox.shrink());
-    });
-  }
+    }
+  });
 
-  for (final gallery in [false, true]) {
-    testWidgets(
-      'a terminal ${gallery ? 'gallery' : 'image'} has no extra caret line',
-      (tester) async {
-        final source = gallery ? '[grid]\n$_image\n[/grid]' : _image;
-        final composer = ComposerController(_target);
-        addTearDown(composer.dispose);
-        composer.text.value = TextEditingValue(
-          text: source,
-          selection: TextSelection.collapsed(offset: source.length),
-        );
-        await _pumpEditor(tester, composer);
-        final render = tester
-            .state<EditableTextState>(find.byType(EditableText))
-            .renderEditable;
-        final height = render.size.height;
-        expect(render.plainText, isNot(contains('\n')));
-        expect(render.plainText.length, source.length);
+  testWidgets('terminal image and gallery have no extra caret line', (
+    tester,
+  ) async {
+    final composer = ComposerController(_target);
+    addTearDown(composer.dispose);
+    for (final gallery in [false, true]) {
+      final source = gallery ? '[grid]\n$_image\n[/grid]' : _image;
+      composer.text.value = TextEditingValue(
+        text: source,
+        selection: TextSelection.collapsed(offset: source.length),
+      );
+      await _pumpEditor(tester, composer);
+      final render = tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .renderEditable;
+      final height = render.size.height;
+      expect(render.plainText, isNot(contains('\n')));
+      expect(render.plainText.length, source.length);
 
-        composer.text.selectPillForKeyboard(
-          gallery
-              ? ComposerGalleryInput(composer.text.galleryBlocks.single)
-              : ComposerImageInput(composer.text.imageBlocks.single),
-        );
-        await tester.pumpAndSettle();
-        expect(render.size.height, height);
-        expect(composer.raw, source);
-        await tester.pumpWidget(const SizedBox.shrink());
-      },
-    );
-  }
+      composer.text.selectPillForKeyboard(
+        gallery
+            ? ComposerGalleryInput(composer.text.galleryBlocks.single)
+            : ComposerImageInput(composer.text.imageBlocks.single),
+      );
+      await tester.pumpAndSettle();
+      expect(render.size.height, height);
+      expect(composer.raw, source);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
 
   testWidgets(
     'pasting images between paragraphs saves the visible line breaks',
