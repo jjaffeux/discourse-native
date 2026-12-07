@@ -63,27 +63,25 @@ void main() {
     }, variant: _platforms);
   }
 
-  for (final (label, attribute) in [
-    ('Ends (optional)', 'end'),
-    ('Repeat until (optional)', 'recurrence-until'),
-  ]) {
-    testWidgets('Native $attribute picker uses the event timezone', (
+  testWidgets('end and recurrence pickers use the event timezone', (
+    tester,
+  ) async {
+    await _open(
       tester,
-    ) async {
-      await _open(
-        tester,
-        _paris,
-        extra: '$attribute="$_paris" recurrence="every_week"',
-      );
+      _paris,
+      extra: 'end="$_paris" recurrence-until="$_paris" recurrence="every_week"',
+    );
+    for (final label in ['Ends (optional)', 'Repeat until (optional)']) {
       await _choose(tester, label: label);
       expect(
         tester.widget<DTimeInput>(find.byKey(_time)).initialValue,
         const DTimeValue(hour: 9, minute: 0),
+        reason: label,
       );
       await _accept(tester);
-      expect(_value(tester, label: label), _paris);
-    }, variant: _platforms);
-  }
+      expect(_value(tester, label: label), _paris, reason: label);
+    }
+  }, variant: _platforms);
 
   for (final (source, zone) in [
     ('2026-10-02T00:30+14:00', 'Pacific/Kiritimati'),
@@ -147,23 +145,7 @@ void main() {
     );
   }, variant: _platforms);
 
-  testWidgets('invalid or empty time disables Native Apply', (tester) async {
-    await _open(tester, _paris);
-    await _choose(tester);
-    for (final text in ['25:00:00', '09:61', '09:00:99', '']) {
-      await tester.enterText(find.byKey(_time), text);
-      await tester.pump();
-      expect(tester.widget<DButton>(find.byKey(_apply)).onPressed, isNull);
-      expect(_value(tester), _paris);
-    }
-    await tester.enterText(find.byKey(_time), '10:15');
-    await tester.pump();
-    expect(tester.widget<DButton>(find.byKey(_apply)).onPressed, isNotNull);
-    await _accept(tester);
-    expect(_value(tester), '2026-10-02 10:15');
-  }, variant: _platforms);
-
-  testWidgets('cancelling the Native picker leaves the source unchanged', (
+  testWidgets('a cancelled time edit reopens and requires valid input', (
     tester,
   ) async {
     await _open(tester, _paris);
@@ -181,6 +163,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(_apply), findsNothing);
     expect(_value(tester), _paris);
+    await _choose(tester);
+    for (final text in ['25:00:00', '09:61', '09:00:99', '']) {
+      await tester.enterText(find.byKey(_time), text);
+      await tester.pump();
+      expect(tester.widget<DButton>(find.byKey(_apply)).onPressed, isNull);
+      expect(_value(tester), _paris);
+    }
+    await tester.enterText(find.byKey(_time), '10:15');
+    await tester.pump();
+    expect(tester.widget<DButton>(find.byKey(_apply)).onPressed, isNotNull);
+    await _accept(tester);
+    expect(_value(tester), '2026-10-02 10:15');
   }, variant: _platforms);
 
   testWidgets('an expired composer cannot accept the picker result', (
