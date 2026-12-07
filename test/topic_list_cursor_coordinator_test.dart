@@ -253,8 +253,14 @@ void main() {
     expect(fixture.saves.last, (topicId: 2, index: 1, keyboard: true));
   });
 
-  for (final change in ['opened', 'retired', 'route', 'account', 'keyboard']) {
-    test('queued reveal is discarded after $change', () async {
+  test('each cursor invalidation drops a queued reveal', () async {
+    for (final change in [
+      'opened',
+      'retired',
+      'route',
+      'account',
+      'keyboard',
+    ]) {
       final fixture = await _CursorFixture.create();
       addTearDown(fixture.dispose);
       fixture.coordinator.move(1, firstVisibleRow: 0);
@@ -277,9 +283,9 @@ void main() {
       }
 
       fixture.frame();
-      expect(fixture.revealed, isEmpty);
-    });
-  }
+      expect(fixture.revealed, isEmpty, reason: change);
+    }
+  });
 
   test('selection reads its captured source tab after focus changes', () async {
     final fixture = await _CursorFixture.create();
