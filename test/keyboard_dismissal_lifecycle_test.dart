@@ -147,17 +147,17 @@ void main() {
       }
     }, variant: TargetPlatformVariant({platform}));
 
-    for (final departure in [
-      'sidebar',
-      'site',
-      'replace',
-      'topic',
-      'home',
-      'panel',
-    ]) {
-      testWidgets('shell search $departure releases keyboard on $platform', (
-        tester,
-      ) async {
+    testWidgets('shell search navigation releases keyboard on $platform', (
+      tester,
+    ) async {
+      for (final departure in [
+        'sidebar',
+        'site',
+        'replace',
+        'topic',
+        'home',
+        'panel',
+      ]) {
         final shell = await mountSearchShell(tester);
         await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
         await tester.pumpAndSettle();
@@ -177,8 +177,9 @@ void main() {
             shell.selectMobilePanel('chat');
         }
         await expectReleased(tester, shell, departure);
-      }, variant: TargetPlatformVariant({platform}));
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    }, variant: TargetPlatformVariant({platform}));
     testWidgets('search Cancel disconnects the keyboard on $platform', (
       tester,
     ) async {
