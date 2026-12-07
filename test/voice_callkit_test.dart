@@ -182,9 +182,8 @@ void main() {
     expect(actions, [VoiceSystemCallAction.answer]);
   });
 
-  test(
-    'a delayed old audio reset cannot replace the new session state',
-    () async {
+  test('old audio disposal preserves the replacement audio session', () async {
+    for (final resetStartedFirst in [true, false]) {
       final state = _AudioState();
       final oldAudio = _FakeAudioSession('old', state);
       final oldSystemCall = NativeVoiceSystemCall(
@@ -197,51 +196,38 @@ void main() {
 
       final resetStarted = Completer<void>();
       final resetGate = Completer<void>();
-      addTearDown(() {
-        if (!resetGate.isCompleted) resetGate.complete();
-      });
-      oldAudio
-        ..resetStarted = resetStarted
-        ..resetGate = resetGate;
-      final oldDisposal = oldSystemCall.dispose();
-      await resetStarted.future;
-
-      final newAudio = _FakeAudioSession('new', state);
+      Future<void>? oldDisposal;
+      if (resetStartedFirst) {
+        addTearDown(() {
+          if (!resetGate.isCompleted) resetGate.complete();
+        });
+        oldAudio
+          ..resetStarted = resetStarted
+          ..resetGate = resetGate;
+        oldDisposal = oldSystemCall.dispose();
+        await resetStarted.future;
+      }
       final newSystemCall = NativeVoiceSystemCall(
-        audioSessionForTesting: newAudio,
+        audioSessionForTesting: _FakeAudioSession('new', state),
       );
       addTearDown(newSystemCall.dispose);
-      resetGate.complete();
 
-      await oldDisposal;
+      if (resetStartedFirst) {
+        resetGate.complete();
+        await oldDisposal;
+      }
       await newSystemCall.audioSessionReadyForTesting;
+      if (!resetStartedFirst) await oldSystemCall.dispose();
 
-      expect(state.calls, ['old.prepare', 'old.reset', 'new.prepare']);
+      expect(state.calls, [
+        'old.prepare',
+        if (resetStartedFirst) 'old.reset',
+        'new.prepare',
+      ]);
       expect(state.owner, 'new');
       expect(state.mode, 'external');
-    },
-  );
-
-  test('an old owner cannot reset audio claimed by its replacement', () async {
-    final state = _AudioState();
-    final oldAudio = _FakeAudioSession('old', state);
-    final oldSystemCall = NativeVoiceSystemCall(
-      audioSessionForTesting: oldAudio,
-    );
-    await oldSystemCall.audioSessionReadyForTesting;
-
-    final newAudio = _FakeAudioSession('new', state);
-    final newSystemCall = NativeVoiceSystemCall(
-      audioSessionForTesting: newAudio,
-    );
-    addTearDown(newSystemCall.dispose);
-    await newSystemCall.audioSessionReadyForTesting;
-
-    await oldSystemCall.dispose();
-
-    expect(state.calls, ['old.prepare', 'new.prepare']);
-    expect(state.owner, 'new');
-    expect(state.mode, 'external');
+      await newSystemCall.dispose();
+    }
   });
 
   group('LiveKit audio preparation', () {
