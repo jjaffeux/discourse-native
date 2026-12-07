@@ -190,14 +190,14 @@ void main() {
     const source = 'Before\n[quote="sam"]\nwords\n[/quote]\nAfter';
     final quote = parseComposerQuotes(source).single;
 
-    for (final reversed in [false, true]) {
-      for (final (label, replacement) in [
-        ('opening bracket', '['),
-        ('closing delimiter', '[/quote]\n'),
-        ('another quote', '[quote="new"]\nReplacement\n[/quote]\n'),
-        ('empty text', ''),
-      ]) {
-        test('${reversed ? 'reversed' : 'forward'} selection: $label', () {
+    test('selected quotes accept every replacement in either direction', () {
+      for (final reversed in [false, true]) {
+        for (final (label, replacement) in [
+          ('opening bracket', '['),
+          ('closing delimiter', '[/quote]\n'),
+          ('another quote', '[quote="new"]\nReplacement\n[/quote]\n'),
+          ('empty text', ''),
+        ]) {
           final old = TextEditingValue(
             text: source,
             selection: TextSelection(
@@ -214,10 +214,14 @@ void main() {
             ),
           );
 
-          expect(formatter.formatEditUpdate(old, proposed), proposed);
-        });
+          expect(
+            formatter.formatEditUpdate(old, proposed),
+            proposed,
+            reason: '$label, reversed=$reversed',
+          );
+        }
       }
-    }
+    });
 
     test('replaces multiple quotes and selected surrounding text', () {
       const source =
