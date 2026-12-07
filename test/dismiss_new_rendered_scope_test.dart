@@ -10,8 +10,9 @@ import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -70,16 +71,18 @@ void main() {
         ),
   );
   for (final scope in _Scope.values) {
-    for (final change in [
-      _Change.unchanged,
-      _Change.global,
-      scope == _Scope.tag ? _Change.failedReconnect : _Change.failedDisconnect,
-      _Change.reconnect,
-    ]) {
-      testWidgets(
-        'Native Dismiss New ${scope.name} ${change.name} owns its '
-        'rendered scope before repaint',
-        (tester) async {
+    testWidgets(
+      'Native Dismiss New keeps its rendered ${scope.name} scope through changes',
+      (tester) async {
+        for (final change in [
+          _Change.unchanged,
+          _Change.global,
+          scope == _Scope.tag
+              ? _Change.failedReconnect
+              : _Change.failedDisconnect,
+          _Change.reconnect,
+        ]) {
+          SharedPreferences.setMockInitialValues({});
           final fixture = await _open(tester, scope);
           final shell = fixture.shell;
           final button = find.byKey(const ValueKey('dismiss-new-topics'));
@@ -117,7 +120,7 @@ void main() {
             await tester.runAsync(() => pumpEventQueue());
             expect(shell.canDismissNewTopics, isTrue);
           }
-          expect(tester.element(button), same(element));
+          expect(tester.element(button), same(element), reason: change.name);
           await tester.tap(button);
           await _pump(tester);
           if (change == _Change.unchanged) {
@@ -140,14 +143,16 @@ void main() {
             );
           }
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-          TargetPlatform.macOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      }),
+    );
   }
 
   testWidgets(
