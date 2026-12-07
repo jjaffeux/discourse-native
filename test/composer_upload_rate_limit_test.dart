@@ -13,97 +13,98 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
-  for (final scenario in [
-    (
-      name: 'header takes precedence',
-      headers: {'retry-after': '3'},
-      body: '{"extras":{"wait_seconds":7}}',
-      seconds: 3,
-    ),
-    (
-      name: 'HTTP date uses server clock',
-      headers: {
-        'retry-after': 'Mon, 21 Sep 2026 12:00:05 GMT',
-        'date': 'Mon, 21 Sep 2026 12:00:00 GMT',
-      },
-      body: '{}',
-      seconds: 5,
-    ),
-    (
-      name: 'body delay',
-      headers: <String, String>{},
-      body: '{"extras":{"wait_seconds":4}}',
-      seconds: 4,
-    ),
-    (
-      name: 'missing delay uses fallback',
-      headers: <String, String>{},
-      body: '{}',
-      seconds: 15,
-    ),
-    (
-      name: 'invalid delay uses fallback',
-      headers: {'retry-after': 'invalid'},
-      body: '{"extras":{"wait_seconds":-1}}',
-      seconds: 15,
-    ),
-    (
-      name: 'an action refusal naming no delay',
-      headers: <String, String>{},
-      body: '{"failed":"FAILED"}',
-      seconds: 15,
-    ),
-    (
-      name: 'maximum automatic wait',
-      headers: {'retry-after': '60'},
-      body: '{}',
-      seconds: 60,
-    ),
-  ]) {
-    testWidgets('retries once after ${scenario.name} with fresh file bytes', (
-      tester,
-    ) async {
-      final requests = <http.Request>[];
-      var opens = 0;
-      final api = _api(tester, (request) async {
-        requests.add(request);
-        return requests.length == 1
-            ? http.Response(scenario.body, 429, headers: scenario.headers)
-            : _success();
-      });
-      addTearDown(api.close);
-      final file = ComposerUploadFile(
-        name: 'photo.png',
-        length: () async => 3,
-        openRead: () {
-          opens++;
-          return Stream.value([1, 2, 3]);
-        },
-      );
-      ComposerUploadResult? result;
-      final operation = _upload(
-        api,
-        file: file,
-      ).then((value) => result = value);
-      await tester.pump();
-      expect(requests, hasLength(1));
-      expect(opens, 1);
-      await tester.pump(Duration(seconds: scenario.seconds - 1));
-      expect(requests, hasLength(1));
-      await tester.pump(const Duration(seconds: 1));
-      await operation;
-      expect(result!.id, 73);
-      expect(opens, 2);
-      expect(requests.map((r) => '${r.method} ${r.url.path}'), [
-        'POST /uploads.json',
-        'POST /uploads.json',
-      ]);
-      for (final request in requests) {
-        expect(request.bodyBytes, containsAllInOrder([1, 2, 3]));
-        expect(request.headers['user-api-key'], 'key');
+  testWidgets(
+    'a rate-limited upload retries at each allowed delay with fresh bytes',
+    (tester) async {
+      for (final scenario in [
+        (
+          name: 'header takes precedence',
+          headers: {'retry-after': '3'},
+          body: '{"extras":{"wait_seconds":7}}',
+          seconds: 3,
+        ),
+        (
+          name: 'HTTP date uses server clock',
+          headers: {
+            'retry-after': 'Mon, 21 Sep 2026 12:00:05 GMT',
+            'date': 'Mon, 21 Sep 2026 12:00:00 GMT',
+          },
+          body: '{}',
+          seconds: 5,
+        ),
+        (
+          name: 'body delay',
+          headers: <String, String>{},
+          body: '{"extras":{"wait_seconds":4}}',
+          seconds: 4,
+        ),
+        (
+          name: 'missing delay uses fallback',
+          headers: <String, String>{},
+          body: '{}',
+          seconds: 15,
+        ),
+        (
+          name: 'invalid delay uses fallback',
+          headers: {'retry-after': 'invalid'},
+          body: '{"extras":{"wait_seconds":-1}}',
+          seconds: 15,
+        ),
+        (
+          name: 'an action refusal naming no delay',
+          headers: <String, String>{},
+          body: '{"failed":"FAILED"}',
+          seconds: 15,
+        ),
+        (
+          name: 'maximum automatic wait',
+          headers: {'retry-after': '60'},
+          body: '{}',
+          seconds: 60,
+        ),
+      ]) {
+        final requests = <http.Request>[];
+        var opens = 0;
+        final api = _api(tester, (request) async {
+          requests.add(request);
+          return requests.length == 1
+              ? http.Response(scenario.body, 429, headers: scenario.headers)
+              : _success();
+        });
+        addTearDown(api.close);
+        final file = ComposerUploadFile(
+          name: 'photo.png',
+          length: () async => 3,
+          openRead: () {
+            opens++;
+            return Stream.value([1, 2, 3]);
+          },
+        );
+        ComposerUploadResult? result;
+        final operation = _upload(
+          api,
+          file: file,
+        ).then((value) => result = value);
+        await tester.pump();
+        expect(requests, hasLength(1));
+        expect(opens, 1);
+        await tester.pump(Duration(seconds: scenario.seconds - 1));
+        expect(requests, hasLength(1));
+        await tester.pump(const Duration(seconds: 1));
+        await operation;
+        expect(result!.id, 73);
+        expect(opens, 2, reason: scenario.name);
+        expect(requests.map((r) => '${r.method} ${r.url.path}'), [
+          'POST /uploads.json',
+          'POST /uploads.json',
+        ]);
+        for (final request in requests) {
+          expect(request.bodyBytes, containsAllInOrder([1, 2, 3]));
+          expect(request.headers['user-api-key'], 'key');
+        }
       }
-    });
-  }
+    },
+  );
 
   testWidgets('network errors fail without retrying the upload', (
     tester,
