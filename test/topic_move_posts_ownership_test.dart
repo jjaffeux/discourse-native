@@ -377,15 +377,15 @@ void main() {
       expect(find.byKey(_dialog), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    for (final boundary in [
-      'before submit',
-      'credentials',
-      'response',
-      'refresh',
-    ]) {
-      testWidgets('$mode rejects account replacement at $boundary', (
-        tester,
-      ) async {
+    testWidgets('$mode rejects account replacement at every write boundary', (
+      tester,
+    ) async {
+      for (final boundary in [
+        'before submit',
+        'credentials',
+        'response',
+        'refresh',
+      ]) {
         final api = _MoveApi();
         final auth = _GatedAuthenticator();
         final shell = await _openDialog(tester, api, auth: auth);
@@ -438,71 +438,80 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byKey(_dialog), findsNothing);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    for (final change in [
-      'permission',
-      'topic membership',
-      'stored post',
-      if (newTopic) 'all posts',
-      if (newTopic) 'post type',
-    ]) {
-      testWidgets('$mode rechecks $change after credentials and allows retry', (
-        tester,
-      ) async {
-        final api = _MoveApi();
-        final auth = _GatedAuthenticator();
-        final shell = await _openDialog(tester, api, auth: auth);
-        await _prepare(tester, newTopic: newTopic);
-        final credential = Completer<String?>();
-        auth.nextRead = credential;
-        await _pressSubmit(tester);
-        expect(auth.nextRead, isNull);
-        switch (change) {
-          case 'permission':
-            shell.store.put(_siteA, topicPayload(id: 7, posts: _posts).detail);
-          case 'topic membership':
-            shell.store.update<TopicDetail>(
-              _siteA,
-              7,
-              (t) => t.withoutPostId(1),
-            );
-          case 'stored post':
-            shell.store.remove<Post>(_siteA, 1);
-          case 'all posts':
-            shell.store.update<TopicDetail>(
-              _siteA,
-              7,
-              (topic) => topic.withoutPostId(2).withoutPostId(3),
-            );
-          case 'post type':
-            shell.store.put(_siteA, _nonregularPost);
+    testWidgets(
+      '$mode rechecks eligibility after credentials and allows retry',
+      (tester) async {
+        for (final change in [
+          'permission',
+          'topic membership',
+          'stored post',
+          if (newTopic) 'all posts',
+          if (newTopic) 'post type',
+        ]) {
+          final api = _MoveApi();
+          final auth = _GatedAuthenticator();
+          final shell = await _openDialog(tester, api, auth: auth);
+          await _prepare(tester, newTopic: newTopic);
+          final credential = Completer<String?>();
+          auth.nextRead = credential;
+          await _pressSubmit(tester);
+          expect(auth.nextRead, isNull);
+          switch (change) {
+            case 'permission':
+              shell.store.put(
+                _siteA,
+                topicPayload(id: 7, posts: _posts).detail,
+              );
+            case 'topic membership':
+              shell.store.update<TopicDetail>(
+                _siteA,
+                7,
+                (t) => t.withoutPostId(1),
+              );
+            case 'stored post':
+              shell.store.remove<Post>(_siteA, 1);
+            case 'all posts':
+              shell.store.update<TopicDetail>(
+                _siteA,
+                7,
+                (topic) => topic.withoutPostId(2).withoutPostId(3),
+              );
+            case 'post type':
+              shell.store.put(_siteA, _nonregularPost);
+          }
+          credential.complete('a-key');
+          await tester.pumpAndSettle();
+
+          expect(api.writes, isEmpty, reason: change);
+          if (change != 'stored post') expect(api.refreshes, isEmpty);
+          expect(find.byKey(_dialog), findsOneWidget);
+          expect(
+            find.byKey(const ValueKey('topic-move-posts-error')),
+            findsOneWidget,
+          );
+          expect(shell.selectedTopicPostIds(_siteA, 7), {1});
+          expect(shell.topicPostSelectionWriteInFlight(_siteA, 7), isFalse);
+
+          shell.store.put(
+            _siteA,
+            topicPayload(id: 7, posts: _posts, canMovePosts: true).detail,
+          );
+          shell.store.put(_siteA, _posts.first);
+          await _pressSubmit(tester);
+          await tester.pumpAndSettle();
+          expect(api.writes, hasLength(1));
+          expect(shell.currentTopic?.id, 99);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
         }
-        credential.complete('a-key');
-        await tester.pumpAndSettle();
-
-        expect(api.writes, isEmpty);
-        if (change != 'stored post') expect(api.refreshes, isEmpty);
-        expect(find.byKey(_dialog), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('topic-move-posts-error')),
-          findsOneWidget,
-        );
-        expect(shell.selectedTopicPostIds(_siteA, 7), {1});
-        expect(shell.topicPostSelectionWriteInFlight(_siteA, 7), isFalse);
-
-        shell.store.put(
-          _siteA,
-          topicPayload(id: 7, posts: _posts, canMovePosts: true).detail,
-        );
-        shell.store.put(_siteA, _posts.first);
-        await _pressSubmit(tester);
-        await tester.pumpAndSettle();
-        expect(api.writes, hasLength(1));
-        expect(shell.currentTopic?.id, 99);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-    }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
 
     testWidgets('$mode retries a server failure with the same form', (
       tester,

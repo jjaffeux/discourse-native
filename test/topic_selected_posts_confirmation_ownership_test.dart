@@ -155,52 +155,56 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.linux),
     );
 
-    for (final change in [
-      'post permission',
-      'topic permission',
-      'empty selection',
-      if (action == 'merge') ...['author', 'single post'],
-    ]) {
-      testWidgets('$action rechecks $change at confirmation submit', (
-        tester,
-      ) async {
-        final (:shell, :api, :auth) = await _openTopic(tester);
-        final openingLease = shell.lifecycle.capture(_site);
-        await _openConfirmation(tester, action);
-        switch (change) {
-          case 'post permission':
-            shell.store.put(_site, _post(1, canDelete: false));
-          case 'topic permission':
-            shell.store.put(
-              _site,
-              const TopicDetail(
-                id: _topicId,
-                title: 'Source topic',
-                stream: [1, 2, 3, 4],
-                postsCount: 4,
-              ),
-            );
-          case 'empty selection':
-            shell.clearSelectedTopicPosts(_site, _topicId);
-          case 'author':
-            shell.store.put(_site, _post(2, username: 'another-author'));
-          case 'single post':
-            shell.toggleTopicPostSelected(_site, _topicId, 2);
+    testWidgets(
+      '$action rechecks the selection and permissions at confirmation',
+      (tester) async {
+        for (final change in [
+          'post permission',
+          'topic permission',
+          'empty selection',
+          if (action == 'merge') ...['author', 'single post'],
+        ]) {
+          final (:shell, :api, :auth) = await _openTopic(tester);
+          final openingLease = shell.lifecycle.capture(_site);
+          await _openConfirmation(tester, action);
+          switch (change) {
+            case 'post permission':
+              shell.store.put(_site, _post(1, canDelete: false));
+            case 'topic permission':
+              shell.store.put(
+                _site,
+                const TopicDetail(
+                  id: _topicId,
+                  title: 'Source topic',
+                  stream: [1, 2, 3, 4],
+                  postsCount: 4,
+                ),
+              );
+            case 'empty selection':
+              shell.clearSelectedTopicPosts(_site, _topicId);
+            case 'author':
+              shell.store.put(_site, _post(2, username: 'another-author'));
+            case 'single post':
+              shell.toggleTopicPostSelected(_site, _topicId, 2);
+          }
+          final selected = shell.selectedTopicPostIds(_site, _topicId);
+          await tester.pumpAndSettle();
+          final readsBeforeSubmit = auth.reads.length;
+          expect(openingLease.isCurrent, isTrue);
+
+          await _submit(tester, action);
+
+          expect(auth.reads, hasLength(readsBeforeSubmit));
+          expect(api.writes, isEmpty, reason: change);
+          expect(api.postFetches, isEmpty);
+          expect(shell.selectedTopicPostIds(_site, _topicId), selected);
+          expect(find.byType(DAlertDialogContent), findsNothing);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
         }
-        final selected = shell.selectedTopicPostIds(_site, _topicId);
-        await tester.pumpAndSettle();
-        final readsBeforeSubmit = auth.reads.length;
-        expect(openingLease.isCurrent, isTrue);
-
-        await _submit(tester, action);
-
-        expect(auth.reads, hasLength(readsBeforeSubmit));
-        expect(api.writes, isEmpty);
-        expect(api.postFetches, isEmpty);
-        expect(shell.selectedTopicPostIds(_site, _topicId), selected);
-        expect(find.byType(DAlertDialogContent), findsNothing);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-    }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
   }
 }
 
