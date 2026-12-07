@@ -131,16 +131,16 @@ void main() {
     }
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
-  for (final transition in [
-    'unchanged',
-    'reconnect',
-    'connect rollback',
-    'disconnect rollback',
-    'cancelled reconnect',
-  ]) {
-    testWidgets(
-      'profile presence and DND controls keep their rendered account after $transition',
-      (tester) async {
+  testWidgets(
+    'profile presence and DND controls use their rendering account',
+    (tester) async {
+      for (final transition in [
+        'unchanged',
+        'reconnect',
+        'connect rollback',
+        'disconnect rollback',
+        'cancelled reconnect',
+      ]) {
         for (final presence in [true, false]) {
           SharedPreferences.setMockInitialValues({});
           final sent = <http.Request>[];
@@ -218,7 +218,7 @@ void main() {
           expect(
             sent.single.headers['user-api-key'],
             auth.keys[_site],
-            reason: presence ? 'presence' : 'DND resume',
+            reason: '$transition with ${presence ? 'presence' : 'DND resume'}',
           );
           if (presence) {
             expect(sent.single.method, 'PUT');
@@ -240,13 +240,13 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.android,
+    }),
+  );
 }
 
 Future<void> _openProfile(WidgetTester tester) async {
