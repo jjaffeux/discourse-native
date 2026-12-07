@@ -430,11 +430,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
-    for (final direction in TextDirection.values) {
-      testWidgets(
-        'deep paths remain reachable at 320px with large text on $platform $direction',
-        (tester) async {
+  testWidgets(
+    'deep category paths remain reachable at large text in both directions',
+    (tester) async {
+      for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
+        for (final direction in TextDirection.values) {
           await _pump(
             tester,
             selected: 4,
@@ -447,15 +447,21 @@ void main() {
             await _open(tester, level);
             final popup = tester.getRect(find.byType(DComboboxContent));
             expect(popup.left, greaterThanOrEqualTo(0));
-            expect(popup.right, lessThanOrEqualTo(320));
+            expect(
+              popup.right,
+              lessThanOrEqualTo(320),
+              reason: "$platform $direction level $level",
+            );
             expect(tester.takeException(), isNull);
             await tester.sendKeyEvent(LogicalKeyboardKey.escape);
             await tester.pumpAndSettle();
           }
-        },
-      );
-    }
-  }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+  );
 
   testWidgets(
     'a row shrunk past the path\'s breakpoint settles as a fresh layout',
