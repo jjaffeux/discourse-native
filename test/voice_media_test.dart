@@ -260,50 +260,56 @@ void main() {
     );
 
     group('peer teardown', () {
-      for (final (label, failClose, failDispose) in [
-        ('ordinary close', false, false),
-        ('close failure', true, false),
-        ('dispose failure', false, true),
-        ('both failures', true, true),
-      ]) {
-        test('roster removal releases the peer after $label', () async {
-          final peer = _FakePeerConnection(
-            failClose: failClose,
-            failDispose: failDispose,
-          );
-          final media = _meshSession(peer: peer, audioPublishingAllowed: false);
-          addTearDown(media.dispose);
-          await media.connect();
-          final video = _FakeTrack('remote-video', 'video');
-          peer.onTrack?.call(
-            rtc.RTCTrackEvent(streams: const [], track: video),
-          );
-          expect(media.videoTrackFor(20)?.nativeDescriptor.trackId, video.id);
-          expect(media.videoTrackFor(20), same(media.videoTrackFor(20)));
+      test(
+        'roster removal releases peers after native close and disposal failures',
+        () async {
+          for (final (label, failClose, failDispose) in [
+            ('ordinary close', false, false),
+            ('close failure', true, false),
+            ('dispose failure', false, true),
+            ('both failures', true, true),
+          ]) {
+            final peer = _FakePeerConnection(
+              failClose: failClose,
+              failDispose: failDispose,
+            );
+            final media = _meshSession(
+              peer: peer,
+              audioPublishingAllowed: false,
+            );
+            addTearDown(media.dispose);
+            await media.connect();
+            final video = _FakeTrack('remote-video', 'video');
+            peer.onTrack?.call(
+              rtc.RTCTrackEvent(streams: const [], track: video),
+            );
+            expect(media.videoTrackFor(20)?.nativeDescriptor.trackId, video.id);
+            expect(media.videoTrackFor(20), same(media.videoTrackFor(20)));
 
-          final expectedError = failClose
-              ? peer.closeError
-              : failDispose
-              ? peer.disposeError
-              : null;
-          await expectLater(
-            media.syncParticipants([media.join.room.participants.first]),
-            expectedError == null ? completes : throwsA(same(expectedError)),
-          );
+            final expectedError = failClose
+                ? peer.closeError
+                : failDispose
+                ? peer.disposeError
+                : null;
+            await expectLater(
+              media.syncParticipants([media.join.room.participants.first]),
+              expectedError == null ? completes : throwsA(same(expectedError)),
+            );
 
-          expect(peer.teardownCalls, ['close', 'dispose']);
-          expect(video.stopped, isTrue);
-          expect(media.videoTrackFor(20), isNull);
-          await media.handleSignal(20, {
-            'type': 'offer',
-            'sdp': 'departed-offer',
-          });
-          expect(await peer.getRemoteDescription(), isNull);
-          expect(peer.createdAnswers, 0);
-          await media.dispose();
-          expect(peer.teardownCalls, ['close', 'dispose']);
-        });
-      }
+            expect(peer.teardownCalls, ['close', 'dispose'], reason: label);
+            expect(video.stopped, isTrue);
+            expect(media.videoTrackFor(20), isNull);
+            await media.handleSignal(20, {
+              'type': 'offer',
+              'sdp': 'departed-offer',
+            });
+            expect(await peer.getRemoteDescription(), isNull);
+            expect(peer.createdAnswers, 0);
+            await media.dispose();
+            expect(peer.teardownCalls, ['close', 'dispose'], reason: label);
+          }
+        },
+      );
 
       test('session disposal releases every peer and local stream', () async {
         final microphone = _FakeTrack('microphone', 'audio');
@@ -410,88 +416,100 @@ void main() {
         },
       );
 
-      for (final (label, registered) in [
-        ('transceiver setup', false),
-        ('offer signaling', true),
-      ]) {
-        test('preserves the $label failure when cleanup fails', () async {
-          final setupError = StateError('peer setup failed');
-          final failedPeer = _FakePeerConnection(
-            failClose: true,
-            failDispose: true,
-            onAddTransceiver: registered ? null : () async => throw setupError,
-          );
-          final replacement = _FakePeerConnection();
-          var creations = 0;
-          final media = MeshVoiceMediaSession(
-            join: _meshJoin(localUserId: 10, remoteUserId: 20),
-            localUserId: 10,
-            sendSignal: (_, _) async {
-              if (registered && creations == 1) throw setupError;
-            },
-            audioPublishingAllowed: false,
-            createPeerConnection: (_) async =>
-                creations++ == 0 ? failedPeer : replacement,
-          );
-          addTearDown(media.dispose);
+      test(
+        'keeps the original setup failure when peer cleanup fails',
+        () async {
+          for (final (label, registered) in [
+            ('transceiver setup', false),
+            ('offer signaling', true),
+          ]) {
+            final setupError = StateError('peer setup failed');
+            final failedPeer = _FakePeerConnection(
+              failClose: true,
+              failDispose: true,
+              onAddTransceiver: registered
+                  ? null
+                  : () async => throw setupError,
+            );
+            final replacement = _FakePeerConnection();
+            var creations = 0;
+            final media = MeshVoiceMediaSession(
+              join: _meshJoin(localUserId: 10, remoteUserId: 20),
+              localUserId: 10,
+              sendSignal: (_, _) async {
+                if (registered && creations == 1) throw setupError;
+              },
+              audioPublishingAllowed: false,
+              createPeerConnection: (_) async =>
+                  creations++ == 0 ? failedPeer : replacement,
+            );
+            addTearDown(media.dispose);
 
-          await expectLater(media.connect(), throwsA(same(setupError)));
-          expect(failedPeer.teardownCalls, ['close', 'dispose']);
+            await expectLater(
+              media.connect(),
+              throwsA(same(setupError)),
+              reason: label,
+            );
+            expect(failedPeer.teardownCalls, ['close', 'dispose']);
 
-          await media.syncParticipants(media.join.room.participants);
-          expect(creations, 2);
-          expect(await replacement.getLocalDescription(), isNotNull);
-          await media.dispose();
-          expect(failedPeer.teardownCalls, ['close', 'dispose']);
-          expect(replacement.teardownCalls, ['close', 'dispose']);
-        });
-      }
-
-      for (final (label, duringCreation) in [
-        ('created', true),
-        ('configured', false),
-      ]) {
-        test('disposes a peer $label after shutdown starts', () async {
-          final started = Completer<void>();
-          final release = Completer<void>();
-          Future<void> pause() async {
-            if (!started.isCompleted) started.complete();
-            await release.future;
-          }
-
-          final peer = _FakePeerConnection(
-            failClose: true,
-            failDispose: true,
-            onAddTransceiver: duringCreation ? null : pause,
-          );
-          final media = MeshVoiceMediaSession(
-            join: _meshJoin(localUserId: 10, remoteUserId: 20),
-            localUserId: 10,
-            sendSignal: (_, _) async => fail('A late peer must not signal'),
-            audioPublishingAllowed: false,
-            createPeerConnection: (_) async {
-              if (duringCreation) await pause();
-              return peer;
-            },
-          );
-          addTearDown(() async {
-            if (!release.isCompleted) release.complete();
+            await media.syncParticipants(media.join.room.participants);
+            expect(creations, 2);
+            expect(await replacement.getLocalDescription(), isNotNull);
             await media.dispose();
-          });
-          final connecting = expectLater(
-            media.connect(),
-            duringCreation ? throwsA(same(peer.closeError)) : completes,
-          );
-          await started.future;
-          final disposing = media.dispose();
-          release.complete();
-          await connecting;
-          await disposing;
+            expect(failedPeer.teardownCalls, ['close', 'dispose']);
+            expect(replacement.teardownCalls, ['close', 'dispose']);
+          }
+        },
+      );
 
-          expect(peer.teardownCalls, ['close', 'dispose']);
-          expect(await peer.getLocalDescription(), isNull);
-        });
-      }
+      test(
+        'disposes peers that finish creation or configuration during shutdown',
+        () async {
+          for (final (label, duringCreation) in [
+            ('created', true),
+            ('configured', false),
+          ]) {
+            final started = Completer<void>();
+            final release = Completer<void>();
+            Future<void> pause() async {
+              if (!started.isCompleted) started.complete();
+              await release.future;
+            }
+
+            final peer = _FakePeerConnection(
+              failClose: true,
+              failDispose: true,
+              onAddTransceiver: duringCreation ? null : pause,
+            );
+            final media = MeshVoiceMediaSession(
+              join: _meshJoin(localUserId: 10, remoteUserId: 20),
+              localUserId: 10,
+              sendSignal: (_, _) async => fail('A late peer must not signal'),
+              audioPublishingAllowed: false,
+              createPeerConnection: (_) async {
+                if (duringCreation) await pause();
+                return peer;
+              },
+            );
+            addTearDown(() async {
+              if (!release.isCompleted) release.complete();
+              await media.dispose();
+            });
+            final connecting = expectLater(
+              media.connect(),
+              duringCreation ? throwsA(same(peer.closeError)) : completes,
+            );
+            await started.future;
+            final disposing = media.dispose();
+            release.complete();
+            await connecting;
+            await disposing;
+
+            expect(peer.teardownCalls, ['close', 'dispose'], reason: label);
+            expect(await peer.getLocalDescription(), isNull);
+          }
+        },
+      );
     });
 
     test(
@@ -763,53 +781,56 @@ void main() {
       },
     );
 
-    for (final failure in ['native removal', 'stream disposal']) {
-      test('capture retirement contains $failure errors', () async {
-        final tracks = [
-          for (var index = 0; index < 3; index++)
-            _FakeTrack('microphone-$index', 'audio'),
-        ];
-        final streams = [
-          for (var index = 0; index < tracks.length; index++)
-            _FakeStream('capture-$index', [
-              tracks[index],
-            ], stopTracksOnDispose: true),
-        ];
-        var capture = 0;
-        final peer = _FakePeerConnection();
-        final media = _meshSession(
-          peer: peer,
-          audioPublishingAllowed: true,
-          getUserMedia: (_) async => streams[capture++],
-        );
-        addTearDown(media.dispose);
-        await media.connect();
-        await media.selectAudioInput('second');
-        final error = StateError(failure);
-        if (failure == 'native removal') {
-          streams[0].removeTrackFailure = error;
-        } else {
-          streams[1].disposeFailure = error;
-        }
+    test(
+      'capture retirement contains native removal and disposal failures',
+      () async {
+        for (final failure in ['native removal', 'stream disposal']) {
+          final tracks = [
+            for (var index = 0; index < 3; index++)
+              _FakeTrack('microphone-$index', 'audio'),
+          ];
+          final streams = [
+            for (var index = 0; index < tracks.length; index++)
+              _FakeStream('capture-$index', [
+                tracks[index],
+              ], stopTracksOnDispose: true),
+          ];
+          var capture = 0;
+          final peer = _FakePeerConnection();
+          final media = _meshSession(
+            peer: peer,
+            audioPublishingAllowed: true,
+            getUserMedia: (_) async => streams[capture++],
+          );
+          addTearDown(media.dispose);
+          await media.connect();
+          await media.selectAudioInput('second');
+          final error = StateError(failure);
+          if (failure == 'native removal') {
+            streams[0].removeTrackFailure = error;
+          } else {
+            streams[1].disposeFailure = error;
+          }
 
-        final switching = media.selectAudioInput('third');
-        if (failure == 'native removal') {
-          await expectLater(switching, throwsA(same(error)));
-        } else {
-          await switching;
-        }
+          final switching = media.selectAudioInput('third');
+          if (failure == 'native removal') {
+            await expectLater(switching, throwsA(same(error)));
+          } else {
+            await switching;
+          }
 
-        expect(streams[1].disposeCalls, 1);
-        expect(tracks[1].stopped, isTrue);
-        expect(streams[0].disposed, isFalse);
-        expect(streams[2].disposed, isFalse);
-        expect(tracks[2].stopped, isFalse);
-        expect(peer.addedTrackSenders.single.track, same(tracks[2]));
-        await media.setMuted(true);
-        await media.dispose();
-        expect(streams.map((stream) => stream.disposeCalls), [1, 1, 1]);
-      });
-    }
+          expect(streams[1].disposeCalls, 1);
+          expect(tracks[1].stopped, isTrue);
+          expect(streams[0].disposed, isFalse);
+          expect(streams[2].disposed, isFalse);
+          expect(tracks[2].stopped, isFalse);
+          expect(peer.addedTrackSenders.single.track, same(tracks[2]));
+          await media.setMuted(true);
+          await media.dispose();
+          expect(streams.map((stream) => stream.disposeCalls), [1, 1, 1]);
+        }
+      },
+    );
 
     test(
       'stage promotion rebuilds the peer with a stream-associated mic',
@@ -1273,10 +1294,10 @@ void main() {
       },
     );
 
-    for (final audioPublishing in [false, true]) {
-      test(
-        'a failed camera-off preserves its capture with audio publishing $audioPublishing',
-        () async {
+    test(
+      'a failed camera-off retains capture with or without audio publishing',
+      () async {
+        for (final audioPublishing in [false, true]) {
           final camera = _FakeTrack('camera', 'video');
           final stream = _FakeStream('camera-stream', [
             camera,
@@ -1321,9 +1342,9 @@ void main() {
           expect(media.localVideoTrack, isNull);
           expect(camera.stopped, isTrue);
           expect(stream.disposed, audioPublishing);
-        },
-      );
-    }
+        }
+      },
+    );
 
     test('discards a cancelled camera capture before publishing it', () async {
       final camera = _FakeTrack('camera', 'video');
@@ -1490,10 +1511,10 @@ void main() {
       },
     );
 
-    for (final source in ['video', 'screenAudio']) {
-      test(
-        'an ended share releases capture and restores healthy peers when $source fails',
-        () async {
+    test(
+      'an ended share restores healthy peers when a media sender fails',
+      () async {
+        for (final source in ['video', 'screenAudio']) {
           final camera = _FakeTrack('camera', 'video');
           final screenVideo = _FakeTrack('screen-video', 'video');
           final screenAudio = _FakeTrack('screen-audio', 'audio');
@@ -1581,149 +1602,131 @@ void main() {
             [screen.disposeCalls, screenVideo.stopCalls, screenAudio.stopCalls],
             [1, 1, 1],
           );
-        },
-      );
-    }
+        }
+      },
+    );
 
-    for (final source in ['video', 'screenAudio']) {
-      test(
-        'a user stop keeps the live capture when $source switching fails',
-        () async {
-          final camera = _FakeTrack('camera', 'video');
-          final screenVideo = _FakeTrack('screen-video', 'video');
-          final screenAudio = _FakeTrack('screen-audio', 'audio');
-          final screen = _FakeStream('screen-stream', [
-            screenVideo,
-            screenAudio,
-          ]);
-          var captures = 0;
-          final peer = _FakePeerConnection();
-          final media = _meshSession(
-            peer: peer,
-            audioPublishingAllowed: false,
-            getUserMedia: (_) async => _FakeStream('camera-stream', [camera]),
-            getDisplayMedia: (_) async {
-              captures++;
-              return screen;
-            },
-          );
-          addTearDown(media.dispose);
-          await media.connect();
-          await media.setCameraEnabled(true);
-          await media.setScreenShareEnabled(true);
-          final sender =
-              peer.createdTransceivers[source == 'video' ? 1 : 2].sender;
-          sender.onReplaceTrack = (track) async {
-            if (track == null || identical(track, camera)) {
-              throw StateError('stop failed');
-            }
-          };
+    test('a user stop keeps live capture when a screen sender fails', () async {
+      for (final source in ['video', 'screenAudio']) {
+        final camera = _FakeTrack('camera', 'video');
+        final screenVideo = _FakeTrack('screen-video', 'video');
+        final screenAudio = _FakeTrack('screen-audio', 'audio');
+        final screen = _FakeStream('screen-stream', [screenVideo, screenAudio]);
+        var captures = 0;
+        final peer = _FakePeerConnection();
+        final media = _meshSession(
+          peer: peer,
+          audioPublishingAllowed: false,
+          getUserMedia: (_) async => _FakeStream('camera-stream', [camera]),
+          getDisplayMedia: (_) async {
+            captures++;
+            return screen;
+          },
+        );
+        addTearDown(media.dispose);
+        await media.connect();
+        await media.setCameraEnabled(true);
+        await media.setScreenShareEnabled(true);
+        final sender =
+            peer.createdTransceivers[source == 'video' ? 1 : 2].sender;
+        sender.onReplaceTrack = (track) async {
+          if (track == null || identical(track, camera)) {
+            throw StateError('stop failed');
+          }
+        };
 
-          await expectLater(
-            media.setScreenShareEnabled(false),
-            throwsStateError,
-          );
+        await expectLater(media.setScreenShareEnabled(false), throwsStateError);
 
-          expect(media.screenSharing, isTrue);
-          expect(
-            media.localVideoTrack?.nativeDescriptor.trackId,
-            screenVideo.id,
-          );
-          expect(peer.createdTransceivers[1].sender.track, same(screenVideo));
-          expect(peer.createdTransceivers[2].sender.track, same(screenAudio));
-          expect(
-            [
-              screen.disposeCalls,
-              screenVideo.stopCalls,
-              screenAudio.stopCalls,
-              camera.stopCalls,
-            ],
-            [0, 0, 0, 0],
-          );
-          // The user asked for the share to stop, so the retained capture
-          // stays silent until they start sharing again.
-          expect([screenVideo.enabled, screenAudio.enabled], [false, false]);
-          await media.setScreenShareEnabled(true);
-          expect([screenVideo.enabled, screenAudio.enabled], [true, true]);
-          expect(captures, 1);
+        expect(media.screenSharing, isTrue);
+        expect(media.localVideoTrack?.nativeDescriptor.trackId, screenVideo.id);
+        expect(peer.createdTransceivers[1].sender.track, same(screenVideo));
+        expect(peer.createdTransceivers[2].sender.track, same(screenAudio));
+        expect(
+          [
+            screen.disposeCalls,
+            screenVideo.stopCalls,
+            screenAudio.stopCalls,
+            camera.stopCalls,
+          ],
+          [0, 0, 0, 0],
+        );
+        // The user asked for the share to stop, so the retained capture
+        // stays silent until they start sharing again.
+        expect([screenVideo.enabled, screenAudio.enabled], [false, false]);
+        await media.setScreenShareEnabled(true);
+        expect([screenVideo.enabled, screenAudio.enabled], [true, true]);
+        expect(captures, 1);
 
-          sender.onReplaceTrack = null;
-          await media.setScreenShareEnabled(false);
-          expect(media.screenSharing, isFalse);
-          expect(peer.createdTransceivers[1].sender.track, same(camera));
-          expect(peer.createdTransceivers[2].sender.track, isNull);
-          expect(
-            [screen.disposeCalls, screenVideo.stopCalls, screenAudio.stopCalls],
-            [1, 1, 1],
-          );
-        },
-      );
-    }
+        sender.onReplaceTrack = null;
+        await media.setScreenShareEnabled(false);
+        expect(media.screenSharing, isFalse);
+        expect(peer.createdTransceivers[1].sender.track, same(camera));
+        expect(peer.createdTransceivers[2].sender.track, isNull);
+        expect(
+          [screen.disposeCalls, screenVideo.stopCalls, screenAudio.stopCalls],
+          [1, 1, 1],
+        );
+      }
+    });
 
-    for (final failSetup in [false, true]) {
-      test(
-        'an end during screen sender setup releases capture once (failure: $failSetup)',
-        () async {
-          final camera = _FakeTrack('camera', 'video');
-          final screenVideo = _FakeTrack('screen-video', 'video');
-          final screenAudio = _FakeTrack('screen-audio', 'audio');
-          final screen = _FakeStream('screen-stream', [
-            screenVideo,
-            screenAudio,
-          ]);
-          final peer = _FakePeerConnection();
-          final media = _meshSession(
-            peer: peer,
-            audioPublishingAllowed: false,
-            getUserMedia: (_) async => _FakeStream('camera-stream', [camera]),
-            getDisplayMedia: (_) async => screen,
-          );
-          addTearDown(media.dispose);
-          await media.connect();
-          await media.setCameraEnabled(true);
-          final replacing = Completer<void>();
-          final release = Completer<void>();
-          addTearDown(() {
-            if (!release.isCompleted) release.complete();
-          });
-          peer.createdTransceivers[1].sender.onReplaceTrack = (track) async {
-            if (!identical(track, screenVideo)) return;
-            replacing.complete();
-            await release.future;
-            if (failSetup) throw StateError('screen setup failed');
-          };
-          final starting = expectLater(
-            media.setScreenShareEnabled(true),
-            failSetup ? throwsStateError : completes,
-          );
-          await replacing.future;
+    test('an end during screen sender setup releases capture once', () async {
+      for (final failSetup in [false, true]) {
+        final camera = _FakeTrack('camera', 'video');
+        final screenVideo = _FakeTrack('screen-video', 'video');
+        final screenAudio = _FakeTrack('screen-audio', 'audio');
+        final screen = _FakeStream('screen-stream', [screenVideo, screenAudio]);
+        final peer = _FakePeerConnection();
+        final media = _meshSession(
+          peer: peer,
+          audioPublishingAllowed: false,
+          getUserMedia: (_) async => _FakeStream('camera-stream', [camera]),
+          getDisplayMedia: (_) async => screen,
+        );
+        addTearDown(media.dispose);
+        await media.connect();
+        await media.setCameraEnabled(true);
+        final replacing = Completer<void>();
+        final release = Completer<void>();
+        addTearDown(() {
+          if (!release.isCompleted) release.complete();
+        });
+        peer.createdTransceivers[1].sender.onReplaceTrack = (track) async {
+          if (!identical(track, screenVideo)) return;
+          replacing.complete();
+          await release.future;
+          if (failSetup) throw StateError('screen setup failed');
+        };
+        final starting = expectLater(
+          media.setScreenShareEnabled(true),
+          failSetup ? throwsStateError : completes,
+        );
+        await replacing.future;
 
-          screenVideo.onEnded!.call();
-          release.complete();
-          await starting;
-          await _pumpEventQueue();
+        screenVideo.onEnded!.call();
+        release.complete();
+        await starting;
+        await _pumpEventQueue();
 
-          expect(media.screenSharing, isFalse);
-          expect(media.localVideoTrack?.nativeDescriptor.trackId, camera.id);
-          expect(peer.createdTransceivers[1].sender.track, same(camera));
-          expect(peer.createdTransceivers[2].sender.track, isNull);
-          expect(
-            [
-              screen.disposeCalls,
-              screenVideo.stopCalls,
-              screenAudio.stopCalls,
-              camera.stopCalls,
-            ],
-            [1, 1, 1, 0],
-          );
-          await media.dispose();
-          expect(
-            [screen.disposeCalls, screenVideo.stopCalls, screenAudio.stopCalls],
-            [1, 1, 1],
-          );
-        },
-      );
-    }
+        expect(media.screenSharing, isFalse);
+        expect(media.localVideoTrack?.nativeDescriptor.trackId, camera.id);
+        expect(peer.createdTransceivers[1].sender.track, same(camera));
+        expect(peer.createdTransceivers[2].sender.track, isNull);
+        expect(
+          [
+            screen.disposeCalls,
+            screenVideo.stopCalls,
+            screenAudio.stopCalls,
+            camera.stopCalls,
+          ],
+          [1, 1, 1, 0],
+        );
+        await media.dispose();
+        expect(
+          [screen.disposeCalls, screenVideo.stopCalls, screenAudio.stopCalls],
+          [1, 1, 1],
+        );
+      }
+    });
 
     test(
       'a queued end from a replaced capture leaves the new share active',
@@ -1800,10 +1803,10 @@ void main() {
       },
     );
 
-    for (final cleanupStarted in [false, true]) {
-      test(
-        'teardown owns an ended capture once while cleanup is ${cleanupStarted ? 'running' : 'queued'}',
-        () async {
+    test(
+      'teardown owns an ended capture once even during pending cleanup',
+      () async {
+        for (final cleanupStarted in [false, true]) {
           final microphone = _FakeTrack('mic', 'audio');
           final local = _FakeStream('local-stream', [microphone]);
           final screenVideo = _FakeTrack('screen-video', 'video');
@@ -1865,9 +1868,9 @@ void main() {
             ],
             [1, 1, 1, 1, 1],
           );
-        },
-      );
-    }
+        }
+      },
+    );
 
     test('retains a streamless remote video track until it ends', () async {
       final peer = _FakePeerConnection();
