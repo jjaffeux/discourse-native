@@ -15,47 +15,51 @@ const _siteUrl = 'https://meta.example';
 const _tagOption = TopicFilterOption(name: 'tag:', priority: 1, type: 'tag');
 
 void main() {
-  for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.tab]) {
-    for (final nextQuery in ['tag:c', 'tag:b', null]) {
-      final scenario = switch (nextQuery) {
-        'tag:c' => 'ignores a lookup after the query changes',
-        'tag:b' => 'ignores a lookup after returning to the original query',
-        _ => 'accepts a delayed suggestion for the unchanged query',
-      };
-      testWidgets('${key.keyLabel} $scenario', (tester) async {
-        final lookup = Completer<List<TopicFilterLookupValue>>();
-        final shell = _FilterShell(
-          tags: (term) => term == 'b'
-              ? lookup.future
-              : Future.value([TopicFilterLookupValue(name: '${term}lpha')]),
-        );
-        addTearDown(shell.dispose);
-        await _pumpFilter(tester, shell);
+  testWidgets(
+    'delayed tag suggestions are accepted only for the current query',
+    (tester) async {
+      for (final key in [LogicalKeyboardKey.enter, LogicalKeyboardKey.tab]) {
+        for (final nextQuery in ['tag:c', 'tag:b', null]) {
+          final scenario = switch (nextQuery) {
+            'tag:c' => 'ignores a lookup after the query changes',
+            'tag:b' => 'ignores a lookup after returning to the original query',
+            _ => 'accepts a delayed suggestion for the unchanged query',
+          };
+          final lookup = Completer<List<TopicFilterLookupValue>>();
+          final shell = _FilterShell(
+            tags: (term) => term == 'b'
+                ? lookup.future
+                : Future.value([TopicFilterLookupValue(name: '${term}lpha')]),
+          );
+          addTearDown(shell.dispose);
+          await _pumpFilter(tester, shell);
 
-        final field = find.byKey(const ValueKey('topic-filter-input'));
-        await tester.enterText(field, 'tag:a');
-        await tester.pump(const Duration(milliseconds: 350));
-        await tester.enterText(field, 'tag:b');
-        await tester.sendKeyEvent(key);
-        if (nextQuery != null) {
-          await tester.enterText(field, 'tag:c');
-          if (nextQuery == 'tag:b') await tester.enterText(field, nextQuery);
+          final field = find.byKey(const ValueKey('topic-filter-input'));
+          await tester.enterText(field, 'tag:a');
+          await tester.pump(const Duration(milliseconds: 350));
+          await tester.enterText(field, 'tag:b');
+          await tester.sendKeyEvent(key);
+          if (nextQuery != null) {
+            await tester.enterText(field, 'tag:c');
+            if (nextQuery == 'tag:b') await tester.enterText(field, nextQuery);
+          }
+          lookup.complete(const [TopicFilterLookupValue(name: 'beta')]);
+          await tester.pump();
+
+          expect(
+            tester
+                .widget<EditableText>(find.byType(EditableText))
+                .controller
+                .text,
+            nextQuery ?? 'tag:beta ',
+            reason: '${key.keyLabel} $scenario',
+          );
+          expect(shell.submissions, isEmpty);
+          await tester.pumpWidget(const SizedBox.shrink());
         }
-        lookup.complete(const [TopicFilterLookupValue(name: 'beta')]);
-        await tester.pump();
-
-        expect(
-          tester
-              .widget<EditableText>(find.byType(EditableText))
-              .controller
-              .text,
-          nextQuery ?? 'tag:beta ',
-        );
-        expect(shell.submissions, isEmpty);
-        await tester.pumpWidget(const SizedBox.shrink());
-      });
-    }
-  }
+      }
+    },
+  );
 
   testWidgets('Enter ignores a lookup after suggestions are dismissed', (
     tester,
