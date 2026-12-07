@@ -721,14 +721,14 @@ void main() {
     expect(await pending, isNull);
   });
 
-  for (final stage in ['API key', 'client ID']) {
-    for (final abandon in [
-      'replacement',
-      'forget',
-      'invalidation',
-      'dispose',
-    ]) {
-      test('$abandon suppresses late $stage outcomes during opening', () async {
+  test('each opening retirement suppresses late credential outcomes', () async {
+    for (final stage in ['API key', 'client ID']) {
+      for (final abandon in [
+        'replacement',
+        'forget',
+        'invalidation',
+        'dispose',
+      ]) {
         for (final outcome in ['success', 'error']) {
           final credentials = _HeldImageCredentials()
             ..keys[siteUrl] = 'old-key';
@@ -774,7 +774,7 @@ void main() {
           } else {
             held.result.complete('old-credential');
           }
-          expect(await stale, isNull, reason: outcome);
+          expect(await stale, isNull, reason: "$stage, $abandon, $outcome");
 
           // A retired key lookup must not continue into the client ID reader.
           expect(
@@ -795,9 +795,11 @@ void main() {
             if (replaces) ('GET', secureUrl, 'new-key', 'new-client'),
           ]);
         }
-      });
+      }
     }
+  });
 
+  for (final stage in ['API key', 'client ID']) {
     test(
       'retired $stage openings cannot remove a third opening or another site',
       () async {
