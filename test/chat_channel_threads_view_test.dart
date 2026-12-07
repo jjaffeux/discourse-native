@@ -342,10 +342,10 @@ void main() {
   });
 
   group('on a narrow phone', () {
-    for (final scale in [1.0, 2.0, 3.0]) {
-      testWidgets(
-        'the Threads header fits its channel line at ${scale}x text',
-        (tester) async {
+    testWidgets(
+      'the Threads header fits its channel line at each phone text scale',
+      (tester) async {
+        for (final scale in [1.0, 2.0, 3.0]) {
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           await _pumpMobileThreads(tester);
@@ -378,13 +378,15 @@ void main() {
             tester.getRect(find.text('Thread 1')).top,
             greaterThan(header.bottom),
           );
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
   });
 }
 
