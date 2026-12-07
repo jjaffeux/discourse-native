@@ -525,32 +525,28 @@ void main() {
     );
   });
 
-  for (final startLoad in [false, true]) {
-    for (final (name, select, expected)
-        in <
-          (String, Future<void> Function(AppSettingsController), AppSettings)
-        >[
-          (
-            'GIF animations',
-            (controller) => controller.setDisableGifAnimations(false),
-            const AppSettings(
-              limitContentSize: true,
-              textScale: AppTextScale.percent175,
-            ),
-          ),
-          (
-            'text scale',
-            (controller) => controller.setTextScale(AppTextScale.percent100),
-            const AppSettings(
-              limitContentSize: true,
-              disableGifAnimations: true,
-            ),
-          ),
-        ]) {
-      test(
-        'choosing default $name ${startLoad ? 'during' : 'before'} hydration '
-        'preserves unrelated saved fields',
-        () async {
+  test(
+    'default choices preserve unrelated settings before and during hydration',
+    () async {
+      for (final startLoad in [false, true]) {
+        for (final (select, expected)
+            in <(Future<void> Function(AppSettingsController), AppSettings)>[
+              (
+                (controller) => controller.setDisableGifAnimations(false),
+                const AppSettings(
+                  limitContentSize: true,
+                  textScale: AppTextScale.percent175,
+                ),
+              ),
+              (
+                (controller) =>
+                    controller.setTextScale(AppTextScale.percent100),
+                const AppSettings(
+                  limitContentSize: true,
+                  disableGifAnimations: true,
+                ),
+              ),
+            ]) {
           final readGate = Completer<void>();
           final persistence = _ControlledAppSettingsPersistence(
             limitContentSize: true,
@@ -571,10 +567,10 @@ void main() {
           await controller.load();
 
           await _expectSettings(controller, persistence, expected);
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   test(
     'several pending edits preserve the last choice and stored scale',
