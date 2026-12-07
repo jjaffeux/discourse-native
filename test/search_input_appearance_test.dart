@@ -28,23 +28,23 @@ void main() {
   });
 
   for (final dark in [false, true]) {
-    for (final (scale, width) in const [
-      (1.0, 600.0),
-      (2.0, 600.0),
-      (1.0, 1200.0),
-      (2.0, 1200.0),
-    ]) {
-      testWidgets('search chrome dark=$dark scale=$scale width=$width', (
-        tester,
-      ) async {
+    testWidgets('search chrome at both widths and text scales, dark=$dark', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final shell = createGlobalSearchFixtureController();
+      addTearDown(shell.dispose);
+      await shell.load();
+      final theme = dark ? AppTheme.dark : AppTheme.light;
+      for (final (scale, width) in const [
+        (1.0, 600.0),
+        (2.0, 600.0),
+        (1.0, 1200.0),
+        (2.0, 1200.0),
+      ]) {
         tester.view.physicalSize = Size(width + 200, 760);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final shell = createGlobalSearchFixtureController();
-        addTearDown(shell.dispose);
-        await shell.load();
         final boundary = GlobalKey();
-        final theme = dark ? AppTheme.dark : AppTheme.light;
         await tester.pumpWidget(
           ShellScope(
             controller: shell,
@@ -186,8 +186,10 @@ void main() {
         expect(shell.globalSearch.conditions, isEmpty);
         expect(find.text('Search this forum'), findsOneWidget);
         expect(tester.takeException(), isNull);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   }
 }
 
