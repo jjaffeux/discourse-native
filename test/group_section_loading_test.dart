@@ -8,8 +8,9 @@ import 'package:discourse_native/src/shell/group_page.dart';
 import 'package:discourse_native/src/shell/main_content.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,17 +45,18 @@ void main() {
           null,
         ),
   );
-  for (final section in [
-    'members',
-    'activity',
-    'requests',
-    'permissions',
-    'logs',
-  ]) {
-    for (final outcome in ['loaded', 'empty', 'error']) {
-      testWidgets(
-        'cached group $section reaches $outcome${outcome == 'loaded' ? ' and refreshes' : ''}',
-        (tester) async {
+  for (final outcome in ['loaded', 'empty', 'error']) {
+    testWidgets(
+      'cached group sections reach $outcome${outcome == 'loaded' ? ' and refresh' : ''}',
+      (tester) async {
+        for (final section in [
+          'members',
+          'activity',
+          'requests',
+          'permissions',
+          'logs',
+        ]) {
+          SharedPreferences.setMockInitialValues({});
           final api = _Api(section);
           addTearDown(api.finish);
           final shell = await _open(tester, api);
@@ -101,13 +103,15 @@ void main() {
           }
           expect(shell.currentContent!.groupRoute!.groupName, 'support');
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.macOS,
-          TargetPlatform.iOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.iOS,
+      }),
+    );
   }
 }
 
