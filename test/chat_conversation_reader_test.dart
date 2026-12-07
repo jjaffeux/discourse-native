@@ -366,14 +366,14 @@ void main() {
     );
   }
 
-  for (final target in <ChatStreamTarget>[
-    const ChatChannelTarget(9),
-    threads.target,
-  ]) {
-    for (final older in [true, false]) {
-      test(
-        '${target.storageKey} reader does not inherit pending ${older ? 'older' : 'newer'} paging',
-        () async {
+  test(
+    'new channel and thread readers do not inherit pending paging',
+    () async {
+      for (final target in <ChatStreamTarget>[
+        const ChatChannelTarget(9),
+        threads.target,
+      ]) {
+        for (final older in [true, false]) {
           final api = _SeedPagingApi();
           final subject = fixtures.build(api: api);
           addTearDown(subject.chat.dispose);
@@ -410,7 +410,10 @@ void main() {
             subject.chat.streamFor(fixtures.site, target).messageIds,
             older ? [99, 100, 101] : [100, 101, 102],
           );
-          expect(reader.stream.messageIds, [100, 101]);
+          expect(reader.stream.messageIds, [
+            100,
+            101,
+          ], reason: "${target.storageKey} older=$older");
           expect(reader.stream.loadingOlder, isFalse);
           expect(reader.stream.loadingNewer, isFalse);
           if (older) {
@@ -420,10 +423,10 @@ void main() {
             await reader.loadNewer();
             expect(reader.stream.messageIds, [100, 101, 102]);
           }
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   testWidgets(
     'a new reader does not retain another owner notice after its timer expires',
