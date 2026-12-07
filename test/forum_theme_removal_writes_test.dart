@@ -149,10 +149,11 @@ void main() {
     },
   );
 
-  for (final remove in [false, true]) {
-    testWidgets(
-      'queued Appearance choices ${remove ? 'stay forgotten after removal and re-add' : 'persist the latest choice while the forum remains'}',
-      (tester) async {
+  testWidgets(
+    'queued Appearance choices follow retention and removal',
+    (tester) async {
+      for (final remove in [false, true]) {
+        SharedPreferences.setMockInitialValues({});
         final persistence = _GatedPersistence();
         addTearDown(() {
           if (!persistence.release.isCompleted) persistence.release.complete();
@@ -213,7 +214,7 @@ void main() {
           await tester.pump();
           expect(shell.instanceFor(_site), isNull);
         }
-        // The real Appearance page leaves with its forum in the app.
+        // Unmount the Appearance page before the queued writes settle.
         await tester.pumpWidget(const SizedBox.shrink());
         persistence.release.complete();
         await tester.pump();
@@ -237,14 +238,14 @@ void main() {
         expect(durable.forSite(_otherSite), otherChoice);
         expect(durable.themes, [authored]);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 class _GatedPersistence implements ScalarPreferencePersistence<String> {
