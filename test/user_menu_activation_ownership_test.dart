@@ -43,10 +43,10 @@ DiscourseUser _user(String site) => DiscourseUser(
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final section in _Section.values) {
-    testWidgets(
-      'held ${section.name} activation dismisses only its originating menu',
-      (tester) async {
+  testWidgets(
+    'held activation dismisses only the originating menu for each section',
+    (tester) async {
+      for (final section in _Section.values) {
         for (final switchSite in [false, true]) {
           SharedPreferences.setMockInitialValues({});
           final completion = Completer<void>();
@@ -168,14 +168,14 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 class _MenuApi extends FakeDiscourseApi {
