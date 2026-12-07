@@ -509,77 +509,80 @@ void main() {
       expect(await second.settled, ChatSendResult.sent);
     });
 
-    for (final boundary in [
-      'preview',
-      'stage',
-      'context',
-      'subscribe',
-      'markSent',
-    ]) {
-      test('retires send when account changes during $boundary', () async {
-        final api = FakeDiscourseApi();
-        final requests = _Requests();
-        final projection = _Projection();
-        final tracker = _LiveChannels();
-        final replacementTracker = _LiveChannels();
-        final coordinator = DefaultChatSendCoordinator(
-          api: api,
-          requests: requests,
-          host: projection.host,
-        );
-        addTearDown(coordinator.dispose);
-        coordinator.attachTracker(_site, tracker);
-        void replaceAccount() {
-          requests.generation++;
-          coordinator.forget(_site);
-          coordinator.attachTracker(_site, replacementTracker);
-        }
+    test(
+      'every reentrant send boundary retires before the replacement can send',
+      () async {
+        for (final boundary in [
+          'preview',
+          'stage',
+          'context',
+          'subscribe',
+          'markSent',
+        ]) {
+          final api = FakeDiscourseApi();
+          final requests = _Requests();
+          final projection = _Projection();
+          final tracker = _LiveChannels();
+          final replacementTracker = _LiveChannels();
+          final coordinator = DefaultChatSendCoordinator(
+            api: api,
+            requests: requests,
+            host: projection.host,
+          );
+          addTearDown(coordinator.dispose);
+          coordinator.attachTracker(_site, tracker);
+          void replaceAccount() {
+            requests.generation++;
+            coordinator.forget(_site);
+            coordinator.attachTracker(_site, replacementTracker);
+          }
 
-        switch (boundary) {
-          case 'preview':
-            projection.onPreview = replaceAccount;
-          case 'stage':
-            projection.onStage = replaceAccount;
-          case 'context':
-            projection.onContext = replaceAccount;
-          case 'subscribe':
-            tracker.onSubscribe = replaceAccount;
-          case 'markSent':
-            projection.onMarkSent = replaceAccount;
+          switch (boundary) {
+            case 'preview':
+              projection.onPreview = replaceAccount;
+            case 'stage':
+              projection.onStage = replaceAccount;
+            case 'context':
+              projection.onContext = replaceAccount;
+            case 'subscribe':
+              tracker.onSubscribe = replaceAccount;
+            case 'markSent':
+              projection.onMarkSent = replaceAccount;
+          }
+          final retired = coordinator.sendMessage(
+            _site,
+            const ChatChannelTarget(9),
+            OutgoingChatMessage.text('retired intent'),
+          );
+          if (boundary == 'preview') {
+            expect(retired, isNull);
+            expect(projection.staged, isEmpty);
+          } else {
+            expect(await retired!.settled, ChatSendResult.cancelled);
+          }
+          expect(projection.sentNotifications, 0, reason: boundary);
+          expect(tracker.hasListener('/chat/9'), isFalse);
+          expect(replacementTracker.hasListener('/chat/9'), isFalse);
+          expect(api.chatMessagesSent.length, boundary == 'markSent' ? 1 : 0);
+          if (boundary != 'markSent') {
+            expect(requests.credentialsStarted.isCompleted, isFalse);
+          }
+          projection.onPreview = null;
+          projection.onStage = null;
+          projection.onContext = null;
+          projection.onMarkSent = null;
+          final valid = coordinator.sendMessage(
+            _site,
+            const ChatChannelTarget(9),
+            OutgoingChatMessage.text('replacement intent'),
+          )!;
+          expect(await valid.settled, ChatSendResult.sent);
+          expect(api.chatMessagesSent.last.message, 'replacement intent');
+          expect(projection.sentNotifications, 1);
+          expect(replacementTracker.hasListener('/chat/9'), isTrue);
         }
-        final retired = coordinator.sendMessage(
-          _site,
-          const ChatChannelTarget(9),
-          OutgoingChatMessage.text('retired intent'),
-        );
-        if (boundary == 'preview') {
-          expect(retired, isNull);
-          expect(projection.staged, isEmpty);
-        } else {
-          expect(await retired!.settled, ChatSendResult.cancelled);
-        }
-        expect(projection.sentNotifications, 0);
-        expect(tracker.hasListener('/chat/9'), isFalse);
-        expect(replacementTracker.hasListener('/chat/9'), isFalse);
-        expect(api.chatMessagesSent.length, boundary == 'markSent' ? 1 : 0);
-        if (boundary != 'markSent') {
-          expect(requests.credentialsStarted.isCompleted, isFalse);
-        }
-        projection.onPreview = null;
-        projection.onStage = null;
-        projection.onContext = null;
-        projection.onMarkSent = null;
-        final valid = coordinator.sendMessage(
-          _site,
-          const ChatChannelTarget(9),
-          OutgoingChatMessage.text('replacement intent'),
-        )!;
-        expect(await valid.settled, ChatSendResult.sent);
-        expect(api.chatMessagesSent.last.message, 'replacement intent');
-        expect(projection.sentNotifications, 1);
-        expect(replacementTracker.hasListener('/chat/9'), isTrue);
-      });
-    }
+      },
+    );
 
     for (final retirement in [
       'invalidate',
