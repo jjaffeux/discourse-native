@@ -517,69 +517,71 @@ void main() {
       expect(find.byType(CookedHtml), findsOneWidget);
     });
 
-    for (final scenario in [
-      (
-        name: 'adjacent reply by another author',
-        previous: 6,
-        context: null,
-        enabled: false,
-        force: false,
-        thread: false,
-        quote: false,
-        summary: false,
-      ),
-      (
-        name: 'nonadjacent reply',
-        previous: 5,
-        context: null,
-        enabled: false,
-        force: false,
-        thread: false,
-        quote: true,
-        summary: false,
-      ),
-      (
-        name: 'reply in a thread',
-        previous: 5,
-        context: 3,
-        enabled: false,
-        force: false,
-        thread: false,
-        quote: false,
-        summary: false,
-      ),
-      (
-        name: 'threaded reply',
-        previous: 5,
-        context: null,
-        enabled: true,
-        force: false,
-        thread: true,
-        quote: false,
-        summary: true,
-      ),
-      (
-        name: 'threading disabled',
-        previous: 5,
-        context: null,
-        enabled: false,
-        force: false,
-        thread: true,
-        quote: true,
-        summary: false,
-      ),
-      (
-        name: 'forced thread',
-        previous: 5,
-        context: null,
-        enabled: false,
-        force: true,
-        thread: true,
-        quote: false,
-        summary: true,
-      ),
-    ]) {
-      testWidgets('web reply rules: ${scenario.name}', (tester) async {
+    testWidgets('quote and thread previews follow each web reply rule', (
+      tester,
+    ) async {
+      for (final scenario in [
+        (
+          name: 'adjacent reply by another author',
+          previous: 6,
+          context: null,
+          enabled: false,
+          force: false,
+          thread: false,
+          quote: false,
+          summary: false,
+        ),
+        (
+          name: 'nonadjacent reply',
+          previous: 5,
+          context: null,
+          enabled: false,
+          force: false,
+          thread: false,
+          quote: true,
+          summary: false,
+        ),
+        (
+          name: 'reply in a thread',
+          previous: 5,
+          context: 3,
+          enabled: false,
+          force: false,
+          thread: false,
+          quote: false,
+          summary: false,
+        ),
+        (
+          name: 'threaded reply',
+          previous: 5,
+          context: null,
+          enabled: true,
+          force: false,
+          thread: true,
+          quote: false,
+          summary: true,
+        ),
+        (
+          name: 'threading disabled',
+          previous: 5,
+          context: null,
+          enabled: false,
+          force: false,
+          thread: true,
+          quote: true,
+          summary: false,
+        ),
+        (
+          name: 'forced thread',
+          previous: 5,
+          context: null,
+          enabled: false,
+          force: true,
+          thread: true,
+          quote: false,
+          summary: true,
+        ),
+      ]) {
         const reply = ChatReplyTo(
           id: 6,
           userId: 10,
@@ -612,13 +614,16 @@ void main() {
         expect(
           find.byType(DBubbleQuote),
           scenario.quote ? findsOneWidget : findsNothing,
+          reason: scenario.name,
         );
         expect(
           find.byKey(ChatMessageTile.threadPreviewKey(3)),
           scenario.summary ? findsOneWidget : findsNothing,
         );
-      });
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    });
 
     testWidgets(
       'inset reply quote attributes and jumps to the referenced message',
