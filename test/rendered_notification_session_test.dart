@@ -16,8 +16,8 @@ import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/shell/user_menu.dart';
 import 'package:discourse_native/src/shell/user_menu_button.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -148,7 +148,6 @@ bool _read(ShellController shell, String section) => switch (section) {
 };
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final section in ['Notifications', 'Chat', 'Bookmarks']) {
     for (final transition in [
       'unchanged',
@@ -157,24 +156,29 @@ void main() {
       'disconnect rollback',
       'cancelled reconnect',
     ]) {
-      for (final activation in [
-        'click',
-        'middle-click',
-        'held-click',
-        'held-middle-click',
-      ]) {
-        final middle = activation.contains('middle');
-        final held = activation.startsWith('held');
-        testWidgets(
-          'Native $section $activation row keeps its rendered account after $transition',
-          (tester) async {
-            final sent = <http.Request>[];
-            final client = MockClient((request) async {
+      testWidgets(
+        'Native $section row activations keep their rendered account after $transition',
+        (tester) async {
+          final sent = <http.Request>[];
+          final writer = DiscourseApi(
+            client: MockClient((request) async {
               sent.add(request);
               return http.Response(jsonEncode({}), 200);
-            });
-            addTearDown(client.close);
-            final api = _Api(DiscourseApi(client: client));
+            }),
+          );
+          addTearDown(writer.close);
+
+          for (final activation in [
+            'click',
+            'middle-click',
+            'held-click',
+            'held-middle-click',
+          ]) {
+            SharedPreferences.setMockInitialValues({});
+            sent.clear();
+            final middle = activation.contains('middle');
+            final held = activation.startsWith('held');
+            final api = _Api(writer);
             final instances = _Instances();
             final auth = _Authenticator(transition)..keys[_site] = 'old-key';
             await pumpShell(
@@ -286,7 +290,11 @@ void main() {
             expect(sent.single.method, 'PUT');
             expect(sent.single.url.path, '/notifications/mark-read.json');
             expect(jsonDecode(sent.single.body), {'id': 31});
-            expect(sent.single.headers['user-api-key'], auth.keys[_site]);
+            expect(
+              sent.single.headers['user-api-key'],
+              auth.keys[_site],
+              reason: activation,
+            );
             expect(_read(shell, section), isTrue);
             if (middle) {
               expect(shell.activeTabId, tabId);
@@ -298,10 +306,12 @@ void main() {
               expect(find.byType(UserMenuPanel), findsNothing);
             }
             expect(tester.takeException(), isNull);
-          },
-          variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-        );
-      }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
     }
   }
 }
