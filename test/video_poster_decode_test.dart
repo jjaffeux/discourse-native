@@ -411,10 +411,11 @@ void main() {
       },
     );
 
-    for (final response in ['SVG', 'invalid raster', 'HTTP error']) {
-      testWidgets(
-        '${youtube ? 'YouTube' : 'uploaded'} $response poster keeps an accessible lazy play action',
-        (tester) async {
+    testWidgets(
+      '${youtube ? 'YouTube' : 'uploaded'} poster variants retain an accessible lazy play action',
+      (tester) async {
+        for (final response in ['SVG', 'invalid raster', 'HTTP error']) {
+          PaintingBinding.instance.imageCache.clear();
           final bytes = response == 'SVG'
               ? Uint8List.fromList(
                   utf8.encode(
@@ -466,9 +467,11 @@ void main() {
           await tester.pumpAndSettle();
           expect(harness.playerBuilds, 1);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
 
     testWidgets(
       '${youtube ? 'YouTube' : 'uploaded'} network poster evicts a failed decode and retries at cover resolution',
