@@ -156,56 +156,59 @@ void main() {
       }
     }
 
-    for (final callback in [
-      'select',
-      'push',
-      'replace',
-      'content',
-      'privacy',
-    ]) {
-      testWidgets('rechecks ownership after the $callback callback', (
-        tester,
-      ) async {
-        final harness = _Harness(privacyWarningEnabled: false);
-        addTearDown(harness.controller.dispose);
-        final context = await _mount(tester);
-        switch (callback) {
-          case 'select':
-            harness.host.currentSite = null;
-            harness.host.onSelect = harness.replaceAccount;
-          case 'push':
-            harness.host.onPush = harness.replaceAccount;
-          case 'replace':
-            harness.host.currentContent = const ContentRoute(
-              destination: ExtensionDestination('voice-room-9'),
-              title: 'Existing call',
-              icon: DIcons.microphoneLines,
-            );
-            harness.host.onReplace = harness.replaceAccount;
-          case 'content':
-            harness.host.onReadContent = harness.replaceAccount;
-          case 'privacy':
-            harness.onPrivacyFlag = harness.replaceAccount;
+    testWidgets(
+      'outgoing Voice calls recheck ownership after each external callback',
+      (tester) async {
+        for (final callback in [
+          'select',
+          'push',
+          'replace',
+          'content',
+          'privacy',
+        ]) {
+          final harness = _Harness(privacyWarningEnabled: false);
+          addTearDown(harness.controller.dispose);
+          final context = await _mount(tester);
+          switch (callback) {
+            case 'select':
+              harness.host.currentSite = null;
+              harness.host.onSelect = harness.replaceAccount;
+            case 'push':
+              harness.host.onPush = harness.replaceAccount;
+            case 'replace':
+              harness.host.currentContent = const ContentRoute(
+                destination: ExtensionDestination('voice-room-9'),
+                title: 'Existing call',
+                icon: DIcons.microphoneLines,
+              );
+              harness.host.onReplace = harness.replaceAccount;
+            case 'content':
+              harness.host.onReadContent = harness.replaceAccount;
+            case 'privacy':
+              harness.onPrivacyFlag = harness.replaceAccount;
+          }
+
+          final calling = harness.shell.callUser(
+            context,
+            siteUrl: _siteUrl,
+            username: 'kim',
+          );
+          await tester.pumpAndSettle();
+          await calling;
+
+          expect(harness.host.navigation, switch (callback) {
+            'select' => ['select 0'],
+            'replace' => ['replace voice-room-9'],
+            'content' => <String>[],
+            _ => ['push voice-room-9'],
+          });
+          expect(harness.preferences.privacyReads, 0);
+          harness.expectNoJoin();
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
         }
-
-        final calling = harness.shell.callUser(
-          context,
-          siteUrl: _siteUrl,
-          username: 'kim',
-        );
-        await tester.pumpAndSettle();
-        await calling;
-
-        expect(harness.host.navigation, switch (callback) {
-          'select' => ['select 0'],
-          'replace' => ['replace voice-room-9'],
-          'content' => <String>[],
-          _ => ['push voice-room-9'],
-        });
-        expect(harness.preferences.privacyReads, 0);
-        harness.expectNoJoin();
-      });
-    }
+      },
+    );
 
     testWidgets('a current confirmation acknowledges and joins as its owner', (
       tester,
