@@ -117,16 +117,16 @@ void main() {
     expect(await opens.urls.toList(), isEmpty);
   });
 
-  for (final path in const [
-    '/about',
-    '/t/native-push/42/3',
-    '/badges',
-    '/g/support',
-    '/c/support/5',
-  ]) {
-    test(
-      'a notification lets plugins handle $path before core navigation',
-      () async {
+  test(
+    'notifications let plugins handle each route before core navigation',
+    () async {
+      for (final path in const [
+        '/about',
+        '/t/native-push/42/3',
+        '/badges',
+        '/g/support',
+        '/c/support/5',
+      ]) {
         final opened = <String>[];
         final plugins = PluginInstaller.install(
           PluginManifest([
@@ -156,12 +156,12 @@ void main() {
           isTrue,
         );
 
-        expect(opened, ['https://one.example$path']);
+        expect(opened, ['https://one.example$path'], reason: path);
         expect(controller.currentContent, before);
         expect(api.topicsOpened, isEmpty);
-      },
-    );
-  }
+      }
+    },
+  );
 
   test(
     'a notification switches forums and opens its exact topic post',
