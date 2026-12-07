@@ -483,10 +483,10 @@ void main() {
     ]);
   });
 
-  for (final lateFailure in [false, true]) {
-    test(
-      'replacement resumes notification delivery before retired navigation ${lateFailure ? 'fails' : 'finishes'}',
-      () async {
+  test(
+    'replacement resumes notification delivery despite either old outcome',
+    () async {
+      for (final lateFailure in [false, true]) {
         final connected = instance(
           'one.example',
         ).copyWith(user: const DiscourseUser(id: 1, username: 'reader'));
@@ -548,7 +548,11 @@ void main() {
           urls.add(second);
           await runtime.start(runtime.controller);
           await _turn();
-          expect(pending.isCompleted, isFalse);
+          expect(
+            pending.isCompleted,
+            isFalse,
+            reason: "lateFailure=$lateFailure",
+          );
           expect(opened, [(1, first), (2, first), (2, second)]);
           urls.add(third);
           await _turn();
@@ -579,9 +583,9 @@ void main() {
           await urls.close();
           await _turn();
         }
-      },
-    );
-  }
+      }
+    },
+  );
 
   test(
     'a matching replacement requested during retirement joins the pending target',
