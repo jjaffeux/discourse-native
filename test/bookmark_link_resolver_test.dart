@@ -277,12 +277,11 @@ void main() {
 
   // Since discourse 31f877169b1 the user menu serializes only what its rows
   // render, so a bookmark there no longer names its target's type or id.
-  for (final current in [true, false]) {
-    for (final topicTarget in [false, true]) {
-      test(
-        'a ${current ? 'current' : 'legacy'} user-menu '
-        '${topicTarget ? 'topic' : 'post'} bookmark resolves to removing it',
-        () async {
+  test(
+    'current and legacy user-menu URLs resolve the correct bookmarked target',
+    () async {
+      for (final current in [true, false]) {
+        for (final topicTarget in [false, true]) {
           const postBookmark = Bookmark(
             id: 91,
             bookmarkableId: 70,
@@ -335,11 +334,15 @@ void main() {
           );
 
           // A resolved action holding the bookmark is what offers removal.
-          expect(action?.bookmark, saved);
-        },
-      );
-    }
-  }
+          expect(
+            action?.bookmark,
+            saved,
+            reason: 'current=$current topic=$topicTarget',
+          );
+        }
+      }
+    },
+  );
 
   test(
     'plugin capabilities stay current and pending answers expire with the account',
