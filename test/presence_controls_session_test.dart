@@ -10,6 +10,7 @@ import 'package:discourse_native/src/models/do_not_disturb.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/shell/user_menu_button.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -130,17 +131,18 @@ void main() {
     }
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
-  for (final presence in [true, false]) {
-    for (final transition in [
-      'unchanged',
-      'reconnect',
-      'connect rollback',
-      'disconnect rollback',
-      'cancelled reconnect',
-    ]) {
-      testWidgets(
-        'Native ${presence ? 'presence' : 'DND resume'} control owns its rendered account after $transition',
-        (tester) async {
+  for (final transition in [
+    'unchanged',
+    'reconnect',
+    'connect rollback',
+    'disconnect rollback',
+    'cancelled reconnect',
+  ]) {
+    testWidgets(
+      'profile presence and DND controls keep their rendered account after $transition',
+      (tester) async {
+        for (final presence in [true, false]) {
+          SharedPreferences.setMockInitialValues({});
           final sent = <http.Request>[];
           final client = MockClient((request) async {
             sent.add(request);
@@ -213,7 +215,11 @@ void main() {
             await tester.tap(control);
             await tester.pumpAndSettle();
           }
-          expect(sent.single.headers['user-api-key'], auth.keys[_site]);
+          expect(
+            sent.single.headers['user-api-key'],
+            auth.keys[_site],
+            reason: presence ? 'presence' : 'DND resume',
+          );
           if (presence) {
             expect(sent.single.method, 'PUT');
             expect(
@@ -231,13 +237,15 @@ void main() {
             );
           }
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.macOS,
-          TargetPlatform.android,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.android,
+      }),
+    );
   }
 }
 
