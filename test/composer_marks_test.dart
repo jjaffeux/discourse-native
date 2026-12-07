@@ -244,17 +244,22 @@ void main() {
         '   ': '`     `',
       };
 
-      for (final entry in literalCases.entries) {
-        test('preserves literal ${jsonEncode(entry.key)} through toggles', () {
+      test('preserves literal code and selection through toggles', () {
+        for (final entry in literalCases.entries) {
           final original = selected('say [${entry.key}] there');
+          final reason = jsonEncode(entry.key);
 
           final once = toggleMarkdownMark(original, '`');
 
-          expect(once.text, 'say ${entry.value} there');
-          expect(once.selection.textInside(once.text), entry.key);
-          expect(toggleMarkdownMark(once, '`'), original);
-        });
-      }
+          expect(once.text, 'say ${entry.value} there', reason: reason);
+          expect(
+            once.selection.textInside(once.text),
+            entry.key,
+            reason: reason,
+          );
+          expect(toggleMarkdownMark(once, '`'), original, reason: reason);
+        }
+      });
 
       test('unwraps complete existing spans with any delimiter length', () {
         expectToggle('say [`hello`] there', '`', 'say [hello] there');
