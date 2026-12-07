@@ -78,25 +78,28 @@ void main() {
   // A refresh, a page reload or a live update decodes topics the store
   // already holds. Topic.merge keeps the held topic only when the fresh one
   // is equal; otherwise the store notifies and every row showing it rebuilds.
-  for (final MapEntry(key: name, value: payload) in _payloads.entries) {
-    test('a $name topic decoded again keeps the held topic', () {
-      final held = Topic.fromJson(
-        payload(),
-        const {},
-        _site,
-        extensions: registry,
-      );
-      final again = Topic.fromJson(
-        payload(),
-        const {},
-        _site,
-        extensions: registry,
-      );
-      expect(again, held);
-      expect(again.hashCode, held.hashCode);
-      expect(identical(held.merge(again), held), isTrue);
-    });
-  }
+  test(
+    'decoding an unchanged topic keeps the held record for each plugin payload',
+    () {
+      for (final MapEntry(key: name, value: payload) in _payloads.entries) {
+        final held = Topic.fromJson(
+          payload(),
+          const {},
+          _site,
+          extensions: registry,
+        );
+        final again = Topic.fromJson(
+          payload(),
+          const {},
+          _site,
+          extensions: registry,
+        );
+        expect(again, held, reason: name);
+        expect(again.hashCode, held.hashCode);
+        expect(identical(held.merge(again), held), isTrue);
+      }
+    },
+  );
 
   group('a topic as its post tiles compare it', () {
     const held = TopicDetail(id: 7, title: 'Hello', stream: [1, 2]);
