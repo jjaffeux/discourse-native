@@ -178,19 +178,19 @@ void main() {
       ('topic', _newTopicTarget),
       ('message', _privateMessageTarget),
     ]) {
-      for (final scale in [1.0, 2.0]) {
-        testWidgets(
-          'small-phone $name keeps errors and toolbar reachable at scale $scale',
-          (tester) async {
+      testWidgets(
+        'small-phone $name keeps errors and toolbar reachable at both scales',
+        (tester) async {
+          final shell = await _shell();
+          addTearDown(shell.dispose);
+          tester.view.viewInsets = FakeViewPadding(
+            bottom: 300 * tester.view.devicePixelRatio,
+          );
+          addTearDown(tester.view.resetViewInsets);
+          for (final scale in [1.0, 2.0]) {
             final composer = ComposerController(target);
             composer.text.text = 'A draft that must remain editable';
-            final shell = await _shell();
             addTearDown(composer.dispose);
-            addTearDown(shell.dispose);
-            tester.view.viewInsets = FakeViewPadding(
-              bottom: 300 * tester.view.devicePixelRatio,
-            );
-            addTearDown(tester.view.resetViewInsets);
             await _pumpPanel(
               tester,
               shell,
@@ -228,10 +228,11 @@ void main() {
             expect(find.text('Show less').hitTestable(), findsOneWidget);
             expect(composer.raw, 'A draft that must remain editable');
             expect(tester.takeException(), isNull);
-          },
-          variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-        );
-      }
+            await tester.pumpWidget(const SizedBox.shrink());
+          }
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      );
     }
 
     testWidgets(

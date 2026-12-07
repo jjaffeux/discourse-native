@@ -21,6 +21,10 @@ const _captureKey = ValueKey('block-surface-capture');
 void main() {
   late ComposerController composer;
   late ShellController shell;
+  const initialEditorValue = TextEditingValue(
+    text: 'First paragraph\n\n## A heading\n\nLast paragraph',
+    selection: TextSelection.collapsed(offset: 2),
+  );
   setUp(() async {
     composer = ComposerController(
       const ReplyComposerTarget(
@@ -31,10 +35,7 @@ void main() {
         topicTitle: 'A topic',
       ),
     );
-    composer.text.value = const TextEditingValue(
-      text: 'First paragraph\n\n## A heading\n\nLast paragraph',
-      selection: TextSelection.collapsed(offset: 2),
-    );
+    composer.text.value = initialEditorValue;
     composer.history.reset();
     shell = ShellController(
       instanceStore: FakeInstanceStore(),
@@ -956,16 +957,18 @@ void main() {
     },
   );
 
-  for (final scale in [1.0, 2.0]) {
-    for (final source in [
-      'A paragraph',
-      'First line\nSecond line\nThird line',
-      '[ ] First task\n[x] Second task',
-      '```\nfirst\nsecond\nthird\n```',
-    ]) {
-      testWidgets('actions align to a top text line at $scale in "$source"', (
-        tester,
-      ) async {
+  testWidgets('actions align to a top text line at both text scales', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 2.0]) {
+      for (final source in [
+        'A paragraph',
+        'First line\nSecond line\nThird line',
+        '[ ] First task\n[x] Second task',
+        '```\nfirst\nsecond\nthird\n```',
+      ]) {
+        composer.text.value = initialEditorValue;
+        composer.history.reset();
         composer.text.value = TextEditingValue(
           text: source,
           selection: const TextSelection.collapsed(offset: 0),
@@ -1016,16 +1019,21 @@ void main() {
           surfaceTop + add.height / 2,
           double.infinity,
         );
-        expect(add.center.dy, closeTo(boundedCenter, .01));
+        expect(
+          add.center.dy,
+          closeTo(boundedCenter, .01),
+          reason: "$scale: $source",
+        );
         expect(handle.center.dy, closeTo(add.center.dy, .01));
         expect(
           handle.top,
           greaterThanOrEqualTo(tester.getRect(find.byType(ComposerEditor)).top),
         );
         expect(tester.takeException(), isNull);
-      });
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     }
-  }
+  });
 
   for (final prefix in ['#', '###']) {
     testWidgets(
