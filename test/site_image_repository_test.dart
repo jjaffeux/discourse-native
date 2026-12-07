@@ -164,128 +164,139 @@ void main() {
     );
   }
 
-  for (final (format, bytes, contentType, expected) in [
-    (
-      'PNG',
-      image.encodePng(image.Image(width: 1, height: 1)),
-      'image/svg+xml',
-      SiteImageMediaType.png,
-    ),
-    (
-      'JPEG',
-      image.encodeJpg(image.Image(width: 1, height: 1)),
-      null,
-      SiteImageMediaType.jpeg,
-    ),
-    (
-      'GIF',
-      image.encodeGif(image.Image(width: 1, height: 1)),
-      null,
-      SiteImageMediaType.gif,
-    ),
-    (
-      'WebP',
-      image.encodeWebP(image.Image(width: 1, height: 1)),
-      null,
-      SiteImageMediaType.webp,
-    ),
-    (
-      'TIFF',
-      image.encodeTiff(image.Image(width: 1, height: 1)),
-      null,
-      SiteImageMediaType.tiff,
-    ),
-    (
-      'BMP',
-      image.encodeBmp(image.Image(width: 1, height: 1)),
-      'IMAGE/BMP; charset=binary',
-      SiteImageMediaType.bmp,
-    ),
-    (
-      'SVG',
-      Uint8List.fromList('<svg xmlns="http://www.w3.org/2000/svg"/>'.codeUnits),
-      null,
-      SiteImageMediaType.svg,
-    ),
-    (
-      'unknown',
-      Uint8List.fromList([1, 2, 3]),
-      'application/octet-stream',
-      null,
-    ),
-  ]) {
-    test(
-      'retains $format response metadata consistently with SVG rendering',
-      () async {
-        var requests = 0;
-        final repository = SiteImageRepository(
-          credentials: FakeApiCredentialReader(),
-          lifecycle: SiteLifecycle(),
-          client: MockClient((_) async {
-            requests++;
-            return http.Response.bytes(
-              bytes,
-              200,
-              headers: {'content-type': ?contentType},
-            );
-          }),
-        );
-        addTearDown(repository.dispose);
-        final loaded = await repository.load(siteUrl: siteUrl, url: secureUrl);
-        expect(loaded?.mediaType, expected);
-        expect(loaded?.isSvg, expected == SiteImageMediaType.svg);
-        final cached = repository.cached(siteUrl: siteUrl, url: secureUrl);
-        expect(cached?.mediaType, expected);
-        expect(cached?.bytes, orderedEquals(bytes));
-        final reloaded = await repository.load(
-          siteUrl: siteUrl,
-          url: secureUrl,
-        );
-        expect(reloaded?.mediaType, expected);
-        expect(reloaded?.isSvg, expected == SiteImageMediaType.svg);
-        expect(requests, 1);
-      },
-    );
-  }
-
-  for (final (brand, contentType, expected) in [
-    ('avif', 'IMAGE/AVIF; charset=binary', SiteImageMediaType.avif),
-    ('heic', 'image/heic', SiteImageMediaType.heic),
-    ('mif1', 'image/png', SiteImageMediaType.heif),
-  ]) {
-    test(
-      'a generic HEIF container retains its declared $brand image type',
-      () async {
-        final bytes = [
-          0,
-          0,
-          0,
-          24,
-          ...'ftypmif1'.codeUnits,
-          0,
-          0,
-          0,
-          0,
-          ...'mif1'.codeUnits,
-          ...brand.codeUnits,
-        ];
-        final repository = SiteImageRepository(
-          credentials: FakeApiCredentialReader(),
-          lifecycle: SiteLifecycle(),
-          client: MockClient(
-            (_) async => http.Response.bytes(
-              bytes,
-              200,
-              headers: {'content-type': contentType},
-            ),
+  test(
+    'cache retains detected image types and original response bytes',
+    () async {
+      var requests = 0;
+      late http.Response response;
+      final repository = SiteImageRepository(
+        credentials: FakeApiCredentialReader(),
+        lifecycle: SiteLifecycle(),
+        client: MockClient((_) async {
+          requests++;
+          return response;
+        }),
+      );
+      addTearDown(repository.dispose);
+      for (final (format, bytes, contentType, expected) in [
+        (
+          'PNG',
+          image.encodePng(image.Image(width: 1, height: 1)),
+          'image/svg+xml',
+          SiteImageMediaType.png,
+        ),
+        (
+          'JPEG',
+          image.encodeJpg(image.Image(width: 1, height: 1)),
+          null,
+          SiteImageMediaType.jpeg,
+        ),
+        (
+          'GIF',
+          image.encodeGif(image.Image(width: 1, height: 1)),
+          null,
+          SiteImageMediaType.gif,
+        ),
+        (
+          'WebP',
+          image.encodeWebP(image.Image(width: 1, height: 1)),
+          null,
+          SiteImageMediaType.webp,
+        ),
+        (
+          'TIFF',
+          image.encodeTiff(image.Image(width: 1, height: 1)),
+          null,
+          SiteImageMediaType.tiff,
+        ),
+        (
+          'BMP',
+          image.encodeBmp(image.Image(width: 1, height: 1)),
+          'IMAGE/BMP; charset=binary',
+          SiteImageMediaType.bmp,
+        ),
+        (
+          'SVG',
+          Uint8List.fromList(
+            '<svg xmlns="http://www.w3.org/2000/svg"/>'.codeUnits,
           ),
+          null,
+          SiteImageMediaType.svg,
+        ),
+        (
+          'unknown',
+          Uint8List.fromList([1, 2, 3]),
+          'application/octet-stream',
+          null,
+        ),
+      ]) {
+        final url = '$secureUrl?sample=$format';
+        final before = requests;
+        response = http.Response.bytes(
+          bytes,
+          200,
+          headers: {'content-type': ?contentType},
         );
-        addTearDown(repository.dispose);
-        final loaded = await repository.load(siteUrl: siteUrl, url: secureUrl);
-        expect(loaded?.mediaType, expected);
-      },
+        final loaded = await repository.load(siteUrl: siteUrl, url: url);
+        expect(loaded?.mediaType, expected, reason: format);
+        expect(
+          loaded?.isSvg,
+          expected == SiteImageMediaType.svg,
+          reason: format,
+        );
+        final cached = repository.cached(siteUrl: siteUrl, url: url);
+        expect(cached?.mediaType, expected, reason: format);
+        expect(cached?.bytes, orderedEquals(bytes), reason: format);
+        final reloaded = await repository.load(siteUrl: siteUrl, url: url);
+        expect(reloaded?.mediaType, expected, reason: format);
+        expect(
+          reloaded?.isSvg,
+          expected == SiteImageMediaType.svg,
+          reason: format,
+        );
+        expect(requests, before + 1, reason: format);
+      }
+    },
+  );
+
+  test('generic HEIF containers retain their declared image type', () async {
+    late http.Response response;
+    final repository = SiteImageRepository(
+      credentials: FakeApiCredentialReader(),
+      lifecycle: SiteLifecycle(),
+      client: MockClient((_) async => response),
     );
-  }
+    addTearDown(repository.dispose);
+    for (final (brand, contentType, expected) in [
+      ('avif', 'IMAGE/AVIF; charset=binary', SiteImageMediaType.avif),
+      ('heic', 'image/heic', SiteImageMediaType.heic),
+      ('mif1', 'image/png', SiteImageMediaType.heif),
+    ]) {
+      final bytes = [
+        0,
+        0,
+        0,
+        24,
+        ...'ftypmif1'.codeUnits,
+        0,
+        0,
+        0,
+        0,
+        ...'mif1'.codeUnits,
+        ...brand.codeUnits,
+      ];
+      response = http.Response.bytes(
+        bytes,
+        200,
+        headers: {'content-type': contentType},
+      );
+      final loaded = await repository.load(
+        siteUrl: siteUrl,
+        url: '$secureUrl?sample=$brand',
+      );
+      expect(loaded?.mediaType, expected, reason: brand);
+    }
+  });
 
   test('recognizes animated image responses', () async {
     final repository = SiteImageRepository(

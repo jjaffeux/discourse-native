@@ -830,35 +830,37 @@ void main() {
     expect(first.hashCode, second.hashCode);
   });
 
-  for (final (description, source, margins) in [
-    ('empty HTML', '', <String?>[]),
-    (
-      'multiple paragraphs',
-      '<p>First</p><p>Middle</p><p>Last</p>',
-      ['0.1em 0 0.5em', '0.5em 0 0.5em', '0.5em 0 0.1em'],
-    ),
-    (
-      'text, comments and non-paragraph siblings',
-      'Leading<!-- before --><div>Before</div><p>First</p>'
-          '<!-- between -->Between<span>Inline</span><p>Last</p>'
-          '<hr><!-- after -->Trailing',
-      ['0.1em 0 0.5em', '0.5em 0 0.1em'],
-    ),
-    (
-      'a lone paragraph among other siblings',
-      'Leading<!-- before --><div>Before</div><p>Only</p><hr>Trailing',
-      ['0.1em 0 0.1em'],
-    ),
-    (
-      'nested paragraphs',
-      '<div><p>Nested first</p></div><p>First</p>'
-          '<div><p>Nested middle</p></div><p>Last</p>'
-          '<div><p>Nested last</p></div>',
-      [null, '0.1em 0 0.5em', null, '0.5em 0 0.1em', null],
-    ),
-    ('only nested paragraphs', '<div><p>Nested</p></div>', <String?>[null]),
-  ]) {
-    testWidgets('compact spacing handles $description', (tester) async {
+  testWidgets('compact spacing follows direct paragraphs as content changes', (
+    tester,
+  ) async {
+    for (final (description, source, margins) in [
+      ('empty HTML', '', <String?>[]),
+      (
+        'multiple paragraphs',
+        '<p>First</p><p>Middle</p><p>Last</p>',
+        ['0.1em 0 0.5em', '0.5em 0 0.5em', '0.5em 0 0.1em'],
+      ),
+      (
+        'text, comments and non-paragraph siblings',
+        'Leading<!-- before --><div>Before</div><p>First</p>'
+            '<!-- between -->Between<span>Inline</span><p>Last</p>'
+            '<hr><!-- after -->Trailing',
+        ['0.1em 0 0.5em', '0.5em 0 0.1em'],
+      ),
+      (
+        'a lone paragraph among other siblings',
+        'Leading<!-- before --><div>Before</div><p>Only</p><hr>Trailing',
+        ['0.1em 0 0.1em'],
+      ),
+      (
+        'nested paragraphs',
+        '<div><p>Nested first</p></div><p>First</p>'
+            '<div><p>Nested middle</p></div><p>Last</p>'
+            '<div><p>Nested last</p></div>',
+        [null, '0.1em 0 0.5em', null, '0.5em 0 0.1em', null],
+      ),
+      ('only nested paragraphs', '<div><p>Nested</p></div>', <String?>[null]),
+    ]) {
       await pumpCooked(tester, source, compactParagraphs: true);
 
       final renderer = tester.widget<HtmlWidget>(find.byType(HtmlWidget));
@@ -867,12 +869,14 @@ void main() {
           .parseFragment(source)
           .querySelectorAll('p');
 
-      expect([
-        for (final paragraph in paragraphs) styles(paragraph)?['margin'],
-      ], margins);
+      expect(
+        [for (final paragraph in paragraphs) styles(paragraph)?['margin']],
+        margins,
+        reason: description,
+      );
       expect(tester.takeException(), isNull);
-    });
-  }
+    }
+  });
 
   testWidgets('unstyled elements bypass custom CSS parsing', (tester) async {
     await pumpCooked(
