@@ -76,14 +76,14 @@ void main() {
   }
 
   for (final messages in [false, true]) {
-    for (final (theme, direction) in [
-      (AppTheme.light, TextDirection.ltr),
-      (AppTheme.dark, TextDirection.ltr),
-      (AppTheme.dark, TextDirection.rtl),
-    ]) {
-      testWidgets(
-        '${messages ? 'messages' : 'topics'} keep a clear composer gutter in ${theme.brightness.name} ${direction.name}',
-        (tester) async {
+    testWidgets(
+      '${messages ? 'Messages' : 'Topics'} keeps a clear Composer gutter across themes and directions',
+      (tester) async {
+        for (final (theme, direction) in [
+          (AppTheme.light, TextDirection.ltr),
+          (AppTheme.dark, TextDirection.ltr),
+          (AppTheme.dark, TextDirection.rtl),
+        ]) {
           final (shell, presentation) = await _pump(
             tester,
             theme: theme,
@@ -126,10 +126,12 @@ void main() {
             );
           }
           expect(tester.takeException(), isNull);
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
   }
 }
 
