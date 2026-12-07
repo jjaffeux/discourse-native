@@ -11,6 +11,7 @@ import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/shell/topic_change_owner.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -143,19 +144,27 @@ void main() {
 
   for (final afterCredentials in [false, true]) {
     final boundary = afterCredentials ? 'after credentials' : 'before submit';
-    for (final change in [
-      'permission',
-      'topic membership',
-      'stored post',
-      'stored topic',
-      'current owner',
-    ]) {
-      testWidgets('single-post rechecks original $change $boundary', (
-        tester,
-      ) async {
+    testWidgets('single-post checks original ownership $boundary', (
+      tester,
+    ) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      for (final change in [
+        'permission',
+        'topic membership',
+        'stored post',
+        'stored topic',
+        'current owner',
+      ]) {
         final api = _OwnerApi();
         final auth = _GatedAuthenticator();
-        final controller = await _openDialog(tester, api, authenticator: auth);
+        final controller = await _openDialog(
+          tester,
+          api,
+          authenticator: auth,
+          mouse: mouse,
+        );
         controller.openTopicPost(siteUrl: _siteB, topicId: 7, postNumber: 1);
         await tester.pumpAndSettle();
         final credential = Completer<String?>();
@@ -189,12 +198,14 @@ void main() {
           await _submit(tester);
         }
 
-        expect(api.writes, isEmpty);
+        expect(api.writes, isEmpty, reason: change);
         expect(api.refreshes, isEmpty);
         expect(_picker, findsNothing);
         expect(controller.postWriteInFlight(1, siteUrl: _siteA), isFalse);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
   }
 
   for (final selected in [false, true]) {
@@ -620,6 +631,7 @@ Future<ShellController> _openDialog(
   _OwnerApi api, {
   bool selected = false,
   FakeAuthenticator? authenticator,
+  TestGesture? mouse,
 }) async {
   await pumpShell(
     tester,
@@ -645,7 +657,7 @@ Future<ShellController> _openDialog(
     _selectPosts(controller);
     await tester.pumpAndSettle();
   }
-  await _openPicker(tester, selected: selected);
+  await _openPicker(tester, selected: selected, mouse: mouse);
   return controller;
 }
 
@@ -653,6 +665,7 @@ Future<void> _openPicker(
   WidgetTester tester, {
   required bool selected,
   bool hover = true,
+  TestGesture? mouse,
 }) async {
   if (selected) {
     final action = find.byKey(
@@ -661,7 +674,12 @@ Future<void> _openPicker(
     await tester.ensureVisible(action);
     await tester.tap(action);
   } else {
-    if (hover) await hoverPost(tester, body: 'Owned body 1');
+    if (mouse != null) {
+      await mouse.moveTo(tester.getCenter(renderedText('Owned body 1')));
+      await tester.pumpAndSettle();
+    } else if (hover) {
+      await hoverPost(tester, body: 'Owned body 1');
+    }
     await tapPostAction(tester, 'Assign this post to another account');
   }
   await tester.pumpAndSettle();
