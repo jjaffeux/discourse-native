@@ -152,16 +152,16 @@ void main() {
     },
   );
 
-  for (final edit in [
-    'none',
-    'remember',
-    'remove',
-    'clear',
-    'account',
-    'retire',
-    'dispose',
-  ]) {
-    test('failed clear respects a newer $edit operation', () async {
+  test('failed clear preserves the latest search history operation', () async {
+    for (final edit in [
+      'none',
+      'remember',
+      'remove',
+      'clear',
+      'account',
+      'retire',
+      'dispose',
+    ]) {
       final rig = _Rig();
       rig.history.remember(_request('old'));
       rig.api.clearGates.add(Completer<void>());
@@ -187,17 +187,18 @@ void main() {
         edit == 'none'
             ? RecentSearchClearOutcome.failed
             : RecentSearchClearOutcome.superseded,
+        reason: edit,
       );
       expect(rig.history.terms, switch (edit) {
         'none' => ['old'],
         'remember' => ['new'],
         _ => isEmpty,
       });
-    });
-  }
+    }
+  });
 
-  for (final edit in ['none', 'remember', 'account']) {
-    test('accepted clear reports a newer $edit operation', () async {
+  test('accepted clear reports whether a newer edit superseded it', () async {
+    for (final edit in ['none', 'remember', 'account']) {
       final rig = _Rig();
       rig.history.remember(_request('old'));
       rig.api.clearGates.add(Completer<void>());
@@ -215,10 +216,11 @@ void main() {
         edit == 'none'
             ? RecentSearchClearOutcome.cleared
             : RecentSearchClearOutcome.superseded,
+        reason: edit,
       );
       expect(rig.history.terms, edit == 'remember' ? ['new'] : isEmpty);
-    });
-  }
+    }
+  });
 
   test('clearing history also clears saved search requests', () async {
     final rig = _Rig();
