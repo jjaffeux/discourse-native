@@ -545,47 +545,59 @@ void main() {
     expect(find.byKey(const ValueKey('user-status-editor')), findsNothing);
   });
 
-  for (final original in ['Never', '1 hour', '2 hours', 'Tomorrow', 'custom']) {
-    testWidgets('cancel expiry picker retains $original in field and save', (
-      tester,
-    ) async {
-      final stored = original == 'custom'
-          ? DateTime.now().add(const Duration(days: 3))
-          : null;
-      final api = await _open(tester, endsAt: stored, timezone: _zone);
-      if (original != 'Never' && original != 'custom') {
-        await _select(tester, original);
-      }
-      await _select(tester, 'Custom date and time');
-      await tester.tap(find.text('Cancel').last);
-      await tester.pumpAndSettle();
-      expect(
-        find
-            .text(original == 'custom' ? 'Custom date and time' : original)
-            .hitTestable(),
-        findsOneWidget,
-      );
-      final before = DateTime.now();
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
-      final submitted = api.userStatusesSet.single.endsAt?.toUtc();
-      if (original == 'Never') {
-        expect(submitted, isNull);
-      } else if (original == 'custom') {
-        expect(submitted, stored!.toUtc());
-      } else if (original == 'Tomorrow') {
-        final today = tz.TZDateTime.from(before, _location());
-        // Eight o'clock on the next Kiritimati day is 18:00 UTC on this one.
-        expect(submitted, DateTime.utc(today.year, today.month, today.day, 18));
-      } else {
-        final hours = original == '1 hour' ? 1 : 2;
+  testWidgets(
+    'cancelling the custom status expiry restores every prior value',
+    (tester) async {
+      for (final original in [
+        'Never',
+        '1 hour',
+        '2 hours',
+        'Tomorrow',
+        'custom',
+      ]) {
+        final stored = original == 'custom'
+            ? DateTime.now().add(const Duration(days: 3))
+            : null;
+        final api = await _open(tester, endsAt: stored, timezone: _zone);
+        if (original != 'Never' && original != 'custom') {
+          await _select(tester, original);
+        }
+        await _select(tester, 'Custom date and time');
+        await tester.tap(find.text('Cancel').last);
+        await tester.pumpAndSettle();
         expect(
-          submitted!.difference(before).inSeconds,
-          inInclusiveRange(hours * 3600, hours * 3600 + 2),
+          find
+              .text(original == 'custom' ? 'Custom date and time' : original)
+              .hitTestable(),
+          findsOneWidget,
         );
+        final before = DateTime.now();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        final submitted = api.userStatusesSet.single.endsAt?.toUtc();
+        if (original == 'Never') {
+          expect(submitted, isNull);
+        } else if (original == 'custom') {
+          expect(submitted, stored!.toUtc());
+        } else if (original == 'Tomorrow') {
+          final today = tz.TZDateTime.from(before, _location());
+          // Eight o'clock on the next Kiritimati day is 18:00 UTC on this one.
+          expect(
+            submitted,
+            DateTime.utc(today.year, today.month, today.day, 18),
+          );
+        } else {
+          final hours = original == '1 hour' ? 1 : 2;
+          expect(
+            submitted!.difference(before).inSeconds,
+            inInclusiveRange(hours * 3600, hours * 3600 + 2),
+          );
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
       }
-    });
-  }
+    },
+  );
 
   testWidgets(
     'accepted custom expiry is retained after reopening and cancelling',
