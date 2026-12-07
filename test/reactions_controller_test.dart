@@ -511,58 +511,58 @@ void main() {
       ),
       (StateError('response lost'), ReactionToggleKind.uncertain),
     ]) {
-      for (final (name, initial, confirmed)
-          in <(String, Reactions, Reactions?)>[
-            (
-              'a confirmed addition',
-              const Reactions(entries: [Reaction(id: 'clap', count: 1)]),
-              const Reactions(
-                entries: [Reaction(id: 'clap', count: 8)],
-                mine: Reaction(id: 'clap', canUndo: true),
-                userCount: 8,
-              ),
-            ),
-            (
-              'a confirmed removal',
-              const Reactions(
-                entries: [Reaction(id: 'clap', count: 4)],
-                mine: Reaction(id: 'clap', canUndo: true),
-                userCount: 4,
-              ),
-              const Reactions(
-                entries: [Reaction(id: 'clap', count: 3)],
-                userCount: 3,
-              ),
-            ),
-            (
-              'another own reaction',
-              const Reactions(entries: [Reaction(id: 'clap', count: 1)]),
-              const Reactions(
-                entries: [
-                  Reaction(id: 'clap', count: 7),
-                  Reaction(id: 'heart', count: 3),
-                ],
-                mine: Reaction(id: 'heart', canUndo: true),
-                userCount: 10,
-              ),
-            ),
-            (
-              'new counts from other users',
-              const Reactions(entries: [Reaction(id: 'clap', count: 1)]),
-              const Reactions(
-                entries: [Reaction(id: 'clap', count: 9)],
-                userCount: 9,
-              ),
-            ),
-            (
-              'an absent plugin record',
-              const Reactions(entries: [Reaction(id: 'clap', count: 1)]),
-              null,
-            ),
-          ]) {
-        test(
-          '${kind.name} preserves $name after a fresh read ($failure)',
-          () async {
+      test(
+        'a fresh reaction record survives ${kind.name} ($failure)',
+        () async {
+          for (final (name, initial, confirmed)
+              in <(String, Reactions, Reactions?)>[
+                (
+                  'a confirmed addition',
+                  const Reactions(entries: [Reaction(id: 'clap', count: 1)]),
+                  const Reactions(
+                    entries: [Reaction(id: 'clap', count: 8)],
+                    mine: Reaction(id: 'clap', canUndo: true),
+                    userCount: 8,
+                  ),
+                ),
+                (
+                  'a confirmed removal',
+                  const Reactions(
+                    entries: [Reaction(id: 'clap', count: 4)],
+                    mine: Reaction(id: 'clap', canUndo: true),
+                    userCount: 4,
+                  ),
+                  const Reactions(
+                    entries: [Reaction(id: 'clap', count: 3)],
+                    userCount: 3,
+                  ),
+                ),
+                (
+                  'another own reaction',
+                  const Reactions(entries: [Reaction(id: 'clap', count: 1)]),
+                  const Reactions(
+                    entries: [
+                      Reaction(id: 'clap', count: 7),
+                      Reaction(id: 'heart', count: 3),
+                    ],
+                    mine: Reaction(id: 'heart', canUndo: true),
+                    userCount: 10,
+                  ),
+                ),
+                (
+                  'new counts from other users',
+                  const Reactions(entries: [Reaction(id: 'clap', count: 1)]),
+                  const Reactions(
+                    entries: [Reaction(id: 'clap', count: 9)],
+                    userCount: 9,
+                  ),
+                ),
+                (
+                  'an absent plugin record',
+                  const Reactions(entries: [Reaction(id: 'clap', count: 1)]),
+                  null,
+                ),
+              ]) {
             final post = _reactablePost(reactions: initial);
             final posts = _LanePostHost([post]);
             final writes = _ControlledWrites();
@@ -586,11 +586,11 @@ void main() {
             writes.response.completeError(failure);
             final result = await pending;
             expect(result.kind, kind);
-            expect(posts.posts[7]!.reactions, same(confirmed));
+            expect(posts.posts[7]!.reactions, same(confirmed), reason: name);
             expect(posts.writeInFlight(_siteUrl, 7), isFalse);
-          },
-        );
-      }
+          }
+        },
+      );
     }
 
     for (final removing in [false, true]) {
