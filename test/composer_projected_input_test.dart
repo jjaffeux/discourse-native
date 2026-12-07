@@ -51,14 +51,23 @@ Future<ComposerController> _pump(WidgetTester tester, String source) async {
 }
 
 void main() {
-  for (final entry in _sources.entries) {
-    for (final software in [false, true]) {
-      testWidgets(
-        '${entry.key} typed input keeps UTF16 source and undo ($software)',
-        (tester) async {
+  testWidgets(
+    'typed input keeps UTF16 source and undo for each projected component',
+    (tester) async {
+      ComposerController? mounted;
+      for (final entry in _sources.entries) {
+        for (final software in [false, true]) {
           const prefix = '😀\r\n\r\n';
           final original = '$prefix${entry.value}\r\n\r\nAfter';
-          final composer = await _pump(tester, original);
+          final composer = mounted ??= await _pump(tester, original);
+          composer.text.value = TextEditingValue(
+            text: original,
+            selection: TextSelection.collapsed(offset: original.length),
+          );
+          composer.history.reset();
+          composer.requestFocus();
+          await tester.pumpAndSettle();
+          final reason = '${entry.key}, software: $software';
           final text = composer.text;
           final component = text.collapsedComponentStartingAt(prefix.length)!;
           expect(component.start, prefix.length);
@@ -94,13 +103,13 @@ void main() {
           expect(composer.raw, startsWith('😀'));
           composer.history.undo();
           await tester.pumpAndSettle();
-          expect(composer.raw, original);
+          expect(composer.raw, original, reason: reason);
           expect(tester.takeException(), isNull);
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-      );
-    }
-  }
+        }
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets('deferred deletion cannot remove a replacement selection', (
     tester,
