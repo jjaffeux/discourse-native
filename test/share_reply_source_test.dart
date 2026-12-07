@@ -37,11 +37,10 @@ void main() {
     const kind = 'post';
 
     for (final replacement in ['forum', 'topic', 'tab', 'account']) {
-      const composerStates = [false, true];
-      for (final existingComposer in composerStates) {
-        testWidgets(
-          '$kind share cannot ${existingComposer ? 'replace' : 'create'} a composer after $replacement replacement',
-          (tester) async {
+      testWidgets(
+        '$kind share cannot change the composer after $replacement replacement',
+        (tester) async {
+          for (final existingComposer in [false, true]) {
             final harness = await _Harness.create(tester, postNumber);
             final shell = harness.shell;
             final sourceTabId = shell.activeTabId;
@@ -85,7 +84,11 @@ void main() {
 
             await harness.reply(tester);
 
-            expect(shell.visibleComposer, same(composer));
+            expect(
+              shell.visibleComposer,
+              same(composer),
+              reason: 'existing composer: $existingComposer',
+            );
             if (composer != null) {
               expect(composer.isDisposed, isFalse);
               expect(composer.raw, 'Keep this replacement draft');
@@ -99,9 +102,11 @@ void main() {
             if (replacement == 'forum') {
               expect(shell.visibleComposer, isNull);
             }
-          },
-        );
-      }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        },
+      );
     }
 
     testWidgets('$kind share expires with an otherwise identical session', (
