@@ -57,35 +57,34 @@ void main() {
     }
   });
 
-  for (final (current, saved) in [
-    ('A new sentence.', 'A saved sentence.'),
-    ('👩🏽‍💻 café\nnext', '👩🏽‍💻 thé\nfirst'),
-    ('  indent\n', '  indent\n\n'),
-    ('', 'restored'),
-    ('removed', ''),
-    ('x ' * 1000, 'y ' * 1000),
-  ]) {
-    test(
-      'word diff losslessly reconstructs both sides (${current.length}, ${saved.length})',
-      () {
-        final runs = textRevisionRuns(current, saved);
-        expect(
-          runs
-              .where((r) => r.kind != DTextRevisionKind.restored)
-              .map((r) => r.text)
-              .join(),
-          current,
-        );
-        expect(
-          runs
-              .where((r) => r.kind != DTextRevisionKind.removed)
-              .map((r) => r.text)
-              .join(),
-          saved,
-        );
-      },
-    );
-  }
+  test('word diff losslessly reconstructs both sides for every source', () {
+    for (final (current, saved) in [
+      ('A new sentence.', 'A saved sentence.'),
+      ('👩🏽‍💻 café\nnext', '👩🏽‍💻 thé\nfirst'),
+      ('  indent\n', '  indent\n\n'),
+      ('', 'restored'),
+      ('removed', ''),
+      ('x ' * 1000, 'y ' * 1000),
+    ]) {
+      final runs = textRevisionRuns(current, saved);
+      expect(
+        runs
+            .where((r) => r.kind != DTextRevisionKind.restored)
+            .map((r) => r.text)
+            .join(),
+        current,
+      );
+      expect(
+        runs
+            .where((r) => r.kind != DTextRevisionKind.removed)
+            .map((r) => r.text)
+            .join(),
+        saved,
+        reason:
+            'saved length ${saved.length}, current length ${current.length}',
+      );
+    }
+  });
 
   testWidgets(
     'preview retains child state, semantics describe changes, reduced motion shows final text',
