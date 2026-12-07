@@ -1379,57 +1379,43 @@ void main() {
       },
     );
 
-    test('forget drops work awaiting a late credential response', () async {
-      const siteUrl = 'https://one.example';
-      final gatedCredentials = _GatedClientIdReader();
-      final guarded = TopicReadController(
-        api: api,
-        credentials: gatedCredentials,
-        lifecycle: lifecycle,
-        store: store,
-      );
-      addTearDown(guarded.dispose);
-      addTearDown(() {
-        if (!gatedCredentials.clientIdResult.isCompleted) {
-          gatedCredentials.clientIdResult.complete('cleanup-client');
+    test(
+      'forget and account retirement each reject a late client ID',
+      () async {
+        for (final forget in [true, false]) {
+          const siteUrl = 'https://one.example';
+          final api = _ControlledTopicReadsApi();
+          final lifecycle = SiteLifecycle();
+          final store = Store();
+          final gatedCredentials = _GatedClientIdReader();
+          final guarded = TopicReadController(
+            api: api,
+            credentials: gatedCredentials,
+            lifecycle: lifecycle,
+            store: store,
+          );
+          addTearDown(guarded.dispose);
+          addTearDown(() {
+            if (!gatedCredentials.clientIdResult.isCompleted) {
+              gatedCredentials.clientIdResult.complete('cleanup-client');
+            }
+          });
+          store.put(siteUrl, _topic());
+
+          final read = guarded.mark(siteUrl, 1, 2, caughtUp: false);
+          await gatedCredentials.clientIdStarted.future;
+          if (forget) {
+            guarded.forget(siteUrl);
+          } else {
+            lifecycle.invalidate(siteUrl);
+          }
+          gatedCredentials.clientIdResult.complete('old-client');
+          await read;
+
+          expect(api.requests, isEmpty);
         }
-      });
-      store.put(siteUrl, _topic());
-
-      final read = guarded.mark(siteUrl, 1, 2, caughtUp: false);
-      await gatedCredentials.clientIdStarted.future;
-      guarded.forget(siteUrl);
-      gatedCredentials.clientIdResult.complete('old-client');
-      await read;
-
-      expect(api.requests, isEmpty);
-    });
-
-    test('account invalidation rejects a late credential response', () async {
-      const siteUrl = 'https://one.example';
-      final gatedCredentials = _GatedClientIdReader();
-      final guarded = TopicReadController(
-        api: api,
-        credentials: gatedCredentials,
-        lifecycle: lifecycle,
-        store: store,
-      );
-      addTearDown(guarded.dispose);
-      addTearDown(() {
-        if (!gatedCredentials.clientIdResult.isCompleted) {
-          gatedCredentials.clientIdResult.complete('cleanup-client');
-        }
-      });
-      store.put(siteUrl, _topic());
-
-      final read = guarded.mark(siteUrl, 1, 2, caughtUp: false);
-      await gatedCredentials.clientIdStarted.future;
-      lifecycle.invalidate(siteUrl);
-      gatedCredentials.clientIdResult.complete('old-client');
-      await read;
-
-      expect(api.requests, isEmpty);
-    });
+      },
+    );
 
     test(
       'forget matches the exact site without cancelling similar sites',
