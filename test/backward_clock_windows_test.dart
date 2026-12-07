@@ -385,17 +385,25 @@ void main() {
   });
 
   group('a wall clock moved backward', () {
-    for (final window in _windows) {
-      test('reopens ${window.site}', () async {
+    test('reopens each expired timing window', () async {
+      for (final window in _windows) {
         final clock = _Clock();
         final reopened = await window.open(clock);
 
-        expect(await reopened(), isFalse, reason: 'still inside its window');
+        expect(
+          await reopened(),
+          isFalse,
+          reason: '${window.site} is still inside its window',
+        );
 
         clock.now = clock.now.subtract(const Duration(hours: 1));
 
-        expect(await reopened(), isTrue, reason: 'its start now lies ahead');
-      });
-    }
+        expect(
+          await reopened(),
+          isTrue,
+          reason: '${window.site} now starts in the future',
+        );
+      }
+    });
   });
 }
