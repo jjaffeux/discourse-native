@@ -327,14 +327,14 @@ void main() {
     });
   }
 
-  for (final replacement in ['topic', 'site', 'account']) {
-    for (final oldCompletesFirst in [
-      if (replacement != 'topic') true,
-      if (replacement != 'site') false,
-    ]) {
-      testWidgets(
-        'tag preparation is owned across $replacement replacement, old completes ${oldCompletesFirst ? 'first' : 'last'}',
-        (tester) async {
+  testWidgets(
+    'tag preparation remains owned across replacement and completion order',
+    (tester) async {
+      for (final replacement in ['topic', 'site', 'account']) {
+        for (final oldCompletesFirst in [
+          if (replacement != 'topic') true,
+          if (replacement != 'site') false,
+        ]) {
           final harness = _Harness(tags: true);
           final oldPreparation = Completer<TopicComposerCapabilities>();
           final newPreparation = Completer<TopicComposerCapabilities>();
@@ -398,15 +398,17 @@ void main() {
           await tester.pumpAndSettle();
           expect(harness.shell.saves.single.siteUrl, harness.siteUrl);
           expect(harness.shell.saves.single.topicId, harness.topicId);
-        },
-      );
-    }
-  }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+  );
 
-  for (final change in ['topic', 'site', 'category', 'tags', 'account']) {
-    testWidgets('pending tag preparation cannot reopen after $change changes', (
-      tester,
-    ) async {
+  testWidgets('each target change retires pending tag preparation', (
+    tester,
+  ) async {
+    for (final change in ['topic', 'site', 'category', 'tags', 'account']) {
       final harness = _Harness(tags: true);
       final pending = Completer<TopicComposerCapabilities>();
       harness.shell.preparation = pending.future;
@@ -439,8 +441,10 @@ void main() {
       await harness.open(tester);
       expect(harness.shell.searches.single.categoryId, harness.categoryId);
       expect(harness.shell.searches.single.tags, harness.selectedTags);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('tag preparation rejects mutated tags without a rebuild', (
     tester,
