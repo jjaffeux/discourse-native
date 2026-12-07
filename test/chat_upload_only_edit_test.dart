@@ -33,78 +33,82 @@ void main() {
     TargetPlatform.android,
     TargetPlatform.macOS,
   ]) {
-    for (final (label, edits, removeUpload) in const [
-      ('clears and restores its caption', ['', '', 'new caption'], false),
-      ('keeps or updates its caption', ['caption', 'updated caption'], false),
-      ('will not save without text or upload', [''], true),
-    ]) {
-      testWidgets('${platform.name} inline Edit $label', (tester) async {
-        var currentRaw = 'caption';
-        final api = _EditHttpApi(currentRaw);
-        final shell = await _shell(api);
-        addTearDown(shell.dispose);
-        addTearDown(api.transport.close);
-        await tester.pumpWidget(_View(shell, platform));
+    testWidgets('${platform.name} edits a chat caption and requires content', (
+      tester,
+    ) async {
+      var currentRaw = 'caption';
+      final api = _EditHttpApi(currentRaw);
+      final shell = await _shell(api);
+      addTearDown(shell.dispose);
+      addTearDown(api.transport.close);
+      await tester.pumpWidget(_View(shell, platform));
+      await tester.pumpAndSettle();
+
+      final pointer = platform == TargetPlatform.macOS
+          ? await tester.createGesture(kind: PointerDeviceKind.mouse)
+          : null;
+      if (pointer != null) {
+        await pointer.addPointer(location: Offset.zero);
+        addTearDown(pointer.removePointer);
+      }
+      final save = find.byKey(const ValueKey('chat-composer-send'));
+      for (final updatedRaw in [
+        'caption',
+        'updated caption',
+        '',
+        '',
+        'new caption',
+      ]) {
+        api.requests.clear();
+        await _openEdit(tester, pointer);
+        expect(tester.widget<TextField>(_field()).controller!.text, currentRaw);
+        expect(find.byTooltip('Remove upload'), findsOneWidget);
+
+        await tester.enterText(_field(), updatedRaw);
+        await tester.pump();
+        expect(tester.widget<DButton>(save).onPressed, isNotNull);
+        await tester.tap(save);
         await tester.pumpAndSettle();
 
-        final pointer = platform == TargetPlatform.macOS
-            ? await tester.createGesture(kind: PointerDeviceKind.mouse)
-            : null;
-        if (pointer != null) {
-          await pointer.addPointer(location: Offset.zero);
-          addTearDown(pointer.removePointer);
+        if (currentRaw == updatedRaw) {
+          expect(api.requests, isEmpty);
+        } else {
+          expect(api.requests, hasLength(1));
+          final request = api.requests.single;
+          expect(request.method, 'PUT');
+          expect(request.url.path, '/chat/api/channels/9/messages/12.json');
+          expect(request.headers['user-api-key'], 'key');
+          expect(jsonDecode(request.body), {
+            'message': updatedRaw,
+            'upload_ids': [31],
+          });
         }
-        for (final updatedRaw in edits) {
-          api.requests.clear();
-          await _openEdit(tester, pointer);
-          expect(
-            tester.widget<TextField>(_field()).controller!.text,
-            currentRaw,
-          );
-          expect(find.byTooltip('Remove upload'), findsOneWidget);
+        expect(
+          shell.chat.message(_site, 12)?.raw,
+          updatedRaw,
+          reason: 'caption=$updatedRaw',
+        );
+        expect(shell.chat.message(_site, 12)?.uploads.single.id, 31);
+        expect(
+          find.byKey(const ValueKey('chat-composer-edit-cancel')),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+        currentRaw = updatedRaw;
+      }
 
-          await tester.enterText(_field(), updatedRaw);
-          if (removeUpload) {
-            await tester.tap(find.byTooltip('Remove upload'));
-          }
-          await tester.pump();
-          final save = find.byKey(const ValueKey('chat-composer-send'));
-          if (removeUpload) {
-            expect(tester.widget<DButton>(save).onPressed, isNull);
-            expect(api.requests, isEmpty);
-            expect(shell.chat.message(_site, 12)?.raw, currentRaw);
-            expect(shell.chat.message(_site, 12)?.uploads.single.id, 31);
-            expect(tester.takeException(), isNull);
-            return;
-          }
-          expect(tester.widget<DButton>(save).onPressed, isNotNull);
-          await tester.tap(save);
-          await tester.pumpAndSettle();
-
-          if (currentRaw == updatedRaw) {
-            expect(api.requests, isEmpty);
-          } else {
-            expect(api.requests, hasLength(1));
-            final request = api.requests.single;
-            expect(request.method, 'PUT');
-            expect(request.url.path, '/chat/api/channels/9/messages/12.json');
-            expect(request.headers['user-api-key'], 'key');
-            expect(jsonDecode(request.body), {
-              'message': updatedRaw,
-              'upload_ids': [31],
-            });
-          }
-          expect(shell.chat.message(_site, 12)?.raw, updatedRaw, reason: label);
-          expect(shell.chat.message(_site, 12)?.uploads.single.id, 31);
-          expect(
-            find.byKey(const ValueKey('chat-composer-edit-cancel')),
-            findsNothing,
-          );
-          expect(tester.takeException(), isNull);
-          currentRaw = updatedRaw;
-        }
-      });
-    }
+      api.requests.clear();
+      await _openEdit(tester, pointer);
+      expect(tester.widget<TextField>(_field()).controller!.text, currentRaw);
+      await tester.enterText(_field(), '');
+      await tester.tap(find.byTooltip('Remove upload'));
+      await tester.pump();
+      expect(tester.widget<DButton>(save).onPressed, isNull);
+      expect(api.requests, isEmpty);
+      expect(shell.chat.message(_site, 12)?.raw, currentRaw);
+      expect(shell.chat.message(_site, 12)?.uploads.single.id, 31);
+      expect(tester.takeException(), isNull);
+    });
   }
 }
 
