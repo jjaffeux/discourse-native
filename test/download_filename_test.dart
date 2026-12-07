@@ -30,8 +30,8 @@ void main() {
     );
   });
 
-  for (final unit in ['a', 'é', '中', '📷']) {
-    test('bounds long $unit filenames without losing their extension', () {
+  test('long filenames fit the byte limit across UTF-8 widths', () {
+    for (final unit in ['a', 'é', '中', '📷']) {
       final title = '${unit * 300}.PNG';
       final filename = downloadFilename(
         title: title,
@@ -44,34 +44,31 @@ void main() {
       expect(filename, endsWith('.PNG'));
       expect(filename.substring(0, filename.length - 4), startsWith(unit));
       expect(utf8.decode(utf8.encode(filename)), filename);
-    });
-  }
+    }
+  });
 
-  for (final (unit, existingExtension) in [
-    ('a', ''),
-    ('a', '.jpg'),
-    ('a', '.command'),
-    ('é', ''),
-    ('中', '.jpg'),
-    ('📷', '.command'),
-  ]) {
-    test(
-      'bounds a detected extension after $unit titles ending in $existingExtension',
-      () {
-        final filename = downloadFilename(
-          title: '${unit * 300}$existingExtension',
-          url: 'https://example.com/image.jpeg',
-          fallback: 'image',
-          mediaExtensions: _images,
-          preferredExtensions: const ['png'],
-        );
-        expect(utf8.encode(filename).length, lessThanOrEqualTo(240));
-        expect(filename, endsWith('.png'));
-        expect(filename, startsWith(unit));
-        expect(utf8.decode(utf8.encode(filename)), filename);
-      },
-    );
-  }
+  test('preferred extensions retain exact byte and suffix bounds', () {
+    for (final (unit, existingExtension) in [
+      ('a', ''),
+      ('a', '.jpg'),
+      ('a', '.command'),
+      ('é', ''),
+      ('中', '.jpg'),
+      ('📷', '.command'),
+    ]) {
+      final filename = downloadFilename(
+        title: '${unit * 300}$existingExtension',
+        url: 'https://example.com/image.jpeg',
+        fallback: 'image',
+        mediaExtensions: _images,
+        preferredExtensions: const ['png'],
+      );
+      expect(utf8.encode(filename).length, lessThanOrEqualTo(240));
+      expect(filename, endsWith('.png'));
+      expect(filename, startsWith(unit));
+      expect(utf8.decode(utf8.encode(filename)), filename);
+    }
+  });
 
   test('a known type keeps its filename aliases', () {
     expect(
