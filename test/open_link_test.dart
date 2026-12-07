@@ -635,79 +635,97 @@ void main() {
     }
   });
 
-  for (final (path, id, feed, newTabModes)
-      in <(String, String, String?, List<bool>)>[
-        (
-          '/top?period=weekly',
-          'top-weekly',
-          '/top.json?period=weekly',
-          [false, true],
-        ),
-        ('/top', 'top-yearly', '/top.json?period=yearly', [false]),
-        ('/new', 'new', '/new.json', [false]),
-        // Only a reader on the unified New list can ask for part of it.
-        ('/new?subset=topics', 'new', '/new.json', [true]),
-        ('/unread?page=2', 'unread', '/unread.json', [false]),
-        ('/hot', 'hot', '/hot.json', [true]),
-        (
-          '/latest?order=views',
-          'topic-list-filter-/latest.json?order=views',
-          '/latest.json?order=views',
-          [false],
-        ),
-        (
-          '/top?period=monthly&order=views',
-          'topic-list-filter-/top.json?order=views&period=monthly',
-          '/top.json?order=views&period=monthly',
-          [true],
-        ),
-        (
-          '/filter?q=in:bookmarked',
-          'topic-list-filter-/filter.json?q=in%3Abookmarked',
-          '/filter.json?q=in%3Abookmarked',
-          [false],
-        ),
-        ('/tags', 'all-tags', null, [false, true]),
-      ]) {
-    for (final newTab in newTabModes) {
-      testWidgets('opens the forum $path list natively (new tab: $newTab)', (
-        tester,
-      ) async {
+  const forumLists = <(String, String, String?, List<bool>)>[
+    (
+      '/top?period=weekly',
+      'top-weekly',
+      '/top.json?period=weekly',
+      [false, true],
+    ),
+    ('/top', 'top-yearly', '/top.json?period=yearly', [false]),
+    ('/new', 'new', '/new.json', [false]),
+    // Only a reader on the unified New list can ask for part of it.
+    ('/new?subset=topics', 'new', '/new.json', [true]),
+    ('/unread?page=2', 'unread', '/unread.json', [false]),
+    ('/hot', 'hot', '/hot.json', [true]),
+    (
+      '/latest?order=views',
+      'topic-list-filter-/latest.json?order=views',
+      '/latest.json?order=views',
+      [false],
+    ),
+    (
+      '/top?period=monthly&order=views',
+      'topic-list-filter-/top.json?order=views&period=monthly',
+      '/top.json?order=views&period=monthly',
+      [true],
+    ),
+    (
+      '/filter?q=in:bookmarked',
+      'topic-list-filter-/filter.json?q=in%3Abookmarked',
+      '/filter.json?q=in%3Abookmarked',
+      [false],
+    ),
+    ('/tags', 'all-tags', null, [false, true]),
+  ];
+  for (final newTab in [false, true]) {
+    testWidgets(
+      'opens the forum destination list natively (new tab: $newTab)',
+      (tester) async {
+        final cases = forumLists.where((entry) => entry.$4.contains(newTab));
         final launched = watchBrowser(tester);
         final api = FakeDiscourseApi(
-          feeds: {'/latest.json': const [], ?feed: const []},
+          feeds: {
+            '/latest.json': const [],
+            for (final (_, _, feed, _) in cases) ?feed: const [],
+          },
         );
         final controller = await _pumpLink(
           tester,
-          url: 'https://one.example$path',
+          destinations: [
+            for (final (path, _, _, _) in cases) 'https://one.example$path',
+          ],
           signedIn: true,
           api: api,
         );
-        controller.pushContent(ContentRoute.topicList(TopicListMode.latest));
+        final original = controller.tabsForCurrentForum.single.id;
+        final latest = ContentRoute.topicList(TopicListMode.latest);
+        controller.pushContent(latest);
         await tester.pumpAndSettle();
+        for (final (path, id, feed, _) in cases) {
+          expect(controller.currentContent?.id, latest.id, reason: path);
+          final before = api.feedPaths.length;
+          await tester.tap(
+            find.text('Open https://one.example$path'),
+            kind: PointerDeviceKind.mouse,
+            buttons: newTab ? kMiddleMouseButton : kPrimaryMouseButton,
+          );
+          await tester.pumpAndSettle();
 
-        await tester.tap(
-          find.text('Open link'),
-          kind: PointerDeviceKind.mouse,
-          buttons: newTab ? kMiddleMouseButton : kPrimaryMouseButton,
-        );
-        await tester.pumpAndSettle();
-
-        expect(launched, isEmpty);
-        if (newTab) {
-          expect(controller.tabsForCurrentForum, hasLength(2));
-          controller.selectTab(controller.tabsForCurrentForum.last.id);
+          expect(launched, isEmpty, reason: path);
+          if (newTab) {
+            expect(controller.tabsForCurrentForum, hasLength(2), reason: path);
+            controller.selectTab(controller.tabsForCurrentForum.last.id);
+            await tester.pumpAndSettle();
+          }
+          expect(controller.currentContent?.id, id, reason: path);
+          if (feed != null) {
+            expect(controller.currentFeedId, id, reason: path);
+            expect(api.feedPaths.skip(before), contains(feed), reason: path);
+            expect(controller.currentFeed?.loaded, isTrue, reason: path);
+            expect(controller.currentFeed?.error, isNull, reason: path);
+          }
+          if (newTab) {
+            controller.closeTab(controller.tabsForCurrentForum.last.id);
+            controller.selectTab(original);
+            expect(controller.tabsForCurrentForum, hasLength(1), reason: path);
+          } else {
+            controller.replaceCurrentContent(latest);
+          }
           await tester.pumpAndSettle();
         }
-        expect(controller.currentContent?.id, id);
-        if (feed != null) {
-          expect(controller.currentFeedId, id);
-          expect(api.feedPaths, contains(feed));
-          expect(controller.currentFeed?.loaded, isTrue);
-          expect(controller.currentFeed?.error, isNull);
-        }
-      });
-    }
+      },
+    );
   }
 
   testWidgets('signed-out /unread clicks open the browser', (tester) async {

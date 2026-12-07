@@ -182,15 +182,15 @@ void main() {
     },
   );
 
-  for (final (path, expected) in const [
-    ('/forum/t/a-topic/7', 'General title'),
-    ('/forum/badges/1', 'Special title'),
-    ('/forum/c/support/12', 'Special title'),
-    ('/forum/tag/news', 'Special title'),
-    ('/forum/g/staff', 'staff'),
-    ('/forum/about', 'About this forum'),
-  ]) {
-    test('title policy for $path stays with the owning destination', () {
+  test('title policy for each route stays with the owning destination', () {
+    for (final (path, expected) in const [
+      ('/forum/t/a-topic/7', 'General title'),
+      ('/forum/badges/1', 'Special title'),
+      ('/forum/c/support/12', 'Special title'),
+      ('/forum/tag/news', 'Special title'),
+      ('/forum/g/staff', 'staff'),
+      ('/forum/about', 'About this forum'),
+    ]) {
       final target = _match(path)!;
       expect(
         target
@@ -201,6 +201,7 @@ void main() {
             )
             ?.title,
         expected,
+        reason: path,
       );
       if (path.contains('/badges/') ||
           path.contains('/c/') ||
@@ -210,10 +211,11 @@ void main() {
               .decode(config: const SiteConfig(), title: 'General title')
               ?.title,
           'General title',
+          reason: path,
         );
       }
-    });
-  }
+    }
+  });
 
   test(
     'numeric category color comes from canonical facts independently of directory',
