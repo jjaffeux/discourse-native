@@ -5015,99 +5015,56 @@ void _writeGroups() {
   });
 
   group('createPost', () {
-    test('sends raw to /posts.json and reads the created post back', () async {
+    test('sends the reply fields and reads the created post back', () async {
       late http.Request sent;
-      final creation = await create(
-        DiscourseApi(client: accepting(onRequest: (r) => sent = r)),
-      );
+      final api = DiscourseApi(client: accepting(onRequest: (r) => sent = r));
+      addTearDown(api.close);
+      final creation = await create(api);
 
       expect(sent.method, 'POST');
       expect(sent.url.path, '/posts.json');
       expect(sent.headers['User-Api-Key'], 'the-key');
       expect(sent.headers['content-type'], startsWith('application/json'));
-
-      final body = jsonDecode(sent.body) as Map<String, dynamic>;
-      expect(body['raw'], 'hi');
-      expect(body['topic_id'], 12);
-      expect(body['draft_key'], 'topic_12');
-      // Without this the envelope is dropped and `action` with it, so an
-      // enqueued post would read as a published one.
-      expect(body['nested_post'], true);
+      expect(jsonDecode(sent.body), {
+        'raw': 'hi',
+        'topic_id': 12,
+        'reply_to_post_number': 3,
+        'draft_key': 'topic_12',
+        // Without the envelope, a queued reply would read as published.
+        'nested_post': true,
+        // Missing durations count as zero on the server.
+        'typing_duration_msecs': 9000,
+        'composer_open_duration_msecs': 30000,
+      });
 
       expect(creation.outcome, PostOutcome.created);
       expect(creation.post?.id, 42);
       expect(creation.post?.postNumber, 7);
-      // Creating the post already bumped it; keeping the old one 409s the next
-      // draft save.
       expect(creation.draftSequence, 3);
     });
 
-    test('addresses the reply by post number, not by post ID', () async {
-      late http.Request sent;
-      await create(DiscourseApi(client: accepting(onRequest: (r) => sent = r)));
+    test('sends only the requested optional reply fields', () async {
+      final requests = <http.Request>[];
+      final api = DiscourseApi(client: accepting(onRequest: requests.add));
+      addTearDown(api.close);
 
-      final body = jsonDecode(sent.body) as Map<String, dynamic>;
-      expect(body['reply_to_post_number'], 3);
-      expect(body.containsKey('reply_to_post_id'), isFalse);
-    });
-
-    test('sends no_bump only when explicitly selected', () async {
-      late http.Request sent;
-      final api = DiscourseApi(client: accepting(onRequest: (r) => sent = r));
       await create(api, noBump: true);
-      expect((jsonDecode(sent.body) as Map<String, dynamic>)['no_bump'], true);
-      await create(api);
-      expect(
-        (jsonDecode(sent.body) as Map<String, dynamic>).containsKey('no_bump'),
-        isFalse,
-      );
-    });
+      await create(api, whisper: true);
+      await create(api, replyToPostNumber: null, draftKey: null);
+      expect(requests, hasLength(3));
 
-    test('omits the reply target when replying to the topic', () async {
-      late http.Request sent;
-      await create(
-        DiscourseApi(client: accepting(onRequest: (r) => sent = r)),
-        replyToPostNumber: null,
-        draftKey: null,
-      );
-
-      // Absent, not null: Rails reads a missing parameter and an explicit null
-      // differently.
-      final body = jsonDecode(sent.body) as Map<String, dynamic>;
-      expect(body.containsKey('reply_to_post_number'), isFalse);
-      expect(body.containsKey('draft_key'), isFalse);
-    });
-
-    test('always sends the typing durations', () async {
-      late http.Request sent;
-      await create(
-        DiscourseApi(client: accepting(onRequest: (r) => sent = r)),
-        typing: const Duration(seconds: 9),
-      );
-
-      // Discourse reads this with to_i, so an absent one is zero — under every
-      // fast_typing_threshold, which silences a user on their first post
-      // rather than merely queueing it.
-      final body = jsonDecode(sent.body) as Map<String, dynamic>;
-      expect(body['typing_duration_msecs'], 9000);
-      expect(body['composer_open_duration_msecs'], 30000);
-    });
-
-    test('sends the core whisper flag only for a whispered reply', () async {
-      late http.Request whispered;
-      await create(
-        DiscourseApi(client: accepting(onRequest: (r) => whispered = r)),
-        whisper: true,
-      );
-      final whisperedBody = jsonDecode(whispered.body) as Map<String, dynamic>;
-      expect(whisperedBody['whisper'], isTrue);
-
-      late http.Request public;
-      await create(
-        DiscourseApi(client: accepting(onRequest: (r) => public = r)),
-      );
-      final publicBody = jsonDecode(public.body) as Map<String, dynamic>;
-      expect(publicBody.containsKey('whisper'), isFalse);
+      final [noBump, whisper, topicReply] = [
+        for (final request in requests)
+          jsonDecode(request.body) as Map<String, dynamic>,
+      ];
+      expect(noBump['no_bump'], isTrue);
+      expect(noBump.containsKey('whisper'), isFalse);
+      expect(whisper['whisper'], isTrue);
+      expect(whisper.containsKey('no_bump'), isFalse);
+      expect(topicReply.containsKey('no_bump'), isFalse);
+      expect(topicReply.containsKey('whisper'), isFalse);
+      expect(topicReply.containsKey('reply_to_post_number'), isFalse);
+      expect(topicReply.containsKey('draft_key'), isFalse);
     });
 
     test(
@@ -5162,112 +5119,69 @@ void _writeGroups() {
       );
     });
 
-    test('carries how long to wait when rate limited', () async {
-      final api = DiscourseApi(
-        client: MockClient(
-          (request) async => http.Response(
-            jsonEncode({
-              'errors': ['You are posting too quickly.'],
-              'error_type': 'rate_limit',
-              'extras': {'wait_seconds': 42},
-            }),
-            429,
-          ),
+    test('reads and bounds the retry delay for a rate-limited write', () async {
+      for (final (label, body, headers, delay) in [
+        (
+          'body',
+          {
+            'errors': ['You are posting too quickly.'],
+            'error_type': 'rate_limit',
+            'extras': {'wait_seconds': 42},
+          },
+          <String, String>{},
+          const Duration(seconds: 42),
         ),
-      );
-
-      await expectLater(
-        create(api),
-        throwsA(
-          isA<WriteException>()
-              .having((e) => e.failure, 'failure', WriteFailure.rateLimited)
-              .having(
-                (e) => e.retryAfter,
-                'retryAfter',
-                const Duration(seconds: 42),
-              ),
+        (
+          'valid header takes precedence',
+          {
+            'errors': ['Slow down.'],
+            'extras': {'wait_seconds': 42},
+          },
+          {'retry-after': '10'},
+          const Duration(seconds: 10),
         ),
-      );
-    });
-
-    test('prefers the Retry-After header to the body', () async {
-      final api = DiscourseApi(
-        client: MockClient(
-          (request) async => http.Response(
-            jsonEncode({
-              'errors': ['Slow down.'],
-              'extras': {'wait_seconds': 42},
-            }),
-            429,
-            headers: {'retry-after': '10'},
-          ),
+        (
+          'negative header falls back to the body',
+          {
+            'errors': ['Slow down.'],
+            'extras': {'wait_seconds': 42},
+          },
+          {'retry-after': '-5'},
+          const Duration(seconds: 42),
         ),
-      );
-
-      await expectLater(
-        create(api),
-        throwsA(
-          isA<WriteException>().having(
-            (e) => e.retryAfter,
-            'retryAfter',
-            const Duration(seconds: 10),
-          ),
+        (
+          'excessive delay is capped',
+          {
+            'errors': ['Slow down.'],
+            'extras': {'wait_seconds': 999999},
+          },
+          <String, String>{},
+          const Duration(hours: 1),
         ),
-      );
-    });
-
-    test(
-      'ignores a negative Retry-After header and uses the valid body',
-      () async {
+      ]) {
         final api = DiscourseApi(
           client: MockClient(
-            (request) async => http.Response(
-              jsonEncode({
-                'errors': ['Slow down.'],
-                'extras': {'wait_seconds': 42},
-              }),
-              429,
-              headers: {'retry-after': '-5'},
-            ),
+            (_) async => http.Response(jsonEncode(body), 429, headers: headers),
           ),
         );
-
-        await expectLater(
-          create(api),
-          throwsA(
-            isA<WriteException>().having(
-              (error) => error.retryAfter,
-              'retryAfter',
-              const Duration(seconds: 42),
+        try {
+          await expectLater(
+            create(api),
+            throwsA(
+              isA<WriteException>()
+                  .having(
+                    (error) => error.failure,
+                    'failure',
+                    WriteFailure.rateLimited,
+                  )
+                  .having((error) => error.retryAfter, 'retryAfter', delay),
             ),
-          ),
-        );
-      },
-    );
-
-    test('caps an excessive retry delay from an untrusted response', () async {
-      final api = DiscourseApi(
-        client: MockClient(
-          (request) async => http.Response(
-            jsonEncode({
-              'errors': ['Slow down.'],
-              'extras': {'wait_seconds': 999999},
-            }),
-            429,
-          ),
-        ),
-      );
-
-      await expectLater(
-        create(api),
-        throwsA(
-          isA<WriteException>().having(
-            (error) => error.retryAfter,
-            'retryAfter',
-            const Duration(hours: 1),
-          ),
-        ),
-      );
+            reason: label,
+          );
+        } finally {
+          api.close();
+        }
+      }
     });
 
     test('tells being refused apart from being unable to reach', () async {
