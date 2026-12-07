@@ -1343,8 +1343,8 @@ void main() {
     },
   );
 
-  for (final reset in ['lease expiry', 'forget', 'disposal', 'kick']) {
-    test('channel threads discard a loaded result after $reset', () async {
+  test('each invalidation discards cached channel threads', () async {
+    for (final reset in ['lease expiry', 'forget', 'disposal', 'kick']) {
       final api = _SequencedThreadListApi(
         chatChannelsBySite: {
           site: ChatChannels(
@@ -1385,10 +1385,10 @@ void main() {
         case 'kick':
           tracker.deliverPluginMessage('/chat/9/kick', {'channel_id': 9});
       }
-      expect(subject.chat.channelThreads(site, 9), isEmpty);
+      expect(subject.chat.channelThreads(site, 9), isEmpty, reason: reset);
       expect(subject.chat.channelThreadsLoaded(site, 9), isFalse);
 
-      if (reset == 'disposal' || reset == 'kick') return;
+      if (reset == 'disposal' || reset == 'kick') continue;
       await subject.chat.loadChannels(site);
       final nextStarted = api.nextChannelThreadPage();
       final next = subject.chat.loadChannelThreads(site, 9);
@@ -1400,8 +1400,8 @@ void main() {
       expect(subject.chat.channelThreads(site, 9).map((thread) => thread.id), [
         2,
       ]);
-    });
-  }
+    }
+  });
 
   test('a my-threads refresh supersedes a page already in flight', () async {
     final api = _SequencedThreadListApi(
