@@ -158,61 +158,67 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final (effect, intensity, reducedMotion, tickersEnabled) in [
-    (ForumBackgroundEffect.lava, 1.0, true, true),
-    (ForumBackgroundEffect.lava, 1.0, false, false),
-    (ForumBackgroundEffect.lava, 0.0, false, true),
-    (ForumBackgroundEffect.paper, 1.0, false, true),
-    (ForumBackgroundEffect.hatch, 1.0, false, true),
-    (ForumBackgroundEffect.normal, 1.0, false, true),
-  ]) {
-    testWidgets('$effect intensity=$intensity reducedMotion=$reducedMotion '
-        'TickerMode=$tickersEnabled does not schedule decorative frames', (
-      tester,
-    ) async {
-      // ForumTexture loads its shader program once per isolate. Whichever
-      // test mounts it first must do so outside fake async: a load started
-      // in a fake zone that the test then leaves never completes, and every
-      // later test waits on it.
-      await tester.runAsync(
-        () => tester.pumpWidget(
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: MediaQuery(
-              data: MediaQueryData(disableAnimations: reducedMotion),
-              child: TickerMode(
-                enabled: tickersEnabled,
-                child: RepaintBoundary(
-                  key: const ValueKey('texture-capture'),
-                  child: SizedBox.square(
-                    dimension: 256,
-                    child: ForumTexture(
-                      background: ForumBackground.appearance(
-                        effect: effect,
-                        noiseIntensity: intensity,
+  testWidgets(
+    'static or disabled forum textures schedule no decorative frames',
+    (tester) async {
+      for (final (effect, intensity, reducedMotion, tickersEnabled) in [
+        (ForumBackgroundEffect.lava, 1.0, true, true),
+        (ForumBackgroundEffect.lava, 1.0, false, false),
+        (ForumBackgroundEffect.lava, 0.0, false, true),
+        (ForumBackgroundEffect.paper, 1.0, false, true),
+        (ForumBackgroundEffect.hatch, 1.0, false, true),
+        (ForumBackgroundEffect.normal, 1.0, false, true),
+      ]) {
+        // ForumTexture loads its shader program once per isolate. Whichever
+        // test mounts it first must do so outside fake async: a load started
+        // in a fake zone that the test then leaves never completes, and every
+        // later test waits on it.
+        await tester.runAsync(
+          () => tester.pumpWidget(
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: MediaQuery(
+                data: MediaQueryData(disableAnimations: reducedMotion),
+                child: TickerMode(
+                  enabled: tickersEnabled,
+                  child: RepaintBoundary(
+                    key: const ValueKey('texture-capture'),
+                    child: SizedBox.square(
+                      dimension: 256,
+                      child: ForumTexture(
+                        background: ForumBackground.appearance(
+                          effect: effect,
+                          noiseIntensity: intensity,
+                        ),
+                        accent: const Color(0xff5078cc),
                       ),
-                      accent: const Color(0xff5078cc),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      if (intensity > 0 &&
-          (effect == ForumBackgroundEffect.lava ||
-              effect == ForumBackgroundEffect.paper)) {
-        await _waitForTexture(tester, effect);
+        );
+        if (intensity > 0 &&
+            (effect == ForumBackgroundEffect.lava ||
+                effect == ForumBackgroundEffect.paper)) {
+          await _waitForTexture(tester, effect);
+        }
+        await tester.pump();
+        final initial = await _capture(tester);
+        await tester.pump(const Duration(seconds: 2));
+        expect(await _capture(tester), orderedEquals(initial));
+        expect(
+          tester.binding.hasScheduledFrame,
+          isFalse,
+          reason: "$effect $intensity $reducedMotion $tickersEnabled",
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
       }
-      await tester.pump();
-      final initial = await _capture(tester);
-      await tester.pump(const Duration(seconds: 2));
-      expect(await _capture(tester), orderedEquals(initial));
-      expect(tester.binding.hasScheduledFrame, isFalse);
-      expect(tester.takeException(), isNull);
-    });
-  }
+    },
+  );
 }
 
 Future<void> _waitForTexture(
