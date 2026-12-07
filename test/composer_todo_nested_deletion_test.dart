@@ -60,9 +60,8 @@ void main() {
     ('\r\n', ''),
     ('\r\n', '   '),
   ];
-  for (final (newline, blankIndent) in blankLineCases) {
-    test('deleting an extra blank line preserves child indentation '
-        'with newline ${newline.length} and indent ${blankIndent.length}', () {
+  test('deleting extra blank lines preserves child indentation', () {
+    for (final (newline, blankIndent) in blankLineCases) {
       final source =
           '- [ ] Parent$newline$blankIndent$newline'
           '  - [x] Child$newline    - [ ] Grandchild';
@@ -70,13 +69,13 @@ void main() {
       expect(
         item.body.replace('Parent\n- [x] Child\n  - [ ] Grandchild'),
         '- [ ] Parent$newline  - [x] Child$newline    - [ ] Grandchild',
+        reason: 'newline ${newline.length}, indent ${blankIndent.length}',
       );
-    });
-  }
+    }
+  });
 
-  for (final newline in ['\n', '\r\n']) {
-    test('compact list spacing does not consume the child separator '
-        'with newline ${newline.length}', () {
+  test('compact list spacing preserves child separators in LF and CRLF', () {
+    for (final newline in ['\n', '\r\n']) {
       final source = 'Parent$newline$newline- [x] Child';
       final text = MarkdownEditingController(enableBlockSeparators: true)
         ..compactListSpacing = true
@@ -90,8 +89,8 @@ void main() {
         selection: const TextSelection.collapsed(offset: 6),
       );
       expect(text.text, 'Parent$newline- [x] Child');
-    });
-  }
+    }
+  });
 
   testWidgets('deletion of first parent body line retains its child task', (
     tester,
@@ -108,13 +107,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final action in ['delete', 'software delete']) {
-    testWidgets('$action cannot flatten a child into parent prose', (
-      tester,
-    ) async {
-      final root = await nestedEditor(tester, '- [ ] Parent\n  - [x] Child');
+  testWidgets('forward delete cannot flatten a child into parent prose', (
+    tester,
+  ) async {
+    final root = await nestedEditor(tester, '- [ ] Parent\n  - [x] Child');
+    for (final hardware in [true, false]) {
       await focusBody(tester, bodies(tester).first, caret: 6);
-      if (action == 'delete') {
+      if (hardware) {
         await tester.sendKeyEvent(LogicalKeyboardKey.delete);
         await tester.pumpAndSettle();
       } else {
@@ -131,8 +130,8 @@ void main() {
       }
       expect(root.text.text, '- [ ] Parent\n  - [x] Child');
       expect(tester.takeException(), isNull);
-    });
-  }
+    }
+  });
 
   const boundaryCases = <(TargetPlatform, String, bool, bool)>[
     (.macOS, '\n', false, false),
@@ -148,81 +147,97 @@ void main() {
     (.android, '\r\n', true, false),
     (.android, '\n', true, true),
   ];
-  for (final (platform, newline, selected, hardware) in boundaryCases) {
-    testWidgets('nested boundary preserves descendants, neighbors and undo '
-        'on $platform, newline ${newline.length}, '
-        'selected $selected, hardware $hardware', (tester) async {
-      final source = [
-        '- [ ] Before',
-        '- [ ] Parent',
-        '  - [x] Child',
-        '    - [ ] Grandchild',
-        '  - [ ] Other child',
-        '- [x] After',
-      ].join(newline);
-      final root = await nestedEditor(tester, source, platform: platform);
-      final parent = bodies(
-        tester,
-      ).firstWhere((body) => body.text.text.startsWith('Parent'));
-      await focusBody(
-        tester,
-        parent,
-        caret: 6,
-        // Also exercise a backwards selection.
-        selection: selected
-            ? const TextSelection(baseOffset: 7, extentOffset: 0)
-            : null,
-      );
-      if (hardware) {
-        await tester.sendKeyEvent(LogicalKeyboardKey.delete);
-      } else {
-        final before = TextEditingValue.fromJSON(
-          tester.testTextInput.editingState!,
-        );
-        tester.testTextInput.updateEditingValue(
-          TextEditingValue(
-            text: before.text.replaceRange(selected ? 0 : 6, 7, ''),
-            selection: TextSelection.collapsed(offset: selected ? 0 : 6),
-          ),
-        );
-      }
-      await tester.pumpAndSettle();
-      final expected = selected ? source.replaceFirst('Parent', '') : source;
-      expect(root.text.text, expected);
-      expect(bodies(tester), hasLength(6));
-      final items = composerListItems(root.text.text);
-      expect(items, hasLength(3));
-      expect(items[1].children, hasLength(2));
-      expect(items[1].children.first.checked, isTrue);
-      expect(items[1].children.first.children.single.body.text, 'Grandchild');
-      expect(
-        parent.text.selection,
-        TextSelection.collapsed(offset: selected ? 0 : 6),
-      );
-      expect(root.history.canUndo, selected);
+  for (final platform in [
+    TargetPlatform.macOS,
+    TargetPlatform.iOS,
+    TargetPlatform.android,
+  ]) {
+    testWidgets(
+      'nested boundary preserves descendants, neighbors and undo on $platform',
+      (tester) async {
+        for (final (_, newline, selected, hardware) in boundaryCases.where(
+          (row) => row.$1 == platform,
+        )) {
+          final caseName = (newline.codeUnits, selected, hardware).toString();
+          final source = [
+            '- [ ] Before',
+            '- [ ] Parent',
+            '  - [x] Child',
+            '    - [ ] Grandchild',
+            '  - [ ] Other child',
+            '- [x] After',
+          ].join(newline);
+          final root = await nestedEditor(tester, source, platform: platform);
+          final parent = bodies(
+            tester,
+          ).firstWhere((body) => body.text.text.startsWith('Parent'));
+          await focusBody(
+            tester,
+            parent,
+            caret: 6,
+            // Also exercise a backwards selection.
+            selection: selected
+                ? const TextSelection(baseOffset: 7, extentOffset: 0)
+                : null,
+          );
+          if (hardware) {
+            await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+          } else {
+            final before = TextEditingValue.fromJSON(
+              tester.testTextInput.editingState!,
+            );
+            tester.testTextInput.updateEditingValue(
+              TextEditingValue(
+                text: before.text.replaceRange(selected ? 0 : 6, 7, ''),
+                selection: TextSelection.collapsed(offset: selected ? 0 : 6),
+              ),
+            );
+          }
+          await tester.pumpAndSettle();
+          final expected = selected
+              ? source.replaceFirst('Parent', '')
+              : source;
+          expect(root.text.text, expected, reason: caseName);
+          expect(bodies(tester), hasLength(6));
+          final items = composerListItems(root.text.text);
+          expect(items, hasLength(3));
+          expect(items[1].children, hasLength(2));
+          expect(items[1].children.first.checked, isTrue);
+          expect(
+            items[1].children.first.children.single.body.text,
+            'Grandchild',
+          );
+          expect(
+            parent.text.selection,
+            TextSelection.collapsed(offset: selected ? 0 : 6),
+          );
+          expect(root.history.canUndo, selected);
 
-      if (selected) {
-        expect(root.history.undo(), isTrue);
-        await tester.pumpAndSettle();
-        expect(root.text.text, source);
-        expect(root.history.redo(), isTrue);
-        await tester.pumpAndSettle();
-        expect(root.text.text, expected);
-      }
+          if (selected) {
+            expect(root.history.undo(), isTrue);
+            await tester.pumpAndSettle();
+            expect(root.text.text, source);
+            expect(root.history.redo(), isTrue);
+            await tester.pumpAndSettle();
+            expect(root.text.text, expected, reason: caseName);
+          }
 
-      // The preserved descendant must still have its own editable body.
-      final child = bodies(
-        tester,
-      ).firstWhere((body) => body.text.text.startsWith('Child'));
-      await focusBody(tester, child, caret: 5);
-      await nativeInsert(tester, '!');
-      expect(root.text.text, expected.replaceFirst('Child', 'Child!'));
-      expect(root.history.undo(), isTrue);
-      await tester.pumpAndSettle();
-      expect(root.text.text, expected);
-      expect(bodies(tester), hasLength(6));
-      expect(tester.takeException(), isNull);
-    });
+          // The preserved descendant must still have its own editable body.
+          final child = bodies(
+            tester,
+          ).firstWhere((body) => body.text.text.startsWith('Child'));
+          await focusBody(tester, child, caret: 5);
+          await nativeInsert(tester, '!');
+          expect(root.text.text, expected.replaceFirst('Child', 'Child!'));
+          expect(root.history.undo(), isTrue);
+          await tester.pumpAndSettle();
+          expect(root.text.text, expected, reason: caseName);
+          expect(bodies(tester), hasLength(6));
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      },
+    );
   }
 
   testWidgets('Backspace selection preserves the boundary at deeper nesting', (
