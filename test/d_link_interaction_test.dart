@@ -64,52 +64,52 @@ void main() {
     ),
   ];
 
-  for (final (name, build) in controls) {
-    testWidgets(
-      '$name retains primary activation and adds modified navigation',
-      (tester) async {
-        var primary = 0;
-        final activations = <DLinkActivation>[];
-        await tester.pumpWidget(
-          _host(
-            DLinkInteraction(
-              onActivate: activations.add,
-              child: build(() => primary++),
-            ),
+  testWidgets('each link control preserves primary and modified activation', (
+    tester,
+  ) async {
+    for (final (name, build) in controls) {
+      var primary = 0;
+      final activations = <DLinkActivation>[];
+      await tester.pumpWidget(
+        _host(
+          DLinkInteraction(
+            onActivate: activations.add,
+            child: build(() => primary++),
           ),
-        );
-        final link = find.text('Open link');
-        await tester.tap(link, kind: PointerDeviceKind.mouse);
-        expect(primary, 1);
-        expect(activations, isEmpty);
+        ),
+      );
+      final link = find.text('Open link');
+      await tester.tap(link, kind: PointerDeviceKind.mouse);
+      expect(primary, 1, reason: name);
+      expect(activations, isEmpty);
 
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.tap(link, kind: PointerDeviceKind.mouse);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        expect(primary, 1);
-        expect(activations, [DLinkActivation.shiftedPrimary]);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.tap(link, kind: PointerDeviceKind.mouse);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(primary, 1);
+      expect(activations, [DLinkActivation.shiftedPrimary]);
 
-        await tester.tap(
-          link,
-          kind: PointerDeviceKind.mouse,
-          buttons: kMiddleMouseButton,
-        );
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.tap(
-          link,
-          kind: PointerDeviceKind.mouse,
-          buttons: kMiddleMouseButton,
-        );
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        expect(primary, 1);
-        expect(activations, [
-          DLinkActivation.shiftedPrimary,
-          DLinkActivation.middle,
-          DLinkActivation.shiftedMiddle,
-        ]);
-      },
-    );
-  }
+      await tester.tap(
+        link,
+        kind: PointerDeviceKind.mouse,
+        buttons: kMiddleMouseButton,
+      );
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.tap(
+        link,
+        kind: PointerDeviceKind.mouse,
+        buttons: kMiddleMouseButton,
+      );
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(primary, 1);
+      expect(activations, [
+        DLinkActivation.shiftedPrimary,
+        DLinkActivation.middle,
+        DLinkActivation.shiftedMiddle,
+      ]);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
 
   testWidgets('Shift interception does not consume nested ordinary controls', (
     tester,
