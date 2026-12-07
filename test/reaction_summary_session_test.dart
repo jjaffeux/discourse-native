@@ -119,104 +119,110 @@ final class _Api extends FakeDiscourseApi {
 }
 
 void main() {
-  for (final (transition, framed, pickerOpen) in [
-    ('unchanged', false, false),
-    ('reconnect', true, false),
-    ('rollback', true, false),
-    ('reconnect', false, false),
-    ('rollback', false, false),
-    ('reconnect', true, true),
-  ]) {
-    final timing = pickerOpen
-        ? 'with the picker already open'
-        : framed
-        ? 'with a frame'
-        : 'before a frame';
-    testWidgets('Native reaction summary owns its opening account after '
-        '$transition $timing', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final plugins = PluginInstaller.install(
-        const PluginManifest([ReactionsModule()]),
-      );
-      addTearDown(plugins.close);
-      final sent = <http.Request>[];
-      final client = MockClient((request) async {
-        sent.add(request);
-        return http.Response(jsonEncode({}), 200);
-      });
-      addTearDown(client.close);
-      final auth = _Authenticator(rollback: transition == 'rollback')
-        ..keys[_site] = 'old-key';
-      final shell = ShellController(
-        instanceStore: FakeInstanceStore([
-          instance('forum.example').copyWith(user: _user),
-        ]),
-        api: _Api(DiscourseApi(client: client), plugins),
-        authenticator: auth,
-        drafts: FakeDraftStore(),
-        trackers: FakeSiteTracker.reset(),
-        plugins: plugins,
-      );
-      addTearDown(shell.dispose);
-      await shell.load();
-      shell.openTopic(_topic);
-      await tester.pumpWidget(
-        ShellScope(
-          controller: shell,
-          child: MaterialApp(
-            theme: AppTheme.light.copyWith(platform: TargetPlatform.android),
-            builder: (context, child) => DToaster(child: child!),
-            home: const Scaffold(body: MainContent(layout: ShellLayout.medium)),
+  testWidgets(
+    'reaction summary actions retain the opening account through revalidation',
+    (tester) async {
+      for (final (transition, framed, pickerOpen) in [
+        ('unchanged', false, false),
+        ('reconnect', true, false),
+        ('rollback', true, false),
+        ('reconnect', false, false),
+        ('rollback', false, false),
+        ('reconnect', true, true),
+      ]) {
+        final timing = pickerOpen
+            ? 'with the picker already open'
+            : framed
+            ? 'with a frame'
+            : 'before a frame';
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final plugins = PluginInstaller.install(
+          const PluginManifest([ReactionsModule()]),
+        );
+        addTearDown(plugins.close);
+        final sent = <http.Request>[];
+        final client = MockClient((request) async {
+          sent.add(request);
+          return http.Response(jsonEncode({}), 200);
+        });
+        addTearDown(client.close);
+        final auth = _Authenticator(rollback: transition == 'rollback')
+          ..keys[_site] = 'old-key';
+        final shell = ShellController(
+          instanceStore: FakeInstanceStore([
+            instance('forum.example').copyWith(user: _user),
+          ]),
+          api: _Api(DiscourseApi(client: client), plugins),
+          authenticator: auth,
+          drafts: FakeDraftStore(),
+          trackers: FakeSiteTracker.reset(),
+          plugins: plugins,
+        );
+        addTearDown(shell.dispose);
+        await shell.load();
+        shell.openTopic(_topic);
+        await tester.pumpWidget(
+          ShellScope(
+            controller: shell,
+            child: MaterialApp(
+              theme: AppTheme.light.copyWith(platform: TargetPlatform.android),
+              builder: (context, child) => DToaster(child: child!),
+              home: const Scaffold(
+                body: MainContent(layout: ShellLayout.medium),
+              ),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('post-reaction-summary-1')));
-      await tester.pumpAndSettle();
-      final summary = tester.element(find.byType(DSheetContent));
-      final addReaction = find.descendant(
-        of: find.byType(DSheetContent),
-        matching: find.byType(PostReactionButton),
-      );
-      if (pickerOpen) {
-        await tester.tap(addReaction);
-        await tester.pumpAndSettle();
-        expect(find.byType(DSheetContent), findsNWidgets(2));
-      }
-      if (transition != 'unchanged') {
-        await shell.connectCurrentInstance();
-        await shell.loadTopic(7, _topic.slug, force: true);
-        if (framed) await tester.pumpAndSettle();
-        expect(
-          auth.keys[_site],
-          transition == 'rollback' ? 'old-key' : 'replacement-key',
         );
-        expect(
-          shell.currentInstance?.user,
-          transition == 'rollback' ? _user : _replacement,
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('post-reaction-summary-1')));
+        await tester.pumpAndSettle();
+        final summary = tester.element(find.byType(DSheetContent));
+        final addReaction = find.descendant(
+          of: find.byType(DSheetContent),
+          matching: find.byType(PostReactionButton),
         );
-        expect(summary.mounted, !framed);
-      }
-      if (!framed) {
-        await tester.tap(addReaction);
+        if (pickerOpen) {
+          await tester.tap(addReaction);
+          await tester.pumpAndSettle();
+          expect(find.byType(DSheetContent), findsNWidgets(2));
+        }
+        if (transition != 'unchanged') {
+          await shell.connectCurrentInstance();
+          await shell.loadTopic(7, _topic.slug, force: true);
+          if (framed) await tester.pumpAndSettle();
+          expect(
+            auth.keys[_site],
+            transition == 'rollback' ? 'old-key' : 'replacement-key',
+          );
+          expect(
+            shell.currentInstance?.user,
+            transition == 'rollback' ? _user : _replacement,
+          );
+          expect(summary.mounted, !framed);
+        }
+        if (!framed) {
+          await tester.tap(addReaction);
+          await tester.pumpAndSettle();
+        }
+        if (transition == 'unchanged') {
+          await tester.tap(find.bySemanticsLabel('heart').last);
+          await tester.pumpAndSettle();
+          expect(sent.single.method, 'PUT');
+          expect(
+            sent.single.url.path,
+            '/discourse-reactions/posts/1/custom-reactions/heart/toggle.json',
+          );
+          expect(sent.single.headers['user-api-key'], 'old-key');
+        } else {
+          expect(sent, isEmpty, reason: '$transition $timing');
+          expect(find.byType(DSheetContent), findsNothing);
+        }
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
       }
-      if (transition == 'unchanged') {
-        await tester.tap(find.bySemanticsLabel('heart').last);
-        await tester.pumpAndSettle();
-        expect(sent.single.method, 'PUT');
-        expect(
-          sent.single.url.path,
-          '/discourse-reactions/posts/1/custom-reactions/heart/toggle.json',
-        );
-        expect(sent.single.headers['user-api-key'], 'old-key');
-      } else {
-        expect(sent, isEmpty);
-        expect(find.byType(DSheetContent), findsNothing);
-      }
-      expect(tester.takeException(), isNull);
-    });
-  }
+    },
+  );
 }
