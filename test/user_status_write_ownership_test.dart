@@ -37,60 +37,67 @@ void main() {
 
   for (final clear in [false, true]) {
     final action = clear ? 'clear' : 'set';
-    for (final outcome in ['success', 'write failure', 'unexpected failure']) {
-      test('$action old $outcome leaves replacement busy', () async {
-        final api = _GatedStatusApi();
-        final shell = await _load(api);
-        addTearDown(shell.dispose);
-        final old = _write(shell, clear);
-        await pumpEventQueue();
-        expect(api.requests, hasLength(1));
+    test(
+      '$action stays busy until its current write and notification resume finish',
+      () async {
+        for (final outcome in [
+          'success',
+          'write failure',
+          'unexpected failure',
+        ]) {
+          final api = _GatedStatusApi();
+          final shell = await _load(api);
+          addTearDown(shell.dispose);
+          final old = _write(shell, clear);
+          await pumpEventQueue();
+          expect(api.requests, hasLength(1));
 
-        await shell.disconnectCurrentInstance();
-        await shell.connectCurrentInstance();
-        await pumpEventQueue();
-        final replacement = _write(shell, clear);
-        await pumpEventQueue();
-        expect(api.requests, hasLength(2));
+          await shell.disconnectCurrentInstance();
+          await shell.connectCurrentInstance();
+          await pumpEventQueue();
+          final replacement = _write(shell, clear);
+          await pumpEventQueue();
+          expect(api.requests, hasLength(2));
 
-        switch (outcome) {
-          case 'success':
-            api.requests.first.complete();
-          case 'write failure':
-            api.requests.first.completeError(
-              const WriteException(WriteFailure.forbidden),
-            );
-          case 'unexpected failure':
-            api.requests.first.completeError(StateError('old account'));
+          switch (outcome) {
+            case 'success':
+              api.requests.first.complete();
+            case 'write failure':
+              api.requests.first.completeError(
+                const WriteException(WriteFailure.forbidden),
+              );
+            case 'unexpected failure':
+              api.requests.first.completeError(StateError('old account'));
+          }
+          expect(await old, isNull, reason: outcome);
+          expect(shell.userStatusWriteInFlight(_site), isTrue);
+          expect(
+            await _write(shell, !clear),
+            'Another status change is still finishing.',
+          );
+          expect(api.requests, hasLength(2));
+          expect(api.doNotDisturbResumes, isEmpty);
+          expect(shell.currentInstance?.user?.status, isNull);
+
+          api.requests.last.complete();
+          await pumpEventQueue();
+          expect(api.doNotDisturbResumes, [_site]);
+          expect(shell.userStatusWriteInFlight(_site), isTrue);
+          expect(
+            await _write(shell, !clear),
+            'Another status change is still finishing.',
+          );
+          api.resume.complete();
+          expect(await replacement, isNull);
+          expect(shell.userStatusWriteInFlight(_site), isFalse);
+          expect(api.doNotDisturbResumes, [_site]);
+          expect(
+            shell.currentInstance?.user?.status?.description,
+            clear ? isNull : 'Working',
+          );
         }
-        expect(await old, isNull);
-        expect(shell.userStatusWriteInFlight(_site), isTrue);
-        expect(
-          await _write(shell, !clear),
-          'Another status change is still finishing.',
-        );
-        expect(api.requests, hasLength(2));
-        expect(api.doNotDisturbResumes, isEmpty);
-        expect(shell.currentInstance?.user?.status, isNull);
-
-        api.requests.last.complete();
-        await pumpEventQueue();
-        expect(api.doNotDisturbResumes, [_site]);
-        expect(shell.userStatusWriteInFlight(_site), isTrue);
-        expect(
-          await _write(shell, !clear),
-          'Another status change is still finishing.',
-        );
-        api.resume.complete();
-        expect(await replacement, isNull);
-        expect(shell.userStatusWriteInFlight(_site), isFalse);
-        expect(api.doNotDisturbResumes, [_site]);
-        expect(
-          shell.currentInstance?.user?.status?.description,
-          clear ? isNull : 'Working',
-        );
-      });
-    }
+      },
+    );
 
     test(
       '$action stops before credentials when a listener retires it',
