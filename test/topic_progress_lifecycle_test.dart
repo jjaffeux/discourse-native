@@ -836,10 +836,10 @@ void main() {
         expect(_panelFinder(platform), mobile ? findsNothing : findsOneWidget);
       });
 
-      for (final action in ['First post', 'Latest post']) {
-        testWidgets(
-          '$action jumps and ${mobile ? 'dismisses the sheet' : 'keeps the popover open'}',
-          (tester) async {
+      testWidgets(
+        'boundary jumps preserve the progress menu behavior for the platform',
+        (tester) async {
+          for (final action in ['First post', 'Latest post']) {
             final gate = Completer<void>();
             final api = FakeDiscourseApi(
               user: _user,
@@ -887,9 +887,11 @@ void main() {
               );
             }
             expect(tester.takeException(), isNull);
-          },
-        );
-      }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        },
+      );
 
       testWidgets('an unchanged source can retry a failed lookup and jump', (
         tester,
