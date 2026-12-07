@@ -69,254 +69,247 @@ void main() {
     TargetPlatform.iOS,
     TargetPlatform.android,
   ]) {
-    for (final dark in [false, true]) {
-      for (final direction in TextDirection.values) {
-        for (final scale in [1.0, 2.0]) {
-          testWidgets(
-            'profile mockup: ${platform.name}, dark $dark, ${direction.name}, ${scale}x',
-            (tester) async {
-              final shadows = debugDisableShadows;
-              debugDisableShadows = false;
-              try {
-                final controller = await _pump(
-                  tester,
-                  platform: platform,
-                  dark: dark,
-                  direction: direction,
-                  scale: scale,
-                );
-                final avatar = find.byKey(UserMenuButton.avatarKey);
-                final anchor = tester.getRect(avatar);
-                await tester.tap(avatar);
-                await tester.pumpAndSettle();
+    testWidgets('profile menu retains mockup geometry on ${platform.name}', (
+      tester,
+    ) async {
+      for (final dark in [false, true]) {
+        for (final direction in TextDirection.values) {
+          for (final scale in [1.0, 2.0]) {
+            final shadows = debugDisableShadows;
+            debugDisableShadows = false;
+            try {
+              final controller = await _pump(
+                tester,
+                platform: platform,
+                dark: dark,
+                direction: direction,
+                scale: scale,
+                prioritizeUsername: false,
+              );
+              final avatar = find.byKey(UserMenuButton.avatarKey);
+              final anchor = tester.getRect(avatar);
+              await tester.tap(avatar);
+              await tester.pumpAndSettle();
 
-                final menu = find.byType(DDropdownMenuContent);
-                expect(menu, findsOneWidget);
-                expect(find.byTooltip('Close'), findsNothing);
-                final bounds = tester.getRect(menu);
-                final screen = tester.view.physicalSize;
-                final mobile = platform != TargetPlatform.macOS;
-                final sheet = find.ancestor(
-                  of: menu,
-                  matching: find.byType(DSheetContent),
-                );
-                if (mobile) {
-                  expect(sheet, findsOneWidget);
-                  final content = tester.widget<DSheetContent>(sheet);
-                  expect(content.side, DSheetSide.bottom);
-                  expect(content.variant, DSheetVariant.adaptiveMenu);
-                  expect(content.semanticLabel, 'Profile');
-                  expect(content.showCloseButton, isFalse);
-                  expect(find.byType(DSheetHeader), findsOneWidget);
-                  final sheetBounds = tester.getRect(sheet);
-                  expect(sheetBounds.left, 0);
-                  expect(sheetBounds.right, screen.width);
-                  expect(sheetBounds.bottom, screen.height);
-                  final contentViewports = find.descendant(
-                    of: sheet,
-                    matching: find.byWidgetPredicate(
-                      (widget) =>
-                          widget is Scrollable &&
-                          axisDirectionToAxis(widget.axisDirection) ==
-                              Axis.vertical,
-                    ),
-                  );
-                  final contentBounds = contentViewports.evaluate().isEmpty
-                      ? bounds
-                      : tester.getRect(contentViewports.first);
-                  expect(
-                    contentBounds.bottom,
-                    lessThanOrEqualTo(screen.height - _foot + .01),
-                    reason:
-                        'the home-indicator area stays below the menu viewport',
-                  );
-                  expect(bounds.width, greaterThan(216));
-                  expect(
-                    find.byKey(const ValueKey('sheet-drag-handle')),
-                    findsOneWidget,
-                  );
-                } else {
-                  expect(sheet, findsNothing);
-                  expect(bounds.width, 216);
-                  final popup = tester.widget<DPopoverContent>(
-                    find.byType(DPopoverContent),
-                  );
-                  expect(popup.variant, DPopoverVariant.timeline);
-                }
-                expect(bounds.left, greaterThanOrEqualTo(mobile ? 0 : 5));
-                expect(
-                  bounds.right,
-                  lessThanOrEqualTo(screen.width - (mobile ? 0 : 5)),
-                );
-                expect(bounds.top, greaterThanOrEqualTo(59));
-                if (!mobile || scale == 1) {
-                  expect(
-                    bounds.bottom,
-                    lessThanOrEqualTo(screen.height - _foot),
-                  );
-                }
-                if (!mobile && scale == 1) {
-                  expect(bounds.top, closeTo(anchor.bottom + 8, .01));
-                  expect(
-                    direction == TextDirection.ltr ? bounds.right : bounds.left,
-                    direction == TextDirection.ltr ? anchor.right : anchor.left,
-                  );
-                }
-                final tokens = DTokens.of(
-                  tester.element(
-                    find.byKey(const ValueKey('user-menu-own-card')),
+              final menu = find.byType(DDropdownMenuContent);
+              expect(menu, findsOneWidget);
+              expect(find.byTooltip('Close'), findsNothing);
+              final bounds = tester.getRect(menu);
+              final screen = tester.view.physicalSize;
+              final mobile = platform != TargetPlatform.macOS;
+              final sheet = find.ancestor(
+                of: menu,
+                matching: find.byType(DSheetContent),
+              );
+              if (mobile) {
+                expect(sheet, findsOneWidget);
+                final content = tester.widget<DSheetContent>(sheet);
+                expect(content.side, DSheetSide.bottom);
+                expect(content.variant, DSheetVariant.adaptiveMenu);
+                expect(content.semanticLabel, 'Profile');
+                expect(content.showCloseButton, isFalse);
+                expect(find.byType(DSheetHeader), findsOneWidget);
+                final sheetBounds = tester.getRect(sheet);
+                expect(sheetBounds.left, 0);
+                expect(sheetBounds.right, screen.width);
+                expect(sheetBounds.bottom, screen.height);
+                final contentViewports = find.descendant(
+                  of: sheet,
+                  matching: find.byWidgetPredicate(
+                    (widget) =>
+                        widget is Scrollable &&
+                        axisDirectionToAxis(widget.axisDirection) ==
+                            Axis.vertical,
                   ),
                 );
-                final outerTokens = DTokens.of(tester.element(avatar));
+                final contentBounds = contentViewports.evaluate().isEmpty
+                    ? bounds
+                    : tester.getRect(contentViewports.first);
                 expect(
-                  tokens.mutedForeground,
-                  Color.lerp(
-                    outerTokens.background,
-                    outerTokens.foreground,
-                    .50,
-                  ),
+                  contentBounds.bottom,
+                  lessThanOrEqualTo(screen.height - _foot + .01),
+                  reason:
+                      'the home-indicator area stays below the menu viewport',
                 );
+                expect(bounds.width, greaterThan(216));
                 expect(
-                  tokens.success,
-                  Color.lerp(outerTokens.foreground, outerTokens.success, .50),
+                  find.byKey(const ValueKey('sheet-drag-handle')),
+                  findsOneWidget,
                 );
-                expect(
-                  tokens.destructive,
-                  Color.lerp(
-                    outerTokens.foreground,
-                    outerTokens.destructive,
-                    .50,
-                  ),
+              } else {
+                expect(sheet, findsNothing);
+                expect(bounds.width, 216);
+                final popup = tester.widget<DPopoverContent>(
+                  find.byType(DPopoverContent),
                 );
-                final ownCard = find.byKey(
-                  const ValueKey('user-menu-own-card'),
-                );
-                final accountAvatar = find.descendant(
-                  of: ownCard,
-                  matching: find.byType(DAvatar),
-                );
-                final avatarSize = Size.square(mobile ? 42 : 32 * scale);
-                expect(tester.getSize(accountAvatar), avatarSize);
-                expect(tester.getRect(accountAvatar).size, avatarSize);
-                final name = tester.widget<Text>(find.text('Ty'));
-                final handle = tester.widget<Text>(find.text('@tynaut'));
-                expect(name.style!.fontSize, mobile ? 17.5 : 13.5);
-                expect(name.style!.fontWeight, FontWeight.w600);
-                expect(handle.style!.fontSize, mobile ? 15.5 : 12);
-                final separators = find.descendant(
-                  of: menu,
-                  matching: find.byType(DDropdownMenuSeparator),
-                );
-                expect(separators, findsNWidgets(3));
-                for (final separator in separators.evaluate()) {
-                  final line = find.descendant(
-                    of: find.byWidget(separator.widget),
-                    matching: find.byType(ColoredBox),
-                  );
-                  final lineRect = tester.getRect(line);
-                  expect(lineRect.left - bounds.left, 15);
-                  expect(bounds.right - lineRect.right, 15);
-                  expect(lineRect.height, 1);
-                }
-                if (scale == 1) {
-                  final positions = [
-                    tester.getRect(ownCard),
-                    ...separators.evaluate().map(
-                      (element) =>
-                          tester.getRect(find.byWidget(element.widget)),
-                    ),
-                  ];
-                  expect(positions[1].top, closeTo(positions[0].bottom, .01));
-                  expect(
-                    positions[2].top,
-                    closeTo(
-                      tester
-                          .getRect(
-                            find.byKey(
-                              const ValueKey('pause-notifications-row'),
-                            ),
-                          )
-                          .bottom,
-                      .01,
-                    ),
-                  );
-                  expect(
-                    positions[3].top,
-                    closeTo(
-                      tester
-                          .getRect(
-                            find.byKey(
-                              const ValueKey('user-menu-row-preferences'),
-                            ),
-                          )
-                          .bottom,
-                      .01,
-                    ),
-                  );
-                }
-
-                double start(Rect rect) =>
-                    direction == TextDirection.ltr ? rect.left : rect.right;
-                double? labelStart;
-                for (final (label, key) in _rows) {
-                  final row = find.byKey(ValueKey(key));
-                  await tester.ensureVisible(row);
-                  await tester.pumpAndSettle();
-                  expect(row.hitTestable(), findsOneWidget);
-                  final textRect = tester.getRect(find.text(label));
-                  labelStart ??= start(textRect);
-                  expect(
-                    start(textRect),
-                    closeTo(labelStart, .01),
-                    reason: label,
-                  );
-                  if (scale == 1) {
-                    expect(
-                      tester.getRect(row).height,
-                      closeTo(mobile ? 41.5 : 33.5, .01),
-                    );
-                  }
-                  if (label == 'Drafts') {
-                    final count = tester.getRect(find.text('2'));
-                    expect(count.center.dy, closeTo(textRect.center.dy, 1));
-                  }
-                }
-                if (!mobile) expect(tester.getRect(menu), bounds);
-                expect(tester.takeException(), isNull);
-
-                if (scale == 1 && direction == TextDirection.ltr) {
-                  await _capture(
-                    tester,
-                    '${platform.name}-${dark ? 'dark' : 'light'}-${'standard'}',
-                  );
-                }
-                await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-                await tester.pumpAndSettle();
-                expect(menu, findsNothing);
-                final focus = tester.widget<DButton>(avatar).focusNode!;
-                if (!mobile) expect(focus.hasFocus, isTrue);
-                expect(tester.widget<DButton>(avatar).expanded, isFalse);
-                await tester.tap(avatar);
-                await tester.pumpAndSettle();
-                await tester.tapAt(
-                  Offset(
-                    20,
-                    mobile
-                        ? tester.getRect(sheet).top - 20
-                        : screen.height - 50,
-                  ),
-                );
-                await tester.pumpAndSettle();
-                expect(menu, findsNothing);
-                expect(controller.currentInstance!.user!.username, 'tynaut');
-              } finally {
-                debugDisableShadows = shadows;
+                expect(popup.variant, DPopoverVariant.timeline);
               }
-            },
-          );
+              expect(bounds.left, greaterThanOrEqualTo(mobile ? 0 : 5));
+              expect(
+                bounds.right,
+                lessThanOrEqualTo(screen.width - (mobile ? 0 : 5)),
+              );
+              expect(bounds.top, greaterThanOrEqualTo(59));
+              if (!mobile || scale == 1) {
+                expect(bounds.bottom, lessThanOrEqualTo(screen.height - _foot));
+              }
+              if (!mobile && scale == 1) {
+                expect(bounds.top, closeTo(anchor.bottom + 8, .01));
+                expect(
+                  direction == TextDirection.ltr ? bounds.right : bounds.left,
+                  direction == TextDirection.ltr ? anchor.right : anchor.left,
+                );
+              }
+              final tokens = DTokens.of(
+                tester.element(
+                  find.byKey(const ValueKey('user-menu-own-card')),
+                ),
+              );
+              final outerTokens = DTokens.of(tester.element(avatar));
+              expect(
+                tokens.mutedForeground,
+                Color.lerp(outerTokens.background, outerTokens.foreground, .50),
+              );
+              expect(
+                tokens.success,
+                Color.lerp(outerTokens.foreground, outerTokens.success, .50),
+              );
+              expect(
+                tokens.destructive,
+                Color.lerp(
+                  outerTokens.foreground,
+                  outerTokens.destructive,
+                  .50,
+                ),
+              );
+              final ownCard = find.byKey(const ValueKey('user-menu-own-card'));
+              final accountAvatar = find.descendant(
+                of: ownCard,
+                matching: find.byType(DAvatar),
+              );
+              final avatarSize = Size.square(mobile ? 42 : 32 * scale);
+              expect(
+                tester.getSize(accountAvatar),
+                avatarSize,
+                reason:
+                    '${platform.name}, dark $dark, ${direction.name}, ${scale}x',
+              );
+              expect(tester.getRect(accountAvatar).size, avatarSize);
+              final name = tester.widget<Text>(find.text('Ty'));
+              final handle = tester.widget<Text>(find.text('@tynaut'));
+              expect(name.style!.fontSize, mobile ? 17.5 : 13.5);
+              expect(name.style!.fontWeight, FontWeight.w600);
+              expect(handle.style!.fontSize, mobile ? 15.5 : 12);
+              final separators = find.descendant(
+                of: menu,
+                matching: find.byType(DDropdownMenuSeparator),
+              );
+              expect(separators, findsNWidgets(3));
+              for (final separator in separators.evaluate()) {
+                final line = find.descendant(
+                  of: find.byWidget(separator.widget),
+                  matching: find.byType(ColoredBox),
+                );
+                final lineRect = tester.getRect(line);
+                expect(lineRect.left - bounds.left, 15);
+                expect(bounds.right - lineRect.right, 15);
+                expect(lineRect.height, 1);
+              }
+              if (scale == 1) {
+                final positions = [
+                  tester.getRect(ownCard),
+                  ...separators.evaluate().map(
+                    (element) => tester.getRect(find.byWidget(element.widget)),
+                  ),
+                ];
+                expect(positions[1].top, closeTo(positions[0].bottom, .01));
+                expect(
+                  positions[2].top,
+                  closeTo(
+                    tester
+                        .getRect(
+                          find.byKey(const ValueKey('pause-notifications-row')),
+                        )
+                        .bottom,
+                    .01,
+                  ),
+                );
+                expect(
+                  positions[3].top,
+                  closeTo(
+                    tester
+                        .getRect(
+                          find.byKey(
+                            const ValueKey('user-menu-row-preferences'),
+                          ),
+                        )
+                        .bottom,
+                    .01,
+                  ),
+                );
+              }
+
+              double start(Rect rect) =>
+                  direction == TextDirection.ltr ? rect.left : rect.right;
+              double? labelStart;
+              for (final (label, key) in _rows) {
+                final row = find.byKey(ValueKey(key));
+                await tester.ensureVisible(row);
+                await tester.pumpAndSettle();
+                expect(row.hitTestable(), findsOneWidget);
+                final textRect = tester.getRect(find.text(label));
+                labelStart ??= start(textRect);
+                expect(
+                  start(textRect),
+                  closeTo(labelStart, .01),
+                  reason: label,
+                );
+                if (scale == 1) {
+                  expect(
+                    tester.getRect(row).height,
+                    closeTo(mobile ? 41.5 : 33.5, .01),
+                  );
+                }
+                if (label == 'Drafts') {
+                  final count = tester.getRect(find.text('2'));
+                  expect(count.center.dy, closeTo(textRect.center.dy, 1));
+                }
+              }
+              if (!mobile) expect(tester.getRect(menu), bounds);
+              expect(tester.takeException(), isNull);
+
+              if (scale == 1 && direction == TextDirection.ltr) {
+                await _capture(
+                  tester,
+                  '${platform.name}-${dark ? 'dark' : 'light'}-${'standard'}',
+                );
+              }
+              await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+              await tester.pumpAndSettle();
+              expect(menu, findsNothing);
+              final focus = tester.widget<DButton>(avatar).focusNode!;
+              if (!mobile) expect(focus.hasFocus, isTrue);
+              expect(tester.widget<DButton>(avatar).expanded, isFalse);
+              await tester.tap(avatar);
+              await tester.pumpAndSettle();
+              await tester.tapAt(
+                Offset(
+                  20,
+                  mobile ? tester.getRect(sheet).top - 20 : screen.height - 50,
+                ),
+              );
+              await tester.pumpAndSettle();
+              expect(menu, findsNothing);
+              expect(controller.currentInstance!.user!.username, 'tynaut');
+            } finally {
+              debugDisableShadows = shadows;
+            }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
         }
       }
-    }
+    });
   }
 
   for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
@@ -528,6 +521,7 @@ Future<ShellController> _pump(
   TextDirection direction = TextDirection.ltr,
   double scale = 1,
   bool reducedMotion = false,
+  bool prioritizeUsername = true,
   double height = 800,
 }) async {
   final size = Size(
@@ -543,14 +537,17 @@ Future<ShellController> _pump(
   tester.view.padding = const FakeViewPadding(top: 59, bottom: _foot);
   tester.view.viewPadding = const FakeViewPadding(top: 59, bottom: _foot);
   addTearDown(tester.view.reset);
-  const config = SiteConfig(userStatusEnabled: true);
+  final config = SiteConfig(
+    userStatusEnabled: true,
+    prioritizeUsernameInUx: prioritizeUsername,
+  );
   final controller = ShellController(
     instanceStore: FakeInstanceStore([
       instance('meta.example').copyWith(user: _user, config: config),
     ]),
     api: FakeDiscourseApi(
       user: _user,
-      siteConfigs: const {_site: config},
+      siteConfigs: {_site: config},
       doNotDisturbUntil: DateTime.now().add(const Duration(minutes: 30)),
     ),
     authenticator: FakeAuthenticator()..keys[_site] = 'key',
