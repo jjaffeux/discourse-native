@@ -49,14 +49,15 @@ void main() {
   Finder tagOption(String name) =>
       find.byKey(ValueKey(('tag-selector-option', name)));
 
-  for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
-    for (final (id, expected) in [
-      (2, <TopicCategory?>[]),
-      (1, <TopicCategory?>[support]),
-      (0, <TopicCategory?>[null]),
-    ]) {
-      testWidgets('local category option $id respects a query edited before '
-          'repaint on $platform', (tester) async {
+  testWidgets('local category options respect a query changed before repaint', (
+    tester,
+  ) async {
+    for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
+      for (final (id, expected) in [
+        (2, <TopicCategory?>[]),
+        (1, <TopicCategory?>[support]),
+        (0, <TopicCategory?>[null]),
+      ]) {
         final selections = <TopicCategory?>[];
         tester.view.physicalSize = platform == TargetPlatform.iOS
             ? const Size(390, 844)
@@ -88,7 +89,7 @@ void main() {
           'Support',
         );
         await tester.tap(oldOption);
-        expect(selections, expected);
+        expect(selections, expected, reason: 'option $id on $platform');
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         // A normal selection from the newly rendered local filter still works.
@@ -105,9 +106,11 @@ void main() {
         expect(selections, [...expected, designCategory]);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-      });
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     }
-  }
+  });
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     testWidgets('mobile tag sheet keeps its bounds as tags load on $platform', (
