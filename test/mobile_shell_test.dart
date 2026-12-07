@@ -3397,13 +3397,14 @@ void main() {
     );
   }
 
-  for (final width in [320.0, 600.0]) {
-    _mobileTest('navigation uses the full $width viewport with large text', (
-      tester,
-    ) async {
-      await pumpMobileShellFixture(tester, size: Size(width, 844));
+  _mobileTest('navigation uses the full viewport with large text', (
+    tester,
+  ) async {
+    await pumpMobileShellFixture(tester, size: const Size(320, 844));
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final width in [320.0, 600.0]) {
+      tester.view.physicalSize = Size(width, 844);
       tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
       final panel = tester.getRect(
         find.byKey(const ValueKey('mobile-content-panel')),
@@ -3445,8 +3446,13 @@ void main() {
       expect(_bar, findsNothing);
       expect(find.text('Shortcuts'), findsOneWidget);
       expect(tester.takeException(), isNull);
-    });
-  }
+
+      await _toggleNavigation(tester);
+      tester.platformDispatcher.clearTextScaleFactorTestValue();
+      await tester.pumpAndSettle();
+      _expectPage();
+    }
+  });
 
   _mobileTest('Forum destinations leave Chat for their own place', (
     tester,
@@ -6914,14 +6920,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final width in [320.0, 600.0]) {
-    _mobileTest('rail stays inside the $width viewport during swipes', (
+  _mobileTest('rail stays inside the viewport during swipes', (tester) async {
+    final shell = await pumpMobileShellFixture(
       tester,
-    ) async {
-      final shell = await pumpMobileShellFixture(
-        tester,
-        size: Size(width, 844),
-      );
+      size: const Size(320, 844),
+    );
+    for (final width in [320.0, 600.0]) {
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
       final header = tester.getRect(_header);
 
       void expectRailInsideViewport() {
@@ -6963,8 +6969,8 @@ void main() {
         }
       }
       expect(tester.takeException(), isNull);
-    });
-  }
+    }
+  });
 
   _mobileTest('rail swipes preserve Back and Forward visits', (tester) async {
     final shell = await pumpMobileShellFixture(tester);
