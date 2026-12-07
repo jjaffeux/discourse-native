@@ -19,14 +19,19 @@ const _timed = EventTopicData(
 const _title = 'Sales Stage Cross Functional';
 
 void main() {
-  for (final width in [320.0, 800.0]) {
-    testWidgets('event dates open the topic at $width', (tester) async {
-      final ports = EventTestPorts();
-      addTearDown(ports.close);
+  testWidgets('event dates open the topic before and after resize', (
+    tester,
+  ) async {
+    final ports = EventTestPorts();
+    addTearDown(ports.close);
+    await tester.binding.setSurfaceSize(const Size(320, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var opened = 0;
+    await _pump(tester, ports, onOpen: () => opened++);
+    for (final width in [320.0, 800.0]) {
       await tester.binding.setSurfaceSize(Size(width, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      var opened = 0;
-      await _pump(tester, ports, onOpen: () => opened++);
+      await tester.pumpAndSettle();
+      opened = 0;
       final summary = find.text(
         width < 600 ? 'Wed, Oct 14 · 8:00 PM' : 'Wed · 8:00 PM',
       );
@@ -57,8 +62,8 @@ void main() {
       expect(opened, 3);
       expect(find.byType(DDialogContent), findsNothing);
       expect(tester.takeException(), isNull);
-    });
-  }
+    }
+  });
 
   testWidgets('times follow the reader clock', (tester) async {
     final ports = EventTestPorts();
@@ -208,14 +213,14 @@ void main() {
   });
 
   for (final dark in [false, true]) {
-    for (final rtl in [false, true]) {
-      testWidgets('320px large-text range wraps, dark=$dark rtl=$rtl', (
-        tester,
-      ) async {
-        final ports = EventTestPorts();
-        addTearDown(ports.close);
-        await tester.binding.setSurfaceSize(const Size(320, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets('320px large-text range wraps in both directions, dark=$dark', (
+      tester,
+    ) async {
+      final ports = EventTestPorts();
+      addTearDown(ports.close);
+      await tester.binding.setSurfaceSize(const Size(320, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      for (final rtl in [false, true]) {
         var opened = 0;
         await _pump(
           tester,
@@ -240,8 +245,8 @@ void main() {
         expect(opened, 1);
         expect(find.text('Event schedule'), findsNothing);
         expect(tester.takeException(), isNull);
-      });
-    }
+      }
+    });
   }
 
   group('rebuild isolation', () {

@@ -39,13 +39,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final scale in [1.0, 2.0]) {
-    testWidgets('schedule skeleton fills resized viewports at $scale scale', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+  testWidgets('schedule skeleton fills resized viewports at both scales', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
 
+    for (final scale in [1.0, 2.0]) {
       for (final size in [
         const Size(390, 844),
         const Size(390, 1200),
@@ -86,6 +86,6 @@ void main() {
           bottom: size.height,
         );
       }
-    });
-  }
+    }
+  });
 }

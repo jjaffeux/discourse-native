@@ -72,17 +72,12 @@ void main() {
       ),
       isNull,
     );
-  });
-
-  test('blank onebox images do not resolve to the event topic page', () {
     for (final source in ['', '   ']) {
       final markup = _external().replaceFirst(
         '<h3>',
         '<img class="discourse-event-onebox__image" src="$source"><h3>',
       );
-      final element = html.parseFragment(markup).children.single;
-      final event = EventOneboxData.from(element, eventSite)!;
-      expect(event.image, isNull, reason: 'src="$source"');
+      expect(read(markup)!.image, isNull, reason: 'src="$source"');
     }
   });
 
