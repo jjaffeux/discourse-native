@@ -781,44 +781,45 @@ void main() {
       },
     );
 
-    for (final response in <Map<String, dynamic>>[
-      {},
-      {'success': 'not-OK'},
-      {
-        'group': {'id': 8, 'name': 'other'},
-      },
-      {
-        'group': {'id': 7, 'name': '../unsafe'},
-      },
-      {
-        'group': {'id': 7, 'name': ''},
-      },
-    ]) {
-      test('rejects malformed acknowledgment $response', () async {
-        final transport = _RecordingTransport()..writeResponse = response;
-        final api = GroupsApi(transport, const DiscourseModelCodec.core());
-        await expectLater(
-          api.updateGroup(
-            siteUrl: siteUrl,
-            apiKey: 'secret',
-            groupId: 7,
-            values: const {},
-          ),
-          throwsFormatException,
-        );
-      });
-      // Detail ignores acknowledgment flags; {} already covers no group.
-      if (!response.containsKey('success')) {
-        test('rejects malformed stable-ID detail $response', () async {
-          final transport = _RecordingTransport()..getResponse = response;
+    test(
+      'malformed group acknowledgments and identities fail decoding',
+      () async {
+        for (final response in <Map<String, dynamic>>[
+          {},
+          {'success': 'not-OK'},
+          {
+            'group': {'id': 8, 'name': 'other'},
+          },
+          {
+            'group': {'id': 7, 'name': '../unsafe'},
+          },
+          {
+            'group': {'id': 7, 'name': ''},
+          },
+        ]) {
+          final transport = _RecordingTransport()..writeResponse = response;
           final api = GroupsApi(transport, const DiscourseModelCodec.core());
           await expectLater(
-            api.detailById(siteUrl: siteUrl, apiKey: 'secret', groupId: 7),
+            api.updateGroup(
+              siteUrl: siteUrl,
+              apiKey: 'secret',
+              groupId: 7,
+              values: const {},
+            ),
             throwsFormatException,
           );
-        });
-      }
-    }
+          // Detail does not interpret acknowledgment flags.
+          if (!response.containsKey('success')) {
+            final transport = _RecordingTransport()..getResponse = response;
+            final api = GroupsApi(transport, const DiscourseModelCodec.core());
+            await expectLater(
+              api.detailById(siteUrl: siteUrl, apiKey: 'secret', groupId: 7),
+              throwsFormatException,
+            );
+          }
+        }
+      },
+    );
 
     test(
       'explicit acknowledgment ignores an unusable optional group identity',
