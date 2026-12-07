@@ -97,10 +97,10 @@ void main() {
     }),
   );
 
-  for (final target in ['option', 'create']) {
-    testWidgets(
-      'Native header rejects a stale $target tap before repaint',
-      (tester) async {
+  testWidgets(
+    'topic header rejects stale tag choices and creation before repaint',
+    (tester) async {
+      for (final target in ['option', 'create']) {
         final api = _TagsApi();
         final shell = await _fixture(api);
         await _pumpReader(tester, shell);
@@ -118,7 +118,7 @@ void main() {
         await tester.enterText(query, 'new-tag');
         await tester.tap(stale);
         await _settle(tester);
-        expect(api.requests, isEmpty);
+        expect(api.requests, isEmpty, reason: target);
         expect(shell.currentTopic?.tags, [_existing]);
         expect(query, findsOneWidget);
         api.release.complete();
@@ -137,13 +137,15 @@ void main() {
           'new-tag',
         ]);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
 }
 
 Future<void> _open(WidgetTester tester) async {
