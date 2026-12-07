@@ -99,11 +99,10 @@ void main({Size? shortTopicViewport}) {
       expect(tester.takeException(), isNull);
     }, variant: TargetPlatformVariant.all());
 
-    for (final revealing in [false, true]) {
-      testWidgets(
-        'paging during header motion retains the physical post anchor '
-        '(inbox: $inbox, revealing: $revealing)',
-        (tester) async {
+    testWidgets(
+      'paging holds the post anchor while the header hides or reveals',
+      (tester) async {
+        for (final revealing in [false, true]) {
           final gate = Completer<void>();
           final controller = await mixedTopicScrollController(
             api: FakeDiscourseApi(postGate: gate, topics: {}, postsById: {}),
@@ -161,7 +160,7 @@ void main({Size? shortTopicViewport}) {
             expect(
               tester.getTopLeft(post).dy,
               closeTo(top, 1),
-              reason: 'frame $frame',
+              reason: 'inbox=$inbox revealing=$revealing at frame $frame',
             );
           }
           await tester.pumpAndSettle();
@@ -172,9 +171,11 @@ void main({Size? shortTopicViewport}) {
             expect(header.visibleExtent, 0);
           }
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   }
 }
 
