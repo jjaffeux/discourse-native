@@ -57,13 +57,13 @@ void main() {
     );
   });
 
-  for (final (type, value) in <(String, Object)>[
-    ('bool', true),
-    ('int', 42),
-    ('double', 1.5),
-    ('list', <String>[_privateValue]),
-  ]) {
-    test('$type choices decode as absent without overwriting', () async {
+  test('wrong-type bookmark values decode as absent without a write', () async {
+    for (final (type, value) in <(String, Object)>[
+      ('bool', true),
+      ('int', 42),
+      ('double', 1.5),
+      ('list', <String>[_privateValue]),
+    ]) {
       SharedPreferences.setMockInitialValues({
         _legacyKey: value,
         'unrelated': 'kept',
@@ -73,10 +73,10 @@ void main() {
 
       final preferences = await SharedPreferences.getInstance();
       await preferences.reload();
-      expect(preferences.get(_legacyKey), value);
+      expect(preferences.get(_legacyKey), value, reason: type);
       expect(preferences.getString('unrelated'), 'kept');
-    });
-  }
+    }
+  });
 
   test(
     'platform read failures decode as absent and can retry without writing',
