@@ -25,10 +25,10 @@ void main() {
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
   for (final source in ['menu', 'URL']) {
-    for (final privateMessage in [false, true]) {
-      testWidgets(
-        '$source notification keeps its skeleton in place (PM: $privateMessage)',
-        (tester) async {
+    testWidgets(
+      '$source notifications keep topic and private message skeletons in place',
+      (tester) async {
+        for (final privateMessage in [false, true]) {
           final gate = Completer<void>();
           final shell = await pumpMobileShellFixture(
             tester,
@@ -120,7 +120,11 @@ void main() {
           await tester.pumpAndSettle();
           expect(skeleton, findsNothing);
           expect(shell.currentContent?.postNumber, 12);
-          expect(shell.currentTopic?.privateMessage, privateMessage);
+          expect(
+            shell.currentTopic?.privateMessage,
+            privateMessage,
+            reason: 'PM: $privateMessage',
+          );
           final targetPost = find.byKey(const ValueKey(12));
           expect(targetPost, findsOneWidget);
           expect(
@@ -130,12 +134,14 @@ void main() {
             isTrue,
           );
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
+    );
   }
 }
