@@ -805,72 +805,73 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   });
 
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final action in ['composer-category-action', 'composer-add-tag']) {
-      testWidgets(
-        '$action swipe continues down through dismissal on $platform',
-        (tester) async {
-          tester.view.physicalSize = const Size(390, 844);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
-          await pumpComposer(tester, platform: platform);
-          await open(tester, ValueKey(action));
-          await tester.pump(const Duration(milliseconds: 400));
+  testWidgets('phone composer picker swipes continue through dismissal', (
+    tester,
+  ) async {
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      for (final action in ['composer-category-action', 'composer-add-tag']) {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await pumpComposer(tester, platform: platform);
+        await open(tester, ValueKey(action));
+        await tester.pump(const Duration(milliseconds: 400));
 
-          final sheet = find.byType(DSheetContent);
-          // The tag picker is a titleless adaptive sheet; its grabber leads.
-          final grip = action == 'composer-add-tag'
-              ? find.descendant(
-                  of: sheet,
-                  matching: find.byKey(const ValueKey('sheet-drag-handle')),
-                )
-              : find.byType(DSheetTitle);
-          // Release while part of the sheet is still on screen, so the exit
-          // that must keep the release velocity is a visible one.
-          final samples = math.min(
-            24,
-            (tester.getSize(sheet).height * .6 / 12).floor(),
+        final sheet = find.byType(DSheetContent);
+        // The tag picker is a titleless adaptive sheet; its grabber leads.
+        final grip = action == 'composer-add-tag'
+            ? find.descendant(
+                of: sheet,
+                matching: find.byKey(const ValueKey('sheet-drag-handle')),
+              )
+            : find.byType(DSheetTitle);
+        // Release while part of the sheet is still on screen, so the exit
+        // that must keep the release velocity is a visible one.
+        final samples = math.min(
+          24,
+          (tester.getSize(sheet).height * .6 / 12).floor(),
+        );
+        final gesture = await tester.startGesture(tester.getCenter(grip));
+        var elapsed = Duration.zero;
+        for (var sample = 0; sample < samples; sample++) {
+          elapsed += const Duration(milliseconds: 8);
+          await gesture.moveBy(const Offset(0, 12), timeStamp: elapsed);
+          await tester.pump(const Duration(milliseconds: 8));
+        }
+        var previousTop = tester.getTopLeft(sheet).dy;
+        var previousSpeed = 1500.0;
+        var moving = false;
+        await gesture.up(timeStamp: elapsed);
+
+        for (var frame = 0; frame < 30; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          if (sheet.evaluate().isEmpty) break;
+          final top = tester.getTopLeft(sheet).dy;
+          expect(
+            top,
+            greaterThanOrEqualTo(previousTop - .01),
+            reason:
+                'The sheet must not move upward after release (frame $frame).',
           );
-          final gesture = await tester.startGesture(tester.getCenter(grip));
-          var elapsed = Duration.zero;
-          for (var sample = 0; sample < samples; sample++) {
-            elapsed += const Duration(milliseconds: 8);
-            await gesture.moveBy(const Offset(0, 12), timeStamp: elapsed);
-            await tester.pump(const Duration(milliseconds: 8));
+          // Controlled picker owners first propagate the close request.
+          // Once the exit starts, it must retain the release velocity.
+          if (top > previousTop + .01 || moving) {
+            moving = true;
+            final speed = (top - previousTop) / .016;
+            expect(speed, greaterThanOrEqualTo(previousSpeed - 5));
+            previousSpeed = speed;
           }
-          var previousTop = tester.getTopLeft(sheet).dy;
-          var previousSpeed = 1500.0;
-          var moving = false;
-          await gesture.up(timeStamp: elapsed);
-
-          for (var frame = 0; frame < 30; frame++) {
-            await tester.pump(const Duration(milliseconds: 16));
-            if (sheet.evaluate().isEmpty) break;
-            final top = tester.getTopLeft(sheet).dy;
-            expect(
-              top,
-              greaterThanOrEqualTo(previousTop - .01),
-              reason:
-                  'The sheet must not move upward after release (frame $frame).',
-            );
-            // Controlled picker owners first propagate the close request.
-            // Once the exit starts, it must retain the release velocity.
-            if (top > previousTop + .01 || moving) {
-              moving = true;
-              final speed = (top - previousTop) / .016;
-              expect(speed, greaterThanOrEqualTo(previousSpeed - 5));
-              previousSpeed = speed;
-            }
-            previousTop = top;
-          }
-          expect(moving, isTrue);
-          expect(previousTop + previousSpeed * .032, greaterThanOrEqualTo(844));
-          expect(sheet, findsNothing);
-          expect(tester.takeException(), isNull);
-        },
-      );
+          previousTop = top;
+        }
+        expect(moving, isTrue);
+        expect(previousTop + previousSpeed * .032, greaterThanOrEqualTo(844));
+        expect(sheet, findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     }
-  }
+  });
 
   testWidgets('the tag selector uses the same dropdown on touch', (
     tester,
