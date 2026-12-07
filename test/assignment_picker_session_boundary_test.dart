@@ -327,10 +327,11 @@ void main() {
     });
   }
 
-  for (final action in ['search', 'save', 'remove']) {
-    for (final dispose in [false, true]) {
-      testWidgets('$action refuses a picker whose plugin controller was '
-          '${dispose ? 'disposed' : 'replaced'}', (tester) async {
+  testWidgets('each assignment action rejects a retired plugin controller', (
+    tester,
+  ) async {
+    for (final action in ['search', 'save', 'remove']) {
+      for (final dispose in [false, true]) {
         final first = await _fixture(tester);
         await tester.pumpWidget(first.host());
         await _openAndSelect(tester);
@@ -350,7 +351,11 @@ void main() {
 
         first.expectNoCalls();
         second.expectNoCalls();
-        expect(find.text(_forbidden), findsOneWidget);
+        expect(
+          find.text(_forbidden),
+          findsOneWidget,
+          reason: '$action dispose=$dispose',
+        );
         await _close(tester);
         if (dispose) await tester.pumpWidget(second.host());
         await _openAndSelect(tester);
@@ -359,9 +364,11 @@ void main() {
         second.clearCalls();
         await _act(tester, action);
         _expectAction(second, action, apiKey: 'original-key');
-      });
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     }
-  }
+  });
 
   for (final reconnect in [false, true]) {
     testWidgets(
