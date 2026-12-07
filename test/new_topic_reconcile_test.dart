@@ -598,46 +598,38 @@ void main() {
     expect(api.topicCreates, hasLength(1));
   });
 
-  test('a create the site refused is not looked for', () async {
-    final composer = await compose('Printer is on fire', 'Please send help.');
-    api.createLands = false;
-    api.createFailure = const WriteException(
-      WriteFailure.validation,
-      errors: ['Title is too short'],
-    );
-    final draftReads = api.draftReads.length;
-    final topicListReads = api.topicListReads.length;
+  test(
+    'a definitive refusal leaves the draft editable without reconciliation',
+    () async {
+      final composer = await compose('Printer is on fire', 'Please send help.');
+      api.createLands = false;
+      for (final (failure, message) in const [
+        (
+          WriteException(
+            WriteFailure.validation,
+            errors: ['Title is too short'],
+          ),
+          'Title is too short',
+        ),
+        (
+          WriteException(WriteFailure.unreachable, notSent: true),
+          "Couldn't reach the site. Nothing was posted.",
+        ),
+      ]) {
+        api.createFailure = failure;
+        final creates = api.topicCreates.length;
+        final draftReads = api.draftReads.length;
+        final topicListReads = api.topicListReads.length;
 
-    await shell.submitComposer();
+        await shell.submitComposer();
 
-    expect(api.topicCreates, hasLength(1));
-    expect(api.draftReads, hasLength(draftReads));
-    expect(api.topicListReads, hasLength(topicListReads));
-    expect(composer.state, ComposerState.editing);
-    expect(composer.canSubmit, isTrue);
-    expect(composer.error?.message, 'Title is too short');
-  });
-
-  test('a create that never reached the site is not looked for', () async {
-    final composer = await compose('Printer is on fire', 'Please send help.');
-    api.createLands = false;
-    api.createFailure = const WriteException(
-      WriteFailure.unreachable,
-      notSent: true,
-    );
-    final draftReads = api.draftReads.length;
-    final topicListReads = api.topicListReads.length;
-
-    await shell.submitComposer();
-
-    expect(api.topicCreates, hasLength(1));
-    expect(api.draftReads, hasLength(draftReads));
-    expect(api.topicListReads, hasLength(topicListReads));
-    expect(composer.state, ComposerState.editing);
-    expect(composer.canSubmit, isTrue);
-    expect(
-      composer.error?.message,
-      "Couldn't reach the site. Nothing was posted.",
-    );
-  });
+        expect(api.topicCreates, hasLength(creates + 1), reason: message);
+        expect(api.draftReads, hasLength(draftReads));
+        expect(api.topicListReads, hasLength(topicListReads));
+        expect(composer.state, ComposerState.editing);
+        expect(composer.canSubmit, isTrue);
+        expect(composer.error?.message, message);
+      }
+    },
+  );
 }
