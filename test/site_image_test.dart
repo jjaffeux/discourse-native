@@ -195,38 +195,69 @@ void main() {
       ),
     ];
 
-    for (final site in sites) {
-      testWidgets('${site.name} decodes near its drawn size', (tester) async {
-        await _pumpCover(tester, site, width: 400);
+    testWidgets(
+      'each uploaded cover stays within its drawn-size decode budget',
+      (tester) async {
+        for (final (index, site) in sites.indexed) {
+          if (index > 0) {
+            ports.close();
+            ports = EventTestPorts();
+            PaintingBinding.instance.imageCache.clear();
+          }
+          await _pumpCover(tester, site, width: 400);
 
-        final bytes = PaintingBinding.instance.imageCache.currentSizeBytes;
-        // ignore: avoid_print
-        print('PERF_PROOF cover-decode ${site.name}_decoded_bytes=$bytes');
-        expect(bytes, lessThanOrEqualTo(site.budget));
-      });
+          final bytes = PaintingBinding.instance.imageCache.currentSizeBytes;
+          // ignore: avoid_print
+          print('PERF_PROOF cover-decode ${site.name}_decoded_bytes=$bytes');
+          expect(bytes, lessThanOrEqualTo(site.budget), reason: site.name);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
 
-      testWidgets('${site.name} stays sharp at every laid-out width', (
-        tester,
-      ) async {
+    testWidgets('each uploaded cover remains sharp at all supported widths', (
+      tester,
+    ) async {
+      for (final (index, site) in sites.indexed) {
+        if (index > 0) {
+          ports.close();
+          ports = EventTestPorts();
+          PaintingBinding.instance.imageCache.clear();
+        }
         for (final width in [320.0, 400.0, 900.0]) {
           PaintingBinding.instance.imageCache.clear();
           await _pumpCover(tester, site, width: width);
 
           _expectSharp(tester, _coverSource);
         }
-      });
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    });
 
-      testWidgets('${site.name} never upscales a small source', (tester) async {
-        final image = await _pumpCover(
-          tester,
-          site,
-          width: 900,
-          source: const Size(60, 30),
-        );
+    testWidgets(
+      'each uploaded cover preserves a small source without upscaling',
+      (tester) async {
+        for (final (index, site) in sites.indexed) {
+          if (index > 0) {
+            ports.close();
+            ports = EventTestPorts();
+            PaintingBinding.instance.imageCache.clear();
+          }
+          final image = await _pumpCover(
+            tester,
+            site,
+            width: 900,
+            source: const Size(60, 30),
+          );
 
-        expect((image.width, image.height), (60, 30));
-      });
-    }
+          expect((image.width, image.height), (60, 30), reason: site.name);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
 
     testWidgets('a resized card decodes again only past a coarse step', (
       tester,
