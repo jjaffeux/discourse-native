@@ -204,20 +204,24 @@ void main() {
     },
   );
 
-  for (final path in [
-    'https://other.example/chat/c/-/9',
-    '//other.example/chat/c/-/9',
-    '/chat',
-    '/chat/c/-/9/t/4',
-    '/chat/c/-/9/5',
-    '/chat/c/-/9/info/members',
-    '/chat/c/-/9?other=1',
-    '/chat/c/-/9#message',
-  ]) {
-    test('does not use an unsupported or nonlocal homepage path $path', () {
-      expect(const ChatPlugin().homepage(_config(path: path), _user), isNull);
-    });
-  }
+  test('does not use unsupported or nonlocal Chat homepage paths', () {
+    for (final path in [
+      'https://other.example/chat/c/-/9',
+      '//other.example/chat/c/-/9',
+      '/chat',
+      '/chat/c/-/9/t/4',
+      '/chat/c/-/9/5',
+      '/chat/c/-/9/info/members',
+      '/chat/c/-/9?other=1',
+      '/chat/c/-/9#message',
+    ]) {
+      expect(
+        const ChatPlugin().homepage(_config(path: path), _user),
+        isNull,
+        reason: path,
+      );
+    }
+  });
 
   for (final guest in [false, true]) {
     test(
