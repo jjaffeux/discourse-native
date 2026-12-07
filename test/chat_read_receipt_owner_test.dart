@@ -284,13 +284,13 @@ void main() {
       },
     );
 
-    for (final failure in [
-      const WriteException(WriteFailure.unreachable, notSent: true),
-      const WriteException(WriteFailure.unreachable),
-    ]) {
-      test(
-        '${target.storageKey} retries ${failure.notSent ? 'unsent' : 'uncertain'} delivery only on another observation',
-        () async {
+    test(
+      '${target.storageKey} retries unsent and uncertain writes only on another observation',
+      () async {
+        for (final failure in [
+          const WriteException(WriteFailure.unreachable, notSent: true),
+          const WriteException(WriteFailure.unreachable),
+        ]) {
           final fixture = _ReadFixture(target)..api.readFailure = failure;
 
           await fixture.observe(3);
@@ -303,12 +303,15 @@ void main() {
           await fixture.observe(3);
           await fixture.observe(3);
 
-          expect(fixture.api.attempts, [3, 3]);
+          expect(fixture.api.attempts, [
+            3,
+            3,
+          ], reason: 'notSent=${failure.notSent}');
           expect(fixture.lastRead, 3);
           expect(fixture.owner.preventsEviction, isFalse);
-        },
-      );
-    }
+        }
+      },
+    );
 
     test(
       '${target.storageKey} retry preserves newer visible progress',
@@ -488,10 +491,10 @@ void main() {
       },
     );
 
-    for (final retire in [false, true]) {
-      test(
-        '${target.storageKey} disowns credentials after ${retire ? 'retirement' : 'account replacement'}',
-        () async {
+    test(
+      '${target.storageKey} disowns credentials after retirement and replacement',
+      () async {
+        for (final retire in [false, true]) {
           final credentials = _HeldCredentials()..keys[_site] = 'account-a';
           final requests = FakePluginRequestHost(credentials: credentials);
           final api = _ReadApi();
@@ -531,13 +534,13 @@ void main() {
           await reading;
 
           expect(completed, isTrue);
-          expect(api.chatReadsMarked, isEmpty);
+          expect(api.chatReadsMarked, isEmpty, reason: 'retire=$retire');
           expect(api.threadReads, isEmpty);
           expect(publications, 1);
           expect(owner.preventsEviction, isFalse);
-        },
-      );
-    }
+        }
+      },
+    );
   }
 }
 
