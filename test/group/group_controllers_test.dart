@@ -374,59 +374,63 @@ void main() {
   });
 
   group('GroupInviteController', () {
-    for (final (description, message) in [
-      ('astral', '😀' * 1000),
-      ('combining', 'e\u0301' * 500),
-    ]) {
-      test('invitation accepts $description at the scalar limit', () async {
-        String? submitted;
-        final controller = GroupInviteController(
-          siteUrl: 'https://meta.discourse.org',
-          createInvite: ({email, customMessage}) async {
-            submitted = customMessage;
-            return const GroupInvite(id: 8);
-          },
-        );
-        addTearDown(controller.dispose);
-        controller.email.text = 'member@example.com';
-        controller.message.text = message;
+    test('invitation accepts Unicode messages at the scalar limit', () async {
+      String? submitted;
+      final controller = GroupInviteController(
+        siteUrl: 'https://meta.discourse.org',
+        createInvite: ({email, customMessage}) async {
+          submitted = customMessage;
+          return const GroupInvite(id: 8);
+        },
+      );
+      addTearDown(controller.dispose);
+      controller.email.text = 'member@example.com';
 
-        expect(await controller.create(), GroupInviteSubmission.sent);
-        expect(submitted, message);
+      for (final (description, message) in [
+        ('astral', '😀' * 1000),
+        ('combining', 'e\u0301' * 500),
+      ]) {
+        controller.message.text = message;
+        expect(
+          await controller.create(),
+          GroupInviteSubmission.sent,
+          reason: description,
+        );
+        expect(submitted, message, reason: description);
         expect(controller.error, isNull);
         expect(controller.saving, isFalse);
-      });
-    }
+      }
+    });
 
-    for (final (description, message) in [
-      ('astral', '😀' * 1001),
-      ('combining', '${'e\u0301' * 500}e'),
-    ]) {
-      test('invitation explains overlimit $description and retries', () async {
-        var calls = 0;
-        final controller = GroupInviteController(
-          siteUrl: 'https://meta.discourse.org',
-          createInvite: ({email, customMessage}) async {
-            calls++;
-            return const GroupInvite(id: 8);
-          },
-        );
-        addTearDown(controller.dispose);
-        controller.email.text = 'member@example.com';
+    test('invitation explains the Unicode limit and permits retry', () async {
+      final submitted = <String?>[];
+      final controller = GroupInviteController(
+        siteUrl: 'https://meta.discourse.org',
+        createInvite: ({email, customMessage}) async {
+          submitted.add(customMessage);
+          return const GroupInvite(id: 8);
+        },
+      );
+      addTearDown(controller.dispose);
+      controller.email.text = 'member@example.com';
+
+      for (final (index, message) in [
+        '😀' * 1001,
+        '${'e\u0301' * 500}e',
+      ].indexed) {
         controller.message.text = message;
-
         expect(await controller.create(), GroupInviteSubmission.failed);
         expect(controller.error, 'Use 1000 characters or fewer.');
         expect(controller.message.text, message);
         expect(controller.saving, isFalse);
-        expect(calls, 0);
+        expect(submitted, hasLength(index));
 
         controller.message.text = 'Welcome!';
         expect(await controller.create(), GroupInviteSubmission.sent);
         expect(controller.error, isNull);
-        expect(calls, 1);
-      });
-    }
+        expect(submitted, hasLength(index + 1));
+      }
+    });
 
     test('blank messages are omitted for email-less links', () async {
       String? submitted = 'unset';
@@ -616,8 +620,9 @@ void main() {
       });
     }
 
-    for (final invalid in ['0', '-1', '12,,35', '9223372036854775808']) {
-      test('invalid category IDs $invalid stay local', () async {
+    test(
+      'invalid category IDs stay local until the field is corrected',
+      () async {
         var writes = 0;
         final controller = GroupManageController(
           group: const Group(
@@ -632,17 +637,21 @@ void main() {
           },
         );
         addTearDown(controller.dispose);
-        controller.textController('watching_category_ids').text = invalid;
-        expect(await controller.submit(), isFalse);
-        expect(writes, 0);
-        expect(
-          controller.textController('watching_category_ids').text,
-          invalid,
-        );
-        expect(controller.snapshot.fieldErrors, {
-          'watching_category_ids':
-              'Enter positive numeric IDs, separated by commas.',
-        });
+
+        for (final invalid in ['0', '-1', '12,,35', '9223372036854775808']) {
+          controller.textController('watching_category_ids').text = invalid;
+          expect(await controller.submit(), isFalse);
+          expect(writes, 0);
+          expect(
+            controller.textController('watching_category_ids').text,
+            invalid,
+          );
+          expect(controller.snapshot.fieldErrors, {
+            'watching_category_ids':
+                'Enter positive numeric IDs, separated by commas.',
+          });
+        }
+
         controller.textController('watching_category_ids').text = ' 12, 35 ';
         expect(controller.snapshot.fieldErrors, isEmpty);
         expect(await controller.submit(), isTrue);
@@ -656,8 +665,9 @@ void main() {
           controller.buildUpdate().values['watching_category_ids'],
           isEmpty,
         );
-      });
-    }
+      },
+    );
+
     for (final (admin, capability) in [(false, true), (true, false)]) {
       test(
         'withheld associated IDs do not block allowed membership saves admin=$admin capability=$capability',
@@ -686,25 +696,26 @@ void main() {
         },
       );
     }
-    for (final invalid in ['58.7', '']) {
-      test('SMTP port $invalid cannot submit null while enabled', () async {
-        var writes = 0;
-        final controller = GroupManageController(
-          group: const Group(
-            id: 9,
-            name: 'support',
-            smtpEnabled: true,
-            smtpPort: 587,
-          ),
-          currentUserAdmin: true,
-          currentUserStaff: true,
-          subsection: GroupRoute.email,
-          onSubmit: (_) async {
-            writes++;
-            return const GroupWriteAccepted<void>(null);
-          },
-        );
-        addTearDown(controller.dispose);
+    test('an enabled SMTP port must be a whole number before saving', () async {
+      var writes = 0;
+      final controller = GroupManageController(
+        group: const Group(
+          id: 9,
+          name: 'support',
+          smtpEnabled: true,
+          smtpPort: 587,
+        ),
+        currentUserAdmin: true,
+        currentUserStaff: true,
+        subsection: GroupRoute.email,
+        onSubmit: (_) async {
+          writes++;
+          return const GroupWriteAccepted<void>(null);
+        },
+      );
+      addTearDown(controller.dispose);
+
+      for (final invalid in ['58.7', '']) {
         controller.textController('smtp_port').text = invalid;
         expect(await controller.submit(), isFalse);
         expect(writes, 0);
@@ -713,13 +724,14 @@ void main() {
           controller.snapshot.fieldErrors['smtp_port'],
           'Enter a valid whole number.',
         );
-        controller.textController('smtp_port').text = ' 465 ';
-        expect(controller.snapshot.fieldErrors, isEmpty);
-        expect(await controller.submit(), isTrue);
-        expect(writes, 1);
-        expect(controller.buildUpdate().values['smtp_port'], 465);
-      });
-    }
+      }
+
+      controller.textController('smtp_port').text = ' 465 ';
+      expect(controller.snapshot.fieldErrors, isEmpty);
+      expect(await controller.submit(), isTrue);
+      expect(writes, 1);
+      expect(controller.buildUpdate().values['smtp_port'], 465);
+    });
 
     test('deliberate SMTP disable discards a malformed port', () async {
       final controller = GroupManageController(
