@@ -1273,10 +1273,11 @@ void main() {
     expect(find.byKey(const ValueKey('chat-move-selection')), findsNothing);
   });
 
-  for (final width in [320.0, 1000.0]) {
-    testWidgets(
-      'moderator selection actions fit a ${width}px thread at 200% text',
-      (tester) async {
+  testWidgets(
+    'moderator selection actions fit narrow and wide threads at 200% text',
+    (tester) async {
+      for (final width in [320.0, 1000.0]) {
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
         final fixture = await _fixture(
           channels: const [
             ChatChannel(
@@ -1326,7 +1327,6 @@ void main() {
         );
         final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
         await mouse.addPointer(location: Offset.zero);
-        addTearDown(mouse.removePointer);
         await mouse.moveTo(tester.getCenter(reply));
         await tester.pump();
         final more = find.byKey(const ValueKey('chat-message-more-actions-51'));
@@ -1372,14 +1372,17 @@ void main() {
           find.byKey(const ValueKey('chat-message-selection-bar')),
           findsNothing,
         );
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        await mouse.removePointer();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
   testWidgets('Arrow Up edits the last current-user message in a thread', (
     tester,
