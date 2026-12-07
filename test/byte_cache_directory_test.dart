@@ -82,29 +82,29 @@ void main() {
       expect(decode(bytes, count: -1), isNull);
     });
 
-    for (final mask in [
-      0x20000409,
-      0xa0000408,
-      0xa0000401,
-      0xa0000009,
-      0xa000040b,
-    ]) {
-      test('rejects missing or unexpected common attributes $mask', () {
+    test('rejects each missing or unexpected common attribute', () {
+      for (final mask in [
+        0x20000409,
+        0xa0000408,
+        0xa0000401,
+        0xa0000009,
+        0xa000040b,
+      ]) {
         final bytes = _record();
         ByteData.sublistView(bytes).setUint32(4, mask, Endian.host);
 
-        expect(decode(bytes), isNull);
-      });
-    }
+        expect(decode(bytes), isNull, reason: '$mask');
+      }
+    });
 
-    for (final field in [8, 12, 16, 20]) {
-      test('rejects unexpected returned attribute group at $field', () {
+    test('rejects each unexpected returned attribute group', () {
+      for (final field in [8, 12, 16, 20]) {
         final bytes = _record();
         ByteData.sublistView(bytes).setUint32(field, 1, Endian.host);
 
-        expect(decode(bytes), isNull);
-      });
-    }
+        expect(decode(bytes), isNull, reason: '$field');
+      }
+    });
 
     test('rejects a missing logical size and per-entry errors', () {
       final missingSize = _record();
@@ -116,20 +116,20 @@ void main() {
       expect(decode(failed), isNull);
     });
 
-    for (final offset in [-100, 28, 1000]) {
-      test('rejects a name reference outside its record $offset', () {
+    test('rejects name references outside their records', () {
+      for (final offset in [-100, 28, 1000]) {
         final bytes = _record();
         ByteData.sublistView(bytes).setInt32(28, offset, Endian.host);
 
-        expect(decode(bytes), isNull);
-      });
-    }
+        expect(decode(bytes), isNull, reason: '$offset');
+      }
+    });
 
-    for (final name in ['', '.', '..', 'nested/entry.bin', 'a\u0000.bin']) {
-      test('rejects unsafe or empty name ${jsonEncode(name)}', () {
-        expect(decode(_record(name: name)), isNull);
-      });
-    }
+    test('rejects each unsafe or empty name', () {
+      for (final name in ['', '.', '..', 'nested/entry.bin', 'a\u0000.bin']) {
+        expect(decode(_record(name: name)), isNull, reason: jsonEncode(name));
+      }
+    });
 
     test('rejects malformed UTF-8, terminators and name lengths', () {
       final invalidUtf8 = _record();
