@@ -182,16 +182,16 @@ void main() {
   );
 
   for (final operation in ['catalogue', 'invitation']) {
-    for (final retirement in [
-      'account',
-      'room',
-      'surface',
-      'permission',
-      'disposed',
-    ]) {
-      test(
-        '$retirement retirement during credentials prevents $operation request',
-        () async {
+    test(
+      'retirement during credentials prevents $operation requests',
+      () async {
+        for (final retirement in [
+          'account',
+          'room',
+          'surface',
+          'permission',
+          'disposed',
+        ]) {
           final h = AgentHarness();
           addTearDown(h.close);
           await h.load();
@@ -229,12 +229,12 @@ void main() {
           final previous = h.transport.requests.length;
           gate.complete();
           await pending;
-          expect(h.transport.requests.length, previous);
-          expect(invitation.sent, isFalse);
+          expect(h.transport.requests.length, previous, reason: retirement);
+          expect(invitation.sent, isFalse, reason: retirement);
           if (retirement != 'disposed') invitation.dispose();
-        },
-      );
-    }
+        }
+      },
+    );
   }
 
   test(
