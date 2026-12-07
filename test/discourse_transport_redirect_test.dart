@@ -117,8 +117,10 @@ void main() {
       });
     }
 
-    for (final statusCode in [301, 302, 303, 307, 308]) {
-      test('follows a relative $statusCode and preserves headers', () async {
+    test(
+      'relative redirects preserve headers for every supported status',
+      () async {
+        late int redirectStatus;
         final requested = <Uri>[];
         final transport = DiscourseTransport.create(
           client: MockClient((request) async {
@@ -130,7 +132,7 @@ void main() {
             return requested.length == 1
                 ? http.Response(
                     '',
-                    statusCode,
+                    redirectStatus,
                     headers: {'location': 'current/7.json?page=2'},
                   )
                 : http.Response('{}', 200);
@@ -138,41 +140,52 @@ void main() {
         );
         addTearDown(transport.close);
 
-        final response = await transport.get(
-          Uri.parse('https://example.com/forum/tag/old.json'),
-          siteUrl: 'https://example.com/forum',
-          apiKey: 'secret',
-          clientId: 'client',
-          accept: 'application/json',
-        );
+        for (final statusCode in [301, 302, 303, 307, 308]) {
+          requested.clear();
+          redirectStatus = statusCode;
+          final response = await transport.get(
+            Uri.parse('https://example.com/forum/tag/old.json'),
+            siteUrl: 'https://example.com/forum',
+            apiKey: 'secret',
+            clientId: 'client',
+            accept: 'application/json',
+          );
 
-        expect(response.statusCode, 200);
-        expect(requested, [
-          Uri.parse('https://example.com/forum/tag/old.json'),
-          Uri.parse('https://example.com/forum/tag/current/7.json?page=2'),
-        ]);
-      });
-    }
+          expect(response.statusCode, 200, reason: 'redirect $statusCode');
+          expect(requested, [
+            Uri.parse('https://example.com/forum/tag/old.json'),
+            Uri.parse('https://example.com/forum/tag/current/7.json?page=2'),
+          ]);
+        }
+      },
+    );
 
-    for (final location in [
-      'https://attacker.example/latest.json',
-      '//attacker.example/latest.json',
-      'https://example.com:8443/latest.json',
-      'http://example.com/latest.json',
-      'http://localhost/latest.json',
-      'https://reader:password@example.com/latest.json',
-      'file:///latest.json',
-    ]) {
-      test('rejects $location before forwarding credentials', () async {
-        final requested = <Uri>[];
-        final transport = DiscourseTransport.create(
-          client: MockClient((request) async {
-            requested.add(request.url);
-            return http.Response('', 301, headers: {'location': location});
-          }),
-        );
-        addTearDown(transport.close);
+    test('unsafe redirect destinations never receive credentials', () async {
+      late String redirectLocation;
+      final requested = <Uri>[];
+      final transport = DiscourseTransport.create(
+        client: MockClient((request) async {
+          requested.add(request.url);
+          return http.Response(
+            '',
+            301,
+            headers: {'location': redirectLocation},
+          );
+        }),
+      );
+      addTearDown(transport.close);
 
+      for (final location in [
+        'https://attacker.example/latest.json',
+        '//attacker.example/latest.json',
+        'https://example.com:8443/latest.json',
+        'http://example.com/latest.json',
+        'http://localhost/latest.json',
+        'https://reader:password@example.com/latest.json',
+        'file:///latest.json',
+      ]) {
+        requested.clear();
+        redirectLocation = location;
         await expectLater(
           transport.get(
             Uri.parse('https://example.com/latest.json'),
@@ -188,9 +201,11 @@ void main() {
             ),
           ),
         );
-        expect(requested, [Uri.parse('https://example.com/latest.json')]);
-      });
-    }
+        expect(requested, [
+          Uri.parse('https://example.com/latest.json'),
+        ], reason: location);
+      }
+    });
 
     test('checks the origin of every redirect in a chain', () async {
       final requested = <Uri>[];
