@@ -225,51 +225,51 @@ void main() {
     );
   }
 
-  for (final scenario in [
-    (
-      mobile: false,
-      index: ChatPreferredIndex.channels,
-      starred: false,
-      threads: false,
-      expected: ChatRoute.inboxRouteId,
-    ),
-    (
-      mobile: true,
-      index: ChatPreferredIndex.channels,
-      starred: false,
-      threads: false,
-      expected: ChatRoute.channelsRouteId,
-    ),
-    (
-      mobile: true,
-      index: ChatPreferredIndex.channels,
-      starred: true,
-      threads: false,
-      expected: ChatRoute.starredRouteId,
-    ),
-    (
-      mobile: true,
-      index: ChatPreferredIndex.directMessages,
-      starred: false,
-      threads: false,
-      expected: ChatRoute.directMessagesRouteId,
-    ),
-    (
-      mobile: false,
-      index: ChatPreferredIndex.directMessages,
-      starred: false,
-      threads: false,
-      expected: ChatRoute.directMessagesRouteId,
-    ),
-    (
-      mobile: false,
-      index: ChatPreferredIndex.myThreads,
-      starred: false,
-      threads: true,
-      expected: ChatRoute.myThreadsRouteId,
-    ),
-  ]) {
-    test('header uses the web landing page for $scenario', () async {
+  test('header shortcuts follow the preferred web landing page', () async {
+    for (final scenario in [
+      (
+        mobile: false,
+        index: ChatPreferredIndex.channels,
+        starred: false,
+        threads: false,
+        expected: ChatRoute.inboxRouteId,
+      ),
+      (
+        mobile: true,
+        index: ChatPreferredIndex.channels,
+        starred: false,
+        threads: false,
+        expected: ChatRoute.channelsRouteId,
+      ),
+      (
+        mobile: true,
+        index: ChatPreferredIndex.channels,
+        starred: true,
+        threads: false,
+        expected: ChatRoute.starredRouteId,
+      ),
+      (
+        mobile: true,
+        index: ChatPreferredIndex.directMessages,
+        starred: false,
+        threads: false,
+        expected: ChatRoute.directMessagesRouteId,
+      ),
+      (
+        mobile: false,
+        index: ChatPreferredIndex.directMessages,
+        starred: false,
+        threads: false,
+        expected: ChatRoute.directMessagesRouteId,
+      ),
+      (
+        mobile: false,
+        index: ChatPreferredIndex.myThreads,
+        starred: false,
+        threads: true,
+        expected: ChatRoute.myThreadsRouteId,
+      ),
+    ]) {
       final fixture = await _fixture(
         channels: ChatChannels(
           public: [_channel(9, starred: scenario.starred)],
@@ -280,15 +280,19 @@ void main() {
       );
       addTearDown(fixture.dispose);
       await fixture.shell.openHeaderShortcut(mobile: scenario.mobile);
-      expect(fixture.host.currentContent?.id, scenario.expected);
+      expect(
+        fixture.host.currentContent?.id,
+        scenario.expected,
+        reason: scenario.toString(),
+      );
       // With no channel to return to, the web app lands on its channel
       // browser. Here that is the panel, asked for over the Chats page.
       expect(
         fixture.shell.channelPanelRequest.value != null,
         scenario.expected == ChatRoute.inboxRouteId,
       );
-    });
-  }
+    }
+  });
 
   test('a forum without public channels is shown its chats, with no panel '
       'asked for', () async {
