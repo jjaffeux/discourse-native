@@ -16,55 +16,41 @@ import 'package:http/http.dart' as http;
 import 'support/site_appearance_fixtures.dart';
 
 void main() {
-  for (final kind in ['config', 'appearance', 'custom', 'catalog', 'aliases']) {
-    test(
-      'interactive $kind join promotes its held operation without promoting siblings',
-      () async {
-        final coordinator = DiscourseRequestCoordinator(
-          maxConcurrentPerOrigin: 1,
-        );
-        addTearDown(coordinator.close);
-        final origin = Uri.parse('https://meta.example');
-        final hold = Completer<http.Response>();
-        final active = coordinator.run(origin, () => hold.future);
-        final order = <String>[];
-        Future<void> request(String name) async {
-          await coordinator.run(origin.resolve('/$name'), () async {
-            order.add(name);
-            return http.Response('{}', 200);
-          });
-        }
+  const resources = ['config', 'appearance', 'custom', 'catalog', 'aliases'];
 
-        final api = _PresentationApi()..beforeLoad = request;
-        final controller = _controller(api);
-        Future<void> ensure() async {
-          switch (kind) {
-            case 'config':
-              await controller.ensureConfig(origin.toString());
-            case 'appearance':
-              await controller.ensureAppearance(origin.toString());
-            case 'custom':
-              await controller.ensureCustomEmojis(origin.toString());
-            case 'catalog':
-              await controller.ensureEmojiCatalog(origin.toString());
-            case 'aliases':
-              await controller.ensureEmojiSearchAliases(origin.toString());
-          }
-        }
+  test('interactive joins promote only the resource being joined', () async {
+    final coordinator = DiscourseRequestCoordinator(maxConcurrentPerOrigin: 1);
+    addTearDown(coordinator.close);
+    final origin = Uri.parse('https://meta.example');
+    final order = <String>[];
+    Future<void> request(String name) async {
+      await coordinator.run(origin.resolve('/$name'), () async {
+        order.add(name);
+        return http.Response('{}', 200);
+      });
+    }
 
-        final source = RequestIntent.background();
-        final sibling = source.run(() => request('sibling'));
-        final warm = source.run(ensure);
-        await pumpEventQueue();
-        final joined = ensure();
-        final navigation = request('navigation');
-        expect(source.isInteractive, isFalse);
-        hold.complete(http.Response('{}', 200));
-        await Future.wait([active, sibling, warm, joined, navigation]);
-        expect(order, [kind, 'navigation', 'sibling']);
-      },
-    );
-  }
+    final api = _PresentationApi()..beforeLoad = request;
+    final controller = _controller(api);
+    for (final kind in resources) {
+      order.clear();
+      final hold = Completer<http.Response>();
+      final active = coordinator.run(origin, () => hold.future);
+      Future<Object?> ensure() =>
+          _ensureResource(controller, kind, origin.toString());
+
+      final source = RequestIntent.background();
+      final sibling = source.run(() => request('sibling'));
+      final warm = source.run(ensure);
+      await pumpEventQueue();
+      final joined = ensure();
+      final navigation = request('navigation');
+      expect(source.isInteractive, isFalse, reason: kind);
+      hold.complete(http.Response('{}', 200));
+      await Future.wait([active, sibling, warm, joined, navigation]);
+      expect(order, [kind, 'navigation', 'sibling'], reason: kind);
+    }
+  });
 
   for (final kind in ['config', 'appearance', 'custom', 'catalog', 'aliases']) {
     test('retired $kind settlement leaves its replacement joined', () async {
@@ -305,33 +291,37 @@ void main() {
     );
   }
 
-  for (final kind in ['catalog', 'aliases']) {
-    test('cached $kind reads do not join or promote a refresh', () async {
+  test(
+    'cached emoji metadata reads do not join or promote a refresh',
+    () async {
       const site = 'https://meta.example';
       final api = _PresentationApi();
       final controller = _controller(api);
-      final held = await _ensureResource(controller, kind, site);
-      final gate = Completer<void>();
-      final started = Completer<void>();
-      late RequestIntent refreshIntent;
-      api.beforeLoad = (_) async {
-        refreshIntent = RequestIntent.current;
-        started.complete();
-        await gate.future;
-      };
-      final refresh = RequestIntent.background().run(
-        () => kind == 'catalog'
-            ? controller.refreshEmojiCatalog(site)
-            : controller.refreshEmojiSearchAliases(site),
-      );
-      await started.future;
-      final cached = await _ensureResource(controller, kind, site);
-      expect(cached, same(held));
-      expect(refreshIntent.isInteractive, isFalse);
-      gate.complete();
-      await refresh;
-    });
-  }
+      for (final kind in ['catalog', 'aliases']) {
+        final held = await _ensureResource(controller, kind, site);
+        final gate = Completer<void>();
+        final started = Completer<void>();
+        late RequestIntent refreshIntent;
+        api.beforeLoad = (_) async {
+          refreshIntent = RequestIntent.current;
+          started.complete();
+          await gate.future;
+        };
+        final refresh = RequestIntent.background().run(
+          () => kind == 'catalog'
+              ? controller.refreshEmojiCatalog(site)
+              : controller.refreshEmojiSearchAliases(site),
+        );
+        await started.future;
+        final cached = await _ensureResource(controller, kind, site);
+        expect(cached, same(held));
+        expect(refreshIntent.isInteractive, isFalse);
+        gate.complete();
+        await refresh;
+        api.beforeLoad = null;
+      }
+    },
+  );
 
   test(
     'equal appearance skips persistence while equal config persists',
@@ -360,10 +350,11 @@ void main() {
     },
   );
 
-  for (final kind in ['config', 'appearance', 'custom', 'catalog', 'aliases']) {
-    test('$kind retirement during credentials prevents dispatch', () async {
+  test(
+    'site retirement during credentials prevents every resource dispatch',
+    () async {
       const site = 'https://meta.example';
-      final credentials = _Credentials()..apiKeyGate = Completer<String?>();
+      final credentials = _Credentials();
       final api = _PresentationApi();
       final lifecycle = SiteLifecycle();
       final controller = _controller(
@@ -371,23 +362,27 @@ void main() {
         credentials: credentials,
         lifecycle: lifecycle,
       );
-      final pending = _ensureResource(controller, kind, site);
-      await pumpEventQueue();
-      expect(credentials.apiKeySites, [site]);
-      lifecycle.invalidate(site);
-      controller.forget(site);
-      credentials.apiKeyGate!.complete('retired-key');
-      await pending;
-      expect(credentials.clientIdCalls, 0);
-      expect([
-        api.appearanceCalls,
-        api.configCalls,
-        api.customCalls,
-        api.emojiCalls,
-        api.emojiAliasCalls,
-      ], everyElement(0));
-    });
-  }
+      for (final kind in resources) {
+        credentials.apiKeySites.clear();
+        final gate = credentials.apiKeyGate = Completer<String?>();
+        final pending = _ensureResource(controller, kind, site);
+        await pumpEventQueue();
+        expect(credentials.apiKeySites, [site], reason: kind);
+        lifecycle.invalidate(site);
+        controller.forget(site);
+        gate.complete('retired-key');
+        await pending;
+        expect(credentials.clientIdCalls, 0);
+        expect([
+          api.appearanceCalls,
+          api.configCalls,
+          api.customCalls,
+          api.emojiCalls,
+          api.emojiAliasCalls,
+        ], everyElement(0));
+      }
+    },
+  );
 
   test('null appearance consumes attempts without caching a value', () async {
     const site = 'https://meta.example';
@@ -440,35 +435,32 @@ void main() {
     expect(() => cachedAliases!['wave']!.add('new'), throwsUnsupportedError);
   });
 
-  for (final kind in ['config', 'appearance', 'custom', 'catalog', 'aliases']) {
-    test(
-      '$kind invalidation readmits a fresh session without forgetting',
-      () async {
-        const site = 'https://meta.example';
-        final gate = Completer<void>();
-        final started = Completer<void>();
-        var calls = 0;
-        final api = _PresentationApi()
-          ..beforeLoad = (_) async {
-            calls++;
-            if (!started.isCompleted) started.complete();
-            await gate.future;
-          };
-        final lifecycle = SiteLifecycle();
-        final controller = _controller(api, lifecycle: lifecycle);
-        final pending = _ensureResource(controller, kind, site);
-        await started.future;
-        lifecycle.invalidate(site);
-        gate.complete();
-        await pending;
-        await _ensureResource(controller, kind, site);
-        expect(calls, 2);
-        controller.forget(site);
-        await _ensureResource(controller, kind, site);
-        expect(calls, 3);
-      },
-    );
-  }
+  test('invalidation readmits a fresh session for every resource', () async {
+    const site = 'https://meta.example';
+    final api = _PresentationApi();
+    final lifecycle = SiteLifecycle();
+    final controller = _controller(api, lifecycle: lifecycle);
+    for (final kind in resources) {
+      final gate = Completer<void>();
+      final started = Completer<void>();
+      var calls = 0;
+      api.beforeLoad = (_) async {
+        calls++;
+        if (!started.isCompleted) started.complete();
+        await gate.future;
+      };
+      final pending = _ensureResource(controller, kind, site);
+      await started.future;
+      lifecycle.invalidate(site);
+      gate.complete();
+      await pending;
+      await _ensureResource(controller, kind, site);
+      expect(calls, 2);
+      controller.forget(site);
+      await _ensureResource(controller, kind, site);
+      expect(calls, 3);
+    }
+  });
 
   TestWidgetsFlutterBinding.ensureInitialized();
   const site = 'https://meta.example';
