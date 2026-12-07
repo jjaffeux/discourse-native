@@ -58,14 +58,14 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   setUp(() => messenger.setMockMethodCallHandler(channel, (_) async => null));
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
-  for (final (paragraphs, scrollBy) in [
-    (12, 850.0),
-    (320, 850.0),
-    (320, 0.0),
-  ]) {
-    testWidgets(
-      'forward swipe ($paragraphs paragraphs, scroll $scrollBy) restores the topic without a blank identity or body',
-      (tester) async {
+  testWidgets(
+    'forward swipe restores topic identity, body, and scroll for each payload',
+    (tester) async {
+      for (final (paragraphs, scrollBy) in [
+        (12, 850.0),
+        (320, 850.0),
+        (320, 0.0),
+      ]) {
         const title = 'Returning to a community discussion';
         const row = Topic(id: 7, title: title, slug: 'shared');
         final shell = await pumpMobileShellFixture(
@@ -225,13 +225,15 @@ void main() {
           expect(topicPosition.pixels, 0);
         }
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   for (final pull in [true, false]) {
     testWidgets(
