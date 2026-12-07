@@ -169,10 +169,10 @@ void radioListNavigationTests() {
       );
     }
 
-    for (final replacement in ['missing', 'disabled', 'selection']) {
-      testWidgets(
-        '$replacement reentry metadata preserves outside focus reverse=$reverse',
-        (tester) async {
+    testWidgets(
+      'reentry metadata changes preserve outside focus reverse=$reverse',
+      (tester) async {
+        for (final replacement in ['missing', 'disabled', 'selection']) {
           final key = GlobalKey<_LazyRadiosState>();
           await _pumpRadios(tester, key);
           final outside = reverse
@@ -208,9 +208,10 @@ void radioListNavigationTests() {
             replacement == 'selection' ? 190 : 0,
           );
           expect(key.currentState!.proposals, isEmpty);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      },
+    );
   }
 
   for (final reverse in [false, true]) {
@@ -283,49 +284,53 @@ void radioListNavigationTests() {
     });
   }
 
-  for (final replacement in [
-    'query',
-    'selection',
-    'disabled',
-    'removed',
-    'focus',
-  ]) {
-    testWidgets('$replacement retires pending lazy Tab entry', (tester) async {
-      final key = GlobalKey<_LazyRadiosState>();
-      final gate = Completer<void>();
-      await _pumpRadios(tester, key, beforeReveal: (_) => gate.future);
-      key.currentState!.change(() => key.currentState!.selected = 190);
-      await tester.pump();
-      key.currentState!.outside.requestFocus();
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      key.currentState!.change(() {
-        switch (replacement) {
-          case 'query':
-            key.currentState!.revision++;
-          case 'selection':
-            key.currentState!.selected = 99;
-          case 'disabled':
-            key.currentState!.disabled = {190};
-          case 'removed':
-            key.currentState!.values.remove(190);
-          case 'focus':
-            key.currentState!.after.requestFocus();
+  testWidgets(
+    'pending lazy Tab entry retires after metadata or focus changes',
+    (tester) async {
+      for (final replacement in [
+        'query',
+        'selection',
+        'disabled',
+        'removed',
+        'focus',
+      ]) {
+        final key = GlobalKey<_LazyRadiosState>();
+        final gate = Completer<void>();
+        await _pumpRadios(tester, key, beforeReveal: (_) => gate.future);
+        key.currentState!.change(() => key.currentState!.selected = 190);
+        await tester.pump();
+        key.currentState!.outside.requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        key.currentState!.change(() {
+          switch (replacement) {
+            case 'query':
+              key.currentState!.revision++;
+            case 'selection':
+              key.currentState!.selected = 99;
+            case 'disabled':
+              key.currentState!.disabled = {190};
+            case 'removed':
+              key.currentState!.values.remove(190);
+            case 'focus':
+              key.currentState!.after.requestFocus();
+          }
+        });
+        await tester.pumpAndSettle();
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(key.currentState!.revealed, isEmpty, reason: replacement);
+        expect(key.currentState!.proposals, isEmpty);
+        expect(key.currentState!.scroll.offset, 0);
+        if (replacement != 'focus') {
+          await _tab(tester);
+          expect(key.currentState!.after.hasFocus, isTrue);
         }
-      });
-      await tester.pumpAndSettle();
-      gate.complete();
-      await tester.pumpAndSettle();
-      expect(key.currentState!.revealed, isEmpty);
-      expect(key.currentState!.proposals, isEmpty);
-      expect(key.currentState!.scroll.offset, 0);
-      if (replacement != 'focus') {
-        await _tab(tester);
-        expect(key.currentState!.after.hasFocus, isTrue);
+        await tester.pumpWidget(const SizedBox.shrink());
       }
-    });
-  }
+    },
+  );
 
   testWidgets('uncontrolled lazy navigation and reset update the Form owner', (
     tester,
@@ -379,56 +384,60 @@ void radioListNavigationTests() {
     expect(key.currentState!.scroll.offset, 0);
   });
 
-  for (final replacement in [
-    'query',
-    'selection',
-    'removed',
-    'disabled',
-    'group disabled',
-    'ownership',
-    'pointer',
-    'focus',
-  ]) {
-    testWidgets('$replacement retires a pending lazy radio reveal', (
-      tester,
-    ) async {
-      final key = GlobalKey<_LazyRadiosState>();
-      final gate = Completer<void>();
-      await _pumpRadios(tester, key, beforeReveal: (_) => gate.future);
-      await _focus(tester, 2);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pump();
-      switch (replacement) {
-        case 'query':
-          key.currentState!.change(() => key.currentState!.revision++);
-        case 'selection':
-          key.currentState!.change(() => key.currentState!.selected = 99);
-        case 'removed':
-          key.currentState!.change(() => key.currentState!.values.remove(3));
-        case 'disabled':
-          key.currentState!.change(() => key.currentState!.disabled = {3});
-        case 'group disabled':
-          key.currentState!.change(() => key.currentState!.enabled = false);
-        case 'ownership':
-          key.currentState!.change(() => key.currentState!.controlled = false);
-        case 'pointer':
-          await tester.tap(find.text('Choice 0'));
-        case 'focus':
-          key.currentState!.outside.requestFocus();
+  testWidgets(
+    'pending lazy radio reveal retires after ownership or focus changes',
+    (tester) async {
+      for (final replacement in [
+        'query',
+        'selection',
+        'removed',
+        'disabled',
+        'group disabled',
+        'ownership',
+        'pointer',
+        'focus',
+      ]) {
+        final key = GlobalKey<_LazyRadiosState>();
+        final gate = Completer<void>();
+        await _pumpRadios(tester, key, beforeReveal: (_) => gate.future);
+        await _focus(tester, 2);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        switch (replacement) {
+          case 'query':
+            key.currentState!.change(() => key.currentState!.revision++);
+          case 'selection':
+            key.currentState!.change(() => key.currentState!.selected = 99);
+          case 'removed':
+            key.currentState!.change(() => key.currentState!.values.remove(3));
+          case 'disabled':
+            key.currentState!.change(() => key.currentState!.disabled = {3});
+          case 'group disabled':
+            key.currentState!.change(() => key.currentState!.enabled = false);
+          case 'ownership':
+            key.currentState!.change(
+              () => key.currentState!.controlled = false,
+            );
+          case 'pointer':
+            await tester.tap(find.text('Choice 0'));
+          case 'focus':
+            key.currentState!.outside.requestFocus();
+        }
+        await tester.pumpAndSettle();
+        final offset = key.currentState!.scroll.offset;
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(key.currentState!.scroll.offset, offset);
+        expect(key.currentState!.revealed, isEmpty, reason: replacement);
+        if (replacement == 'selection') expect(key.currentState!.selected, 99);
+        if (replacement == 'pointer') expect(key.currentState!.selected, 0);
+        if (replacement == 'focus') {
+          expect(key.currentState!.outside.hasFocus, isTrue);
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
       }
-      await tester.pumpAndSettle();
-      final offset = key.currentState!.scroll.offset;
-      gate.complete();
-      await tester.pumpAndSettle();
-      expect(key.currentState!.scroll.offset, offset);
-      expect(key.currentState!.revealed, isEmpty);
-      if (replacement == 'selection') expect(key.currentState!.selected, 99);
-      if (replacement == 'pointer') expect(key.currentState!.selected, 0);
-      if (replacement == 'focus') {
-        expect(key.currentState!.outside.hasFocus, isTrue);
-      }
-    });
-  }
+    },
+  );
 
   testWidgets('disposing a lazy group retires a pending reveal', (
     tester,
