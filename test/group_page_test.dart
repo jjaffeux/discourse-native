@@ -331,37 +331,40 @@ void main() {
     defaultNotificationLevel: defaultNotification,
   );
 
-  for (final (level, label) in [
-    (0, 'Nobody'),
-    (1, 'Only admins'),
-    (2, 'Only moderators and admins'),
-    (3, 'Only group members, moderators and admins'),
-    (4, 'Only group owners, moderators and admins'),
-    (99, 'Everyone'),
-  ]) {
-    testWidgets('group mention and message level $level reads as $label', (
-      tester,
-    ) async {
-      await pumpManageSection(
-        tester,
-        GroupRoute.interaction,
-        manageGroup(mentionable: level, messageable: level),
-      );
+  testWidgets(
+    'each group interaction level shows the correct mention and message label',
+    (tester) async {
+      for (final (level, label) in [
+        (0, 'Nobody'),
+        (1, 'Only admins'),
+        (2, 'Only moderators and admins'),
+        (3, 'Only group members, moderators and admins'),
+        (4, 'Only group owners, moderators and admins'),
+        (99, 'Everyone'),
+      ]) {
+        await pumpManageSection(
+          tester,
+          GroupRoute.interaction,
+          manageGroup(mentionable: level, messageable: level),
+        );
 
-      expect(find.text(label), findsNWidgets(2));
-    });
-  }
+        expect(find.text(label), findsNWidgets(2));
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
-  for (final (level, label) in [
-    (0, 'Everyone'),
-    (1, 'Logged-in users'),
-    (2, 'Group owners, members and moderators'),
-    (3, 'Group owners and moderators'),
-    (4, 'Group owners'),
-  ]) {
-    testWidgets('group visibility level $level reads as $label', (
-      tester,
-    ) async {
+  testWidgets('each group visibility level shows the correct label', (
+    tester,
+  ) async {
+    for (final (level, label) in [
+      (0, 'Everyone'),
+      (1, 'Logged-in users'),
+      (2, 'Group owners, members and moderators'),
+      (3, 'Group owners and moderators'),
+      (4, 'Group owners'),
+    ]) {
       await pumpManageSection(
         tester,
         GroupRoute.membership,
@@ -369,19 +372,21 @@ void main() {
       );
 
       expect(find.text(label), findsNWidgets(2));
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
-  for (final (level, label) in [
-    (0, 'Muted'),
-    (1, 'Normal'),
-    (2, 'Tracking'),
-    (3, 'Watching'),
-    (4, 'Watching First Post'),
-  ]) {
-    testWidgets('group default notification level $level reads as $label', (
-      tester,
-    ) async {
+  testWidgets('each group notification level shows the correct label', (
+    tester,
+  ) async {
+    for (final (level, label) in [
+      (0, 'Muted'),
+      (1, 'Normal'),
+      (2, 'Tracking'),
+      (3, 'Watching'),
+      (4, 'Watching First Post'),
+    ]) {
       await pumpManageSection(
         tester,
         GroupRoute.interaction,
@@ -389,8 +394,10 @@ void main() {
       );
 
       expect(find.text(label), findsOneWidget);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   for (final (config, first, second) in [
     (const SiteConfig(), 'sam', 'Sam Example'),
