@@ -31,90 +31,89 @@ void main() {
 
   for (final action in _Action.values) {
     group(action.name, () {
-      for (final completion in _Completion.values) {
-        test(
-          'retired $completion cannot release a replacement write lock',
-          () async {
-            final (:shell, :api) = await _fixture(action);
-            final oldWrite = _write(shell, action, true);
-            await api.waitForWrites(1);
-            expect(_busy(shell, action), isTrue);
+      test('retired writes cannot release the replacement lock', () async {
+        for (final completion in _Completion.values) {
+          final (:shell, :api) = await _fixture(action);
+          final oldWrite = _write(shell, action, true);
+          await api.waitForWrites(1);
+          expect(_busy(shell, action), isTrue);
 
-            await shell.disconnectCurrentInstance();
-            await shell.connectCurrentInstance();
-            await shell.loadFeed('latest');
-            await shell.loadTopic(_topicId, 'topic');
-            expect(shell.currentInstance?.user, _replacementUser);
-            expect(_busy(shell, action), isFalse);
+          await shell.disconnectCurrentInstance();
+          await shell.connectCurrentInstance();
+          await shell.loadFeed('latest');
+          await shell.loadTopic(_topicId, 'topic');
+          expect(shell.currentInstance?.user, _replacementUser);
+          expect(_busy(shell, action), isFalse);
 
-            final replacementWrite = _write(shell, action, true);
-            await api.waitForWrites(2);
-            await pumpEventQueue();
-            expect(_busy(shell, action), isTrue);
-            expect(api.writes.map((write) => write.apiKey), [
-              _originalKey,
-              'api-key',
-            ]);
-            expect(
-              api.writes.map((write) => (write.siteUrl, write.topicId)),
-              everyElement((_siteUrl, _topicId)),
-            );
-            final replacementTopic = shell.store.read<TopicDetail>(
-              _siteUrl,
-              _topicId,
-            );
-            final replacementRow = shell.store.read<Topic>(_siteUrl, _topicId);
-            var notifications = 0;
-            void listener() => notifications++;
-            shell.addListener(listener);
+          final replacementWrite = _write(shell, action, true);
+          await api.waitForWrites(2);
+          await pumpEventQueue();
+          expect(_busy(shell, action), isTrue);
+          expect(api.writes.map((write) => write.apiKey), [
+            _originalKey,
+            'api-key',
+          ]);
+          expect(
+            api.writes.map((write) => (write.siteUrl, write.topicId)),
+            everyElement((_siteUrl, _topicId)),
+          );
+          final replacementTopic = shell.store.read<TopicDetail>(
+            _siteUrl,
+            _topicId,
+          );
+          final replacementRow = shell.store.read<Topic>(_siteUrl, _topicId);
+          var notifications = 0;
+          void listener() => notifications++;
+          shell.addListener(listener);
 
-            _complete(api.writes.first.result, completion);
-            expect(await oldWrite, _result(completion));
+          _complete(api.writes.first.result, completion);
+          expect(await oldWrite, _result(completion));
 
-            // A stale success must not project into the new account, and a
-            // stale pin failure must not roll its optimistic state back.
-            expect(
-              shell.store.read<TopicDetail>(_siteUrl, _topicId),
-              same(replacementTopic),
-            );
-            expect(
-              shell.store.read<Topic>(_siteUrl, _topicId),
-              same(replacementRow),
-            );
-            expect(_busy(shell, action), isTrue);
-            expect(notifications, 0);
-            shell.removeListener(listener);
+          // A stale success must not project into the new account, and a
+          // stale pin failure must not roll its optimistic state back.
+          expect(
+            shell.store.read<TopicDetail>(_siteUrl, _topicId),
+            same(replacementTopic),
+          );
+          expect(
+            shell.store.read<Topic>(_siteUrl, _topicId),
+            same(replacementRow),
+          );
+          expect(_busy(shell, action), isTrue);
+          expect(notifications, 0);
+          shell.removeListener(listener);
 
-            // Pin is optimistic, so request the opposite value to exercise
-            // admission rather than the already-pinned no-op.
-            expect(
-              await _write(shell, action, action != _Action.pin),
-              _busyMessage(action),
-            );
-            expect(api.writes, hasLength(2));
-            expect(_busy(shell, action), isTrue);
+          // Pin is optimistic, so request the opposite value to exercise
+          // admission rather than the already-pinned no-op.
+          expect(
+            await _write(shell, action, action != _Action.pin),
+            _busyMessage(action),
+          );
+          expect(api.writes, hasLength(2));
+          expect(_busy(shell, action), isTrue);
 
-            _complete(api.writes.last.result, completion);
-            expect(await replacementWrite, _result(completion));
-            expect(_busy(shell, action), isFalse);
-            _expectState(shell, action, completion == _Completion.success);
+          _complete(api.writes.last.result, completion);
+          expect(await replacementWrite, _result(completion));
+          expect(_busy(shell, action), isFalse);
+          _expectState(shell, action, completion == _Completion.success);
 
-            final retry = _write(
-              shell,
-              action,
-              completion != _Completion.success,
-            );
-            await api.waitForWrites(3);
-            expect(_busy(shell, action), isTrue);
-            expect(api.writes.last.apiKey, 'api-key');
-            api.writes.last.result.complete();
-            expect(await retry, isNull);
-            expect(_busy(shell, action), isFalse);
-            _expectState(shell, action, completion != _Completion.success);
-          },
-        );
+          final retry = _write(
+            shell,
+            action,
+            completion != _Completion.success,
+          );
+          await api.waitForWrites(3);
+          expect(_busy(shell, action), isTrue);
+          expect(api.writes.last.apiKey, 'api-key');
+          api.writes.last.result.complete();
+          expect(await retry, isNull);
+          expect(_busy(shell, action), isFalse);
+          _expectState(shell, action, completion != _Completion.success);
+        }
+      });
 
-        test('current account releases its lock after $completion', () async {
+      test('current account releases the lock for every outcome', () async {
+        for (final completion in _Completion.values) {
           final (:shell, :api) = await _fixture(action);
           final writing = _write(shell, action, true);
           await api.waitForWrites(1);
@@ -130,8 +129,8 @@ void main() {
           expect(await writing, _result(completion));
           expect(_busy(shell, action), isFalse);
           _expectState(shell, action, completion == _Completion.success);
-        });
-      }
+        }
+      });
 
       test('refuses an action without its topic permission', () async {
         final (:shell, :api) = await _fixture(action);
