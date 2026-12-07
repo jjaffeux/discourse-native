@@ -73,60 +73,63 @@ Future<void> _wheel(WidgetTester tester, double delta) async {
 }
 
 void main() {
-  for (final kind in _PageKind.values) {
-    for (final reverse in [false, if (kind != _PageKind.scrollBody) true]) {
-      testWidgets('$kind toggles only at two viewports (reverse: $reverse)', (
-        tester,
-      ) async {
-        for (final ratio in [
-          1.99,
-          2.0,
-          if (!reverse && kind != _PageKind.scrollBody) 2.01,
-        ]) {
-          final viewport = kind == _PageKind.slivers ? 600.0 : 520.0;
-          await _mount(
-            tester,
-            kind: kind,
-            reverse: reverse,
-            contentHeight: viewport * ratio,
-          );
-          final position = tester
-              .state<ScrollableState>(find.byType(Scrollable))
-              .position;
-          expect(
-            position.viewportDimension,
-            viewport,
-            reason: 'Viewport at ratio $ratio, reverse $reverse',
-          );
-          if (reverse) {
-            position.jumpTo(position.maxScrollExtent - 100);
+  testWidgets(
+    'page headers toggle only at the two-viewport threshold in every scroll form',
+    (tester) async {
+      for (final kind in _PageKind.values) {
+        for (final reverse in [false, if (kind != _PageKind.scrollBody) true]) {
+          for (final ratio in [
+            1.99,
+            2.0,
+            if (!reverse && kind != _PageKind.scrollBody) 2.01,
+          ]) {
+            final viewport = kind == _PageKind.slivers ? 600.0 : 520.0;
+            await _mount(
+              tester,
+              kind: kind,
+              reverse: reverse,
+              contentHeight: viewport * ratio,
+            );
+            final position = tester
+                .state<ScrollableState>(find.byType(Scrollable))
+                .position;
+            expect(
+              position.viewportDimension,
+              viewport,
+              reason: 'Viewport at ratio $ratio, reverse $reverse',
+            );
+            if (reverse) {
+              position.jumpTo(position.maxScrollExtent - 100);
+              await tester.pumpAndSettle();
+            }
+            final before = position.pixels;
+            await _wheel(tester, 64);
+            expect(position.pixels, before + (reverse ? -64 : 64));
+            expect(
+              find.byKey(_header).hitTestable(),
+              ratio < 2 ? findsOneWidget : findsNothing,
+              reason: 'Ratio $ratio, reverse $reverse',
+            );
+            // Continued input must not make a column header cross its own cutoff.
+            await _wheel(tester, 64);
+            expect(
+              find.byKey(_header).hitTestable(),
+              ratio < 2 ? findsOneWidget : findsNothing,
+              reason: 'Ratio $ratio, reverse $reverse',
+            );
+            await tester.pump(const Duration(milliseconds: 500));
+            await _wheel(tester, -104);
+            expect(find.byKey(_header).hitTestable(), findsOneWidget);
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(const SizedBox.shrink());
             await tester.pumpAndSettle();
           }
-          final before = position.pixels;
-          await _wheel(tester, 64);
-          expect(position.pixels, before + (reverse ? -64 : 64));
-          expect(
-            find.byKey(_header).hitTestable(),
-            ratio < 2 ? findsOneWidget : findsNothing,
-            reason: 'Ratio $ratio, reverse $reverse',
-          );
-          // Continued input must not make a column header cross its own cutoff.
-          await _wheel(tester, 64);
-          expect(
-            find.byKey(_header).hitTestable(),
-            ratio < 2 ? findsOneWidget : findsNothing,
-            reason: 'Ratio $ratio, reverse $reverse',
-          );
-          await tester.pump(const Duration(milliseconds: 500));
-          await _wheel(tester, -104);
-          expect(find.byKey(_header).hitTestable(), findsOneWidget);
-          expect(tester.takeException(), isNull);
-          await tester.pumpWidget(const SizedBox.shrink());
-          await tester.pumpAndSettle();
         }
-      });
-    }
+      }
+    },
+  );
 
+  for (final kind in _PageKind.values) {
     testWidgets('$kind reveals when content or viewport changes ratio', (
       tester,
     ) async {
