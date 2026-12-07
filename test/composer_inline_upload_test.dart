@@ -702,47 +702,50 @@ void main() {
     }),
   );
 
-  for (final (name, before, after, count) in [
-    ('between prose', 'Before\n', '\nAfter', 1),
-    ('before a blank line', 'Before\n', '\n\nAfter', 1),
-    ('at the end', 'Before\n', '', 1),
-    ('as a batch', '', '\nAfter', 2),
-  ]) {
-    testWidgets('deleting upload slots $name preserves surrounding text', (
-      tester,
-    ) async {
-      var aborted = 0;
-      final request = Completer<ComposerUploadResult>();
-      final composer = ComposerController(
-        _target,
-        imageUploader: (file, {required onProgress, required abortTrigger}) {
-          unawaited(abortTrigger.then((_) => aborted++));
-          return request.future;
-        },
-      );
-      addTearDown(composer.dispose);
-      await _pump(tester, composer);
-      composer.addImages(List.filled(count, _file), 0);
-      final markers = composer.uploadPlaceholders.values.join('\n');
-      composer.text.value = TextEditingValue(
-        text: '$before$markers$after',
-        selection: TextSelection(
-          baseOffset: before.length,
-          extentOffset: before.length + markers.length,
-        ),
-      );
-      await tester.pump();
-      await _type(tester, composer, '');
-      final expected = '$before${after.isEmpty ? '' : after.substring(1)}';
-      expect(composer.text.text, expected);
-      expect(aborted, count);
-      expect(composer.uploads, isEmpty);
-      expect(find.byType(DAttachment), findsNothing);
-      request.complete(_result);
-      await tester.pump();
-      expect(composer.text.text, expected);
-    });
-  }
+  testWidgets(
+    'deleting upload slots maintains text at each document boundary',
+    (tester) async {
+      for (final (name, before, after, count) in [
+        ('between prose', 'Before\n', '\nAfter', 1),
+        ('before a blank line', 'Before\n', '\n\nAfter', 1),
+        ('at the end', 'Before\n', '', 1),
+        ('as a batch', '', '\nAfter', 2),
+      ]) {
+        var aborted = 0;
+        final request = Completer<ComposerUploadResult>();
+        final composer = ComposerController(
+          _target,
+          imageUploader: (file, {required onProgress, required abortTrigger}) {
+            unawaited(abortTrigger.then((_) => aborted++));
+            return request.future;
+          },
+        );
+        addTearDown(composer.dispose);
+        await _pump(tester, composer);
+        composer.addImages(List.filled(count, _file), 0);
+        final markers = composer.uploadPlaceholders.values.join('\n');
+        composer.text.value = TextEditingValue(
+          text: '$before$markers$after',
+          selection: TextSelection(
+            baseOffset: before.length,
+            extentOffset: before.length + markers.length,
+          ),
+        );
+        await tester.pump();
+        await _type(tester, composer, '');
+        final expected = '$before${after.isEmpty ? '' : after.substring(1)}';
+        expect(composer.text.text, expected);
+        expect(aborted, count, reason: name);
+        expect(composer.uploads, isEmpty);
+        expect(find.byType(DAttachment), findsNothing);
+        request.complete(_result);
+        await tester.pump();
+        expect(composer.text.text, expected);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
   testWidgets('deleting one upload keeps the adjacent upload intact', (
     tester,
