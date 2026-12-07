@@ -11,6 +11,7 @@ import 'package:discourse_native/src/plugins/chat/chat_plugin_data.dart';
 import 'package:discourse_native/src/plugins/chat/chat_services.dart';
 import 'package:discourse_native/src/shell/main_content.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,90 +46,101 @@ SiteConfig _config({
 );
 
 void main() {
-  setUp(() {
-    SharedPreferences.setMockInitialValues({
-      'discourse_native.panel_tutorial_dismissed': true,
-    });
-  });
-
-  for (final (name, config, user, totalsAvailable, chat, channels, threads) in [
-    (
-      'unknown guest site',
-      const SiteConfig.unknown(),
-      null,
-      false,
-      false,
-      false,
-      false,
-    ),
-    (
-      'disabled guest site',
-      _config(enabled: false),
-      null,
-      false,
-      false,
-      false,
-      false,
-    ),
-    (
-      'guest excluded by allowed groups',
-      _config(),
-      null,
-      false,
-      false,
-      false,
-      false,
-    ),
-    (
-      'allowed guest',
-      _config(anonymous: true),
-      null,
-      false,
-      true,
-      false,
-      false,
-    ),
-    (
-      'unknown signed-in site',
-      const SiteConfig.unknown(),
-      _user,
-      true,
-      false,
-      false,
-      false,
-    ),
-    ('disabled account', _config(), _disabledUser, true, false, false, false),
-    ('unavailable account', _config(), _user, false, false, false, false),
-    (
-      'disabled signed-in site',
-      _config(enabled: false),
-      _user,
-      true,
-      false,
-      false,
-      false,
-    ),
-    ('enabled account', _config(), _user, true, true, true, true),
-    (
-      'public channels disabled',
-      _config(channels: false),
-      _user,
-      true,
-      true,
-      false,
-      true,
-    ),
-  ]) {
-    for (final platform in [
-      TargetPlatform.linux,
-      TargetPlatform.android,
-      // Both phones use the same eligibility check. Exercise iOS with every
-      // available navigation shape and a disabled account.
-      if (chat || user == _disabledUser) TargetPlatform.iOS,
-    ]) {
-      testWidgets('Chat navigation respects $name on ${platform.name}', (
-        tester,
-      ) async {
+  testWidgets(
+    'Chat navigation honors the forum, account, and capability states',
+    (tester) async {
+      final platform = defaultTargetPlatform;
+      for (final (name, config, user, totalsAvailable, chat, channels, threads)
+          in [
+            (
+              'unknown guest site',
+              const SiteConfig.unknown(),
+              null,
+              false,
+              false,
+              false,
+              false,
+            ),
+            (
+              'disabled guest site',
+              _config(enabled: false),
+              null,
+              false,
+              false,
+              false,
+              false,
+            ),
+            (
+              'guest excluded by allowed groups',
+              _config(),
+              null,
+              false,
+              false,
+              false,
+              false,
+            ),
+            (
+              'allowed guest',
+              _config(anonymous: true),
+              null,
+              false,
+              true,
+              false,
+              false,
+            ),
+            (
+              'unknown signed-in site',
+              const SiteConfig.unknown(),
+              _user,
+              true,
+              false,
+              false,
+              false,
+            ),
+            (
+              'disabled account',
+              _config(),
+              _disabledUser,
+              true,
+              false,
+              false,
+              false,
+            ),
+            (
+              'unavailable account',
+              _config(),
+              _user,
+              false,
+              false,
+              false,
+              false,
+            ),
+            (
+              'disabled signed-in site',
+              _config(enabled: false),
+              _user,
+              true,
+              false,
+              false,
+              false,
+            ),
+            ('enabled account', _config(), _user, true, true, true, true),
+            (
+              'public channels disabled',
+              _config(channels: false),
+              _user,
+              true,
+              true,
+              false,
+              true,
+            ),
+          ]) {
+        if (platform == TargetPlatform.iOS && !chat && user != _disabledUser) {
+          continue;
+        }
+        SharedPreferences.setMockInitialValues({
+          'discourse_native.panel_tutorial_dismissed': true,
+        });
         final mobile = platform != TargetPlatform.linux;
         final authenticator = FakeAuthenticator();
         if (user != null) authenticator.keys[_site] = 'key';
@@ -160,7 +172,11 @@ void main() {
         if (mobile) {
           final dock = tester.widget<DMobileDock>(find.byType(DMobileDock));
           final keys = dock.places.map((place) => place.key).toSet();
-          expect(keys.contains(const ValueKey('mobile-mode-panel/chat')), chat);
+          expect(
+            keys.contains(const ValueKey('mobile-mode-panel/chat')),
+            chat,
+            reason: name,
+          );
           expect(
             keys.contains(
               const ValueKey('mobile-mode-destination/chat-browse'),
@@ -196,7 +212,14 @@ void main() {
           );
         }
         expect(tester.takeException(), isNull);
-      }, variant: TargetPlatformVariant.only(platform));
-    }
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.linux,
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 }
