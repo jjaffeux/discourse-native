@@ -793,13 +793,17 @@ void main() {
         },
       );
 
-      for (final newerFirst in [
-        if (setting != 'share') false,
-        if (setting != 'deafen') true,
-      ]) {
-        test(
-          '$setting restores accepted state when both fail, newer first $newerFirst',
-          () async {
+      test(
+        '$setting restores accepted state in either failure order',
+        () async {
+          for (final (index, newerFirst) in [
+            if (setting != 'share') false,
+            if (setting != 'deafen') true,
+          ].indexed) {
+            if (index > 0) {
+              controller.dispose();
+              resetVoiceController();
+            }
             final media = await join(mediaAllowed: setting == 'share');
             await set(true);
             final gates = [Completer<void>(), Completer<void>()];
@@ -819,9 +823,9 @@ void main() {
               controller.call?.error,
               'The media setting was not applied.',
             );
-          },
-        );
-      }
+          }
+        },
+      );
 
       test(
         '$setting rollback reconciles an already synced optimistic state',
@@ -854,16 +858,21 @@ void main() {
         },
       );
 
-      for (final replacing in [false, true]) {
-        final outcomes = switch ((setting, replacing)) {
-          ('deafen', false) || ('share', true) => [false],
-          ('deafen', true) || ('share', false) => [true],
-          _ => [false, true],
-        };
-        for (final fails in outcomes) {
-          test(
-            'late $setting settlement after ${replacing ? 'replacement' : 'retirement'}, fails $fails',
-            () async {
+      test(
+        'late $setting settlement cannot affect a retired or replacement call',
+        () async {
+          var completedCase = false;
+          for (final replacing in [false, true]) {
+            final outcomes = switch ((setting, replacing)) {
+              ('deafen', false) || ('share', true) => [false],
+              ('deafen', true) || ('share', false) => [true],
+              _ => [false, true],
+            };
+            for (final fails in outcomes) {
+              if (completedCase) {
+                controller.dispose();
+                resetVoiceController();
+              }
               final media = await join(mediaAllowed: setting == 'share');
               final gate = Completer<void>();
               hold(media, (_) => gate.future);
@@ -889,10 +898,11 @@ void main() {
               expect(controller.call, same(current));
               expect(transport.writes, hasLength(writes));
               expect(systemCall.systemMuted, isNull);
-            },
-          );
-        }
-      }
+              completedCase = true;
+            }
+          }
+        },
+      );
     }
 
     test(
@@ -8686,7 +8696,7 @@ void main() {
       'ring_seconds': 60,
     };
 
-    setUp(() {
+    void resetDirectCalls() {
       scheduler = ManualScheduler();
       now = DateTime.utc(2026, 8, 8, 16, 0, 10);
       meshPrivacyWarning = false;
@@ -8740,7 +8750,9 @@ void main() {
         heartbeatInterval: const Duration(days: 1),
         signalBatchDelay: Duration.zero,
       );
-    });
+    }
+
+    setUp(resetDirectCalls);
 
     test(
       'watches the per-user ring channel once the site is tracked',
@@ -9024,16 +9036,21 @@ void main() {
         expect(controller.room(firstSite, 9), isNull);
       });
 
-      for (final invalidation in [
-        'forget',
-        'dispose',
-        'new ring',
-        'join',
-        'end',
-      ]) {
-        test(
-          'stops the system answer after privacy read and $invalidation',
-          () async {
+      test(
+        'each ownership change stops system answer after the privacy read',
+        () async {
+          for (final (index, invalidation) in [
+            'forget',
+            'dispose',
+            'new ring',
+            'join',
+            'end',
+          ].indexed) {
+            if (index > 0) {
+              controller.dispose();
+              resetVoiceController();
+              resetDirectCalls();
+            }
             meshPrivacyWarning = true;
             transport.responses['GET /voice/rooms/call-1a2b.json'] = {
               ...callRoom(),
@@ -9074,7 +9091,7 @@ void main() {
             gate.complete();
             await pumpEventQueue();
 
-            expect(answeredRooms, isEmpty);
+            expect(answeredRooms, isEmpty, reason: invalidation);
             expect(notices, isEmpty);
             expect(
               transport.writes.where(
@@ -9091,9 +9108,9 @@ void main() {
                 DateTime.utc(2026, 8, 8, 16, 0, 15),
               );
             }
-          },
-        );
-      }
+          }
+        },
+      );
 
       for (final callback in ['navigation', 'privacy flag', 'site name']) {
         test('rechecks the lifetime after the $callback callback', () async {
