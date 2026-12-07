@@ -462,14 +462,14 @@ void main() {
     expect(provider.width, coarseDecodePixels(800));
   });
 
-  for (final avatarClass in [
-    'avatar',
-    'onebox-avatar',
-    'onebox-avatar-inline',
-  ]) {
-    testWidgets('$avatarClass keeps embedded image dimensions and label', (
-      tester,
-    ) async {
+  testWidgets('avatar classes keep embedded image dimensions and labels', (
+    tester,
+  ) async {
+    for (final avatarClass in [
+      'avatar',
+      'onebox-avatar',
+      'onebox-avatar-inline',
+    ]) {
       final semantics = tester.ensureSemantics();
       try {
         final src = Uri.dataFromBytes(onePixelPng, mimeType: 'image/png');
@@ -489,8 +489,10 @@ void main() {
       } finally {
         semantics.dispose();
       }
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('inline avatars retain authenticated loading and fixed bounds', (
     tester,
@@ -524,13 +526,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final source in [
-    'https://cdn.example.com/missing.png',
-    'data:image/png;base64,YmFk',
-  ]) {
-    testWidgets('failed avatar $source keeps its label and compact fallback', (
-      tester,
-    ) async {
+  testWidgets('failed avatars keep their labels and compact fallback', (
+    tester,
+  ) async {
+    for (final source in [
+      'https://cdn.example.com/missing.png',
+      'data:image/png;base64,YmFk',
+    ]) {
       final semantics = tester.ensureSemantics();
       try {
         await pumpCooked(
@@ -548,8 +550,10 @@ void main() {
       } finally {
         semantics.dispose();
       }
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   group('image sources the HTML package would load itself', () {
     List<ImageProvider> drawnImages(WidgetTester tester) => [
@@ -561,12 +565,14 @@ void main() {
         if (box.decoration case BoxDecoration(:final image?)) image.image,
     ];
 
-    for (final src in [
-      'file:///etc/secret.png',
-      'FILE:///etc/secret.png',
-      'asset:assets/secret.png',
-    ]) {
-      testWidgets('an image from $src reads as its alt text', (tester) async {
+    testWidgets('unsupported image sources render as their alt text', (
+      tester,
+    ) async {
+      for (final src in [
+        'file:///etc/secret.png',
+        'FILE:///etc/secret.png',
+        'asset:assets/secret.png',
+      ]) {
         final inline = Uri.dataFromBytes(onePixelPng, mimeType: 'image/png');
 
         await pumpCooked(
@@ -576,34 +582,35 @@ void main() {
         );
 
         expect(drawnImages(tester), [isA<FittedMemoryImage>()]);
-        expect(paragraphOf(tester, 'Secret'), 'Secret');
-      });
-    }
+        expect(paragraphOf(tester, 'Secret'), 'Secret', reason: src);
+      }
+    });
 
-    for (final url in [
-      'file:///etc/background.png',
-      'https://cdn.example.com/background.png',
-    ]) {
-      testWidgets('a CSS background image from $url is not drawn', (
-        tester,
-      ) async {
-        await pumpCooked(
-          tester,
-          '<div style="background-color: #ff0000; '
-          'background-image: url($url)">Body</div>',
-        );
+    testWidgets(
+      'unsupported CSS background images leave the background color',
+      (tester) async {
+        for (final url in [
+          'file:///etc/background.png',
+          'https://cdn.example.com/background.png',
+        ]) {
+          await pumpCooked(
+            tester,
+            '<div style="background-color: #ff0000; '
+            'background-image: url($url)">Body</div>',
+          );
 
-        expect(drawnImages(tester), isEmpty);
-        expect(
-          tester
-              .widgetList<DecoratedBox>(find.byType(DecoratedBox))
-              .map((box) => box.decoration)
-              .whereType<BoxDecoration>()
-              .map((decoration) => decoration.color),
-          contains(const Color(0xFFFF0000)),
-        );
-      });
-    }
+          expect(drawnImages(tester), isEmpty, reason: url);
+          expect(
+            tester
+                .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+                .map((box) => box.decoration)
+                .whereType<BoxDecoration>()
+                .map((decoration) => decoration.color),
+            contains(const Color(0xFFFF0000)),
+          );
+        }
+      },
+    );
   });
 
   group('inline data images', () {
@@ -1218,29 +1225,29 @@ void main() {
       expect(controller.activeTab?.panel, ForumPanel.secondary);
     });
 
-    for (final (label, markup) in [
-      (
-        'inline text',
-        '<p>Read <a href="/t/another-topic/42/8">another topic</a> here.</p>',
-      ),
-      (
-        'block text',
-        '<a href="/t/another-topic/42/8"><div>another topic</div></a>',
-      ),
-      (
-        'inline code',
-        '<p><a href="/t/another-topic/42/8"><code>another topic</code></a></p>',
-      ),
-      (
-        'onebox card',
-        '<aside class="onebox" data-onebox-src="/t/another-topic/42/8">'
-            '<article class="onebox-body"><h3><a href="/t/another-topic/42/8">'
-            'another topic</a></h3></article></aside>',
-      ),
-    ]) {
-      testWidgets('middle-click opens a background tab from $label', (
-        tester,
-      ) async {
+    testWidgets('middle-click opens a background tab from cooked link variants', (
+      tester,
+    ) async {
+      for (final (label, markup) in [
+        (
+          'inline text',
+          '<p>Read <a href="/t/another-topic/42/8">another topic</a> here.</p>',
+        ),
+        (
+          'block text',
+          '<a href="/t/another-topic/42/8"><div>another topic</div></a>',
+        ),
+        (
+          'inline code',
+          '<p><a href="/t/another-topic/42/8"><code>another topic</code></a></p>',
+        ),
+        (
+          'onebox card',
+          '<aside class="onebox" data-onebox-src="/t/another-topic/42/8">'
+              '<article class="onebox-body"><h3><a href="/t/another-topic/42/8">'
+              'another topic</a></h3></article></aside>',
+        ),
+      ]) {
         final controller = await pumpCookedInShell(tester, markup);
         final original = controller.activeTab;
         final text = find.byWidgetPredicate(
@@ -1262,13 +1269,15 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(controller.tabsForCurrentForum, hasLength(2));
+        expect(controller.tabsForCurrentForum, hasLength(2), reason: label);
         expect(controller.activeTab, original);
         final opened = controller.tabsForCurrentForum.last.currentContent;
         expect(opened.topicId, 42);
         expect(opened.postNumber, 8);
-      });
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    });
 
     testWidgets('middle-click opens a category hashtag in a background tab', (
       tester,
