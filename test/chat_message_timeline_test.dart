@@ -149,28 +149,22 @@ void main() {
   });
 
   group('retaining a bounded window', () {
-    test('keeps the newly extended past edge pageable towards the future', () {
-      final retained = ChatMessageTimeline.retain(
-        ids: [1, 2, 3, 4, 5],
-        maxLength: 3,
-        edge: ChatTimelineRetainedEdge.past,
-      );
+    test('keeps the extended edge and makes the opposite edge pageable', () {
+      const ids = [1, 2, 3, 4, 5];
+      for (final (edge, expectedIds, droppedPast, droppedFuture) in const [
+        (ChatTimelineRetainedEdge.past, [1, 2, 3], false, true),
+        (ChatTimelineRetainedEdge.future, [3, 4, 5], true, false),
+      ]) {
+        final retained = ChatMessageTimeline.retain(
+          ids: ids,
+          maxLength: 3,
+          edge: edge,
+        );
 
-      expect(retained.ids, [1, 2, 3]);
-      expect(retained.droppedPast, isFalse);
-      expect(retained.droppedFuture, isTrue);
-    });
-
-    test('keeps the newly extended future edge pageable towards the past', () {
-      final retained = ChatMessageTimeline.retain(
-        ids: [1, 2, 3, 4, 5],
-        maxLength: 3,
-        edge: ChatTimelineRetainedEdge.future,
-      );
-
-      expect(retained.ids, [3, 4, 5]);
-      expect(retained.droppedPast, isTrue);
-      expect(retained.droppedFuture, isFalse);
+        expect(retained.ids, expectedIds, reason: edge.name);
+        expect(retained.droppedPast, droppedPast, reason: edge.name);
+        expect(retained.droppedFuture, droppedFuture, reason: edge.name);
+      }
     });
 
     test('retains list identity when already within the bound', () {
@@ -247,40 +241,17 @@ void main() {
       expect(reads, [3]);
     });
 
-    test('derives the full position for an adopted earlier timestamp', () {
-      final ids = ChatMessageTimeline.admitLive(
-        held: snapshot([1, 3], [message(1), message(3, minute: 2)]),
-        message: message(4, minute: 1),
-      );
-
-      expect(ids, [1, 4, 3]);
-    });
-
-    test('uses the ID tiebreak when a live timestamp equals the newest', () {
-      final ids = ChatMessageTimeline.admitLive(
-        held: snapshot([1, 3], [message(1), message(3, minute: 2)]),
-        message: message(2, minute: 2),
-      );
-
-      expect(ids, [1, 2, 3]);
-    });
-
-    test('places an undated live arrival with the oldest records', () {
-      final ids = ChatMessageTimeline.admitLive(
-        held: snapshot([1, 3], [message(1), message(3, minute: 2)]),
-        message: message(4, withoutDate: true),
-      );
-
-      expect(ids, [4, 1, 3]);
-    });
-
-    test('keeps a redelivered newest message unique', () {
-      final ids = ChatMessageTimeline.admitLive(
-        held: snapshot([1, 3], [message(1), message(3, minute: 2)]),
-        message: message(3, minute: 2),
-      );
-
-      expect(ids, [1, 3]);
+    test('reorders earlier live arrivals and keeps redeliveries unique', () {
+      final held = snapshot([1, 3], [message(1), message(3, minute: 2)]);
+      for (final (arrived, expectedIds, scenario) in [
+        (message(4, minute: 1), [1, 4, 3], 'adopted earlier timestamp'),
+        (message(2, minute: 2), [1, 2, 3], 'equal timestamp ordered by ID'),
+        (message(4, withoutDate: true), [4, 1, 3], 'undated record'),
+        (message(3, minute: 2), [1, 3], 'redelivered newest row'),
+      ]) {
+        final ids = ChatMessageTimeline.admitLive(held: held, message: arrived);
+        expect(ids, expectedIds, reason: scenario);
+      }
     });
 
     test('preserves a missing held record on the fast append path', () {
@@ -319,16 +290,6 @@ void main() {
       expect(seam.admittedPending.map((message) => message.id), [7, 6]);
     });
 
-    test('does not admit the newest held record as pending', () {
-      final seam = ChatMessageTimeline.closeSeam(
-        held: snapshot([5], [message(5, minute: 5)]),
-        pending: [message(5, minute: 5)],
-      );
-
-      expect(seam.ids, [5]);
-      expect(seam.admittedPending, isEmpty);
-    });
-
     test('admits every extant pending record into an empty window', () {
       final seam = ChatMessageTimeline.closeSeam(
         held: snapshot(const [], const []),
@@ -339,12 +300,12 @@ void main() {
       expect(seam.admittedPending.map((message) => message.id), [2, 1]);
     });
 
-    test('returns the exact held list when every pending record is older', () {
+    test('returns the held list when pending rows are held or older', () {
       final held = [5];
 
       final seam = ChatMessageTimeline.closeSeam(
         held: snapshot(held, [message(5, minute: 5)]),
-        pending: [message(4, minute: 4)],
+        pending: [message(4, minute: 4), message(5, minute: 5)],
       );
 
       expect(seam.ids, same(held));
