@@ -26,12 +26,11 @@ const _channelId = 9;
 enum _Directory { myThreads, channelThreads }
 
 void main() {
-  for (final directory in _Directory.values) {
-    for (final disposeOld in [false, true]) {
-      testWidgets(
-        '${directory.name} rebinds retained state to replacement services '
-        'with old owner disposed $disposeOld',
-        (tester) async {
+  testWidgets(
+    'retained Chat directories rebind to replacement services after either handoff',
+    (tester) async {
+      for (final directory in _Directory.values) {
+        for (final disposeOld in [false, true]) {
           await prepareNativeUiEvidence(tester);
           final first = await _fixture('Old');
           final second = await _fixture('New');
@@ -78,10 +77,12 @@ void main() {
             );
           }
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
-  }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+  );
 }
 
 Future<_Fixture> _fixture(String label) async {
