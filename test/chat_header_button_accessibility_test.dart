@@ -32,10 +32,10 @@ void main() {
     (1440.0, false, 128),
     (1440.0, true, 0),
   ];
-  for (final (width, chatEnabled, count) in desktopCases) {
-    testWidgets(
-      'header matches mockup group gaps at $width, chat=$chatEnabled, count=$count',
-      (tester) async {
+  testWidgets(
+    'desktop Chat header matches mockup control gaps across states',
+    (tester) async {
+      for (final (width, chatEnabled, count) in desktopCases) {
         await _pump(
           tester,
           width: width,
@@ -59,17 +59,20 @@ void main() {
           expect(
             current.left - previous.right,
             closeTo(index == 1 ? 11 : 6, .01),
-            reason: 'Gap before control $index',
+            reason:
+                'Width $width, Chat $chatEnabled, count $count, control $index',
           );
         }
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.fuchsia,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.fuchsia,
+    }),
+  );
 
   const mobileCases = [
     (390.0, false, 0),
@@ -77,10 +80,10 @@ void main() {
     (430.0, false, 128),
     (430.0, true, 0),
   ];
-  for (final (width, chatEnabled, count) in mobileCases) {
-    testWidgets(
-      'mobile header keeps account gaps without a chat shortcut at $width, chat=$chatEnabled, count=$count',
-      (tester) async {
+  testWidgets(
+    'mobile header keeps account gaps across Chat and unread states',
+    (tester) async {
+      for (final (width, chatEnabled, count) in mobileCases) {
         await _pump(
           tester,
           width: width,
@@ -90,13 +93,15 @@ void main() {
         );
         expect(find.byKey(ChatHeaderButton.buttonKey), findsNothing);
         _expectMobileHeaderGaps(tester);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   for (final width in [320.0, 390.0]) {
     testWidgets(
