@@ -334,44 +334,49 @@ void main() {
     expect(fixture.saves.map((saved) => saved.index), [2, 3, 2]);
   });
 
-  for (final action in [
-    'cancel',
-    'move',
-    'opened',
-    'remember',
-    'retired',
-    'account',
-  ]) {
-    test('pending restore stays canceled after $action', () async {
-      final fixture = await _CursorFixture.create();
-      addTearDown(fixture.dispose);
-      fixture.coordinator.remember(1, keyboard: true);
-      fixture.shell.store.remove<Topic>(fixture.tab.siteUrl!, 1);
-      final started = fixture.api.nextRequest = Completer<_TopicRequest>();
-      expect(fixture.coordinator.openSelection(), isTrue);
-      final request = await started.future.timeout(const Duration(seconds: 5));
-      expect(request.id, 1);
-      final restoration = fixture.tab.restoreFeedTopic('latest', 1);
+  test(
+    'each cursor invalidation keeps a pending selection restore canceled',
+    () async {
+      for (final action in [
+        'cancel',
+        'move',
+        'opened',
+        'remember',
+        'retired',
+        'account',
+      ]) {
+        final fixture = await _CursorFixture.create();
+        addTearDown(fixture.dispose);
+        fixture.coordinator.remember(1, keyboard: true);
+        fixture.shell.store.remove<Topic>(fixture.tab.siteUrl!, 1);
+        final started = fixture.api.nextRequest = Completer<_TopicRequest>();
+        expect(fixture.coordinator.openSelection(), isTrue);
+        final request = await started.future.timeout(
+          const Duration(seconds: 5),
+        );
+        expect(request.id, 1);
+        final restoration = fixture.tab.restoreFeedTopic('latest', 1);
 
-      switch (action) {
-        case 'cancel':
-          fixture.coordinator.cancelSelectionRestore();
-        case 'move':
-          // Moving up from the first row keeps the cursor on the same topic.
-          fixture.coordinator.move(-1, firstVisibleRow: 0);
-          expect(fixture.saves.last.topicId, 1);
-        case 'remember':
-          fixture.coordinator.remember(2);
-        case 'opened':
-          fixture.coordinator.opened(2, keyboard: false);
-        case 'retired':
-          fixture.coordinator.retire();
-        case 'account':
-          fixture.shell.lifecycle.invalidate(fixture.tab.siteUrl!);
+        switch (action) {
+          case 'cancel':
+            fixture.coordinator.cancelSelectionRestore();
+          case 'move':
+            // Moving up from the first row keeps the cursor on the same topic.
+            fixture.coordinator.move(-1, firstVisibleRow: 0);
+            expect(fixture.saves.last.topicId, 1);
+          case 'remember':
+            fixture.coordinator.remember(2);
+          case 'opened':
+            fixture.coordinator.opened(2, keyboard: false);
+          case 'retired':
+            fixture.coordinator.retire();
+          case 'account':
+            fixture.shell.lifecycle.invalidate(fixture.tab.siteUrl!);
+        }
+        request.result.complete(_topic(1));
+        await restoration.timeout(const Duration(seconds: 5));
+        expect(fixture.opened, isEmpty, reason: action);
       }
-      request.result.complete(_topic(1));
-      await restoration.timeout(const Duration(seconds: 5));
-      expect(fixture.opened, isEmpty);
-    });
-  }
+    },
+  );
 }
