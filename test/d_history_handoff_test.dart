@@ -147,16 +147,16 @@ void main() {
     );
   }
 
-  for (final change in [
-    'owner',
-    'navigation',
-    'back swipe',
-    'lifecycle',
-    'memory pressure',
-  ]) {
-    testWidgets(
-      '$change cancels a pending handoff and makes its releases inert',
-      (tester) async {
+  testWidgets(
+    'each invalidation cancels a pending handoff and its late release',
+    (tester) async {
+      for (final change in [
+        'owner',
+        'navigation',
+        'back swipe',
+        'lifecycle',
+        'memory pressure',
+      ]) {
         final state = await _pump(tester);
         final retainedImage = tester
             .widget<RawImage>(
@@ -196,7 +196,7 @@ void main() {
             tester.binding.handleMemoryPressure();
         }
         await tester.pumpAndSettle();
-        expect(find.byKey(_handoff), findsNothing);
+        expect(find.byKey(_handoff), findsNothing, reason: change);
         if (change == 'back swipe') expect(state.entry, 0);
         for (final release in releases) {
           release();
@@ -229,9 +229,11 @@ void main() {
           await tester.pumpAndSettle();
         }
         expect(tester.takeException(), isNull);
-      },
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 }
 
 Future<List<int>> _pixelAt(WidgetTester tester, int x, int y) async {
