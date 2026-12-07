@@ -203,15 +203,19 @@ void main() {
   }
 
   for (final action in ['vote', 'remove', 'draft', 'framed draft']) {
-    for (final transition in ['unchanged', 'reconnect', 'rollback']) {
-      final multiple = action.endsWith('draft');
-      final framed = action == 'framed draft';
-      if (framed && transition == 'unchanged') continue;
-      testWidgets('Native poll $action belongs to its displayed account after '
-          '$transition', (tester) async {
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+    final multiple = action.endsWith('draft');
+    final framed = action == 'framed draft';
+    testWidgets('Native poll $action keeps its displayed account ownership', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final transition in [
+        if (!framed) 'unchanged',
+        'reconnect',
+        'rollback',
+      ]) {
         final plugins = PluginInstaller.install(
           const PluginManifest([pollModule]),
         );
@@ -329,7 +333,9 @@ void main() {
           });
         }
         expect(tester.takeException(), isNull);
-      });
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    });
   }
 }
