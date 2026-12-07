@@ -11,48 +11,48 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/finders.dart';
 
 void main() {
-  for (final palette in [StyleguideTheme.light, StyleguideTheme.plum]) {
-    testWidgets(
-      '${palette.name} examples fit narrow and wide previews at 200 percent text in both directions',
-      (tester) async {
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        for (final width in [240.0, 360.0, 900.0]) {
-          tester.view.physicalSize = Size(width, 1000);
-          for (final direction in TextDirection.values) {
-            for (final example in kbdExamples.examples) {
-              await tester.pumpWidget(
-                MaterialApp(
-                  theme: palette.resolve(AppTheme.light),
-                  home: Scaffold(
-                    body: MediaQuery(
-                      data: const MediaQueryData(
-                        textScaler: TextScaler.linear(2),
-                        disableAnimations: true,
-                      ),
-                      child: DDirection(
-                        textDirection: direction,
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(DSpacing.lg),
-                          child: Builder(builder: example.builder),
-                        ),
+  testWidgets('kbd examples fit narrow and wide previews at 200 percent', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final palette in [StyleguideTheme.light, StyleguideTheme.plum]) {
+      final theme = palette.resolve(AppTheme.light);
+      for (final width in [240.0, 360.0, 900.0]) {
+        tester.view.physicalSize = Size(width, 1000);
+        for (final direction in TextDirection.values) {
+          for (final example in kbdExamples.examples) {
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: theme,
+                home: Scaffold(
+                  body: MediaQuery(
+                    data: const MediaQueryData(
+                      textScaler: TextScaler.linear(2),
+                      disableAnimations: true,
+                    ),
+                    child: DDirection(
+                      textDirection: direction,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(DSpacing.lg),
+                        child: Builder(builder: example.builder),
                       ),
                     ),
                   ),
                 ),
-              );
-              await tester.pump();
-              expect(
-                tester.takeException(),
-                isNull,
-                reason: '${example.title}: $width, $direction',
-              );
-            }
+              ),
+            );
+            await tester.pump();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: '${palette.name} ${example.title}: $width, $direction',
+            );
           }
         }
-      },
-    );
-  }
+      }
+    }
+  });
 
   testWidgets(
     'small outline buttons carry keycaps at their inline ends and activate by pointer and keyboard',

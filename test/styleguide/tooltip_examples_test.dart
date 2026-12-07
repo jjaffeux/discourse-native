@@ -8,56 +8,56 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final palette in [
-    StyleguideTheme.dark,
-    StyleguideTheme.forest,
-    StyleguideTheme.plum,
-  ]) {
-    testWidgets(
-      '${palette.name} Tooltip examples fit narrow and wide previews at 200 percent in both directions',
-      (tester) async {
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        for (final width in [240.0, 360.0, 900.0]) {
-          tester.view.physicalSize = Size(width, 1100);
-          for (final direction in TextDirection.values) {
-            for (final example in tooltipExamples.examples) {
-              await tester.pumpWidget(
-                MaterialApp(
-                  theme: palette.resolve(AppTheme.light),
-                  home: Scaffold(
-                    body: MediaQuery(
-                      data: MediaQueryData(
-                        size: Size(width, 1100),
-                        textScaler: const TextScaler.linear(2),
-                        disableAnimations: true,
-                      ),
-                      child: DDirection(
-                        textDirection: direction,
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(16),
-                          child: KeyedSubtree(
-                            key: ValueKey(example.title),
-                            child: Builder(builder: example.builder),
-                          ),
+  testWidgets('tooltip examples fit narrow and wide previews at 200 percent', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final palette in [
+      StyleguideTheme.dark,
+      StyleguideTheme.forest,
+      StyleguideTheme.plum,
+    ]) {
+      final theme = palette.resolve(AppTheme.light);
+      for (final width in [240.0, 360.0, 900.0]) {
+        tester.view.physicalSize = Size(width, 1100);
+        for (final direction in TextDirection.values) {
+          for (final example in tooltipExamples.examples) {
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: theme,
+                home: Scaffold(
+                  body: MediaQuery(
+                    data: MediaQueryData(
+                      size: Size(width, 1100),
+                      textScaler: const TextScaler.linear(2),
+                      disableAnimations: true,
+                    ),
+                    child: DDirection(
+                      textDirection: direction,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: KeyedSubtree(
+                          key: ValueKey(example.title),
+                          child: Builder(builder: example.builder),
                         ),
                       ),
                     ),
                   ),
                 ),
-              );
-              await tester.pump();
-              expect(
-                tester.takeException(),
-                isNull,
-                reason: '${example.title}: $width $direction',
-              );
-            }
+              ),
+            );
+            await tester.pump();
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: '${palette.name} ${example.title}: $width $direction',
+            );
           }
         }
-      },
-    );
-  }
+      }
+    }
+  });
 
   testWidgets('usage example opens on hover and preserves its action counter', (
     tester,
