@@ -23,17 +23,21 @@ void main() {
     );
   });
 
-  for (final target in const [
-    'https://one.example/t/slug/42/3',
-    'https://one.example/forum/t/42?view=first&token=a',
-    'https://one.example:8443/c/support/5#heading',
-    'http://localhost:4200/t/dev/7',
-    'http://127.0.0.1:3000/latest',
-  ]) {
-    test('accepts $target', () {
-      expect(parseLinkOpenRequest(_request(target)), Uri.parse(target));
-    });
-  }
+  test('accepts every supported web target', () {
+    for (final target in const [
+      'https://one.example/t/slug/42/3',
+      'https://one.example/forum/t/42?view=first&token=a',
+      'https://one.example:8443/c/support/5#heading',
+      'http://localhost:4200/t/dev/7',
+      'http://127.0.0.1:3000/latest',
+    ]) {
+      expect(
+        parseLinkOpenRequest(_request(target)),
+        Uri.parse(target),
+        reason: target,
+      );
+    }
+  });
 
   test('accepts a trailing slash and an upper-case action', () {
     expect(
@@ -97,9 +101,9 @@ void main() {
     'a request beyond the length bound':
         'discourse://open?url=https%3A%2F%2Fone.example%2F${'%61' * maximumLinkOpenRequestLength}',
   };
-  malformed.forEach((name, request) {
-    test('rejects $name', () {
-      expect(parseLinkOpenRequest(request), isNull);
-    });
+  test('rejects every malformed or unsupported Open request', () {
+    for (final MapEntry(key: name, value: request) in malformed.entries) {
+      expect(parseLinkOpenRequest(request), isNull, reason: name);
+    }
   });
 }
