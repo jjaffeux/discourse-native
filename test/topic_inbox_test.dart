@@ -2641,15 +2641,10 @@ void main() {
     },
   );
 
-  for (final (canEditTags, newTab) in [
-    (true, false),
-    (true, true),
-    (false, false),
-    (false, true),
-  ]) {
+  for (final canEditTags in [true, false]) {
     for (final privateMessage in [false, true]) {
       testWidgets(
-        'header tags navigate with editing $canEditTags, private messages $privateMessage, and new tab $newTab',
+        'header tags navigate in either tab with editing $canEditTags and private messages $privateMessage',
         (tester) async {
           final setup = await _setup(
             tester,
@@ -2662,37 +2657,54 @@ void main() {
           await _scrollReaderToTop(tester);
           final originalTab = shell.activeTab;
 
-          await tester.tap(
-            find.byKey(const ValueKey(('topic-header-tag', 'community'))),
-            kind: PointerDeviceKind.mouse,
-            buttons: newTab ? kMiddleMouseButton : kPrimaryMouseButton,
+          final tag = find.byKey(
+            const ValueKey(('topic-header-tag', 'community')),
           );
-          await tester.pumpAndSettle();
-
           final path = privateMessage
               ? '/topics/private-messages-tags/sam/community.json'
               : '/tag/community/1.json';
-          if (newTab) {
-            expect(shell.activeTab, originalTab);
-            expect(shell.tabsForCurrentForum, hasLength(2));
-            expect(
-              shell.tabsForCurrentForum.last.currentContent.feedPath,
-              path,
-            );
-          } else {
-            expect(shell.currentContent?.feedPath, path);
-            expect(setup.api.feedPaths, contains(path));
-          }
-          expect(
-            find.byKey(const ValueKey('topic-tag-picker-query')),
-            findsNothing,
+          final picker = find.byKey(const ValueKey('topic-tag-picker-query'));
+
+          await tester.tap(
+            tag,
+            kind: PointerDeviceKind.mouse,
+            buttons: kMiddleMouseButton,
           );
+          await tester.pumpAndSettle();
+          expect(shell.activeTab, originalTab);
+          expect(shell.tabsForCurrentForum, hasLength(2));
+          final destination = shell.tabsForCurrentForum.last;
+          expect(destination.currentContent.feedPath, path);
+          expect(picker, findsNothing);
+          expect(setup.api.topicTagsUpdated, isEmpty);
+          expect(tester.takeException(), isNull);
+
+          shell.closeTab(destination.id);
+          await tester.pumpAndSettle();
+          expect(shell.activeTab, originalTab);
+          expect(shell.tabsForCurrentForum, hasLength(1));
+          await tester.tap(
+            tag,
+            kind: PointerDeviceKind.mouse,
+            buttons: kPrimaryMouseButton,
+          );
+          await tester.pumpAndSettle();
+          expect(shell.currentContent?.feedPath, path);
+          expect(setup.api.feedPaths, contains(path));
+          expect(picker, findsNothing);
           expect(setup.api.topicTagsUpdated, isEmpty);
           expect(tester.takeException(), isNull);
         },
       );
     }
+  }
 
+  for (final (canEditTags, newTab) in [
+    (true, false),
+    (true, true),
+    (false, false),
+    (false, true),
+  ]) {
     testWidgets(
       'collapsed tags navigate without saving with editing $canEditTags and new tab $newTab',
       (tester) async {
