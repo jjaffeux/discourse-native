@@ -80,106 +80,68 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.linux),
     );
 
-    for (final stage in ['check', 'confirmation', 'write']) {
-      testWidgets('$targetName stays on the opening forum during $stage', (
-        tester,
-      ) async {
-        final api = _DeletionApi();
-        final controller = await _openTopic(tester, api);
-        final check = Completer<_CheckResult>();
-        final write = Completer<void>();
-        if (stage == 'check') api.nextCheck = check;
-        if (stage == 'write') api.nextWrite = write;
-        _showConfirmation(tester, controller, api, postId);
-        await tester.pumpAndSettle();
-        if (stage == 'write') await _submit(tester);
+    testWidgets(
+      '$targetName stays on its opening forum across each deletion stage',
+      (tester) async {
+        for (final stage in ['check', 'confirmation', 'write']) {
+          SharedPreferences.setMockInitialValues({});
+          final api = _DeletionApi();
+          final controller = await _openTopic(tester, api);
+          final check = Completer<_CheckResult>();
+          final write = Completer<void>();
+          if (stage == 'check') api.nextCheck = check;
+          if (stage == 'write') api.nextWrite = write;
+          _showConfirmation(tester, controller, api, postId);
+          await tester.pumpAndSettle();
+          if (stage == 'write') await _submit(tester);
 
-        controller.openTopicPost(
-          siteUrl: _siteB,
-          topicId: 7,
-          postNumber: postId,
-        );
-        if (stage == 'write') {
-          await tester.pump();
-        } else {
+          controller.openTopicPost(
+            siteUrl: _siteB,
+            topicId: 7,
+            postNumber: postId,
+          );
+          if (stage == 'write') {
+            await tester.pump();
+          } else {
+            await tester.pumpAndSettle();
+          }
+          expect(controller.currentInstance?.url, _siteB);
+          expect(controller.currentTopic?.stream, contains(postId));
+          final otherTopic = controller.currentTopic;
+          final otherPost = controller.store.read<Post>(_siteB, postId);
+
+          if (stage == 'check') {
+            check.complete((allowed: true, reason: null));
+            await tester.pumpAndSettle();
+          }
+          if (stage == 'write') {
+            write.complete();
+          } else {
+            expect(find.byKey(_dialogKey), findsOneWidget);
+            await _submit(tester);
+          }
+          await tester.pumpAndSettle();
+
+          _expectOriginalWrite(api, postId);
+          expect(api.checks, [
+            (siteUrl: _siteA, apiKey: 'a-key', postId: postId),
+          ]);
+          expect(controller.currentInstance?.url, _siteB);
+          expect(controller.currentContent?.topicId, 7);
+          expect(controller.currentTopic, same(otherTopic));
+          expect(controller.store.read<Post>(_siteB, postId), same(otherPost));
+          expect(find.byKey(_dialogKey), findsNothing);
+          await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-        expect(controller.currentInstance?.url, _siteB);
-        expect(controller.currentTopic?.stream, contains(postId));
-        final otherTopic = controller.currentTopic;
-        final otherPost = controller.store.read<Post>(_siteB, postId);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
 
-        if (stage == 'check') {
-          check.complete((allowed: true, reason: null));
-          await tester.pumpAndSettle();
-        }
-        if (stage == 'write') {
-          write.complete();
-        } else {
-          expect(find.byKey(_dialogKey), findsOneWidget);
-          await _submit(tester);
-        }
-        await tester.pumpAndSettle();
-
-        _expectOriginalWrite(api, postId);
-        expect(api.checks, [
-          (siteUrl: _siteA, apiKey: 'a-key', postId: postId),
-        ]);
-        expect(controller.currentInstance?.url, _siteB);
-        expect(controller.currentContent?.topicId, 7);
-        expect(controller.currentTopic, same(otherTopic));
-        expect(controller.store.read<Post>(_siteB, postId), same(otherPost));
-        expect(find.byKey(_dialogKey), findsNothing);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-    }
-
-    for (final stage in ['check', 'confirmation', 'credential']) {
-      testWidgets('$targetName refuses a replacement account during $stage', (
-        tester,
-      ) async {
-        final api = _DeletionApi();
-        final auth = _GatedAuthenticator();
-        final controller = await _openTopic(tester, api, authenticator: auth);
-        final check = Completer<_CheckResult>();
-        final credential = Completer<String?>();
-        if (stage == 'check') api.nextCheck = check;
-        _showConfirmation(tester, controller, api, postId);
-        await tester.pumpAndSettle();
-        if (stage == 'credential') {
-          auth.nextRead = credential;
-          await _submit(tester);
-          expect(auth.nextRead, isNull);
-        }
-
-        await _replaceAccount(controller);
-        if (stage == 'check') {
-          check.complete((allowed: true, reason: null));
-        } else if (stage == 'credential') {
-          credential.complete('api-key');
-        } else {
-          await tester.pumpAndSettle();
-          auth.reads.clear();
-          await _submit(tester);
-          expect(auth.reads, isEmpty);
-        }
-        await tester.pumpAndSettle();
-
-        expect(api.topicDeletes, isEmpty);
-        expect(api.postDeletes, isEmpty);
-        expect(api.refreshes, isEmpty);
-        expect(find.text(_obsolete), findsOneWidget);
-        expect(
-          find.byKey(_dialogKey),
-          stage == 'check' ? findsNothing : findsOneWidget,
-        );
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-    }
-
-    for (final stage in ['check', 'confirmation', 'credential']) {
-      testWidgets('$targetName rechecks original ownership after $stage', (
-        tester,
-      ) async {
-        for (final change in ['permission', 'membership', 'post']) {
+    testWidgets(
+      '$targetName refuses a replacement account at each deletion stage',
+      (tester) async {
+        for (final stage in ['check', 'confirmation', 'credential']) {
           SharedPreferences.setMockInitialValues({});
           final api = _DeletionApi();
           final auth = _GatedAuthenticator();
@@ -189,67 +151,121 @@ void main() {
           if (stage == 'check') api.nextCheck = check;
           _showConfirmation(tester, controller, api, postId);
           await tester.pumpAndSettle();
-          controller.openTopicPost(
-            siteUrl: _siteB,
-            topicId: 7,
-            postNumber: postId,
-          );
-          await tester.pumpAndSettle();
           if (stage == 'credential') {
             auth.nextRead = credential;
             await _submit(tester);
             expect(auth.nextRead, isNull);
           }
-          switch (change) {
-            case 'permission':
-              if (postId == 1) {
-                controller.store.put(
-                  _siteA,
-                  api.payload(_siteA, canDelete: false).detail,
-                );
-              } else {
-                controller.store.put(
-                  _siteA,
-                  api.post(_siteA, 2, canDelete: false),
-                );
-              }
-            case 'membership':
-              controller.store.update<TopicDetail>(
-                _siteA,
-                7,
-                (topic) => topic.withoutPostId(postId),
-              );
-            case 'post':
-              controller.store.remove<Post>(_siteA, postId);
-          }
-          expect(
-            controller.canPermanentlyDeletePost(api.post(_siteB, postId)),
-            isTrue,
-          );
 
+          await _replaceAccount(controller);
           if (stage == 'check') {
             check.complete((allowed: true, reason: null));
           } else if (stage == 'credential') {
-            credential.complete('a-key');
+            credential.complete('api-key');
           } else {
+            await tester.pumpAndSettle();
+            auth.reads.clear();
             await _submit(tester);
+            expect(auth.reads, isEmpty);
           }
           await tester.pumpAndSettle();
 
           expect(api.topicDeletes, isEmpty);
           expect(api.postDeletes, isEmpty);
           expect(api.refreshes, isEmpty);
-          expect(find.text(_forbidden), findsOneWidget);
+          expect(find.text(_obsolete), findsOneWidget);
           expect(
             find.byKey(_dialogKey),
             stage == 'check' ? findsNothing : findsOneWidget,
           );
-          expect(_writeInFlight(controller, postId), isFalse);
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-    }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
+
+    testWidgets(
+      '$targetName rechecks original ownership at each deletion stage',
+      (tester) async {
+        for (final stage in ['check', 'confirmation', 'credential']) {
+          for (final change in ['permission', 'membership', 'post']) {
+            SharedPreferences.setMockInitialValues({});
+            final api = _DeletionApi();
+            final auth = _GatedAuthenticator();
+            final controller = await _openTopic(
+              tester,
+              api,
+              authenticator: auth,
+            );
+            final check = Completer<_CheckResult>();
+            final credential = Completer<String?>();
+            if (stage == 'check') api.nextCheck = check;
+            _showConfirmation(tester, controller, api, postId);
+            await tester.pumpAndSettle();
+            controller.openTopicPost(
+              siteUrl: _siteB,
+              topicId: 7,
+              postNumber: postId,
+            );
+            await tester.pumpAndSettle();
+            if (stage == 'credential') {
+              auth.nextRead = credential;
+              await _submit(tester);
+              expect(auth.nextRead, isNull);
+            }
+            switch (change) {
+              case 'permission':
+                if (postId == 1) {
+                  controller.store.put(
+                    _siteA,
+                    api.payload(_siteA, canDelete: false).detail,
+                  );
+                } else {
+                  controller.store.put(
+                    _siteA,
+                    api.post(_siteA, 2, canDelete: false),
+                  );
+                }
+              case 'membership':
+                controller.store.update<TopicDetail>(
+                  _siteA,
+                  7,
+                  (topic) => topic.withoutPostId(postId),
+                );
+              case 'post':
+                controller.store.remove<Post>(_siteA, postId);
+            }
+            expect(
+              controller.canPermanentlyDeletePost(api.post(_siteB, postId)),
+              isTrue,
+            );
+
+            if (stage == 'check') {
+              check.complete((allowed: true, reason: null));
+            } else if (stage == 'credential') {
+              credential.complete('a-key');
+            } else {
+              await _submit(tester);
+            }
+            await tester.pumpAndSettle();
+
+            expect(api.topicDeletes, isEmpty);
+            expect(api.postDeletes, isEmpty);
+            expect(api.refreshes, isEmpty);
+            expect(find.text(_forbidden), findsOneWidget);
+            expect(
+              find.byKey(_dialogKey),
+              stage == 'check' ? findsNothing : findsOneWidget,
+            );
+            expect(_writeInFlight(controller, postId), isFalse);
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    );
 
     testWidgets('$targetName surfaces the server check refusal', (
       tester,
