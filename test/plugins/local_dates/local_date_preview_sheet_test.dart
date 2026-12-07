@@ -221,47 +221,33 @@ void main() {
     },
   );
 
-  testWidgets('same-day ranges show both times in each time zone', (
+  testWidgets('same-day ranges show both times from either date', (
     tester,
   ) async {
-    await open(
-      tester,
-      end: const LocalDateSpec(
+    for (final opensEnd in [false, true]) {
+      final end = LocalDateSpec(
         date: '2026-09-14',
         time: '01:30:00',
         timezone: 'America/New_York',
+        range: opensEnd ? 'to' : null,
         fallbackText: '',
-      ),
-      hour24: true,
-    );
-    expect(sheetText('06:00'), findsOneWidget);
-    expect(sheetText('07:30'), findsOneWidget);
-    expect(sheetText('00:00'), findsOneWidget);
-    expect(sheetText('01:30'), findsOneWidget);
-    expect(sheetText('22:30'), findsOneWidget);
-    expect(sheetText('→'), findsNWidgets(4));
-  });
-
-  testWidgets('a range previews whole from its ending date too', (
-    tester,
-  ) async {
-    await open(
-      tester,
-      spec: const LocalDateSpec(
-        date: '2026-09-14',
-        time: '01:30:00',
-        timezone: 'America/New_York',
-        range: 'to',
-        fallbackText: '',
-      ),
-      from: _spec,
-      hour24: true,
-    );
-    expect(sheetText('06:00'), findsOneWidget);
-    expect(sheetText('07:30'), findsOneWidget);
-    expect(sheetText('00:00'), findsOneWidget);
-    expect(sheetText('01:30'), findsOneWidget);
-    expect(sheetText('→'), findsNWidgets(4));
+      );
+      await open(
+        tester,
+        spec: opensEnd ? end : _spec,
+        from: opensEnd ? _spec : null,
+        end: opensEnd ? null : end,
+        hour24: true,
+      );
+      expect(sheetText('06:00'), findsOneWidget);
+      expect(sheetText('07:30'), findsOneWidget);
+      expect(sheetText('00:00'), findsOneWidget);
+      expect(sheetText('01:30'), findsOneWidget);
+      if (!opensEnd) expect(sheetText('22:30'), findsOneWidget);
+      expect(sheetText('→'), findsNWidgets(4));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('cross-day ranges retain their ending date', (tester) async {
