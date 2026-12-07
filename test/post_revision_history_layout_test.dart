@@ -43,10 +43,10 @@ Finder _button(String label) => find.descendant(
 );
 
 void main() {
-  for (final width in [390.0, 600.0, 1000.0]) {
-    testWidgets(
-      'post edit history navigation fits ${width}px at 200% text',
-      (tester) async {
+  testWidgets(
+    'post edit history navigation fits each viewport at 200% text',
+    (tester) async {
+      for (final width in [390.0, 600.0, 1000.0]) {
         final api = await _openHistory(tester, width);
         expect(api.postRevisionsRequested, [(postId: 42, revision: null)]);
         tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -106,14 +106,17 @@ void main() {
           );
         }
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        tester.platformDispatcher.clearTextScaleFactorTestValue();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
   for (final (direction, glyphs) in [
     (
@@ -209,13 +212,13 @@ Future<_RevisionApi> _openHistory(
   await tester.pumpAndSettle();
   final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
   await mouse.addPointer(location: Offset.zero);
-  addTearDown(mouse.removePointer);
   await mouse.moveTo(tester.getCenter(find.text('Post body')));
   await tester.pump();
   await tester.tap(find.byTooltip('More actions'));
   await tester.pumpAndSettle();
   await tester.tap(find.widgetWithText(DDropdownMenuItem, 'View edit history'));
   await tester.pumpAndSettle();
+  await mouse.removePointer();
   return api;
 }
 
