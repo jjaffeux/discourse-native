@@ -105,15 +105,15 @@ void main() {
   }
 
   for (final beforeSubmit in [false, true]) {
-    for (final destination in [
-      if (!beforeSubmit) 'topic',
-      'forum',
-      'tab',
-      'reopened topic',
-    ]) {
-      testWidgets(
-        'delete keeps its target without popping $destination ${beforeSubmit ? 'during confirmation' : 'during the request'}',
-        (tester) async {
+    testWidgets(
+      'delete retains its target across destinations ${beforeSubmit ? 'during confirmation' : 'during the request'}',
+      (tester) async {
+        for (final destination in [
+          if (!beforeSubmit) 'topic',
+          'forum',
+          'tab',
+          'reopened topic',
+        ]) {
           final api = _DeletionApi();
           final shell = await _fixture(tester, api);
           final openingRoute = shell.currentContent;
@@ -169,14 +169,16 @@ void main() {
             shell.store.read<TopicDetail>(_otherSite, 7)?.canRecoverTopic,
             isNot(isTrue),
           );
-          expect(shell.currentContent, same(route));
+          expect(shell.currentContent, same(route), reason: destination);
           expect(shell.activeTabId, tab);
           expect(shell.currentInstance?.url, site);
           expect(shell.rootMode, root);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   }
 
   testWidgets(
