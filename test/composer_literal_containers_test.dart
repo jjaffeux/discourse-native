@@ -94,14 +94,14 @@ void main() {
     'https://example.test/bare',
     code,
   ].join('\n\n');
-  for (final newline in ['\n', '\r\n']) {
-    for (final wrapper in [
-      '<!--\n$hidden\n-->',
-      '[CODE=python]\n$hidden\n[/CODE]',
-    ]) {
-      test(
-        'core parsers exclude literal source and keep active offsets $newline $wrapper',
-        () {
+  test(
+    'core parsers retain active source outside literal containers in both newline styles',
+    () {
+      for (final newline in ['\n', '\r\n']) {
+        for (final wrapper in [
+          '<!--\n$hidden\n-->',
+          '[CODE=python]\n$hidden\n[/CODE]',
+        ]) {
           final source =
               '$wrapper\n\n$image\n\n$video\n\n$table\n\n$details\n\n$gallery\n\n$link\n\n$code'
                   .replaceAll('\n', newline);
@@ -143,13 +143,17 @@ void main() {
             ).map((block) => (block.start, block.end, block.source)),
           ];
           for (final (start, end, raw) in ranges) {
-            expect(start, greaterThan(activeStart));
+            expect(
+              start,
+              greaterThan(activeStart),
+              reason: 'newline length ${newline.length}',
+            );
             expect(source.substring(start, end), raw);
           }
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   test('masked literal delimiters preserve the following active image', () {
     for (final prefix in [
