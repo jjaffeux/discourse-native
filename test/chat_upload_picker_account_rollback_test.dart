@@ -47,10 +47,10 @@ enum _Operation { unchanged, failedReconnect, failedDisconnect }
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final photos in [false, true]) {
-    testWidgets(
-      'the ${photos ? 'photo' : 'file'} picker keeps its opening account',
-      (tester) async {
+  testWidgets(
+    'the file and photo pickers each keep their opening account',
+    (tester) async {
+      for (final photos in [false, true]) {
         for (final operation in [
           _Operation.unchanged,
           photos ? _Operation.failedReconnect : _Operation.failedDisconnect,
@@ -148,14 +148,14 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 Future<void> _openPicker(WidgetTester tester, {required bool photos}) async {
