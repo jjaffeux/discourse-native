@@ -279,36 +279,44 @@ void main() {
       }
     });
 
-    testWidgets('keeps first-line list examples raw in the Native editor', (
+    testWidgets('list examples remain raw while the root poll becomes a pill', (
       tester,
     ) async {
-      const document =
-          '- [code]\n  <!--\n  [poll name=example]\n'
-          '  * A\n  * B\n  [/poll]\n  [/code]\n'
-          '- <!--\n  [poll name=poll2]\n  * C\n  * D\n  [/poll]\n  -->\n'
-          '$source';
-      final controller = MarkdownEditingController(
-        text: document,
-        syntaxPolicies: const [PollComposerSyntaxPolicy()],
-      );
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: Scaffold(body: DTextarea(controller: controller)),
-        ),
-      );
+      for (final document in const [
+        '- [code]\n  <!--\n  [poll name=example]\n'
+            '  * A\n  * B\n  [/poll]\n  [/code]\n'
+            '- <!--\n  [poll name=poll2]\n  * C\n  * D\n  [/poll]\n  -->\n'
+            '$source',
+        '- example\n\n'
+            '  [code]\n  [poll]\n  * C\n  * D\n  [/poll]\n  [/code]\n\n'
+            '- item\n  [code]\n'
+            '$source\n[/code]',
+      ]) {
+        final controller = MarkdownEditingController(
+          text: document,
+          syntaxPolicies: const [PollComposerSyntaxPolicy()],
+        );
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.dark,
+            home: Scaffold(body: DTextarea(controller: controller)),
+          ),
+        );
 
-      expect(controller.pollBlocks.map((poll) => poll.name), ['lunch']);
-      final active = controller.pollBlocks.single;
-      expect(active.start, document.indexOf(source));
-      expect(active.end, document.length);
-      expect(active.source, source);
-      expect(controller.isPollCollapsed(active), isTrue);
-      expect(find.byType(PollComposerPill), findsOneWidget);
-      expect(nextPollName(document), 'poll');
-      expect(controller.text, document);
-      expect(tester.takeException(), isNull);
+        expect(controller.pollBlocks.map((poll) => poll.name), ['lunch']);
+        final active = controller.pollBlocks.single;
+        expect(active.start, document.indexOf(source));
+        expect(active.end, active.start + source.length);
+        expect(active.source, source);
+        expect(controller.isPollCollapsed(active), isTrue);
+        expect(find.byType(PollComposerPill), findsOneWidget);
+        expect(nextPollName(document), 'poll');
+        expect(controller.text, document);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('projects only active polls across core wrapper boundaries', (
@@ -340,39 +348,6 @@ void main() {
       expect(nextPollName(document), 'poll');
       expect(controller.text, document);
     });
-
-    testWidgets(
-      'projects a root poll after list code while keeping examples raw',
-      (tester) async {
-        const document =
-            '- example\n\n'
-            '  [code]\n  [poll]\n  * C\n  * D\n  [/poll]\n  [/code]\n\n'
-            '- item\n  [code]\n'
-            '$source\n[/code]';
-        final controller = MarkdownEditingController(
-          text: document,
-          syntaxPolicies: const [PollComposerSyntaxPolicy()],
-        );
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.dark,
-            home: Scaffold(body: DTextarea(controller: controller)),
-          ),
-        );
-
-        expect(controller.pollBlocks.map((poll) => poll.name), ['lunch']);
-        final active = controller.pollBlocks.single;
-        expect(active.start, document.indexOf(source));
-        expect(active.end, active.start + source.length);
-        expect(active.source, source);
-        expect(controller.isPollCollapsed(active), isTrue);
-        expect(find.byType(PollComposerPill), findsOneWidget);
-        expect(nextPollName(document), 'poll');
-        expect(controller.text, document);
-        expect(tester.takeException(), isNull);
-      },
-    );
 
     testWidgets('keeps examples raw while projecting the active poll', (
       tester,
