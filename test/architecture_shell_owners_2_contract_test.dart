@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../tool/architecture_graph.dart';
 
 const _owners = [
+  'lib/src/shell/user_menu_notifications.dart',
+  'lib/src/shell/site_read_policy.dart',
+  'lib/src/shell/topic_filter_lookups.dart',
   'lib/src/shell/topic_channel_router.dart',
   'lib/src/shell/account_destination_bookmarks.dart',
   'lib/src/shell/composer/composer_uploads.dart',
