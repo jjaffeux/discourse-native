@@ -297,28 +297,28 @@ void main() {
     },
   );
 
-  for (final width in [360.0, 640.0]) {
-    testWidgets(
-      'archived PM action fits at $width with ${width == 640 ? 2 : 1}x text',
-      (tester) async {
-        final setup = await _pumpInbox(
-          tester,
-          width: width,
-          textScale: width == 640 ? 2 : 1,
-        );
-        setup.controller.selectMessageListMode(MessageListMode.archive);
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('topic-card-4')));
-        await tester.pumpAndSettle();
-        expect(find.text('Move to inbox'), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('message-archive-button')));
-        await tester.pumpAndSettle();
-        expect(setup.api.messagesArchived.single.archived, isFalse);
-        expect(tester.takeException(), isNull);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-    );
-  }
+  testWidgets('the archived PM action fits on a phone and with large text', (
+    tester,
+  ) async {
+    for (final width in [360.0, 640.0]) {
+      final setup = await _pumpInbox(
+        tester,
+        width: width,
+        textScale: width == 640 ? 2 : 1,
+      );
+      setup.controller.selectMessageListMode(MessageListMode.archive);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('topic-card-4')));
+      await tester.pumpAndSettle();
+      expect(find.text('Move to inbox'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('message-archive-button')));
+      await tester.pumpAndSettle();
+      expect(setup.api.messagesArchived.single.archived, isFalse);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('message folders use category-free native topic rows', (
     tester,
@@ -399,11 +399,11 @@ void main() {
     );
   }
 
-  for (final width in [320.0, 640.0]) {
-    for (final textScale in [1.0, 2.0]) {
-      testWidgets(
-        'mobile Messages header at $width with ${textScale}x text',
-        (tester) async {
+  testWidgets(
+    'the mobile Messages header fits each width and text scale',
+    (tester) async {
+      for (final width in [320.0, 640.0]) {
+        for (final textScale in [1.0, 2.0]) {
           final setup = await _pumpInbox(
             tester,
             width: width,
@@ -454,14 +454,16 @@ void main() {
             lessThanOrEqualTo(width - DSpacing.lg),
           );
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-        }),
-      );
-    }
-  }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets(
     'switches message folders and inboxes using their own cached feeds',
@@ -541,38 +543,41 @@ void main() {
     expect(menu, findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-  for (final change in ['session', 'folder', 'site']) {
-    testWidgets('open inbox menu rejects $change changes before rebuilding', (
-      tester,
-    ) async {
-      final setup = await _pumpInbox(tester, secondSite: true);
-      final shell = setup.controller;
-      await tester.tap(find.byKey(const ValueKey('message-inbox-selector')));
-      await tester.pumpAndSettle();
-      switch (change) {
-        case 'session':
-          shell.lifecycle.invalidate(_site);
-        case 'folder':
-          shell.selectMessageListMode(MessageListMode.unread);
-        case 'site':
-          shell.selectInstance(1);
-          shell.selectDestination(
-            const SidebarDestination(
-              id: 'messages',
-              label: 'Messages',
-              icon: DIcons.inbox,
-            ),
-          );
+  testWidgets(
+    'an open inbox menu rejects stale session, folder and site actions',
+    (tester) async {
+      for (final change in ['session', 'folder', 'site']) {
+        final setup = await _pumpInbox(tester, secondSite: true);
+        final shell = setup.controller;
+        await tester.tap(find.byKey(const ValueKey('message-inbox-selector')));
+        await tester.pumpAndSettle();
+        switch (change) {
+          case 'session':
+            shell.lifecycle.invalidate(_site);
+          case 'folder':
+            shell.selectMessageListMode(MessageListMode.unread);
+          case 'site':
+            shell.selectInstance(1);
+            shell.selectDestination(
+              const SidebarDestination(
+                id: 'messages',
+                label: 'Messages',
+                icon: DIcons.inbox,
+              ),
+            );
+        }
+        final route = shell.currentContent;
+        // Activate the still-mounted old menu before its next frame.
+        await tester.tap(find.text('team'));
+        await tester.pumpAndSettle();
+        expect(shell.currentContent, route, reason: change);
+        expect(shell.currentContent?.messageGroupName, isNull);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
       }
-      final route = shell.currentContent;
-      // Activate the still-mounted old menu before its next frame.
-      await tester.tap(find.text('team'));
-      await tester.pumpAndSettle();
-      expect(shell.currentContent, route);
-      expect(shell.currentContent?.messageGroupName, isNull);
-      expect(tester.takeException(), isNull);
-    });
-  }
+    },
+  );
 
   testWidgets('navigation retires an open inbox menu', (tester) async {
     final setup = await _pumpInbox(tester);
