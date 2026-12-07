@@ -5514,14 +5514,14 @@ void main() {
       expect(api.chatMessagesSent, hasLength(1));
     });
 
-    for (final target in <ChatStreamTarget>[
-      const ChatChannelTarget(9),
-      const ChatThreadTarget(channelId: 9, threadId: 31),
-    ]) {
-      for (final eventFirst in [true, false]) {
-        test(
-          'rate-limited ${target.storageKey} retry reconciles once with eventFirst=$eventFirst',
-          () async {
+    test(
+      'rate-limited retries reconcile once in each conversation and arrival order',
+      () async {
+        for (final target in <ChatStreamTarget>[
+          const ChatChannelTarget(9),
+          const ChatThreadTarget(channelId: 9, threadId: 31),
+        ]) {
+          for (final eventFirst in [true, false]) {
             final subject = build(
               currentUser: currentUser,
               sendFailure: const WriteException(
@@ -5581,15 +5581,19 @@ void main() {
             if (!eventFirst) tracker.deliverPluginMessage(path, event);
             tracker.deliverPluginMessage(path, event);
             final rows = subject.chat.messagesFor(site, target);
-            expect(rows, hasLength(1));
+            expect(
+              rows,
+              hasLength(1),
+              reason: "${target.storageKey} eventFirst=$eventFirst",
+            );
             expect(rows.single.serverId, 42);
             expect(rows.single.canonicalReceived, isTrue);
             expect(rows.single.sendFailure, isNull);
             expect(subject.api.chatMessagesSent, hasLength(2));
-          },
-        );
-      }
-    }
+          }
+        }
+      },
+    );
 
     test(
       'late canonical arrival cancels a retry waiting for credentials',
