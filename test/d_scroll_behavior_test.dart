@@ -256,10 +256,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final reverse in [false, true]) {
-    testWidgets(
-      'fades only continuing physical edges, reverse=$reverse',
-      (tester) async {
+  testWidgets(
+    'only continuing edges fade in either scroll direction',
+    (tester) async {
+      for (final reverse in [false, true]) {
         final key = GlobalKey();
         final scroll = ScrollController();
         addTearDown(scroll.dispose);
@@ -282,14 +282,16 @@ void main() {
         await tester.pumpAndSettle();
         _expectInk(await _pixel(tester, key, 0), reverse ? 1 : .5 / 14);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.macOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets(
     'short content and resized or shortened lists clear obsolete fades',
