@@ -5722,83 +5722,91 @@ void main() {
       },
     );
 
-    for (final invalidation in [
-      'camera off',
-      'hidden',
-      'background',
-      'leave',
-      'account changed',
-      'screen sharing',
-      'video forbidden',
-      'publisher limit',
-    ]) {
-      test('does not publish a pending capture after $invalidation', () async {
-        preferences.cameraEnabled[(firstSite, 1)] = true;
-        var userId = 1;
-        var maxPublishers = 6;
-        useTransport(
-          transport,
-          userIdFor: (_) => userId,
-          videoMaxPublishersFor: (_) => maxPublishers,
-        );
-        await joinRoom();
-        final media = mediaFactory.sessions.single;
-        final capturing = Completer<void>();
-        final captured = Completer<void>();
-        media.onSetCamera = (enabled) async {
-          if (!enabled) return;
-          capturing.complete();
-          await captured.future;
-        };
-        addTearDown(() {
-          if (!captured.isCompleted) captured.complete();
-        });
-        watch();
-        await capturing.future;
+    test(
+      'each ownership or permission change stops pending camera publication',
+      () async {
+        for (final (index, invalidation) in [
+          'camera off',
+          'hidden',
+          'background',
+          'leave',
+          'account changed',
+          'screen sharing',
+          'video forbidden',
+          'publisher limit',
+        ].indexed) {
+          if (index > 0) {
+            controller.dispose();
+            resetVoiceController();
+            enableVideoFixture();
+          }
+          preferences.cameraEnabled[(firstSite, 1)] = true;
+          var userId = 1;
+          var maxPublishers = 6;
+          useTransport(
+            transport,
+            userIdFor: (_) => userId,
+            videoMaxPublishersFor: (_) => maxPublishers,
+          );
+          await joinRoom();
+          final media = mediaFactory.sessions.single;
+          final capturing = Completer<void>();
+          final captured = Completer<void>();
+          media.onSetCamera = (enabled) async {
+            if (!enabled) return;
+            capturing.complete();
+            await captured.future;
+          };
+          addTearDown(() {
+            if (!captured.isCompleted) captured.complete();
+          });
+          watch();
+          await capturing.future;
 
-        Future<void>? turningOff;
-        switch (invalidation) {
-          case 'camera off':
-            turningOff = controller.setCameraEnabled(false);
-          case 'hidden':
-            hide();
-          case 'background':
-            controller.setForeground(false);
-          case 'leave':
-            await controller.leave();
-          case 'account changed':
-            userId = 2;
-          case 'screen sharing':
-            await controller.setScreenSharing(true);
-          case 'video forbidden':
-            firstTracker.deliver('/voice/rooms/index', {
-              'type': 'updated',
-              'room': {
-                ...(transport
-                        .responses['POST /voice/rooms/7/join.json']!['room']
-                    as Map<String, dynamic>),
-                'video_allowed': false,
-              },
-            });
-          case 'publisher limit':
-            maxPublishers = 0;
+          Future<void>? turningOff;
+          switch (invalidation) {
+            case 'camera off':
+              turningOff = controller.setCameraEnabled(false);
+            case 'hidden':
+              hide();
+            case 'background':
+              controller.setForeground(false);
+            case 'leave':
+              await controller.leave();
+            case 'account changed':
+              userId = 2;
+            case 'screen sharing':
+              await controller.setScreenSharing(true);
+            case 'video forbidden':
+              firstTracker.deliver('/voice/rooms/index', {
+                'type': 'updated',
+                'room': {
+                  ...(transport
+                          .responses['POST /voice/rooms/7/join.json']!['room']
+                      as Map<String, dynamic>),
+                  'video_allowed': false,
+                },
+              });
+            case 'publisher limit':
+              maxPublishers = 0;
+          }
+          captured.complete();
+          await turningOff;
+          await pumpEventQueue();
+
+          expect(media.camera, isFalse, reason: invalidation);
+          expect(controller.call?.cameraEnabled, isNot(true));
+          expect(
+            transport.writes.where(
+              (write) =>
+                  write.path.endsWith('/state.json') &&
+                  write.body['video'] == true,
+            ),
+            isEmpty,
+          );
         }
-        captured.complete();
-        await turningOff;
-        await pumpEventQueue();
-
-        expect(media.camera, isFalse);
-        expect(controller.call?.cameraEnabled, isNot(true));
-        expect(
-          transport.writes.where(
-            (write) =>
-                write.path.endsWith('/state.json') &&
-                write.body['video'] == true,
-          ),
-          isEmpty,
-        );
-      });
-    }
+      },
+    );
 
     test(
       'coalesces watches and retries when a pending capture is hidden then shown',
