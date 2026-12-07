@@ -45,10 +45,10 @@ void main() {
           null,
         ),
   );
-  for (final outcome in ['loaded', 'empty', 'error']) {
-    testWidgets(
-      'cached group sections reach $outcome${outcome == 'loaded' ? ' and refresh' : ''}',
-      (tester) async {
+  testWidgets(
+    'each cached group section reaches loaded, empty and error states',
+    (tester) async {
+      for (final outcome in ['loaded', 'empty', 'error']) {
         for (final section in [
           'members',
           'activity',
@@ -106,13 +106,13 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
 }
 
 Future<ShellController> _open(WidgetTester tester, _Api api) async {
