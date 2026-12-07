@@ -657,17 +657,15 @@ void main() {
         if (!mobile) expect(_selection('1 / 3'), findsOneWidget);
       });
 
-      for (final change in [
-        'site',
-        'topic',
-        'tab',
-        'account',
-        'account session',
-        'topic round trip',
-      ]) {
-        testWidgets('an open progress route rejects a changed $change', (
-          tester,
-        ) async {
+      testWidgets('open progress rejects stale routes', (tester) async {
+        for (final change in [
+          'site',
+          'topic',
+          'tab',
+          'account',
+          'account session',
+          'topic round trip',
+        ]) {
           final shell = await _loadShell(FakeDiscourseApi(user: _user));
           await _openProgress(tester, shell, platform);
           final openingTab = shell.activeTabId;
@@ -723,8 +721,10 @@ void main() {
             findsOneWidget,
           );
           expect(tester.takeException(), isNull);
-        });
-      }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      });
 
       for (final dismissal
           in mobile ? ['slider release'] : ['Escape', 'barrier']) {
