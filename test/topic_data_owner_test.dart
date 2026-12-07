@@ -465,17 +465,17 @@ void main() {
     },
   );
 
-  for (final operation in [
-    'open',
-    'refresh',
-    'page',
-    'mega page',
-    'gap',
-    'summary',
-  ]) {
-    test(
-      'retired tracking skips $operation requests after credential lookup',
-      () async {
+  test(
+    'retired tracking skips each topic request after credential lookup',
+    () async {
+      for (final operation in [
+        'open',
+        'refresh',
+        'page',
+        'mega page',
+        'gap',
+        'summary',
+      ]) {
         final f = _Fixture()..seed();
         final key = Completer<String?>();
         f.credentials.pendingKey = key.future;
@@ -514,10 +514,10 @@ void main() {
           read.result.complete([]);
         }
         await pending;
-        expect(counts, [0, 0]);
-      },
-    );
-  }
+        expect(counts, [0, 0], reason: operation);
+      }
+    },
+  );
   for (final mega in [false, true]) {
     test('retired tracking skips timeline requests (mega: $mega)', () async {
       final f = _Fixture();
