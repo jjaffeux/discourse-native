@@ -774,50 +774,7 @@ void main() {
 
   for (final width in const [390.0, 1440.0]) {
     testWidgets(
-      'a forum totals change does not rebuild held messages at $width pixels',
-      (tester) async {
-        final fixture = await _fixture(
-          channelPage: _workspaceMessagesPage(1),
-          threadPage: _workspaceMessagesPage(101, threadId: _threadId),
-        );
-        addTearDown(fixture.shell.dispose);
-        await _pumpWorkspace(tester, fixture.shell, width: width);
-        final held = find
-            .byType(CookedHtml, skipOffstage: false)
-            .evaluate()
-            .toSet();
-        expect(
-          find.descendant(
-            of: find.byType(ChatThreadView),
-            matching: find.byType(CookedHtml, skipOffstage: false),
-          ),
-          findsAtLeastNWidgets(10),
-        );
-        final shell = fixture.shell.pluginSession.require(chatShellService);
-        var shellChanges = 0;
-        void countShellChange() => shellChanges++;
-        shell.addListener(countShellChange);
-        addTearDown(() => shell.removeListener(countShellChange));
-        final rebuilt = _recordMessageRebuilds();
-
-        FakeSiteTracker.built
-            .lastWhere((tracker) => tracker.siteUrl == _siteUrl)
-            .deliverNotification(const {'all_unread_notifications_count': 3});
-        // Forum totals do not change the Chat shell projection.
-        fixture.shell.notifyListeners();
-        await tester.pumpAndSettle();
-
-        expect(shellChanges, 0);
-        expect(rebuilt, isEmpty);
-        expect(
-          find.byType(CookedHtml, skipOffstage: false).evaluate().toSet(),
-          held,
-        );
-      },
-    );
-
-    testWidgets(
-      'account changes that rows do not read keep held messages at $width pixels',
+      'forum totals and unused account fields do not rebuild held messages at $width pixels',
       (tester) async {
         final fixture = await _fixture(
           channelPage: _workspaceMessagesPage(1),
@@ -845,6 +802,20 @@ void main() {
           (tracker) => tracker.siteUrl == _siteUrl,
         );
         final rebuilt = _recordMessageRebuilds();
+
+        tracker.deliverNotification(const {
+          'all_unread_notifications_count': 3,
+        });
+        // Forum totals do not change the Chat shell projection.
+        fixture.shell.notifyListeners();
+        await tester.pumpAndSettle();
+
+        expect(shellChanges, 0);
+        expect(rebuilt, isEmpty);
+        expect(
+          find.byType(CookedHtml, skipOffstage: false).evaluate().toSet(),
+          held,
+        );
 
         // Each replaces the account record the rows' permission checks read.
         tracker.deliverPluginMessage('/user-drafts/7', const {
