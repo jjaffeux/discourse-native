@@ -161,10 +161,10 @@ void main() {
   });
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final sizeToContent in [true, false]) {
-      testWidgets(
-        'initially expanded menu scrolls immediately on ${platform.name} (content: $sizeToContent)',
-        (tester) async {
+    testWidgets(
+      'initially expanded menus scroll immediately on ${platform.name}',
+      (tester) async {
+        for (final sizeToContent in [true, false]) {
           final scroll = ScrollController();
           addTearDown(scroll.dispose);
           await openMenu(
@@ -192,9 +192,11 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.getRect(sheet), opened);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      },
+    );
   }
 
   testWidgets('opening frames never paint the expanded sheet at the top', (
@@ -314,11 +316,11 @@ void main() {
   );
 
   for (final sizeToContent in [true, false]) {
-    // -1 stands for Android, which sends its interpolator as samples.
-    for (final curve in [0, 3, 7, -1]) {
-      testWidgets(
-        'native keyboard timing drives the viewport inside the full sheet (content: $sizeToContent, curve: ${curve < 0 ? 'samples' : curve})',
-        (tester) async {
+    testWidgets(
+      'native keyboard timing drives the viewport inside the full sheet (content: $sizeToContent)',
+      (tester) async {
+        // -1 represents a curve supplied as Android interpolator samples.
+        for (final curve in [0, 3, 7, -1]) {
           const channel = MethodChannel('org.discourse.native/keyboard');
           tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
             channel,
@@ -408,9 +410,11 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.getRect(sheet), hidden);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      },
+    );
   }
 
   testWidgets('opening with an existing keyboard uses its cached final frame', (
@@ -1436,30 +1440,80 @@ void main() {
     }
   });
 
-  for (final sizeToContent in [true, false]) {
-    testWidgets(
-      'a controlled adaptive menu restores repeated declined swipes (content: $sizeToContent)',
-      (tester) async {
+  testWidgets('controlled adaptive menus restore repeated declined swipes', (
+    tester,
+  ) async {
+    for (final sizeToContent in [true, false]) {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final changes = <DSheetChangeDetails<void>>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          home: DSheet<void>(
+            open: true,
+            onOpenChanged: changes.add,
+            trigger: DSheetTrigger(
+              builder: (_, open) =>
+                  DButton(label: const Text('Open menu'), onPressed: open),
+            ),
+            content: DSheetContent(
+              variant: DSheetVariant.adaptiveMenu,
+              side: DSheetSide.bottom,
+              sizeToContent: sizeToContent,
+              children: const [
+                SizedBox(height: 180, child: Text('Controlled menu')),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final sheet = find.byType(DSheetContent);
+      final bounds = tester.getRect(sheet);
+      for (var attempt = 1; attempt <= 2; attempt++) {
+        await tester.drag(
+          find.byKey(const ValueKey('sheet-drag-handle')),
+          Offset(0, sizeToContent ? 150 : 250),
+        );
+        await tester.pumpAndSettle();
+        expect(changes, hasLength(attempt));
+        expect(changes.last.open, isFalse);
+        expect(tester.getRect(sheet), bounds);
+        expect(tester.takeException(), isNull);
+      }
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets('retained adaptive menus finish swipes on $platform', (
+      tester,
+    ) async {
+      for (final (sizeToContent, backdrop) in [
+        (true, true),
+        (true, false),
+        (false, true),
+        (false, false),
+      ]) {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        final changes = <DSheetChangeDetails<void>>[];
+        var dismissals = 0;
         await tester.pumpWidget(
           MaterialApp(
-            theme: ThemeData(platform: TargetPlatform.iOS),
-            home: DSheet<void>(
-              open: true,
-              onOpenChanged: changes.add,
-              trigger: DSheetTrigger(
-                builder: (_, open) =>
-                    DButton(label: const Text('Open menu'), onPressed: open),
-              ),
+            theme: ThemeData(platform: platform),
+            home: DSheetViewport(
+              onDismiss: () => dismissals++,
               content: DSheetContent(
                 variant: DSheetVariant.adaptiveMenu,
-                side: DSheetSide.bottom,
                 sizeToContent: sizeToContent,
+                side: DSheetSide.bottom,
+                showCloseButton: false,
                 children: const [
-                  SizedBox(height: 180, child: Text('Controlled menu')),
+                  SizedBox(height: 180, child: Text('Retained menu')),
                 ],
               ),
             ),
@@ -1467,85 +1521,33 @@ void main() {
         );
         await tester.pumpAndSettle();
         final sheet = find.byType(DSheetContent);
-        final bounds = tester.getRect(sheet);
-        for (var attempt = 1; attempt <= 2; attempt++) {
-          await tester.drag(
-            find.byKey(const ValueKey('sheet-drag-handle')),
-            Offset(0, sizeToContent ? 150 : 250),
-          );
+        final above = Offset(195, tester.getRect(sheet).top - 40);
+        if (backdrop) {
+          await tester.tapAt(above);
           await tester.pumpAndSettle();
-          expect(changes, hasLength(attempt));
-          expect(changes.last.open, isFalse);
-          expect(tester.getRect(sheet), bounds);
-          expect(tester.takeException(), isNull);
+          expect(dismissals, 0, reason: 'a retained backdrop tap stays inert');
         }
-      },
-    );
-  }
-
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final (sizeToContent, backdrop) in [
-      (true, true),
-      (true, false),
-      (false, true),
-      (false, false),
-    ]) {
-      testWidgets(
-        'retained adaptive menu finishes its swipe on $platform (content: $sizeToContent, backdrop: $backdrop)',
-        (tester) async {
-          tester.view.physicalSize = const Size(390, 844);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
-          var dismissals = 0;
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: ThemeData(platform: platform),
-              home: DSheetViewport(
-                onDismiss: () => dismissals++,
-                content: DSheetContent(
-                  variant: DSheetVariant.adaptiveMenu,
-                  sizeToContent: sizeToContent,
-                  side: DSheetSide.bottom,
-                  showCloseButton: false,
-                  children: const [
-                    SizedBox(height: 180, child: Text('Retained menu')),
-                  ],
+        await tester.dragFrom(
+          backdrop
+              ? above
+              : tester.getCenter(
+                  find.byKey(const ValueKey('sheet-drag-handle')),
                 ),
-              ),
-            ),
-          );
+          Offset(0, sizeToContent ? 130 : 200),
+        );
+        expect(dismissals, 0);
+        if (platform == TargetPlatform.android) {
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 224));
+        } else {
           await tester.pumpAndSettle();
-          final sheet = find.byType(DSheetContent);
-          final above = Offset(195, tester.getRect(sheet).top - 40);
-          if (backdrop) {
-            await tester.tapAt(above);
-            await tester.pumpAndSettle();
-            expect(
-              dismissals,
-              0,
-              reason: 'a retained backdrop tap stays inert',
-            );
-          }
-          await tester.dragFrom(
-            backdrop
-                ? above
-                : tester.getCenter(
-                    find.byKey(const ValueKey('sheet-drag-handle')),
-                  ),
-            Offset(0, sizeToContent ? 130 : 200),
-          );
-          expect(dismissals, 0);
-          if (platform == TargetPlatform.android) {
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 224));
-          } else {
-            await tester.pumpAndSettle();
-          }
-          expect(dismissals, 1);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+        }
+        expect(dismissals, 1);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
   }
 }
