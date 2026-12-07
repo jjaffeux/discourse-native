@@ -90,7 +90,7 @@ void main() {
   late Store store;
   late TopicFeedController controller;
 
-  setUp(() {
+  void resetFeedFixture() {
     api = _ControlledTopicFeedsApi();
     credentials = FakeApiCredentialReader();
     store = Store();
@@ -100,16 +100,19 @@ void main() {
       lifecycle: SiteLifecycle(),
       store: store,
     );
-  });
+  }
 
-  tearDown(() {
+  void disposeFeedFixture() {
     controller.dispose();
     for (final request in api.requests) {
       if (!request.response.isCompleted) {
         request.response.complete(const TopicList(topics: []));
       }
     }
-  });
+  }
+
+  setUp(resetFeedFixture);
+  tearDown(disposeFeedFixture);
 
   group('reloading failed feeds', () {
     final site = instance('one.example');
@@ -922,7 +925,7 @@ void main() {
     final site = instance('one.example');
     const rootPath = '/filter.json?tags=one&order=created';
 
-    setUp(() {
+    void useLimitedFeedController() {
       controller.dispose();
       controller = TopicFeedController(
         api: api,
@@ -933,7 +936,9 @@ void main() {
         maximumCursorCheckpoints: 2,
         maximumDestinations: 2,
       );
-    });
+    }
+
+    setUp(useLimitedFeedController);
 
     Future<void> seed({int pages = 6}) async {
       for (var page = 0; page < pages; page++) {
@@ -1968,78 +1973,92 @@ void main() {
       releaseReplacement();
     });
 
-    for (final source in ['load', 'page', 'incoming', 'range', 'selection']) {
-      test('destination LRU excludes an in-flight $source request', () async {
-        final release = controller.retainFeed(site.url, 'visible');
-        final visible = controller.load(
-          instance: site,
-          destinationId: 'visible',
-          path: '/visible.json',
-          incoming: null,
-        );
-        await answer([100]);
-        await visible;
-        if (source != 'load') {
-          final first = controller.load(
+    test(
+      'an in-flight request protects its feed from LRU eviction for each operation',
+      () async {
+        for (final (index, source) in [
+          'load',
+          'page',
+          'incoming',
+          'range',
+          'selection',
+        ].indexed) {
+          if (index > 0) {
+            disposeFeedFixture();
+            resetFeedFixture();
+            useLimitedFeedController();
+          }
+          final release = controller.retainFeed(site.url, 'visible');
+          final visible = controller.load(
             instance: site,
-            destinationId: 'working',
-            path: '/working.json',
+            destinationId: 'visible',
+            path: '/visible.json',
             incoming: null,
           );
-          await answer([1], next: '/working.json?page=1');
-          await first;
-        }
-        final incoming = IncomingTopics()
-          ..track({'working': const IncomingTopicsFilter.latest()})
-          ..notify({'message_type': 'new_topic', 'topic_id': 2});
-        if (source == 'range') store.forget(site.url);
-        final pending = switch (source) {
-          'load' => controller.load(
+          await answer([100]);
+          await visible;
+          if (source != 'load') {
+            final first = controller.load(
+              instance: site,
+              destinationId: 'working',
+              path: '/working.json',
+              incoming: null,
+            );
+            await answer([1], next: '/working.json?page=1');
+            await first;
+          }
+          final incoming = IncomingTopics()
+            ..track({'working': const IncomingTopicsFilter.latest()})
+            ..notify({'message_type': 'new_topic', 'topic_id': 2});
+          if (source == 'range') store.forget(site.url);
+          final pending = switch (source) {
+            'load' => controller.load(
+              instance: site,
+              destinationId: 'working',
+              path: '/working.json',
+              incoming: null,
+            ),
+            'page' => controller.loadMore(
+              instance: site,
+              destinationId: 'working',
+            ),
+            'incoming' => controller.showIncoming(
+              instance: site,
+              destinationId: 'working',
+              path: '/working.json',
+              incoming: incoming,
+            ),
+            'selection' => controller.restoreTopic(
+              instance: site,
+              destinationId: 'working',
+              topicId: 2,
+            ),
+            _ => controller.ensureRange(
+              instance: site,
+              destinationId: 'working',
+              firstRow: 0,
+              lastRow: 0,
+            ),
+          };
+          await pumpEventQueue();
+          final activeRequest = api.requests.last;
+          final third = controller.load(
             instance: site,
-            destinationId: 'working',
-            path: '/working.json',
+            destinationId: 'third',
+            path: '/third.json',
             incoming: null,
-          ),
-          'page' => controller.loadMore(
-            instance: site,
-            destinationId: 'working',
-          ),
-          'incoming' => controller.showIncoming(
-            instance: site,
-            destinationId: 'working',
-            path: '/working.json',
-            incoming: incoming,
-          ),
-          'selection' => controller.restoreTopic(
-            instance: site,
-            destinationId: 'working',
-            topicId: 2,
-          ),
-          _ => controller.ensureRange(
-            instance: site,
-            destinationId: 'working',
-            firstRow: 0,
-            lastRow: 0,
-          ),
-        };
-        await pumpEventQueue();
-        final activeRequest = api.requests.last;
-        final third = controller.load(
-          instance: site,
-          destinationId: 'third',
-          path: '/third.json',
-          incoming: null,
-        );
-        await answer([3]);
-        await third;
-        expect(controller.feedFor(site.url, 'visible'), isNotNull);
-        expect(controller.feedFor(site.url, 'third'), isNull);
-        activeRequest.response.complete(_page(source == 'range' ? 1 : 2));
-        await pending;
-        expect(controller.feedFor(site.url, 'working'), isNotNull);
-        release();
-      });
-    }
+          );
+          await answer([3]);
+          await third;
+          expect(controller.feedFor(site.url, 'visible'), isNotNull);
+          expect(controller.feedFor(site.url, 'third'), isNull);
+          activeRequest.response.complete(_page(source == 'range' ? 1 : 2));
+          await pending;
+          expect(controller.feedFor(site.url, 'working'), isNotNull);
+          release();
+        }
+      },
+    );
   });
 
   group('incoming topics', () {
