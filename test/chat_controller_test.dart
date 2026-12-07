@@ -10434,10 +10434,10 @@ void main() {
       },
     );
 
-    for (final (forget, fail) in [(false, false), (true, true)]) {
-      test(
-        '${forget ? 'forgotten' : 'replaced'} reactor ${fail ? 'failure' : 'success'} cannot publish or release its replacement',
-        () async {
+    test(
+      'retired reactor reads cannot publish or release a replacement read',
+      () async {
+        for (final (forget, fail) in [(false, false), (true, true)]) {
           final gate = Completer<void>();
           final credentials = _ControllableCredentials();
           final lifecycle = SiteLifecycle();
@@ -10511,9 +10511,9 @@ void main() {
                 null,
             fail,
           );
-        },
-      );
-    }
+        }
+      },
+    );
 
     test('rolls a refused write back and returns the site message', () async {
       final subject = build(
@@ -12897,8 +12897,10 @@ void main() {
       return event;
     }
 
-    for (final seed in const [2718, 31415, 1618, 4669, 6022]) {
-      testWidgets('leaves the window a window ($seed)', (tester) async {
+    testWidgets('malformed events preserve the Chat window for every seed', (
+      tester,
+    ) async {
+      for (final seed in const [2718, 31415, 1618, 4669, 6022]) {
         final subject = build(
           channels: {
             site: ChatChannels(
@@ -12967,13 +12969,13 @@ void main() {
           }
         }
 
-        expect(failures, isEmpty);
+        expect(failures, isEmpty, reason: 'seed $seed');
         // A corpus the window never accepted anything from would pass while
         // exercising only the rejections. The seed is fixed, so this is not a
         // race.
         expect(admitted, greaterThan(0));
-      });
-    }
+      }
+    });
   });
 
   group('forgetting a disconnected site', () {
