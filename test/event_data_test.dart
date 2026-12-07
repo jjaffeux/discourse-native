@@ -201,44 +201,50 @@ void main() {
     );
   });
 
-  test('older cached event settings use the default sidebar visibility', () {
+  test('cached event settings preserve both switches and default sidebar', () {
     const codec = EventSettingsCodec();
-    final settings = codec.decode({
-      'discourse_events_enabled': true,
-      'discourse_post_event_enabled': true,
-    })!;
-    expect(settings.showUpcomingEvents, isTrue);
-    expect(codec.decode(codec.encode(settings)), settings);
-    expect(
-      settings,
-      isNot(const EventSettings(enabled: true, showUpcomingEvents: false)),
-    );
-  });
-
-  for (final eventsEnabled in [false, true]) {
-    for (final postEventEnabled in [false, true]) {
-      test(
-        'independent event settings survive storage: $eventsEnabled/$postEventEnabled',
-        () {
-          final wire = {
-            'discourse_events_enabled': eventsEnabled,
-            'discourse_post_event_enabled': postEventEnabled,
-          };
-          final settings = EventSettings.decode(wire);
-          expect(settings.eventsEnabled, eventsEnabled);
-          expect(settings.postEventEnabled, postEventEnabled);
-          expect(settings.enabled, eventsEnabled && postEventEnabled);
-          const codec = EventSettingsCodec();
-          final encoded = codec.encode(settings) as Map;
-          expect(encoded['discourse_events_enabled'], eventsEnabled);
-          expect(encoded['discourse_post_event_enabled'], postEventEnabled);
-          final restored = codec.decode(encoded)!;
-          expect(restored, settings);
-          expect(restored.hashCode, settings.hashCode);
-        },
+    for (final (eventsEnabled, postEventEnabled, enabled) in const [
+      (false, false, false),
+      (false, true, false),
+      (true, false, false),
+      (true, true, true),
+    ]) {
+      final switches = 'events=$eventsEnabled, post events=$postEventEnabled';
+      final settings = codec.decode({
+        'discourse_events_enabled': eventsEnabled,
+        'discourse_post_event_enabled': postEventEnabled,
+      })!;
+      expect(settings.eventsEnabled, eventsEnabled, reason: switches);
+      expect(settings.postEventEnabled, postEventEnabled, reason: switches);
+      expect(settings.enabled, enabled, reason: switches);
+      expect(settings.showUpcomingEvents, isTrue, reason: switches);
+      expect(
+        settings,
+        isNot(
+          EventSettings(
+            eventsEnabled: eventsEnabled,
+            postEventEnabled: postEventEnabled,
+            showUpcomingEvents: false,
+          ),
+        ),
+        reason: switches,
       );
+      final encoded = codec.encode(settings) as Map;
+      expect(
+        encoded['discourse_events_enabled'],
+        eventsEnabled,
+        reason: switches,
+      );
+      expect(
+        encoded['discourse_post_event_enabled'],
+        postEventEnabled,
+        reason: switches,
+      );
+      final restored = codec.decode(encoded)!;
+      expect(restored, settings, reason: switches);
+      expect(restored.hashCode, settings.hashCode, reason: switches);
     }
-  }
+  });
 
   test('legacy enabled constructor still controls both event switches', () {
     const enabled = EventSettings(enabled: true);
