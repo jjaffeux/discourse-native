@@ -269,149 +269,150 @@ void main() {
     );
   }
 
-  for (final variant in [
-    (separator: '\n', body: 'hello', tight: false),
-    (separator: '\r\n', body: 'hello', tight: false),
-    (separator: '\n', body: '', tight: false),
-    (separator: '\n', body: '', tight: true),
-    (separator: '\r\n', body: '', tight: true),
-  ]) {
-    testWidgets('Policy rich body preserves wrapper for $variant', (
-      tester,
-    ) async {
-      late ComposerController composer;
-      final state = ComposerPluginState(
-        siteSettings: PluginData.none.withValue(
-          policySettingsKey,
-          const PolicySettings(enabled: true),
-        ),
-        freshCurrentUser: PluginData.none.withValue(
-          policyCurrentUserKey,
-          const PolicyCurrentUser(canCreate: true),
-        ),
-      );
-      final policy = PolicyComposerPolicy(
-        ComposerSyntaxPolicyContext(
-          siteUrl: 'https://example.test',
-          isPluginTarget: false,
-          isEdit: false,
-          initialState: state,
-          readState: () => state,
-          readEditor: () => composer,
-        ),
-      );
-      composer = ComposerController(
-        const ReplyComposerTarget(
-          siteUrl: 'https://example.test',
-          topicId: 1,
-          slug: 'topic',
-          topicTitle: 'Topic',
-          privateMessageTopic: false,
-        ),
-        syntaxPolicies: [policy],
-        imageUploader:
-            (file, {required onProgress, required abortTrigger}) async =>
-                const ComposerUploadResult(
-                  id: 1,
-                  originalFilename: 'new.png',
-                  shortUrl: 'upload://new',
-                  url: 'https://example.test/new.png',
-                  width: 100,
-                  height: 80,
-                ),
-      );
-      addTearDown(composer.dispose);
-      final source = [
-        'Before',
-        '',
-        '[policy groups="crew" version="v2"]',
-        if (!variant.tight) variant.body,
-        '[/policy]',
-        '',
-        'After',
-      ].join(variant.separator);
-      composer.text.text = source;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          builder: (context, child) => Scaffold(body: child),
-          home: SizedBox(
-            height: 500,
-            child: ComposerEditor(
-              composer: composer,
-              hintText: '',
-              textStyle: const TextStyle(fontSize: 16),
-              hintStyle: const TextStyle(fontSize: 16),
-              autofocus: false,
-              enableDropTarget: false,
-            ),
+  testWidgets(
+    'Policy rich-body edits preserve the wrapper for all separators and body forms',
+    (tester) async {
+      for (final variant in [
+        (separator: '\n', body: 'hello', tight: false),
+        (separator: '\r\n', body: 'hello', tight: false),
+        (separator: '\n', body: '', tight: false),
+        (separator: '\n', body: '', tight: true),
+        (separator: '\r\n', body: '', tight: true),
+      ]) {
+        late ComposerController composer;
+        final state = ComposerPluginState(
+          siteSettings: PluginData.none.withValue(
+            policySettingsKey,
+            const PolicySettings(enabled: true),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Policy'), findsOneWidget);
-      final body = tester
-          .widget<ComposerRichBodyEditor>(find.byType(ComposerRichBodyEditor))
-          .composer;
-      expect(body.value.text, variant.body);
-      if (variant.tight) {
-        body.addFiles([
-          ComposerUploadFile(
-            name: 'new.png',
-            length: () async => 3,
-            openRead: () => Stream.value([1, 2, 3]),
+          freshCurrentUser: PluginData.none.withValue(
+            policyCurrentUserKey,
+            const PolicyCurrentUser(canCreate: true),
           ),
-        ], 0);
-        await tester.pumpAndSettle();
-        expect(
-          const PolicySourceCodec().find(composer.value.text).single.body,
-          contains('upload://new'),
         );
-        expect(body.isCurrent, isTrue);
-      }
-      body.text.text = 'updated body';
-      await tester.pump();
-      expect(
-        composer.value.text,
-        contains('[policy groups="crew" version="v2"]'),
-      );
-      expect(
-        composer.value.text,
-        [
+        final policy = PolicyComposerPolicy(
+          ComposerSyntaxPolicyContext(
+            siteUrl: 'https://example.test',
+            isPluginTarget: false,
+            isEdit: false,
+            initialState: state,
+            readState: () => state,
+            readEditor: () => composer,
+          ),
+        );
+        composer = ComposerController(
+          const ReplyComposerTarget(
+            siteUrl: 'https://example.test',
+            topicId: 1,
+            slug: 'topic',
+            topicTitle: 'Topic',
+            privateMessageTopic: false,
+          ),
+          syntaxPolicies: [policy],
+          imageUploader:
+              (file, {required onProgress, required abortTrigger}) async =>
+                  const ComposerUploadResult(
+                    id: 1,
+                    originalFilename: 'new.png',
+                    shortUrl: 'upload://new',
+                    url: 'https://example.test/new.png',
+                    width: 100,
+                    height: 80,
+                  ),
+        );
+        addTearDown(composer.dispose);
+        final source = [
           'Before',
           '',
           '[policy groups="crew" version="v2"]',
-          'updated body',
+          if (!variant.tight) variant.body,
           '[/policy]',
           '',
           'After',
-        ].join(variant.separator),
-      );
-      expect(
-        composer.value.text,
-        endsWith('[/policy]${variant.separator}${variant.separator}After'),
-      );
-      body.text.text = '';
-      body.text.text = 'second edit';
-      expect(
-        composer.value.text,
-        contains(
-          '${variant.separator}second edit${variant.separator}[/policy]',
-        ),
-      );
-      expect(body.history.undo(), isTrue);
-      expect(body.history.redo(), isTrue);
-      expect(
-        composer.value.text,
-        contains(
-          '${variant.separator}second edit${variant.separator}[/policy]',
-        ),
-      );
-      expect(body.isCurrent, isTrue);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
-  }
+        ].join(variant.separator);
+        composer.text.text = source;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light,
+            builder: (context, child) => Scaffold(body: child),
+            home: SizedBox(
+              height: 500,
+              child: ComposerEditor(
+                composer: composer,
+                hintText: '',
+                textStyle: const TextStyle(fontSize: 16),
+                hintStyle: const TextStyle(fontSize: 16),
+                autofocus: false,
+                enableDropTarget: false,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Policy'), findsOneWidget);
+        final body = tester
+            .widget<ComposerRichBodyEditor>(find.byType(ComposerRichBodyEditor))
+            .composer;
+        expect(body.value.text, variant.body, reason: "$variant");
+        if (variant.tight) {
+          body.addFiles([
+            ComposerUploadFile(
+              name: 'new.png',
+              length: () async => 3,
+              openRead: () => Stream.value([1, 2, 3]),
+            ),
+          ], 0);
+          await tester.pumpAndSettle();
+          expect(
+            const PolicySourceCodec().find(composer.value.text).single.body,
+            contains('upload://new'),
+          );
+          expect(body.isCurrent, isTrue);
+        }
+        body.text.text = 'updated body';
+        await tester.pump();
+        expect(
+          composer.value.text,
+          contains('[policy groups="crew" version="v2"]'),
+        );
+        expect(
+          composer.value.text,
+          [
+            'Before',
+            '',
+            '[policy groups="crew" version="v2"]',
+            'updated body',
+            '[/policy]',
+            '',
+            'After',
+          ].join(variant.separator),
+        );
+        expect(
+          composer.value.text,
+          endsWith('[/policy]${variant.separator}${variant.separator}After'),
+        );
+        body.text.text = '';
+        body.text.text = 'second edit';
+        expect(
+          composer.value.text,
+          contains(
+            '${variant.separator}second edit${variant.separator}[/policy]',
+          ),
+        );
+        expect(body.history.undo(), isTrue);
+        expect(body.history.redo(), isTrue);
+        expect(
+          composer.value.text,
+          contains(
+            '${variant.separator}second edit${variant.separator}[/policy]',
+          ),
+        );
+        expect(body.isCurrent, isTrue);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+  );
 }
 
 Future<void> _mountPhonePolicyLauncher(
