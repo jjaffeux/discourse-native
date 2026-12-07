@@ -1058,14 +1058,14 @@ void main() {
   }
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final presentation in [
-      'sheet',
-      if (platform == TargetPlatform.iOS) 'helper',
-      'retained',
-    ]) {
-      testWidgets(
-        'upward bottom overscroll keeps the $platform $presentation open',
-        (tester) async {
+    testWidgets(
+      'upward bottom overscroll keeps each $platform sheet presentation open',
+      (tester) async {
+        for (final presentation in [
+          'sheet',
+          if (platform == TargetPlatform.iOS) 'helper',
+          'retained',
+        ]) {
           final scroll = ScrollController();
           addTearDown(scroll.dispose);
           await openSwipeSheet(
@@ -1100,7 +1100,7 @@ void main() {
           await gesture.moveBy(const Offset(0, -100));
           await tester.pump();
           final top = tester.getTopLeft(sheet).dy;
-          expect(top, bounds.top);
+          expect(top, bounds.top, reason: '$platform $presentation');
           await gesture.moveBy(const Offset(0, -120));
           await tester.pump();
           expect(tester.getTopLeft(sheet).dy, top);
@@ -1111,9 +1111,11 @@ void main() {
           expect(tester.getRect(sheet), bounds);
           expect(backdropOpacity(tester), 1);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
 
     testWidgets(
       'short, reversed, cancelled and ballistic bottom overscroll keep the $platform sheet open',
