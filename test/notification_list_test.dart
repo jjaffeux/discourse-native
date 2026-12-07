@@ -95,11 +95,15 @@ void main() {
     );
   }
 
-  for (final postNumber in [1, 7]) {
-    for (final startingPoint in ['new topic', 'same topic', 'another topic']) {
-      testWidgets(
-        'clicking post $postNumber notification from $startingPoint reveals the post',
-        (tester) async {
+  testWidgets(
+    'post notifications reveal the exact target from each starting topic',
+    (tester) async {
+      for (final postNumber in [1, 7]) {
+        for (final startingPoint in [
+          'new topic',
+          'same topic',
+          'another topic',
+        ]) {
           final posts = [
             for (var number = 1; number <= 30; number++)
               Post(
@@ -156,11 +160,13 @@ void main() {
           expect(api.markedRead, [1]);
           expect(find.byType(UserMenuPanel), findsNothing);
           expect(tester.takeException(), isNull);
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-      );
-    }
-  }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   for (final brightness in Brightness.values) {
     testWidgets(
