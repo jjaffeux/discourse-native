@@ -476,10 +476,10 @@ void main() {
     },
   );
 
-  for (final change in ['feed', 'tab', 'forum', 'account', 'reconnect']) {
-    testWidgets('tag search and results retire after $change replacement', (
-      tester,
-    ) async {
+  testWidgets('tag picker results retire across every owner replacement', (
+    tester,
+  ) async {
+    for (final change in ['feed', 'tab', 'forum', 'account', 'reconnect']) {
       final fixture = await _fixture(tester);
       final shell = fixture.shell;
       final api = fixture.api;
@@ -508,7 +508,7 @@ void main() {
       await tester.pump();
       pending.complete(const [TopicFilterLookupValue(name: 'Old result')]);
       await tester.pumpAndSettle();
-      expect(find.text('Old result'), findsNothing);
+      expect(find.text('Old result'), findsNothing, reason: change);
       expect(fixture.observer.pops, 0);
 
       expect(find.byType(DCommandList<String>), findsNothing);
@@ -531,8 +531,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(shell.topicListContent?.tagNames, ['New result']);
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('retiring a menu does not pop a route above it', (tester) async {
     final fixture = await _fixture(tester);
