@@ -2073,15 +2073,15 @@ void main() {
     },
   );
 
-  for (final whisper in [false, true]) {
-    for (final type in [
-      Post.regularPostType,
-      Post.whisperPostType,
-      if (!whisper) Post.smallActionPostType,
-    ]) {
-      test(
-        'reply confirmation requires exact type $type for whisper $whisper',
-        () async {
+  test(
+    'reply recovery requires the exact public or whisper post type',
+    () async {
+      for (final whisper in [false, true]) {
+        for (final type in [
+          Post.regularPostType,
+          Post.whisperPostType,
+          if (!whisper) Post.smallActionPostType,
+        ]) {
           final f = _Fixture()..seed();
           final data = f.data;
           final credential = await _replyCredential(f, data);
@@ -2104,11 +2104,12 @@ void main() {
             type == expectedType
                 ? isA<ReplyFound>()
                 : isA<ReplyIndeterminate>(),
+            reason: "type=$type whisper=$whisper",
           );
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   test(
     'a matching tail reply cannot confirm an unexamined new candidate',
@@ -2280,20 +2281,25 @@ void main() {
     },
   );
 
-  for (final detail in [
-    const TopicDetail(id: 8, title: 'Wrong topic', stream: [1], postsCount: 1),
-    const TopicDetail(id: 7, title: 'Empty', stream: [], postsCount: 0),
-    const TopicDetail(id: 7, title: 'Invalid', stream: [0], postsCount: 1),
-    const TopicDetail(id: 7, title: 'Partial', stream: [1], postsCount: 2),
-    const TopicDetail(
-      id: 7,
-      title: 'Mega',
-      stream: [1],
-      postsCount: 1,
-      isMegaTopic: true,
-    ),
-  ]) {
-    test('reply boundary rejects ${detail.title} evidence', () async {
+  test('reply recovery refuses each insufficient original boundary', () async {
+    for (final detail in [
+      const TopicDetail(
+        id: 8,
+        title: 'Wrong topic',
+        stream: [1],
+        postsCount: 1,
+      ),
+      const TopicDetail(id: 7, title: 'Empty', stream: [], postsCount: 0),
+      const TopicDetail(id: 7, title: 'Invalid', stream: [0], postsCount: 1),
+      const TopicDetail(id: 7, title: 'Partial', stream: [1], postsCount: 2),
+      const TopicDetail(
+        id: 7,
+        title: 'Mega',
+        stream: [1],
+        postsCount: 1,
+        isMegaTopic: true,
+      ),
+    ]) {
       final f = _Fixture()..seed();
       final data = f.data;
       final credential = await _replyCredential(f, data);
@@ -2305,9 +2311,10 @@ void main() {
           payload: (detail: detail, posts: const []),
         ),
         isNull,
+        reason: detail.title,
       );
-    });
-  }
+    }
+  });
 
   test('reply boundary cannot be reused by a replacement account', () async {
     final f = _Fixture()..seed();
