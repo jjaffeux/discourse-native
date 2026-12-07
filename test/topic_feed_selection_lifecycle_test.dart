@@ -12,15 +12,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/fakes.dart';
 
 void main() {
-  for (final action in [
-    'visible',
-    'hidden',
-    'hidden then shown',
-    'selection moved then restored',
-    'route changed',
-    'unmounted',
-  ]) {
-    testWidgets('pending keyboard selection respects $action', (tester) async {
+  testWidgets('pending keyboard selection opens only its still-current topic', (
+    tester,
+  ) async {
+    for (final action in [
+      'visible',
+      'hidden',
+      'hidden then shown',
+      'selection moved then restored',
+      'route changed',
+      'unmounted',
+    ]) {
       final site = instance('one.example');
       final api = _GatedSelectionApi();
       final controller = ShellController(
@@ -105,8 +107,10 @@ void main() {
             : isNull,
       );
       expect(tester.takeException(), isNull);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 }
 
 Topic _topic(int id) => Topic(id: id, title: 'Topic $id', slug: 'topic-$id');
