@@ -48,6 +48,7 @@ import 'package:flutter/material.dart'
         Offset,
         RepaintBoundary,
         Size,
+        SizedBox,
         TextScaler,
         ValueKey,
         ValueListenableBuilder;
@@ -164,8 +165,8 @@ void main() {
     );
   }
 
-  for (final empty in [false, true]) {
-    testWidgets('pull does not refresh drafts, empty: $empty', (tester) async {
+  testWidgets('pull does not refresh loaded or empty drafts', (tester) async {
+    for (final empty in [false, true]) {
       final api = _RefreshDraftsApi(empty ? [] : [_draft]);
       final fixture = await _pumpList(tester, api: api);
       expect(find.text('Drafts').hitTestable(), findsOneWidget);
@@ -176,8 +177,10 @@ void main() {
       expect(fixture.controller.draftList.feedFor(_siteUrl).error, isNull);
       expect(find.byType(DSpinner), findsNothing);
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   for (final scale in [1.0, 2.0]) {
     testWidgets(
