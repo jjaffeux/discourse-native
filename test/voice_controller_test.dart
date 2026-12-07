@@ -3403,76 +3403,80 @@ void main() {
       expect(media.participants.single.id, 1);
     });
 
-    for (final retirement in ['call replacement', 'account replacement']) {
-      for (final blockedAt in [
-        if (retirement == 'call replacement') 'roster sync',
-        'first signal',
-      ]) {
-        test(
-          'signal batch preserves $blockedAt ordering across $retirement',
-          () async {
-            final joinPayload = fixture('join_mesh');
-            transport.responses['POST /voice/rooms/7/join.json'] = joinPayload;
-            await controller.ensureLoaded(firstSite);
-            await controller.join(
-              siteUrl: firstSite,
-              siteName: 'One',
-              room: controller.room(firstSite, 7)!,
-            );
-            final media = mediaFactory.sessions.single;
-            final started = Completer<void>();
-            final release = Completer<void>();
-            addTearDown(() {
-              if (!release.isCompleted) release.complete();
-            });
-            Future<void> block() async {
-              if (!started.isCompleted) started.complete();
-              await release.future;
-            }
-
-            if (blockedAt == 'roster sync') {
-              media.onSyncParticipants = block;
-            } else {
-              media.onHandleSignal = block;
-            }
-            firstTracker.deliver('/voice/rooms/7', {
-              'type': 'signal',
-              'sender_id': 2,
-              'sender': {'id': 2, 'username': 'early'},
-              'events': [
-                for (var i = 0; i < 30; i++) {'type': 'offer', 'sdp': '$i'},
-              ],
-            });
-            await started.future;
-            expect(controller.call?.room.participants.map((p) => p.id), [2, 1]);
-            if (retirement == 'account replacement') {
-              controller.forget(firstSite);
-              await pumpEventQueue();
-              await controller.ensureLoaded(firstSite);
-            } else {
-              await controller.leave();
-            }
-            await controller.join(
-              siteUrl: firstSite,
-              siteName: 'One',
-              room: controller.room(firstSite, 7)!,
-            );
-            final replacement = mediaFactory.sessions.last;
-            expect(replacement, isNot(same(media)));
-            release.complete();
-            await pumpEventQueue();
-            expect(
-              media.signals.map((s) => s.$2['sdp']),
-              blockedAt == 'roster sync'
-                  ? isEmpty
-                  : [for (var i = 0; i < 25; i++) '$i'],
-            );
-            expect(replacement.signals, isEmpty);
-            expect(controller.call?.media, same(replacement));
-          },
+    test('signal batches stop at each retired call boundary', () async {
+      for (final (index, (retirement, blockedAt)) in [
+        ('call replacement', 'roster sync'),
+        ('call replacement', 'first signal'),
+        ('account replacement', 'first signal'),
+      ].indexed) {
+        if (index > 0) {
+          controller.dispose();
+          resetVoiceController();
+        }
+        final joinPayload = fixture('join_mesh');
+        transport.responses['POST /voice/rooms/7/join.json'] = joinPayload;
+        await controller.ensureLoaded(firstSite);
+        await controller.join(
+          siteUrl: firstSite,
+          siteName: 'One',
+          room: controller.room(firstSite, 7)!,
         );
+        final media = mediaFactory.sessions.single;
+        final started = Completer<void>();
+        final release = Completer<void>();
+        addTearDown(() {
+          if (!release.isCompleted) release.complete();
+        });
+        Future<void> block() async {
+          if (!started.isCompleted) started.complete();
+          await release.future;
+        }
+
+        if (blockedAt == 'roster sync') {
+          media.onSyncParticipants = block;
+        } else {
+          media.onHandleSignal = block;
+        }
+        firstTracker.deliver('/voice/rooms/7', {
+          'type': 'signal',
+          'sender_id': 2,
+          'sender': {'id': 2, 'username': 'early'},
+          'events': [
+            for (var i = 0; i < 30; i++) {'type': 'offer', 'sdp': '$i'},
+          ],
+        });
+        await started.future;
+        expect(controller.call?.room.participants.map((p) => p.id), [2, 1]);
+        if (retirement == 'account replacement') {
+          controller.forget(firstSite);
+          await pumpEventQueue();
+          await controller.ensureLoaded(firstSite);
+        } else {
+          await controller.leave();
+        }
+        await controller.join(
+          siteUrl: firstSite,
+          siteName: 'One',
+          room: controller.room(firstSite, 7)!,
+        );
+        final replacement = mediaFactory.sessions.last;
+        expect(replacement, isNot(same(media)));
+        release.complete();
+        await pumpEventQueue();
+        expect(
+          media.signals.map((s) => s.$2['sdp']),
+          blockedAt == 'roster sync'
+              ? isEmpty
+              : [for (var i = 0; i < 25; i++) '$i'],
+        );
+        expect(
+          replacement.signals,
+          isEmpty,
+          reason: '$blockedAt during $retirement',
+        );
+        expect(controller.call?.media, same(replacement));
       }
-    }
+    });
 
     test('an unattested early sender cannot enter the roster', () async {
       transport.responses['POST /voice/rooms/7/join.json'] = fixture(
@@ -5281,14 +5285,16 @@ void main() {
       );
     }
 
-    setUp(() {
+    void enableVideoFixture() {
       final payload = fixture('join_mesh');
       (payload['room'] as Map<String, dynamic>).addAll({
         'video_enabled': true,
         'video_allowed': true,
       });
       transport.responses['POST /voice/rooms/7/join.json'] = payload;
-    });
+    }
+
+    setUp(enableVideoFixture);
 
     test('switches front and back while preserving the audio call', () async {
       await joinRoom();
@@ -5497,78 +5503,89 @@ void main() {
     );
 
     for (final action in ['manual start', 'device switch']) {
-      for (final revoked in [
-        'video forbidden',
-        'video disabled',
-        'speaking role',
-        'publisher limit',
-      ]) {
-        test('cancels $action when $revoked changes during capture', () async {
-          if (revoked == 'speaking role') {
-            final room =
-                transport.responses['POST /voice/rooms/7/join.json']!['room']
-                    as Map<String, dynamic>;
-            room['room_type'] = 'stage';
-            room['active_participants'] = [
-              {'id': 1, 'username': 'sam', 'role': 'speaker'},
-            ];
+      test(
+        'cancels $action for each permission revoked during capture',
+        () async {
+          for (final (index, revoked) in [
+            'video forbidden',
+            'video disabled',
+            'speaking role',
+            'publisher limit',
+          ].indexed) {
+            if (index > 0) {
+              controller.dispose();
+              resetVoiceController();
+              enableVideoFixture();
+            }
+            if (revoked == 'speaking role') {
+              final room =
+                  transport.responses['POST /voice/rooms/7/join.json']!['room']
+                      as Map<String, dynamic>;
+              room['room_type'] = 'stage';
+              room['active_participants'] = [
+                {'id': 1, 'username': 'sam', 'role': 'speaker'},
+              ];
+            }
+            var maxPublishers = 8;
+            useTransport(
+              transport,
+              videoMaxPublishersFor: (_) => maxPublishers,
+            );
+            await joinRoom();
+            watch();
+            final media = mediaFactory.sessions.single;
+            if (action == 'device switch') {
+              await controller.setCameraEnabled(true);
+            }
+            final capturing = Completer<void>();
+            final captured = Completer<void>();
+            media.onSetCamera = (enabled) async {
+              if (!enabled) return;
+              capturing.complete();
+              await captured.future;
+            };
+            addTearDown(() {
+              if (!captured.isCompleted) captured.complete();
+            });
+            final operation = action == 'device switch'
+                ? controller.selectCamera('new-camera')
+                : controller.setCameraEnabled(true);
+            await capturing.future;
+            switch (revoked) {
+              case 'video forbidden':
+              case 'video disabled':
+                firstTracker.deliver('/voice/rooms/index', {
+                  'type': 'updated',
+                  'room': {
+                    ...(transport
+                            .responses['POST /voice/rooms/7/join.json']!['room']
+                        as Map<String, dynamic>),
+                    if (revoked == 'video forbidden') 'video_allowed': false,
+                    if (revoked == 'video disabled') 'video_enabled': false,
+                  },
+                });
+              case 'speaking role':
+                firstTracker.deliver('/voice/rooms/7', {
+                  'type': 'participants',
+                  'participants': [
+                    {'id': 1, 'username': 'sam', 'role': 'participant'},
+                  ],
+                });
+              case 'publisher limit':
+                maxPublishers = 0;
+            }
+            captured.complete();
+            await operation;
+            expect(media.camera, isFalse, reason: revoked);
+            expect(controller.call?.cameraEnabled, isFalse);
+            expect(controller.cameraStarting, isFalse);
+            expect(
+              preferences.cameraEnabled[(firstSite, 1)],
+              action == 'device switch' ? isTrue : isNull,
+            );
           }
-          var maxPublishers = 8;
-          useTransport(transport, videoMaxPublishersFor: (_) => maxPublishers);
-          await joinRoom();
-          watch();
-          final media = mediaFactory.sessions.single;
-          if (action == 'device switch') {
-            await controller.setCameraEnabled(true);
-          }
-          final capturing = Completer<void>();
-          final captured = Completer<void>();
-          media.onSetCamera = (enabled) async {
-            if (!enabled) return;
-            capturing.complete();
-            await captured.future;
-          };
-          addTearDown(() {
-            if (!captured.isCompleted) captured.complete();
-          });
-          final operation = action == 'device switch'
-              ? controller.selectCamera('new-camera')
-              : controller.setCameraEnabled(true);
-          await capturing.future;
-          switch (revoked) {
-            case 'video forbidden':
-            case 'video disabled':
-              firstTracker.deliver('/voice/rooms/index', {
-                'type': 'updated',
-                'room': {
-                  ...(transport
-                          .responses['POST /voice/rooms/7/join.json']!['room']
-                      as Map<String, dynamic>),
-                  if (revoked == 'video forbidden') 'video_allowed': false,
-                  if (revoked == 'video disabled') 'video_enabled': false,
-                },
-              });
-            case 'speaking role':
-              firstTracker.deliver('/voice/rooms/7', {
-                'type': 'participants',
-                'participants': [
-                  {'id': 1, 'username': 'sam', 'role': 'participant'},
-                ],
-              });
-            case 'publisher limit':
-              maxPublishers = 0;
-          }
-          captured.complete();
-          await operation;
-          expect(media.camera, isFalse);
-          expect(controller.call?.cameraEnabled, isFalse);
-          expect(controller.cameraStarting, isFalse);
-          expect(
-            preferences.cameraEnabled[(firstSite, 1)],
-            action == 'device switch' ? isTrue : isNull,
-          );
-        });
-      }
+        },
+      );
     }
 
     for (final cancel in [false, true]) {
@@ -9729,63 +9746,65 @@ void main() {
       );
     }
 
-    for (final failure in [false, true]) {
-      for (final retirement in ['route', 'dispose', 'account']) {
-        if ((retirement == 'route' && failure) ||
-            (retirement == 'dispose' && !failure)) {
-          continue;
+    test(
+      'late invitations retire after route, disposal or account changes',
+      () async {
+        for (final (failure, retirement) in [
+          (false, 'route'),
+          (false, 'account'),
+          (true, 'dispose'),
+          (true, 'account'),
+        ]) {
+          final host = PluginTestRequestHost(apiKeys: {firstSite: 'key'});
+          requests = host;
+          final controlled = _ControlledVoiceTransport()
+            ..heldPluginWritePaths.add(invitePath);
+          useTransport(controlled);
+          final session = controller.userInvitation(firstSite, 7);
+          if (retirement != 'dispose') addTearDown(session.dispose);
+          final pending = session.submit(['lee']);
+          await controlled.waitForPendingPluginWrites(1);
+          switch (retirement) {
+            case 'route':
+              session.retire();
+            case 'dispose':
+              session.dispose();
+            case 'account':
+              host.forget(firstSite);
+          }
+          final response = controlled.pendingPluginWrites.single.response;
+          if (failure) {
+            response.completeError(
+              const WriteException(WriteFailure.forbidden),
+            );
+          } else {
+            response.complete({
+              'invited_usernames': ['lee'],
+              'skipped_usernames': ['bot'],
+            });
+          }
+          expect(
+            await pending,
+            VoiceUserInvitationStatus.retired,
+            reason: '$retirement (failure: $failure)',
+          );
+          expect(session.invitedUsernames, isEmpty);
+          expect(session.available, isFalse);
+          if (retirement == 'account') {
+            controlled.heldPluginWritePaths.clear();
+            controlled.responses['POST $invitePath'] = {
+              'invited_usernames': ['fresh'],
+            };
+            final fresh = invitation();
+            expect(
+              await fresh.submit(['fresh']),
+              isA<VoiceUserInvitationAccepted>(),
+            );
+            expect(fresh.invitedUsernames, {'fresh'});
+          }
         }
-
-        test(
-          'late ${failure ? 'refusal' : 'success'} retires after $retirement',
-          () async {
-            final host = PluginTestRequestHost(apiKeys: {firstSite: 'key'});
-            requests = host;
-            final controlled = _ControlledVoiceTransport()
-              ..heldPluginWritePaths.add(invitePath);
-            useTransport(controlled);
-            final session = controller.userInvitation(firstSite, 7);
-            if (retirement != 'dispose') addTearDown(session.dispose);
-            final pending = session.submit(['lee']);
-            await controlled.waitForPendingPluginWrites(1);
-            switch (retirement) {
-              case 'route':
-                session.retire();
-              case 'dispose':
-                session.dispose();
-              case 'account':
-                host.forget(firstSite);
-            }
-            final response = controlled.pendingPluginWrites.single.response;
-            if (failure) {
-              response.completeError(
-                const WriteException(WriteFailure.forbidden),
-              );
-            } else {
-              response.complete({
-                'invited_usernames': ['lee'],
-                'skipped_usernames': ['bot'],
-              });
-            }
-            expect(await pending, VoiceUserInvitationStatus.retired);
-            expect(session.invitedUsernames, isEmpty);
-            expect(session.available, isFalse);
-            if (retirement == 'account') {
-              controlled.heldPluginWritePaths.clear();
-              controlled.responses['POST $invitePath'] = {
-                'invited_usernames': ['fresh'],
-              };
-              final fresh = invitation();
-              expect(
-                await fresh.submit(['fresh']),
-                isA<VoiceUserInvitationAccepted>(),
-              );
-              expect(fresh.invitedUsernames, {'fresh'});
-            }
-          },
-        );
-      }
-    }
+      },
+    );
 
     test('late suggestions cannot publish after disposal', () async {
       final controlled = _ControlledVoiceTransport()
