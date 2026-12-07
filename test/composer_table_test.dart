@@ -511,10 +511,10 @@ void main() {
     expect(composer.raw, _source.replaceFirst('Tea', 'Mouse edit'));
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-  for (final padding in [false, true]) {
-    testWidgets(
-      'held mouse clicks edit cells without selecting the table (padding: $padding)',
-      (tester) async {
+  testWidgets(
+    'held mouse clicks edit both cell surfaces without selecting the table',
+    (tester) async {
+      for (final padding in [false, true]) {
         final composer = await _pump(
           tester,
           source: _source.replaceFirst('Cake', ''),
@@ -546,6 +546,7 @@ void main() {
             expect(composer.text.selection, selection);
             expect(composer.text.keyboardSelectedProjection, isNull);
             await gesture.up();
+            await gesture.removePointer();
             await tester.pumpAndSettle();
             expect(composer.text.keyboardSelectedProjection, isNull);
             expect(composer.text.selection, selection);
@@ -566,14 +567,16 @@ void main() {
         composer.text.selection = const TextSelection.collapsed(offset: 1);
         expect(composer.text.selection.extentOffset, 1);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.linux,
-        TargetPlatform.windows,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.linux,
+      TargetPlatform.windows,
+    }),
+  );
 
   testWidgets('scrolling to an existing table preserves cell pointer ownership', (
     tester,
