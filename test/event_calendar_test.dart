@@ -20,12 +20,14 @@ void main() {
   late EventCalendarPage page;
   late bool mine;
   final opened = <int>[];
-  setUp(() {
+  void resetCalendar() {
     ports = EventTestPorts();
     page = EventCalendarPage(EventCalendarView.month, DateTime.utc(2026, 9, 8));
     opened.clear();
     mine = false;
-  });
+  }
+
+  setUp(resetCalendar);
   tearDown(() => ports.close());
 
   EventCalendarEntry event(
@@ -222,103 +224,115 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
-    for (final width in [
-      390.0,
-      800.0,
-      if (platform == TargetPlatform.iOS) 1300.0,
-    ]) {
-      testWidgets('$platform header matches mockup at $width', (tester) async {
-        await pump(
-          tester,
-          [event(1)],
-          size: Size(width, 844),
-          platform: platform,
-        );
-        final header = find.byKey(const ValueKey('event-calendar-header'));
-        Finder button(String label) =>
-            find.ancestor(of: find.text(label), matching: find.byType(DButton));
-        Rect surface(Finder control) => tester.getRect(
-          find.descendant(of: control, matching: find.byType(DControlArtwork)),
-        );
-        final scope = tester.getRect(find.byType(DToggleGroup<bool>));
-        final view = find.byType(DToggleGroup<EventCalendarView>);
-        final previous = surface(find.byTooltip('Previous month'));
-        final next = surface(find.byTooltip('Next month'));
-        final title = tester.getRect(find.text('Events'));
-        final period = tester.getRect(find.text('September 2026'));
-        final search = tester.getRect(find.byType(DInputGroup));
-        final phone = platform == TargetPlatform.iOS && width == 390;
-        expect(search.left, closeTo(16, .01));
-        expect(search.right, lessThan(scope.left));
-        expect(search.center.dy, closeTo(scope.center.dy, 1));
-        expect(search.top, closeTo(title.bottom + 16, .01));
-        expect(
-          find.descendant(of: header, matching: find.byType(DSeparator)),
-          findsNothing,
-        );
-        expect(title.left, 16);
-        expect(title.top, platform == TargetPlatform.iOS ? 12 : 20);
-        expect(previous.left, closeTo(16, .01));
-        expect(previous.top, greaterThan(search.bottom));
-        expect(period.center.dy, closeTo(previous.center.dy, .01));
-        if (phone) {
-          expect(view, findsNothing);
-          expect(find.text('Today'), findsNothing);
-          expect(scope.right, closeTo(width - 16, .01));
-          expect(next.right, closeTo(width - 16, .01));
-          expect(period.center.dx, closeTo(width / 2, .01));
-        } else {
-          final viewBounds = tester.getRect(view);
-          final today = surface(button('Today'));
-          expect(viewBounds.center.dy, closeTo(scope.center.dy, 1));
-          expect(viewBounds.right, closeTo(width - 16, .01));
-          expect(today.right, closeTo(width - 16, .01));
-          expect(today.left, greaterThan(next.right));
-        }
-        final calendar = tester.getRect(find.byType(kalender.KalenderView));
-        if (platform == TargetPlatform.iOS && width == 390) {
-          final panels = tester.getRect(find.byType(DCalendarDayPanels));
-          expect(calendar.bottom, closeTo(panels.top, .01));
-          expect(panels.bottom, 844);
-        } else {
-          expect(calendar.bottom, platform == TargetPlatform.iOS ? 844 : 828);
-        }
-        final headingStyle = DefaultTextStyle.of(
-          tester.element(find.text('Events')),
-        ).style;
-        expect(headingStyle.fontSize, 22);
-        expect(headingStyle.fontWeight, FontWeight.w700);
-        final periodStyle = tester
-            .widget<Text>(find.text('September 2026'))
-            .style!;
-        expect(periodStyle.fontSize, 13.5);
-        expect(periodStyle.fontWeight, FontWeight.w600);
-        expect(find.byTooltip('All events'), findsOneWidget);
-        expect(find.byTooltip('My events'), findsOneWidget);
-        if (!phone) {
-          await tester.tap(find.byTooltip('Schedule'));
-          await tester.pumpAndSettle();
-          expect(page.view, EventCalendarView.schedule);
-          expect(
-            tester.getRect(find.byType(kalender.ScheduleBody)).bottom,
-            platform == TargetPlatform.iOS ? 844 : 844 - 16,
+  testWidgets(
+    'Events header preserves its layout and controls at each viewport',
+    (tester) async {
+      for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
+        for (final width in [
+          390.0,
+          800.0,
+          if (platform == TargetPlatform.iOS) 1300.0,
+        ]) {
+          await pump(
+            tester,
+            [event(1)],
+            size: Size(width, 844),
+            platform: platform,
           );
+          final header = find.byKey(const ValueKey('event-calendar-header'));
+          Finder button(String label) => find.ancestor(
+            of: find.text(label),
+            matching: find.byType(DButton),
+          );
+          Rect surface(Finder control) => tester.getRect(
+            find.descendant(
+              of: control,
+              matching: find.byType(DControlArtwork),
+            ),
+          );
+          final scope = tester.getRect(find.byType(DToggleGroup<bool>));
+          final view = find.byType(DToggleGroup<EventCalendarView>);
+          final previous = surface(find.byTooltip('Previous month'));
+          final next = surface(find.byTooltip('Next month'));
+          final title = tester.getRect(find.text('Events'));
+          final period = tester.getRect(find.text('September 2026'));
+          final search = tester.getRect(find.byType(DInputGroup));
+          final phone = platform == TargetPlatform.iOS && width == 390;
+          expect(search.left, closeTo(16, .01));
+          expect(search.right, lessThan(scope.left));
+          expect(search.center.dy, closeTo(scope.center.dy, 1));
+          expect(search.top, closeTo(title.bottom + 16, .01));
+          expect(
+            find.descendant(of: header, matching: find.byType(DSeparator)),
+            findsNothing,
+          );
+          expect(title.left, 16);
+          expect(title.top, platform == TargetPlatform.iOS ? 12 : 20);
+          expect(previous.left, closeTo(16, .01));
+          expect(previous.top, greaterThan(search.bottom));
+          expect(period.center.dy, closeTo(previous.center.dy, .01));
+          if (phone) {
+            expect(view, findsNothing);
+            expect(find.text('Today'), findsNothing);
+            expect(scope.right, closeTo(width - 16, .01));
+            expect(next.right, closeTo(width - 16, .01));
+            expect(period.center.dx, closeTo(width / 2, .01));
+          } else {
+            final viewBounds = tester.getRect(view);
+            final today = surface(button('Today'));
+            expect(viewBounds.center.dy, closeTo(scope.center.dy, 1));
+            expect(viewBounds.right, closeTo(width - 16, .01));
+            expect(today.right, closeTo(width - 16, .01));
+            expect(today.left, greaterThan(next.right));
+          }
+          final calendar = tester.getRect(find.byType(kalender.KalenderView));
+          if (platform == TargetPlatform.iOS && width == 390) {
+            final panels = tester.getRect(find.byType(DCalendarDayPanels));
+            expect(calendar.bottom, closeTo(panels.top, .01));
+            expect(panels.bottom, 844);
+          } else {
+            expect(calendar.bottom, platform == TargetPlatform.iOS ? 844 : 828);
+          }
+          final headingStyle = DefaultTextStyle.of(
+            tester.element(find.text('Events')),
+          ).style;
+          expect(headingStyle.fontSize, 22);
+          expect(headingStyle.fontWeight, FontWeight.w700);
+          final periodStyle = tester
+              .widget<Text>(find.text('September 2026'))
+              .style!;
+          expect(periodStyle.fontSize, 13.5);
+          expect(periodStyle.fontWeight, FontWeight.w600);
+          expect(find.byTooltip('All events'), findsOneWidget);
+          expect(find.byTooltip('My events'), findsOneWidget);
+          if (!phone) {
+            await tester.tap(find.byTooltip('Schedule'));
+            await tester.pumpAndSettle();
+            expect(page.view, EventCalendarView.schedule);
+            expect(
+              tester.getRect(find.byType(kalender.ScheduleBody)).bottom,
+              platform == TargetPlatform.iOS ? 844 : 844 - 16,
+            );
+          }
+          await tester.tap(find.byTooltip('Next month'));
+          await tester.pumpAndSettle();
+          expect(find.text('October 2026'), findsOneWidget);
+          if (phone) {
+            await tester.tap(find.byTooltip('Previous month'));
+          } else {
+            await tester.tap(find.text('Today').hitTestable());
+          }
+          await tester.pumpAndSettle();
+          expect(page.date, DateTime.utc(2026, 9, phone ? 1 : 8));
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+          ports.close();
+          resetCalendar();
         }
-        await tester.tap(find.byTooltip('Next month'));
-        await tester.pumpAndSettle();
-        expect(find.text('October 2026'), findsOneWidget);
-        if (phone) {
-          await tester.tap(find.byTooltip('Previous month'));
-        } else {
-          await tester.tap(find.text('Today').hitTestable());
-        }
-        await tester.pumpAndSettle();
-        expect(page.date, DateTime.utc(2026, 9, phone ? 1 : 8));
-        expect(tester.takeException(), isNull);
-      });
-    }
-  }
+      }
+    },
+  );
 
   testWidgets(
     'crowded months fit the window and list every hidden event in a popover',
