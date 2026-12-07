@@ -42,13 +42,14 @@ Finder _form() => find.byWidgetPredicate(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final operation in _Operation.values) {
-    for (final action in [
-      if (operation != _Operation.failedReconnect) _Action.user,
-      if (operation != _Operation.failedDisconnect) _Action.group,
-    ]) {
-      testWidgets(
-        'Start chatting ${action.name} ${operation == _Operation.unchanged ? 'uses its original session' : 'rejects ${operation.name} session replacement'}',
-        (tester) async {
+    testWidgets(
+      'Start chatting keeps recipients owned after ${operation.name}',
+      (tester) async {
+        for (final action in [
+          if (operation != _Operation.failedReconnect) _Action.user,
+          if (operation != _Operation.failedDisconnect) _Action.group,
+        ]) {
+          SharedPreferences.setMockInitialValues({});
           final fixture = await _fixture(operation);
           addTearDown(fixture.shell.dispose);
           _size(tester);
@@ -162,13 +163,15 @@ void main() {
             );
           }
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.macOS,
-          TargetPlatform.iOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.iOS,
+      }),
+    );
   }
 
   for (final pending in ['search', 'creation']) {
