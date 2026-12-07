@@ -101,16 +101,16 @@ void main() {
     String phraseFor(String code, {String? who}) =>
         SmallActionDescription.of(smallAction(code, who: who))!.phrase;
 
-    for (final (:code, :phrase) in [
-      (code: 'closed.enabled', phrase: 'closed this topic'),
-      (code: 'autoclosed.disabled', phrase: 'opened this topic'),
-      (code: 'visible.disabled', phrase: 'unlisted this topic'),
-      (code: 'user_left', phrase: 'removed themselves from this message'),
-    ]) {
-      test('$code reads as "$phrase"', () {
-        expect(phraseFor(code), phrase);
-      });
-    }
+    test('known action codes retain their distinct wording', () {
+      for (final (:code, :phrase) in [
+        (code: 'closed.enabled', phrase: 'closed this topic'),
+        (code: 'autoclosed.disabled', phrase: 'opened this topic'),
+        (code: 'visible.disabled', phrase: 'unlisted this topic'),
+        (code: 'user_left', phrase: 'removed themselves from this message'),
+      ]) {
+        expect(phraseFor(code), phrase, reason: code);
+      }
+    });
 
     test('names who an action was taken on', () {
       expect(phraseFor('invited_user', who: '@jane'), 'invited @jane');
