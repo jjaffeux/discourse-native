@@ -59,15 +59,17 @@ void main() {
     );
   }
 
-  for (final eligibility in [
-    'empty',
-    'read-only',
-    'archived',
-    'failed',
-    'disabled',
-    'anonymous',
-  ]) {
-    testWidgets('$eligibility has no board topic action', (tester) async {
+  testWidgets('topic actions omit Boards in every ineligible state', (
+    tester,
+  ) async {
+    for (final eligibility in [
+      'empty',
+      'read-only',
+      'archived',
+      'failed',
+      'disabled',
+      'anonymous',
+    ]) {
       final api = _BoardMenuApi();
       if (eligibility == 'empty') api.empty = true;
       if (eligibility == 'read-only') {
@@ -86,7 +88,7 @@ void main() {
         connected: eligibility != 'anonymous',
       );
       await _open(tester);
-      expect(find.text('Add to board…'), findsNothing);
+      expect(find.text('Add to board…'), findsNothing, reason: eligibility);
       expect(find.text('Add existing topic'), findsNothing);
       expect(
         api.availableReads,
@@ -98,8 +100,8 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox.shrink());
       shell.dispose();
-    });
-  }
+    }
+  });
 
   testWidgets('reopening the menu retries failed board eligibility', (
     tester,
