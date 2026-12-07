@@ -35,10 +35,11 @@ final _design = find.byKey(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final maximum in [0, 1]) {
-    for (final useGroup in [false, true]) {
-      testWidgets(
-        'staff can create a ${useGroup ? 'visible-group' : 'two-user'} DM at a configured limit of $maximum',
-        (tester) async {
+    testWidgets(
+      'staff can create both kinds of group DM at a configured limit of $maximum',
+      (tester) async {
+        for (final useGroup in [false, true]) {
+          SharedPreferences.setMockInitialValues({});
           final (shell, api) = await _fixture(staff: true, maximum: maximum);
           addTearDown(shell.dispose);
           addTearDown(api.transport.close);
@@ -79,7 +80,11 @@ void main() {
             await pumpEventQueue();
           });
           await tester.pumpAndSettle();
-          expect(api.writes, hasLength(1));
+          expect(
+            api.writes,
+            hasLength(1),
+            reason: useGroup ? 'visible group' : 'two users',
+          );
           final request = api.writes.single;
           expect(request.method, 'POST');
           expect(request.url.path, '/chat/api/direct-message-channels.json');
@@ -98,13 +103,15 @@ void main() {
           );
           expect(shell.currentContent?.id, 'chat-c-59');
           expect(tester.takeException(), isNull);
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.macOS,
-          TargetPlatform.iOS,
-        }),
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.iOS,
+      }),
+    );
     testWidgets(
       'nonstaff cannot start a group at a configured limit of $maximum',
       (tester) async {
