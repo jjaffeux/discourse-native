@@ -944,109 +944,116 @@ void main() {
         ),
         (name: 'unexpected', error: StateError('Poll response failed')),
       ]) {
-        for (final change in [
-          'disconnect',
-          'account replacement',
-          'shell disposal',
-          'poll disposal',
-          'no account change',
-        ]) {
-          test('${failure.name} $action recovery after $change', () async {
-            final initialPoll = _poll();
-            final initial = _post(poll: initialPoll);
-            final reconciled = _post(
-              poll: _poll(selected: remove ? const [] : const ['b']),
-              cooked: '<p>Reconciled</p>',
-            );
-            final gate = Completer<void>();
-            final api = _api(
-              initial: initial,
-              pollGate: gate,
-              voteResponses: {
-                FakeDiscourseApi.pollVoteKey(11, 'poll'): _answer(initialPoll),
-              },
-              removalResponses: {
-                FakeDiscourseApi.pollVoteKey(11, 'poll'): _answer(initialPoll),
-              },
-              postsById: {11: reconciled},
-            );
-            final authenticator = FakeAuthenticator(
-              credentials: const UserApiCredentials(
-                key: 'replacement-key',
-                apiVersion: 4,
-                push: false,
-              ),
-            );
-            final (:shell, tracker: _) = await _loadShell(
-              api,
-              authenticator: authenticator,
-            );
-            var disposed = false;
-            addTearDown(() {
-              if (!disposed) shell.dispose();
-            });
-            addTearDown(() {
-              if (!gate.isCompleted) gate.complete();
-            });
-            final lease = shell.lifecycle.capture(_site);
-            final writing = remove
-                ? _removePollVote(shell, initial, initialPoll)
-                : _castPollVote(shell, initial, initialPoll, const ['b']);
-            await _waitFor(
-              () => remove
-                  ? api.pollVotesRemoved.isNotEmpty
-                  : api.pollVotes.isNotEmpty,
-              description: 'the admitted poll $action request',
-            );
-            expect(api.pollVotes, hasLength(remove ? 0 : 1));
-            expect(api.pollVotesRemoved, hasLength(remove ? 1 : 0));
-            expect(shell.pluginPostWriteInFlight(_site, 11), isTrue);
-            expect(authenticator.keys[_site], 'api-key');
+        test(
+          '${failure.name} $action recovery follows the opening account',
+          () async {
+            for (final change in [
+              'disconnect',
+              'account replacement',
+              'shell disposal',
+              'poll disposal',
+              'no account change',
+            ]) {
+              final initialPoll = _poll();
+              final initial = _post(poll: initialPoll);
+              final reconciled = _post(
+                poll: _poll(selected: remove ? const [] : const ['b']),
+                cooked: '<p>Reconciled</p>',
+              );
+              final gate = Completer<void>();
+              final api = _api(
+                initial: initial,
+                pollGate: gate,
+                voteResponses: {
+                  FakeDiscourseApi.pollVoteKey(11, 'poll'): _answer(
+                    initialPoll,
+                  ),
+                },
+                removalResponses: {
+                  FakeDiscourseApi.pollVoteKey(11, 'poll'): _answer(
+                    initialPoll,
+                  ),
+                },
+                postsById: {11: reconciled},
+              );
+              final authenticator = FakeAuthenticator(
+                credentials: const UserApiCredentials(
+                  key: 'replacement-key',
+                  apiVersion: 4,
+                  push: false,
+                ),
+              );
+              final (:shell, tracker: _) = await _loadShell(
+                api,
+                authenticator: authenticator,
+              );
+              var disposed = false;
+              addTearDown(() {
+                if (!disposed) shell.dispose();
+              });
+              addTearDown(() {
+                if (!gate.isCompleted) gate.complete();
+              });
+              final lease = shell.lifecycle.capture(_site);
+              final writing = remove
+                  ? _removePollVote(shell, initial, initialPoll)
+                  : _castPollVote(shell, initial, initialPoll, const ['b']);
+              await _waitFor(
+                () => remove
+                    ? api.pollVotesRemoved.isNotEmpty
+                    : api.pollVotes.isNotEmpty,
+                description: 'the admitted poll $action request',
+              );
+              expect(api.pollVotes, hasLength(remove ? 0 : 1));
+              expect(api.pollVotesRemoved, hasLength(remove ? 1 : 0));
+              expect(shell.pluginPostWriteInFlight(_site, 11), isTrue);
+              expect(authenticator.keys[_site], 'api-key');
 
-            switch (change) {
-              case 'disconnect':
-                expect(await shell.disconnectInstance(_site), isTrue);
-                expect(shell.currentInstance?.isConnected, isFalse);
-                expect(authenticator.disconnected, [_site]);
-                expect(lease.isCurrent, isFalse);
-              case 'account replacement':
-                await shell.connectCurrentInstance();
-                expect(shell.currentInstance?.isConnected, isTrue);
-                expect(authenticator.keys[_site], 'replacement-key');
-                expect(lease.isCurrent, isFalse);
-              case 'shell disposal':
-                shell.dispose();
-                disposed = true;
-                expect(lease.isCurrent, isFalse);
-              case 'poll disposal':
-                await shell.pluginSession.close();
-                expect(lease.isCurrent, isTrue);
-              case 'no account change':
-                expect(lease.isCurrent, isTrue);
-            }
-            await pumpEventQueue();
-            expect(api.postFetches, isEmpty);
-            final held = shell.store.read<Post>(_site, 11);
-
-            gate.completeError(failure.error);
-            final result = await writing;
-            await pumpEventQueue();
-
-            expect(result.kind, PollVoteWriteKind.uncertain);
-            expect(result.failure?.failure, WriteFailure.unreachable);
-            expect(result.recoveryFailure, isNull);
-            if (change == 'no account change') {
-              expect(api.postFetches, [
-                [11],
-              ]);
-              expect(shell.store.read<Post>(_site, 11), same(reconciled));
-              expect(shell.pluginPostWriteInFlight(_site, 11), isFalse);
-            } else {
+              switch (change) {
+                case 'disconnect':
+                  expect(await shell.disconnectInstance(_site), isTrue);
+                  expect(shell.currentInstance?.isConnected, isFalse);
+                  expect(authenticator.disconnected, [_site]);
+                  expect(lease.isCurrent, isFalse);
+                case 'account replacement':
+                  await shell.connectCurrentInstance();
+                  expect(shell.currentInstance?.isConnected, isTrue);
+                  expect(authenticator.keys[_site], 'replacement-key');
+                  expect(lease.isCurrent, isFalse);
+                case 'shell disposal':
+                  shell.dispose();
+                  disposed = true;
+                  expect(lease.isCurrent, isFalse);
+                case 'poll disposal':
+                  await shell.pluginSession.close();
+                  expect(lease.isCurrent, isTrue);
+                case 'no account change':
+                  expect(lease.isCurrent, isTrue);
+              }
+              await pumpEventQueue();
               expect(api.postFetches, isEmpty);
-              expect(shell.store.read<Post>(_site, 11), same(held));
+              final held = shell.store.read<Post>(_site, 11);
+
+              gate.completeError(failure.error);
+              final result = await writing;
+              await pumpEventQueue();
+
+              expect(result.kind, PollVoteWriteKind.uncertain, reason: change);
+              expect(result.failure?.failure, WriteFailure.unreachable);
+              expect(result.recoveryFailure, isNull);
+              if (change == 'no account change') {
+                expect(api.postFetches, [
+                  [11],
+                ]);
+                expect(shell.store.read<Post>(_site, 11), same(reconciled));
+                expect(shell.pluginPostWriteInFlight(_site, 11), isFalse);
+              } else {
+                expect(api.postFetches, isEmpty);
+                expect(shell.store.read<Post>(_site, 11), same(held));
+              }
             }
-          });
-        }
+          },
+        );
       }
     }
   });
