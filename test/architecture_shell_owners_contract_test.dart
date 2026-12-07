@@ -15,10 +15,16 @@ const _shellLibraries = {
 void main() {
   final graph = LibraryGraph.load();
 
-  for (final owner in _owners) {
-    test('$owner reaches no shell authority', () {
-      expect(graph.edges, contains(owner));
-      expect(graph.closureOf(owner).intersection(_shellLibraries), isEmpty);
-    });
-  }
+  test('standalone owners reach no shell authority', () {
+    expect({
+      for (final owner in _owners)
+        if (!graph.edges.containsKey(owner)) owner: 'library missing',
+    }, isEmpty);
+    expect({
+      for (final owner in _owners)
+        for (final authority
+            in graph.closureOf(owner).intersection(_shellLibraries))
+          '$owner -> $authority',
+    }, isEmpty);
+  });
 }

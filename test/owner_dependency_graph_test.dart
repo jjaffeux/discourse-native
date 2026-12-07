@@ -14,12 +14,15 @@ List<String> _check(Map<String, String> sources) => OwnerDependencyGraph({
 
 void _expectForbidden(Map<String, String> sources, List<String> path) {
   final violations = _check(sources);
-  expect(violations, isNotEmpty);
+  final input = sources.entries
+      .map((entry) => '${entry.key}: ${entry.value}')
+      .join('\n');
+  expect(violations, isNotEmpty, reason: input);
   final diagnostic = violations.join('\n');
   var cursor = 0;
   for (final step in path) {
     final index = diagnostic.indexOf(step, cursor);
-    expect(index, greaterThanOrEqualTo(0), reason: diagnostic);
+    expect(index, greaterThanOrEqualTo(0), reason: '$input\n$diagnostic');
     cursor = index + step.length;
   }
   expect(diagnostic, contains('Forbidden shell authority'));
@@ -29,21 +32,21 @@ void _expectForbidden(Map<String, String> sources, List<String> path) {
 
 void main() {
   group('standalone owner library authority', () {
-    for (final directive in [
-      "import 'shell_controller.dart';",
-      "import 'package:discourse_native/src/shell_controller.dart' "
-          'deferred as shell show ShellController;',
-      "import './nested/../shell_controller.dart' as shell hide Unused;",
-      "import '%73hell_controller.dart';",
-      "import '%2e/temporary/%2e%2e/shell_controller.dart';",
-      "import 'package:discourse_native/src/%73hell_controller.dart' as shell;",
-      "import 'package:discourse_native/src/temporary/%2e%2e/shell_controller.dart';",
-      "export 'shell_controller.dart' show ShellController;",
-    ]) {
-      test('rejects $directive', () {
+    test('rejects direct shell authority across URI and directive forms', () {
+      for (final directive in [
+        "import 'shell_controller.dart';",
+        "import 'package:discourse_native/src/shell_controller.dart' "
+            'deferred as shell show ShellController;',
+        "import './nested/../shell_controller.dart' as shell hide Unused;",
+        "import '%73hell_controller.dart';",
+        "import '%2e/temporary/%2e%2e/shell_controller.dart';",
+        "import 'package:discourse_native/src/%73hell_controller.dart' as shell;",
+        "import 'package:discourse_native/src/temporary/%2e%2e/shell_controller.dart';",
+        "export 'shell_controller.dart' show ShellController;",
+      ]) {
         _expectForbidden({_owner: directive}, [_owner, _shell]);
-      });
-    }
+      }
+    });
 
     test('reports full aliased barrel path and directive location', () {
       final sources = {
