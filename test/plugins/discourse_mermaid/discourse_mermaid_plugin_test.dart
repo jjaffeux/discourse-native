@@ -25,37 +25,39 @@ void main() {
     expect(result.height, 200);
   });
 
-  for (final source in [
-    '<pre><code class="lang-mermaid">A</code></pre>',
-    '<pre data-code-wrap="ruby"><code>A</code></pre>',
-    '<div data-code-wrap="mermaid"><code>A</code></div>',
-    '<pre data-code-wrap="mermaid">A</pre>',
-    '<pre data-code-wrap="mermaid"><code> </code></pre>',
-  ]) {
-    test('leaves unrelated or incomplete markup to core: $source', () {
+  test('leaves each unrelated or incomplete markup form to core', () {
+    for (final source in [
+      '<pre><code class="lang-mermaid">A</code></pre>',
+      '<pre data-code-wrap="ruby"><code>A</code></pre>',
+      '<div data-code-wrap="mermaid"><code>A</code></div>',
+      '<pre data-code-wrap="mermaid">A</pre>',
+      '<pre data-code-wrap="mermaid"><code> </code></pre>',
+    ]) {
       expect(
         _plugin.cookedElement(null, html.parseFragment(source).children.first),
         isNull,
+        reason: source,
       );
-    });
-  }
+    }
+  });
 
-  for (final entry in {
-    'NaN': null,
-    'Infinity': null,
-    '-20': null,
-    '1': 80.0,
-    '99999': 1200.0,
-  }.entries) {
-    test('bounds height ${entry.key}', () {
+  test('rejects invalid Mermaid heights and clamps finite positive values', () {
+    for (final entry in {
+      'NaN': null,
+      'Infinity': null,
+      '-20': null,
+      '1': 80.0,
+      '99999': 1200.0,
+    }.entries) {
       final element = html.parse(_cooked).querySelector('pre')!
         ..attributes['data-code-height'] = entry.key;
       expect(
         (_plugin.cookedElement(null, element) as DMermaid).height,
         entry.value,
+        reason: entry.key,
       );
-    });
-  }
+    }
+  });
 
   testWidgets(
     'module installation intercepts cooked blocks, absence uses code',
