@@ -15,6 +15,7 @@ import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -76,67 +77,93 @@ void main() {
       _Timing.afterClick,
       if (operation != _Operation.failedReconnect) _Timing.afterRepaint,
     ];
-    for (final timing in timings) {
+    const platforms = TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    });
+    if (operation == _Operation.reconnect) {
+      for (final timing in timings) {
+        testWidgets(
+          'Native Chat Delete ${operation.name} ${timing.name} owns its menu',
+          (tester) => _expectMenuOwnership(tester, operation, timing),
+          variant: platforms,
+        );
+      }
+    } else {
       testWidgets(
-        'Native Chat Delete ${operation.name} ${timing.name} owns its menu',
+        'Native Chat Delete ${operation.name} keeps its menu ownership',
         (tester) async {
-          final fixture = await _openChannel(tester);
-          await _openMenu(tester);
-          final action = find.byKey(const ValueKey('chat-message-delete-7'));
-          expect(action, findsOneWidget);
-          expect(
-            tester.widget(action),
-            defaultTargetPlatform == TargetPlatform.macOS
-                ? isA<DDropdownMenuItem>()
-                : isA<DButton>(),
-          );
-          final lease = fixture.shell.chat.captureSession(_site);
-          if (timing == _Timing.afterClick) {
-            await tester.tap(action);
-            // Both Native dismissal paths defer dispatch until a later frame.
-            expect(fixture.api.requests, isEmpty);
+          for (final timing in timings) {
+            SharedPreferences.setMockInitialValues({});
+            await _expectMenuOwnership(tester, operation, timing);
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
           }
-          await _transition(tester, fixture, operation);
-          expect(lease.isCurrent, operation == _Operation.unchanged);
-          if (timing == _Timing.afterRepaint) {
-            await _pump(tester);
-            expect(
-              action,
-              operation == _Operation.unchanged ? findsOneWidget : findsNothing,
-            );
-          }
-          if (timing != _Timing.afterClick && action.evaluate().isNotEmpty) {
-            await tester.tap(action);
-          }
-          await _pump(tester);
-          if (operation == _Operation.unchanged) {
-            _expectDelete(fixture.api.requests.single, 'old-key');
-          } else {
-            expect(fixture.api.requests, isEmpty);
-            expect(fixture.shell.chat.message(_site, 7)!.isDeleted, isFalse);
-            // A freshly opened menu is authorized for the restored/new user.
-            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-            await _pump(tester);
-            expect(fixture.shell.openChatChannel(9), isTrue);
-            await _pump(tester);
-            await _openMenu(tester);
-            await tester.tap(action);
-            await _pump(tester);
-            _expectDelete(
-              fixture.api.requests.single,
-              operation == _Operation.reconnect ? 'replacement-key' : 'old-key',
-            );
-          }
-          expect(tester.takeException(), isNull);
         },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-          TargetPlatform.macOS,
-        }),
+        variant: platforms,
       );
     }
   }
+}
+
+Future<void> _expectMenuOwnership(
+  WidgetTester tester,
+  _Operation operation,
+  _Timing timing,
+) async {
+  final fixture = await _openChannel(tester);
+  await _openMenu(tester);
+  final action = find.byKey(const ValueKey('chat-message-delete-7'));
+  expect(action, findsOneWidget);
+  expect(
+    tester.widget(action),
+    defaultTargetPlatform == TargetPlatform.macOS
+        ? isA<DDropdownMenuItem>()
+        : isA<DButton>(),
+  );
+  final lease = fixture.shell.chat.captureSession(_site);
+  if (timing == _Timing.afterClick) {
+    await tester.tap(action);
+    // Both Native dismissal paths defer dispatch until a later frame.
+    expect(fixture.api.requests, isEmpty);
+  }
+  await _transition(tester, fixture, operation);
+  expect(
+    lease.isCurrent,
+    operation == _Operation.unchanged,
+    reason: timing.name,
+  );
+  if (timing == _Timing.afterRepaint) {
+    await _pump(tester);
+    expect(
+      action,
+      operation == _Operation.unchanged ? findsOneWidget : findsNothing,
+    );
+  }
+  if (timing != _Timing.afterClick && action.evaluate().isNotEmpty) {
+    await tester.tap(action);
+  }
+  await _pump(tester);
+  if (operation == _Operation.unchanged) {
+    _expectDelete(fixture.api.requests.single, 'old-key');
+  } else {
+    expect(fixture.api.requests, isEmpty);
+    expect(fixture.shell.chat.message(_site, 7)!.isDeleted, isFalse);
+    // A freshly opened menu is authorized for the restored/new user.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _pump(tester);
+    expect(fixture.shell.openChatChannel(9), isTrue);
+    await _pump(tester);
+    await _openMenu(tester);
+    await tester.tap(action);
+    await _pump(tester);
+    _expectDelete(
+      fixture.api.requests.single,
+      operation == _Operation.reconnect ? 'replacement-key' : 'old-key',
+    );
+  }
+  expect(tester.takeException(), isNull);
 }
 
 void _expectDelete(http.Request request, String key) {
