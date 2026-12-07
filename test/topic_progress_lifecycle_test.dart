@@ -482,28 +482,6 @@ void main() {
           expect(shell.currentContent?.postNumber, _target.postNumber);
         });
 
-        testWidgets('a panel removed mid-drag returns to where it began', (
-          tester,
-        ) async {
-          final viewport = _ScrubViewport(origin: true);
-          final shell = await _loadShell(FakeDiscourseApi(user: _user));
-          await _openProgress(tester, shell, platform, viewport: viewport);
-          final slider = tester.getRect(find.byType(DMultiSlider));
-          final gesture = await tester.startGesture(
-            slider.center,
-            kind: pointer(),
-          );
-          await tester.pump();
-          await gesture.moveTo(toEnd(slider));
-          await tester.pump();
-
-          await tester.pumpWidget(const SizedBox.shrink());
-
-          expect(viewport.restored, 1);
-          expect(viewport.ended, 1);
-          await gesture.cancel();
-        });
-
         if (!mobile) {
           testWidgets('a new drag cannot be pulled off by an earlier release', (
             tester,
@@ -555,30 +533,43 @@ void main() {
           });
         }
 
-        testWidgets('a cancelled drag goes back to where it began', (
-          tester,
-        ) async {
-          final viewport = _ScrubViewport(origin: true);
-          final shell = await _loadShell(FakeDiscourseApi(user: _user));
-          await _openProgress(tester, shell, platform, viewport: viewport);
-          final route = shell.currentContent;
-          final slider = tester.getRect(find.byType(DMultiSlider));
-          final gesture = await tester.startGesture(
-            slider.center,
-            kind: pointer(),
-          );
-          await tester.pump();
-          await gesture.moveTo(toEnd(slider));
-          await tester.pump();
+        testWidgets(
+          'cancelling and unmounting a drag each restore its origin',
+          (tester) async {
+            for (final unmount in [false, true]) {
+              final viewport = _ScrubViewport(origin: true);
+              final shell = await _loadShell(FakeDiscourseApi(user: _user));
+              await _openProgress(tester, shell, platform, viewport: viewport);
+              final route = shell.currentContent;
+              final slider = tester.getRect(find.byType(DMultiSlider));
+              final gesture = await tester.startGesture(
+                slider.center,
+                kind: pointer(),
+              );
+              await tester.pump();
+              await gesture.moveTo(toEnd(slider));
+              await tester.pump();
 
-          await gesture.cancel();
-          await tester.pumpAndSettle();
+              if (unmount) {
+                await tester.pumpWidget(const SizedBox.shrink());
+              } else {
+                await gesture.cancel();
+                await tester.pumpAndSettle();
+              }
 
-          expect(viewport.restored, 1);
-          expect(viewport.ended, 1);
-          expect(shell.currentContent, same(route));
-          expect(_selection('2 / 3'), findsOneWidget);
-        });
+              expect(viewport.restored, 1);
+              expect(viewport.ended, 1);
+              if (unmount) {
+                await gesture.cancel();
+              } else {
+                expect(shell.currentContent, same(route));
+                expect(_selection('2 / 3'), findsOneWidget);
+                await tester.pumpWidget(const SizedBox.shrink());
+                await tester.pumpAndSettle();
+              }
+            }
+          },
+        );
 
         testWidgets('a cancelled drag reloads an origin it moved away from', (
           tester,
