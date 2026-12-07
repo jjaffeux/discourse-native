@@ -470,50 +470,26 @@ void main() {
       },
     );
 
-    for (final suffix in [
-      ' "${'x' * 20000}',
-      " '${'x' * 20000}",
-      ' (${'x' * 20000}',
-    ]) {
-      test(
-        'nested destinations share a long failed title tail ${suffix[1]}',
-        () {
-          final smallSource = '${'![a](https://example.test/' * 128}$suffix';
-          final largeSource = '${'![a](https://example.test/' * 1024}$suffix';
-          expect(
-            parseComposerImages(smallSource, codeRanges: CodeRanges.none),
-            isEmpty,
-          );
-          expect(
-            parseComposerImages(largeSource, codeRanges: CodeRanges.none),
-            isEmpty,
-          );
-          final (:small, :large) = measureScaling(
-            () => parseComposerImages(
-              smallSource,
-              codeRanges: CodeRanges.none,
-            ).length,
-            () => parseComposerImages(
-              largeSource,
-              codeRanges: CodeRanges.none,
-            ).length,
-          );
-          expect(large, lessThan(small * 25));
-        },
-      );
-    }
-
-    for (final suffix in const ['', ' "unfinished', ' "closed" trailing']) {
-      test('nested destinations share their failed boundary: $suffix', () {
+    test('nested destinations share every failed title boundary', () {
+      for (final (description, suffix) in [
+        ('long double-quoted title', ' "${'x' * 20000}'),
+        ('long single-quoted title', " '${'x' * 20000}"),
+        ('long parenthesized title', ' (${'x' * 20000}'),
+        ('missing title', ''),
+        ('unfinished title', ' "unfinished'),
+        ('text after the closing quote', ' "closed" trailing'),
+      ]) {
         final smallSource = '${'![a](https://example.test/' * 128}$suffix';
         final largeSource = '${'![a](https://example.test/' * 1024}$suffix';
         expect(
           parseComposerImages(smallSource, codeRanges: CodeRanges.none),
           isEmpty,
+          reason: description,
         );
         expect(
           parseComposerImages(largeSource, codeRanges: CodeRanges.none),
           isEmpty,
+          reason: description,
         );
         final (:small, :large) = measureScaling(
           () => parseComposerImages(
@@ -525,9 +501,9 @@ void main() {
             codeRanges: CodeRanges.none,
           ).length,
         );
-        expect(large, lessThan(small * 25));
-      });
-    }
+        expect(large, lessThan(small * 25), reason: description);
+      }
+    });
   });
 }
 
