@@ -133,41 +133,32 @@ void main() {
     });
   }
 
-  test(
-    'public catalog uses only_listable and caches until refreshed',
-    () async {
-      await controller.load(
-        site.copyWith(config: const SiteConfig(badgesEnabled: false)),
-        directory,
-      );
-      expect(transport.requests, isEmpty);
+  test('public catalog caches listable badges and retries refresh', () async {
+    await controller.load(
+      site.copyWith(config: const SiteConfig(badgesEnabled: false)),
+      directory,
+    );
+    expect(transport.requests, isEmpty);
 
-      await controller.load(site, directory);
-      expect(transport.requests.single.path, '/badges.json?only_listable=true');
-      expect(transport.requests.single.apiKey, isNull);
-      expect(controller.stateFor(site.url, directory).catalog!.total, 3);
-      await controller.load(site, directory);
-      expect(transport.requests.length, 1);
-      await controller.load(site, directory, refresh: true);
-      expect(transport.requests.length, 2);
-    },
-  );
+    await controller.load(site, directory);
+    expect(transport.requests.single.path, '/badges.json?only_listable=true');
+    expect(transport.requests.single.apiKey, isNull);
+    expect(controller.stateFor(site.url, directory).catalog!.total, 3);
+    await controller.load(site, directory);
+    expect(transport.requests.length, 1);
 
-  test(
-    'preserves a loaded catalog on refresh failure and supports retry',
-    () async {
-      await controller.load(site, directory);
-      transport.fail = true;
-      await controller.load(site, directory, refresh: true);
-      final state = controller.stateFor(site.url, directory);
-      expect(state.catalog!.total, 3);
-      expect(state.loading, isFalse);
-      expect(state.error, isNotNull);
-      transport.fail = false;
-      await controller.load(site, directory, refresh: true);
-      expect(controller.stateFor(site.url, directory).error, isNull);
-    },
-  );
+    transport.fail = true;
+    await controller.load(site, directory, refresh: true);
+    expect(transport.requests.length, 2);
+    final state = controller.stateFor(site.url, directory);
+    expect(state.catalog!.total, 3);
+    expect(state.loading, isFalse);
+    expect(state.error, isNotNull);
+    transport.fail = false;
+    await controller.load(site, directory, refresh: true);
+    expect(transport.requests.length, 3);
+    expect(controller.stateFor(site.url, directory).error, isNull);
+  });
 
   test(
     'a failed refresh keeps visible badge recipients and retries page zero',

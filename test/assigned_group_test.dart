@@ -135,24 +135,26 @@ void main() {
     expect(state.exactAssignmentCount, 6);
   });
 
-  for (final count in [null, -1, 'invalid']) {
-    test('unknown member count $count prevents a complete total', () {
+  test('an unknown member count prevents a complete total', () {
+    for (final count in [null, -1, 'invalid']) {
       final state = const AssignedGroupMembersState().withPage(
         _page([_member(1, count: count)]),
       );
-      expect(state.assignmentCount, 2);
-      expect(state.exactAssignmentCount, isNull);
-    });
+      expect(state.assignmentCount, 2, reason: 'member count $count');
+      expect(state.exactAssignmentCount, isNull, reason: 'member count $count');
+    }
+  });
 
-    test('unknown direct count $count prevents a complete total', () {
+  test('an unknown direct count prevents a complete total', () {
+    for (final count in [null, -1, 'invalid']) {
       final state = const AssignedGroupMembersState().withPage(
         _page([_member(1)], direct: count),
       );
-      expect(state.groupAssignmentCount, isNull);
-      expect(state.assignmentCount, 1);
-      expect(state.exactAssignmentCount, isNull);
-    });
-  }
+      expect(state.groupAssignmentCount, isNull, reason: 'direct count $count');
+      expect(state.assignmentCount, 1, reason: 'direct count $count');
+      expect(state.exactAssignmentCount, isNull, reason: 'direct count $count');
+    }
+  });
 
   test('a later direct snapshot recovers an unknown direct count', () {
     final state = const AssignedGroupMembersState()
@@ -181,8 +183,8 @@ void main() {
     expect(state.exactAssignmentCount, 0);
   });
 
-  for (final members in [null, <String, Object?>{}]) {
-    test('invalid members container $members is not a known empty group', () {
+  test('invalid members containers leave the group count unknown', () {
+    for (final members in [null, <String, Object?>{}]) {
       final page = AssignedGroupMembersPage.fromJson(
         {
           'members': members,
@@ -194,9 +196,9 @@ void main() {
         limit: 50,
       );
       final state = const AssignedGroupMembersState().withPage(page);
-      expect(state.exactAssignmentCount, isNull);
-    });
-  }
+      expect(state.exactAssignmentCount, isNull, reason: 'members=$members');
+    }
+  });
 
   test('filtered results never expose their subtotal as Everyone total', () {
     final state = const AssignedGroupMembersState().withPage(
