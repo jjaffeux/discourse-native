@@ -639,10 +639,10 @@ void main() {
     expect(selected.single, 'design-system');
   });
 
-  for (final failOldSearch in [false, true]) {
-    testWidgets(
-      'ignores stale tag ${failOldSearch ? 'errors' : 'results'} during debounce',
-      (tester) async {
+  testWidgets(
+    'debounced tag search ignores both stale errors and stale results',
+    (tester) async {
+      for (final failOldSearch in [false, true]) {
         final alpha = Completer<List<TopicFilterLookupValue>>();
         final beta = Completer<List<TopicFilterLookupValue>>();
         final started = <String>[];
@@ -696,14 +696,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(selected, ['beta-tag']);
         expect(query, findsNothing);
-      },
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
-  for (final duringRequest in [false, true]) {
-    testWidgets(
-      'Enter ignores previous tag results ${duringRequest ? 'during search' : 'before debounce'}',
-      (tester) async {
+  testWidgets(
+    'Enter ignores previous tag results before and during the new lookup',
+    (tester) async {
+      for (final duringRequest in [false, true]) {
         final beta = Completer<List<TopicFilterLookupValue>>();
         final selected = <String?>[];
         final started = <String>[];
@@ -749,9 +751,11 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(selected, ['beta-tag']);
-      },
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
   testWidgets('drops superseded queued tag searches and keeps lookups serial', (
     tester,
