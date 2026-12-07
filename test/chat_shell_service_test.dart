@@ -145,14 +145,14 @@ void main() {
     },
   );
 
-  for (final origin in [
-    PluginLinkOrigin.direct,
-    PluginLinkOrigin.newTab,
-    PluginLinkOrigin.mainPanel,
-    PluginLinkOrigin.secondaryPanel,
-    PluginLinkOrigin.secondaryPanelNewTab,
-  ]) {
-    test('$origin chat links open the full-page channel', () async {
+  test('Chat links from every origin open the full-page channel', () async {
+    for (final origin in [
+      PluginLinkOrigin.direct,
+      PluginLinkOrigin.newTab,
+      PluginLinkOrigin.mainPanel,
+      PluginLinkOrigin.secondaryPanel,
+      PluginLinkOrigin.secondaryPanelNewTab,
+    ]) {
       final fixture = await _fixture(
         channels: ChatChannels(public: [_channel(9)]),
       );
@@ -162,9 +162,13 @@ void main() {
         isTrue,
       );
       expect(fixture.shell.fullPageChatActive, isTrue);
-      expect(fixture.host.currentContent?.id, ChatRoute.channel(9).routeId);
-    });
-  }
+      expect(
+        fixture.host.currentContent?.id,
+        ChatRoute.channel(9).routeId,
+        reason: origin.name,
+      );
+    }
+  });
 
   test('the Chat shortcut opens a channel in the main content', () async {
     final fixture = await _fixture(
