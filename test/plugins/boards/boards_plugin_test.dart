@@ -221,10 +221,10 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
   for (final connected in [true, false]) {
-    for (final visibility in ['visible', 'empty', 'archived']) {
-      testWidgets(
-        'Boards sidebar with $visibility directory, connected=$connected',
-        (tester) async {
+    testWidgets(
+      'Boards sidebar follows directory visibility (connected: $connected)',
+      (tester) async {
+        for (final visibility in ['visible', 'empty', 'archived']) {
           final fixture = BoardsFixture(connected: connected);
           addTearDown(fixture.dispose);
           final board = Map<String, dynamic>.from(fixture.data['board'] as Map);
@@ -282,15 +282,16 @@ void main() {
           expect(
             find.text('boards'),
             visibility == 'visible' ? findsOneWidget : findsNothing,
+            reason: visibility,
           );
           expect(
             transport.requests.where((request) => request.path == path),
             isNotEmpty,
           );
           await tester.pumpWidget(const SizedBox.shrink());
-        },
-      );
-    }
+        }
+      },
+    );
   }
 
   for (final enabled in [false, true]) {
