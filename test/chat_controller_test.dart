@@ -10043,76 +10043,82 @@ void main() {
     }
 
     for (final adding in [true, false]) {
-      for (final failure in [
-        if (adding)
-          const WriteException(WriteFailure.unreachable, notSent: true),
-        if (!adding) const WriteException(WriteFailure.forbidden),
-        const WriteException(WriteFailure.unreachable),
-      ]) {
-        test('unconfirmed reaction ${adding ? 'add' : 'remove'} rolls back '
-            '${failure.failure.name} notSent=${failure.notSent}', () async {
-          final gate = Completer<void>();
-          final subject = build(
-            currentUser: currentUser,
-            reactionGate: gate,
-            reactionFailure: failure,
-            messages: {
-              key(9): page([
-                message(
-                  1,
-                  reactions: [
-                    ChatReaction(
-                      emoji: 'clap',
-                      count: adding ? 1 : 2,
-                      reacted: !adding,
-                      reactorIds: adding ? [8] : [8, currentUser.id!],
-                    ),
-                  ],
-                ),
-              ]),
-            },
-          );
-          addTearDown(subject.chat.dispose);
-          subject.store.put(site, channel(9));
-          final tracker = attachTracker(subject.chat);
-          await subject.chat.openChannel(site, 9);
-          final view = subject.chat.beginViewingChannel(site, 9);
-          addTearDown(() => subject.chat.endViewingChannel(site, 9, view));
-          final writing = subject.chat.toggleMessageReaction(site, 1, 'clap');
-          await Future<void>.delayed(Duration.zero);
-          expect(subject.api.chatReactionsSet, hasLength(1));
-          tracker.deliverPluginMessage('/chat/9', {
-            'type': 'reaction',
-            'chat_message_id': 1,
-            'emoji': 'clap',
-            'action': 'add',
-            'user': {'id': 11},
-          });
-          gate.complete();
+      test(
+        'unconfirmed reaction ${adding ? 'add' : 'remove'} rolls back each failure',
+        () async {
+          for (final failure in [
+            if (adding)
+              const WriteException(WriteFailure.unreachable, notSent: true),
+            if (!adding) const WriteException(WriteFailure.forbidden),
+            const WriteException(WriteFailure.unreachable),
+          ]) {
+            final gate = Completer<void>();
+            final subject = build(
+              currentUser: currentUser,
+              reactionGate: gate,
+              reactionFailure: failure,
+              messages: {
+                key(9): page([
+                  message(
+                    1,
+                    reactions: [
+                      ChatReaction(
+                        emoji: 'clap',
+                        count: adding ? 1 : 2,
+                        reacted: !adding,
+                        reactorIds: adding ? [8] : [8, currentUser.id!],
+                      ),
+                    ],
+                  ),
+                ]),
+              },
+            );
+            addTearDown(subject.chat.dispose);
+            subject.store.put(site, channel(9));
+            final tracker = attachTracker(subject.chat);
+            await subject.chat.openChannel(site, 9);
+            final view = subject.chat.beginViewingChannel(site, 9);
+            addTearDown(() => subject.chat.endViewingChannel(site, 9, view));
+            final writing = subject.chat.toggleMessageReaction(site, 1, 'clap');
+            await Future<void>.delayed(Duration.zero);
+            expect(subject.api.chatReactionsSet, hasLength(1));
+            tracker.deliverPluginMessage('/chat/9', {
+              'type': 'reaction',
+              'chat_message_id': 1,
+              'emoji': 'clap',
+              'action': 'add',
+              'user': {'id': 11},
+            });
+            gate.complete();
 
-          expect(await writing, failure.message);
-          final reaction = subject.chat.message(site, 1)!.reactions.single;
-          expect(reaction.emoji, 'clap');
-          expect(reaction.count, adding ? 2 : 3);
-          expect(reaction.reacted, !adding);
-          expect(
-            reaction.reactorIds,
-            adding ? [8, 11] : [8, 11, currentUser.id!],
-          );
-        });
-      }
+            expect(
+              await writing,
+              failure.message,
+              reason:
+                  'response: ${failure.failure.name}, dispatched: ${!failure.notSent}',
+            );
+            final reaction = subject.chat.message(site, 1)!.reactions.single;
+            expect(reaction.emoji, 'clap');
+            expect(reaction.count, adding ? 2 : 3);
+            expect(reaction.reacted, !adding);
+            expect(
+              reaction.reactorIds,
+              adding ? [8, 11] : [8, 11, currentUser.id!],
+            );
+          }
+        },
+      );
     }
 
     for (final adding in [true, false]) {
-      for (final failure in [
-        if (adding)
-          const WriteException(WriteFailure.unreachable, notSent: true),
-        if (!adding) const WriteException(WriteFailure.forbidden),
-      ]) {
-        test(
-          'own live reaction ${adding ? 'add' : 'remove'} preserves a '
-          'definite ${failure.failure.name} notSent=${failure.notSent} error',
-          () async {
+      test(
+        'own reaction ${adding ? 'add' : 'remove'} retains definite errors',
+        () async {
+          for (final failure in [
+            if (adding)
+              const WriteException(WriteFailure.unreachable, notSent: true),
+            if (!adding) const WriteException(WriteFailure.forbidden),
+          ]) {
             final gate = Completer<void>();
             final subject = build(
               currentUser: currentUser,
@@ -10157,16 +10163,15 @@ void main() {
             expect(reaction.count, adding ? 2 : 1);
             expect(reaction.reacted, adding);
             expect(reaction.reactorIds, adding ? [8, currentUser.id!] : [8]);
-          },
-        );
-      }
+          }
+        },
+      );
     }
 
-    for (final confirmed in [false, true]) {
-      test(
-        'unexpected dispatched reaction error '
-        '${confirmed ? 'accepts own confirmation' : 'rolls back without confirmation'}',
-        () async {
+    test(
+      'unexpected reaction errors settle only with own confirmation',
+      () async {
+        for (final confirmed in [false, true]) {
           final gate = Completer<void>();
           final subject = build(
             currentUser: currentUser,
@@ -10208,51 +10213,48 @@ void main() {
             expect(reactions.single.reacted, isTrue);
             expect(reactions.single.reactorIds, [currentUser.id]);
           }
-        },
-      );
-    }
+        }
+      },
+    );
 
-    for (final failure in [
-      null,
-      const WriteException(WriteFailure.unreachable),
-    ]) {
-      test(
-        'latest own reaction event survives ${failure == null ? 'success' : 'response loss'}',
-        () async {
-          final gate = Completer<void>();
-          final subject = build(
-            currentUser: currentUser,
-            reactionGate: gate,
-            reactionFailure: failure,
-            messages: {
-              key(9): page([message(1)]),
-            },
-          );
-          addTearDown(subject.chat.dispose);
-          subject.store.put(site, channel(9));
-          final tracker = attachTracker(subject.chat);
-          await subject.chat.openChannel(site, 9);
-          final view = subject.chat.beginViewingChannel(site, 9);
-          addTearDown(() => subject.chat.endViewingChannel(site, 9, view));
-          final writing = subject.chat.addMessageReaction(site, 1, 'clap');
-          await Future<void>.delayed(Duration.zero);
-          expect(subject.api.chatReactionsSet, hasLength(1));
-          for (final action in ['add', 'remove']) {
-            tracker.deliverPluginMessage('/chat/9', {
-              'type': 'reaction',
-              'chat_message_id': 1,
-              'emoji': 'clap',
-              'action': action,
-              'user': {'id': currentUser.id},
-            });
-          }
-          gate.complete();
-          expect(await writing, failure == null ? isNull : failure.message);
+    test('latest own reaction survives success and response loss', () async {
+      for (final failure in [
+        null,
+        const WriteException(WriteFailure.unreachable),
+      ]) {
+        final gate = Completer<void>();
+        final subject = build(
+          currentUser: currentUser,
+          reactionGate: gate,
+          reactionFailure: failure,
+          messages: {
+            key(9): page([message(1)]),
+          },
+        );
+        addTearDown(subject.chat.dispose);
+        subject.store.put(site, channel(9));
+        final tracker = attachTracker(subject.chat);
+        await subject.chat.openChannel(site, 9);
+        final view = subject.chat.beginViewingChannel(site, 9);
+        addTearDown(() => subject.chat.endViewingChannel(site, 9, view));
+        final writing = subject.chat.addMessageReaction(site, 1, 'clap');
+        await Future<void>.delayed(Duration.zero);
+        expect(subject.api.chatReactionsSet, hasLength(1));
+        for (final action in ['add', 'remove']) {
+          tracker.deliverPluginMessage('/chat/9', {
+            'type': 'reaction',
+            'chat_message_id': 1,
+            'emoji': 'clap',
+            'action': action,
+            'user': {'id': currentUser.id},
+          });
+        }
+        gate.complete();
+        expect(await writing, failure == null ? isNull : failure.message);
 
-          expect(subject.chat.message(site, 1)!.reactions, isEmpty);
-        },
-      );
-    }
+        expect(subject.chat.message(site, 1)!.reactions, isEmpty);
+      }
+    });
 
     test(
       'removes this reader and drops the row when its count reaches zero',
@@ -10286,15 +10288,14 @@ void main() {
     );
 
     for (final ownAdd in [false, true]) {
-      for (final failure in [
-        if (!ownAdd) null,
-        const WriteException(WriteFailure.unreachable),
-        const WriteException(WriteFailure.unreachable, notSent: true),
-      ]) {
-        test(
-          'own ${ownAdd ? 'add' : 'remove'} before dispatch cannot confirm '
-          '${failure == null ? 'success' : 'unreachable notSent=${failure.notSent}'}',
-          () async {
+      test(
+        'own ${ownAdd ? 'add' : 'remove'} before dispatch cannot confirm a write',
+        () async {
+          for (final failure in [
+            if (!ownAdd) null,
+            const WriteException(WriteFailure.unreachable),
+            const WriteException(WriteFailure.unreachable, notSent: true),
+          ]) {
             final credentials = _ControllableCredentials();
             final subject = build(
               currentUser: currentUser,
@@ -10337,10 +10338,14 @@ void main() {
             expect(reaction.reacted, expectedReacted);
             expect(reaction.count, expectedReacted ? 2 : 1);
             expect(reaction.reactorIds, expectedReacted ? [8, 7] : [8]);
-            expect(error, failure == null ? isNull : failure.message);
-          },
-        );
-      }
+            expect(
+              error,
+              failure == null ? isNull : failure.message,
+              reason: 'response: $failure',
+            );
+          }
+        },
+      );
     }
 
     for (final fail in [false, true]) {
