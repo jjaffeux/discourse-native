@@ -189,17 +189,17 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
 
-  for (final (enabled, staff, privateMessage, nestedMode, available) in [
-    (true, true, false, true, true),
-    (true, true, false, false, true),
-    (false, true, false, true, false),
-    (null, true, false, true, false),
-    (true, false, false, true, false),
-    (true, true, true, true, false),
-  ]) {
-    testWidgets(
-      'settings availability enabled=$enabled staff=$staff PM=$privateMessage nested=$nestedMode',
-      (tester) async {
+  testWidgets(
+    'topic settings availability follows plugin, staff, and topic state',
+    (tester) async {
+      for (final (enabled, staff, privateMessage, nestedMode, available) in [
+        (true, true, false, true, true),
+        (true, true, false, false, true),
+        (false, true, false, true, false),
+        (null, true, false, true, false),
+        (true, false, false, true, false),
+        (true, true, true, true, false),
+      ]) {
         final fixture = await _pump(
           tester,
           desktop,
@@ -220,9 +220,9 @@ void main() {
           available ? [appL10n.nestedRepliesSettings] : isEmpty,
         );
         await tester.pumpWidget(const SizedBox.shrink());
-      },
-    );
-  }
+      }
+    },
+  );
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     testWidgets(
