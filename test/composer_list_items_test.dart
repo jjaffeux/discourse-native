@@ -106,48 +106,49 @@ void mobileBackspace(WidgetTester tester) {
 }
 
 void main() {
-  for (final platform in [
-    TargetPlatform.macOS,
-    TargetPlatform.iOS,
-    TargetPlatform.android,
-  ]) {
-    for (final scale in [1.0, 2.0]) {
-      testWidgets('nested todo sizes and edge taps on $platform at $scale', (
-        tester,
-      ) async {
-        final composer = await pumpEditor(
-          tester,
-          '- [ ] Parent\n  - [ ] Child',
-          platform: platform,
-          scale: scale,
-          width: 600,
-        );
-        final boxes = find.byType(DCheckbox);
-        expect(boxes, findsNWidgets(2));
-        final dimension = platform == TargetPlatform.macOS ? 16.0 : 24.0;
-        for (var index = 0; index < 2; index++) {
-          final artwork = find.descendant(
-            of: boxes.at(index),
-            matching: find.byType(AnimatedContainer),
+  testWidgets(
+    'nested to-do hit areas match checkbox size at each platform and scale',
+    (tester) async {
+      for (final platform in [
+        TargetPlatform.macOS,
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      ]) {
+        for (final scale in [1.0, 2.0]) {
+          final composer = await pumpEditor(
+            tester,
+            '- [ ] Parent\n  - [ ] Child',
+            platform: platform,
+            scale: scale,
+            width: 600,
           );
-          final target = find.descendant(
-            of: boxes.at(index),
-            matching: find.byType(GestureDetector),
-          );
-          expect(tester.getSize(artwork), Size.square(dimension));
-          expect(tester.getRect(target), tester.getRect(artwork));
-          await tester.tapAt(
-            tester.getRect(artwork).bottomRight - const Offset(1, 1),
-          );
+          final boxes = find.byType(DCheckbox);
+          expect(boxes, findsNWidgets(2));
+          final dimension = platform == TargetPlatform.macOS ? 16.0 : 24.0;
+          for (var index = 0; index < 2; index++) {
+            final artwork = find.descendant(
+              of: boxes.at(index),
+              matching: find.byType(AnimatedContainer),
+            );
+            final target = find.descendant(
+              of: boxes.at(index),
+              matching: find.byType(GestureDetector),
+            );
+            expect(tester.getSize(artwork), Size.square(dimension));
+            expect(tester.getRect(target), tester.getRect(artwork));
+            await tester.tapAt(
+              tester.getRect(artwork).bottomRight - const Offset(1, 1),
+            );
+            await tester.pumpAndSettle();
+          }
+          expect(composer.text.text, '- [x] Parent\n  - [x] Child');
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
           await tester.pumpAndSettle();
         }
-        expect(composer.text.text, '- [x] Parent\n  - [x] Child');
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpAndSettle();
-      });
-    }
-  }
+      }
+    },
+  );
 
   const bundledFont = 'assets/fonts/OpenSans.ttf';
   const systemFont = '/System/Library/Fonts/SFNS.ttf';
@@ -737,11 +738,11 @@ void main() {
     });
   }
 
-  for (final platform in [TargetPlatform.macOS, TargetPlatform.android]) {
-    for (final scale in [1.0, 1.5, 2.0]) {
-      testWidgets(
-        'converting first and later lines to a task preserves text metrics on ${platform.name} at $scale',
-        (tester) async {
+  testWidgets(
+    'converting first and later lines to tasks preserves glyph metrics and caret position',
+    (tester) async {
+      for (final platform in [TargetPlatform.macOS, TargetPlatform.android]) {
+        for (final scale in [1.0, 1.5, 2.0]) {
           const label = 'Task';
           ComposerController? mounted;
           Rect textRect(ComposerController composer, int start, int length) {
@@ -811,10 +812,10 @@ void main() {
           await tester.pumpWidget(const SizedBox());
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   test(
     'task subtrees include paragraphs and fences and retain nested ownership',
@@ -976,11 +977,10 @@ void main() {
     ('\r\n', '', false),
     ('\r\n', 'First\n  Continued', true),
   ];
-  for (final (newline, firstText, nested) in leftArrowCases) {
-    testWidgets(
-      'Left at a task start paints the previous text caret immediately '
-      '(newline ${newline.length}, first "$firstText", nested $nested)',
-      (tester) async {
+  testWidgets(
+    'Left paints the previous task caret immediately for each source form',
+    (tester) async {
+      for (final (newline, firstText, nested) in leftArrowCases) {
         final prefix = nested ? '- [ ] Parent$newline  ' : '';
         final indent = nested ? '  ' : '';
         final firstSource = firstText.replaceAll('\n', '$newline$indent');
@@ -1000,7 +1000,11 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
         await tester.pump();
 
-        expect(first.focus.hasPrimaryFocus, isTrue);
+        expect(
+          first.focus.hasPrimaryFocus,
+          isTrue,
+          reason: 'newline ${newline.length}, first $firstText, nested $nested',
+        );
         // Check the frame that just painted, before deferred focus changes
         // can hide a caret rendered beside the enclosing projection.
         for (final composer in [root, ...items]) {
@@ -1026,9 +1030,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(root.text.text, source.replaceRange(sourceEnd, sourceEnd, '!'));
         expect(tester.takeException(), isNull);
-      },
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
   for (final platform in [
     TargetPlatform.macOS,
