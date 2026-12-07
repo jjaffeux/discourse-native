@@ -74,8 +74,8 @@ void main() {
     };
 
     for (final cache in _GroupPageCache.values) {
-      for (final name in ['support', 'canonical']) {
-        test('revokes delayed $name ${cache.name} reads', () async {
+      test('renaming retires both names in the ${cache.name} cache', () async {
+        for (final name in ['support', 'canonical']) {
           final transport = _ControlledGroupTransport()
             ..onWrite = (_) => canonical;
           final credentials = FakeApiCredentialReader()..keys[_site] = 'secret';
@@ -99,10 +99,10 @@ void main() {
             7,
           );
           if (cache != _GroupPageCache.detail) {
-            expect(cache.ids(controller, _site, name), isEmpty);
+            expect(cache.ids(controller, _site, name), isEmpty, reason: name);
           }
-        });
-      }
+        }
+      });
     }
 
     for (final cache in _SearchableGroupCache.values) {
@@ -796,10 +796,10 @@ void main() {
     'permissions': (controller) =>
         controller.loadPermissions(_instance, 'support'),
   };
-  for (final read in publicReads.entries) {
-    test(
-      '${read.key} does not send after its account is forgotten during credential lookup',
-      () async {
+  test(
+    'public group reads never dispatch after the opening account is forgotten',
+    () async {
+      for (final read in publicReads.entries) {
         final transport = _ControlledGroupTransport()
           ..objects.add(_completed(<String, dynamic>{}))
           ..lists.add(_completed(<Map<String, dynamic>>[]));
@@ -810,11 +810,11 @@ void main() {
         controller.forget(_site);
         await loading;
 
-        expect(transport.gets, isEmpty);
-        expect(transport.listGets, isEmpty);
-      },
-    );
-  }
+        expect(transport.gets, isEmpty, reason: read.key);
+        expect(transport.listGets, isEmpty, reason: read.key);
+      }
+    },
+  );
 
   test(
     'a group write cannot report success into an account replaced by its completion observer',
@@ -2918,57 +2918,61 @@ void main() {
     },
   );
 
-  for (final (name, failure, message) in [
-    (
-      'the site refusal',
-      const WriteException(
-        WriteFailure.conflict,
-        errors: ['You have already requested membership for this group.'],
-        statusCode: 409,
-      ),
-      'You have already requested membership for this group.',
-    ),
-    (
-      'the generic failure without a site message',
-      const WriteException(WriteFailure.unreachable),
-      "Couldn't save that group change.",
-    ),
-    (
-      'the generic failure for a local error',
-      StateError('unexpected'),
-      "Couldn't save that group change.",
-    ),
-  ]) {
-    test('a failed membership request answers with $name', () async {
-      final transport = _ControlledGroupTransport()
-        ..onWrite = (_) => throw failure;
-      final credentials = FakeApiCredentialReader(
-        clientIdValue: 'native-client',
-      )..keys[_site] = 'secret';
-      final controller = _controller(transport, credentials: credentials);
-      addTearDown(controller.dispose);
-
-      final result = await controller.requestMembership(
-        _connectedInstance,
-        const Group(id: 7, name: 'support', allowMembershipRequests: true),
-        'I run the help desk.',
-      );
-
-      expect(
-        result,
-        isA<GroupWriteFailed<String?>>().having(
-          (failed) =>
-              failed.error is WriteException &&
-                  (failed.error as WriteException).errors.isNotEmpty
-              ? (failed.error as WriteException).message
-              : "Couldn't save that group change.",
-          'message',
-          message,
+  test(
+    'failed membership requests keep their error and release the write lock',
+    () async {
+      for (final (name, failure, message) in [
+        (
+          'the site refusal',
+          const WriteException(
+            WriteFailure.conflict,
+            errors: ['You have already requested membership for this group.'],
+            statusCode: 409,
+          ),
+          'You have already requested membership for this group.',
         ),
-      );
-      expect(controller.detailState(_site, 'support').mutating, isFalse);
-    });
-  }
+        (
+          'the generic failure without a site message',
+          const WriteException(WriteFailure.unreachable),
+          "Couldn't save that group change.",
+        ),
+        (
+          'the generic failure for a local error',
+          StateError('unexpected'),
+          "Couldn't save that group change.",
+        ),
+      ]) {
+        final transport = _ControlledGroupTransport()
+          ..onWrite = (_) => throw failure;
+        final credentials = FakeApiCredentialReader(
+          clientIdValue: 'native-client',
+        )..keys[_site] = 'secret';
+        final controller = _controller(transport, credentials: credentials);
+        addTearDown(controller.dispose);
+
+        final result = await controller.requestMembership(
+          _connectedInstance,
+          const Group(id: 7, name: 'support', allowMembershipRequests: true),
+          'I run the help desk.',
+        );
+
+        expect(
+          result,
+          isA<GroupWriteFailed<String?>>().having(
+            (failed) =>
+                failed.error is WriteException &&
+                    (failed.error as WriteException).errors.isNotEmpty
+                ? (failed.error as WriteException).message
+                : "Couldn't save that group change.",
+            'message',
+            message,
+          ),
+          reason: name,
+        );
+        expect(controller.detailState(_site, 'support').mutating, isFalse);
+      }
+    },
+  );
 
   test('a superseded membership request answers with nothing', () async {
     final transport = _ControlledGroupTransport()
