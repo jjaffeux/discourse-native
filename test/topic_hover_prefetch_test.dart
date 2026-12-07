@@ -474,31 +474,42 @@ void main() {
     },
   );
 
-  for (final action in [
-    'remove list',
-    'switch site',
-    'navigate away',
-    'background',
-  ]) {
-    testWidgets('$action cancels hover work', (tester) async {
-      final (controller, api) = await setup(tester);
-      await hover(tester, 1);
-      await tester.pump(const Duration(milliseconds: 40));
-      switch (action) {
-        case 'remove list':
-          await tester.pumpWidget(const SizedBox.shrink());
-        case 'switch site':
-          controller.selectInstance(1);
-        case 'navigate away':
-          controller.pushContent(ContentRoute.preferences());
-        case 'background':
-          controller.setForeground(false);
+  testWidgets(
+    'hover prefetch ends when its visible route or foreground retires',
+    (tester) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(790, 590));
+      addTearDown(mouse.removePointer);
+      for (final action in [
+        'remove list',
+        'switch site',
+        'navigate away',
+        'background',
+      ]) {
+        final (controller, api) = await setup(tester);
+        await mouse.moveTo(
+          tester.getCenter(find.byKey(const ValueKey('topic-card-1'))),
+        );
+        await tester.pump(const Duration(milliseconds: 40));
+        switch (action) {
+          case 'remove list':
+            await tester.pumpWidget(const SizedBox.shrink());
+          case 'switch site':
+            controller.selectInstance(1);
+          case 'navigate away':
+            controller.pushContent(ContentRoute.preferences());
+          case 'background':
+            controller.setForeground(false);
+        }
+        await tester.pump();
+        expect(api.requests.single.aborted, isTrue, reason: action);
+        expect(controller.store.read<TopicDetail>(_site, 1), isNull);
+        await mouse.moveTo(const Offset(790, 590));
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
       }
-      await tester.pump();
-      expect(api.requests.single.aborted, isTrue);
-      expect(controller.store.read<TopicDetail>(_site, 1), isNull);
-    });
-  }
+    },
+  );
 
   testWidgets('a failed hover is silent and clicking retries', (tester) async {
     final (controller, api) = await setup(tester);
