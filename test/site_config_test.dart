@@ -390,7 +390,7 @@ void main() {
       );
     });
 
-    test('reads flag message and anonymous illegal-report settings', () {
+    test('reads flag settings and chooses an anonymous reporting address', () {
       final config = SiteConfig.fromSettings(const {
         'min_personal_message_post_length': 17,
         'allow_all_users_to_flag_illegal_content': true,
@@ -403,16 +403,14 @@ void main() {
       expect(config.contactEmail, 'contact@example.com');
       expect(config.illegalContentReportEmail, 'legal@example.com');
       expect(config.anonymousFlagReportEmail, 'legal@example.com');
-    });
 
-    test('falls back from the illegal-report address to contact email', () {
-      final config = SiteConfig.fromSettings(const {
+      final fallback = SiteConfig.fromSettings(const {
         'allow_all_users_to_flag_illegal_content': true,
         'contact_email': 'team@example.com',
         'email_address_to_report_illegal_content': ' ',
       });
 
-      expect(config.anonymousFlagReportEmail, 'team@example.com');
+      expect(fallback.anonymousFlagReportEmail, 'team@example.com');
     });
 
     test('reads and bounds the minimum search length', () {
@@ -633,16 +631,13 @@ void main() {
   group('emojiUrl', () {
     const site = 'https://meta.discourse.org';
 
-    test('points at the set the site draws with', () {
+    test('uses the configured emoji set and asset host', () {
       expect(
         SiteConfig.fromSettings(
           settings(emojiSet: 'apple'),
         ).emojiUrl('heart', siteUrl: site),
-        'https://meta.discourse.org/images/emoji/apple/heart.png',
+        '$site/images/emoji/apple/heart.png',
       );
-    });
-
-    test('uses the external host where the site has one', () {
       expect(
         SiteConfig.fromSettings(
           settings(externalEmojiUrl: 'https://cdn.example/emoji'),
@@ -705,44 +700,41 @@ void main() {
       expect(zero.resizeDimensionsThreshold, 0);
     });
 
-    test('reads the resize target and encode quality', () {
-      final optimization = SiteConfig.fromSettings(const {
+    test('uses explicit encode quality before the site image quality', () {
+      final explicit = SiteConfig.fromSettings(const {
         'composer_media_optimization_image_resize_width_target': 1600,
         'composer_media_optimization_image_encode_quality': 80,
         'image_quality': 50,
       }).composerImageOptimization;
 
-      expect(optimization.resizeWidth(ios: true), 1600);
-      expect(optimization.quality, 80);
-    });
+      expect(explicit.resizeWidth(ios: true), 1600);
+      expect(explicit.quality, 80);
 
-    test('an unset encode quality defers to image quality', () {
-      final optimization = SiteConfig.fromSettings(const {
+      final fallback = SiteConfig.fromSettings(const {
         'composer_media_optimization_image_encode_quality': 0,
         'image_quality': '70',
       }).composerImageOptimization;
 
-      expect(optimization.quality, 70);
+      expect(fallback.quality, 70);
     });
 
-    test('the iOS gate keeps iOS photos at full size and nothing else', () {
-      final optimization = SiteConfig.fromSettings(const {
-        'composer_ios_media_optimisation_image_enabled': false,
-      }).composerImageOptimization;
+    test('honors both global and iOS image resize gates', () {
+      for (final (setting, nonIosWidth) in const [
+        ('composer_ios_media_optimisation_image_enabled', 1920),
+        ('composer_media_optimization_image_enabled', null),
+      ]) {
+        final optimization = SiteConfig.fromSettings({
+          setting: false,
+        }).composerImageOptimization;
 
-      expect(optimization.resizeWidth(ios: true), isNull);
-      expect(optimization.resizeWidth(ios: false), 1920);
-      expect(optimization.quality, 90);
-    });
-
-    test('disabling optimisation keeps full size everywhere', () {
-      final optimization = SiteConfig.fromSettings(const {
-        'composer_media_optimization_image_enabled': false,
-      }).composerImageOptimization;
-
-      expect(optimization.resizeWidth(ios: true), isNull);
-      expect(optimization.resizeWidth(ios: false), isNull);
-      expect(optimization.quality, 90);
+        expect(optimization.resizeWidth(ios: true), isNull, reason: setting);
+        expect(
+          optimization.resizeWidth(ios: false),
+          nonIosWidth,
+          reason: setting,
+        );
+        expect(optimization.quality, 90, reason: setting);
+      }
     });
 
     test('falls back from values the photo library would refuse', () {
@@ -1041,20 +1033,19 @@ void main() {
   });
 
   group('storage', () {
-    for (final enabled in [false, true]) {
-      test(
-        'preserves Boards settings value identity with enabled=$enabled',
-        () {
-          final config = pluginSettings({'boards_enabled': enabled});
-          final restored = restorePluginSettings(config);
+    test('preserves Boards settings value identity for both states', () {
+      final enabled = pluginSettings({'boards_enabled': true});
+      final disabled = pluginSettings({'boards_enabled': false});
 
-          expect(restored.plugins.get(boardsSettingsKey)!.enabled, enabled);
-          expect(restored, config);
-          expect(restored.hashCode, config.hashCode);
-          expect(config, isNot(pluginSettings({'boards_enabled': !enabled})));
-        },
-      );
-    }
+      for (final (config, expected) in [(enabled, true), (disabled, false)]) {
+        final restored = restorePluginSettings(config);
+        expect(restored.plugins.get(boardsSettingsKey)!.enabled, expected);
+        expect(restored, config);
+        expect(restored.hashCode, config.hashCode);
+      }
+      expect(enabled, isNot(disabled));
+      expect(disabled, isNot(enabled));
+    });
 
     final full = pluginSettings(
       settings(
