@@ -71,10 +71,10 @@ void main() {
     },
   );
 
-  for (final replacement in ['owner', 'session', 'site', 'topic', 'tab']) {
-    test(
-      '$replacement replacement retires hydration without touching successor',
-      () async {
+  test(
+    'each replacement retires hydration without touching the successor',
+    () async {
+      for (final replacement in ['owner', 'session', 'site', 'topic', 'tab']) {
         final rig = _Rig();
         addTearDown(rig.owner.dispose);
         rig.navigation.data = _snapshot(postIds: [10, 30]);
@@ -94,13 +94,13 @@ void main() {
         rig.owner.bind(next);
         expect(rig.owner.selection.value, isNull);
         rig.step(1);
-        expect(rig.owner.selection.value, 20);
+        expect(rig.owner.selection.value, 20, reason: replacement);
         loaded.complete(false);
         await loaded.future;
-        expect(rig.owner.selection.value, 20);
-      },
-    );
-  }
+        expect(rig.owner.selection.value, 20, reason: replacement);
+      }
+    },
+  );
 
   test('tall posts page by unobscured viewport before changing selection', () {
     final rig = _Rig();
