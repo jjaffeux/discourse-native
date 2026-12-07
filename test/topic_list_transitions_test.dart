@@ -4,54 +4,55 @@ import 'package:discourse_native/src/shell/topic_list_transitions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final panels in [false, true]) {
-    for (final reading in [false, true]) {
-      test(
-        'sort preserves the source search with panels=$panels reader=$reading',
-        () {
-          final source = ContentRoute.topicList(
-            TopicListMode.topWeekly,
-          ).withTopicListSearch('café');
-          final reader = ContentRoute.topic(
-            topicId: 7,
-            slug: 'seven',
-            title: 'Seven',
-          );
-          final tab = ForumTab(
-            id: 'source',
-            rootDestinationId: 'original-root',
-            contentStack: [source, if (reading) reader],
-          );
-          final plan = _facts(
-            tab,
-            source,
-            panels: panels,
-          ).plan(const SortTopicList('posts'))!;
-          expect(plan.route.topicListSearch, 'café');
-          expect(plan.route.topicListOrder, 'posts');
-          expect(TopicListMode.fromRoute(plan.route), TopicListMode.topWeekly);
-          final opensList = reading && panels;
+  test('sort preserves search through every topic-list presentation', () {
+    for (final panels in [false, true]) {
+      for (final reading in [false, true]) {
+        final source = ContentRoute.topicList(
+          TopicListMode.topWeekly,
+        ).withTopicListSearch('café');
+        final reader = ContentRoute.topic(
+          topicId: 7,
+          slug: 'seven',
+          title: 'Seven',
+        );
+        final tab = ForumTab(
+          id: 'source',
+          rootDestinationId: 'original-root',
+          contentStack: [source, if (reading) reader],
+        );
+        final plan = _facts(
+          tab,
+          source,
+          panels: panels,
+        ).plan(const SortTopicList('posts'))!;
+        expect(
+          plan.route.topicListSearch,
+          'café',
+          reason: 'panels=$panels reader=$reading',
+        );
+        expect(plan.route.topicListOrder, 'posts');
+        expect(TopicListMode.fromRoute(plan.route), TopicListMode.topWeekly);
+        final opensList = reading && panels;
+        expect(
+          plan.replacement.rootDestinationId,
+          opensList ? 'latest' : tab.rootDestinationId,
+        );
+        expect(plan.replacement.currentContent.isTopic, reading && !panels);
+        expect(plan.replacement.contentStack.first.topicListOrder, 'posts');
+        expect(
+          plan.replacement.backHistory.length,
+          tab.backHistory.length + (opensList ? 1 : 0),
+        );
+        if (reading && !panels) {
           expect(
-            plan.replacement.rootDestinationId,
-            opensList ? 'latest' : tab.rootDestinationId,
+            plan.replacement.goBack().currentContent.topicListOrder,
+            'posts',
           );
-          expect(plan.replacement.currentContent.isTopic, reading && !panels);
-          expect(plan.replacement.contentStack.first.topicListOrder, 'posts');
-          expect(
-            plan.replacement.backHistory.length,
-            tab.backHistory.length + (opensList ? 1 : 0),
-          );
-          if (reading && !panels) {
-            expect(
-              plan.replacement.goBack().currentContent.topicListOrder,
-              'posts',
-            );
-          }
-          expect(plan.presentation, TopicListPresentation.preserve);
-        },
-      );
+        }
+        expect(plan.presentation, TopicListPresentation.preserve);
+      }
     }
-  }
+  });
 
   test('a mode change leaves advanced server clauses behind', () {
     final source = ContentRoute.topicFilter(
