@@ -31,20 +31,20 @@ const _user = DiscourseUser(id: 7, username: 'author');
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   const actions = ['Delete', 'Make wiki', 'Reply'];
-  for (final change in [
-    'forum',
-    'topic',
-    'same-key topic',
-    'tab',
-    'connect rollback',
-    'disconnect rollback',
-    'unchanged',
-    'counts',
-  ]) {
-    final valid = change == 'unchanged' || change == 'counts';
-    testWidgets(
-      'mobile post menu preserves each action owner across $change',
-      (tester) async {
+  testWidgets(
+    'mobile post menu keeps each action tied to its owning post',
+    (tester) async {
+      for (final change in [
+        'forum',
+        'topic',
+        'same-key topic',
+        'tab',
+        'connect rollback',
+        'disconnect rollback',
+        'unchanged',
+        'counts',
+      ]) {
+        final valid = change == 'unchanged' || change == 'counts';
         for (final (action, repaint) in [
           for (final action in actions) (action, valid),
           if (!valid) (null, true),
@@ -65,7 +65,7 @@ void main() {
             expect(
               find.widgetWithText(DDropdownMenuItem, item).hitTestable(),
               findsOneWidget,
-              reason: item,
+              reason: '$item after $change',
             );
           }
           final sheet = tester.element(find.byType(DSheetContent));
@@ -167,13 +167,13 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await _settle(tester);
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
   testWidgets(
     'mobile post menu scrolls at large text and dismisses without an action',
     (tester) async {
