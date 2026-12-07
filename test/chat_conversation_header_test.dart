@@ -18,11 +18,11 @@ void main() {
     )..addFont(rootBundle.load('assets/fonts/OpenSans.ttf'))).load();
   });
 
-  for (final width in [390.0, 1100.0]) {
-    for (final thread in [false, true]) {
-      testWidgets('conversation header $width flat thread=$thread', (
-        tester,
-      ) async {
+  testWidgets('flat conversation headers lay out both modes at each viewport', (
+    tester,
+  ) async {
+    for (final width in [390.0, 1100.0]) {
+      for (final thread in [false, true]) {
         await tester.binding.setSurfaceSize(Size(width, 700));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         final scroll = ScrollController();
@@ -119,56 +119,62 @@ void main() {
         );
         await _export(tester, '$name-compact');
         expect(tester.takeException(), isNull);
-      });
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     }
-  }
+  });
 
-  for (final rtl in [false, true]) {
-    for (final compact in [false, true]) {
-      testWidgets('narrow large text compact=$compact rtl=$rtl', (
-        tester,
-      ) async {
-        await tester.binding.setSurfaceSize(const Size(320, 700));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light,
-            home: Scaffold(
-              body: MediaQuery(
-                data: const MediaQueryData(
-                  textScaler: TextScaler.linear(2),
-                  disableAnimations: true,
-                ),
-                child: Directionality(
-                  textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-                  child: ChatConversationHeader(
-                    title: 'A very long conversation title that must truncate',
-                    kindLabel: 'Thread in #a-long-channel-name',
-                    messageCount: 12345,
-                    partial: true,
-                    compact: compact,
+  testWidgets(
+    'narrow conversation headers fit enlarged text in both directions',
+    (tester) async {
+      for (final rtl in [false, true]) {
+        for (final compact in [false, true]) {
+          await tester.binding.setSurfaceSize(const Size(320, 700));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.light,
+              home: Scaffold(
+                body: MediaQuery(
+                  data: const MediaQueryData(
+                    textScaler: TextScaler.linear(2),
+                    disableAnimations: true,
+                  ),
+                  child: Directionality(
+                    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                    child: ChatConversationHeader(
+                      title:
+                          'A very long conversation title that must truncate',
+                      kindLabel: 'Thread in #a-long-channel-name',
+                      messageCount: 12345,
+                      partial: true,
+                      compact: compact,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        final marker = tester.getRect(
-          find.byKey(const ValueKey('chat-channel-header-marker')),
-        );
-        expect(rtl ? marker.right : marker.left, rtl ? 304 : 16);
-        if (compact) {
-          final count = tester.getRect(
-            find.byKey(const ValueKey('chat-compact-message-count')),
           );
-          expect(count.left, greaterThanOrEqualTo(16));
-          expect(count.right, lessThanOrEqualTo(304));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final marker = tester.getRect(
+            find.byKey(const ValueKey('chat-channel-header-marker')),
+          );
+          expect(rtl ? marker.right : marker.left, rtl ? 304 : 16);
+          if (compact) {
+            final count = tester.getRect(
+              find.byKey(const ValueKey('chat-compact-message-count')),
+            );
+            expect(count.left, greaterThanOrEqualTo(16));
+            expect(count.right, lessThanOrEqualTo(304));
+          }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
         }
-      });
-    }
-  }
+      }
+    },
+  );
 }
 
 Future<void> _export(WidgetTester tester, String name) async {
