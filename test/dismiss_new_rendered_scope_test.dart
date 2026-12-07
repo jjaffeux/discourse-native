@@ -70,10 +70,10 @@ void main() {
           null,
         ),
   );
-  for (final scope in _Scope.values) {
-    testWidgets(
-      'Native Dismiss New keeps its rendered ${scope.name} scope through changes',
-      (tester) async {
+  testWidgets(
+    'Native Dismiss New keeps its rendered tag or category scope through changes',
+    (tester) async {
+      for (final scope in _Scope.values) {
         for (final change in [
           _Change.unchanged,
           _Change.global,
@@ -146,14 +146,14 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
   testWidgets(
     'an accepted Native tag dismissal keeps its scope while navigating',
