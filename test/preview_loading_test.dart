@@ -62,14 +62,14 @@ void main() {
   });
 
   for (final card in [true, false]) {
-    for (final failure in [
-      const SiteLookupException(SiteLookupFailure.notDiscourse, _site),
-      const SiteLookupException(SiteLookupFailure.unreachable, _site),
-      StateError('offline'),
-    ]) {
-      test(
-        '${card ? 'card' : 'likers'} maps $failure and keeps retry policy',
-        () async {
+    test(
+      'the ${card ? 'profile' : 'liker'} preview maps each failure and can retry',
+      () async {
+        for (final failure in [
+          const SiteLookupException(SiteLookupFailure.notDiscourse, _site),
+          const SiteLookupException(SiteLookupFailure.unreachable, _site),
+          StateError('offline'),
+        ]) {
           final f = _Fixture();
           final load = card ? f.card('SaM') : f.likers();
           await pumpEventQueue();
@@ -93,6 +93,7 @@ void main() {
                 ? f.owner.userCardRequests.errorFor(_site, 'sam')
                 : f.owner.likerRequests.errorFor(_site, 12),
             expected,
+            reason: "$failure",
           );
           if (card) {
             await f.card('sam');
@@ -117,9 +118,9 @@ void main() {
           f.lifecycle.invalidate(_site);
           expect(f.owner.userCardRequests.errorFor(_site, 'sam'), isNull);
           expect(f.owner.likerRequests.errorFor(_site, 12), isNull);
-        },
-      );
-    }
+        }
+      },
+    );
 
     test(
       '${card ? 'card' : 'likers'} begin rotation clears pending before credential IO',
