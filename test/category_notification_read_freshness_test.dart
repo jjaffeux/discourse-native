@@ -72,10 +72,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues(const {}));
 
-  for (final route in ['list', 'page', 'filter', 'editor']) {
-    test(
-      '$route read preserves an accepted choice and merges metadata',
-      () async {
+  test(
+    'each category read merges metadata and preserves the accepted level',
+    () async {
+      for (final route in ['list', 'page', 'filter', 'editor']) {
+        SharedPreferences.setMockInitialValues(const {});
         final api = _Api();
         final shell = await _loadShell(api);
         final held = api.holdRead(route);
@@ -107,15 +108,16 @@ void main() {
           isTrue,
         );
         expect(api.categoryNotificationLevelsUpdated, hasLength(2));
-      },
-    );
-  }
+      }
+    },
+  );
 
-  for (final succeeds in [false, true]) {
-    for (final returnsBeforeSettlement in [false, true]) {
-      test(
-        'read during pending write keeps settlement with success=$succeeds early=$returnsBeforeSettlement',
-        () async {
+  test(
+    'pending category writes retain settlement through either read order',
+    () async {
+      for (final succeeds in [false, true]) {
+        for (final returnsBeforeSettlement in [false, true]) {
+          SharedPreferences.setMockInitialValues(const {});
           final api = _Api();
           final shell = await _loadShell(api);
           api.writeGate = Completer<void>();
@@ -161,10 +163,10 @@ void main() {
             shell.currentInstance!.user!.watchedCategoryIds,
             succeeds ? [1] : isEmpty,
           );
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 
   test(
     'later fresh reads accept external levels independently per category',
