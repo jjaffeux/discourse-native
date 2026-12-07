@@ -6077,19 +6077,21 @@ void _writeGroups() {
       });
     });
 
-    for (final response in [
-      '{}',
-      '{"success":true}',
-      '{"success":"ok"}',
-      '[]',
-      'invalid json',
-      '',
-    ]) {
-      test('rejects an unconfirmed owner response $response', () async {
-        final api = DiscourseApi(
-          client: MockClient((_) async => http.Response(response, 200)),
-        );
-
+    test('rejects every unconfirmed owner response', () async {
+      late String body;
+      final api = DiscourseApi(
+        client: MockClient((_) async => http.Response(body, 200)),
+      );
+      addTearDown(api.close);
+      for (final response in [
+        '{}',
+        '{"success":true}',
+        '{"success":"ok"}',
+        '[]',
+        'invalid json',
+        '',
+      ]) {
+        body = response;
         await expectLater(
           api.changePostOwners(
             siteUrl: 'https://meta.discourse.org',
@@ -6104,22 +6106,24 @@ void _writeGroups() {
                 .having((e) => e.notSent, 'notSent', isFalse),
           ),
         );
-      });
-    }
+      }
+    });
 
-    for (final status in [400, 403, 422]) {
-      test('preserves an owner failure with HTTP $status', () async {
-        final api = DiscourseApi(
-          client: MockClient(
-            (_) async => http.Response(
-              status == 400
-                  ? '{"errors":["Invalid owner"]}'
-                  : '{"failed":"FAILED"}',
-              status,
-            ),
+    test('preserves the status on each owner failure', () async {
+      late int responseStatus;
+      final api = DiscourseApi(
+        client: MockClient(
+          (_) async => http.Response(
+            responseStatus == 400
+                ? '{"errors":["Invalid owner"]}'
+                : '{"failed":"FAILED"}',
+            responseStatus,
           ),
-        );
-
+        ),
+      );
+      addTearDown(api.close);
+      for (final status in [400, 403, 422]) {
+        responseStatus = status;
         await expectLater(
           api.changePostOwners(
             siteUrl: 'https://meta.discourse.org',
@@ -6139,8 +6143,8 @@ void _writeGroups() {
                 .having((e) => e.notSent, 'notSent', isFalse),
           ),
         );
-      });
-    }
+      }
+    });
   });
 
   group('updatePostWiki', () {
