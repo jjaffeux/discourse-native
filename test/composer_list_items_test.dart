@@ -592,16 +592,16 @@ void main() {
     });
   }
 
-  for (final source in [
-    '- [ ] ',
-    '- [ ] Task',
-    '- [ ] Task\n  - [ ] Nested',
-    '- [ ] Task\n\n  Paragraph',
-    '- [ ] Task\n  - Bullet',
-  ]) {
-    testWidgets('Arrow Right stays in final text block: $source', (
-      tester,
-    ) async {
+  testWidgets('Arrow Right stays in the last text block of each list shape', (
+    tester,
+  ) async {
+    for (final source in [
+      '- [ ] ',
+      '- [ ] Task',
+      '- [ ] Task\n  - [ ] Nested',
+      '- [ ] Task\n\n  Paragraph',
+      '- [ ] Task\n  - Bullet',
+    ]) {
       final root = await pumpEditor(
         tester,
         source,
@@ -621,16 +621,18 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
       expect(body.focus.hasPrimaryFocus, isTrue);
-      expect(focusChanges, isEmpty);
+      expect(focusChanges, isEmpty, reason: source);
       expect(body.text.value, before);
       await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
       await tester.pumpAndSettle();
-      expect(focusChanges, isEmpty);
+      expect(focusChanges, isEmpty, reason: source);
       expect(body.text.value, before);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
       expect(root.text.text, source);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('Arrow Right moves from a task to the following paragraph', (
     tester,
