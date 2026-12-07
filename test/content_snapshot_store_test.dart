@@ -189,12 +189,12 @@ void main() {
       'an empty file': <int>[],
     };
 
-    for (final MapEntry(key: name, value: bytes) in unreadable.entries) {
-      test('$name is treated as absent and replaced', () async {
+    test('unreadable snapshots are absent and can be replaced', () async {
+      for (final MapEntry(key: name, value: bytes) in unreadable.entries) {
         await fileFor(_site).writeAsBytes(bytes);
 
         final store = open();
-        expect(await store.readTopic(_site, _alice, 7), isNull);
+        expect(await store.readTopic(_site, _alice, 7), isNull, reason: name);
         expect(
           await store.readFeed(_site, _alice, 'latest', '/latest.json'),
           isNull,
@@ -203,8 +203,8 @@ void main() {
         saveTopic(store, 9, '{"id":9}');
         await store.flush();
         expect(await open().readTopic(_site, _alice, 9), '{"id":9}');
-      });
-    }
+      }
+    });
   });
 
   group('account scoping', () {
