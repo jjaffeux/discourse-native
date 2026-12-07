@@ -784,51 +784,37 @@ void main() {
     });
 
     test(
-      'an invalidated platform read returns the newly written key',
+      'a superseded platform read or error returns the newly written key',
       () async {
-        const siteUrl = 'https://meta.discourse.org';
-        final gate = Completer<void>();
-        final started = Completer<void>();
-        final storage = _FakeStorage({'api_key::$siteUrl': 'old-key'})
-          ..gatedReadKey = 'api_key::$siteUrl'
-          ..snapshotGatedRead = true
-          ..readGate = gate
-          ..readStarted = started;
-        final store = SecureStore(storage: storage);
+        for (final fails in [false, true]) {
+          const siteUrl = 'https://meta.discourse.org';
+          const key = 'api_key::$siteUrl';
+          final gate = Completer<void>();
+          final started = Completer<void>();
+          final storage = _FakeStorage({if (!fails) key: 'old-key'})
+            ..gatedReadKey = key
+            ..snapshotGatedRead = !fails
+            ..readGate = gate
+            ..readStarted = started;
+          if (fails) storage.readErrors[key] = StateError('obsolete read');
+          final store = SecureStore(storage: storage);
 
-        final staleRead = store.readApiKey(siteUrl);
-        await started.future;
-        final coalescedStaleRead = store.readApiKey(siteUrl);
-        await store.writeApiKey(siteUrl, 'new-key');
-        gate.complete();
+          final staleRead = store.readApiKey(siteUrl);
+          await started.future;
+          final coalescedStaleRead = store.readApiKey(siteUrl);
+          await store.writeApiKey(siteUrl, 'new-key');
+          gate.complete();
 
-        expect(await staleRead, 'new-key');
-        expect(await coalescedStaleRead, 'new-key');
-        expect(await store.readApiKey(siteUrl), 'new-key');
+          expect(
+            await staleRead,
+            'new-key',
+            reason: 'obsolete read failed: $fails',
+          );
+          expect(await coalescedStaleRead, 'new-key');
+          expect(await store.readApiKey(siteUrl), 'new-key');
+        }
       },
     );
-
-    test('an obsolete read failure returns the newly written key', () async {
-      const siteUrl = 'https://meta.discourse.org';
-      final gate = Completer<void>();
-      final started = Completer<void>();
-      final storage = _FakeStorage()
-        ..gatedReadKey = 'api_key::$siteUrl'
-        ..readGate = gate
-        ..readStarted = started
-        ..readErrors['api_key::$siteUrl'] = StateError('obsolete read');
-      final store = SecureStore(storage: storage);
-
-      final staleRead = store.readApiKey(siteUrl);
-      await started.future;
-      final coalescedStaleRead = store.readApiKey(siteUrl);
-      await store.writeApiKey(siteUrl, 'new-key');
-      gate.complete();
-
-      expect(await staleRead, 'new-key');
-      expect(await coalescedStaleRead, 'new-key');
-      expect(await store.readApiKey(siteUrl), 'new-key');
-    });
 
     test('a read joining a failed write answers from storage', () async {
       const siteUrl = 'https://meta.discourse.org';
