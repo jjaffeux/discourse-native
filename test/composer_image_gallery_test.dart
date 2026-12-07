@@ -1634,72 +1634,79 @@ void main() {
     const newGallery = '[grid]\n![new](upload://new)\n[/grid]';
     const quote = '[quote="sam"]\nUnchanged quote.\n[/quote]';
 
-    for (final (name, before, after, replacement) in [
-      ('bracket', '', '', '['),
-      ('gallery', '', '', newGallery),
-      ('gallery beside a quote', '$quote\n\n', '\n\nAfter', newGallery),
-    ]) {
-      for (final reversed in [false, true]) {
-        testWidgets('replaces a selected $name with reversed=$reversed', (
-          tester,
-        ) async {
-          final composer = ComposerController(
-            _target,
-            resolveUploadUrls: (_) async => const {},
-          );
-          final shell = ShellController(
-            instanceStore: FakeInstanceStore(),
-            api: FakeDiscourseApi(),
-            authenticator: FakeAuthenticator(),
-            drafts: FakeDraftStore(),
-            trackers: FakeSiteTracker.reset(),
-          );
-          await shell.load();
-          addTearDown(composer.dispose);
-          addTearDown(shell.dispose);
-          composer.text.text = '$before$block$after';
+    testWidgets(
+      'replacing a gallery preserves surrounding source in both selection directions',
+      (tester) async {
+        for (final (name, before, after, replacement) in [
+          ('bracket', '', '', '['),
+          ('gallery', '', '', newGallery),
+          ('gallery beside a quote', '$quote\n\n', '\n\nAfter', newGallery),
+        ]) {
+          for (final reversed in [false, true]) {
+            final composer = ComposerController(
+              _target,
+              resolveUploadUrls: (_) async => const {},
+            );
+            final shell = ShellController(
+              instanceStore: FakeInstanceStore(),
+              api: FakeDiscourseApi(),
+              authenticator: FakeAuthenticator(),
+              drafts: FakeDraftStore(),
+              trackers: FakeSiteTracker.reset(),
+            );
+            await shell.load();
+            addTearDown(composer.dispose);
+            addTearDown(shell.dispose);
+            composer.text.text = '$before$block$after';
 
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: AppTheme.dark,
-              home: ShellScope(
-                controller: shell,
-                child: Scaffold(body: ComposerPanel(composer: composer)),
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: AppTheme.dark,
+                home: ShellScope(
+                  controller: shell,
+                  child: Scaffold(body: ComposerPanel(composer: composer)),
+                ),
               ),
-            ),
-          );
-          await tester.showKeyboard(find.byType(TextField));
-          final selection = TextSelection(
-            baseOffset: before.length + (reversed ? block.length : 0),
-            extentOffset: before.length + (reversed ? 0 : block.length),
-          );
-          composer.text.selection = selection;
-          await tester.pump();
-          expect(composer.text.selection, selection);
+            );
+            await tester.showKeyboard(find.byType(TextField));
+            final selection = TextSelection(
+              baseOffset: before.length + (reversed ? block.length : 0),
+              extentOffset: before.length + (reversed ? 0 : block.length),
+            );
+            composer.text.selection = selection;
+            await tester.pump();
+            expect(composer.text.selection, selection);
 
-          final newValue = TextEditingValue(
-            text: '$before$replacement$after',
-            selection: TextSelection.collapsed(
-              offset: before.length + replacement.length,
-            ),
-          );
-          tester.testTextInput.updateEditingValue(newValue);
-          await tester.pump();
+            final newValue = TextEditingValue(
+              text: '$before$replacement$after',
+              selection: TextSelection.collapsed(
+                offset: before.length + replacement.length,
+              ),
+            );
+            tester.testTextInput.updateEditingValue(newValue);
+            await tester.pump();
 
-          expect(composer.text.value, newValue);
-          if (replacement == newGallery) {
-            final gallery = composer.text.galleryBlocks.single;
-            expect(gallery.start, before.length);
-            expect(gallery.end, before.length + replacement.length);
-            expect(gallery.images.single.url, 'upload://new');
-            expect(find.byType(ComposerImageGalleryPreview), findsOneWidget);
-          } else {
-            expect(composer.text.galleryBlocks, isEmpty);
-            expect(find.byType(ComposerImageGalleryPreview), findsNothing);
+            expect(
+              composer.text.value,
+              newValue,
+              reason: '$name reversed=$reversed',
+            );
+            if (replacement == newGallery) {
+              final gallery = composer.text.galleryBlocks.single;
+              expect(gallery.start, before.length);
+              expect(gallery.end, before.length + replacement.length);
+              expect(gallery.images.single.url, 'upload://new');
+              expect(find.byType(ComposerImageGalleryPreview), findsOneWidget);
+            } else {
+              expect(composer.text.galleryBlocks, isEmpty);
+              expect(find.byType(ComposerImageGalleryPreview), findsNothing);
+            }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
           }
-        });
-      }
-    }
+        }
+      },
+    );
   });
 
   group('dragging images out of galleries', () {
@@ -1790,11 +1797,11 @@ void main() {
       });
     }
 
-    for (final before in [false, true]) {
-      for (final lastImage in [false, true]) {
-        testWidgets(
-          'drops ${lastImage ? 'last' : 'one'} image ${before ? 'before' : 'after'} gallery',
-          (tester) async {
+    testWidgets(
+      'dropping images outside a gallery preserves source and reordering rules',
+      (tester) async {
+        for (final before in [false, true]) {
+          for (final lastImage in [false, true]) {
             final composer = ComposerController(
               _target,
               resolveUploadUrls: (_) async => const {},
@@ -1848,6 +1855,7 @@ void main() {
             await tester.pump();
             expect(find.byType(DDropIndicator), findsOneWidget);
             await gesture.up();
+            if (before) await gesture.removePointer();
             await tester.pumpAndSettle();
             expect(find.byType(DDropIndicator), findsNothing);
             expect(composer.standaloneImages.single.source, image);
@@ -1881,10 +1889,12 @@ void main() {
               );
             }
             expect(tester.takeException(), isNull);
-          },
-        );
-      }
-    }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        }
+      },
+    );
 
     testWidgets('dropping outside the editor preserves the gallery', (
       tester,
@@ -1937,85 +1947,90 @@ void main() {
   });
 
   group('dragging standalone images into galleries', () {
-    for (final before in [false, true]) {
-      for (final background in [false, true]) {
-        testWidgets('moves image ${before ? 'before' : 'after'} gallery onto '
-            '${background ? 'background' : 'tile'}', (tester) async {
-          final composer = ComposerController(
-            _target,
-            resolveUploadUrls: (_) async => const {},
-          );
-          addTearDown(composer.dispose);
-          const standalone = '![Moved|200x100,50%](upload://moved)';
-          final gallery =
-              '${before ? '[grid]' : '[grid mode=carousel]'}\n'
-              '![First](upload://first)\n![Second](upload://second)\n[/grid]';
-          composer.text.text = before
-              ? '$standalone\n\n$gallery\nAfter'
-              : '${gallery.replaceFirst('[/grid]', '$standalone\n[/grid]')}\nAfter';
-          if (!before) {
-            final initial = composer.text.galleryBlocks.single;
-            composer.moveImageOutOfGallery(initial, initial.images.last);
-          }
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: before ? AppTheme.dark : AppTheme.light,
-              home: Scaffold(
-                body: ComposerEditor(
-                  composer: composer,
-                  hintText: '',
-                  textStyle: const TextStyle(fontSize: 14),
-                  hintStyle: const TextStyle(fontSize: 14),
-                  autofocus: false,
-                  enableDropTarget: false,
+    testWidgets(
+      'dragging standalone images into each gallery target preserves their source and order',
+      (tester) async {
+        for (final before in [false, true]) {
+          for (final background in [false, true]) {
+            final composer = ComposerController(
+              _target,
+              resolveUploadUrls: (_) async => const {},
+            );
+            addTearDown(composer.dispose);
+            const standalone = '![Moved|200x100,50%](upload://moved)';
+            final gallery =
+                '${before ? '[grid]' : '[grid mode=carousel]'}\n'
+                '![First](upload://first)\n![Second](upload://second)\n[/grid]';
+            composer.text.text = before
+                ? '$standalone\n\n$gallery\nAfter'
+                : '${gallery.replaceFirst('[/grid]', '$standalone\n[/grid]')}\nAfter';
+            if (!before) {
+              final initial = composer.text.galleryBlocks.single;
+              composer.moveImageOutOfGallery(initial, initial.images.last);
+            }
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: before ? AppTheme.dark : AppTheme.light,
+                home: Scaffold(
+                  body: ComposerEditor(
+                    composer: composer,
+                    hintText: '',
+                    textStyle: const TextStyle(fontSize: 14),
+                    hintStyle: const TextStyle(fontSize: 14),
+                    autofocus: false,
+                    enableDropTarget: false,
+                  ),
                 ),
               ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          final start = tester.getCenter(find.byType(ComposerImagePreview));
-          final target = background
-              ? tester
-                        .getRect(find.byType(ComposerImageGalleryPreview))
-                        .centerRight -
-                    const Offset(60, 0)
-              : tester.getCenter(find.byType(ComposerImageGalleryTile).first);
-          final gesture = await tester.startGesture(
-            start,
-            kind: before
-                ? ui.PointerDeviceKind.mouse
-                : ui.PointerDeviceKind.touch,
-          );
-          await gesture.moveBy(const Offset(20, 0));
-          await tester.pump();
-          await gesture.moveTo(target);
-          await tester.pump();
-          await gesture.up();
-          await tester.pumpAndSettle();
-          final updated = composer.text.galleryBlocks.single;
-          expect(
-            updated.mode,
-            before ? ComposerGalleryMode.grid : ComposerGalleryMode.carousel,
-          );
-          expect(
-            updated.images.map((image) => image.url),
-            background
-                ? ['upload://first', 'upload://second', 'upload://moved']
-                : ['upload://moved', 'upload://first', 'upload://second'],
-          );
-          expect(
-            updated.images
-                .singleWhere((image) => image.url == 'upload://moved')
-                .source,
-            standalone,
-          );
-          expect(composer.standaloneImages, isEmpty);
-          expect(composer.text.text, endsWith('After'));
-          expect(find.byType(ComposerImagePreview), findsNothing);
-          expect(tester.takeException(), isNull);
-        });
-      }
-    }
+            );
+            await tester.pumpAndSettle();
+            final start = tester.getCenter(find.byType(ComposerImagePreview));
+            final target = background
+                ? tester
+                          .getRect(find.byType(ComposerImageGalleryPreview))
+                          .centerRight -
+                      const Offset(60, 0)
+                : tester.getCenter(find.byType(ComposerImageGalleryTile).first);
+            final gesture = await tester.startGesture(
+              start,
+              kind: before
+                  ? ui.PointerDeviceKind.mouse
+                  : ui.PointerDeviceKind.touch,
+            );
+            await gesture.moveBy(const Offset(20, 0));
+            await tester.pump();
+            await gesture.moveTo(target);
+            await tester.pump();
+            await gesture.up();
+            if (before) await gesture.removePointer();
+            await tester.pumpAndSettle();
+            final updated = composer.text.galleryBlocks.single;
+            expect(
+              updated.mode,
+              before ? ComposerGalleryMode.grid : ComposerGalleryMode.carousel,
+            );
+            expect(
+              updated.images.map((image) => image.url),
+              background
+                  ? ['upload://first', 'upload://second', 'upload://moved']
+                  : ['upload://moved', 'upload://first', 'upload://second'],
+            );
+            expect(
+              updated.images
+                  .singleWhere((image) => image.url == 'upload://moved')
+                  .source,
+              standalone,
+            );
+            expect(composer.standaloneImages, isEmpty);
+            expect(composer.text.text, endsWith('After'));
+            expect(find.byType(ComposerImagePreview), findsNothing);
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        }
+      },
+    );
 
     testWidgets('cancelled drag preserves the image and gallery', (
       tester,
