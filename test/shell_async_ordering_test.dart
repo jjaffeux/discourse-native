@@ -413,63 +413,56 @@ void main() {
     });
 
     test(
-      'a failed snapshot load is retried by the next tracking message',
+      'tracking messages and foreground resumes each retry failed snapshots',
       () async {
-        final gate = Completer<void>();
-        final api = FakeDiscourseApi(
-          user: const DiscourseUser(id: 1, username: 'author'),
-          categoryList: const [category],
-          trackingStateGate: gate,
-        );
-        final shell = await _loadShell(api);
-        addTearDown(shell.dispose);
-        gate.completeError(StateError('tracking unavailable'));
-        await pumpEventQueue();
-        expect(api.topicTrackingRequests, [_siteUrl]);
+        for (final onResume in [false, true]) {
+          final gate = Completer<void>();
+          final api = FakeDiscourseApi(
+            user: const DiscourseUser(id: 1, username: 'author'),
+            categoryList: const [category],
+            trackingStateGate: gate,
+          );
+          final shell = await _loadShell(api);
+          addTearDown(shell.dispose);
+          gate.completeError(StateError('tracking unavailable'));
+          await pumpEventQueue();
+          expect(api.topicTrackingRequests, [_siteUrl]);
 
-        api.trackingStateGate = null;
-        FakeSiteTracker.built.single.deliverTopicTracking(unreadInCategory);
-        await pumpEventQueue();
+          if (onResume) {
+            shell.setForeground(false);
+            shell.setForeground(true);
+            await pumpEventQueue();
+            expect(api.topicTrackingRequests, [_siteUrl, _siteUrl]);
+            expect(shell.sidebarBadgeFor('category-1'), SidebarBadge.none);
 
-        // The message that proved the site reachable is replayed onto the
-        // snapshot it triggered, so the badge it describes is not lost to it.
-        expect(api.topicTrackingRequests, [_siteUrl, _siteUrl]);
-        expect(shell.sidebarBadgeFor('category-1'), isNot(SidebarBadge.none));
-      },
-    );
+            api.trackingStateGate = null;
+            shell.setForeground(false);
+            shell.setForeground(true);
+            await pumpEventQueue();
+            expect(api.topicTrackingRequests, [_siteUrl, _siteUrl, _siteUrl]);
+            expect(shell.topicTrackingRevisionFor(_siteUrl), 1);
 
-    test(
-      'foreground resumes retry failed tracking until the snapshot loads',
-      () async {
-        final gate = Completer<void>();
-        final api = FakeDiscourseApi(
-          user: const DiscourseUser(id: 1, username: 'author'),
-          categoryList: const [category],
-          trackingStateGate: gate,
-        );
-        final shell = await _loadShell(api);
-        addTearDown(shell.dispose);
-        gate.completeError(StateError('tracking unavailable'));
-        await pumpEventQueue();
-        expect(api.topicTrackingRequests, [_siteUrl]);
+            FakeSiteTracker.built.single.deliverTopicTracking(unreadInCategory);
+            await pumpEventQueue();
+            expect(api.topicTrackingRequests, [_siteUrl, _siteUrl, _siteUrl]);
+            expect(
+              shell.sidebarBadgeFor('category-1'),
+              isNot(SidebarBadge.none),
+            );
+          } else {
+            api.trackingStateGate = null;
+            FakeSiteTracker.built.single.deliverTopicTracking(unreadInCategory);
+            await pumpEventQueue();
 
-        shell.setForeground(false);
-        shell.setForeground(true);
-        await pumpEventQueue();
-        expect(api.topicTrackingRequests, [_siteUrl, _siteUrl]);
-        expect(shell.sidebarBadgeFor('category-1'), SidebarBadge.none);
-
-        api.trackingStateGate = null;
-        shell.setForeground(false);
-        shell.setForeground(true);
-        await pumpEventQueue();
-        expect(api.topicTrackingRequests, [_siteUrl, _siteUrl, _siteUrl]);
-        expect(shell.topicTrackingRevisionFor(_siteUrl), 1);
-
-        FakeSiteTracker.built.single.deliverTopicTracking(unreadInCategory);
-        await pumpEventQueue();
-        expect(api.topicTrackingRequests, [_siteUrl, _siteUrl, _siteUrl]);
-        expect(shell.sidebarBadgeFor('category-1'), isNot(SidebarBadge.none));
+            // The message that proved the site reachable is replayed onto the
+            // snapshot it triggered, so the badge it describes is not lost to it.
+            expect(api.topicTrackingRequests, [_siteUrl, _siteUrl]);
+            expect(
+              shell.sidebarBadgeFor('category-1'),
+              isNot(SidebarBadge.none),
+            );
+          }
+        }
       },
     );
 
