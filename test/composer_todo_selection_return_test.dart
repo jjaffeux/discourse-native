@@ -51,10 +51,9 @@ Future<void> nativeReturn(WidgetTester tester) async {
 }
 
 void main() {
-  for (final reversed in [false, true]) {
-    for (final prefix in ['- [ ] ', '- [x] ', '[X] ']) {
-      test('formatter replaces selected text with Return: $prefix '
-          'reversed=$reversed', () {
+  test('Return replaces selections in each task prefix and direction', () {
+    for (final reversed in [false, true]) {
+      for (final prefix in ['- [ ] ', '- [x] ', '[X] ']) {
         final start = prefix.length + 5;
         final end = prefix.length + 11;
         final before = TextEditingValue(
@@ -76,10 +75,11 @@ void main() {
               offset: prefix.length + 6 + nextPrefix.length,
             ),
           ),
+          reason: '$prefix (reversed: $reversed)',
         );
-      });
+      }
     }
-  }
+  });
 
   test('formatter exits a task after replacing its whole body with Return', () {
     const before = TextEditingValue(
