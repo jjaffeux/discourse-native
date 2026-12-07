@@ -12556,31 +12556,23 @@ void main() {
         ]),
       };
 
-      test('survives a live arrival after it', () async {
-        final subject = build(currentUser: currentUser, messages: window);
-        final tracker = await openViewed(subject);
+      test(
+        'keeps deleted IDs when a message arrives at the present edge',
+        () async {
+          for (final (deleted, remaining) in [(2, 3), (3, 2)]) {
+            final subject = build(currentUser: currentUser, messages: window);
+            final tracker = await openViewed(subject);
 
-        tracker.deliverPluginMessage('/chat/9', deleteEvent(2));
-        tracker.deliverPluginMessage('/chat/9', arrivalEvent(4, minute: 3));
+            tracker.deliverPluginMessage('/chat/9', deleteEvent(deleted));
+            tracker.deliverPluginMessage('/chat/9', arrivalEvent(4, minute: 3));
 
-        final stream = subject.chat.stream(site, 9);
-        expect(stream.messageIds, [1, 2, 3, 4]);
-        expect(stream.canLoadMorePast, isFalse);
-        expect(visible(subject.chat), [1, 3, 4]);
-      });
-
-      test('survives a live arrival when it was the newest row', () async {
-        final subject = build(currentUser: currentUser, messages: window);
-        final tracker = await openViewed(subject);
-
-        tracker.deliverPluginMessage('/chat/9', deleteEvent(3));
-        tracker.deliverPluginMessage('/chat/9', arrivalEvent(4, minute: 3));
-
-        final stream = subject.chat.stream(site, 9);
-        expect(stream.messageIds, [1, 2, 3, 4]);
-        expect(stream.canLoadMorePast, isFalse);
-        expect(visible(subject.chat), [1, 2, 4]);
-      });
+            final stream = subject.chat.stream(site, 9);
+            expect(stream.messageIds, [1, 2, 3, 4], reason: 'deleted $deleted');
+            expect(stream.canLoadMorePast, isFalse);
+            expect(visible(subject.chat), [1, remaining, 4]);
+          }
+        },
+      );
 
       test('keeps the present edge through a page of history', () async {
         final subject = build(

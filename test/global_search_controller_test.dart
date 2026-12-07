@@ -1282,49 +1282,33 @@ void main() {
     });
   }
 
-  testWidgets('Whitespace keeps independent tag conditions additive', (
+  testWidgets('whitespace and Enter keep independent tag conditions additive', (
     tester,
   ) async {
-    final api = _EngineApi();
-    final controller = _controller(api);
-    addTearDown(controller.dispose);
-    controller.addCondition(
-      const GlobalSearchCondition(
-        filterId: 'tags',
-        operator: 'none',
-        value: ['hidden'],
-      ),
-    );
-    controller.setQuery('tags:visible ');
-    await tester.pump(const Duration(milliseconds: 10));
-    expect(globalSearchTerm(api.requests.single), '-tags:hidden tags:visible');
-    expect(controller.conditions.map((c) => (c.operator, c.text)), [
-      ('none', 'hidden'),
-      ('any', 'visible'),
-    ]);
-  });
-
-  testWidgets('Enter keeps independent multi-value tag conditions additive', (
-    tester,
-  ) async {
-    final api = _EngineApi();
-    final controller = _controller(api);
-    addTearDown(controller.dispose);
-    controller.addCondition(
-      const GlobalSearchCondition(
-        filterId: 'tags',
-        operator: 'none',
-        value: ['hidden'],
-      ),
-    );
-    controller.setQuery('tags:visible');
-    controller.submit();
-    await tester.pump(const Duration(milliseconds: 10));
-    expect(controller.conditions.map((c) => (c.operator, c.text)), [
-      ('none', 'hidden'),
-      ('any', 'visible'),
-    ]);
-    expect(globalSearchTerm(api.requests.single), '-tags:hidden tags:visible');
+    for (final submit in [false, true]) {
+      final api = _EngineApi();
+      final controller = _controller(api);
+      addTearDown(controller.dispose);
+      controller.addCondition(
+        const GlobalSearchCondition(
+          filterId: 'tags',
+          operator: 'none',
+          value: ['hidden'],
+        ),
+      );
+      controller.setQuery(submit ? 'tags:visible' : 'tags:visible ');
+      if (submit) controller.submit();
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(
+        globalSearchTerm(api.requests.single),
+        '-tags:hidden tags:visible',
+        reason: submit ? 'Enter' : 'whitespace',
+      );
+      expect(controller.conditions.map((c) => (c.operator, c.text)), [
+        ('none', 'hidden'),
+        ('any', 'visible'),
+      ]);
+    }
   });
 
   testWidgets('Enter replaces a singleton at the thirty-condition limit', (
