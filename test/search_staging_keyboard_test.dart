@@ -308,10 +308,10 @@ void main() {
     });
   }
 
-  for (final action in ['apply', 'section']) {
-    testWidgets('$action search from secondary hands off to primary pane', (
-      tester,
-    ) async {
+  testWidgets('search Apply and section actions hand off to the primary pane', (
+    tester,
+  ) async {
+    for (final action in ['apply', 'section']) {
       final shell = createGlobalSearchFixtureController(forumTabsEnabled: true);
       addTearDown(shell.dispose);
       await shell.load();
@@ -368,8 +368,10 @@ void main() {
       );
       expect(find.byKey(ForumSearch.panelKey), findsNothing);
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     testWidgets(
@@ -445,10 +447,10 @@ void main() {
     GlobalSearchScope.groups,
     GlobalSearchScope.places,
   ]) {
-    for (final term in ['l', 'l r f t club']) {
-      testWidgets(
-        '${scope.name} applies literal "$term" with unselected Enter',
-        (tester) async {
+    testWidgets(
+      '${scope.name} applies short and long literals with unselected Enter',
+      (tester) async {
+        for (final term in ['l', 'l r f t club']) {
           final shell = createGlobalSearchFixtureController();
           addTearDown(shell.dispose);
           await shell.load();
@@ -490,9 +492,11 @@ void main() {
           );
           expect(find.byType(GlobalSearchPanel), findsNothing);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   }
 
   testWidgets(
