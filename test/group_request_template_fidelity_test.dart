@@ -17,10 +17,14 @@ const _raw = '    puts "hello"\n\nParagraph with a hard break  \n\n';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final editTemplate in [false, true]) {
-    testWidgets(
-      'Manage membership saves ${editTemplate ? 'typed' : 'loaded'} request template without changing its Markdown',
-      (tester) async {
+  testWidgets(
+    'Manage membership preserves loaded and typed request Markdown',
+    (tester) async {
+      for (final editTemplate in [
+        if (defaultTargetPlatform != TargetPlatform.android) false,
+        if (defaultTargetPlatform != TargetPlatform.iOS) true,
+      ]) {
+        SharedPreferences.setMockInitialValues({});
         final api = _GroupApi(editTemplate ? 'Existing description' : _raw);
         await pumpShell(
           tester,
@@ -84,13 +88,16 @@ void main() {
           _raw,
         );
         expect(tester.takeException(), isNull);
-      },
-      variant: TargetPlatformVariant({
-        editTemplate ? TargetPlatform.android : TargetPlatform.iOS,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 class _GroupApi extends FakeDiscourseApi {
