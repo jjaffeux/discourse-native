@@ -1819,59 +1819,64 @@ void main() {
       expect(mediaFactory.sessions.single.disposeCount, 1);
     });
 
-    for (final action
-        in <
-          ({
-            String name,
-            Set<String> paths,
-            Future<void> Function(VoiceController controller) begin,
-          })
-        >[
-          (
-            name: 'raise-hand write',
-            paths: {'/voice/rooms/7/request_to_speak.json'},
-            begin: (controller) => controller.requestToSpeak(),
-          ),
-          (
-            name: 'participant role write',
-            paths: {'/voice/rooms/7/memberships.json'},
-            begin: (controller) =>
-                controller.setParticipantRole(2, VoiceRole.speaker),
-          ),
-          (
-            name: 'kick write',
-            paths: {'/voice/rooms/7/kick.json'},
-            begin: (controller) => controller.kick(2),
-          ),
-          (
-            name: 'participant flag',
-            paths: {'/site.json', '/voice/rooms/7/flag.json'},
-            begin: (controller) async {
-              await controller.flagParticipant(2, 'Please review');
-            },
-          ),
-          (
-            name: 'recording write',
-            paths: {'/voice/rooms/7/recording.json'},
-            begin: (controller) => controller.setRecording(true),
-          ),
-          (
-            name: 'state write',
-            paths: {'/voice/rooms/7/state.json'},
-            begin: (controller) => controller.setMuted(true),
-          ),
-          (
-            name: 'heartbeat write',
-            paths: {'/voice/rooms/7/heartbeat.json'},
-            begin: (controller) async {
-              controller.setForeground(false);
-              await pumpEventQueue();
-            },
-          ),
-        ]) {
-      test(
-        'prevent stale ${action.name} during credential lookup when the owner retires',
-        () async {
+    test(
+      'each pending call action rechecks ownership after credential lookup',
+      () async {
+        for (final (index, action)
+            in <
+                  ({
+                    String name,
+                    Set<String> paths,
+                    Future<void> Function(VoiceController controller) begin,
+                  })
+                >[
+                  (
+                    name: 'raise-hand write',
+                    paths: {'/voice/rooms/7/request_to_speak.json'},
+                    begin: (controller) => controller.requestToSpeak(),
+                  ),
+                  (
+                    name: 'participant role write',
+                    paths: {'/voice/rooms/7/memberships.json'},
+                    begin: (controller) =>
+                        controller.setParticipantRole(2, VoiceRole.speaker),
+                  ),
+                  (
+                    name: 'kick write',
+                    paths: {'/voice/rooms/7/kick.json'},
+                    begin: (controller) => controller.kick(2),
+                  ),
+                  (
+                    name: 'participant flag',
+                    paths: {'/site.json', '/voice/rooms/7/flag.json'},
+                    begin: (controller) async {
+                      await controller.flagParticipant(2, 'Please review');
+                    },
+                  ),
+                  (
+                    name: 'recording write',
+                    paths: {'/voice/rooms/7/recording.json'},
+                    begin: (controller) => controller.setRecording(true),
+                  ),
+                  (
+                    name: 'state write',
+                    paths: {'/voice/rooms/7/state.json'},
+                    begin: (controller) => controller.setMuted(true),
+                  ),
+                  (
+                    name: 'heartbeat write',
+                    paths: {'/voice/rooms/7/heartbeat.json'},
+                    begin: (controller) async {
+                      controller.setForeground(false);
+                      await pumpEventQueue();
+                    },
+                  ),
+                ]
+                .indexed) {
+          if (index > 0) {
+            controller.dispose();
+            resetVoiceController();
+          }
           for (final replaceCall in [false, true]) {
             if (replaceCall) {
               controller.dispose();
@@ -1914,12 +1919,13 @@ void main() {
             expect(
               paths.intersection(action.paths),
               isEmpty,
-              reason: replaceCall ? 'replaced call' : 'forgotten site',
+              reason:
+                  '${action.name} with ${replaceCall ? 'replaced call' : 'forgotten site'}',
             );
           }
-        },
-      );
-    }
+        }
+      },
+    );
 
     test(
       'prevent a stale membership open when forgotten during credential lookup',
@@ -1942,36 +1948,41 @@ void main() {
       },
     );
 
-    for (final action
-        in <
-          ({
-            String name,
-            String path,
-            Future<VoiceMembershipEditResult> Function(
-              VoiceMembershipEditor editor,
-            )
-            begin,
-          })
-        >[
-          (
-            name: 'membership add',
-            path: '/voice/rooms/7/memberships.json',
-            begin: (editor) => editor.add('lee', VoiceRole.participant),
-          ),
-          (
-            name: 'membership update',
-            path: '/voice/rooms/7/memberships/9.json',
-            begin: (editor) => editor.changeRole(9, VoiceRole.speaker),
-          ),
-          (
-            name: 'membership removal',
-            path: '/voice/rooms/7/memberships/9.json',
-            begin: (editor) => editor.remove(9),
-          ),
-        ]) {
-      test(
-        'prevent stale ${action.name} when forgotten during credential lookup',
-        () async {
+    test(
+      'each membership action rechecks ownership after credential lookup',
+      () async {
+        for (final (index, action)
+            in <
+                  ({
+                    String name,
+                    String path,
+                    Future<VoiceMembershipEditResult> Function(
+                      VoiceMembershipEditor editor,
+                    )
+                    begin,
+                  })
+                >[
+                  (
+                    name: 'membership add',
+                    path: '/voice/rooms/7/memberships.json',
+                    begin: (editor) => editor.add('lee', VoiceRole.participant),
+                  ),
+                  (
+                    name: 'membership update',
+                    path: '/voice/rooms/7/memberships/9.json',
+                    begin: (editor) => editor.changeRole(9, VoiceRole.speaker),
+                  ),
+                  (
+                    name: 'membership removal',
+                    path: '/voice/rooms/7/memberships/9.json',
+                    begin: (editor) => editor.remove(9),
+                  ),
+                ]
+                .indexed) {
+          if (index > 0) {
+            controller.dispose();
+            resetVoiceController();
+          }
           final gated = _NextGatedRequestHost();
           requests = gated;
           final controlled = privilegedTransport();
@@ -1985,15 +1996,19 @@ void main() {
           controller.forget(firstSite);
           gated.readGate.complete();
 
-          expect(await operation, VoiceMembershipEditStatus.retired);
+          expect(
+            await operation,
+            VoiceMembershipEditStatus.retired,
+            reason: action.name,
+          );
           expect(
             controlled.writes.where((write) => write.path == action.path),
             isEmpty,
           );
           expect(controlled.pluginGets.skip(readsBefore), isEmpty);
-        },
-      );
-    }
+        }
+      },
+    );
 
     test(
       'contain secure-store failures across detached public entry points',
