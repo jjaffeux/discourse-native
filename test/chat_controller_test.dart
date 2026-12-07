@@ -7221,11 +7221,13 @@ void main() {
     late _ControllableCredentials credentials;
     late SiteLifecycle lifecycle;
 
-    setUp(() {
+    void resetFixture() {
       gate = Completer<void>();
       credentials = _ControllableCredentials();
       lifecycle = SiteLifecycle();
-    });
+    }
+
+    setUp(resetFixture);
 
     Future<void> prepare({
       bool pinned = false,
@@ -7258,8 +7260,9 @@ void main() {
       tracker = attachTracker(subject.chat);
       await subject.chat.loadChannels(site);
       await subject.chat.openChannel(site, 9);
-      final view = subject.chat.beginViewingChannel(site, 9);
-      addTearDown(() => subject.chat.endViewingChannel(site, 9, view));
+      final chat = subject.chat;
+      final view = chat.beginViewingChannel(site, 9);
+      addTearDown(() => chat.endViewingChannel(site, 9, view));
     }
 
     void livePin({
@@ -7277,14 +7280,14 @@ void main() {
     }
 
     for (final pinned in [true, false]) {
-      for (final (failure, opposite) in [
-        (const WriteException(WriteFailure.unreachable), pinned),
-        (StateError('lost response'), !pinned),
-      ]) {
-        test(
-          'confirmed ${pinned ? 'pin' : 'unpin'} survives $failure '
-          '${opposite ? 'and a later opposite event' : 'with an equal echo'}',
-          () async {
+      test(
+        'confirmed ${pinned ? 'pin' : 'unpin'} survives an uncertain failure',
+        () async {
+          for (final (failure, opposite) in [
+            (const WriteException(WriteFailure.unreachable), pinned),
+            (StateError('lost response'), !pinned),
+          ]) {
+            resetFixture();
             await prepare(pinned: !pinned);
             final writing = subject.chat.setMessagePinned(
               site,
@@ -7305,19 +7308,20 @@ void main() {
               subject.chat.channel(site, 9)!.pinnedMessagesCount,
               expected ? 1 : 0,
             );
-          },
-        );
-      }
-      for (final failure in [
-        if (pinned) const WriteException(WriteFailure.forbidden),
-        if (!pinned)
-          const WriteException(WriteFailure.unreachable, notSent: true),
-        const WriteException(WriteFailure.unreachable),
-        if (pinned) StateError('lost response'),
-      ]) {
-        test(
-          '${pinned ? 'pin' : 'unpin'} without confirmation rolls back $failure',
-          () async {
+          }
+        },
+      );
+      test(
+        '${pinned ? 'pin' : 'unpin'} without confirmation rolls back failures',
+        () async {
+          for (final failure in [
+            if (pinned) const WriteException(WriteFailure.forbidden),
+            if (!pinned)
+              const WriteException(WriteFailure.unreachable, notSent: true),
+            const WriteException(WriteFailure.unreachable),
+            if (pinned) StateError('lost response'),
+          ]) {
+            resetFixture();
             await prepare(pinned: !pinned);
             final writing = subject.chat.setMessagePinned(
               site,
@@ -7333,7 +7337,7 @@ void main() {
               ]),
             );
             gate.completeError(failure);
-            expect(await writing, isNotNull);
+            expect(await writing, isNotNull, reason: '$failure');
             expect(subject.chat.message(site, 12)!.pinned, !pinned);
             expect(
               subject.chat.message(site, 12)!.reactions.single.emoji,
@@ -7343,20 +7347,21 @@ void main() {
               subject.chat.channel(site, 9)!.pinnedMessagesCount,
               pinned ? 0 : 1,
             );
-          },
-        );
-      }
-      for (final actorId in [7, 8]) {
-        for (final failure in [
-          if (pinned == (actorId == 7))
-            const WriteException(WriteFailure.forbidden),
-          if (pinned != (actorId == 7))
-            const WriteException(WriteFailure.unreachable, notSent: true),
-          if (actorId == 8) const WriteException(WriteFailure.unreachable),
-        ]) {
-          test(
-            '${pinned ? 'pin' : 'unpin'} actor $actorId preserves authority but reports $failure',
-            () async {
+          }
+        },
+      );
+      test(
+        '${pinned ? 'pin' : 'unpin'} preserves live authority but reports definite failures',
+        () async {
+          for (final actorId in [7, 8]) {
+            for (final failure in [
+              if (pinned == (actorId == 7))
+                const WriteException(WriteFailure.forbidden),
+              if (pinned != (actorId == 7))
+                const WriteException(WriteFailure.unreachable, notSent: true),
+              if (actorId == 8) const WriteException(WriteFailure.unreachable),
+            ]) {
+              resetFixture();
               await prepare(pinned: !pinned);
               final writing = subject.chat.setMessagePinned(
                 site,
@@ -7366,7 +7371,11 @@ void main() {
               await Future<void>.delayed(Duration.zero);
               livePin(pinned: pinned, actorId: actorId, count: pinned ? 1 : 0);
               gate.completeError(failure);
-              expect(await writing, failure.message);
+              expect(
+                await writing,
+                failure.message,
+                reason: '$actorId: $failure',
+              );
               expect(subject.chat.message(site, 12)!.pinned, pinned);
               expect(
                 subject.chat.channel(site, 9)!.pinnedMessagesCount,
@@ -7378,10 +7387,10 @@ void main() {
                   isTrue,
                 );
               }
-            },
-          );
-        }
-      }
+            }
+          }
+        },
+      );
       test(
         'own ${pinned ? 'pin' : 'unpin'} before dispatch does not confirm a later failure',
         () async {
