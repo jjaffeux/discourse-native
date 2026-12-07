@@ -49,24 +49,27 @@ void main() {
       text: '',
     ),
   ];
-  for (final fixture in cases) {
-    testWidgets('Copy text preserves ${fixture.name}', (tester) async {
-      String? clipboard;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+  testWidgets('Copy text preserves every original form of cooked content', (
+    tester,
+  ) async {
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') {
-            clipboard = (call.arguments as Map)['text'] as String;
-          }
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
+        null,
+      ),
+    );
+    for (final fixture in cases) {
+      clipboard = null;
       const site = 'https://meta.example';
       final post = Post(
         id: 22,
@@ -128,7 +131,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Copy text'));
       await tester.pumpAndSettle();
-      expect(clipboard, fixture.text);
-    });
-  }
+      expect(clipboard, fixture.text, reason: fixture.name);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 }
