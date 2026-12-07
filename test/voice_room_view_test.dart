@@ -6423,10 +6423,10 @@ final class _Harness {
 }
 
 void _preferenceRemovalTests() {
-  for (final remove in [false, true]) {
-    testWidgets(
-      'queued Voice camera and volume choices ${remove ? 'stay forgotten after removal' : 'survive reconnect'}',
-      (tester) async {
+  testWidgets(
+    'queued Voice camera and volume choices follow account retention and removal',
+    (tester) async {
+      for (final remove in [false, true]) {
         for (final camera in [false, true]) {
           final key = camera
               ? '${SharedPreferencesVoicePreferences.cameraEnabledKeys.of(_siteUrl)}.1'
@@ -6642,14 +6642,14 @@ void _preferenceRemovalTests() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 final class _HeldVoicePreferences extends InMemorySharedPreferencesStore {
