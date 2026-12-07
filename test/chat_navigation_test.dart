@@ -851,165 +851,175 @@ void main() {
         return (gated, gatedApi);
       }
 
-      for (final stage in ['snapshot', 'channel detail']) {
-        for (final switchedTab in [false, true]) {
-          test(
-            'header $stage completion ${switchedTab ? 'ignores a different tab with the same route' : 'opens in its original tab'}',
-            () async {
-              final gate = Completer<void>();
-              addTearDown(() {
-                if (!gate.isCompleted) gate.complete();
-              });
-              final (gated, gatedApi) = await gatedShell(
-                channelGate: stage == 'snapshot' ? gate : null,
-                channelDetailGate: stage == 'channel detail' ? gate : null,
-                lastChannelId: stage == 'channel detail' ? 21 : null,
-              );
-              gated.accountActivity.applyCounts(
-                _site,
-                (_) => chatNotificationTotals(),
-              );
-              gated.desktopTopicTabs = true;
-              gated.openTopicUrl('$_site/t/better-images/77/4');
-              final sourceTab = gated.activeTabId!;
-              gated.createTab();
-              final otherTab = gated.activeTabId!;
-              gated.openTopicUrl('$_site/t/better-images/77/4');
-              gated.selectTab(sourceTab);
-              final before = gated.tabsForCurrentForum.toList();
-              final shortcut = gated.pluginSession
-                  .require(chatShellService)
-                  .openHeaderShortcut();
-              await pumpEventQueue();
-              if (stage == 'snapshot') {
-                expect(gatedApi.chatChannelsRequested, contains(_site));
-              } else {
-                expect(gatedApi.heldChannelDetails, [21]);
-              }
-              if (switchedTab) gated.selectTab(otherTab);
-              gate.complete();
-              await shortcut;
+      test('header shortcut completion acts only in its opening tab', () async {
+        for (final stage in ['snapshot', 'channel detail']) {
+          for (final switchedTab in [false, true]) {
+            final gate = Completer<void>();
+            addTearDown(() {
+              if (!gate.isCompleted) gate.complete();
+            });
+            final (gated, gatedApi) = await gatedShell(
+              channelGate: stage == 'snapshot' ? gate : null,
+              channelDetailGate: stage == 'channel detail' ? gate : null,
+              lastChannelId: stage == 'channel detail' ? 21 : null,
+            );
+            gated.accountActivity.applyCounts(
+              _site,
+              (_) => chatNotificationTotals(),
+            );
+            gated.desktopTopicTabs = true;
+            gated.openTopicUrl('$_site/t/better-images/77/4');
+            final sourceTab = gated.activeTabId!;
+            gated.createTab();
+            final otherTab = gated.activeTabId!;
+            gated.openTopicUrl('$_site/t/better-images/77/4');
+            gated.selectTab(sourceTab);
+            final before = gated.tabsForCurrentForum.toList();
+            final shortcut = gated.pluginSession
+                .require(chatShellService)
+                .openHeaderShortcut();
+            await pumpEventQueue();
+            if (stage == 'snapshot') {
+              expect(gatedApi.chatChannelsRequested, contains(_site));
+            } else {
+              expect(gatedApi.heldChannelDetails, [21]);
+            }
+            if (switchedTab) gated.selectTab(otherTab);
+            gate.complete();
+            await shortcut;
 
-              expect(gated.activeTabId, switchedTab ? otherTab : sourceTab);
-              if (switchedTab) {
-                expect(gated.currentContent?.id, 'topic-77');
-                expect(gated.tabsForCurrentForum, before);
-                expect(gated.chatNavigation.value, isNull);
-              } else {
-                expect(
-                  gated.currentContent?.id,
-                  stage == 'snapshot' ? ChatRoute.inboxRouteId : 'chat-c-21',
-                );
-                expect(
-                  gated.currentWorkspace!.tabById(otherTab),
-                  before.singleWhere((tab) => tab.id == otherTab),
-                );
-              }
-            },
-          );
+            expect(
+              gated.activeTabId,
+              switchedTab ? otherTab : sourceTab,
+              reason: '$stage with switched tab $switchedTab',
+            );
+            if (switchedTab) {
+              expect(gated.currentContent?.id, 'topic-77');
+              expect(gated.tabsForCurrentForum, before);
+              expect(gated.chatNavigation.value, isNull);
+            } else {
+              expect(
+                gated.currentContent?.id,
+                stage == 'snapshot' ? ChatRoute.inboxRouteId : 'chat-c-21',
+              );
+              expect(
+                gated.currentWorkspace!.tabById(otherTab),
+                before.singleWhere((tab) => tab.id == otherTab),
+              );
+            }
+          }
         }
-      }
+      });
 
-      for (final movement in [
-        'unchanged',
-        'tab before repaint',
-        'tab after repaint',
-        'route before repaint',
-      ]) {
-        final moved = movement != 'unchanged';
-        final switchedTab = movement.startsWith('tab');
-        testWidgets('held channel thread row $movement', (tester) async {
-          final gate = Completer<void>();
-          addTearDown(() {
-            if (!gate.isCompleted) gate.complete();
-          });
-          final (gated, gatedApi) = await gatedShell(channelDetailGate: gate);
-          await gated.chat.loadChannels(_site);
-          gated.accountActivity.applyCounts(
-            _site,
-            (_) => chatNotificationTotals(),
-          );
-          gated.desktopTopicTabs = true;
-          await gated.chat.loadChannelThreads(
-            _site,
-            21,
-            directoryChannel: _unlistedChannel,
-          );
-          final routeId = ChatRoute.channelThreadsRouteId(21);
-          void openList() => gated.selectDestination(
-            SidebarDestination(
-              id: routeId,
-              label: 'Threads',
-              icon: DIcons.comments,
-            ),
-          );
-          openList();
-          final sourceTab = gated.activeTabId!;
-          gated.createTab();
-          final otherTab = gated.activeTabId!;
-          openList();
-          gated.selectTab(sourceTab);
-          tester.view.physicalSize = const Size(1000, 900);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
-          await tester.pumpWidget(
-            ShellScope(
-              controller: gated,
-              child: MaterialApp(
-                theme: AppTheme.light.copyWith(platform: TargetPlatform.macOS),
-                home: Scaffold(
-                  body: MainContent(layout: ShellLayout.forWidth(1000)),
+      testWidgets(
+        'held channel thread actions follow the original route through each movement',
+        (tester) async {
+          for (final movement in [
+            'unchanged',
+            'tab before repaint',
+            'tab after repaint',
+            'route before repaint',
+          ]) {
+            final moved = movement != 'unchanged';
+            final switchedTab = movement.startsWith('tab');
+            final gate = Completer<void>();
+            addTearDown(() {
+              if (!gate.isCompleted) gate.complete();
+            });
+            final (gated, gatedApi) = await gatedShell(channelDetailGate: gate);
+            await gated.chat.loadChannels(_site);
+            gated.accountActivity.applyCounts(
+              _site,
+              (_) => chatNotificationTotals(),
+            );
+            gated.desktopTopicTabs = true;
+            await gated.chat.loadChannelThreads(
+              _site,
+              21,
+              directoryChannel: _unlistedChannel,
+            );
+            final routeId = ChatRoute.channelThreadsRouteId(21);
+            void openList() => gated.selectDestination(
+              SidebarDestination(
+                id: routeId,
+                label: 'Threads',
+                icon: DIcons.comments,
+              ),
+            );
+            openList();
+            final sourceTab = gated.activeTabId!;
+            gated.createTab();
+            final otherTab = gated.activeTabId!;
+            openList();
+            gated.selectTab(sourceTab);
+            tester.view.physicalSize = const Size(1000, 900);
+            tester.view.devicePixelRatio = 1;
+            addTearDown(tester.view.reset);
+            await tester.pumpWidget(
+              ShellScope(
+                controller: gated,
+                child: MaterialApp(
+                  theme: AppTheme.light.copyWith(
+                    platform: TargetPlatform.macOS,
+                  ),
+                  home: Scaffold(
+                    body: MainContent(layout: ShellLayout.forWidth(1000)),
+                  ),
                 ),
               ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          final row = find.byKey(const ValueKey('chat-channel-thread-3'));
-          expect(row, findsOneWidget);
-          final rowElement = tester.element(row);
-          await tester.tap(row);
-          await tester.pump();
-          expect(gatedApi.heldChannelDetails, [21]);
-          if (switchedTab) {
-            gated.selectTab(otherTab);
-            expect(gated.currentContent?.id, routeId);
-            if (movement == 'tab after repaint') {
-              await tester.pumpAndSettle();
+            );
+            await tester.pumpAndSettle();
+            final row = find.byKey(const ValueKey('chat-channel-thread-3'));
+            expect(row, findsOneWidget, reason: movement);
+            final rowElement = tester.element(row);
+            await tester.tap(row);
+            await tester.pump();
+            expect(gatedApi.heldChannelDetails, [21]);
+            if (switchedTab) {
+              gated.selectTab(otherTab);
+              expect(gated.currentContent?.id, routeId);
+              if (movement == 'tab after repaint') {
+                await tester.pumpAndSettle();
+              }
+            } else if (moved) {
+              gated.selectDestination(
+                gated.currentInstance!.defaultDestination,
+              );
             }
-          } else if (moved) {
-            gated.selectDestination(gated.currentInstance!.defaultDestination);
-          }
-          if (movement.endsWith('before repaint')) {
-            expect(rowElement.mounted, isTrue);
-          }
-          final destinationRoute = gated.currentContent!.id;
-          final before = gated.tabsForCurrentForum
-              .map((tab) => (tab.id, tab.currentContent.id))
-              .toList();
-          gate.complete();
-          await tester.pumpAndSettle();
-          expect(gated.activeTabId, switchedTab ? otherTab : sourceTab);
-          expect(
-            gated.currentContent?.id,
-            moved ? destinationRoute : 'chat-c-21-t-3',
-          );
-          if (moved) {
+            if (movement.endsWith('before repaint')) {
+              expect(rowElement.mounted, isTrue);
+            }
+            final destinationRoute = gated.currentContent!.id;
+            final before = gated.tabsForCurrentForum
+                .map((tab) => (tab.id, tab.currentContent.id))
+                .toList();
+            gate.complete();
+            await tester.pumpAndSettle();
+            expect(gated.activeTabId, switchedTab ? otherTab : sourceTab);
             expect(
-              gated.tabsForCurrentForum.map(
-                (tab) => (tab.id, tab.currentContent.id),
-              ),
-              before,
+              gated.currentContent?.id,
+              moved ? destinationRoute : 'chat-c-21-t-3',
             );
-            expect(gated.chatNavigation.value, isNull);
-          } else {
-            expect(
-              gated.currentWorkspace!.tabById(otherTab)!.currentContent.id,
-              routeId,
-            );
+            if (moved) {
+              expect(
+                gated.tabsForCurrentForum.map(
+                  (tab) => (tab.id, tab.currentContent.id),
+                ),
+                before,
+              );
+              expect(gated.chatNavigation.value, isNull);
+            } else {
+              expect(
+                gated.currentWorkspace!.tabById(otherTab)!.currentContent.id,
+                routeId,
+              );
+            }
+            expect(tester.takeException(), isNull);
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
           }
-          expect(tester.takeException(), isNull);
-        });
-      }
+        },
+      );
 
       test('a direct Chat URL opens full-page', () async {
         final chatShell = shell.pluginSession.require(chatShellService);
