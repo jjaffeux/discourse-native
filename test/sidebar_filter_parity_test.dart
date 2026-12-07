@@ -599,101 +599,100 @@ void main() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final (scope, tagCount) in [
-      ('category', 30),
-      ('tag', 30),
-      ('tag', 0),
-      ('all', 30),
-    ]) {
-      testWidgets(
-        '$scope sheet opens without margins with $tagCount tags on $platform (flat)',
-        (tester) async {
-          final tagSearchGate = scope == 'tag' ? Completer<void>() : null;
-          tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
-          tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
-          final (shell: shell, api: _) = await fixture(
-            tester,
-            size: phone,
-            categories: [
-              for (var i = 1; i <= 30; i++)
-                TopicCategory(
-                  id: i,
-                  name: 'Category $i',
-                  slug: 'category-$i',
-                  color: '3188CC',
-                ),
-            ],
-            knownTags: [
-              for (var i = 1; i <= tagCount; i++)
-                SidebarTag(id: i, name: 'Tag $i', slug: 'tag-$i', count: i),
-            ],
-            filterOptions: filterMenuOptions,
-            tagSearchGate: tagSearchGate,
-          );
-          await shell.forumSettings.setShared(const SharedAppearance());
-          await tester.pumpAndSettle();
-          final trigger = find.descendant(
-            of: primaryMainContent,
-            matching: find.byKey(
-              ValueKey(
-                scope == 'all'
-                    ? 'topic-list-filter'
-                    : 'topic-list-$scope-filter',
+    testWidgets('filter sheets open without margins on $platform', (
+      tester,
+    ) async {
+      for (final (scope, tagCount) in [
+        ('category', 30),
+        ('tag', 30),
+        ('tag', 0),
+        ('all', 30),
+      ]) {
+        final tagSearchGate = scope == 'tag' ? Completer<void>() : null;
+        tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
+        tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
+        final (shell: shell, api: _) = await fixture(
+          tester,
+          size: phone,
+          categories: [
+            for (var i = 1; i <= 30; i++)
+              TopicCategory(
+                id: i,
+                name: 'Category $i',
+                slug: 'category-$i',
+                color: '3188CC',
               ),
+          ],
+          knownTags: [
+            for (var i = 1; i <= tagCount; i++)
+              SidebarTag(id: i, name: 'Tag $i', slug: 'tag-$i', count: i),
+          ],
+          filterOptions: filterMenuOptions,
+          tagSearchGate: tagSearchGate,
+        );
+        await shell.forumSettings.setShared(const SharedAppearance());
+        await tester.pumpAndSettle();
+        final trigger = find.descendant(
+          of: primaryMainContent,
+          matching: find.byKey(
+            ValueKey(
+              scope == 'all' ? 'topic-list-filter' : 'topic-list-$scope-filter',
             ),
-          );
-          if (scope == 'all') {
-            await openFilters(tester);
-          } else {
-            await tester.tap(trigger);
+          ),
+        );
+        if (scope == 'all') {
+          await openFilters(tester);
+        } else {
+          await tester.tap(trigger);
+        }
+        final sheet = scope == 'all'
+            ? _searchFiltersSheet
+            : find.byType(DSheetContent);
+        for (var frame = 0; frame < 30; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          if (sheet.evaluate().isNotEmpty) {
+            expect(
+              tester.getRect(sheet).left,
+              0,
+              reason: '$scope, $tagCount tags, frame $frame',
+            );
+            expect(tester.getRect(sheet).width, phone.width);
           }
-          final sheet = scope == 'all'
-              ? _searchFiltersSheet
-              : find.byType(DSheetContent);
-          for (var frame = 0; frame < 30; frame++) {
-            await tester.pump(const Duration(milliseconds: 16));
-            if (sheet.evaluate().isNotEmpty) {
-              expect(tester.getRect(sheet).left, 0, reason: 'frame $frame');
-              expect(tester.getRect(sheet).width, phone.width);
-            }
-          }
-          await capture(tester, '$scope-$tagCount-$platform-flat-loading');
-          if (tagSearchGate != null) {
-            // Reopening has cached vocabulary but still awaits its tag rows.
-            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-            await tester.pumpAndSettle();
-            expect(sheet, findsNothing);
-            await tester.tap(trigger);
-            await tester.pumpAndSettle();
-            expect(tester.getRect(sheet).left, 0);
-            expect(tester.getRect(sheet).bottom, phone.height);
-          }
-          tagSearchGate?.complete();
+        }
+        await capture(tester, '$scope-$tagCount-$platform-flat-loading');
+        if (tagSearchGate != null) {
+          // Reopening has cached vocabulary but still awaits its tag rows.
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await tester.pumpAndSettle();
-          await capture(tester, '$scope-$tagCount-$platform-flat-opening');
-          if (scope == 'all') {
-            _expectSearchFilterViewport(tester);
-            expect(
-              tester.getSize(sheet).height,
-              inInclusiveRange(phone.height * .4, phone.height * .6),
-            );
-          } else if (scope == 'tag' && tagCount == 0) {
-            expect(tester.getRect(sheet).left, 0);
-            expect(tester.getRect(sheet).right, phone.width);
-            expect(tester.getRect(sheet).bottom, phone.height);
-          } else {
-            expect(tester.getRect(sheet).left, 0);
-            expect(tester.getRect(sheet).bottom, phone.height);
-            expect(
-              tester.getRect(sheet).height,
-              closeTo(phone.height * .55, 1),
-            );
-          }
-          expect(tester.takeException(), isNull);
-        },
-        variant: TargetPlatformVariant.only(platform),
-      );
-    }
+          expect(sheet, findsNothing);
+          await tester.tap(trigger);
+          await tester.pumpAndSettle();
+          expect(tester.getRect(sheet).left, 0);
+          expect(tester.getRect(sheet).bottom, phone.height);
+        }
+        tagSearchGate?.complete();
+        await tester.pumpAndSettle();
+        await capture(tester, '$scope-$tagCount-$platform-flat-opening');
+        if (scope == 'all') {
+          _expectSearchFilterViewport(tester);
+          expect(
+            tester.getSize(sheet).height,
+            inInclusiveRange(phone.height * .4, phone.height * .6),
+          );
+        } else if (scope == 'tag' && tagCount == 0) {
+          expect(tester.getRect(sheet).left, 0);
+          expect(tester.getRect(sheet).right, phone.width);
+          expect(tester.getRect(sheet).bottom, phone.height);
+        } else {
+          expect(tester.getRect(sheet).left, 0);
+          expect(tester.getRect(sheet).bottom, phone.height);
+          expect(tester.getRect(sheet).height, closeTo(phone.height * .55, 1));
+        }
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    }, variant: TargetPlatformVariant.only(platform));
 
     if (platform == TargetPlatform.iOS) {
       testWidgets('Filters use the keyboard inset of the sheet beneath them', (
