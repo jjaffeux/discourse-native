@@ -333,17 +333,17 @@ void main() {
     },
   );
 
-  for (final (scope, terms) in [
-    (GlobalSearchScope.users, ['l', 'club r']),
-    (GlobalSearchScope.groups, ['r', 'f club']),
-    (GlobalSearchScope.places, ['f', 'club t']),
-    (GlobalSearchScope.messages, ['t', 'l club']),
-    (chatSearchScope, ['l', 'club t']),
-  ]) {
-    for (final term in terms) {
-      testWidgets('${scope.name} keeps "$term" literal on submission', (
-        tester,
-      ) async {
+  testWidgets('non-forum destinations keep short queries literal on submit', (
+    tester,
+  ) async {
+    for (final (scope, terms) in [
+      (GlobalSearchScope.users, ['l', 'club r']),
+      (GlobalSearchScope.groups, ['r', 'f club']),
+      (GlobalSearchScope.places, ['f', 'club t']),
+      (GlobalSearchScope.messages, ['t', 'l club']),
+      (chatSearchScope, ['l', 'club t']),
+    ]) {
+      for (final term in terms) {
         final api = _EngineApi();
         final controller = _controller(api)
           ..setScope(scope)
@@ -352,7 +352,7 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         final preview = api.requests.last;
         expect(preview.scope, scope);
-        expect(preview.query, term);
+        expect(preview.query, term, reason: '${scope.name}: $term');
         expect(preview.conditions, isEmpty);
         controller.submit();
         await tester.pump(const Duration(seconds: 1));
@@ -365,9 +365,9 @@ void main() {
         expect(submitted.query, preview.query);
         expect(submitted.conditions, isEmpty);
         expect(submitted.order, preview.order);
-      });
+      }
     }
-  }
+  });
 
   testWidgets('Topics & Posts retains forum aliases through submission', (
     tester,
@@ -419,48 +419,48 @@ void main() {
       );
     }
   });
-  for (final (scope, expression, query, expected, order) in [
-    (
-      GlobalSearchScope.users,
-      'l group=team period=weekly club',
-      'l club',
-      [('userGroup', 'team'), ('userPeriod', 'weekly')],
-      'username',
-    ),
-    (
-      GlobalSearchScope.groups,
-      'r type=public username=mira club',
-      'r club',
-      [('groupType', 'public'), ('groupMember', 'mira')],
-      'name',
-    ),
-    (
-      GlobalSearchScope.messages,
-      'f in:messages @mira with:images filetypes:png club',
-      'f club',
-      [
-        ('messageKind', 'personal'),
-        ('messageAuthor', 'mira'),
-        ('messageContent', 'images'),
-        ('messageFiles', 'png'),
-      ],
-      'relevance',
-    ),
-    (
-      chatSearchScope,
-      't @mira #design exclude_threads=true club',
-      't club',
-      [
-        ('chatAuthor', 'mira'),
-        ('chatChannel', 'design'),
-        ('chatThreads', 'exclude'),
-      ],
-      'latest',
-    ),
-  ]) {
-    testWidgets(
-      '${scope.name} preserves explicit operators beside literal shorthand',
-      (tester) async {
+  testWidgets(
+    'non-forum scopes preserve explicit operators beside literal shorthand',
+    (tester) async {
+      for (final (scope, expression, query, expected, order) in [
+        (
+          GlobalSearchScope.users,
+          'l group=team period=weekly club',
+          'l club',
+          [('userGroup', 'team'), ('userPeriod', 'weekly')],
+          'username',
+        ),
+        (
+          GlobalSearchScope.groups,
+          'r type=public username=mira club',
+          'r club',
+          [('groupType', 'public'), ('groupMember', 'mira')],
+          'name',
+        ),
+        (
+          GlobalSearchScope.messages,
+          'f in:messages @mira with:images filetypes:png club',
+          'f club',
+          [
+            ('messageKind', 'personal'),
+            ('messageAuthor', 'mira'),
+            ('messageContent', 'images'),
+            ('messageFiles', 'png'),
+          ],
+          'relevance',
+        ),
+        (
+          chatSearchScope,
+          't @mira #design exclude_threads=true club',
+          't club',
+          [
+            ('chatAuthor', 'mira'),
+            ('chatChannel', 'design'),
+            ('chatThreads', 'exclude'),
+          ],
+          'latest',
+        ),
+      ]) {
         final api = _EngineApi();
         final controller = _controller(api)
           ..setScope(scope)
@@ -473,7 +473,7 @@ void main() {
         expect(preview.scope, scope);
         expect(preview.query, query);
         expect(preview.conditions.map((c) => (c.filterId, c.text)), expected);
-        expect(preview.order, order);
+        expect(preview.order, order, reason: scope.name);
         controller.submit();
         await tester.pump(const Duration(seconds: 1));
         expect(controller.error, isNull);
@@ -485,9 +485,9 @@ void main() {
           submitted.conditions.map((c) => (c.filterId, c.operator, c.text)),
           preview.conditions.map((c) => (c.filterId, c.operator, c.text)),
         );
-      },
-    );
-  }
+      }
+    },
+  );
 
   testWidgets(
     'recent terms keep exact identity, newest order and five entries',
@@ -516,10 +516,10 @@ void main() {
     },
   );
 
-  for (final newerEdit in [false, true]) {
-    testWidgets(
-      'failed clear ${newerEdit ? 'keeps newer removal' : 'restores history'}',
-      (tester) async {
+  testWidgets(
+    'failed clear restores history only if it is still the latest edit',
+    (tester) async {
+      for (final newerEdit in [false, true]) {
         final api = _EngineApi()..clearGate = Completer<void>();
         final search = _controller(api)..setQuery('remembered');
         addTearDown(search.dispose);
@@ -533,9 +533,9 @@ void main() {
         expect(search.recentSearches, newerEdit ? isEmpty : ['remembered']);
         expect(search.error, newerEdit ? isNull : isNotNull);
         await tester.pump(const Duration(seconds: 1));
-      },
-    );
-  }
+      }
+    },
+  );
 
   testWidgets('logging disabled keeps history empty', (tester) async {
     final search = _controller(_EngineApi());
@@ -554,54 +554,53 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  for (final action in ['none', 'scope', 'recent', 'close']) {
-    testWidgets(
-      'late chat capabilities respect the opening context after $action',
-      (tester) async {
-        final gate = Completer<GlobalSearchCapabilities>();
-        final api = _EngineApi()..capabilitiesGate = gate;
-        final search =
-            GlobalSearchController(
-              api: api,
-              credentials: FakeApiCredentialReader()..keys[_site] = 'key',
-              lifecycle: SiteLifecycle(),
-            )..configure(
-              siteUrl: _site,
-              capabilities: const GlobalSearchCapabilities(
-                authenticated: true,
-                contributions: [ChatGlobalSearch()],
-                enabledContributions: {},
-              ),
-            );
-        addTearDown(search.dispose);
-        search.ensureCapabilities();
-        search.setContext(
-          GlobalSearchContext(
-            scope: chatSearchScope,
-            condition: const GlobalSearchCondition(
-              filterId: 'chatChannel',
-              value: ['12'],
+  testWidgets('late Chat capabilities honor the latest search context', (
+    tester,
+  ) async {
+    for (final action in ['none', 'scope', 'recent', 'close']) {
+      final gate = Completer<GlobalSearchCapabilities>();
+      final api = _EngineApi()..capabilitiesGate = gate;
+      final search =
+          GlobalSearchController(
+            api: api,
+            credentials: FakeApiCredentialReader()..keys[_site] = 'key',
+            lifecycle: SiteLifecycle(),
+          )..configure(
+            siteUrl: _site,
+            capabilities: const GlobalSearchCapabilities(
+              authenticated: true,
+              contributions: [ChatGlobalSearch()],
+              enabledContributions: {},
             ),
+          );
+      addTearDown(search.dispose);
+      search.ensureCapabilities();
+      search.setContext(
+        GlobalSearchContext(
+          scope: chatSearchScope,
+          condition: const GlobalSearchCondition(
+            filterId: 'chatChannel',
+            value: ['12'],
           ),
-        );
-        if (action == 'scope') search.setScope(GlobalSearchScope.users);
-        if (action == 'recent') search.useRecentSearch('design');
-        if (action == 'close') search.clearAllConditions();
-        gate.complete(_caps);
-        await tester.pump(const Duration(seconds: 1));
-        expect(search.scope, switch (action) {
-          'scope' => GlobalSearchScope.users,
-          'recent' || 'close' => GlobalSearchScope.forum,
-          _ => chatSearchScope,
-        });
-        expect(
-          search.conditions.map((c) => c.text),
-          action == 'none' ? ['12'] : <String>[],
-        );
-        await tester.pump(const Duration(seconds: 1));
-      },
-    );
-  }
+        ),
+      );
+      if (action == 'scope') search.setScope(GlobalSearchScope.users);
+      if (action == 'recent') search.useRecentSearch('design');
+      if (action == 'close') search.clearAllConditions();
+      gate.complete(_caps);
+      await tester.pump(const Duration(seconds: 1));
+      expect(search.scope, switch (action) {
+        'scope' => GlobalSearchScope.users,
+        'recent' || 'close' => GlobalSearchScope.forum,
+        _ => chatSearchScope,
+      });
+      expect(
+        search.conditions.map((c) => c.text),
+        action == 'none' ? ['12'] : <String>[],
+      );
+      await tester.pump(const Duration(seconds: 1));
+    }
+  });
 
   group('capability discovery', () {
     const undiscovered = GlobalSearchCapabilities(
@@ -2813,36 +2812,38 @@ void main() {
       operator: 'any',
       value: ['ux'],
     );
-    for (final (label, change)
-        in <(String, void Function(GlobalSearchController))>[
-          ('words', (search) => search.setQuery('keyboard focus')),
-          ('scope', (search) => search.setScope(GlobalSearchScope.users)),
-          ('order', (search) => search.setOrder('latest')),
-          ('filter', (search) => search.addCondition(ux)),
-          (
-            'filter value',
-            (search) => search.updateCondition(
-              0,
-              const GlobalSearchCondition(
-                filterId: 'tags',
-                operator: 'any',
-                value: ['design'],
+    testWidgets('each changed search field sends a new request', (
+      tester,
+    ) async {
+      for (final (label, change)
+          in <(String, void Function(GlobalSearchController))>[
+            ('words', (search) => search.setQuery('keyboard focus')),
+            ('scope', (search) => search.setScope(GlobalSearchScope.users)),
+            ('order', (search) => search.setOrder('latest')),
+            ('filter', (search) => search.addCondition(ux)),
+            (
+              'filter value',
+              (search) => search.updateCondition(
+                0,
+                const GlobalSearchCondition(
+                  filterId: 'tags',
+                  operator: 'any',
+                  value: ['design'],
+                ),
               ),
             ),
-          ),
-          (
-            'filter operator',
-            (search) => search.updateCondition(
-              0,
-              const GlobalSearchCondition(
-                filterId: 'tags',
-                operator: 'none',
-                value: ['ux'],
+            (
+              'filter operator',
+              (search) => search.updateCondition(
+                0,
+                const GlobalSearchCondition(
+                  filterId: 'tags',
+                  operator: 'none',
+                  value: ['ux'],
+                ),
               ),
             ),
-          ),
-        ]) {
-      testWidgets('is not what a new $label asks', (tester) async {
+          ]) {
         final (api, controller) = await answered(
           tester,
           scope: GlobalSearchScope.forum,
@@ -2856,10 +2857,10 @@ void main() {
         final sent = api.requests.length;
         change(controller);
         await settle(tester);
-        expect(api.requests, hasLength(sent + 1));
+        expect(api.requests, hasLength(sent + 1), reason: label);
         await finishSearches(tester, api);
-      });
-    }
+      }
+    });
 
     testWidgets('is not what a new direction asks', (tester) async {
       final (api, controller) = await answered(
