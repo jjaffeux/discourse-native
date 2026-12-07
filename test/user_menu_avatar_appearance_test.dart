@@ -17,15 +17,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/fakes.dart';
 
 void main() {
-  for (final platform in [
-    TargetPlatform.macOS,
-    TargetPlatform.iOS,
-    TargetPlatform.android,
-  ]) {
-    for (final dark in [false, true]) {
-      testWidgets('profile avatar matches mockup on $platform, dark $dark', (
-        tester,
-      ) async {
+  testWidgets('profile avatar retains mockup geometry and paint in each theme', (
+    tester,
+  ) async {
+    for (final platform in [
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    ]) {
+      for (final dark in [false, true]) {
         const user = DiscourseUser(id: 7, username: 'reader');
         final controller = ShellController(
           instanceStore: FakeInstanceStore([
@@ -126,7 +126,8 @@ void main() {
                   expect(
                     bytes.data.getUint8(offset + channel),
                     closeTo(expected[channel] * 255, 1),
-                    reason: 'Profile pixel at inset $inset, channel $channel',
+                    reason:
+                        'Profile pixel on $platform, dark $dark, at inset $inset, channel $channel',
                   );
                 }
               }
@@ -156,7 +157,9 @@ void main() {
         } finally {
           semantics.dispose();
         }
-      });
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
     }
-  }
+  });
 }
