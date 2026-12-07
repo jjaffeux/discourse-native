@@ -625,52 +625,56 @@ void main() {
       },
     );
 
-    for (final boundary in ['author', 'time', 'day', 'deleted', 'unread']) {
-      testWidgets('sender group ends respect the $boundary boundary', (
-        tester,
-      ) async {
-        final api = _ChatApi(openPages: const {});
-        final controller = await _controller(api, sites: const [firstSite]);
-        addTearDown(controller.dispose);
-        final messages = [
-          _message(1),
-          if (boundary == 'deleted') _message(2, deletedAt: DateTime.utc(2026)),
-          _message(
-            3,
-            authorId: boundary == 'author' ? 3 : 2,
-            createdAt: boundary == 'time'
-                ? DateTime.utc(2026, 1, 1, 0, 8)
-                : boundary == 'day'
-                ? DateTime.utc(2026, 1, 2)
-                : null,
-          ),
-          if (boundary == 'unread') _message(4),
-        ];
-        controller.chatRecords
-          ..put(
-            firstSite,
-            _channel(lastRead: 1, kind: ChatChannelKind.directMessage),
-          )
-          ..putAll(firstSite, messages);
-        await tester.pumpWidget(
-          _TestStreamView(
-            controller: controller,
-            theme: AppTheme.light.copyWith(platform: TargetPlatform.macOS),
-            messages: messages,
-            lastReadMessageId: boundary == 'unread' ? 1 : null,
-            stream: ChatStreamState(
-              messageIds: [for (final message in messages) message.id],
-              fetchedOnce: true,
-              fetches: 1,
+    testWidgets(
+      'sender groups end at each author, time, deletion and unread boundary',
+      (tester) async {
+        for (final boundary in ['author', 'time', 'day', 'deleted', 'unread']) {
+          final api = _ChatApi(openPages: const {});
+          final controller = await _controller(api, sites: const [firstSite]);
+          addTearDown(controller.dispose);
+          final messages = [
+            _message(1),
+            if (boundary == 'deleted')
+              _message(2, deletedAt: DateTime.utc(2026)),
+            _message(
+              3,
+              authorId: boundary == 'author' ? 3 : 2,
+              createdAt: boundary == 'time'
+                  ? DateTime.utc(2026, 1, 1, 0, 8)
+                  : boundary == 'day'
+                  ? DateTime.utc(2026, 1, 2)
+                  : null,
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(_groupEnd(1), findsOneWidget);
-        expect(_groupEnd(boundary == 'unread' ? 4 : 3), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
-    }
+            if (boundary == 'unread') _message(4),
+          ];
+          controller.chatRecords
+            ..put(
+              firstSite,
+              _channel(lastRead: 1, kind: ChatChannelKind.directMessage),
+            )
+            ..putAll(firstSite, messages);
+          await tester.pumpWidget(
+            _TestStreamView(
+              controller: controller,
+              theme: AppTheme.light.copyWith(platform: TargetPlatform.macOS),
+              messages: messages,
+              lastReadMessageId: boundary == 'unread' ? 1 : null,
+              stream: ChatStreamState(
+                messageIds: [for (final message in messages) message.id],
+                fetchedOnce: true,
+                fetches: 1,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(_groupEnd(1), findsOneWidget, reason: boundary);
+          expect(_groupEnd(boundary == 'unread' ? 4 : 3), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
 
     testWidgets(
       'prepending history and deleting the last message recompute group boundaries',
@@ -4071,11 +4075,10 @@ void main() {
       variant: const TargetPlatformVariant({TargetPlatform.iOS}),
     );
 
-    for (final distance in [11.0, 120.0, 160.0, 320.0, 800.0]) {
-      testWidgets(
-        'a live message leaves a reader ${distance.round()}px into history '
-        'seeing the same messages in the same place',
-        (tester) async {
+    testWidgets(
+      'live messages keep a reader anchored at each retained history distance',
+      (tester) async {
+        for (final distance in [11.0, 120.0, 160.0, 320.0, 800.0]) {
           final deliverArrival = await openPresentWindow(tester);
           chatScroll(tester).jumpTo(distance);
           await tester.pumpAndSettle();
@@ -4095,9 +4098,11 @@ void main() {
           await tester.pumpAndSettle();
           expect(_visibleMessageTops(tester), contains(41));
           expect(jump, findsNothing);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      },
+    );
 
     for (final distance in [0.0, 10.0]) {
       testWidgets(
