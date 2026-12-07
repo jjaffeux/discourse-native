@@ -492,15 +492,15 @@ void main() {
 }
 
 void notificationScrollTests() {
-  for (final platform in [
-    TargetPlatform.iOS,
-    TargetPlatform.android,
-    TargetPlatform.macOS,
-  ]) {
-    for (final scale in [1.0, 2.0]) {
-      testWidgets(
-        'long notification feed mounts only nearby rows on $platform at $scale text',
-        (tester) async {
+  testWidgets(
+    'long notification feeds mount only nearby rows at each text scale',
+    (tester) async {
+      for (final platform in [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      ]) {
+        for (final scale in [1.0, 2.0]) {
           final controller = await _mount(
             tester,
             notificationCount: 200,
@@ -563,10 +563,12 @@ void notificationScrollTests() {
             isTrue,
           );
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
-  }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+  );
 }
 
 Finder _tab(String id) => find.descendant(
