@@ -129,97 +129,41 @@ void main() {
     },
   );
 
-  test('an older failed write cannot roll back a newer order', () async {
-    final gate = Completer<void>();
-    final started = Completer<void>();
-    final store = _ControlledInstanceStore(
-      sites,
-      steps: [
-        _SaveStep(gate: gate, started: started, fails: true),
-        const _SaveStep(),
-      ],
-    );
-    final controller = _controller(store);
-    addTearDown(controller.dispose);
-    await controller.load();
-
-    final firstMove = controller.moveInstance(sites.first, 2);
-    await started.future;
-    final secondMove = controller.moveInstance(sites[2], 0);
-    gate.complete();
-
-    expect(await firstMove, isTrue);
-    expect(await secondMove, isTrue);
-    expect(_urls(controller.instances), [
-      sites[2].url,
-      sites[1].url,
-      sites[0].url,
-    ]);
-    expect(_urls(store.saved), _urls(controller.instances));
-    expect(store.saveCount, 2);
-  });
-
-  test('a later failed write rolls back only to the durable move', () async {
-    final gate = Completer<void>();
-    final started = Completer<void>();
-    final store = _ControlledInstanceStore(
-      sites,
-      steps: [
-        _SaveStep(gate: gate, started: started),
-        const _SaveStep(fails: true),
-        const _SaveStep(),
-      ],
-    );
-    final controller = _controller(store);
-    addTearDown(controller.dispose);
-    await controller.load();
-
-    final firstMove = controller.moveInstance(sites.first, 2);
-    await started.future;
-    final secondMove = controller.moveInstance(sites[2], 0);
-    gate.complete();
-
-    expect(await firstMove, isTrue);
-    expect(await secondMove, isFalse);
-    expect(_urls(controller.instances), [
-      sites[1].url,
-      sites[2].url,
-      sites[0].url,
-    ]);
-    expect(_urls(store.saved), _urls(controller.instances));
-    expect(store.saveCount, 3);
-  });
-
   test(
-    'a write failing behind a pending one rolls back to the durable order',
+    'overlapping reorder writes preserve the newest durable order',
     () async {
-      final gate = Completer<void>();
-      final started = Completer<void>();
-      final store = _ControlledInstanceStore(
-        sites,
-        steps: [
-          _SaveStep(gate: gate, started: started, fails: true),
-          const _SaveStep(fails: true),
-          const _SaveStep(),
-        ],
-      );
-      final controller = _controller(store);
-      addTearDown(controller.dispose);
-      await controller.load();
+      for (final (firstFails, secondFails, durableOrder, saves) in [
+        (true, false, [2, 1, 0], 2),
+        (false, true, [1, 2, 0], 3),
+        (true, true, [0, 1, 2], null),
+      ]) {
+        final gate = Completer<void>();
+        final started = Completer<void>();
+        final store = _ControlledInstanceStore(
+          sites,
+          steps: [
+            _SaveStep(gate: gate, started: started, fails: firstFails),
+            _SaveStep(fails: secondFails),
+            if (secondFails) const _SaveStep(),
+          ],
+        );
+        final controller = _controller(store);
+        addTearDown(controller.dispose);
+        await controller.load();
 
-      final firstMove = controller.moveInstance(sites.first, 2);
-      await started.future;
-      final secondMove = controller.moveInstance(sites[2], 0);
-      gate.complete();
+        final firstMove = controller.moveInstance(sites.first, 2);
+        await started.future;
+        final secondMove = controller.moveInstance(sites[2], 0);
+        gate.complete();
 
-      expect(await firstMove, isFalse);
-      expect(await secondMove, isFalse);
-      expect(
-        _urls(controller.instances),
-        _urls(sites),
-        reason: 'the first move never became durable',
-      );
-      expect(_urls(store.saved), _urls(sites));
+        expect(await firstMove, !firstFails || !secondFails);
+        expect(await secondMove, !secondFails);
+        expect(_urls(controller.instances), [
+          for (final index in durableOrder) sites[index].url,
+        ], reason: 'older failed: $firstFails, newer failed: $secondFails');
+        expect(_urls(store.saved), _urls(controller.instances));
+        if (saves != null) expect(store.saveCount, saves);
+      }
     },
   );
 
