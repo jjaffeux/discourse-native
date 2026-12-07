@@ -865,97 +865,107 @@ void main() {
     });
   }
 
-  for (final scenario in [
-    (
-      label: 'leap-day exact boundary',
-      now: DateTime.utc(2024, 2, 29, 12),
-      reminder: DateTime.utc(2034, 2, 28, 12),
-      valid: true,
-    ),
-    (
-      label: 'leap-day one minute beyond boundary',
-      now: DateTime.utc(2024, 2, 29, 12),
-      reminder: DateTime.utc(2034, 2, 28, 12, 1),
-      valid: false,
-    ),
-    (
-      label: 'ordinary exact boundary',
-      now: DateTime.utc(2026, 4, 15, 12),
-      reminder: DateTime.utc(2036, 4, 15, 12),
-      valid: true,
-    ),
-    (
-      label: 'ordinary one minute beyond boundary',
-      now: DateTime.utc(2026, 4, 15, 12),
-      reminder: DateTime.utc(2036, 4, 15, 12, 1),
-      valid: false,
-    ),
-  ]) {
-    testWidgets('Native bookmark save validates ${scenario.label}', (
-      tester,
-    ) async {
-      final api = await _openEditor(
-        tester,
-        now: scenario.now,
-        reminder: scenario.reminder.add(const Duration(seconds: 30)),
-        timezone: 'Etc/UTC',
-      );
-      await _openCustomPicker(tester);
-      await _confirmPicker(tester);
-      await _confirmPicker(tester);
-      await _saveEditor(tester);
-      if (scenario.valid) {
-        expect(api.updatedBookmarks.single.reminderAt, scenario.reminder);
-        expect(find.text('Save'), findsNothing);
-      } else {
-        expect(api.updatedBookmarks, isEmpty);
-        expect(
-          find.text('Choose a reminder no more than 10 years away.'),
-          findsOneWidget,
+  testWidgets(
+    'bookmark save enforces the ten-year boundary across each civil date',
+    (tester) async {
+      for (final scenario in [
+        (
+          label: 'leap-day exact boundary',
+          now: DateTime.utc(2024, 2, 29, 12),
+          reminder: DateTime.utc(2034, 2, 28, 12),
+          valid: true,
+        ),
+        (
+          label: 'leap-day one minute beyond boundary',
+          now: DateTime.utc(2024, 2, 29, 12),
+          reminder: DateTime.utc(2034, 2, 28, 12, 1),
+          valid: false,
+        ),
+        (
+          label: 'ordinary exact boundary',
+          now: DateTime.utc(2026, 4, 15, 12),
+          reminder: DateTime.utc(2036, 4, 15, 12),
+          valid: true,
+        ),
+        (
+          label: 'ordinary one minute beyond boundary',
+          now: DateTime.utc(2026, 4, 15, 12),
+          reminder: DateTime.utc(2036, 4, 15, 12, 1),
+          valid: false,
+        ),
+      ]) {
+        final api = await _openEditor(
+          tester,
+          now: scenario.now,
+          reminder: scenario.reminder.add(const Duration(seconds: 30)),
+          timezone: 'Etc/UTC',
         );
+        await _openCustomPicker(tester);
+        await _confirmPicker(tester);
+        await _confirmPicker(tester);
+        await _saveEditor(tester);
+        if (scenario.valid) {
+          expect(
+            api.updatedBookmarks.single.reminderAt,
+            scenario.reminder,
+            reason: scenario.label,
+          );
+          expect(find.text('Save'), findsNothing);
+        } else {
+          expect(api.updatedBookmarks, isEmpty);
+          expect(
+            find.text('Choose a reminder no more than 10 years away.'),
+            findsOneWidget,
+          );
+        }
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
       }
-      expect(tester.takeException(), isNull);
-    });
-  }
+    },
+  );
 
-  for (final scenario in [
-    (
-      label: 'UTC leap day',
-      zone: 'Etc/UTC',
-      now: DateTime.utc(2024, 2, 29, 12),
-      lastDay: DateTime(2034, 2, 28),
-    ),
-    (
-      label: 'previous reader day from UTC leap day',
-      zone: 'America/Los_Angeles',
-      now: DateTime.utc(2024, 2, 29, 0, 30),
-      lastDay: DateTime(2034, 2, 27),
-    ),
-    (
-      label: 'next reader day from UTC February 28',
-      zone: 'Pacific/Kiritimati',
-      now: DateTime.utc(2024, 2, 28, 23, 30),
-      lastDay: DateTime(2034, 3, 1),
-    ),
-    (
-      label: 'ten-year daylight saving offset change',
-      zone: 'Europe/Paris',
-      now: DateTime.utc(2026, 3, 29, 22, 30),
-      lastDay: DateTime(2036, 3, 29),
-    ),
-  ]) {
-    testWidgets('custom picker maximum civil day follows ${scenario.label}', (
-      tester,
-    ) async {
-      await _openEditor(tester, now: scenario.now, timezone: scenario.zone);
-      await _openCustomPicker(tester);
-      final picker = tester.widget<BookmarkReminderDatePicker>(
-        find.byType(BookmarkReminderDatePicker),
-      );
-      expect(picker.lastDate, scenario.lastDay);
-      expect(tester.takeException(), isNull);
-    });
-  }
+  testWidgets(
+    'bookmark picker shows the maximum date in each reader timezone',
+    (tester) async {
+      for (final scenario in [
+        (
+          label: 'UTC leap day',
+          zone: 'Etc/UTC',
+          now: DateTime.utc(2024, 2, 29, 12),
+          lastDay: DateTime(2034, 2, 28),
+        ),
+        (
+          label: 'previous reader day from UTC leap day',
+          zone: 'America/Los_Angeles',
+          now: DateTime.utc(2024, 2, 29, 0, 30),
+          lastDay: DateTime(2034, 2, 27),
+        ),
+        (
+          label: 'next reader day from UTC February 28',
+          zone: 'Pacific/Kiritimati',
+          now: DateTime.utc(2024, 2, 28, 23, 30),
+          lastDay: DateTime(2034, 3, 1),
+        ),
+        (
+          label: 'ten-year daylight saving offset change',
+          zone: 'Europe/Paris',
+          now: DateTime.utc(2026, 3, 29, 22, 30),
+          lastDay: DateTime(2036, 3, 29),
+        ),
+      ]) {
+        await _openEditor(tester, now: scenario.now, timezone: scenario.zone);
+        await _openCustomPicker(tester);
+        final picker = tester.widget<BookmarkReminderDatePicker>(
+          find.byType(BookmarkReminderDatePicker),
+        );
+        expect(picker.lastDate, scenario.lastDay, reason: scenario.label);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
   testWidgets(
     'custom picker permits a valid next reader day at the UTC maximum',
