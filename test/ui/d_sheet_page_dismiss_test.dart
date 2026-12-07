@@ -73,19 +73,19 @@ Future<void> _pumpPage(
 
 void main() {
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final loading in [false, true]) {
-      final secondaryInput = switch ((platform, loading)) {
-        (TargetPlatform.iOS, false) ||
-        (TargetPlatform.android, true) => 'trackpad',
-        _ => 'wheel',
-      };
-      for (final input in [
-        if (loading == (platform == TargetPlatform.android)) 'touch',
-        secondaryInput,
-      ]) {
-        testWidgets(
-          '$input at a temporary top stays in the reader on $platform (loading: $loading)',
-          (tester) async {
+    testWidgets(
+      'a temporary top stays in the reader across input types on $platform',
+      (tester) async {
+        for (final loading in [false, true]) {
+          final secondaryInput = switch ((platform, loading)) {
+            (TargetPlatform.iOS, false) ||
+            (TargetPlatform.android, true) => 'trackpad',
+            _ => 'wheel',
+          };
+          for (final input in [
+            if (loading == (platform == TargetPlatform.android)) 'touch',
+            secondaryInput,
+          ]) {
             final scroll = ScrollController();
             addTearDown(scroll.dispose);
             await _pumpPage(
@@ -128,10 +128,11 @@ void main() {
             await tester.pumpAndSettle();
             expect(_sheet, findsNothing);
             expect(tester.takeException(), isNull);
-          },
-        );
-      }
-    }
+            await tester.pumpWidget(const SizedBox.shrink());
+          }
+        }
+      },
+    );
     testWidgets('reaching the top requires a fresh page pull on $platform', (
       tester,
     ) async {

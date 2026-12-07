@@ -208,15 +208,15 @@ void main() {
     },
   );
 
-  for (final selected in [false, true]) {
-    testWidgets(
-      'a single header keeps background paint order (selected=$selected)',
-      (tester) async {
-        final theme = AppTheme.dark;
-        final tokens = theme.extension<DTokens>()!;
-        final background = theme.scaffoldBackgroundColor;
-        const header = Color(0x8044aa66);
-        const border = Color(0x80553322);
+  testWidgets(
+    'a single header keeps background paint order as selection changes',
+    (tester) async {
+      final theme = AppTheme.dark;
+      final tokens = theme.extension<DTokens>()!;
+      final background = theme.scaffoldBackgroundColor;
+      const header = Color(0x8044aa66);
+      const border = Color(0x80553322);
+      for (final selected in [false, true]) {
         await tester.pumpWidget(
           MaterialApp(
             theme: theme,
@@ -281,20 +281,23 @@ void main() {
           Color.alphaBlend(border, fill),
         );
         expect(tester.takeException(), isNull);
-      },
-    );
-  }
+      }
+    },
+  );
 
   for (final dark in [false, true]) {
-    for (final direction in TextDirection.values) {
-      testWidgets(
-        'table backgrounds preserve bounds and states ($dark, $direction)',
-        (tester) async {
-          final theme = dark ? AppTheme.dark : AppTheme.light;
-          final tokens = theme.extension<DTokens>()!;
-          final background = theme.scaffoldBackgroundColor;
-          const headerColor = Color(0x8044aa66);
-          const borderColor = Color(0x80553322);
+    testWidgets(
+      'table backgrounds preserve bounds and states in both directions, dark=$dark',
+      (tester) async {
+        final theme = dark ? AppTheme.dark : AppTheme.light;
+        final tokens = theme.extension<DTokens>()!;
+        final background = theme.scaffoldBackgroundColor;
+        const headerColor = Color(0x8044aa66);
+        const borderColor = Color(0x80553322);
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: const Offset(799, 599));
+        addTearDown(mouse.removePointer);
+        for (final direction in TextDirection.values) {
           await tester.pumpWidget(
             MaterialApp(
               theme: theme,
@@ -403,11 +406,6 @@ void main() {
               background,
             ),
           );
-          final mouse = await tester.createGesture(
-            kind: PointerDeviceKind.mouse,
-          );
-          await mouse.addPointer(location: const Offset(799, 599));
-          addTearDown(mouse.removePointer);
           await mouse.moveTo(tester.getCenter(find.text('A')));
           await tester.pumpAndSettle();
           final hovered = await _capture(tester, '$id-hovered');
@@ -450,8 +448,9 @@ void main() {
             idle.pixels.buffer.asUint8List(),
           );
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      },
+    );
   }
 }
