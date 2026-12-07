@@ -48,10 +48,10 @@ enum _Stage { preparation, response }
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final stage in _Stage.values) {
-    testWidgets(
-      'an active upload keeps its opening account at ${stage.name}',
-      (tester) async {
+  testWidgets(
+    'upload preparation and response keep their opening account',
+    (tester) async {
+      for (final stage in _Stage.values) {
         for (final operation in [
           _Operation.unchanged,
           stage == _Stage.preparation
@@ -182,14 +182,14 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle();
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 Future<void> _pick(WidgetTester tester) async {
