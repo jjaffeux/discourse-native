@@ -562,16 +562,15 @@ void main() {
   });
 
   group('GroupManageController', () {
-    for (final (staff, admin, capability, automatic) in [
-      (false, false, false, false),
-      (true, true, false, false),
-      (false, false, true, false),
-      (true, false, true, false),
-      (true, true, true, false),
-      (true, true, true, true),
-    ]) {
-      test('automatic membership domains staff=$staff admin=$admin '
-          'capability=$capability automatic=$automatic', () async {
+    test('automatic membership domains obey capability and group kind', () async {
+      for (final (staff, admin, capability, automatic) in [
+        (false, false, false, false),
+        (true, true, false, false),
+        (false, false, true, false),
+        (true, false, true, false),
+        (true, true, true, false),
+        (true, true, true, true),
+      ]) {
         final writes = <Map<String, Object?>>[];
         final controller = GroupManageController(
           group: Group(
@@ -593,7 +592,12 @@ void main() {
         addTearDown(controller.dispose);
         const field = 'automatic_membership_email_domains';
         final allowed = capability && !automatic;
-        expect(controller.canEditField(field), allowed);
+        expect(
+          controller.canEditField(field),
+          allowed,
+          reason:
+              'staff=$staff admin=$admin capability=$capability automatic=$automatic',
+        );
         controller.textController(field).text = 'new.example';
         expect(controller.snapshot.dirty, allowed);
         expect(controller.snapshot.canSubmit, allowed);
@@ -617,8 +621,8 @@ void main() {
           allowed ? containsPair(field, '') : isNot(contains(field)),
         );
         expect(controller.snapshot.dirty, isFalse);
-      });
-    }
+      }
+    });
 
     test(
       'invalid category IDs stay local until the field is corrected',
