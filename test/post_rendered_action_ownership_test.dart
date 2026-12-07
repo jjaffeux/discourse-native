@@ -35,10 +35,21 @@ const _user = DiscourseUser(id: 7, username: 'author');
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final action in ['Delete', 'Make wiki', 'Reply', 'Like', 'like count']) {
-    testWidgets(
-      'rendered $action verifies its owner across changes before repaint',
-      (tester) async {
+  testWidgets(
+    'each rendered post control verifies its owner before repaint',
+    (tester) async {
+      for (final action in [
+        'Delete',
+        'Make wiki',
+        'Reply',
+        'Like',
+        'like count',
+      ]) {
+        if (defaultTargetPlatform == TargetPlatform.iOS &&
+            action != 'like count' &&
+            action != 'Reply') {
+          continue;
+        }
         for (final change in [
           'forum',
           'topic',
@@ -142,17 +153,18 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
           await _settle(tester);
         }
-      },
-      variant: TargetPlatformVariant({
-        TargetPlatform.macOS,
-        if (action == 'like count' || action == 'Reply') TargetPlatform.iOS,
-      }),
-    );
-  }
-  for (final action in ['Delete', 'Make wiki', 'Reply', 'like count']) {
-    testWidgets('fresh rendered $action works after account rollback', (
-      tester,
-    ) async {
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
+  testWidgets('fresh post controls work after an account rollback', (
+    tester,
+  ) async {
+    for (final action in ['Delete', 'Make wiki', 'Reply', 'like count']) {
+      SharedPreferences.setMockInitialValues({});
       final fixture = await _Fixture.open(tester);
       fixture.store.failSignedOut = true;
       await tester.runAsync(fixture.shell.connectCurrentInstance);
@@ -178,8 +190,10 @@ void main() {
       }
       await _settle(tester);
       expect(tester.takeException(), isNull);
-    }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   for (final action in ['Like', 'quick reaction']) {
     testWidgets('pending $action feedback stays with its opening owner', (
