@@ -4606,26 +4606,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final (detail, directory) in [
-    (ContentRoute.group(GroupRoute.detail('staff')), 'groups'),
-    (ContentRoute.badges(BadgeRoute.detail(1)), 'badges'),
-    (ContentRoute.userActivity(username: 'sam'), 'users'),
-    (ContentRoute.userProfile(username: 'sam'), 'users'),
-    (ContentRoute.list(ListLink.parse('/c/support')!), 'all-categories'),
-    (ContentRoute.list(ListLink.parse('/tag/roadmap')!), 'all-tags'),
-    for (final id in ['chat-c-10-info-members', 'chat-c-10-threads'])
-      (
-        ContentRoute(
-          destination: ExtensionDestination(id),
-          title: 'sam',
-          icon: DIcons.comment,
+  _mobileTest('a restored detail returns to its directory', (tester) async {
+    for (final (detail, directory) in [
+      (ContentRoute.group(GroupRoute.detail('staff')), 'groups'),
+      (ContentRoute.badges(BadgeRoute.detail(1)), 'badges'),
+      (ContentRoute.userActivity(username: 'sam'), 'users'),
+      (ContentRoute.userProfile(username: 'sam'), 'users'),
+      (ContentRoute.list(ListLink.parse('/c/support')!), 'all-categories'),
+      (ContentRoute.list(ListLink.parse('/tag/roadmap')!), 'all-tags'),
+      for (final id in ['chat-c-10-info-members', 'chat-c-10-threads'])
+        (
+          ContentRoute(
+            destination: ExtensionDestination(id),
+            title: 'sam',
+            icon: DIcons.comment,
+          ),
+          'chat-c-10',
         ),
-        'chat-c-10',
-      ),
-  ]) {
-    _mobileTest('a restored ${detail.id} returns to $directory', (
-      tester,
-    ) async {
+    ]) {
       final shell = await pumpMobileShellFixture(
         tester,
         forumTabs: _savedMobileVisits([detail]),
@@ -4633,10 +4631,12 @@ void main() {
       expect(shell.currentContent?.id, detail.id);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(shell.currentContent?.id, directory);
+      expect(shell.currentContent?.id, directory, reason: detail.id);
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   _mobileTest('a restored board card can be dismissed back to Boards', (
     tester,
