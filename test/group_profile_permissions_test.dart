@@ -138,17 +138,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final (subsection, field) in [
-    (GroupRoute.membership, 'associated_group_ids'),
-    (GroupRoute.categories, 'watching_category_ids'),
-    (GroupRoute.categories, 'tracking_category_ids'),
-    (GroupRoute.categories, 'watching_first_post_category_ids'),
-    (GroupRoute.categories, 'regular_category_ids'),
-    (GroupRoute.categories, 'muted_category_ids'),
-  ]) {
-    testWidgets(
-      '$field rejects invalid lists without losing saved IDs',
-      (tester) async {
+  testWidgets(
+    'group permission fields reject invalid lists and keep saved IDs',
+    (tester) async {
+      for (final (subsection, field) in [
+        (GroupRoute.membership, 'associated_group_ids'),
+        (GroupRoute.categories, 'watching_category_ids'),
+        (GroupRoute.categories, 'tracking_category_ids'),
+        (GroupRoute.categories, 'watching_first_post_category_ids'),
+        (GroupRoute.categories, 'regular_category_ids'),
+        (GroupRoute.categories, 'muted_category_ids'),
+      ]) {
         final server = _GroupServer(
           staff: true,
           admin: true,
@@ -177,7 +177,11 @@ void main() {
             await pumpEventQueue();
           });
           await tester.pumpAndSettle();
-          expect(server.writes, hasLength(writesBefore), reason: invalid);
+          expect(
+            server.writes,
+            hasLength(writesBefore),
+            reason: '$field: $invalid',
+          );
           expect(server.group[field], [12, 34]);
           final rejected = tester.widget<DInput>(input);
           expect(rejected.controller!.text, invalid);
@@ -187,27 +191,44 @@ void main() {
           await tester.pumpAndSettle();
           expect(tester.widget<DInput>(input).errorText, isNull);
           await server.save(tester);
-          expect(server.writes, hasLength(writesBefore + 1), reason: invalid);
-          expect(server.writes.last[field], [12, 35], reason: invalid);
+          expect(
+            server.writes,
+            hasLength(writesBefore + 1),
+            reason: '$field: $invalid',
+          );
+          expect(server.writes.last[field], [
+            12,
+            35,
+          ], reason: '$field: $invalid');
           await server.pump(tester, size: size);
           expect(tester.widget<DInput>(input).controller!.text, '12,35');
           await tester.ensureVisible(input);
           await tester.enterText(input, '');
           await tester.pumpAndSettle();
           await server.save(tester);
-          expect(server.writes, hasLength(writesBefore + 2), reason: invalid);
-          expect(server.writes.last[field], isEmpty, reason: invalid);
+          expect(
+            server.writes,
+            hasLength(writesBefore + 2),
+            reason: '$field: $invalid',
+          );
+          expect(
+            server.writes.last[field],
+            isEmpty,
+            reason: '$field: $invalid',
+          );
           await server.pump(tester, size: size);
           expect(tester.widget<DInput>(input).controller!.text, '');
           expect(tester.takeException(), isNull);
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
   for (final (admin, provider, automatic) in [
     (false, true, false),
     (true, false, false),
