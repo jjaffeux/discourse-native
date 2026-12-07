@@ -82,159 +82,162 @@ void main() {
     );
   }
 
-  for (final consumer in [
-    'activity totals',
-    'topic feed',
-    'user summary',
-    'preferences',
-    'directory metadata',
-    'group directory',
-    'invites read',
-    'invites write',
-    'do not disturb write',
-  ]) {
-    test('$consumer withdraws queued HTTP when its account retires', () async {
-      final sent = <http.Request>[];
-      final transport = DiscourseTransport(
-        SafeHttpClient.owned(
-          MockClient((request) async {
-            sent.add(request);
-            return http.Response('{}', 200);
-          }),
-        ),
-        const Duration(seconds: 5),
-        4096,
-        maxConcurrentPerOrigin: 1,
-      );
-      final api = DiscourseApi(transport: transport);
-      addTearDown(api.close);
-      final lifecycle = SiteLifecycle();
-      final credentials = _Credentials();
-      final release = Completer<http.Response>();
-      addTearDown(() {
-        if (!release.isCompleted) release.complete(http.Response('{}', 200));
-      });
-      final occupied = transport.coordinator.run(
-        Uri.parse(_site),
-        () => release.future,
-      );
-      late Future<void> operation;
-      switch (consumer) {
-        case 'activity totals':
-          final controller = AccountActivityController(
-            api: api,
-            credentials: credentials,
-            lifecycle: lifecycle,
-          );
-          addTearDown(controller.dispose);
-          operation = controller.refresh(_instance).then((_) {});
-        case 'topic feed':
-          final controller = TopicFeedController(
-            api: api,
-            credentials: credentials,
-            lifecycle: lifecycle,
-            store: Store(),
-          );
-          addTearDown(controller.dispose);
-          operation = controller.load(
-            instance: _instance,
-            destinationId: 'latest',
-            path: '/latest.json',
-            incoming: null,
-          );
-        case 'user summary':
-          final controller = UserSummaryController(
-            api: api,
-            credentials: credentials,
-            lifecycle: lifecycle,
-          );
-          addTearDown(controller.dispose);
-          operation = controller.load(_instance);
-        case 'preferences':
-          final controller = PreferencesController(
-            api: api,
-            credentials: credentials,
-            lifecycle: lifecycle,
-          );
-          addTearDown(controller.dispose);
-          operation = controller.load(_instance);
-        case 'directory metadata':
-          final controller = UserDirectoryController(
-            api: UserDirectoryApi(api, const DiscourseModelCodec.core()),
-            credentials: credentials,
-            lifecycle: lifecycle,
-          );
-          addTearDown(controller.dispose);
-          operation = controller.load(
-            _instance,
-            query: const UserDirectoryQuery(),
-          );
-        case 'group directory':
-          final controller = GroupsController(
-            api: GroupsApi(api, const DiscourseModelCodec.core()),
-            credentials: credentials,
-            lifecycle: lifecycle,
-          );
-          addTearDown(controller.dispose);
-          operation = controller.loadDirectory(
-            _instance,
-            const GroupDirectoryQuery(),
-          );
-        case 'invites read' || 'invites write':
-          final controller = InvitesController(
-            api: InvitesApi(api),
-            credentials: credentials,
-            instance: _instance,
-            lifecycle: lifecycle,
-          );
-          addTearDown(controller.dispose);
-          operation = consumer == 'invites read'
-              ? controller.load()
-              : controller
-                    .create(
-                      InviteDraft(
-                        maxRedemptions: 1,
-                        expiresAt: DateTime.utc(2027),
-                      ),
-                    )
-                    .then((_) {});
-        case 'do not disturb write':
-          final controller = DoNotDisturbController(
-            api: api,
-            credentials: credentials,
-            lifecycle: lifecycle,
-            onCommitted: (_, _) => fail('Retired work published.'),
-          );
-          addTearDown(controller.dispose);
-          operation = controller
-              .pause(_site, const DoNotDisturbDuration.minutes(30))
-              .then((_) {});
-      }
-      var settled = false;
-      final completion = operation.whenComplete(() => settled = true);
-      await pumpEventQueue();
-      expect(credentials.keyReads, 1);
-      expect(
-        settled,
-        isFalse,
-        reason: 'The production consumer must be waiting for admission.',
-      );
-      expect(sent, isEmpty);
-      lifecycle.invalidate(_site);
-      await completion.timeout(const Duration(seconds: 1));
-      release.complete(http.Response('{}', 200));
-      await occupied;
-      await pumpEventQueue();
-      expect(sent, isEmpty);
-      if ([
+  test(
+    'retiring an account withdraws queued HTTP for production consumers',
+    () async {
+      for (final consumer in [
         'activity totals',
         'topic feed',
         'user summary',
-      ].contains(consumer)) {
-        expect(credentials.clientReads, 0);
+        'preferences',
+        'directory metadata',
+        'group directory',
+        'invites read',
+        'invites write',
+        'do not disturb write',
+      ]) {
+        final sent = <http.Request>[];
+        final transport = DiscourseTransport(
+          SafeHttpClient.owned(
+            MockClient((request) async {
+              sent.add(request);
+              return http.Response('{}', 200);
+            }),
+          ),
+          const Duration(seconds: 5),
+          4096,
+          maxConcurrentPerOrigin: 1,
+        );
+        final api = DiscourseApi(transport: transport);
+        addTearDown(api.close);
+        final lifecycle = SiteLifecycle();
+        final credentials = _Credentials();
+        final release = Completer<http.Response>();
+        addTearDown(() {
+          if (!release.isCompleted) release.complete(http.Response('{}', 200));
+        });
+        final occupied = transport.coordinator.run(
+          Uri.parse(_site),
+          () => release.future,
+        );
+        late Future<void> operation;
+        switch (consumer) {
+          case 'activity totals':
+            final controller = AccountActivityController(
+              api: api,
+              credentials: credentials,
+              lifecycle: lifecycle,
+            );
+            addTearDown(controller.dispose);
+            operation = controller.refresh(_instance).then((_) {});
+          case 'topic feed':
+            final controller = TopicFeedController(
+              api: api,
+              credentials: credentials,
+              lifecycle: lifecycle,
+              store: Store(),
+            );
+            addTearDown(controller.dispose);
+            operation = controller.load(
+              instance: _instance,
+              destinationId: 'latest',
+              path: '/latest.json',
+              incoming: null,
+            );
+          case 'user summary':
+            final controller = UserSummaryController(
+              api: api,
+              credentials: credentials,
+              lifecycle: lifecycle,
+            );
+            addTearDown(controller.dispose);
+            operation = controller.load(_instance);
+          case 'preferences':
+            final controller = PreferencesController(
+              api: api,
+              credentials: credentials,
+              lifecycle: lifecycle,
+            );
+            addTearDown(controller.dispose);
+            operation = controller.load(_instance);
+          case 'directory metadata':
+            final controller = UserDirectoryController(
+              api: UserDirectoryApi(api, const DiscourseModelCodec.core()),
+              credentials: credentials,
+              lifecycle: lifecycle,
+            );
+            addTearDown(controller.dispose);
+            operation = controller.load(
+              _instance,
+              query: const UserDirectoryQuery(),
+            );
+          case 'group directory':
+            final controller = GroupsController(
+              api: GroupsApi(api, const DiscourseModelCodec.core()),
+              credentials: credentials,
+              lifecycle: lifecycle,
+            );
+            addTearDown(controller.dispose);
+            operation = controller.loadDirectory(
+              _instance,
+              const GroupDirectoryQuery(),
+            );
+          case 'invites read' || 'invites write':
+            final controller = InvitesController(
+              api: InvitesApi(api),
+              credentials: credentials,
+              instance: _instance,
+              lifecycle: lifecycle,
+            );
+            addTearDown(controller.dispose);
+            operation = consumer == 'invites read'
+                ? controller.load()
+                : controller
+                      .create(
+                        InviteDraft(
+                          maxRedemptions: 1,
+                          expiresAt: DateTime.utc(2027),
+                        ),
+                      )
+                      .then((_) {});
+          case 'do not disturb write':
+            final controller = DoNotDisturbController(
+              api: api,
+              credentials: credentials,
+              lifecycle: lifecycle,
+              onCommitted: (_, _) => fail('Retired work published.'),
+            );
+            addTearDown(controller.dispose);
+            operation = controller
+                .pause(_site, const DoNotDisturbDuration.minutes(30))
+                .then((_) {});
+        }
+        var settled = false;
+        final completion = operation.whenComplete(() => settled = true);
+        await pumpEventQueue();
+        expect(credentials.keyReads, 1, reason: consumer);
+        expect(
+          settled,
+          isFalse,
+          reason: 'The production consumer must be waiting for admission.',
+        );
+        expect(sent, isEmpty, reason: consumer);
+        lifecycle.invalidate(_site);
+        await completion.timeout(const Duration(seconds: 1));
+        release.complete(http.Response('{}', 200));
+        await occupied;
+        await pumpEventQueue();
+        expect(sent, isEmpty, reason: consumer);
+        if ([
+          'activity totals',
+          'topic feed',
+          'user summary',
+        ].contains(consumer)) {
+          expect(credentials.clientReads, 0);
+        }
       }
-    });
-  }
+    },
+  );
 }
 
 final class _Credentials implements ApiCredentialReader {
