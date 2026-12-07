@@ -210,49 +210,38 @@ void main() {
       expect(api.requests, hasLength(2));
     });
 
-    test('a stale reload cannot replace the newer path it lost to', () async {
-      final loading = load('latest', '/latest.json');
-      await pumpEventQueue();
-      api.requests.single.response.completeError(unreachable);
-      await loading;
+    test('a stale reload cannot publish over a newer feed path', () async {
+      for (final fails in [false, true]) {
+        final loading = load('latest', '/latest.json');
+        await pumpEventQueue();
+        api.requests.last.response.completeError(unreachable);
+        await loading;
 
-      controller.reloadFailed(instance: site, incoming: null);
-      await pumpEventQueue();
-      final reload = api.requests.last;
-      final newer = load('latest', '/latest.json?order=activity', force: true);
-      await pumpEventQueue();
+        controller.reloadFailed(instance: site, incoming: null);
+        await pumpEventQueue();
+        final reload = api.requests.last;
+        final newer = load(
+          'latest',
+          '/latest.json?order=activity',
+          force: true,
+        );
+        await pumpEventQueue();
 
-      reload.response.complete(_page(1));
-      await pumpEventQueue();
-      expect(api.requests.last.path, '/latest.json?order=activity');
-      api.requests.last.response.complete(_page(9));
-      await newer;
+        if (fails) {
+          reload.response.completeError(unreachable);
+        } else {
+          reload.response.complete(_page(1));
+        }
+        await pumpEventQueue();
+        expect(api.requests.last.path, '/latest.json?order=activity');
+        api.requests.last.response.complete(_page(9));
+        await newer;
 
-      final feed = controller.feedFor(site.url, 'latest');
-      expect(feed?.error, isNull);
-      expect(feed?.topicIds, [9]);
-    });
-
-    test('a stale reload failure cannot mark a newer result failed', () async {
-      final loading = load('latest', '/latest.json');
-      await pumpEventQueue();
-      api.requests.single.response.completeError(unreachable);
-      await loading;
-
-      controller.reloadFailed(instance: site, incoming: null);
-      await pumpEventQueue();
-      final reload = api.requests.last;
-      final newer = load('latest', '/latest.json?order=activity', force: true);
-      await pumpEventQueue();
-
-      reload.response.completeError(unreachable);
-      await pumpEventQueue();
-      api.requests.last.response.complete(_page(9));
-      await newer;
-
-      final feed = controller.feedFor(site.url, 'latest');
-      expect(feed?.error, isNull);
-      expect(feed?.topicIds, [9]);
+        final feed = controller.feedFor(site.url, 'latest');
+        expect(feed?.error, isNull);
+        expect(feed?.topicIds, [9]);
+        controller.forget(site.url);
+      }
     });
   });
 
@@ -482,28 +471,29 @@ void main() {
       await loading;
     }
 
-    for (final ids in [
-      <int>[],
-      [1, 2],
-    ]) {
-      test('reuses a backed feed containing $ids', () async {
-        await loadFeed('latest', ids);
-        final cached = controller.feedFor(site.url, 'latest');
-        controller.saveScrollRow(site.url, 'latest', 1);
+    test('reuses a backed feed with or without topics', () async {
+      for (final (index, ids) in [
+        <int>[],
+        [1, 2],
+      ].indexed) {
+        final destination = index == 0 ? 'latest' : 'hot';
+        await loadFeed(destination, ids);
+        final cached = controller.feedFor(site.url, destination);
+        controller.saveScrollRow(site.url, destination, 1);
 
         await controller.load(
           instance: site,
-          destinationId: 'latest',
-          path: '/latest.json',
+          destinationId: destination,
+          path: '/$destination.json',
           incoming: null,
         );
 
-        expect(api.requests, hasLength(1));
-        expect(controller.feedFor(site.url, 'latest'), same(cached));
-        expect(controller.scrollRowFor(site.url, 'latest'), 1);
+        expect(api.requests, hasLength(index + 1));
+        expect(controller.feedFor(site.url, destination), same(cached));
+        expect(controller.scrollRowFor(site.url, destination), 1);
         expect(store.length, ids.length);
-      });
-    }
+      }
+    });
 
     for (final otherIds in [
       <int>[3, 4],
