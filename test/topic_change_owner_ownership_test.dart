@@ -400,15 +400,15 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
   }
 
-  for (final afterCredentials in [false, true]) {
-    for (final change in [
-      'permission',
-      'selection permission',
-      'mixed authors',
-    ]) {
-      testWidgets(
-        'selected-post rechecks $change ${afterCredentials ? 'after credentials' : 'before submit'}',
-        (tester) async {
+  testWidgets(
+    'selected-post changes recheck authority before and after credential lookup',
+    (tester) async {
+      for (final afterCredentials in [false, true]) {
+        for (final change in [
+          'permission',
+          'selection permission',
+          'mixed authors',
+        ]) {
           final api = _OwnerApi();
           final auth = _GatedAuthenticator();
           final controller = await _openDialog(
@@ -444,7 +444,11 @@ void main() {
             await _submit(tester);
           }
 
-          expect(api.writes, isEmpty);
+          expect(
+            api.writes,
+            isEmpty,
+            reason: "$change after credentials=$afterCredentials",
+          );
           expect(api.refreshes, isEmpty);
           expect(find.text(_forbidden), findsOneWidget);
           expect(_picker, findsNothing);
@@ -453,11 +457,13 @@ void main() {
             controller.topicPostSelectionWriteInFlight(_siteA, 7),
             isFalse,
           );
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.linux),
-      );
-    }
-  }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
 
   testWidgets('selected-post mode reads the current selection on submit', (
     tester,
