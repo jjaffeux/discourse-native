@@ -644,15 +644,17 @@ void main() {
     expect(opened, [_externalUri]);
   });
 
-  for (final stage in [
-    MediaWebViewConfigurationStage.javaScript,
-    MediaWebViewConfigurationStage.background,
-    MediaWebViewConfigurationStage.navigation,
-  ]) {
-    for (final replace in [false, true]) {
-      testWidgets(
-        '${replace ? 'replacement' : 'disposal'} during ${stage.name} retires setup',
-        (tester) async {
+  testWidgets(
+    'each configuration stage retires setup on replacement and disposal',
+    (tester) async {
+      for (final stage in [
+        MediaWebViewConfigurationStage.javaScript,
+        MediaWebViewConfigurationStage.background,
+        MediaWebViewConfigurationStage.navigation,
+      ]) {
+        for (final replace in [false, true]) {
+          platform = FakeMediaWebViewPlatform();
+          WebViewPlatform.instance = platform;
           final gate = Completer<void>();
           platform.nextGate = (stage, gate.future);
           await tester.pumpWidget(host());
@@ -673,7 +675,11 @@ void main() {
           }
           gate.complete();
           await tester.pumpAndSettle();
-          expect(old.operations, operations);
+          expect(
+            old.operations,
+            operations,
+            reason: "${stage.name} with replacement=$replace",
+          );
           expect(old.channels, isEmpty);
           expect(
             old.documents.where(
@@ -683,8 +689,8 @@ void main() {
           );
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox.shrink());
-        },
-      );
-    }
-  }
+        }
+      }
+    },
+  );
 }
