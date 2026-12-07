@@ -121,8 +121,10 @@ void main() {
   ]) {
     for (final platform in [
       TargetPlatform.linux,
-      TargetPlatform.iOS,
       TargetPlatform.android,
+      // Both phones use the same eligibility check. Exercise iOS with every
+      // available navigation shape and a disabled account.
+      if (chat || user == _disabledUser) TargetPlatform.iOS,
     ]) {
       testWidgets('Chat navigation respects $name on ${platform.name}', (
         tester,
