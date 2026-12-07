@@ -797,10 +797,10 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      for (final link in ['[test](https://example.test)', 'google.fr']) {
-        testWidgets('link $link matches prose at text scale $scale', (
-          tester,
-        ) async {
+      testWidgets('Markdown links and fuzzy domains match prose metrics', (
+        tester,
+      ) async {
+        for (final link in ['[test](https://example.test)', 'google.fr']) {
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           await pumpField(tester, 'Before $link after');
@@ -823,10 +823,12 @@ void main() {
           )..layout();
           addTearDown(prose.dispose);
 
-          expect(renderedWidth, closeTo(prose.width, 0.01));
+          expect(renderedWidth, closeTo(prose.width, 0.01), reason: link);
           expect(tester.takeException(), isNull);
-        });
-      }
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+        }
+      });
     }
 
     testWidgets('a fuzzy domain is projected as a source-preserving link', (
