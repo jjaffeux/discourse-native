@@ -143,141 +143,149 @@ final class _Api extends FakeDiscourseApi {
 
 void main() {
   for (final action in ['desktop count', 'add', 'remove', 'summary trigger']) {
-    for (final transition in [
-      'unchanged',
-      'reconnect',
-      'connect rollback',
-      'disconnect rollback',
-    ]) {
-      testWidgets('Native rendered reaction $action owns its account after '
-          '$transition', (tester) async {
+    testWidgets(
+      'Native rendered reaction $action follows its account across transitions',
+      (tester) async {
         final desktop = action == 'desktop count';
         tester.view.physicalSize = desktop
             ? const Size(1200, 900)
             : const Size(390, 844);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        final plugins = PluginInstaller.install(
-          const PluginManifest([ReactionsModule()]),
-        );
-        addTearDown(plugins.close);
         final sent = <http.Request>[];
-        final client = MockClient((request) async {
-          sent.add(request);
-          return http.Response(jsonEncode({}), 200);
-        });
-        addTearDown(client.close);
-        final auth = _Authenticator(transition: transition)
-          ..keys[_site] = 'old-key';
-        final instances = _InstanceStore();
-        final shell = ShellController(
-          instanceStore: instances,
-          api: _Api(
-            DiscourseApi(client: client),
-            plugins,
-            mine: action == 'remove',
-          ),
-          authenticator: auth,
-          drafts: FakeDraftStore(),
-          trackers: FakeSiteTracker.reset(),
-          plugins: plugins,
+        final writer = DiscourseApi(
+          client: MockClient((request) async {
+            sent.add(request);
+            return http.Response(jsonEncode({}), 200);
+          }),
         );
-        addTearDown(shell.dispose);
-        await shell.load();
-        shell.openTopic(_topic);
-        await tester.pumpWidget(
-          ShellScope(
-            controller: shell,
-            child: MaterialApp(
-              theme: AppTheme.light.copyWith(
-                platform: desktop
-                    ? TargetPlatform.macOS
-                    : TargetPlatform.android,
-              ),
-              builder: (context, child) => DToaster(child: child!),
-              home: const Scaffold(
-                body: MainContent(layout: ShellLayout.medium),
+        addTearDown(writer.close);
+
+        for (final transition in [
+          'unchanged',
+          'reconnect',
+          'connect rollback',
+          'disconnect rollback',
+        ]) {
+          sent.clear();
+          final plugins = PluginInstaller.install(
+            const PluginManifest([ReactionsModule()]),
+          );
+          addTearDown(plugins.close);
+          final auth = _Authenticator(transition: transition)
+            ..keys[_site] = 'old-key';
+          final instances = _InstanceStore();
+          final shell = ShellController(
+            instanceStore: instances,
+            api: _Api(writer, plugins, mine: action == 'remove'),
+            authenticator: auth,
+            drafts: FakeDraftStore(),
+            trackers: FakeSiteTracker.reset(),
+            plugins: plugins,
+          );
+          addTearDown(shell.dispose);
+          await shell.load();
+          shell.openTopic(_topic);
+          await tester.pumpWidget(
+            ShellScope(
+              controller: shell,
+              child: MaterialApp(
+                theme: AppTheme.light.copyWith(
+                  platform: desktop
+                      ? TargetPlatform.macOS
+                      : TargetPlatform.android,
+                ),
+                builder: (context, child) => DToaster(child: child!),
+                home: const Scaffold(
+                  body: MainContent(layout: ShellLayout.medium),
+                ),
               ),
             ),
-          ),
-        );
-        await _repaint(tester);
-        final control = action == 'summary trigger'
-            ? find.byKey(const ValueKey('post-reaction-summary-1'))
-            : find.descendant(
-                of: find.byKey(
-                  ValueKey(
-                    desktop
-                        ? 'post-reaction-1-heart'
-                        : 'post-reaction-button-1',
-                  ),
-                ),
-                matching: find.byType(desktop ? DToggle : DButton),
-              );
-        final originalControl = tester.element(control);
-        if (transition != 'unchanged') {
-          if (transition == 'disconnect rollback') {
-            instances.rejectSignedOut = true;
-            expect(await shell.disconnectInstance(_site), isFalse);
-          } else {
-            await shell.connectCurrentInstance();
-          }
-          await shell.loadTopic(7, _topic.slug, force: true);
-          expect(
-            auth.keys[_site],
-            transition == 'reconnect' ? 'replacement-key' : 'old-key',
           );
-          expect(
-            shell.currentInstance?.user,
-            transition == 'reconnect' ? _replacement : _user,
-          );
-          expect(tester.element(control), same(originalControl));
-        }
-        await tester.tap(control);
-        await _repaint(tester);
-        if (action == 'summary trigger') {
-          final sheetButton = find.descendant(
-            of: find.byType(DSheetContent),
-            matching: find.byType(PostReactionButton),
-          );
-          if (sheetButton.evaluate().isNotEmpty) {
-            await tester.tap(sheetButton);
-            await _repaint(tester);
-          }
-        }
-        if (transition != 'unchanged') {
-          expect(sent, isEmpty);
-          if (action == 'summary trigger') {
-            expect(find.byType(DSheetContent), findsNothing);
-          }
-          shell.openTopic(_topic);
-          await shell.loadTopic(7, _topic.slug, force: true);
           await _repaint(tester);
+          final control = action == 'summary trigger'
+              ? find.byKey(const ValueKey('post-reaction-summary-1'))
+              : find.descendant(
+                  of: find.byKey(
+                    ValueKey(
+                      desktop
+                          ? 'post-reaction-1-heart'
+                          : 'post-reaction-button-1',
+                    ),
+                  ),
+                  matching: find.byType(desktop ? DToggle : DButton),
+                );
+          final originalControl = tester.element(control);
+          if (transition != 'unchanged') {
+            if (transition == 'disconnect rollback') {
+              instances.rejectSignedOut = true;
+              expect(await shell.disconnectInstance(_site), isFalse);
+            } else {
+              await shell.connectCurrentInstance();
+            }
+            await shell.loadTopic(7, _topic.slug, force: true);
+            expect(
+              auth.keys[_site],
+              transition == 'reconnect' ? 'replacement-key' : 'old-key',
+            );
+            expect(
+              shell.currentInstance?.user,
+              transition == 'reconnect' ? _replacement : _user,
+            );
+            expect(tester.element(control), same(originalControl));
+          }
           await tester.tap(control);
           await _repaint(tester);
           if (action == 'summary trigger') {
-            await tester.tap(
-              find.descendant(
-                of: find.byType(DSheetContent),
-                matching: find.byType(PostReactionButton),
-              ),
+            final sheetButton = find.descendant(
+              of: find.byType(DSheetContent),
+              matching: find.byType(PostReactionButton),
             );
+            if (sheetButton.evaluate().isNotEmpty) {
+              await tester.tap(sheetButton);
+              await _repaint(tester);
+            }
+          }
+          if (transition != 'unchanged') {
+            expect(sent, isEmpty);
+            if (action == 'summary trigger') {
+              expect(find.byType(DSheetContent), findsNothing);
+            }
+            shell.openTopic(_topic);
+            await shell.loadTopic(7, _topic.slug, force: true);
+            await _repaint(tester);
+            await tester.tap(control);
+            await _repaint(tester);
+            if (action == 'summary trigger') {
+              await tester.tap(
+                find.descendant(
+                  of: find.byType(DSheetContent),
+                  matching: find.byType(PostReactionButton),
+                ),
+              );
+              await _repaint(tester);
+            }
+          }
+          if (!desktop) {
+            await tester.tap(find.bySemanticsLabel('heart').last);
             await _repaint(tester);
           }
-        }
-        if (!desktop) {
-          await tester.tap(find.bySemanticsLabel('heart').last);
+          expect(sent.single.method, 'PUT');
+          expect(
+            sent.single.url.path,
+            '/discourse-reactions/posts/1/custom-reactions/heart/toggle.json',
+          );
+          expect(
+            sent.single.headers['user-api-key'],
+            auth.keys[_site],
+            reason: transition,
+          );
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox.shrink());
           await _repaint(tester);
         }
-        expect(sent.single.method, 'PUT');
-        expect(
-          sent.single.url.path,
-          '/discourse-reactions/posts/1/custom-reactions/heart/toggle.json',
-        );
-        expect(sent.single.headers['user-api-key'], auth.keys[_site]);
-        expect(tester.takeException(), isNull);
-      });
-    }
+      },
+    );
   }
 }
 
