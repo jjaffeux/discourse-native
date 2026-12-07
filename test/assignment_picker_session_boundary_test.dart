@@ -264,12 +264,11 @@ void main() {
     const AssignmentTarget.topic(7),
     const AssignmentTarget.post(12, topicId: 7),
   ]) {
-    for (final action in ['search', 'save', 'remove']) {
-      for (final disconnect in [false, true]) {
-        testWidgets(
-          '${target.type.name} $action refuses an open picker after '
-          '${disconnect ? 'disconnect and reconnect' : 'account replacement'}',
-          (tester) async {
+    testWidgets(
+      '${target.type.name} picker actions reject account replacement',
+      (tester) async {
+        for (final disconnect in [false, true]) {
+          for (final action in ['search', 'save', 'remove']) {
             final fixture = await _fixture(tester, target: target);
             await tester.pumpWidget(fixture.host());
             await _openAndSelect(tester);
@@ -292,7 +291,7 @@ void main() {
             await _act(tester, action);
 
             fixture.expectNoCalls();
-            expect(find.text(_forbidden), findsOneWidget);
+            expect(find.text(_forbidden), findsOneWidget, reason: action);
             expect(find.byType(AssignmentEditor), findsOneWidget);
             await _close(tester);
 
@@ -301,10 +300,12 @@ void main() {
             fixture.clearCalls();
             await _act(tester, action);
             _expectAction(fixture, action, apiKey: 'api-key');
-          },
-        );
-      }
-    }
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpAndSettle();
+          }
+        }
+      },
+    );
 
     testWidgets('${target.type.name} actions use the opening account', (
       tester,
