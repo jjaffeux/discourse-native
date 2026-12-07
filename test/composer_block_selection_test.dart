@@ -467,19 +467,21 @@ void main() {
     );
   }
 
-  for (final entry in _blocks.entries) {
-    final variedGaps = {
-      'table',
-      'event',
-      'quote',
-      'poll',
-      'code',
-    }.contains(entry.key);
-    testWidgets(
-      '${entry.key} mobile backspace across block gaps selects before deleting',
-      (tester) async {
+  testWidgets(
+    'mobile backspace across block gaps selects before deleting each component',
+    (tester) async {
+      ComposerController? mounted;
+      for (final entry in _blocks.entries) {
+        final variedGaps = {
+          'table',
+          'event',
+          'quote',
+          'poll',
+          'code',
+        }.contains(entry.key);
         String draft(String gap) => 'Before\n\n${entry.value}${gap}After';
-        final composer = await _pump(tester, draft('\n'));
+        final composer = await _pump(tester, draft('\n'), existing: mounted);
+        mounted = composer;
 
         for (final gap in [
           '\n',
@@ -487,7 +489,7 @@ void main() {
         ]) {
           final source = draft(gap);
           final caret = source.indexOf('After');
-          final reason = 'gap code units: ${gap.codeUnits}';
+          final reason = '${entry.key}, gap code units: ${gap.codeUnits}';
           composer.text.value = TextEditingValue(
             text: source,
             selection: TextSelection.collapsed(offset: caret),
@@ -528,10 +530,10 @@ void main() {
           );
           expect(tester.takeException(), isNull, reason: reason);
         }
-      },
-      variant: _phonePlatforms,
-    );
-  }
+      }
+    },
+    variant: _phonePlatforms,
+  );
 
   testWidgets(
     'mobile backspace removes adjacent dates without source fragments',
@@ -800,11 +802,11 @@ void main() {
   const boundaryKinds = {'table', 'poll', 'event', 'quote'};
   const fenceKinds = {'code', 'mermaid'};
   const mediaKinds = {'image', 'gallery'};
-  for (final first in _blocks.entries) {
-    testWidgets(
-      '${first.key} keeps structural spacing before adjacent blocks',
-      (tester) async {
-        ComposerController? composer;
+  testWidgets(
+    'each component keeps structural spacing before adjacent blocks',
+    (tester) async {
+      ComposerController? composer;
+      for (final first in _blocks.entries) {
         for (final second in _blocks.entries) {
           final sameKind = first.key == second.key;
           final boundary =
@@ -859,9 +861,9 @@ void main() {
           expect(editor.text.text, source, reason: caseName);
           expect(tester.takeException(), isNull, reason: caseName);
         }
-      },
-    );
-  }
+      }
+    },
+  );
 
   testWidgets('lists stay on their own side of a poll boundary', (
     tester,

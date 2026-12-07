@@ -52,12 +52,13 @@ void main() {
     'code': '```text\nFirst destination\nLast destination\n```',
     'plugin poll': '[poll]\n* Train\n* Plane\n[/poll]',
   };
-  for (final entry in components.entries) {
-    testWidgets(
-      'a short composer reveals its last ${entry.key} and following text',
-      (tester) async {
-        final harness = await _Harness.create();
-        final composer = harness.composer;
+  testWidgets(
+    'a short composer reveals its last block and following text',
+    (tester) async {
+      final harness = await _Harness.create();
+      final composer = harness.composer;
+
+      for (final entry in components.entries) {
         final source = '${'Travel plans\n\n' * 8}${entry.value}';
         composer.text.value = TextEditingValue(
           text: source,
@@ -72,7 +73,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         await _expectEndVisible(tester, composer);
-        expect(composer.raw, '$source\n\n$_lastParagraph');
+        expect(composer.raw, '$source\n\n$_lastParagraph', reason: entry.key);
         composer.text.value = TextEditingValue(
           text: '$source\n\n$_formerMember',
           selection: const TextSelection.collapsed(offset: 0),
@@ -80,14 +81,14 @@ void main() {
         await tester.pumpAndSettle();
         await _expectEndVisible(tester, composer);
         await tester.pumpWidget(const SizedBox.shrink());
-      },
-      // Theme.platform alone does not select the platform's default density.
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+      }
+    },
+    // Theme.platform alone does not select the platform's default density.
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets('resizing and table edits keep the final line reachable', (
     tester,
