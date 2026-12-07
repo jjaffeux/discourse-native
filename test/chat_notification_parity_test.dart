@@ -5,7 +5,7 @@ import 'package:discourse_native/src/plugins/chat/chat_channel.dart';
 import 'package:discourse_native/src/plugins/chat/chat_header_button.dart';
 import 'package:discourse_native/src/plugins/chat/chat_plugin_data.dart';
 import 'package:discourse_native/src/shell/desktop_header_menu.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,30 +25,31 @@ void main() {
 
   // ChatHeaderIconUnreadIndicator applies these preferences to the web's
   // aggregate count; Native's desktop and mobile Chat navigation must agree.
-  for (final (preference, ordinaryOnly, dnd, label, dot) in [
-    (ChatHeaderIndicatorPreference.allNew, true, false, null, true),
-    (ChatHeaderIndicatorPreference.allNew, false, false, '17', false),
-    (
-      ChatHeaderIndicatorPreference.directMessagesAndMentions,
-      true,
-      false,
-      null,
-      false,
-    ),
-    (
-      ChatHeaderIndicatorPreference.directMessagesAndMentions,
-      false,
-      false,
-      '17',
-      false,
-    ),
-    (ChatHeaderIndicatorPreference.onlyMentions, false, false, '5', false),
-    (ChatHeaderIndicatorPreference.never, false, false, null, false),
-    (ChatHeaderIndicatorPreference.allNew, false, true, null, false),
-  ]) {
-    testWidgets(
-      'Chat navigation: ${preference.name}, ordinary=$ordinaryOnly, DND=$dnd',
-      (tester) async {
+  testWidgets(
+    'Chat navigation applies all unread indicator preferences',
+    (tester) async {
+      for (final (preference, ordinaryOnly, dnd, label, dot) in [
+        (ChatHeaderIndicatorPreference.allNew, true, false, null, true),
+        (ChatHeaderIndicatorPreference.allNew, false, false, '17', false),
+        (
+          ChatHeaderIndicatorPreference.directMessagesAndMentions,
+          true,
+          false,
+          null,
+          false,
+        ),
+        (
+          ChatHeaderIndicatorPreference.directMessagesAndMentions,
+          false,
+          false,
+          '17',
+          false,
+        ),
+        (ChatHeaderIndicatorPreference.onlyMentions, false, false, '5', false),
+        (ChatHeaderIndicatorPreference.never, false, false, null, false),
+        (ChatHeaderIndicatorPreference.allNew, false, true, null, false),
+      ]) {
+        SharedPreferences.setMockInitialValues({});
         final mobile = defaultTargetPlatform == TargetPlatform.iOS;
         final user = DiscourseUser(
           id: 7,
@@ -76,8 +77,9 @@ void main() {
             mobile ? 'chat-mobile-unread-badge' : 'chat-sidebar-unread-badge',
           ),
         );
+        final scenario = '${preference.name}, ordinary=$ordinaryOnly, DND=$dnd';
         if (label != null) {
-          expect(badge, findsOneWidget);
+          expect(badge, findsOneWidget, reason: scenario);
           expect(tester.widget(badge), isA<DBadge>());
           expect(
             find.descendant(of: badge, matching: find.text(label)),
@@ -86,7 +88,7 @@ void main() {
         } else if (dot) {
           expect(tester.widget(badge), isA<DNotificationDot>());
         } else {
-          expect(badge, findsNothing);
+          expect(badge, findsNothing, reason: scenario);
         }
         expect(
           find.byKey(ChatHeaderButton.buttonKey),
@@ -101,13 +103,15 @@ void main() {
           !mobile && dot ? findsOneWidget : findsNothing,
         );
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
 
   testWidgets('header menu uses a dot for public unreads and sums DM urgency', (
     tester,
