@@ -263,43 +263,43 @@ void main() {
     // Each prefix leaves a delimiter the highlighter pairs with nothing, since
     // a mark cannot span a paragraph or a fence. Paired across them, it takes
     // the closer of the span below and hides that span from the toolbar.
-    for (final (prefix, source, mark, kind, toggled) in const [
-      (
-        'Pass **kwargs through.\n\n',
-        'Some **bold words** here',
-        ComposerMark.bold,
-        '**',
-        'Some **bold** words here',
-      ),
-      (
-        'Costs 2*3 today.\n\n',
-        'Some *ital words* here',
-        ComposerMark.italic,
-        '*',
-        'Some *ital* words here',
-      ),
-      // No blank line: only the fence separates the two blocks.
-      (
-        'Pass **kwargs\n```\ncode\n```\n',
-        'Some **bold words** here',
-        ComposerMark.bold,
-        '**',
-        'Some **bold** words here',
-      ),
-      (
-        'Costs 2~~3 today.\n\n',
-        'Some ~~struck words~~ here',
-        null,
-        '~~',
-        'Some ~~struck~~ words here',
-      ),
-    ]) {
-      test('${prefix.trim()} / $source', () {
+    test('earlier unmatched delimiters leave each active mark editable', () {
+      for (final (prefix, source, mark, kind, toggled) in const [
+        (
+          'Pass **kwargs through.\n\n',
+          'Some **bold words** here',
+          ComposerMark.bold,
+          '**',
+          'Some **bold** words here',
+        ),
+        (
+          'Costs 2*3 today.\n\n',
+          'Some *ital words* here',
+          ComposerMark.italic,
+          '*',
+          'Some *ital* words here',
+        ),
+        // No blank line: only the fence separates the two blocks.
+        (
+          'Pass **kwargs\n```\ncode\n```\n',
+          'Some **bold words** here',
+          ComposerMark.bold,
+          '**',
+          'Some **bold** words here',
+        ),
+        (
+          'Costs 2~~3 today.\n\n',
+          'Some ~~struck words~~ here',
+          null,
+          '~~',
+          'Some ~~struck~~ words here',
+        ),
+      ]) {
         final value = selection('$prefix$source', 'words');
         expect(composerSelectionHasFormat(value, kind), isTrue);
 
         final cleared = clearComposerInlineFormatting(value, kind: kind);
-        expect(cleared.text, '$prefix$toggled');
+        expect(cleared.text, '$prefix$toggled', reason: source);
         expect(cleared.selection.textInside(cleared.text), 'words');
         if (mark != null) {
           expect(toggleComposerInlineMark(value, mark), cleared);
@@ -315,8 +315,8 @@ void main() {
           ).text,
           '$prefix${source.replaceFirst(whole, whole.replaceAll(kind, ''))}',
         );
-      });
-    }
+      }
+    });
 
     test('an unclosed tag in an earlier paragraph does not hide a tag', () {
       final value = selection(
