@@ -14,15 +14,6 @@ class GlobalSearchScopeFilterView extends StatefulWidget {
 class _GlobalSearchScopeFilterViewState
     extends State<GlobalSearchScopeFilterView> {
   GlobalSearchFilter? _editor;
-  final _filterFocus = FocusNode(debugLabel: 'Search filters');
-  final _filterQuery = TextEditingController();
-
-  @override
-  void dispose() {
-    _filterFocus.dispose();
-    _filterQuery.dispose();
-    super.dispose();
-  }
 
   void _back() => setState(() => _editor = null);
 
@@ -64,27 +55,11 @@ class _GlobalSearchScopeFilterViewState
         );
       }
       final conditions = controller.conditions;
-      final query = _filterQuery.text.trim().toLowerCase();
       return DScrollArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DSheetHeader(
-              children: [
-                SheetSearch(
-                  inputKey: const ValueKey('phone-search-filter-field'),
-                  focusNode: _filterFocus,
-                  controller: _filterQuery,
-                  hintText: context.l10n.addAFilter,
-                  onChanged: (_) => setState(() {}),
-                ),
-              ],
-            ),
-            for (final filter in controller.availableFilters.where(
-              (filter) =>
-                  filter.label.toLowerCase().contains(query) ||
-                  filter.id.toLowerCase().startsWith(query),
-            ))
+            for (final filter in controller.availableFilters)
               Builder(
                 builder: (context) {
                   final index = conditions.indexWhere(

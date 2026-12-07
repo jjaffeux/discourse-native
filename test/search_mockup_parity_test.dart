@@ -261,7 +261,7 @@ void main() {
     },
   );
 
-  testWidgets('phone scope filter search narrows the available rows', (
+  testWidgets('phone Search opens a filter editor directly from its choices', (
     tester,
   ) async {
     final shell = createGlobalSearchFixtureController();
@@ -285,13 +285,25 @@ void main() {
     final username = find.byKey(const ValueKey('phone-search-filter-userName'));
     expect(group, findsOneWidget);
     expect(username, findsOneWidget);
-    await tester.enterText(
-      find.byKey(const ValueKey('phone-search-filter-field')),
-      'username',
-    );
+    expect(find.byType(EditableText), findsNothing);
+
+    await tester.tap(username);
     await tester.pumpAndSettle();
-    expect(group, findsNothing);
-    expect(username, findsOneWidget);
+    final field = find.byKey(const ValueKey('global-search-filter-value'));
+    await tester.enterText(field, 'alice');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byKey(const ValueKey('global-search-filter-apply')));
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pumpAndSettle();
+
+    expect(controller.conditions.single.filterId, 'userName');
+    expect(controller.conditions.single.value, ['alice']);
+    expect(
+      find.descendant(of: username, matching: find.text('alice')),
+      findsOneWidget,
+    );
+    expect(group, findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
