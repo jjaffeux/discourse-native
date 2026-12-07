@@ -969,58 +969,47 @@ void main() {
         },
       );
 
-      test('a late page for an evicted group does not repopulate it', () async {
-        final started = Completer<void>();
-        final transport = _ControlledGroupTransport()
-          ..onGet = (_) {
-            if (!started.isCompleted) started.complete();
-          };
-        final release = kind.hold(transport);
-        addTearDown(() => release(1));
-        final credentials = FakeApiCredentialReader()..keys[_site] = 'key';
-        final controller = _controller(transport, credentials: credentials);
-        addTearDown(controller.dispose);
-        final loading = kind.load(controller, _connectedInstance, 'old');
-        await started.future;
-        for (var index = 0; index < 16; index++) {
-          kind.respond(transport, index + 10);
-          await kind.load(controller, _connectedInstance, 'group-$index');
-        }
-        release(1);
-        await loading;
-
-        expect(kind.ids(controller, _site, 'old'), isEmpty);
-        for (var index = 0; index < 16; index++) {
-          expect(kind.ids(controller, _site, 'group-$index'), [index + 10]);
-        }
-      });
-
       test(
-        'evicts request ownership so a late page cannot replace a reload',
+        'late pages cannot repopulate an evicted group or replace its reload',
         () async {
-          final started = Completer<void>();
-          final transport = _ControlledGroupTransport()
-            ..onGet = (_) {
-              if (!started.isCompleted) started.complete();
-            };
-          final release = kind.hold(transport);
-          addTearDown(() => release(1));
-          final credentials = FakeApiCredentialReader()..keys[_site] = 'key';
-          final controller = _controller(transport, credentials: credentials);
-          addTearDown(controller.dispose);
-          final loading = kind.load(controller, _connectedInstance, 'old');
-          await started.future;
-          for (var index = 0; index < 16; index++) {
-            kind.respond(transport, index + 10);
-            await kind.load(controller, _connectedInstance, 'group-$index');
-          }
-          kind.respond(transport, 100);
-          await kind.load(controller, _connectedInstance, 'old');
-          release(1);
-          await loading;
+          for (final reload in [false, true]) {
+            final started = Completer<void>();
+            final transport = _ControlledGroupTransport()
+              ..onGet = (_) {
+                if (!started.isCompleted) started.complete();
+              };
+            final release = kind.hold(transport);
+            addTearDown(() => release(1));
+            final credentials = FakeApiCredentialReader()..keys[_site] = 'key';
+            final controller = _controller(transport, credentials: credentials);
+            addTearDown(controller.dispose);
+            final loading = kind.load(controller, _connectedInstance, 'old');
+            await started.future;
+            for (var index = 0; index < 16; index++) {
+              kind.respond(transport, index + 10);
+              await kind.load(controller, _connectedInstance, 'group-$index');
+            }
+            if (reload) {
+              kind.respond(transport, 100);
+              await kind.load(controller, _connectedInstance, 'old');
+            }
+            release(1);
+            await loading;
 
-          expect(kind.ids(controller, _site, 'old'), [100]);
-          expect(kind.requests(transport), 18);
+            expect(
+              kind.ids(controller, _site, 'old'),
+              reload ? [100] : isEmpty,
+            );
+            if (reload) {
+              expect(kind.requests(transport), 18);
+            } else {
+              for (var index = 0; index < 16; index++) {
+                expect(kind.ids(controller, _site, 'group-$index'), [
+                  index + 10,
+                ]);
+              }
+            }
+          }
         },
       );
     });
