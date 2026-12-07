@@ -134,10 +134,10 @@ void main() {
     );
   }
 
-  for (final width in [320.0, 390.0]) {
-    testWidgets(
-      'mobile header fits large counts at $width and 200%',
-      (tester) async {
+  testWidgets(
+    'large mobile header counts fit both widths at 200% text',
+    (tester) async {
+      for (final width in [320.0, 390.0]) {
         tester.platformDispatcher.textScaleFactorTestValue = 2;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await _pump(tester, mentionCount: 128, bellCount: 128, width: width);
@@ -162,13 +162,15 @@ void main() {
           expect(rect.left, greaterThanOrEqualTo(0));
           expect(rect.right, lessThanOrEqualTo(width));
         }
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets('unread chat has one descriptive keyboard button', (
     tester,
