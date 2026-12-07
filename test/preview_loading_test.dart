@@ -164,11 +164,11 @@ void main() {
       },
     );
 
-    for (final oldFirst in [true, false]) {
-      for (final oldFails in [true, false]) {
-        test(
-          '${card ? 'card' : 'likers'} retired response oldFirst=$oldFirst oldFails=$oldFails cannot finish successor',
-          () async {
+    test(
+      '${card ? 'card' : 'likers'} retired responses cannot finish a successor',
+      () async {
+        for (final oldFirst in [true, false]) {
+          for (final oldFails in [true, false]) {
             final f = _Fixture();
             final old = card ? f.card('Sam') : f.likers();
             await pumpEventQueue();
@@ -226,11 +226,12 @@ void main() {
                   ? f.store.read<UserCard>(_site, 'sam')
                   : f.store.read<PostLikers>(_site, 12),
               same(card ? _newCard : _likers),
+              reason: 'older arrives first: $oldFirst, older fails: $oldFails',
             );
-          },
-        );
-      }
-    }
+          }
+        }
+      },
+    );
   }
 
   for (final card in [true, false]) {
