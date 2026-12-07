@@ -243,20 +243,24 @@ const example = "import 'shell_controller.dart';";
       );
     });
 
-    for (final sources in <Map<String, String>>[
-      {},
-      {_owner: "import 'missing.dart';"},
-      {_owner: "export 'missing.dart';"},
-      {_owner: "part of 'missing.dart';"},
-      {_owner: "part 'missing.dart';"},
-    ]) {
-      test('fails explicitly for missing expected source $sources', () {
+    test('reports missing source files for every supported directive', () {
+      for (final sources in <Map<String, String>>[
+        {},
+        {_owner: "import 'missing.dart';"},
+        {_owner: "export 'missing.dart';"},
+        {_owner: "part of 'missing.dart';"},
+        {_owner: "part 'missing.dart';"},
+      ]) {
         final diagnostic = _check(sources).join('\n');
         expect(diagnostic, contains(_owner));
-        expect(diagnostic, contains('Missing expected local source'));
+        expect(
+          diagnostic,
+          contains('Missing expected local source'),
+          reason: '$sources',
+        );
         expect(diagnostic, contains('Restore the source or update'));
-      });
-    }
+      }
+    });
 
     test(
       'fails when a declared shell authority source moves or disappears',
