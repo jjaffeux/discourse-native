@@ -225,50 +225,53 @@ void main() {
       afterCooldown.release();
     });
 
-    for (final scenario in cooldownCases) {
-      test('pauses media and related origins ${scenario.name}', () async {
-        final scheduler = ManualScheduler();
-        var now = DateTime.utc(2026, 8, 24, 12).add(scenario.clockSkew);
-        final coordinator = MediaRequestCoordinator(
-          clock: () => now,
-          cooldownFactory: () => OriginCooldown(
-            clock: scheduler.now,
-            timerFactory: scheduler.createTimer,
-          ),
-        );
-        addTearDown(coordinator.close);
-        final cdn = Uri.parse('https://cdn.example/avatar.png');
-        final forum = Uri.parse('https://forum.example/users/1');
-        final active = await coordinator.acquire(cdn, relatedUrl: forum);
-
-        active.rateLimited(scenario.headers);
-        active.release();
-
-        now = now.add(const Duration(days: 1));
-        for (final url in [cdn, forum]) {
-          await expectLater(
-            coordinator.acquire(url),
-            throwsA(
-              isA<MediaOriginRateLimitedException>()
-                  .having((error) => error.origin, 'origin', url.origin)
-                  .having(
-                    (error) => error.retryAfter,
-                    'retryAfter',
-                    const Duration(seconds: 30),
-                  ),
+    test(
+      'media cooldown pauses the originating and related requests',
+      () async {
+        for (final scenario in cooldownCases) {
+          final scheduler = ManualScheduler();
+          var now = DateTime.utc(2026, 8, 24, 12).add(scenario.clockSkew);
+          final coordinator = MediaRequestCoordinator(
+            clock: () => now,
+            cooldownFactory: () => OriginCooldown(
+              clock: scheduler.now,
+              timerFactory: scheduler.createTimer,
             ),
           );
-        }
+          addTearDown(coordinator.close);
+          final cdn = Uri.parse('https://cdn.example/avatar.png');
+          final forum = Uri.parse('https://forum.example/users/1');
+          final active = await coordinator.acquire(cdn, relatedUrl: forum);
 
-        now = now.subtract(const Duration(days: 2));
-        scheduler.advance(const Duration(seconds: 30));
-        for (final url in [cdn, forum]) {
-          final afterCooldown = await coordinator.acquire(url);
-          afterCooldown.release();
+          active.rateLimited(scenario.headers);
+          active.release();
+
+          now = now.add(const Duration(days: 1));
+          for (final url in [cdn, forum]) {
+            await expectLater(
+              coordinator.acquire(url),
+              throwsA(
+                isA<MediaOriginRateLimitedException>()
+                    .having((error) => error.origin, 'origin', url.origin)
+                    .having(
+                      (error) => error.retryAfter,
+                      'retryAfter',
+                      const Duration(seconds: 30),
+                    ),
+              ),
+            );
+          }
+
+          now = now.subtract(const Duration(days: 2));
+          scheduler.advance(const Duration(seconds: 30));
+          for (final url in [cdn, forum]) {
+            final afterCooldown = await coordinator.acquire(url);
+            afterCooldown.release();
+          }
+          expect(scheduler.activeTimerCount, 0, reason: scenario.name);
         }
-        expect(scheduler.activeTimerCount, 0);
-      });
-    }
+      },
+    );
 
     test('close rejects queued work and makes an active lease inert', () async {
       final scheduler = ManualScheduler();
@@ -372,8 +375,8 @@ void main() {
       },
     );
 
-    for (final scenario in cooldownCases) {
-      test('holds queued requests ${scenario.name}', () async {
+    test('queued API requests honor each rate-limit cooldown', () async {
+      for (final scenario in cooldownCases) {
         final scheduler = ManualScheduler();
         var now = DateTime.utc(2026, 8, 24, 12).add(scenario.clockSkew);
         final coordinator = DiscourseRequestCoordinator(
@@ -406,9 +409,9 @@ void main() {
         scheduler.advance(const Duration(seconds: 1));
         expect(sent, isTrue);
         expect((await queued).statusCode, 200);
-        expect(scheduler.activeTimerCount, 0);
-      });
-    }
+        expect(scheduler.activeTimerCount, 0, reason: scenario.name);
+      }
+    });
 
     for (final refusal in [
       (
@@ -564,14 +567,14 @@ void main() {
       );
     });
 
-    for (final header in [
-      null,
-      '',
-      '-1',
-      'not a date',
-      'Wed, 24 NotAMonth 2026 12:00:00 GMT',
-    ]) {
-      test('an unreadable Retry-After "$header" uses the body delay', () {
+    test('each unreadable Retry-After value uses the response body delay', () {
+      for (final header in [
+        null,
+        '',
+        '-1',
+        'not a date',
+        'Wed, 24 NotAMonth 2026 12:00:00 GMT',
+      ]) {
         expect(
           DiscourseRequestCoordinator.explicitRetryAfter(
             http.Response(
@@ -584,9 +587,10 @@ void main() {
             ),
           ),
           const Duration(seconds: 42),
+          reason: "$header",
         );
-      });
-    }
+      }
+    });
 
     test('honors an HTTP-date Retry-After before the body delay', () {
       final response = http.Response(
