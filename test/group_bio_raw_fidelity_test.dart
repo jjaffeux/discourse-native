@@ -17,10 +17,11 @@ const _raw = '    puts "hello"\n\nParagraph with a hard break  \n\n';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final editBio in [false, true]) {
-    testWidgets(
-      'Manage profile saves ${editBio ? 'typed' : 'loaded'} raw bio without changing its Markdown',
-      (tester) async {
+  testWidgets(
+    'Manage profile preserves loaded and typed biography Markdown',
+    (tester) async {
+      for (final editBio in [false, true]) {
+        SharedPreferences.setMockInitialValues({});
         final api = _GroupApi(editBio ? 'Existing description' : _raw);
         await pumpShell(
           tester,
@@ -73,14 +74,16 @@ void main() {
           _raw,
         );
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 class _GroupApi extends FakeDiscourseApi {
