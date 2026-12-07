@@ -387,10 +387,10 @@ void main() {
         expect(fixture.chat.channelSettingsWriteInFlight(_site, 9), isFalse);
       });
 
-      for (final fails in [false, true]) {
-        test(
-          'retired $kind ${fails ? 'failure' : 'response'} leaves a replacement write alone',
-          () async {
+      test(
+        'each retired $kind outcome leaves a replacement write alone',
+        () async {
+          for (final fails in [false, true]) {
             const failure = WriteException(WriteFailure.forbidden);
             final fixture = _Fixture(
               metadataResponse: _original.withThreadingEnabled(true),
@@ -420,7 +420,7 @@ void main() {
             (statusWrite ? fixture.statusGate : fixture.metadataGate)
                 .complete();
             await retired;
-            expect(fixture.channel, current);
+            expect(fixture.channel, current, reason: 'fails=$fails');
             expect(fixture.chat.channelSettingsWriteInFlight(_site, 9), isTrue);
 
             (statusWrite ? fixture.metadataGate : fixture.statusGate)
@@ -436,9 +436,9 @@ void main() {
                   ? _original.withThreadingEnabled(true)
                   : _original.withRemoteStatus(ChatChannelStatus.closed),
             );
-          },
-        );
-      }
+          }
+        },
+      );
     }
 
     test(
