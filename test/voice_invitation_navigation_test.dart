@@ -42,34 +42,32 @@ void main() {
     PluginLinkOrigin.mainPanelNewTab,
     PluginLinkOrigin.secondaryPanelNewTab,
   ]) {
-    for (final target in [_firstSite, _secondSite]) {
-      test(
-        '${origin.name} keeps the source when opening ${target.url}',
-        () async {
-          final harness = _Harness();
-          final source = harness.host.currentContent;
-          var navigated = 0;
+    test('${origin.name} keeps its source when opening either forum', () async {
+      for (final target in [_firstSite, _secondSite]) {
+        SharedPreferences.setMockInitialValues({});
+        final harness = _Harness();
+        final source = harness.host.currentContent;
+        var navigated = 0;
 
-          expect(
-            await harness.shell.openPluginUrl(
-              '${target.url}$_invitation',
-              origin: origin,
-              onNavigated: () => navigated++,
-            ),
-            isTrue,
-          );
+        expect(
+          await harness.shell.openPluginUrl(
+            '${target.url}$_invitation',
+            origin: origin,
+            onNavigated: () => navigated++,
+          ),
+          isTrue,
+        );
 
-          expect(harness.host.currentSite?.url, _firstSite.url);
-          expect(harness.host.currentContent, same(source));
-          expect(harness.host.pushed.single.siteUrl, target.url);
-          expect(harness.host.pushed.single.origin, origin);
-          expect(navigated, 0);
-          expect(harness.controller.call, isNull);
-          expect(harness.transport.writes, isEmpty);
-          expect(await harness.inviterOnNextJoin(siteUrl: target.url), 'older');
-        },
-      );
-    }
+        expect(harness.host.currentSite?.url, _firstSite.url);
+        expect(harness.host.currentContent, same(source));
+        expect(harness.host.pushed.single.siteUrl, target.url);
+        expect(harness.host.pushed.single.origin, origin);
+        expect(navigated, 0);
+        expect(harness.controller.call, isNull);
+        expect(harness.transport.writes, isEmpty);
+        expect(await harness.inviterOnNextJoin(siteUrl: target.url), 'older');
+      }
+    });
   }
 
   for (final origin in [
@@ -157,10 +155,11 @@ void main() {
   );
 
   for (final boundary in ['directory', 'room']) {
-    for (final changed in ['source account', 'target account', 'tab']) {
-      test(
-        '$changed during background $boundary loading retires the link',
-        () async {
+    test(
+      'background $boundary loading retires when either account or the tab changes',
+      () async {
+        for (final changed in ['source account', 'target account', 'tab']) {
+          SharedPreferences.setMockInitialValues({});
           final harness = _Harness();
           final response = harness.hold(boundary);
           final opening = harness.shell.openPluginUrl(
@@ -186,9 +185,9 @@ void main() {
             await harness.inviterOnNextJoin(siteUrl: _secondSite.url),
             isNull,
           );
-        },
-      );
-    }
+        }
+      },
+    );
 
     test('a forum switch during $boundary loading retires the link', () async {
       final harness = _Harness();
@@ -294,45 +293,49 @@ void main() {
       );
     }
 
-    for (final retirement in [
-      'controller',
-      'account',
-      'removal',
-      'disconnect',
-    ]) {
-      test('$retirement during $boundary loading retires the link', () async {
-        final harness = _Harness();
-        final response = harness.hold(boundary);
-        final opening = harness.shell.openPluginUrl(_invitation);
-        await response.started.future;
+    test(
+      '$boundary loading retires on account and controller changes',
+      () async {
+        for (final retirement in [
+          'controller',
+          'account',
+          'removal',
+          'disconnect',
+        ]) {
+          SharedPreferences.setMockInitialValues({});
+          final harness = _Harness();
+          final response = harness.hold(boundary);
+          final opening = harness.shell.openPluginUrl(_invitation);
+          await response.started.future;
 
-        switch (retirement) {
-          case 'controller':
-            harness.controller.forget(_firstSite.url);
-          case 'account':
-            // Same URL, user and connected state; only the account lease
-            // reveals that credentials have been retired and replaced.
-            harness.requests.forget(_firstSite.url);
-            harness.requests.apiKeys[_firstSite.url] = 'replacement-key';
-          case 'removal':
-            harness.host.sites.removeAt(0);
-          case 'disconnect':
-            harness.host.sites[0] = PluginRouteSite(
-              url: _firstSite.url,
-              title: _firstSite.title,
-              isConnected: false,
-            );
-        }
-        response.release();
+          switch (retirement) {
+            case 'controller':
+              harness.controller.forget(_firstSite.url);
+            case 'account':
+              // Same URL, user and connected state; only the account lease
+              // reveals that credentials have been retired and replaced.
+              harness.requests.forget(_firstSite.url);
+              harness.requests.apiKeys[_firstSite.url] = 'replacement-key';
+            case 'removal':
+              harness.host.sites.removeAt(0);
+            case 'disconnect':
+              harness.host.sites[0] = PluginRouteSite(
+                url: _firstSite.url,
+                title: _firstSite.title,
+                isConnected: false,
+              );
+          }
+          response.release();
 
-        expect(await opening, isTrue);
-        expect(harness.host.pushed, isEmpty);
-        if (boundary == 'directory') {
-          expect(harness.transport.reads, hasLength(1));
+          expect(await opening, isTrue);
+          expect(harness.host.pushed, isEmpty);
+          if (boundary == 'directory') {
+            expect(harness.transport.reads, hasLength(1));
+          }
+          expect(await harness.inviterOnNextJoin(), isNull);
         }
-        expect(await harness.inviterOnNextJoin(), isNull);
-      });
-    }
+      },
+    );
 
     test(
       'controller close during $boundary loading handles cancellation',
