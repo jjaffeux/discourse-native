@@ -21,47 +21,51 @@ const _platforms = TargetPlatformVariant({
 });
 
 void main() {
-  for (final (source, hour, minute, second) in [
-    (_paris, 9, 0, 0),
-    ('2026-10-02T07:00:42.123456Z', 9, 0, 42),
-    ('2026-10-02 09:00', 9, 0, 0),
-    ('2026-10-01T23:30Z', 1, 30, 0),
-    ('2026-10-25T02:30:41.123456+02:00', 2, 30, 41),
-    ('2026-10-25T02:30:41.123456+01:00', 2, 30, 41),
-  ]) {
-    testWidgets('unchanged Native picker preserves $source exactly', (
-      tester,
-    ) async {
-      final ports = await _open(tester, source);
-      final local = eventDate(
-        source,
-        zones: ports.zones,
-        timezone: 'Europe/Paris',
-        showLocalTime: true,
-      )!;
-      final original = local.toUtc();
-      await _choose(tester);
-      expect(
-        tester.widget<DDatePicker>(find.byKey(_date)).value,
-        DCalendarDate.fromDateTime(local),
-      );
-      expect(
-        tester.widget<DTimeInput>(find.byKey(_time)).initialValue,
-        DTimeValue(hour: hour, minute: minute, second: second),
-      );
-      await _accept(tester);
-      expect(_value(tester), source);
-      expect(
-        eventDate(
-          _value(tester),
+  testWidgets(
+    'unchanged Native picker preserves each original timezone value',
+    (tester) async {
+      for (final (source, hour, minute, second) in [
+        (_paris, 9, 0, 0),
+        ('2026-10-02T07:00:42.123456Z', 9, 0, 42),
+        ('2026-10-02 09:00', 9, 0, 0),
+        ('2026-10-01T23:30Z', 1, 30, 0),
+        ('2026-10-25T02:30:41.123456+02:00', 2, 30, 41),
+        ('2026-10-25T02:30:41.123456+01:00', 2, 30, 41),
+      ]) {
+        final ports = await _open(tester, source);
+        final local = eventDate(
+          source,
           zones: ports.zones,
           timezone: 'Europe/Paris',
-        )!.toUtc(),
-        original,
-      );
-      expect(tester.takeException(), isNull);
-    }, variant: _platforms);
-  }
+          showLocalTime: true,
+        )!;
+        final original = local.toUtc();
+        await _choose(tester);
+        expect(
+          tester.widget<DDatePicker>(find.byKey(_date)).value,
+          DCalendarDate.fromDateTime(local),
+        );
+        expect(
+          tester.widget<DTimeInput>(find.byKey(_time)).initialValue,
+          DTimeValue(hour: hour, minute: minute, second: second),
+        );
+        await _accept(tester);
+        expect(_value(tester), source, reason: source);
+        expect(
+          eventDate(
+            _value(tester),
+            zones: ports.zones,
+            timezone: 'Europe/Paris',
+          )!.toUtc(),
+          original,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: _platforms,
+  );
 
   testWidgets('end and recurrence pickers use the event timezone', (
     tester,
