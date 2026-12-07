@@ -35,79 +35,89 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('activity pagination through the account API', () {
-    for (final scenario in [
-      (
-        name: 'one non-object slot',
-        rows: <Object?>[null, for (var id = 1; id < 30; id++) _activityRow(id)],
-        topicIds: [for (var id = 1; id < 30; id++) id],
-      ),
-      (
-        name: 'mixed malformed and duplicate rows',
-        rows: <Object?>[
-          ..._unusableRows,
-          ...List.filled(30 - _unusableRows.length, _activityRow(1)),
-        ],
-        topicIds: [1],
-      ),
-      (
-        name: 'only non-object rows',
-        rows: List<Object?>.generate(
-          30,
-          (index) => _nonObjectRows[index % _nonObjectRows.length],
-        ),
-        topicIds: <int>[],
-      ),
-      (
-        name: 'all unusable rows',
-        rows: List<Object?>.generate(
-          30,
-          (index) => _unusableRows[index % _unusableRows.length],
-        ),
-        topicIds: <int>[],
-      ),
-      (
-        name: 'objects beyond the raw page cap',
-        rows: <Object?>[
-          null,
-          for (var id = 1; id <= 30; id++) _activityRow(id),
-        ],
-        topicIds: [for (var id = 1; id < 30; id++) id],
-      ),
-    ]) {
-      test('loads the next page after ${scenario.name}', () async {
-        final requestedOffsets = <int>[];
-        final controller = _controller({
-          0: scenario.rows,
-          30: [_activityRow(1, title: 'Updated topic'), _activityRow(100)],
-        }, requestedOffsets);
-        final connected = instance(
-          'meta.discourse.org',
-        ).copyWith(user: const DiscourseUser(id: 7, username: 'sam'));
+    test(
+      'each malformed activity page advances through its original wire offsets',
+      () async {
+        for (final scenario in [
+          (
+            name: 'one non-object slot',
+            rows: <Object?>[
+              null,
+              for (var id = 1; id < 30; id++) _activityRow(id),
+            ],
+            topicIds: [for (var id = 1; id < 30; id++) id],
+          ),
+          (
+            name: 'mixed malformed and duplicate rows',
+            rows: <Object?>[
+              ..._unusableRows,
+              ...List.filled(30 - _unusableRows.length, _activityRow(1)),
+            ],
+            topicIds: [1],
+          ),
+          (
+            name: 'only non-object rows',
+            rows: List<Object?>.generate(
+              30,
+              (index) => _nonObjectRows[index % _nonObjectRows.length],
+            ),
+            topicIds: <int>[],
+          ),
+          (
+            name: 'all unusable rows',
+            rows: List<Object?>.generate(
+              30,
+              (index) => _unusableRows[index % _unusableRows.length],
+            ),
+            topicIds: <int>[],
+          ),
+          (
+            name: 'objects beyond the raw page cap',
+            rows: <Object?>[
+              null,
+              for (var id = 1; id <= 30; id++) _activityRow(id),
+            ],
+            topicIds: [for (var id = 1; id < 30; id++) id],
+          ),
+        ]) {
+          final requestedOffsets = <int>[];
+          final controller = _controller({
+            0: scenario.rows,
+            30: [_activityRow(1, title: 'Updated topic'), _activityRow(100)],
+          }, requestedOffsets);
+          final connected = instance(
+            'meta.discourse.org',
+          ).copyWith(user: const DiscourseUser(id: 7, username: 'sam'));
 
-        await controller.loadUserActivity(connected);
-        var feed = controller.userActivityFor(_siteUrl);
+          await controller.loadUserActivity(connected);
+          var feed = controller.userActivityFor(_siteUrl);
 
-        expect(feed.error, isNull);
-        expect(feed.nextOffset, 30);
-        expect(feed.hasMore, isTrue);
-        expect(feed.items.map((item) => item.topicId), scenario.topicIds);
+          expect(feed.error, isNull);
+          expect(feed.nextOffset, 30);
+          expect(feed.hasMore, isTrue);
+          expect(
+            feed.items.map((item) => item.topicId),
+            scenario.topicIds,
+            reason: scenario.name,
+          );
 
-        await controller.loadUserActivity(connected, loadMore: true);
-        feed = controller.userActivityFor(_siteUrl);
+          await controller.loadUserActivity(connected, loadMore: true);
+          feed = controller.userActivityFor(_siteUrl);
 
-        expect(feed.error, isNull);
-        expect(feed.nextOffset, 32);
-        expect(feed.hasMore, isFalse);
-        expect(feed.items.map((item) => item.topicId), [
-          ...{...scenario.topicIds, 1, 100},
-        ]);
-        expect(feed.items.first.title, 'Updated topic');
-        expect(requestedOffsets, [0, 30]);
+          expect(feed.error, isNull);
+          expect(feed.nextOffset, 32);
+          expect(feed.hasMore, isFalse);
+          expect(feed.items.map((item) => item.topicId), [
+            ...{...scenario.topicIds, 1, 100},
+          ]);
+          expect(feed.items.first.title, 'Updated topic');
+          expect(requestedOffsets, [0, 30]);
 
-        await controller.loadUserActivity(connected, loadMore: true);
-        expect(requestedOffsets, [0, 30]);
-      });
-    }
+          await controller.loadUserActivity(connected, loadMore: true);
+          expect(requestedOffsets, [0, 30]);
+        }
+      },
+    );
 
     test('stops after a short page including non-object slots', () async {
       final requestedOffsets = <int>[];
