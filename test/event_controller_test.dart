@@ -224,80 +224,86 @@ void main() {
     },
   );
 
-  for (final command in [
-    'refresh',
-    'updateSource',
-    'respond',
-    'withdraw',
-    'invite',
-    'participants',
-  ]) {
-    test('$command rejects a released handle with a live peer', () async {
-      current = eventJson(
-        overrides: {
-          'is_public': true,
-          'is_private': false,
-          'watching_invitee': watching(),
-        },
-      );
-      final seed = PostEvent.decode(current)!;
-      final released = ports.controller.acquire(eventSite, seed);
-      addTearDown(released.dispose);
-      final peer = ports.controller.acquire(eventSite, seed);
-      addTearDown(peer.dispose);
-      await peer.refresh();
-      ports.transport.responses.addAll({
-        'PUT /discourse-post-event/events/42/invitees/83.json': {},
-        'DELETE /discourse-post-event/events/42/invitees/83.json': {},
-        'POST /discourse-post-event/events/42/invite': {},
-        'GET /discourse-post-event/events/42/invitees.json?': {
-          'invitees': [watching()],
-        },
-      });
-      final source = PostEvent.decode(
-        eventJson(overrides: {'name': 'Updated source'}),
-      )!;
-      Future<void> run(EventHandle handle) async {
-        switch (command) {
-          case 'refresh':
-            await handle.refresh();
-          case 'updateSource':
-            handle.updateSource(source);
-          case 'respond':
-            await handle.respond('interested');
-          case 'withdraw':
-            await handle.withdraw();
-          case 'invite':
-            expect(await handle.invite(['sam']), handle.isCurrent);
-          case 'participants':
-            final rows = ports.controller.participants(handle);
-            if (handle.isCurrent) {
-              expect((await rows).map((row) => row.id), [83]);
-            } else {
-              await expectLater(rows, throwsA(isA<WriteException>()));
-            }
+  test(
+    'each Events command rejects a released handle while a peer stays live',
+    () async {
+      for (final command in [
+        'refresh',
+        'updateSource',
+        'respond',
+        'withdraw',
+        'invite',
+        'participants',
+      ]) {
+        var current = eventJson(
+          overrides: {
+            'is_public': true,
+            'is_private': false,
+            'watching_invitee': watching(),
+          },
+        );
+        final ports = EventTestPorts();
+        addTearDown(ports.close);
+        ports.transport.responders[read] = (_) => {'event': current};
+        final seed = PostEvent.decode(current)!;
+        final released = ports.controller.acquire(eventSite, seed);
+        addTearDown(released.dispose);
+        final peer = ports.controller.acquire(eventSite, seed);
+        addTearDown(peer.dispose);
+        await peer.refresh();
+        ports.transport.responses.addAll({
+          'PUT /discourse-post-event/events/42/invitees/83.json': {},
+          'DELETE /discourse-post-event/events/42/invitees/83.json': {},
+          'POST /discourse-post-event/events/42/invite': {},
+          'GET /discourse-post-event/events/42/invitees.json?': {
+            'invitees': [watching()],
+          },
+        });
+        final source = PostEvent.decode(
+          eventJson(overrides: {'name': 'Updated source'}),
+        )!;
+        Future<void> run(EventHandle handle) async {
+          switch (command) {
+            case 'refresh':
+              await handle.refresh();
+            case 'updateSource':
+              handle.updateSource(source);
+            case 'respond':
+              await handle.respond('interested');
+            case 'withdraw':
+              await handle.withdraw();
+            case 'invite':
+              expect(await handle.invite(['sam']), handle.isCurrent);
+            case 'participants':
+              final rows = ports.controller.participants(handle);
+              if (handle.isCurrent) {
+                expect((await rows).map((row) => row.id), [83]);
+              } else {
+                await expectLater(rows, throwsA(isA<WriteException>()));
+              }
+          }
         }
+
+        released.dispose();
+        final requests = ports.transport.requests.length;
+        await run(released);
+        expect(ports.transport.requests, hasLength(requests), reason: command);
+        expect(ports.posts.lanes, isEmpty);
+        expect(released.isCurrent, isFalse);
+        expect(peer.authoritative, isTrue);
+
+        await run(peer);
+        expect(ports.transport.requests.length, greaterThan(requests));
+        current = eventJson(overrides: {'name': 'Still subscribed'});
+        ports.channels.deliver('/discourse-post-event/700', {'id': 42});
+        await peer.refresh();
+        expect(peer.event!.title, 'Still subscribed');
+        expect(ports.channels.subscriberCount('/discourse-post-event/700'), 1);
+        peer.dispose();
+        expect(ports.channels.channels, isEmpty);
       }
-
-      released.dispose();
-      final requests = ports.transport.requests.length;
-      await run(released);
-      expect(ports.transport.requests, hasLength(requests));
-      expect(ports.posts.lanes, isEmpty);
-      expect(released.isCurrent, isFalse);
-      expect(peer.authoritative, isTrue);
-
-      await run(peer);
-      expect(ports.transport.requests.length, greaterThan(requests));
-      current = eventJson(overrides: {'name': 'Still subscribed'});
-      ports.channels.deliver('/discourse-post-event/700', {'id': 42});
-      await peer.refresh();
-      expect(peer.event!.title, 'Still subscribed');
-      expect(ports.channels.subscriberCount('/discourse-post-event/700'), 1);
-      peer.dispose();
-      expect(ports.channels.channels, isEmpty);
-    });
-  }
+    },
+  );
 
   test(
     'releasing an initiating handle after write admission preserves the write and its live peer',
