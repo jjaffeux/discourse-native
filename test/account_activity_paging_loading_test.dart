@@ -214,10 +214,11 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  for (final page in _Page.values) {
-    testWidgets(
-      'mobile ${page.name} retains rows with a visible next-page skeleton',
-      (tester) async {
+  testWidgets(
+    'mobile activity and bookmarks keep rows while the next page loads',
+    (tester) async {
+      for (final page in _Page.values) {
+        SharedPreferences.setMockInitialValues({});
         final completion = Completer<void>();
         addTearDown(() {
           if (!completion.isCompleted) completion.complete();
@@ -284,7 +285,11 @@ void main() {
             hasLength(20),
           );
         }
-        expect(find.text('$prefix $pageSize'), findsOneWidget);
+        expect(
+          find.text('$prefix $pageSize'),
+          findsOneWidget,
+          reason: page.name,
+        );
         final skeleton = find.byType(DSkeletonRegion);
         if (page == _Page.bookmarks) {
           await tester.scrollUntilVisible(
@@ -328,13 +333,15 @@ void main() {
         );
         expect(find.text('$prefix ${pageSize + 1}'), findsOneWidget);
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 }
 
 class _PagingApi extends FakeDiscourseApi {
