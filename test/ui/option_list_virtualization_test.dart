@@ -595,19 +595,19 @@ void optionListVirtualizationTests() {
       expect(tester.takeException(), isNull);
     },
   );
-  for (final grouped in [false, true]) {
-    for (final scale in [1.0, 2.0]) {
-      testWidgets(
-        'long select retains keyboard focus after scrolling away, grouped=$grouped, scale=$scale',
-        (tester) async {
-          final rows = [
-            for (var value = 0; value < 200; value++)
-              DSelectItem<int>(
-                value: value,
-                textValue: 'Option $value',
-                child: Text('Option $value', key: ValueKey<int>(value)),
-              ),
-          ];
+  testWidgets(
+    'long select retains keyboard focus after scrolling away at both scales',
+    (tester) async {
+      final rows = [
+        for (var value = 0; value < 200; value++)
+          DSelectItem<int>(
+            value: value,
+            textValue: 'Option $value',
+            child: Text('Option $value', key: ValueKey<int>(value)),
+          ),
+      ];
+      for (final grouped in [false, true]) {
+        for (final scale in [1.0, 2.0]) {
           await tester.pumpWidget(
             _app(
               DSelect<int>(
@@ -656,10 +656,11 @@ void optionListVirtualizationTests() {
           await tester.pumpAndSettle();
           _expectSelectFocused(tester, 101);
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
-  }
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      }
+    },
+  );
   testWidgets('long grouped select mounts bounded options at both scales', (
     tester,
   ) async {

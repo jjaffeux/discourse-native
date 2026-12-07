@@ -37,10 +37,10 @@ void dropdownListVirtualizationTests() {
     );
   }
   for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS]) {
-    for (final scale in [1.0, if (platform == TargetPlatform.iOS) 2.0]) {
-      testWidgets('long dropdown mounts a bounded window at $platform $scale', (
-        tester,
-      ) async {
+    testWidgets('long dropdown mounts a bounded window on $platform', (
+      tester,
+    ) async {
+      for (final scale in [1.0, if (platform == TargetPlatform.iOS) 2.0]) {
         var activated = -1;
         await _pumpDropdown(
           tester,
@@ -95,8 +95,9 @@ void dropdownListVirtualizationTests() {
         expect(activated, 199);
         expect(find.byType(DDropdownMenuContent), findsNothing);
         expect(tester.takeException(), isNull);
-      });
-    }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
   }
 
   for (final alreadyFocused in [false, true]) {
@@ -130,68 +131,64 @@ void dropdownListVirtualizationTests() {
     );
   }
 
-  for (final changeParentTarget in [false, true]) {
-    testWidgets(
-      'parent keyboard navigation updates an active submenu, target changed $changeParentTarget',
-      (tester) async {
-        final focus = FocusNode(debugLabel: 'Nested checkbox');
-        addTearDown(focus.dispose);
-        await _pumpDropdown(
-          tester,
-          children: [
-            DDropdownMenuSub(
-              trigger: const Text('Nested commands'),
-              children: [
-                DDropdownMenuCheckboxItem(
-                  focusNode: focus,
-                  checked: false,
-                  onChanged: (_) {},
-                  child: const Text('Nested checkbox'),
-                ),
-                DDropdownMenuItem(
-                  onPressed: () {},
-                  child: const Text('Nested action'),
-                ),
-              ],
-            ),
-            ..._commands(),
-          ],
-        );
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-        await tester.pumpAndSettle();
-        expect(focus.hasPrimaryFocus, isTrue);
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-        await tester.pumpAndSettle();
-        expect(
-          FocusManager.instance.primaryFocus?.debugLabel,
-          'Dropdown item Nested action',
-        );
-        expect(find.byType(DDropdownMenuContent), findsNWidgets(2));
-        final parentFocus = Focus.of(
-          tester.element(find.text('Nested commands')),
-        );
-        parentFocus.requestFocus();
-        await tester.pump();
-        await tester.sendKeyEvent(
-          changeParentTarget ? LogicalKeyboardKey.end : LogicalKeyboardKey.home,
-        );
-        await tester.pumpAndSettle();
-        if (changeParentTarget) {
-          expect(find.byType(DDropdownMenuContent), findsOneWidget);
-          expect(
-            FocusManager.instance.primaryFocus?.debugLabel,
-            'Dropdown item Command 199',
-          );
-          expect(find.text('Command 199').hitTestable(), findsOneWidget);
-        } else {
-          expect(find.byType(DDropdownMenuContent), findsNWidgets(2));
-          expect(find.text('Nested checkbox').hitTestable(), findsOneWidget);
-          expect(parentFocus.hasPrimaryFocus, isTrue);
-        }
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
+  testWidgets(
+    'parent Home preserves an active submenu and End moves to the far row',
+    (tester) async {
+      final focus = FocusNode(debugLabel: 'Nested checkbox');
+      addTearDown(focus.dispose);
+      await _pumpDropdown(
+        tester,
+        children: [
+          DDropdownMenuSub(
+            trigger: const Text('Nested commands'),
+            children: [
+              DDropdownMenuCheckboxItem(
+                focusNode: focus,
+                checked: false,
+                onChanged: (_) {},
+                child: const Text('Nested checkbox'),
+              ),
+              DDropdownMenuItem(
+                onPressed: () {},
+                child: const Text('Nested action'),
+              ),
+            ],
+          ),
+          ..._commands(),
+        ],
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(focus.hasPrimaryFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(
+        FocusManager.instance.primaryFocus?.debugLabel,
+        'Dropdown item Nested action',
+      );
+      expect(find.byType(DDropdownMenuContent), findsNWidgets(2));
+      final parentFocus = Focus.of(
+        tester.element(find.text('Nested commands')),
+      );
+      parentFocus.requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.pumpAndSettle();
+      expect(find.byType(DDropdownMenuContent), findsNWidgets(2));
+      expect(find.text('Nested checkbox').hitTestable(), findsOneWidget);
+      expect(parentFocus.hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.end);
+      await tester.pumpAndSettle();
+      expect(find.byType(DDropdownMenuContent), findsOneWidget);
+      expect(
+        FocusManager.instance.primaryFocus?.debugLabel,
+        'Dropdown item Command 199',
+      );
+      expect(find.text('Command 199').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'scrolling an active submenu trigger offscreen dismisses it safely',
