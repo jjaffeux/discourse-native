@@ -27,19 +27,19 @@ const _row = Topic(id: 1, title: 'Tag this topic', slug: 'tag-this-topic');
 const _filter = r'''[\/\?#\[\]@!\$&'\(\)\*\+,;=%\\`^\s|\{\}"<>]+''';
 
 void main() {
-  for (final (name, allowed) in [
-    ('𐐀' * 16, true),
-    ('𐐀' * 20, true),
-    ('𐐀' * 21, false),
-    ('a' * 20, true),
-    ('a' * 21, false),
-    ('e\u0301' * 10, true),
-    ('e\u0301' * 11, false),
-    ('invalid#tag', false),
-  ]) {
-    testWidgets(
-      'Native header creates $name ($allowed) with server scalar length rules',
-      (tester) async {
+  testWidgets(
+    'Native tag creation follows server Unicode scalar limits',
+    (tester) async {
+      for (final (name, allowed) in [
+        ('𐐀' * 16, true),
+        ('𐐀' * 20, true),
+        ('𐐀' * 21, false),
+        ('a' * 20, true),
+        ('a' * 21, false),
+        ('e\u0301' * 10, true),
+        ('e\u0301' * 11, false),
+        ('invalid#tag', false),
+      ]) {
         final api = _TagsApi();
         final shell = await _fixture(api);
         await _pumpReader(tester, shell);
@@ -58,7 +58,7 @@ void main() {
         await tester.enterText(query, name);
         await tester.pumpAndSettle(const Duration(milliseconds: 300));
         final create = find.byKey(const ValueKey('topic-tag-picker-create'));
-        expect(create, allowed ? findsOneWidget : findsNothing);
+        expect(create, allowed ? findsOneWidget : findsNothing, reason: name);
         if (allowed) {
           await tester.tap(create);
           await tester.pumpAndSettle();
@@ -91,14 +91,16 @@ void main() {
           expect(shell.currentTopic?.tags, [_existing]);
         }
         expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
   test(
     'capabilities count Unicode scalars at zero, finite and absent limits',
