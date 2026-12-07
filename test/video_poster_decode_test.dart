@@ -64,51 +64,55 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
-  for (final sample in const [
-    (
-      name: 'normal',
-      source: Size(1280, 720),
-      uploaded: Size(683, 384),
-      youtube: Size(740, 416),
-    ),
-    (
-      name: 'very wide',
-      source: Size(6400, 800),
-      uploaded: Size(3072, 384),
-      youtube: Size(3328, 416),
-    ),
-  ]) {
-    testWidgets(
-      '${sample.name} poster preserves cover crop without decoding an upscale for both sources',
-      (tester) async {
-        tester.view.devicePixelRatio = 2;
-        addTearDown(tester.view.reset);
-        final bytes = await _pngBytes(tester, sample.source);
-        await checkPosterCrop(
-          tester,
-          bytes: bytes,
-          youtube: false,
-          name: sample.name,
-          source: sample.source,
-          expected: sample.uploaded,
-        );
-
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
-        final cache = PaintingBinding.instance.imageCache;
-        cache.clear();
-        cache.clearLiveImages();
-        await checkPosterCrop(
-          tester,
-          bytes: bytes,
-          youtube: true,
-          name: sample.name,
-          source: sample.source,
-          expected: sample.youtube,
-        );
-      },
-    );
+  Future<void> resetPoster(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
   }
+
+  testWidgets('normal and wide poster preserves cover crop for both sources', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    for (final sample in const [
+      (
+        name: 'normal',
+        source: Size(1280, 720),
+        uploaded: Size(683, 384),
+        youtube: Size(740, 416),
+      ),
+      (
+        name: 'very wide',
+        source: Size(6400, 800),
+        uploaded: Size(3072, 384),
+        youtube: Size(3328, 416),
+      ),
+    ]) {
+      final bytes = await _pngBytes(tester, sample.source);
+      await checkPosterCrop(
+        tester,
+        bytes: bytes,
+        youtube: false,
+        name: sample.name,
+        source: sample.source,
+        expected: sample.uploaded,
+      );
+
+      await resetPoster(tester);
+      await checkPosterCrop(
+        tester,
+        bytes: bytes,
+        youtube: true,
+        name: sample.name,
+        source: sample.source,
+        expected: sample.youtube,
+      );
+      await resetPoster(tester);
+    }
+  });
 
   for (final youtube in [false, true]) {
     for (final cached in [false, if (youtube) true]) {
@@ -205,41 +209,41 @@ void main() {
       );
     }
 
-    for (final sample in [
-      if (!youtube)
-        (
-          name: 'very tall',
-          source: const Size(800, 6400),
-          uploaded: const Size(640, 5120),
-          youtube: const Size(640, 5120),
-        ),
-      if (!youtube)
-        (
-          name: 'small',
-          source: const Size(80, 40),
-          uploaded: const Size(80, 40),
-          youtube: const Size(80, 40),
-        ),
-      if (youtube)
-        (
-          name: 'short',
-          source: const Size(1280, 80),
-          uploaded: const Size(1280, 80),
-          youtube: const Size(1280, 80),
-        ),
-      if (youtube)
-        (
-          name: 'narrow',
-          source: const Size(80, 1280),
-          uploaded: const Size(80, 1280),
-          youtube: const Size(80, 1280),
-        ),
-    ]) {
-      testWidgets(
-        '${youtube ? "YouTube" : "uploaded"} ${sample.name} poster preserves cover crop without decoding an upscale',
-        (tester) async {
-          tester.view.devicePixelRatio = 2;
-          addTearDown(tester.view.reset);
+    testWidgets(
+      '${youtube ? "YouTube" : "uploaded"} poster preserves cover crop without decoding an upscale',
+      (tester) async {
+        tester.view.devicePixelRatio = 2;
+        addTearDown(tester.view.reset);
+        for (final sample in [
+          if (!youtube)
+            (
+              name: 'very tall',
+              source: const Size(800, 6400),
+              uploaded: const Size(640, 5120),
+              youtube: const Size(640, 5120),
+            ),
+          if (!youtube)
+            (
+              name: 'small',
+              source: const Size(80, 40),
+              uploaded: const Size(80, 40),
+              youtube: const Size(80, 40),
+            ),
+          if (youtube)
+            (
+              name: 'short',
+              source: const Size(1280, 80),
+              uploaded: const Size(1280, 80),
+              youtube: const Size(1280, 80),
+            ),
+          if (youtube)
+            (
+              name: 'narrow',
+              source: const Size(80, 1280),
+              uploaded: const Size(80, 1280),
+              youtube: const Size(80, 1280),
+            ),
+        ]) {
           await checkPosterCrop(
             tester,
             bytes: await _pngBytes(tester, sample.source),
@@ -248,9 +252,10 @@ void main() {
             source: sample.source,
             expected: youtube ? sample.youtube : sample.uploaded,
           );
-        },
-      );
-    }
+          await resetPoster(tester);
+        }
+      },
+    );
 
     testWidgets(
       '${youtube ? 'YouTube' : 'uploaded'} poster follows size, DPR, and source changes and bounds cached variants',
@@ -304,17 +309,16 @@ void main() {
       },
     );
 
-    for (final sample in [
-      // A YouTube hqdefault, narrower than every lane below.
-      (name: 'small', source: const Size(480, 360), decodes: 1),
-      (name: 'large', source: const Size(1920, 1080), decodes: 2),
-    ]) {
-      testWidgets(
-        '${youtube ? 'YouTube' : 'uploaded'} poster decodes a ${sample.name} '
-        'source at most ${sample.decodes}x across a resizing lane',
-        (tester) async {
-          tester.view.devicePixelRatio = 2;
-          addTearDown(tester.view.reset);
+    testWidgets(
+      '${youtube ? 'YouTube' : 'uploaded'} poster decodes small and large sources within cache limits',
+      (tester) async {
+        tester.view.devicePixelRatio = 2;
+        addTearDown(tester.view.reset);
+        for (final sample in [
+          // A YouTube hqdefault, narrower than every lane below.
+          (name: 'small', source: const Size(480, 360), decodes: 1),
+          (name: 'large', source: const Size(1920, 1080), decodes: 2),
+        ]) {
           final harness = _PosterHarness(
             await _pngBytes(tester, sample.source),
           );
@@ -338,9 +342,10 @@ void main() {
           );
           expect(harness.requests, hasLength(1));
           expect(tester.takeException(), isNull);
-        },
-      );
-    }
+          await resetPoster(tester);
+        }
+      },
+    );
 
     testWidgets(
       '${youtube ? 'YouTube' : 'uploaded'} poster retires a pending source without decoding its late response',
