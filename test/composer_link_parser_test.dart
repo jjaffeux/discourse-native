@@ -138,20 +138,21 @@ void main() {
       }
     });
 
-    for (final text in [
-      '`code`',
-      '[existing](https://example.com)',
-      'https://example.com',
-      'two\nlines',
-      '   ',
-    ]) {
-      test('does not wrap $text', () {
+    test('leaves a pasted URL unwrapped for unsuitable selections', () {
+      for (final text in [
+        '`code`',
+        '[existing](https://example.com)',
+        'https://example.com',
+        'two\nlines',
+        '   ',
+      ]) {
         expect(
           composerPastedLinkValue(selected(text), 'https://discourse.org'),
           isNull,
+          reason: 'selection: ${text.replaceAll('\n', r'\n')}',
         );
-      });
-    }
+      }
+    });
 
     test('leaves URL paste at a collapsed caret alone', () {
       expect(
