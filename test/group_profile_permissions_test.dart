@@ -514,58 +514,63 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final (staff, automatic, field) in [
-    (false, false, 'name'),
-    (false, false, 'title'),
-    (true, true, 'full_name'),
-    (true, true, 'title'),
-    (true, true, 'name'),
-  ]) {
-    testWidgets('profile restricts $field staff=$staff automatic=$automatic', (
-      tester,
-    ) async {
-      final server = _GroupServer(staff: staff, automatic: automatic);
-      addTearDown(server.transport.close);
-      await server.pump(tester);
-      expect(tester.widget<DInput>(_field(field)).enabled, isFalse);
-      final original = server.group[field];
-      // Even retained/programmatic edits must not become a saveable change
-      // or leak an ignored identity field into an otherwise permitted save.
-      tester.widget<DInput>(_field(field)).controller!.text = 'Updated value';
-      await tester.pump();
-      expect(
-        tester
-            .widget<DButton>(find.byKey(const ValueKey('save-group-profile')))
-            .onPressed,
-        isNull,
-      );
-      await tester.enterText(_field('bio_raw'), 'Updated biography');
-      await tester.enterText(_field('flair_icon'), 'star');
-      await tester.pump();
-      await server.save(tester);
-      expect(server.writes, hasLength(1));
-      expect(server.writes.single, isNot(contains(field)));
-      expect(server.group[field], original);
-      expect(server.group['bio_raw'], 'Updated biography');
-      expect(server.group['flair_icon'], 'star');
-      await server.pump(tester);
-      expect(tester.widget<DInput>(_field(field)).controller!.text, original);
-      expect(tester.takeException(), isNull);
-    });
-  }
+  testWidgets(
+    'restricted profile fields stay unchanged for each group and role',
+    (tester) async {
+      for (final (staff, automatic, field) in [
+        (false, false, 'name'),
+        (false, false, 'title'),
+        (true, true, 'full_name'),
+        (true, true, 'title'),
+        (true, true, 'name'),
+      ]) {
+        final server = _GroupServer(staff: staff, automatic: automatic);
+        addTearDown(server.transport.close);
+        await server.pump(tester);
+        expect(tester.widget<DInput>(_field(field)).enabled, isFalse);
+        final original = server.group[field];
+        // Even retained/programmatic edits must not become a saveable change
+        // or leak an ignored identity field into an otherwise permitted save.
+        tester.widget<DInput>(_field(field)).controller!.text = 'Updated value';
+        await tester.pump();
+        expect(
+          tester
+              .widget<DButton>(find.byKey(const ValueKey('save-group-profile')))
+              .onPressed,
+          isNull,
+        );
+        await tester.enterText(_field('bio_raw'), 'Updated biography');
+        await tester.enterText(_field('flair_icon'), 'star');
+        await tester.pump();
+        await server.save(tester);
+        expect(server.writes, hasLength(1));
+        expect(server.writes.single, isNot(contains(field)));
+        expect(server.group[field], original, reason: field);
+        expect(server.group['bio_raw'], 'Updated biography');
+        expect(server.group['flair_icon'], 'star');
+        await server.pump(tester);
+        expect(tester.widget<DInput>(_field(field)).controller!.text, original);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
-  for (final (staff, field) in [
-    (false, 'full_name'),
-    (true, 'name'),
-    (true, 'full_name'),
-    (true, 'title'),
-  ]) {
-    testWidgets('custom profile saves $field staff=$staff', (tester) async {
+  testWidgets('allowed custom group profile fields persist for their role', (
+    tester,
+  ) async {
+    for (final (staff, field) in [
+      (false, 'full_name'),
+      (true, 'name'),
+      (true, 'full_name'),
+      (true, 'title'),
+    ]) {
       final server = _GroupServer(staff: staff, automatic: false);
       addTearDown(server.transport.close);
       await server.pump(tester);
       expect(tester.widget<DInput>(_field(field)).enabled, isTrue);
-      const value = 'updated-value';
+      final value = 'updated-$field';
       await tester.enterText(_field(field), value);
       await tester.pump();
       await server.save(tester);
@@ -574,8 +579,10 @@ void main() {
       await server.pump(tester);
       expect(tester.widget<DInput>(_field(field)).controller!.text, value);
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('a changed staff capability rebinds profile permissions', (
     tester,
