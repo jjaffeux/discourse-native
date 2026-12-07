@@ -34,10 +34,10 @@ Finder _textSize(String value) => find.descendant(
 );
 
 void main() {
-  for (final platform in TargetPlatform.values) {
-    testWidgets('${platform.name} settings show appearance effects', (
-      tester,
-    ) async {
+  testWidgets('Settings shows appearance effects on every platform', (
+    tester,
+  ) async {
+    for (final platform in TargetPlatform.values) {
       final controller = _controller();
       addTearDown(controller.dispose);
       await _pumpPage(
@@ -46,10 +46,16 @@ void main() {
         size: const Size(1100, 1400),
         theme: AppTheme.light.copyWith(platform: platform),
       );
-      expect(find.byKey(const ValueKey('appearance-effects')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('appearance-effects')),
+        findsOneWidget,
+        reason: platform.name,
+      );
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('settings switch row responds to mouse hover in the modal', (
     tester,
