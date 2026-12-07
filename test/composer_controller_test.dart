@@ -200,43 +200,48 @@ void main() {
           ),
         ];
 
-    for (final command in commands) {
-      test(
-        '${command.name} separates typing on both sides and restores selection',
-        () {
-          final composer = ComposerController(_target);
-          addTearDown(composer.dispose);
-          composer.history.startSession();
-          composer.text.value = _typed(command.source);
-          final before = composer.value;
+    test('commands separate both typing runs and restore selection', () {
+      final composer = ComposerController(_target);
+      addTearDown(composer.dispose);
+      composer.history.startSession();
 
-          command.invoke(composer);
-          final after = composer.value;
-          expect(after.text, isNot(before.text));
-          composer.text.value = after.copyWith(
-            text: '${after.text} more',
-            selection: TextSelection.collapsed(offset: after.text.length + 5),
-          );
+      for (final command in commands) {
+        composer.text.value = TextEditingValue.empty;
+        composer.history.reset();
+        composer.text.value = _typed(command.source);
+        final before = composer.value;
 
-          expect(composer.history.undo(), isTrue);
-          expect(composer.value, after);
-          expect(composer.history.undo(), isTrue);
-          expect(composer.value, before);
-          expect(composer.history.undo(), isTrue);
-          expect(composer.raw, '');
-          expect(composer.history.redo(), isTrue);
-          expect(composer.value, before);
-          expect(composer.history.redo(), isTrue);
-          expect(composer.value, after);
-          expect(composer.history.redo(), isTrue);
-          expect(composer.raw, '${after.text} more');
-        },
-      );
+        command.invoke(composer);
+        final after = composer.value;
+        expect(after.text, isNot(before.text), reason: command.name);
+        composer.text.value = after.copyWith(
+          text: '${after.text} more',
+          selection: TextSelection.collapsed(offset: after.text.length + 5),
+        );
 
-      test('${command.name} refuses an active local composition', () {
-        final composer = ComposerController(_target);
-        addTearDown(composer.dispose);
-        composer.history.startSession();
+        expect(composer.history.undo(), isTrue, reason: command.name);
+        expect(composer.value, after, reason: command.name);
+        expect(composer.history.undo(), isTrue, reason: command.name);
+        expect(composer.value, before, reason: command.name);
+        expect(composer.history.undo(), isTrue, reason: command.name);
+        expect(composer.raw, '');
+        expect(composer.history.redo(), isTrue, reason: command.name);
+        expect(composer.value, before, reason: command.name);
+        expect(composer.history.redo(), isTrue, reason: command.name);
+        expect(composer.value, after, reason: command.name);
+        expect(composer.history.redo(), isTrue, reason: command.name);
+        expect(composer.raw, '${after.text} more');
+      }
+    });
+
+    test('commands refuse an active local composition', () {
+      final composer = ComposerController(_target);
+      addTearDown(composer.dispose);
+      composer.history.startSession();
+
+      for (final command in commands) {
+        composer.text.value = TextEditingValue.empty;
+        composer.history.reset();
         composer.text.value = _typed(command.source).copyWith(
           composing: TextRange(
             start: command.source.length - 1,
@@ -252,9 +257,9 @@ void main() {
         } else {
           command.invoke(composer);
         }
-        expect(composer.value, before);
-      });
-    }
+        expect(composer.value, before, reason: command.name);
+      }
+    });
 
     test(
       'refused emoji completion retains autocomplete and acceptance state',
