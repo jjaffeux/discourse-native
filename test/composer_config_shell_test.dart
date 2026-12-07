@@ -109,33 +109,37 @@ void main() {
   });
 
   group('staff attachments in messages', () {
-    for (final (name, staff, place, allowed) in [
-      ('staff in a new message', true, _Place.newMessage, true),
-      ('staff replying in a message', true, _Place.messageTopic, true),
-      ('staff replying in a topic', true, _Place.topic, false),
-      ('a member replying in a message', false, _Place.messageTopic, false),
-    ]) {
-      test('$name ${allowed ? 'may' : 'may not'} attach any file', () async {
-        final fixture = await _uploadFixture(staff: staff, place: place);
-        final composer = fixture.composer;
+    test(
+      'staff attachment exemption applies only to private messages when authorized',
+      () async {
+        for (final (name, staff, place, allowed) in [
+          ('staff in a new message', true, _Place.newMessage, true),
+          ('staff replying in a message', true, _Place.messageTopic, true),
+          ('staff replying in a topic', true, _Place.topic, false),
+          ('a member replying in a message', false, _Place.messageTopic, false),
+        ]) {
+          final fixture = await _uploadFixture(staff: staff, place: place);
+          final composer = fixture.composer;
 
-        composer.addFiles([_file('bundle.zip')], 0);
-        await pumpEventQueue();
+          composer.addFiles([_file('bundle.zip')], 0);
+          await pumpEventQueue();
 
-        if (!allowed) {
-          expect(fixture.api.composerUploads, isEmpty);
-          expect(
-            composer.notice,
-            'That file type is not allowed on this site.',
-          );
-          return;
+          if (!allowed) {
+            expect(fixture.api.composerUploads, isEmpty);
+            expect(
+              composer.notice,
+              'That file type is not allowed on this site.',
+              reason: name,
+            );
+            continue;
+          }
+          expect(composer.notice, isNull);
+          final upload = fixture.api.composerUploads.single;
+          expect(upload.filename, 'bundle.zip');
+          expect(upload.forPrivateMessage, isTrue);
         }
-        expect(composer.notice, isNull);
-        final upload = fixture.api.composerUploads.single;
-        expect(upload.filename, 'bundle.zip');
-        expect(upload.forPrivateMessage, isTrue);
-      });
-    }
+      },
+    );
 
     test('the site setting can withhold it from staff', () async {
       final fixture = await _uploadFixture(
