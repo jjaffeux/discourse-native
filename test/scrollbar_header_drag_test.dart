@@ -4,16 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final scenario in [
-    (header: 0.0, content: 40000.0, rtl: false),
-    (header: 80.0, content: 40000.0, rtl: false),
-    (header: 160.0, content: 40000.0, rtl: false),
-    (header: 160.0, content: 3000.0, rtl: false),
-    (header: 160.0, content: 3000.0, rtl: true),
-  ]) {
-    testWidgets('mouse grip follows retracting header $scenario', (
-      tester,
-    ) async {
+  testWidgets('mouse grip stays under the pointer across scrollbar layouts', (
+    tester,
+  ) async {
+    for (final scenario in [
+      (header: 0.0, content: 40000.0, rtl: false),
+      (header: 80.0, content: 40000.0, rtl: false),
+      (header: 160.0, content: 40000.0, rtl: false),
+      (header: 160.0, content: 3000.0, rtl: false),
+      (header: 160.0, content: 3000.0, rtl: true),
+    ]) {
       final fixture = await _mount(
         tester,
         headerHeight: scenario.header,
@@ -37,13 +37,16 @@ void main() {
       expect(
         fixture.thumb.top + gripOffset,
         closeTo(origin.dy + 200, 2),
-        reason: 'The absolute point grabbed within the thumb follows the mouse',
+        reason: '$scenario',
       );
       await gesture.up();
+      await gesture.removePointer();
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-    });
-  }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets('the bottom grip point inside the viewport reaches topic end', (
     tester,
