@@ -262,16 +262,16 @@ void main() {
     );
   }
 
-  for (final (section, type) in const [
-    ('all', CoreNotificationTypes.replied),
-    ('replies', CoreNotificationTypes.replied),
-    ('likes', CoreNotificationTypes.liked),
-    ('other', CoreNotificationTypes.edited),
-    ('bookmarks', CoreNotificationTypes.bookmarkReminder),
-  ]) {
-    testWidgets(
-      'middle-click in $section opens the notification post in a background tab and keeps the menu open',
-      (tester) async {
+  testWidgets(
+    'middle-click keeps the menu open and opens the post from each notification section',
+    (tester) async {
+      for (final (section, type) in const [
+        ('all', CoreNotificationTypes.replied),
+        ('replies', CoreNotificationTypes.replied),
+        ('likes', CoreNotificationTypes.liked),
+        ('other', CoreNotificationTypes.edited),
+        ('bookmarks', CoreNotificationTypes.bookmarkReminder),
+      ]) {
         final (controller, api) = await _pumpMenu(tester, type: type);
         if (section != 'all') {
           await tester.ensureVisible(
@@ -295,12 +295,14 @@ void main() {
         final opened = controller.tabsForCurrentForum.last.currentContent;
         expect(opened.topicId, 42);
         expect(opened.postNumber, 7);
-        expect(api.markedRead, [1]);
+        expect(api.markedRead, [1], reason: section);
         expect(find.byType(UserMenuPanel), findsOneWidget);
-      },
-      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets('primary click opens the notification and dismisses the menu', (
     tester,
