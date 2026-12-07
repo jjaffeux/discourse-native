@@ -541,25 +541,25 @@ void main() {
   );
 
   group('imageDownloadFilename', () {
-    for (final (title, urlName, type, expected) in [
-      ('Scan.JPEG', 'image.png', SiteImageMediaType.jpeg, 'Scan.JPEG'),
-      ('Scan.jpg', 'image.jpg', SiteImageMediaType.png, 'Scan.png'),
-      (null, 'image.jpeg', SiteImageMediaType.png, 'image.png'),
-      (
-        'Invoice.command',
-        'image.jpg',
-        SiteImageMediaType.png,
-        'Invoice.command.png',
-      ),
-      (
-        'Screenshot 10.45.12',
-        'image.jpg',
-        SiteImageMediaType.png,
-        'Screenshot 10.45.12.png',
-      ),
-      (null, '', SiteImageMediaType.png, 'image.png'),
-    ]) {
-      test('names $title from $urlName as the known ${type.name} type', () {
+    test('download names preserve titles and match detected image types', () {
+      for (final (title, urlName, type, expected) in [
+        ('Scan.JPEG', 'image.png', SiteImageMediaType.jpeg, 'Scan.JPEG'),
+        ('Scan.jpg', 'image.jpg', SiteImageMediaType.png, 'Scan.png'),
+        (null, 'image.jpeg', SiteImageMediaType.png, 'image.png'),
+        (
+          'Invoice.command',
+          'image.jpg',
+          SiteImageMediaType.png,
+          'Invoice.command.png',
+        ),
+        (
+          'Screenshot 10.45.12',
+          'image.jpg',
+          SiteImageMediaType.png,
+          'Screenshot 10.45.12.png',
+        ),
+        (null, '', SiteImageMediaType.png, 'image.png'),
+      ]) {
         expect(
           imageDownloadFilename(
             title: title,
@@ -567,9 +567,10 @@ void main() {
             mediaType: type,
           ),
           expected,
+          reason: '$title from $urlName as ${type.name}',
         );
-      });
-    }
+      }
+    });
 
     test('prefers and sanitizes the upload title', () {
       expect(
