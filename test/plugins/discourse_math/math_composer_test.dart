@@ -526,17 +526,17 @@ void main() {
       },
     );
   }
-  for (final source in [
-    r'Before $x$ after',
-    r'Before \(x\) after',
-    r'Before %x% after',
-    r'- $x$',
-    '[details="Math"]\n\$x\$\n[/details]',
-    'Before\n\n\$\$\nx\n\$\$\n\nAfter',
-  ]) {
-    testWidgets(
-      'clicking math and Apply preserves notation and surrounding text: $source',
-      (tester) async {
+  testWidgets(
+    'editing each math form preserves its notation and surrounding structure',
+    (tester) async {
+      for (final source in [
+        r'Before $x$ after',
+        r'Before \(x\) after',
+        r'Before %x% after',
+        r'- $x$',
+        '[details="Math"]\n\$x\$\n[/details]',
+        'Before\n\n\$\$\nx\n\$\$\n\nAfter',
+      ]) {
         final composer = await pump(tester, source);
         await tester.tapAt(tester.getCenter(find.byType(DMath)));
         await tester.pumpAndSettle();
@@ -551,11 +551,11 @@ void main() {
         expect(composer.text.text, source.replaceFirst('x', 'y+1'));
         expect(composer.history.undo(), isTrue);
         await tester.pumpAndSettle();
-        expect(composer.text.text, source);
+        expect(composer.text.text, source, reason: source);
         await finish(tester);
-      },
-    );
-  }
+      }
+    },
+  );
   for (final source in [r'- $x$', '[details="Math"]\n\$x\$\n[/details]']) {
     testWidgets('retired nested editor cannot apply stale math: $source', (
       tester,
