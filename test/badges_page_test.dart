@@ -52,31 +52,37 @@ void main() {
     });
   }
 
-  for (final size in [const Size(390, 844), const Size(1440, 1200)]) {
-    for (final route in [
+  for (final (route, sizes) in [
+    (
       const BadgeRoute.directory(),
-      if (size.width == 390) BadgeRoute.detail(1),
-    ]) {
-      testWidgets('badge skeleton fills ${route.path} at $size', (
-        tester,
-      ) async {
-        final semantics = tester.ensureSemantics();
-        await _pump(
-          tester,
-          const BadgesState(loading: true),
-          route: route,
-          size: size,
-          settle: false,
-        );
-        expectSkeletonFillsViewport(
-          tester,
-          label: 'Loading badges',
-          bottom: size.height,
-        );
-        expect(find.bySemanticsLabel('Loading badges'), findsOneWidget);
+      [const Size(390, 844), const Size(1440, 1200)],
+    ),
+    (BadgeRoute.detail(1), [const Size(390, 844)]),
+  ]) {
+    testWidgets('badge skeleton fills ${route.path} at each viewport', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        for (final size in sizes) {
+          await _pump(
+            tester,
+            const BadgesState(loading: true),
+            route: route,
+            size: size,
+            settle: false,
+          );
+          expectSkeletonFillsViewport(
+            tester,
+            label: 'Loading badges',
+            bottom: size.height,
+          );
+          expect(find.bySemanticsLabel('Loading badges'), findsOneWidget);
+        }
+      } finally {
         semantics.dispose();
-      });
-    }
+      }
+    });
   }
 
   for (final (width, scale, platform) in [
@@ -191,15 +197,11 @@ void main() {
     },
   );
 
-  for (final (width, scale, platform) in [
-    (390.0, 1.0, TargetPlatform.macOS),
-    (1100.0, 1.0, TargetPlatform.macOS),
-    (1100.0, 1.0, TargetPlatform.android),
-    (390.0, 2.0, TargetPlatform.android),
+  for (final (platform, viewports) in [
+    (TargetPlatform.macOS, [(390.0, 1.0), (1100.0, 1.0)]),
+    (TargetPlatform.android, [(1100.0, 1.0), (390.0, 2.0)]),
   ]) {
-    testWidgets('grouped rows fit $width at text scale $scale on $platform', (
-      tester,
-    ) async {
+    testWidgets('grouped rows fit both viewports on $platform', (tester) async {
       final catalog = BadgeCatalog.fromJson({
         ...badgeCatalogWire,
         'badges': [
@@ -214,38 +216,43 @@ void main() {
         ],
       }, _site);
       final semantics = tester.ensureSemantics();
-      DiscourseBadge? opened;
-      await _pump(
-        tester,
-        BadgesState(catalog: catalog, loaded: true),
-        size: Size(width, 2000),
-        scale: scale,
-        onOpenBadge: (badge) => opened = badge,
-      );
-      expect(find.text('Getting Started'), findsOneWidget);
-      expect(find.text('3 badges · 1 earned'), findsOneWidget);
-      final rows = [
-        for (var id = 1; id <= 3; id++)
-          tester.getRect(find.byKey(ValueKey('badge-row-$id'))),
-      ];
-      for (var i = 0; i < rows.length; i++) {
-        expect(rows[i].left, greaterThanOrEqualTo(0));
-        expect(rows[i].right, lessThanOrEqualTo(width));
-        for (var j = i + 1; j < rows.length; j++) {
-          expect(rows[i].overlaps(rows[j]), isFalse);
+      try {
+        for (final (width, scale) in viewports) {
+          DiscourseBadge? opened;
+          await _pump(
+            tester,
+            BadgesState(catalog: catalog, loaded: true),
+            size: Size(width, 2000),
+            scale: scale,
+            onOpenBadge: (badge) => opened = badge,
+          );
+          expect(find.text('Getting Started'), findsOneWidget);
+          expect(find.text('3 badges · 1 earned'), findsOneWidget);
+          final rows = [
+            for (var id = 1; id <= 3; id++)
+              tester.getRect(find.byKey(ValueKey('badge-row-$id'))),
+          ];
+          for (var i = 0; i < rows.length; i++) {
+            expect(rows[i].left, greaterThanOrEqualTo(0));
+            expect(rows[i].right, lessThanOrEqualTo(width));
+            for (var j = i + 1; j < rows.length; j++) {
+              expect(rows[i].overlaps(rows[j]), isFalse);
+            }
+          }
+          expect(rows.map((rect) => rect.left).toSet().length, 1);
+          expect(rows.every((rect) => rect.width == width), isTrue);
+          expect(rows[0].height, greaterThan(rows[1].height));
+          expect(find.bySemanticsLabel(RegExp('Earned')), findsWidgets);
+          await tester.tap(find.text('Nouvel utilisateur du mois'));
+          expect(opened?.id, 1);
+          opened = null;
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          expect(opened?.id, 1);
+          expect(tester.takeException(), isNull);
         }
+      } finally {
+        semantics.dispose();
       }
-      expect(rows.map((rect) => rect.left).toSet().length, 1);
-      expect(rows.every((rect) => rect.width == width), isTrue);
-      expect(rows[0].height, greaterThan(rows[1].height));
-      expect(find.bySemanticsLabel(RegExp('Earned')), findsWidgets);
-      await tester.tap(find.text('Nouvel utilisateur du mois'));
-      expect(opened?.id, 1);
-      opened = null;
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      expect(opened?.id, 1);
-      expect(tester.takeException(), isNull);
-      semantics.dispose();
     }, variant: TargetPlatformVariant.only(platform));
   }
 
