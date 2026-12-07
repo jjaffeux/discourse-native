@@ -3670,62 +3670,67 @@ void main() {
   });
 
   group('media reconnect failures', () {
-    for (final failureCase in [
-      (
-        failure: const WriteException(
-          WriteFailure.validation,
-          statusCode: 422,
-          errors: ['This room is full.'],
-        ),
-        message: 'This room is full.',
-      ),
-      (
-        failure: const WriteException(
-          WriteFailure.validation,
-          statusCode: 422,
-          errors: ['A different refusal.', 'Please try again.'],
-        ),
-        message: 'A different refusal.\nPlease try again.',
-      ),
-      (
-        failure: const WriteException(WriteFailure.validation, statusCode: 422),
-        message: "That wasn't accepted.",
-      ),
-      (
-        failure: StateError('private SDK detail'),
-        message: 'The media connection could not be restored.',
-      ),
-    ]) {
-      test(
-        'surfaces ${failureCase.message} and clears it on recovery',
-        () async {
-          await controller.ensureLoaded(firstSite);
-          await controller.join(
-            siteUrl: firstSite,
-            siteName: 'One',
-            room: controller.room(firstSite, 7)!,
-          );
-          final media = mediaFactory.sessions.single;
-          media.connectionState = VoiceMediaConnectionState.reconnecting;
-          media.notifyListeners();
-          media.connectionFailure = failureCase.failure;
-          media.connectionState = VoiceMediaConnectionState.failed;
-          media.notifyListeners();
-          expect(controller.call?.status, VoiceCallStatus.failed);
-          expect(controller.call?.error, failureCase.message);
-          expect(media.disposeCount, 0);
-
-          media.connectionFailure = null;
-          media.connectionState = VoiceMediaConnectionState.reconnecting;
-          media.notifyListeners();
-          expect(controller.call?.error, isNull);
-          media.connectionState = VoiceMediaConnectionState.connected;
-          media.notifyListeners();
-          expect(controller.call?.status, VoiceCallStatus.connected);
-          expect(controller.call?.error, isNull);
-        },
+    test('surfaces each media failure and clears it on recovery', () async {
+      await controller.ensureLoaded(firstSite);
+      await controller.join(
+        siteUrl: firstSite,
+        siteName: 'One',
+        room: controller.room(firstSite, 7)!,
       );
-    }
+      final media = mediaFactory.sessions.single;
+
+      for (final failureCase in [
+        (
+          failure: const WriteException(
+            WriteFailure.validation,
+            statusCode: 422,
+            errors: ['This room is full.'],
+          ),
+          message: 'This room is full.',
+        ),
+        (
+          failure: const WriteException(
+            WriteFailure.validation,
+            statusCode: 422,
+            errors: ['A different refusal.', 'Please try again.'],
+          ),
+          message: 'A different refusal.\nPlease try again.',
+        ),
+        (
+          failure: const WriteException(
+            WriteFailure.validation,
+            statusCode: 422,
+          ),
+          message: "That wasn't accepted.",
+        ),
+        (
+          failure: StateError('private SDK detail'),
+          message: 'The media connection could not be restored.',
+        ),
+      ]) {
+        media.connectionState = VoiceMediaConnectionState.reconnecting;
+        media.notifyListeners();
+        media.connectionFailure = failureCase.failure;
+        media.connectionState = VoiceMediaConnectionState.failed;
+        media.notifyListeners();
+        expect(controller.call?.status, VoiceCallStatus.failed);
+        expect(
+          controller.call?.error,
+          failureCase.message,
+          reason: failureCase.message,
+        );
+        expect(media.disposeCount, 0);
+
+        media.connectionFailure = null;
+        media.connectionState = VoiceMediaConnectionState.reconnecting;
+        media.notifyListeners();
+        expect(controller.call?.error, isNull);
+        media.connectionState = VoiceMediaConnectionState.connected;
+        media.notifyListeners();
+        expect(controller.call?.status, VoiceCallStatus.connected);
+        expect(controller.call?.error, isNull);
+      }
+    });
 
     test(
       'an ended instance tears down locally and allows a new join',
