@@ -148,17 +148,17 @@ bool _read(ShellController shell, String section) => switch (section) {
 };
 
 void main() {
-  for (final section in ['Notifications', 'Chat', 'Bookmarks']) {
-    for (final transition in [
-      'unchanged',
-      'reconnect',
-      'connect rollback',
-      'disconnect rollback',
-      'cancelled reconnect',
-    ]) {
-      testWidgets(
-        'Native $section row activations keep their rendered account after $transition',
-        (tester) async {
+  testWidgets(
+    'each desktop notification menu row keeps its rendered account across changes',
+    (tester) async {
+      for (final section in ['Notifications', 'Chat', 'Bookmarks']) {
+        for (final transition in [
+          'unchanged',
+          'reconnect',
+          'connect rollback',
+          'disconnect rollback',
+          'cancelled reconnect',
+        ]) {
           final sent = <http.Request>[];
           final writer = DiscourseApi(
             client: MockClient((request) async {
@@ -293,7 +293,7 @@ void main() {
             expect(
               sent.single.headers['user-api-key'],
               auth.keys[_site],
-              reason: activation,
+              reason: "$section, $transition, $activation",
             );
             expect(_read(shell, section), isTrue);
             if (middle) {
@@ -309,9 +309,9 @@ void main() {
             await tester.pumpWidget(const SizedBox.shrink());
             await tester.pumpAndSettle();
           }
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-      );
-    }
-  }
+        }
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 }
