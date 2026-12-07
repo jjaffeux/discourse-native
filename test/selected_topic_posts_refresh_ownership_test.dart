@@ -25,9 +25,10 @@ enum _BulkAction { delete, merge, moveExisting, moveNew, changeOwner }
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  for (final action in _BulkAction.values) {
-    group(action.name, () {
-      test('installs admission before notifying reentrant callers', () async {
+  test(
+    'each selected-post action installs admission before notifying reentrant callers',
+    () async {
+      for (final action in _BulkAction.values) {
         final authenticator = _GatedAuthenticator();
         final (:controller, :api, authenticator: _) = await _fixture(
           authenticator: authenticator,
@@ -64,11 +65,16 @@ void main() {
         expect(_writtenIds(api, action), isEmpty);
         credential.complete(_originalKey);
         expect(await writing, isA<PostMutationAccepted>());
-        expect(_writtenIds(api, action), [_selectedIds]);
+        expect(_writtenIds(api, action), [_selectedIds], reason: action.name);
         _expectLocks(controller, false);
-      });
+      }
+    },
+  );
 
-      test('holds the submitted selection through credential IO', () async {
+  test(
+    'each selected-post action holds the submitted selection through credential IO',
+    () async {
+      for (final action in _BulkAction.values) {
         final authenticator = _GatedAuthenticator();
         final (:controller, :api, authenticator: _) = await _fixture(
           authenticator: authenticator,
@@ -112,21 +118,26 @@ void main() {
 
         credential.complete(_originalKey);
         expect(await writing, isA<PostMutationAccepted>());
-        expect(_writtenIds(api, action), [_selectedIds]);
+        expect(_writtenIds(api, action), [_selectedIds], reason: action.name);
         expect(
           controller.topicPostSelectionEnabled(_siteUrl, _topicId),
           isFalse,
         );
         _expectLocks(controller, false);
-      });
+      }
+    },
+  );
 
-      test('discards every delayed page wave for a replaced account', () async {
+  test(
+    'each selected-post action discards every delayed page wave for a replaced account',
+    () async {
+      for (final action in _BulkAction.values) {
         for (final pendingBatch in [1, 2]) {
           final (:controller, :api, authenticator: _) = await _fixture();
           final response = api.holdRefresh(pendingBatch);
           final writing = _write(controller, action);
           await api.waitForRefreshes(3);
-          expect(_writtenIds(api, action), [_selectedIds]);
+          expect(_writtenIds(api, action), [_selectedIds], reason: action.name);
           _expectLocks(controller, true);
           _expectPosts(controller, 'initial');
 
@@ -194,15 +205,20 @@ void main() {
           );
           _expectLocks(controller, false);
         }
-      });
+      }
+    },
+  );
 
-      test('discards every delayed page wave following disposal', () async {
+  test(
+    'each selected-post action discards every delayed page wave following disposal',
+    () async {
+      for (final action in _BulkAction.values) {
         for (final pendingBatch in [1, 2]) {
           final (:controller, :api, authenticator: _) = await _fixture();
           final response = api.holdRefresh(pendingBatch);
           final writing = _write(controller, action);
           await api.waitForRefreshes(3);
-          expect(_writtenIds(api, action), [_selectedIds]);
+          expect(_writtenIds(api, action), [_selectedIds], reason: action.name);
           _expectPosts(controller, 'initial');
           final postGeneration = controller.store.generationOf<Post>(_siteUrl);
           final topicGeneration = controller.store.generationOf<TopicDetail>(
@@ -221,79 +237,78 @@ void main() {
           );
           _expectPosts(controller, 'initial');
         }
-      });
+      }
+    },
+  );
 
-      test(
-        'refreshes all 41 selected posts with the captured credential',
-        () async {
-          final (:controller, :api, :authenticator) = await _fixture();
-          final responses = [
-            for (var batch = 1; batch <= 3; batch++) api.holdRefresh(batch),
-          ];
-          final unselected = controller.store.read<Post>(_siteUrl, 42);
-          final writing = _write(controller, action);
-          await api.waitForRefreshes(1);
-          expect(_writtenIds(api, action), [_selectedIds]);
+  test(
+    'each selected-post action refreshes all 41 selected posts with the captured credential',
+    () async {
+      for (final action in _BulkAction.values) {
+        final (:controller, :api, :authenticator) = await _fixture();
+        final responses = [
+          for (var batch = 1; batch <= 3; batch++) api.holdRefresh(batch),
+        ];
+        final unselected = controller.store.read<Post>(_siteUrl, 42);
+        final writing = _write(controller, action);
+        await api.waitForRefreshes(1);
+        expect(_writtenIds(api, action), [_selectedIds], reason: action.name);
 
-          // A subsequent read would return a different key. Every refresh batch
-          // must retain the credential used by this write.
-          authenticator.keys[_siteUrl] = 'later-key';
-          for (var batch = 1; batch <= 3; batch++) {
-            await api.waitForRefreshes(batch);
-            _expectPosts(controller, 'initial');
-            _expectLocks(controller, true);
-            responses[batch - 1].complete(
-              _refreshed(api.refreshes[batch - 1].ids),
+        // A subsequent read would return a different key. Every refresh batch
+        // must retain the credential used by this write.
+        authenticator.keys[_siteUrl] = 'later-key';
+        for (var batch = 1; batch <= 3; batch++) {
+          await api.waitForRefreshes(batch);
+          _expectPosts(controller, 'initial');
+          _expectLocks(controller, true);
+          responses[batch - 1].complete(
+            _refreshed(api.refreshes[batch - 1].ids),
+          );
+        }
+
+        expect(
+          await writing,
+          isA<PostMutationAccepted>().having(
+            (r) => r.projection,
+            'projection',
+            PostProjectionFreshness.fresh,
+          ),
+        );
+        expect(api.refreshes.map((request) => request.ids), [
+          _selectedIds.sublist(0, 20),
+          _selectedIds.sublist(20, 40),
+          [41],
+        ]);
+        expect(
+          api.refreshes.map(
+            (request) => (request.siteUrl, request.topicId, request.apiKey),
+          ),
+          everyElement((_siteUrl, _topicId, _originalKey)),
+        );
+        for (final id in _selectedIds) {
+          if (id == 40) {
+            expect(controller.store.read<Post>(_siteUrl, id), isNull);
+          } else {
+            expect(
+              controller.store.read<Post>(_siteUrl, id)?.cooked,
+              '<p>refreshed $id</p>',
             );
           }
-
-          expect(
-            await writing,
-            isA<PostMutationAccepted>().having(
-              (r) => r.projection,
-              'projection',
-              PostProjectionFreshness.fresh,
-            ),
-          );
-          expect(api.refreshes.map((request) => request.ids), [
-            _selectedIds.sublist(0, 20),
-            _selectedIds.sublist(20, 40),
-            [41],
-          ]);
-          expect(
-            api.refreshes.map(
-              (request) => (request.siteUrl, request.topicId, request.apiKey),
-            ),
-            everyElement((_siteUrl, _topicId, _originalKey)),
-          );
-          for (final id in _selectedIds) {
-            if (id == 40) {
-              expect(controller.store.read<Post>(_siteUrl, id), isNull);
-            } else {
-              expect(
-                controller.store.read<Post>(_siteUrl, id)?.cooked,
-                '<p>refreshed $id</p>',
-              );
-            }
-          }
-          expect(
-            controller.store.read<TopicDetail>(_siteUrl, _topicId)?.stream,
-            [
-              for (var id = 1; id <= 42; id++)
-                if (id != 40) id,
-            ],
-          );
-          expect(controller.store.read<Post>(_siteUrl, 42), same(unselected));
-          expect(controller.store.read<Post>(_siteUrl, 999), isNull);
-          _expectLocks(controller, false);
-          expect(
-            controller.topicPostSelectionEnabled(_siteUrl, _topicId),
-            isFalse,
-          );
-        },
-      );
-    });
-  }
+        }
+        expect(controller.store.read<TopicDetail>(_siteUrl, _topicId)?.stream, [
+          for (var id = 1; id <= 42; id++)
+            if (id != 40) id,
+        ]);
+        expect(controller.store.read<Post>(_siteUrl, 42), same(unselected));
+        expect(controller.store.read<Post>(_siteUrl, 999), isNull);
+        _expectLocks(controller, false);
+        expect(
+          controller.topicPostSelectionEnabled(_siteUrl, _topicId),
+          isFalse,
+        );
+      }
+    },
+  );
 
   test('new-topic move retains submitted tags through credential IO', () async {
     final authenticator = _GatedAuthenticator();
