@@ -1639,17 +1639,22 @@ void main() {
             expected: (5, 5, 5, 1),
           ),
         ]) {
-      for (final changesAwayFirst in [false, true]) {
-        test(
-          '${sample.name} ${changesAwayFirst ? 'returning' : 'repeated'} confirmation preserves only its own totals field',
-          () async {
-            final gate = Completer<NotificationTotals>();
-            final api = _GatedTotalsApi([gate]);
-            final controller = _controller(
-              api,
-              FakeApiCredentialReader()..keys[_siteUrl] = 'key',
-            );
-            addTearDown(controller.dispose);
+      test(
+        '${sample.name} confirmation preserves only its own totals field',
+        () async {
+          final repeated = Completer<NotificationTotals>();
+          final returning = Completer<NotificationTotals>();
+          final api = _GatedTotalsApi([repeated, returning]);
+          final controller = _controller(
+            api,
+            FakeApiCredentialReader()..keys[_siteUrl] = 'key',
+          );
+          addTearDown(controller.dispose);
+
+          for (final (changesAwayFirst, gate, started) in [
+            (false, repeated, api.firstStarted),
+            (true, returning, api.secondStarted),
+          ]) {
             controller.restoreTotals(
               _siteUrl,
               NotificationTotals(
@@ -1663,7 +1668,7 @@ void main() {
             );
 
             final loading = controller.refresh(_connectedInstance());
-            await api.firstStarted.future;
+            await started.future;
             if (changesAwayFirst) sample.apply(controller, 2);
             sample.apply(controller, 1);
             gate.complete(
@@ -1678,17 +1683,22 @@ void main() {
             );
             final result = (await loading)!;
 
-            expect((
-              result.unreadNotifications,
-              result.unreadPersonalMessages,
-              result.unseenReviewables,
-              result.groupedUnreadNotifications.count(
-                CoreNotificationTypes.replied,
+            expect(
+              (
+                result.unreadNotifications,
+                result.unreadPersonalMessages,
+                result.unseenReviewables,
+                result.groupedUnreadNotifications.count(
+                  CoreNotificationTypes.replied,
+                ),
               ),
-            ), sample.expected);
-          },
-        );
-      }
+              sample.expected,
+              reason: changesAwayFirst ? 'returning' : 'repeated',
+            );
+            controller.forget(_siteUrl);
+          }
+        },
+      );
     }
 
     test(
@@ -2134,73 +2144,49 @@ void main() {
       expect(loaded, [response]);
     });
 
-    test('forget completes a forced waiter whose replay is active', () async {
-      final first = Completer<NotificationTotals>();
-      final replay = Completer<NotificationTotals>();
-      final api = _GatedTotalsApi([first, replay]);
-      final credentials = FakeApiCredentialReader()..keys[_siteUrl] = 'key';
-      final controller = _controller(api, credentials);
-      addTearDown(controller.dispose);
+    test(
+      'retiring the account or controller releases an active forced waiter',
+      () async {
+        for (final forget in [true, false]) {
+          final first = Completer<NotificationTotals>();
+          final replay = Completer<NotificationTotals>();
+          final api = _GatedTotalsApi([first, replay]);
+          final credentials = FakeApiCredentialReader()..keys[_siteUrl] = 'key';
+          final controller = _controller(api, credentials);
+          addTearDown(controller.dispose);
 
-      final initial = controller.refresh(_connectedInstance());
-      await api.firstStarted.future;
-      final forced = controller.refresh(_connectedInstance(), force: true);
+          final initial = controller.refresh(_connectedInstance());
+          await api.firstStarted.future;
+          final forced = controller.refresh(_connectedInstance(), force: true);
 
-      first.complete(const NotificationTotals(unreadNotifications: 1));
-      await initial;
-      await api.secondStarted.future;
+          first.complete(const NotificationTotals(unreadNotifications: 1));
+          await initial;
+          await api.secondStarted.future;
 
-      var forcedCompleted = false;
-      NotificationTotals? forcedResult;
-      unawaited(
-        forced.then<void>((result) {
-          forcedCompleted = true;
-          forcedResult = result;
-        }),
-      );
-      controller.forget(_siteUrl);
-      await Future<void>.delayed(Duration.zero);
+          var forcedCompleted = false;
+          NotificationTotals? forcedResult;
+          unawaited(
+            forced.then<void>((result) {
+              forcedCompleted = true;
+              forcedResult = result;
+            }),
+          );
+          if (forget) {
+            controller.forget(_siteUrl);
+          } else {
+            controller.dispose();
+          }
+          await Future<void>.delayed(Duration.zero);
 
-      expect(forcedCompleted, isTrue);
-      expect(forcedResult, isNull);
+          expect(forcedCompleted, isTrue);
+          expect(forcedResult, isNull);
 
-      replay.complete(const NotificationTotals(unreadNotifications: 2));
-      await pumpEventQueue();
-      expect(controller.totalsFor(_siteUrl), isNull);
-    });
-
-    test('dispose completes a forced waiter whose replay is active', () async {
-      final first = Completer<NotificationTotals>();
-      final replay = Completer<NotificationTotals>();
-      final api = _GatedTotalsApi([first, replay]);
-      final credentials = FakeApiCredentialReader()..keys[_siteUrl] = 'key';
-      final controller = _controller(api, credentials);
-
-      final initial = controller.refresh(_connectedInstance());
-      await api.firstStarted.future;
-      final forced = controller.refresh(_connectedInstance(), force: true);
-
-      first.complete(const NotificationTotals(unreadNotifications: 1));
-      await initial;
-      await api.secondStarted.future;
-
-      var forcedCompleted = false;
-      NotificationTotals? forcedResult;
-      unawaited(
-        forced.then<void>((result) {
-          forcedCompleted = true;
-          forcedResult = result;
-        }),
-      );
-      controller.dispose();
-      await Future<void>.delayed(Duration.zero);
-
-      expect(forcedCompleted, isTrue);
-      expect(forcedResult, isNull);
-
-      replay.complete(const NotificationTotals(unreadNotifications: 2));
-      await pumpEventQueue();
-    });
+          replay.complete(const NotificationTotals(unreadNotifications: 2));
+          await pumpEventQueue();
+          if (forget) expect(controller.totalsFor(_siteUrl), isNull);
+        }
+      },
+    );
 
     test('recent totals are reused until explicitly refreshed', () async {
       var now = DateTime(2026, 8, 11, 10);
