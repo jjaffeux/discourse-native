@@ -278,42 +278,27 @@ void main() {
     });
 
     test(
-      'aborts disconnect before credential removal when drafts cannot clear',
+      'a blocked draft cleanup preserves credentials for disconnect and removal',
       () async {
-        const error = FileSystemException('draft boundary unavailable');
-        drafts.clearSiteError = error;
-        final tabs = await _settledTabIds(controller);
-
-        expect(await controller.disconnectInstance(_siteUrl), isFalse);
-        await pumpEventQueue();
-
-        expect(controller.currentInstance?.user?.username, 'reader');
-        expect(authenticator.keys[_siteUrl], 'api-key');
-        expect(authenticator.disconnected, isEmpty);
-        expect(api.revoked, isEmpty);
-        _expectForumKept(controller, tabs);
-      },
-    );
-
-    test(
-      'aborts removal before credential removal when drafts cannot clear',
-      () async {
-        const error = FileSystemException('draft boundary unavailable');
-        drafts.clearSiteError = error;
-        final tabs = await _settledTabIds(controller);
-
-        expect(
-          await controller.removeInstance(controller.currentInstance!),
-          isFalse,
+        drafts.clearSiteError = const FileSystemException(
+          'draft boundary unavailable',
         );
-        await pumpEventQueue();
+        final tabs = await _settledTabIds(controller);
 
-        expect(controller.instances, hasLength(1));
-        expect(controller.currentInstance?.user?.username, 'reader');
-        expect(authenticator.keys[_siteUrl], 'api-key');
-        expect(authenticator.disconnected, isEmpty);
-        expect(api.revoked, isEmpty);
-        _expectForumKept(controller, tabs);
+        for (final remove in [false, true]) {
+          final success = remove
+              ? await controller.removeInstance(controller.currentInstance!)
+              : await controller.disconnectInstance(_siteUrl);
+          expect(success, isFalse, reason: remove ? 'removal' : 'disconnect');
+          await pumpEventQueue();
+
+          expect(controller.instances, hasLength(1));
+          expect(controller.currentInstance?.user?.username, 'reader');
+          expect(authenticator.keys[_siteUrl], 'api-key');
+          expect(authenticator.disconnected, isEmpty);
+          expect(api.revoked, isEmpty);
+          _expectForumKept(controller, tabs);
+        }
       },
     );
   });
