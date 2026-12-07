@@ -1424,97 +1424,65 @@ void main() {
     });
 
     test(
-      'activity failure is retryable without losing a loaded page',
+      'failed activity pagination and refresh each retry their cursor',
       () async {
-        final api = _SequencedUserActivityApi(3);
-        final credentials = FakeApiCredentialReader()..keys[_siteUrl] = 'key';
-        final controller = _controller(api, credentials);
-        addTearDown(controller.dispose);
+        for (final refresh in [false, true]) {
+          final api = _SequencedUserActivityApi(3);
+          final credentials = FakeApiCredentialReader()..keys[_siteUrl] = 'key';
+          final controller = _controller(api, credentials);
+          addTearDown(controller.dispose);
 
-        final initial = controller.loadUserActivity(_connectedInstance());
-        await api.started[0].future;
-        api.answers[0].complete(
-          const UserActivityPage(
-            items: [_activityTopic],
-            rawItemCount: AccountActivityController.userActivityPageSize,
-          ),
-        );
-        await initial;
+          final initial = controller.loadUserActivity(_connectedInstance());
+          await api.started[0].future;
+          api.answers[0].complete(
+            const UserActivityPage(
+              items: [_activityTopic],
+              rawItemCount: AccountActivityController.userActivityPageSize,
+            ),
+          );
+          await initial;
 
-        final failedPage = controller.loadUserActivity(
-          _connectedInstance(),
-          loadMore: true,
-        );
-        await api.started[1].future;
-        api.answers[1].completeError(StateError('offline'));
-        await failedPage;
+          final failed = controller.loadUserActivity(
+            _connectedInstance(),
+            loadMore: !refresh,
+            refresh: refresh,
+          );
+          await api.started[1].future;
+          api.answers[1].completeError(StateError('offline'));
+          await failed;
 
-        var feed = controller.userActivityFor(_siteUrl);
-        expect(feed.items, const [_activityTopic]);
-        expect(feed.error, contains("Couldn't load activity"));
+          var feed = controller.userActivityFor(_siteUrl);
+          expect(feed.items, const [_activityTopic]);
+          if (refresh) {
+            expect(
+              feed.nextOffset,
+              AccountActivityController.userActivityPageSize,
+            );
+            expect(feed.retryFromStart, isTrue);
+          } else {
+            expect(feed.error, contains("Couldn't load activity"));
+          }
 
-        final retry = controller.loadUserActivity(
-          _connectedInstance(),
-          loadMore: true,
-        );
-        await api.started[2].future;
-        api.answers[2].complete(
-          const UserActivityPage(items: [_activityReply], rawItemCount: 1),
-        );
-        await retry;
+          final retry = controller.loadUserActivity(
+            _connectedInstance(),
+            loadMore: !refresh,
+            refresh: refresh && feed.retryFromStart,
+          );
+          await api.started[2].future;
+          api.answers[2].complete(
+            const UserActivityPage(items: [_activityReply], rawItemCount: 1),
+          );
+          await retry;
 
-        feed = controller.userActivityFor(_siteUrl);
-        expect(feed.items, const [_activityTopic, _activityReply]);
-        expect(feed.error, isNull);
-        expect(api.offsets, [0, 30, 30]);
-      },
-    );
-
-    test(
-      'failed activity refresh preserves rows and retries from zero',
-      () async {
-        final api = _SequencedUserActivityApi(3);
-        final credentials = FakeApiCredentialReader()..keys[_siteUrl] = 'key';
-        final controller = _controller(api, credentials);
-        addTearDown(controller.dispose);
-
-        final initial = controller.loadUserActivity(_connectedInstance());
-        await api.started[0].future;
-        api.answers[0].complete(
-          const UserActivityPage(
-            items: [_activityTopic],
-            rawItemCount: AccountActivityController.userActivityPageSize,
-          ),
-        );
-        await initial;
-
-        final failedRefresh = controller.loadUserActivity(
-          _connectedInstance(),
-          refresh: true,
-        );
-        await api.started[1].future;
-        api.answers[1].completeError(StateError('offline'));
-        await failedRefresh;
-
-        var feed = controller.userActivityFor(_siteUrl);
-        expect(feed.items, const [_activityTopic]);
-        expect(feed.nextOffset, AccountActivityController.userActivityPageSize);
-        expect(feed.retryFromStart, isTrue);
-
-        final retry = controller.loadUserActivity(
-          _connectedInstance(),
-          refresh: feed.retryFromStart,
-        );
-        await api.started[2].future;
-        api.answers[2].complete(
-          const UserActivityPage(items: [_activityReply], rawItemCount: 1),
-        );
-        await retry;
-
-        feed = controller.userActivityFor(_siteUrl);
-        expect(feed.items, const [_activityReply]);
-        expect(feed.retryFromStart, isFalse);
-        expect(api.offsets, [0, 0, 0]);
+          feed = controller.userActivityFor(_siteUrl);
+          expect(feed.items, [if (!refresh) _activityTopic, _activityReply]);
+          if (refresh) {
+            expect(feed.retryFromStart, isFalse);
+          } else {
+            expect(feed.error, isNull);
+          }
+          expect(api.offsets, refresh ? [0, 0, 0] : [0, 30, 30]);
+        }
       },
     );
   });
