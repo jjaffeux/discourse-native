@@ -154,60 +154,38 @@ void main() {
       },
     );
 
-    test('a partial mega-topic cache cannot supply the final post', () async {
-      final (:shell, :api, authenticator: _) = await _fixture();
-      api.finalPayload = _megaTail;
-      shell.store.remove<TopicDetail>(_siteUrl, 1);
-      shell.store.put(
-        _siteUrl,
-        const TopicDetail(
-          id: 1,
-          title: 'One',
-          stream: [100],
-          isMegaTopic: true,
-          highestPostNumber: 12,
-          lastPostId: 300,
-        ),
-      );
-      expect(shell.focusedTabContext.currentPostIds, [100]);
-      expect(shell.openTopicUrl('$_siteUrl/t/1/last'), isTrue);
-      await pumpEventQueue();
-      expect(shell.currentContent?.postNumber, 12);
-      expect(shell.focusedTabContext.currentTopic?.isMegaTopic, isTrue);
-      expect(shell.focusedTabContext.currentPostIds, contains(300));
-      expect(api.topicPostNumbersOpened, [99999999]);
-    });
-
-    test(
-      'a cached final post outside a mega-topic run still loads the tail',
-      () async {
+    test('a partial mega-topic cache still loads the tail', () async {
+      for (final hasOrphanPost in [false, true]) {
         final (:shell, :api, authenticator: _) = await _fixture();
         api.finalPayload = _megaTail;
         shell.store.remove<TopicDetail>(_siteUrl, 1);
-        shell.store
-          ..put(_siteUrl, _lastPost)
-          ..put(
-            _siteUrl,
-            const TopicDetail(
-              id: 1,
-              title: 'One',
-              stream: [100],
-              isMegaTopic: true,
-              lastPostId: 300,
-              highestPostNumber: 12,
-            ),
-          );
+        if (hasOrphanPost) shell.store.put(_siteUrl, _lastPost);
+        shell.store.put(
+          _siteUrl,
+          const TopicDetail(
+            id: 1,
+            title: 'One',
+            stream: [100],
+            isMegaTopic: true,
+            highestPostNumber: 12,
+            lastPostId: 300,
+          ),
+        );
         expect(shell.store.read<TopicDetail>(_siteUrl, 1)?.stream, [100]);
-        expect(shell.store.read<Post>(_siteUrl, 300)?.postNumber, 12);
+        if (hasOrphanPost) {
+          expect(shell.store.read<Post>(_siteUrl, 300)?.postNumber, 12);
+        }
         expect(shell.focusedTabContext.currentPostIds, [100]);
         expect(shell.openTopicUrl('$_siteUrl/t/1/last'), isTrue);
         await pumpEventQueue();
-        expect(api.topicPostNumbersOpened, [99999999]);
+        expect(api.topicPostNumbersOpened, [
+          99999999,
+        ], reason: 'cached post: $hasOrphanPost');
         expect(shell.currentContent?.postNumber, 12);
         expect(shell.focusedTabContext.currentTopic?.isMegaTopic, isTrue);
         expect(shell.focusedTabContext.currentPostIds, contains(300));
-      },
-    );
+      }
+    });
 
     test(
       'an empty accepted topic settles last to its opening position',
