@@ -401,18 +401,18 @@ void main() {
       });
     }
   }
-  for (final (width, platform, wide, rtl, scale) in [
-    (712.0, TargetPlatform.macOS, false, false, 1.0),
-    (713.0, TargetPlatform.macOS, true, false, 1.0),
-    (712.0, TargetPlatform.macOS, false, true, 2.0),
-    (713.0, TargetPlatform.macOS, true, true, 2.0),
-    (713.0, TargetPlatform.macOS, true, false, 1.25),
-    (1024.0, TargetPlatform.iOS, false, true, 1.0),
-    (1024.0, TargetPlatform.iOS, false, false, 2.0),
-  ]) {
-    testWidgets(
-      'header preset has exact visible bounds width=$width platform=$platform rtl=$rtl scale=$scale',
-      (tester) async {
+  testWidgets(
+    'header preset has exact visible bounds at each width and scale',
+    (tester) async {
+      for (final (width, platform, wide, rtl, scale) in [
+        (712.0, TargetPlatform.macOS, false, false, 1.0),
+        (713.0, TargetPlatform.macOS, true, false, 1.0),
+        (712.0, TargetPlatform.macOS, false, true, 2.0),
+        (713.0, TargetPlatform.macOS, true, true, 2.0),
+        (713.0, TargetPlatform.macOS, true, false, 1.25),
+        (1024.0, TargetPlatform.iOS, false, true, 1.0),
+        (1024.0, TargetPlatform.iOS, false, false, 2.0),
+      ]) {
         var presses = 0;
         await tester.pumpWidget(
           MaterialApp(
@@ -496,9 +496,10 @@ void main() {
         await tester.tap(button);
         expect(presses, 1);
         expect(tester.takeException(), isNull);
-      },
-    );
-  }
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+  );
 
   for (final platform in [TargetPlatform.macOS, TargetPlatform.android]) {
     testWidgets(

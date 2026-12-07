@@ -88,46 +88,49 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  for (final width in [390.0, 1100.0, 1440.0]) {
-    for (final plugin in [false, if (width != 1100) true]) {
-      testWidgets('onebox width $width plugin=$plugin', (tester) async {
+  for (final plugin in [false, true]) {
+    testWidgets(
+      'onebox width stays bounded as the viewport changes, plugin=$plugin',
+      (tester) async {
         await prepareNativeUiEvidence(tester);
-        await tester.binding.setSurfaceSize(Size(width, 700));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         final theme = AppTheme.light;
-        await tester.pumpWidget(
-          MaterialApp(
-            builder: nativeUiEvidenceBuilder,
-            theme: theme.copyWith(
-              textTheme: theme.textTheme.apply(fontFamily: 'OneboxReview'),
-            ),
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: CookedHtml(
-                  html: _generic,
-                  registry: PluginRegistry([
-                    if (plugin) const _PreviewPlugin(),
-                  ]),
-                  buildAsync: false,
+        for (final width in [390.0, if (!plugin) 1100.0, 1440.0]) {
+          await tester.binding.setSurfaceSize(Size(width, 700));
+          await tester.pumpWidget(
+            MaterialApp(
+              builder: nativeUiEvidenceBuilder,
+              theme: theme.copyWith(
+                textTheme: theme.textTheme.apply(fontFamily: 'OneboxReview'),
+              ),
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: CookedHtml(
+                    html: _generic,
+                    registry: PluginRegistry([
+                      if (plugin) const _PreviewPlugin(),
+                    ]),
+                    buildAsync: false,
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final card = plugin
-            ? find.byKey(const ValueKey('owned-preview'))
-            : find.byType(OneboxCard);
-        expect(card, findsOneWidget);
-        expect(
-          tester.getSize(card).width,
-          lessThanOrEqualTo(width < 825 ? width : 825),
-        );
-        expect(tester.takeException(), isNull);
-        if (!plugin) {
-          await captureNativeUi(tester, 'chat-onebox-${width.toInt()}');
+          );
+          await tester.pumpAndSettle();
+          final card = plugin
+              ? find.byKey(const ValueKey('owned-preview'))
+              : find.byType(OneboxCard);
+          expect(card, findsOneWidget);
+          expect(
+            tester.getSize(card).width,
+            lessThanOrEqualTo(width < 825 ? width : 825),
+          );
+          expect(tester.takeException(), isNull);
+          if (!plugin) {
+            await captureNativeUi(tester, 'chat-onebox-${width.toInt()}');
+          }
         }
-      });
-    }
+      },
+    );
   }
 }

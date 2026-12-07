@@ -384,11 +384,13 @@ void main() {
   }
 
   for (final size in [const Size(390, 844), const Size(1100, 800)]) {
-    for (final dark in [false, true]) {
-      for (final scale in [1.0, 2.0]) {
-        testWidgets('renders $size dark=$dark scale=$scale', (tester) async {
-          final scroll = ScrollController();
-          addTearDown(scroll.dispose);
+    testWidgets('renders $size through dark and light palettes at each scale', (
+      tester,
+    ) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      for (final dark in [false, true]) {
+        for (final scale in [1.0, 2.0]) {
           await _mount(tester, scroll, size: size, dark: dark, scale: scale);
           final name =
               '${size.width.toInt()}-${dark ? 'dark' : 'light'}-$scale';
@@ -410,9 +412,10 @@ void main() {
           await _export(tester, '$name-up');
           expect(find.byKey(_title).hitTestable(), findsOneWidget);
           expect(tester.takeException(), isNull);
-        });
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
       }
-    }
+    });
   }
 
   for (final adaptive in [false, true]) {
