@@ -699,8 +699,9 @@ void main() {
         ]) {
           composer.text.selection = selection;
           await tester.pump();
-          if (shift)
+          if (shift) {
             await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+          }
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
           await tester.pump();

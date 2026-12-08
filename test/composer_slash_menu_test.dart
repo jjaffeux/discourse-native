@@ -177,7 +177,7 @@ void main() {
     // Rebuild the editor's layout before the menu refreshes its cached
     // query in the post-frame callback.
     tester.testTextInput.updateEditingValue(
-      TextEditingValue(
+      const TextEditingValue(
         text: replacement,
         selection: TextSelection.collapsed(offset: replacement.length),
       ),
@@ -326,9 +326,9 @@ void main() {
     expect(find.text('Close menu'), findsNothing);
     // Widget tests deliver hardware keys and platform text input separately.
     tester.testTextInput.updateEditingValue(
-      TextEditingValue(
+      const TextEditingValue(
         text: '/ ',
-        selection: const TextSelection.collapsed(offset: 2),
+        selection: TextSelection.collapsed(offset: 2),
       ),
     );
     await tester.pumpAndSettle();

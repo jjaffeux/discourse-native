@@ -163,8 +163,8 @@ void main() {
     test('normalizes padded zero to exhaustion', () {
       const cursor = ' 0\n';
       final page = GifSearchPage(results: const [], nextPosition: cursor);
-      final parsed = GifSearchPage.fromJson({
-        'results': const <Object?>[],
+      final parsed = GifSearchPage.fromJson(const {
+        'results': <Object?>[],
         'next': cursor,
       }, fileDetail: 'webp');
 
