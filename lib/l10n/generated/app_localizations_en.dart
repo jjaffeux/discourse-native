@@ -12044,6 +12044,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get nextCalendarEvent => 'Next event';
+
+  @override
+  String calendarDatePickerMore(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'and $countString more';
+  }
+
+  @override
   String dayOf(
     String differenceFirstDayInDays,
     String differenceFirstDayInDaysValue2,

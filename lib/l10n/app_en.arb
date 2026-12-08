@@ -15988,6 +15988,17 @@
       }
     }
   },
+  "nextCalendarEvent": "Next event",
+  "@nextCalendarEvent": {
+    "description": "Button in the Events date picker that moves to the next occurrence in the displayed month."
+  },
+  "calendarDatePickerMore": "and {count} more",
+  "@calendarDatePickerMore": {
+    "description": "Number of other events on the day shown by the Events date picker.",
+    "placeholders": {
+      "count": { "type": "int", "format": "decimalPattern" }
+    }
+  },
   "dayOf": "day {differenceFirstDayInDays} of {differenceFirstDayInDaysValue2}",
   "@dayOf": {
     "description": "English UI message used by plugins/discourse_events/event_calendar_data.dart. Keep placeholders intact.",

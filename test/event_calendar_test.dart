@@ -621,22 +621,126 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Select date').hitTestable());
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byType(DCalendar),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is DCalendarDayButton &&
-              widget.details.date == DCalendarDate(2026, 9, 8),
-        ),
+    final selectedDate = find.descendant(
+      of: find.byType(DCalendar),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is DCalendarDayButton &&
+            widget.details.date == DCalendarDate(2026, 9, 8),
       ),
     );
+    await tester.ensureVisible(selectedDate);
+    await tester.pumpAndSettle();
+    await tester.tap(selectedDate);
     await tester.pumpAndSettle();
 
     expect(eventTitle.hitTestable(), findsOneWidget);
     expect(tester.getTopLeft(eventTitle).dy, closeTo(top, 1));
     expect(tester.takeException(), isNull);
   });
+
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets(
+      'phone Events picker reveals subsequent occurrences on $platform',
+      (tester) async {
+        await prepareNativeUiEvidence(tester);
+        await pump(
+          tester,
+          [
+            event(1, name: 'Morning review'),
+            event(
+              2,
+              name: 'Evening review',
+              start: '2026-09-08T20:00:00+02:00',
+              end: '2026-09-08T21:00:00+02:00',
+            ),
+            event(
+              3,
+              name: 'Ongoing workshop',
+              start: '2026-09-08T21:00:00+02:00',
+              end: '2026-09-10T10:00:00+02:00',
+            ),
+            event(
+              4,
+              name: 'Friday review',
+              start: '2026-09-11T13:00:00+02:00',
+              end: '2026-09-11T14:00:00+02:00',
+            ),
+          ],
+          platform: platform,
+          size: const Size(390, 844),
+        );
+        await tester.drag(
+          find.text('Morning review').hitTestable(),
+          const Offset(0, -115),
+        );
+        await tester.pumpAndSettle();
+        final trigger = find.bySemanticsLabel('Select date').hitTestable();
+        final picker = find.byType(DCalendar);
+        final next = find.widgetWithText(DButton, 'Next event');
+        final slider = find.byKey(const ValueKey('events-day-scrubber'));
+        final schedule = find.byType(DCalendarDaySchedule);
+        await tester.tap(trigger);
+        await tester.pumpAndSettle();
+        final monday = find.descendant(of: picker, matching: find.text('Mo'));
+        final tuesday = find.descendant(of: picker, matching: find.text('Tu'));
+        expect(
+          tester.getTopLeft(monday).dx,
+          lessThan(tester.getTopLeft(tuesday).dx),
+        );
+        expect(find.textContaining('· Morning review'), findsOneWidget);
+        expect(find.text('and 2 more'), findsOneWidget);
+        await captureNativeUi(tester, 'native-events-picker-${platform.name}');
+
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        expect(picker, findsOneWidget);
+        expect(find.textContaining('· Evening review'), findsOneWidget);
+        final evening = find.descendant(
+          of: schedule,
+          matching: find.text('Evening review'),
+        );
+        final scheduleBounds = tester.getRect(schedule);
+        expect(scheduleBounds.contains(tester.getCenter(evening)), isTrue);
+
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('· Ongoing workshop'), findsOneWidget);
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('· Friday review'), findsOneWidget);
+        expect(tester.widget<DButton>(next).onPressed, isNull);
+
+        final track = tester.getRect(slider);
+        await tester.dragFrom(
+          track.topLeft + Offset(track.width / 3, 12),
+          Offset(2 * track.width / 3 - 10, 0),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Wednesday, September 30'), findsOneWidget);
+        expect(
+          find.descendant(of: schedule, matching: find.text('Wed 30')),
+          findsWidgets,
+        );
+
+        await tester.tap(
+          find.descendant(
+            of: find.byType(DPopoverClose),
+            matching: find.widgetWithText(DButton, 'Today'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(picker, findsNothing);
+        expect(
+          find
+              .descendant(of: schedule, matching: find.text('Morning review'))
+              .hitTestable(),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets('phone hour grid places overlaps by start and duration', (
     tester,

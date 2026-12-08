@@ -14,7 +14,7 @@ final sliderExamples = ComponentExamples(
       'with its own semantic label. Arrows step; Shift+arrows and Page keys step '
       'by 10 units by default (largeStep overrides this); Home/End select bounds. Horizontal direction follows RTL, '
       'vertical increases upward. step:null enables continuous pointer input. '
-      'The timeline preset uses a 14px accent thumb, 2px panel border and a 4px track. '
+      'The timeline preset can show decorative marks aligned to the thumb values. '
       'A null callback disables input. DSliderField and DMultiSliderField support '
       'Form validation, save, reset and external updates. The base-nova 12px '
       'white thumb, 4px track and 3px ring use the visible control bounds. No value tooltip is invented. During a drag controlled values remain authoritative; '

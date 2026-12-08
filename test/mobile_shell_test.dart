@@ -5215,7 +5215,14 @@ void main() {
     expect(date.hitTestable(), findsOneWidget);
     await tester.tap(date);
     await tester.pumpAndSettle();
-    expect(find.byType(DCalendar).hitTestable(), findsOneWidget);
+    final calendar = find.byType(DCalendar);
+    expect(calendar, findsOneWidget);
+    final scrubber = find.byKey(const ValueKey('events-day-scrubber'));
+    await tester.tapAt(tester.getTopRight(scrubber) + const Offset(-10, 11));
+    await tester.pumpAndSettle();
+    final slider = tester.widget<DSlider>(scrubber);
+    expect(slider.value, slider.max);
+    expect(calendar, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -5237,6 +5244,8 @@ void main() {
         (widget) => widget is DCalendarDayButton && widget.details.selected,
       ),
     );
+    await tester.ensureVisible(pickerDay);
+    await tester.pumpAndSettle();
     expect(pickerDay.hitTestable(), findsOneWidget);
     await tester.tap(pickerDay);
     await tester.pumpAndSettle();
@@ -5262,6 +5271,16 @@ void main() {
     expect(date.hitTestable(), findsOneWidget);
     expect(tester.getRect(circle).right, lessThan(tester.getRect(date).left));
     expect(tester.getRect(date).right, lessThan(320));
+    await tester.tap(date);
+    await tester.pumpAndSettle();
+    final scrubber = find.byKey(const ValueKey('events-day-scrubber'));
+    expect(scrubber, findsOneWidget);
+    expect(
+      scrubber.hitTestable(),
+      findsOneWidget,
+      reason: 'scrubber bounds ${tester.getRect(scrubber)}',
+    );
+    expect(tester.takeException(), isNull);
   });
 
   _mobileTest('users and events publish their names in the top bar', (

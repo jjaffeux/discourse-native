@@ -15,6 +15,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'event_calendar_data.dart';
 import 'event_calendar_skeleton.dart';
 import 'event_data.dart';
+import 'event_date_picker_header.dart';
 import 'event_day_agenda.dart';
 
 /// Full-page Kalender presentation, independent of requests and shell state.
@@ -70,6 +71,7 @@ final class _EventCalendarState extends State<EventCalendar> {
   bool _phoneDayExpanded = false;
   int _phonePanelRevision = 0;
   DateTime? _phonePanelAnchor;
+  String? _phoneEventId;
   String _query = '';
   String _agendaQuery = '';
   DateTime? _agendaStart;
@@ -171,6 +173,7 @@ final class _EventCalendarState extends State<EventCalendar> {
       if (_pickedDay case final picked? when !_inPageMonth(picked)) {
         _pickedDay = null;
         _phonePanelAnchor = null;
+        _phoneEventId = null;
       }
     }
     if (pageChanged) {
@@ -608,8 +611,6 @@ final class _EventCalendarState extends State<EventCalendar> {
   }
 
   Widget _phoneFooter(BuildContext context) {
-    final day = _selectedDay;
-    final today = DCalendarDate.fromDateTime(_todayDate);
     return DLayoutSelector<bool>(
       select: (context, bounds) =>
           bounds.maxWidth >= MediaQuery.textScalerOf(context).scale(280),
@@ -618,29 +619,49 @@ final class _EventCalendarState extends State<EventCalendar> {
         children: [
           _participationFilter(context, named: roomy),
           const Spacer(),
-          Flexible(
-            flex: 5,
-            child: DDatePicker.controlled(
-              key: const ValueKey('events-footer-date'),
-              value: DCalendarDate.fromDateTime(day),
-              today: today,
-              onChanged: _pickScheduleDay,
-              size: DButtonSize.action,
-              width: roomy ? 134 : 76,
-              showChevron: false,
-              footerStyle: roomy
-                  ? DDatePickerFooterStyle.named
-                  : DDatePickerFooterStyle.dayNumber,
-              dateCodec: _EventFooterDateCodec(
-                today: _todayDate,
-                todayLabel: context.l10n.todayDcalendarevents,
-                roomy: roomy,
-              ),
-              closeBehavior: DDatePickerCloseBehavior.onSelection,
-              semanticLabel: context.l10n.selectDate,
-            ),
-          ),
+          Flexible(flex: 5, child: _phoneDatePicker(context, roomy: roomy)),
         ],
+      ),
+    );
+  }
+
+  Widget _phoneDatePicker(BuildContext context, {bool? roomy}) {
+    final events = _matchingEvents(_shownEvents, _agendaQuery);
+    return DDatePicker.controlled(
+      key: roomy == null ? null : const ValueKey('events-footer-date'),
+      value: DCalendarDate.fromDateTime(_selectedDay),
+      today: DCalendarDate.fromDateTime(_todayDate),
+      firstDayOfWeek: widget.firstDay == 0 ? DateTime.sunday : widget.firstDay,
+      onChanged: _pickScheduleDay,
+      size: DButtonSize.action,
+      width: switch (roomy) {
+        true => 134,
+        false => 76,
+        null => 212,
+      },
+      showChevron: roomy == null,
+      footerStyle: switch (roomy) {
+        true => DDatePickerFooterStyle.named,
+        false => DDatePickerFooterStyle.dayNumber,
+        null => null,
+      },
+      dateCodec: roomy == null
+          ? const DIntlDateTextCodec()
+          : _EventFooterDateCodec(
+              today: _todayDate,
+              todayLabel: context.l10n.todayDcalendarevents,
+              roomy: roomy,
+            ),
+      closeBehavior: DDatePickerCloseBehavior.onSelection,
+      semanticLabel: context.l10n.selectDate,
+      calendarHeader: EventDatePickerHeader(
+        day: _selectedDay,
+        today: _todayDate,
+        eventId: _phoneEventId,
+        eventsOn: (day) => _eventsOn(day, source: events),
+        formatTime: _scheduleTime,
+        onScrub: _showPhoneDay,
+        onToday: () => _pickScheduleDay(DCalendarDate.fromDateTime(_todayDate)),
       ),
     );
   }
@@ -1099,9 +1120,10 @@ final class _EventCalendarState extends State<EventCalendar> {
     return box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
   }
 
-  void _showPhoneDay(DateTime day) => setState(() {
+  void _showPhoneDay(DateTime day, {String? eventId}) => setState(() {
     _pickedDay = day;
     _phonePanelAnchor = day;
+    _phoneEventId = eventId;
     _agendaStart = day;
     _phoneDayVisible = true;
     _phonePanelRevision++;
@@ -1111,6 +1133,7 @@ final class _EventCalendarState extends State<EventCalendar> {
     _phoneDayVisible = false;
     _phoneDayExpanded = false;
     _agendaQuery = '';
+    _phoneEventId = null;
   });
 
   void _movePhoneCalendar(int direction) {
@@ -1128,6 +1151,7 @@ final class _EventCalendarState extends State<EventCalendar> {
     _phonePanelAnchor = _selectedDay;
     _phonePanelRevision++;
     _agendaQuery = '';
+    _phoneEventId = null;
   });
 
   void _pickScheduleDay(DCalendarDate? choice) {
@@ -1178,12 +1202,19 @@ final class _EventCalendarState extends State<EventCalendar> {
     ];
     final selected = dates.indexOf(active);
     return DCalendarDayPanels(
-      key: ValueKey((_phonePanelRevision, Object.hashAll(dates))),
+      key: _phoneDayExpanded
+          ? const ValueKey('expanded-calendar-day-panels')
+          : ValueKey((_phonePanelRevision, Object.hashAll(dates))),
       initialIndex: selected,
       expanded: _phoneDayExpanded,
       onSelected: (index) {
         final day = dates[index];
-        if (day != _pickedDay) setState(() => _pickedDay = day);
+        if (day != _pickedDay) {
+          setState(() {
+            _pickedDay = day;
+            _phoneEventId = null;
+          });
+        }
       },
       onExpand: _expandPhoneAgenda,
       onCollapse: _collapsePhoneAgenda,
@@ -1223,6 +1254,7 @@ final class _EventCalendarState extends State<EventCalendar> {
         dayEnd: end,
         now: now,
         compact: compact,
+        revealEventId: day == _phonePanelAnchor ? _phoneEventId : null,
         formatTime: _scheduleClock,
         empty: compact
             ? DEmpty(
@@ -1330,12 +1362,17 @@ final class _EventCalendarState extends State<EventCalendar> {
                     ),
                   )
                 : DCalendarDaySchedule(
-                    key: ValueKey((start, _agendaQuery)),
+                    key: ValueKey((start, _agendaQuery, _phonePanelRevision)),
                     sections: sections,
                     initialDay: initial,
                     today: _todayDate,
                     onDayChanged: (day) {
-                      if (day != _pickedDay) setState(() => _pickedDay = day);
+                      if (day != _pickedDay) {
+                        setState(() {
+                          _pickedDay = day;
+                          _phoneEventId = null;
+                        });
+                      }
                     },
                   ),
           ),
@@ -1350,15 +1387,7 @@ final class _EventCalendarState extends State<EventCalendar> {
                   spacing: DSpacing.sm,
                   children: [
                     _participationFilter(context),
-                    Flexible(
-                      child: DDatePicker.controlled(
-                        value: DCalendarDate.fromDateTime(selected),
-                        onChanged: _pickScheduleDay,
-                        size: DButtonSize.action,
-                        closeBehavior: DDatePickerCloseBehavior.onSelection,
-                        semanticLabel: context.l10n.selectDate,
-                      ),
-                    ),
+                    Flexible(child: _phoneDatePicker(context)),
                   ],
                 ),
               ],

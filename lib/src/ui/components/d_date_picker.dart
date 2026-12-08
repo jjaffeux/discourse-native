@@ -11,13 +11,16 @@ import '../../foundation/icons/d_icon_data.dart';
 import '../../foundation/icons/d_icons.dart';
 import '../../theme/d_icon.dart';
 import '../../theme/tokens.dart';
+import '../foundation/app_text_scaler.dart';
 import '../foundation/control_style.dart';
+import '../foundation/phone_sheet.dart';
 import 'd_button.dart';
 import 'd_calendar.dart';
 import 'd_field.dart';
 import 'd_input.dart';
 import 'd_input_group.dart';
 import 'd_popover.dart';
+import 'd_scroll_area.dart';
 import 'd_sheet.dart';
 
 final _dateFormattingInitialization = initializeDateFormatting();
@@ -71,12 +74,14 @@ class DDatePicker extends StatefulWidget {
     this.locale,
     this.calendarLabels = const DCalendarLabels(),
     this.captionLayout = DCalendarCaptionLayout.label,
+    this.firstDayOfWeek = DateTime.sunday,
     this.initialDisplayedMonth,
     this.startMonth,
     this.endMonth,
     this.disabled,
     this.today,
     this.semanticLabel,
+    this.calendarHeader,
     this.dateCodec = const DIntlDateTextCodec(),
   }) : _controlled = false,
        value = null;
@@ -103,12 +108,14 @@ class DDatePicker extends StatefulWidget {
     this.locale,
     this.calendarLabels = const DCalendarLabels(),
     this.captionLayout = DCalendarCaptionLayout.label,
+    this.firstDayOfWeek = DateTime.sunday,
     this.initialDisplayedMonth,
     this.startMonth,
     this.endMonth,
     this.disabled,
     this.today,
     this.semanticLabel,
+    this.calendarHeader,
     this.dateCodec = const DIntlDateTextCodec(),
   }) : _controlled = true;
 
@@ -135,12 +142,16 @@ class DDatePicker extends StatefulWidget {
   final Locale? locale;
   final DCalendarLabels calendarLabels;
   final DCalendarCaptionLayout captionLayout;
+  final int firstDayOfWeek;
   final DCalendarDate? initialDisplayedMonth;
   final DCalendarDate? startMonth;
   final DCalendarDate? endMonth;
   final DCalendarPredicate? disabled;
   final DCalendarDate? today;
   final String? semanticLabel;
+
+  /// Optional content above the calendar. Together they open in a phone sheet.
+  final Widget? calendarHeader;
   final DDateTextCodec dateCodec;
   final bool _controlled;
 
@@ -176,34 +187,73 @@ class _DDatePickerState extends State<DDatePicker> {
   Widget build(BuildContext context) {
     final date = _effectiveValue;
     final locale = widget.locale ?? Localizations.localeOf(context);
-    final calendarGeometry = _calendarGeometry(context);
+    final header = widget.calendarHeader;
+    final readingScale =
+        DReferenceTextScale.readingScalerOf(context) ??
+        MediaQuery.textScalerOf(context);
+    final calendarGeometry = _calendarGeometry(
+      context,
+      minimumWidth: header == null ? 0 : 300,
+    );
+    final calendar = DCalendar(
+      mode: DCalendarSelectionMode.single,
+      selection: DCalendarSingleSelection(date),
+      onSelectionChanged: _select,
+      controller: widget.calendarController,
+      locale: locale,
+      labels: widget.calendarLabels,
+      captionLayout: widget.captionLayout,
+      firstDayOfWeek: widget.firstDayOfWeek,
+      stretchSingleMonth: header != null,
+      responsiveCellSize: header == null ? null : (_) => 34,
+      initialDisplayedMonth: widget.initialDisplayedMonth ?? date,
+      startMonth: widget.startMonth,
+      endMonth: widget.endMonth,
+      disabled: widget.disabled,
+      today: widget.today,
+    );
     final picker = DPopover(
       controller: _popover,
       open: widget.enabled ? null : false,
       defaultOpen: false,
       onOpenChange: null,
+      sheetOnMobile: header != null,
+      mobileSheetVariant: DSheetVariant.adaptiveMenu,
+      mobileSheetSizeToContent: false,
+      mobileSheetInitiallyExpanded: readingScale.scale(1) > 1.5,
+      mobileSheetAvoidKeyboard: false,
       content: DPopoverContent(
         width: calendarGeometry.popoverWidth,
         padding: EdgeInsets.zero,
         align: DPopoverAlign.start,
         semanticLabel: widget.calendarLabels.calendar,
-        child: _calendarViewport(
-          calendarGeometry,
-          DCalendar(
-            mode: DCalendarSelectionMode.single,
-            selection: DCalendarSingleSelection(date),
-            onSelectionChanged: _select,
-            controller: widget.calendarController,
-            locale: locale,
-            labels: widget.calendarLabels,
-            captionLayout: widget.captionLayout,
-            initialDisplayedMonth: widget.initialDisplayedMonth ?? date,
-            startMonth: widget.startMonth,
-            endMonth: widget.endMonth,
-            disabled: widget.disabled,
-            today: widget.today,
-          ),
-        ),
+        child: header == null
+            ? _calendarViewport(calendarGeometry, calendar)
+            : Builder(
+                builder: (context) {
+                  final phone = DPhoneSheet.contains(context);
+                  final content = Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      header,
+                      if (phone)
+                        LayoutBuilder(
+                          builder: (context, bounds) => _calendarViewport((
+                            popoverWidth: bounds.maxWidth,
+                            calendarWidth: math.max(
+                              bounds.maxWidth,
+                              calendarGeometry.calendarWidth,
+                            ),
+                          ), calendar),
+                        )
+                      else
+                        _calendarViewport(calendarGeometry, calendar),
+                    ],
+                  );
+                  return phone ? DScrollArea(child: content) : content;
+                },
+              ),
       ),
       child: DPopoverTrigger(
         focusNode: _focus,
@@ -1217,13 +1267,17 @@ class _DTimeInputState extends State<DTimeInput> {
 ({double popoverWidth, double calendarWidth}) _calendarGeometry(
   BuildContext context, {
   int numberOfMonths = 1,
+  double minimumWidth = 0,
 }) {
   final scaledText = MediaQuery.textScalerOf(context).scale(14);
   final cell = [28.0, scaledText + 12].reduce(math.max);
-  final monthWidth = 16 + 7 * cell;
-  final horizontalWidth =
-      16 + numberOfMonths * 7 * cell + (numberOfMonths - 1) * 16;
   final available = math.max(1.0, MediaQuery.sizeOf(context).width - 10);
+  final preferred = math.min(minimumWidth, available);
+  final monthWidth = math.max(preferred, 16 + 7 * cell);
+  final horizontalWidth = math.max(
+    preferred,
+    16 + numberOfMonths * 7 * cell + (numberOfMonths - 1) * 16,
+  );
   final calendarWidth = horizontalWidth <= available
       ? horizontalWidth
       : monthWidth;

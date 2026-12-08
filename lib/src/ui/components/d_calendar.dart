@@ -312,6 +312,8 @@ class DCalendar extends StatefulWidget {
     this.labels = const DCalendarLabels(),
     this.captionLayout = DCalendarCaptionLayout.label,
     this.numberOfMonths = 1,
+    this.firstDayOfWeek = DateTime.sunday,
+    this.stretchSingleMonth = false,
 
     this.responsiveCellSize,
     this.startMonth,
@@ -337,8 +339,7 @@ class DCalendar extends StatefulWidget {
        assert(numberOfMonths > 0),
 
        assert(
-         DateTime.sunday >= DateTime.monday &&
-             DateTime.sunday <= DateTime.sunday,
+         firstDayOfWeek >= DateTime.monday && firstDayOfWeek <= DateTime.sunday,
        ),
        assert(minRangeDays == null || minRangeDays > 0),
        assert(maxRangeDays == null || maxRangeDays > 0),
@@ -362,6 +363,10 @@ class DCalendar extends StatefulWidget {
   final DCalendarLabels labels;
   final DCalendarCaptionLayout captionLayout;
   final int numberOfMonths;
+  final int firstDayOfWeek;
+
+  /// Distributes one month's day columns across the available width.
+  final bool stretchSingleMonth;
 
   final double Function(double availableWidth)? responsiveCellSize;
   final DCalendarDate? startMonth;
@@ -491,8 +496,9 @@ class _DCalendarState extends State<DCalendar> {
       _controller._sync(selection: widget.selection);
     }
 
-    if (((oldWidget.startMonth != widget.startMonth) ||
-        oldWidget.endMonth != widget.endMonth)) {
+    if (oldWidget.startMonth != widget.startMonth ||
+        oldWidget.endMonth != widget.endMonth ||
+        oldWidget.firstDayOfWeek != widget.firstDayOfWeek) {
       for (var pane = 0; pane < _pageControllers.length; pane++) {
         _pageControllers[pane]
           ..location = null
@@ -784,11 +790,9 @@ class _DCalendarState extends State<DCalendar> {
     } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
       target = shift ? current.addMonths(-12) : current.addDays(-7);
     } else if (event.logicalKey == LogicalKeyboardKey.home) {
-      target = current.addDays(-((current.weekday - DateTime.sunday + 7) % 7));
+      target = current.addDays(-_weekdayColumn(current));
     } else if (event.logicalKey == LogicalKeyboardKey.end) {
-      target = current.addDays(
-        6 - ((current.weekday - DateTime.sunday + 7) % 7),
-      );
+      target = current.addDays(6 - _weekdayColumn(current));
     } else if (event.logicalKey == LogicalKeyboardKey.pageUp ||
         event.logicalKey == LogicalKeyboardKey.pageDown) {
       final sign = event.logicalKey == LogicalKeyboardKey.pageUp ? -1 : 1;
@@ -826,7 +830,12 @@ class _DCalendarState extends State<DCalendar> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final cell = _effectiveCellSize(context, constraints.maxWidth);
-            final monthWidth = cell * (7 + 0);
+            final monthWidth =
+                widget.stretchSingleMonth &&
+                    widget.numberOfMonths == 1 &&
+                    constraints.hasBoundedWidth
+                ? math.max(cell * 7, constraints.maxWidth - 16)
+                : cell * 7;
             final horizontal =
                 widget.numberOfMonths > 1 &&
                 constraints.maxWidth >=
@@ -915,12 +924,12 @@ class _DCalendarState extends State<DCalendar> {
       kalender.MonthViewConfiguration(
         name: 'DCalendar-$pane',
         initialDateTime: _externalDate(_month.addMonths(pane)),
-        firstDayOfWeek: DateTime.sunday,
+        firstDayOfWeek: widget.firstDayOfWeek,
         showWeekNumbers: false,
         pageIndexCalculator: _DMonthIndexCalculator(
           start: _displayRange.start,
           end: _displayRange.end,
-          firstDayOfWeek: DateTime.sunday,
+          firstDayOfWeek: widget.firstDayOfWeek,
         ),
       );
 
@@ -980,8 +989,11 @@ class _DCalendarState extends State<DCalendar> {
   DateTime _externalDate(DCalendarDate date) =>
       (DateTime(date.year, date.month, date.day, 12));
 
+  int _weekdayColumn(DCalendarDate date) =>
+      (date.weekday - widget.firstDayOfWeek + 7) % 7;
+
   int _rowsInMonth(DCalendarDate month) {
-    final leading = (month.weekday - DateTime.sunday + 7) % 7;
+    final leading = _weekdayColumn(month);
     final days = DateTime.utc(month.year, month.month + 1, 0).day;
     return ((leading + days) / 7).ceil();
   }

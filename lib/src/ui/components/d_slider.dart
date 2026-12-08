@@ -73,6 +73,7 @@ class DSlider extends StatelessWidget {
     this.semanticLabel,
     this.semanticFormatterCallback,
     this.secondaryTrackValue,
+    this.timelineMarks,
   });
 
   final double value;
@@ -92,6 +93,9 @@ class DSlider extends StatelessWidget {
 
   /// Optional buffered position, painted below the active range in muted primary.
   final double? secondaryTrackValue;
+
+  /// Values and opacities for decorative dots below a timeline slider.
+  final Map<double, double>? timelineMarks;
 
   @override
   Widget build(BuildContext context) => DMultiSlider(
@@ -114,6 +118,7 @@ class DSlider extends StatelessWidget {
         ? null
         : (value, _) => semanticFormatterCallback!(value),
     secondaryTrackValue: secondaryTrackValue,
+    timelineMarks: timelineMarks,
   );
 }
 
@@ -150,7 +155,11 @@ class DMultiSlider extends StatefulWidget {
     this.semanticLabels,
     this.semanticFormatter,
     this.secondaryTrackValue,
-  }) : values = List.unmodifiable(values) {
+    Map<double, double>? timelineMarks,
+  }) : values = List.unmodifiable(values),
+       _timelineMarks = timelineMarks == null
+           ? null
+           : Map.unmodifiable(timelineMarks) {
     if (!min.isFinite ||
         !max.isFinite ||
         min > max ||
@@ -184,6 +193,22 @@ class DMultiSlider extends StatefulWidget {
     if (secondaryTrackValue != null && !secondaryTrackValue!.isFinite) {
       throw ArgumentError('The buffered position must be finite.');
     }
+    if (timelineMarks != null &&
+        (variant != DSliderVariant.timeline ||
+            orientation != Axis.horizontal ||
+            timelineMarks.entries.any(
+              (mark) =>
+                  !mark.key.isFinite ||
+                  mark.key < min ||
+                  mark.key > max ||
+                  !mark.value.isFinite ||
+                  mark.value < 0 ||
+                  mark.value > 1,
+            ))) {
+      throw ArgumentError(
+        'Timeline marks require in-range values and opacities.',
+      );
+    }
   }
 
   final List<double> values;
@@ -211,6 +236,7 @@ class DMultiSlider extends StatefulWidget {
   final List<String>? semanticLabels;
   final String Function(double value, int thumbIndex)? semanticFormatter;
   final double? secondaryTrackValue;
+  final Map<double, double>? _timelineMarks;
 
   @override
   State<DMultiSlider> createState() => _DMultiSliderState();
@@ -551,7 +577,7 @@ class _DMultiSliderState extends State<DMultiSlider> {
             String format(double value, int i) =>
                 widget.semanticFormatter?.call(value, i) ??
                 double.parse(value.toStringAsFixed(6)).toString();
-            return SizedBox.fromSize(
+            final slider = SizedBox.fromSize(
               size: size,
               child: MouseRegion(
                 cursor: _enabled
@@ -742,6 +768,40 @@ class _DMultiSliderState extends State<DMultiSlider> {
                   ),
                 ),
               ),
+            );
+            final marks = widget._timelineMarks;
+            if (marks == null) return slider;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                slider,
+                IgnorePointer(
+                  child: SizedBox(
+                    width: extent,
+                    height: 4,
+                    child: Stack(
+                      children: [
+                        for (final mark in marks.entries)
+                          Positioned(
+                            left: _position(mark.key, extent) - 2,
+                            width: 4,
+                            height: 4,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color:
+                                    (_values.contains(mark.key)
+                                            ? tokens.primary
+                                            : tokens.mutedForeground)
+                                        .withValues(alpha: mark.value),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             );
           },
         ),

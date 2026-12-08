@@ -10,7 +10,9 @@ final datePickerExamples = ComponentExamples(
   notes:
       'Composes Button, Popover, Field, Input Group and Kalender-backed '
       'Calendar. Date-only and wall-clock values remain separate until an '
-      'application timezone adapter resolves them.',
+      'application timezone adapter resolves them. A calendar header can '
+      'place actions or a timeline above the calendar. The combined content '
+      'opens in a sheet on phones.',
   examples: [
     _example(
       'Composition',

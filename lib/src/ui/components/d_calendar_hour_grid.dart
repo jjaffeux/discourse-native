@@ -52,6 +52,7 @@ class DCalendarHourGrid extends StatefulWidget {
     required this.empty,
     this.now,
     this.compact = false,
+    this.revealEventId,
   });
 
   final DateTime dayStart, dayEnd;
@@ -60,6 +61,9 @@ class DCalendarHourGrid extends StatefulWidget {
   final String Function(DateTime) formatTime;
   final Widget empty;
   final bool compact;
+
+  /// Brings this occurrence into view when the grid opens or the ID changes.
+  final Object? revealEventId;
 
   @override
   State<DCalendarHourGrid> createState() => _DCalendarHourGridState();
@@ -70,6 +74,30 @@ class _DCalendarHourGridState extends State<DCalendarHourGrid> {
   static const _runPad = 8.0;
   static const _gap = 4.0;
   final _scroll = ScrollController();
+  final _revealCard = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _revealEvent();
+  }
+
+  @override
+  void didUpdateWidget(DCalendarHourGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.revealEventId != widget.revealEventId) _revealEvent();
+  }
+
+  void _revealEvent() {
+    final id = widget.revealEventId;
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final card = _revealCard.currentContext;
+      if (mounted && widget.revealEventId == id && card != null) {
+        Scrollable.ensureVisible(card, alignment: .18);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -190,6 +218,7 @@ class _DCalendarHourGridState extends State<DCalendarHourGrid> {
     final detail = tall && width >= scaler.scale(94) && event.metadata != null;
     final verticalPad = tall ? 8.0 : 4.0;
     return Opacity(
+      key: event.id == widget.revealEventId ? _revealCard : null,
       opacity: elapsed ? .55 : 1,
       child: DecoratedBox(
         decoration: _eventSurface(context, event),

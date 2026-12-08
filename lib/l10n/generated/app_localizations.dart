@@ -20417,6 +20417,18 @@ abstract class AppLocalizations {
   /// **'+{numberOfHiddenRows} more'**
   String moreEventcalendar(String numberOfHiddenRows);
 
+  /// Button in the Events date picker that moves to the next occurrence in the displayed month.
+  ///
+  /// In en, this message translates to:
+  /// **'Next event'**
+  String get nextCalendarEvent;
+
+  /// Number of other events on the day shown by the Events date picker.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String calendarDatePickerMore(int count);
+
   /// English UI message used by plugins/discourse_events/event_calendar_data.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
