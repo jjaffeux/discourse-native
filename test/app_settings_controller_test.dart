@@ -349,7 +349,7 @@ void main() {
       await _expectSettings(
         controller,
         persistence,
-        AppSettings(
+        const AppSettings(
           limitContentSize: true,
           themeMode: AppThemeMode.dark,
           topicListMode: TopicListDisplayMode.card,

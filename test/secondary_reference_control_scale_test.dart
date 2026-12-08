@@ -98,7 +98,6 @@ void main() {
             'boards' => BoardsDirectory(
               site: _site,
               boards: const [],
-              categories: const {},
               loaded: true,
               error: null,
               onRefresh: () async {},

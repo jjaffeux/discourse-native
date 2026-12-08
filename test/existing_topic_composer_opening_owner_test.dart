@@ -154,8 +154,9 @@ void main() {
           changed == 'none',
           reason: changed,
         );
-        if (changed == 'none')
+        if (changed == 'none') {
           expect(composer.raw, 'Restored draft\n\n$_quote');
+        }
       }
     },
   );

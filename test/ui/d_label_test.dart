@@ -259,11 +259,11 @@ void main() {
   ) async {
     await _pump(
       tester,
-      MediaQuery(
-        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+      const MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(2)),
         child: DDirection(
           textDirection: TextDirection.rtl,
-          child: const SizedBox(
+          child: SizedBox(
             width: 160,
             child: DefaultTextStyle(
               style: TextStyle(),

@@ -115,8 +115,8 @@ Future<int> _browseThreads() async {
     await directory.load();
     watch.stop();
     if (!directory.loaded ||
-        directory.error(null) != null ||
-        directory.hasMore(null) ||
+        directory.error != null ||
+        directory.hasMore ||
         directory.threads.map((thread) => thread.channelId).join(',') !=
             '1,2,3,4' ||
         api.browseReads != 1 ||
