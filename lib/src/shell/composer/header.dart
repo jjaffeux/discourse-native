@@ -253,6 +253,14 @@ class ComposerHeader extends StatelessWidget {
           ? target
           : null;
       final username = identity?.username ?? target.replyToUsername;
+      final author = username == null ? null : '@$username';
+      final subtitle = switch (reply) {
+        PostEditingComposerTarget(:final editingPostNumber) => [
+          context.l10n.editPost(editingPostNumber.toString()),
+          ?author,
+        ].join(' · '),
+        _ => author,
+      };
       if (mobileTitle == null &&
           more == null &&
           status.isEmpty &&
@@ -301,11 +309,9 @@ class ComposerHeader extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleSmall,
                             ),
-                            if (username != null)
+                            if (subtitle != null)
                               Text(
-                                reply is PostEditingComposerTarget
-                                    ? '${context.l10n.editPost(reply.editingPostNumber.toString())} · @$username'
-                                    : '@$username',
+                                subtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.labelSmall?.copyWith(

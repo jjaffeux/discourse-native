@@ -597,7 +597,8 @@ class ComposerPanel extends StatelessWidget {
                                           ),
                                         const SizedBox(height: 12),
                                       ],
-                                      if (target.mode == ComposerMode.postEdit)
+                                      if (!mobile &&
+                                          target.mode == ComposerMode.postEdit)
                                         Padding(
                                           padding: const EdgeInsets.fromLTRB(
                                             16,

@@ -2299,6 +2299,48 @@ void main() {
       );
     }
 
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+      testWidgets(
+        'phone post edit identifies its destination once on $platform',
+        (tester) async {
+          await _withTargetPlatform(platform, () async {
+            const title = 'Making the first contribution feel easier';
+            final composer = ComposerController(
+              const PostEditComposerTarget(
+                privateMessageTopic: false,
+                siteUrl: 'https://meta.discourse.org',
+                topicId: 7,
+                slug: 'a-topic',
+                topicTitle: title,
+                editingPostId: 12,
+                editingPostNumber: 8,
+              ),
+            )..loadedBody('The published contribution.');
+            final shell = await _shell();
+            addTearDown(composer.dispose);
+            addTearDown(shell.dispose);
+            await _pumpPanel(
+              tester,
+              shell,
+              composer,
+              size: const Size(390, 844),
+              textScaler: const TextScaler.linear(2),
+            );
+
+            final topic = find.text(title, findRichText: true);
+            final destination = find.text('Edit post #8');
+            expect(topic, findsOneWidget);
+            expect(destination, findsOneWidget);
+            expect(
+              tester.getBottomLeft(topic).dy,
+              lessThanOrEqualTo(tester.getTopLeft(destination).dy),
+            );
+            expect(tester.takeException(), isNull);
+          });
+        },
+      );
+    }
+
     testWidgets('large reply context and cached excerpt fit a narrow dock', (
       tester,
     ) async {
