@@ -194,6 +194,139 @@ SidebarDestination get _lessDestination => SidebarDestination(
   icon: DIcons.chevronDown,
 );
 
+class MobileForumMenuSliver extends StatelessWidget {
+  const MobileForumMenuSliver({
+    super.key,
+    required this.placeOf,
+    required this.onNavigate,
+  });
+
+  final MobileTab Function(SidebarDestination) placeOf;
+  final VoidCallback onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = ShellScope.of(context);
+    final instance = shell.currentInstance;
+    if (instance == null) return const SliverToBoxAdapter();
+    final registry = PluginScope.of(context).registry;
+    final site = instance.url;
+    final taxonomy = [
+      ?shell.categorySidebarSectionFor(site),
+      ?shell.tagSidebarSectionFor(site),
+    ];
+    final selected = switch (shell.currentContent) {
+      _ when shell.mobileNavigation.atRoot => null,
+      null || ContentRoute(isTopic: true) => null,
+      ContentRoute(isMessages: true) => 'messages',
+      ContentRoute(groupRoute: != null) => 'groups',
+      ContentRoute(isBadges: true) => 'badges',
+      ContentRoute(isTopicListFilter: true) => shell.sidebarFilterDestinationId,
+      final route => route.id,
+    };
+
+    Widget section(SidebarSection data) => _Section(
+      key: ValueKey((site, data.id)),
+      siteUrl: site,
+      section: data,
+      mobile: true,
+      inSheet: true,
+      store: shell.sidebarSections,
+      isSelected: _SelectedDestination.isSelected,
+      onNavigate: onNavigate,
+      onSelect: (destination) {
+        if (!shell.selectSidebarScopeDestination(destination)) {
+          shell.selectMobileDestination(placeOf(destination), destination);
+        }
+      },
+    );
+
+    return _SelectedDestination(
+      id: selected,
+      child: SliverPadding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            ListenableBuilder(
+              listenable: Listenable.merge(
+                registry.communitySidebarListenables(context),
+              ),
+              builder: (context, _) => section(
+                _places(
+                  context,
+                  instance,
+                  registry.communitySidebarDestinations(context),
+                ),
+              ),
+            ),
+            _RestoredSidebarSections(
+              siteUrl: site,
+              sections: taxonomy,
+              store: shell.sidebarSections,
+              loading: shell.sidebarNavigationLoadingFor(site),
+              child: SliverMainAxisGroup(
+                slivers: [for (final data in taxonomy) section(data)],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  SidebarSection _places(
+    BuildContext context,
+    DiscourseInstance instance,
+    List<SidebarDestination> plugins,
+  ) {
+    final community = instance.sections.first;
+    final l10n = context.l10n;
+    return SidebarSection(
+      id: community.id,
+      title: community.title,
+      showHeader: false,
+      collapsible: false,
+      destinations: [
+        ...community.destinations.where((item) => item.id != 'drafts'),
+        for (final item in plugins)
+          if (item.enabled &&
+              item.mobileMenuPlacement == MobileMenuPlacement.primary)
+            item,
+      ],
+      moreDestinations: [
+        SidebarDestination(
+          id: 'all-categories',
+          label: l10n.categories,
+          icon: DIcons.tag,
+        ),
+        ...community.moreDestinations.where((item) => item.id != 'admin'),
+        if (instance.isConnected)
+          SidebarDestination(
+            id: 'user-bookmarks',
+            label: l10n.bookmarks,
+            icon: DIcons.bookmark,
+          ),
+        for (final item in plugins)
+          if (item.enabled &&
+              item.mobileMenuPlacement == MobileMenuPlacement.more)
+            item,
+        SidebarDestination(
+          id: 'appearance',
+          label: l10n.settings,
+          icon: DIcons.gear,
+        ),
+        if (instance.isConnected)
+          SidebarDestination(
+            id: 'preferences',
+            label: l10n.preferences,
+            icon: DNativeIcons.sliders,
+          ),
+        if (instance.user?.staff == true) SidebarDestination.dashboard(),
+      ],
+    );
+  }
+}
+
 class InstanceSidebar extends StatelessWidget {
   const InstanceSidebar({
     super.key,
@@ -1269,6 +1402,7 @@ class _Section extends StatefulWidget {
     this.onNavigate,
     this.loadingDestinationId,
     this.linkEdit,
+    this.inSheet = false,
     this.appendedDestinations = const [],
   });
 
@@ -1284,6 +1418,7 @@ class _Section extends StatefulWidget {
   final String? loadingDestinationId;
   final ValueChanged<SidebarDestination> onSelect;
   final VoidCallback? onNavigate;
+  final bool inSheet;
   final List<SidebarDestination> appendedDestinations;
 
   @override
@@ -1463,9 +1598,11 @@ class _SectionState extends State<_Section> {
   }
 
   void _selectDestination(SidebarDestination destination) {
-    widget.onNavigate?.call();
-    if (destination.id == 'edit-sidebar-categories' ||
-        destination.id == 'edit-sidebar-tags') {
+    final editing =
+        destination.id == 'edit-sidebar-categories' ||
+        destination.id == 'edit-sidebar-tags';
+    if (!editing || !widget.inSheet) widget.onNavigate?.call();
+    if (editing) {
       unawaited(
         showSidebarTaxonomyEditor(
           context: context,
@@ -1672,7 +1809,9 @@ class _SectionState extends State<_Section> {
   /// A selection arriving under More opens it; one leaving closes nothing.
   void _followSelectedMore() {
     final selected = _readSelectedMore();
-    if (selected != null && selected != _selectedMoreId) _moreOpen = true;
+    if (!widget.inSheet && selected != null && selected != _selectedMoreId) {
+      _moreOpen = true;
+    }
     _selectedMoreId = selected;
   }
 
@@ -1731,6 +1870,15 @@ class _SectionState extends State<_Section> {
             onToggle: () => _setMoreOpen(!open),
           );
         }
+        final quiet =
+            widget.inSheet &&
+            !navigation &&
+            const {
+              'all-tags',
+              'all-categories',
+              'edit-sidebar-tags',
+              'edit-sidebar-categories',
+            }.contains(destination.id);
         // Each row selects its own badge because reading a topic moves
         // tracking up to twice a second and rarely moves any badge with it.
         Widget badgedRow() => ShellSelector<SidebarBadge>(
@@ -1745,7 +1893,12 @@ class _SectionState extends State<_Section> {
             navigation: navigation,
             loading: destination.id == widget.loadingDestinationId,
             badge: badge,
-            iconSize: section.id.startsWith('custom-') ? 12 : 16,
+            quiet: quiet,
+            iconSize: widget.inSheet
+                ? (navigation ? 17 : 15)
+                : section.id.startsWith('custom-')
+                ? 12
+                : 16,
             reorderable: reorderable,
             focusNode:
                 destination.id == section.moreDestinations.firstOrNull?.id
@@ -1840,7 +1993,11 @@ class _SectionState extends State<_Section> {
       final builder? => Builder(builder: builder),
       null => _destinationMenus(context, section, canEdit),
     };
-    final header = _SectionHeader(section: section, collapsed: _collapsed);
+    final header = _SectionHeader(
+      section: section,
+      collapsed: _collapsed,
+      inSheet: widget.inSheet,
+    );
     final sectionAction = section.actionAboveHeader && section.onAction != null
         ? Padding(
             padding: const EdgeInsets.only(bottom: DSpacing.sm),
@@ -1874,6 +2031,24 @@ class _SectionState extends State<_Section> {
                   ),
           )
         : null;
+    if (widget.inSheet) {
+      if (heading == null) return content;
+      return DCollapsible(
+        open: !_collapsed,
+        onOpenChange: _setOpen,
+        child: SliverMainAxisGroup(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: heading,
+              ),
+            ),
+            DCollapsibleContent.sliver(sliver: content),
+          ],
+        ),
+      );
+    }
     final group = DSidebarGroup.sliver(
       padding: padding,
       header: !context.isTouch && sectionAction != null
@@ -1953,7 +2128,12 @@ class _MoreDestinationsTile extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.section, required this.collapsed});
+  const _SectionHeader({
+    required this.section,
+    required this.collapsed,
+    required this.inSheet,
+  });
+  final bool inSheet;
   final SidebarSection section;
   final bool collapsed;
 
@@ -1971,10 +2151,21 @@ class _SectionHeader extends StatelessWidget {
               monogram: instance.monogram,
               accentColor: instance.accentColor,
             )
+          else if (inSheet)
+            SizedBox(
+              width: 22,
+              child: Center(
+                child: DIcon(
+                  section.id == 'tags' ? DNativeIcons.tags : DIcons.folder,
+                  size: 15,
+                  color: Theme.of(context).discourse.whisper,
+                ),
+              ),
+            )
           else
             DIcon(section.id == 'tags' ? DIcons.tag : DIcons.folder, size: 16),
           Expanded(child: ExcludeSemantics(child: label)),
-          DIcon(icon, size: 10),
+          DIcon(icon, size: inSheet ? 12 : 10),
         ],
       );
     }
@@ -2083,6 +2274,7 @@ class SidebarDestinationTile extends StatelessWidget {
     required this.badge,
     this.navigation = false,
     this.iconSize = 16,
+    this.quiet = false,
     this.reorderable = false,
     this.focusNode,
     required this.onTap,
@@ -2094,6 +2286,7 @@ class SidebarDestinationTile extends StatelessWidget {
   final SidebarBadge badge;
   final bool navigation;
   final double iconSize;
+  final bool quiet;
 
   /// Whether a touch long press on this row starts a reordering drag, which
   /// the link context menu must then leave to the reorderable list.
@@ -2168,8 +2361,8 @@ class SidebarDestinationTile extends StatelessWidget {
 
     return DIcon(
       destination.icon,
-      size: iconSize,
-      color: destination.iconColor,
+      size: quiet ? 14 : iconSize,
+      color: quiet ? theme.discourse.whisper : destination.iconColor,
     );
   }
 
@@ -2281,6 +2474,9 @@ class SidebarDestinationTile extends StatelessWidget {
             Flexible(
               child: Text(
                 destination.label,
+                style: quiet
+                    ? TextStyle(fontSize: 14, color: theme.discourse.whisper)
+                    : null,
                 maxLines: MediaQuery.textScalerOf(context).scale(14) > 14
                     ? 2
                     : 1,

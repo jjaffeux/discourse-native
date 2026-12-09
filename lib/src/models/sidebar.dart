@@ -34,6 +34,8 @@ class SidebarBadge {
   int get hashCode => Object.hash(count, dot, urgent);
 }
 
+enum MobileMenuPlacement { primary, more }
+
 @immutable
 class SidebarDestination {
   factory SidebarDestination.dashboard() => SidebarDestination(
@@ -64,6 +66,7 @@ class SidebarDestination {
     this.labelSuffixBuilder,
     this.semanticDescription,
     this.mobileNavigationLabel,
+    this.mobileMenuPlacement,
     this.iconColor,
     this.routeColor,
     this.prefixBadgeIcon,
@@ -109,6 +112,9 @@ class SidebarDestination {
 
   /// A contributed shortcut in the mobile bottom navigation.
   final String? mobileNavigationLabel;
+
+  /// Where this community link appears in the phone menu, if included.
+  final MobileMenuPlacement? mobileMenuPlacement;
 
   /// Distinct from [color], which draws a category *swatch* in the icon's
   /// place.

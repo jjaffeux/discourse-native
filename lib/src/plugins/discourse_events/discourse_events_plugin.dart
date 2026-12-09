@@ -195,6 +195,7 @@ final class DiscourseEventsPlugin
         id: 'events-upcoming',
         label: appL10n.events,
         mobileNavigationLabel: appL10n.events,
+        mobileMenuPlacement: MobileMenuPlacement.primary,
         icon: EventIcons.calendar,
       ),
     ];

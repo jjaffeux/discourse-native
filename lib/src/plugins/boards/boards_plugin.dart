@@ -74,6 +74,7 @@ final class BoardsPlugin
               id: 'boards',
               label: context.l10n.boardsTitle,
               mobileNavigationLabel: context.l10n.boardsTitle,
+              mobileMenuPlacement: MobileMenuPlacement.more,
               icon: boardsIcon,
             ),
           ]

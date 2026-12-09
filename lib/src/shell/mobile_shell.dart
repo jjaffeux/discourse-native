@@ -1151,23 +1151,17 @@ class _MobileForumRootState extends State<MobileForumRoot> {
     context: context,
     side: DSheetSide.bottom,
     variant: DSheetVariant.adaptiveMenu,
-    sizeToContent: false,
     builder: (context, sheet) => DSheetContent(
       key: const ValueKey('mobile-dock-menu-sheet'),
       side: DSheetSide.bottom,
       variant: DSheetVariant.adaptiveMenu,
       showCloseButton: false,
       semanticLabel: context.l10n.openNavigation,
-      children: [
-        const DSheetHeader(children: []),
-        Expanded(
-          child: InstanceSidebar(
-            mobile: true,
-            mobilePlaceOf: _placeOf,
-            onNavigate: sheet.close,
-          ),
-        ),
+      scrollWholeSheet: true,
+      slivers: [
+        MobileForumMenuSliver(placeOf: _placeOf, onNavigate: sheet.close),
       ],
+      children: const [DSheetHeader(children: [])],
     ),
   );
 

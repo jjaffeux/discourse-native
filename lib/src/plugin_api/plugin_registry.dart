@@ -649,6 +649,7 @@ final class PluginRegistry
         : null,
     semanticDescription: destination.semanticDescription,
     mobileNavigationLabel: destination.mobileNavigationLabel,
+    mobileMenuPlacement: destination.mobileMenuPlacement,
     iconColor: destination.iconColor,
     routeColor: destination.routeColor,
     prefixBadgeIcon: destination.prefixBadgeIcon,

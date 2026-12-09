@@ -19,6 +19,7 @@ import 'package:discourse_native/src/models/notification.dart';
 import 'package:discourse_native/src/models/plugin_data.dart';
 import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/sidebar.dart';
+import 'package:discourse_native/src/models/sidebar_tag.dart';
 import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/models/site_emoji.dart';
 import 'package:discourse_native/src/models/topic.dart';
@@ -78,6 +79,7 @@ import 'support/chat_shell.dart';
 import 'support/dock_panel.dart';
 import 'support/fakes.dart';
 import 'support/keyboard_test_harness.dart';
+import 'support/native_ui_evidence.dart';
 import 'support/shell_test_harness.dart';
 
 const _site = 'https://meta.discourse.org';
@@ -2729,7 +2731,28 @@ void main() {
   _mobileTest('the dock menu opens as an adaptive sheet and keeps the feed', (
     tester,
   ) async {
-    final shell = await pumpMobileShellFixture(tester);
+    await prepareNativeUiEvidence(tester);
+    await _loadChromeCaptureFonts(tester);
+    final shell = await pumpMobileShellFixture(
+      tester,
+      events: true,
+      board: boardFixtureJson(),
+      user: const DiscourseUser(
+        id: 7,
+        username: 'reader',
+        staff: true,
+        displaySidebarTags: true,
+        sidebarTags: [SidebarTag(id: 1, name: 'feature', slug: 'feature')],
+      ),
+      sidebarCategories: const [
+        TopicCategory(
+          id: 42,
+          name: 'Support',
+          slug: 'support',
+          color: '0088cc',
+        ),
+      ],
+    );
     final menu = find.byKey(const ValueKey('mobile-dock-menu'));
     final topics = find.byKey(const ValueKey('mobile-mode-topics'));
     final feed = shell.currentContent;
@@ -2738,6 +2761,39 @@ void main() {
     await tester.pumpAndSettle();
     final sheet = find.byKey(const ValueKey('mobile-dock-menu-sheet'));
     expect(sheet, findsOneWidget);
+    Finder row(String label) =>
+        find.descendant(of: sheet, matching: find.text(label));
+    expect(
+      find.descendant(of: sheet, matching: find.byType(DSidebar)),
+      findsNothing,
+    );
+    for (final label in [
+      'Chat',
+      'Shortcuts',
+      'Drafts',
+      'Handbook',
+      'Boards',
+      'Admin',
+    ]) {
+      expect(row(label), findsNothing);
+    }
+    void expectOrder(List<String> labels) {
+      final positions = labels
+          .map((label) => tester.getTopLeft(row(label)).dy)
+          .toList();
+      expect(positions, orderedEquals(positions.toList()..sort()));
+    }
+
+    expectOrder([
+      'Topics',
+      'Messages',
+      'Users',
+      'Events',
+      'More',
+      'Categories',
+      'Support',
+    ]);
+    await _captureChrome(tester, 'forum-menu');
     final restingTop = tester.getTopLeft(sheet).dy;
     expect(restingTop, greaterThan(200));
     await tester.dragFrom(
@@ -2751,11 +2807,71 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(sheet).dy, lessThan(restingTop));
+    expectOrder(['Support', 'All categories', 'Tags', 'feature', 'All tags']);
+    await tester.tap(row('More'));
+    await tester.pumpAndSettle();
+    await _captureChrome(tester, 'forum-more');
+    expectOrder([
+      'Events',
+      'Groups',
+      'Badges',
+      'Bookmarks',
+      'Boards',
+      'Settings',
+      'Preferences',
+      'Dashboard',
+      'Less',
+    ]);
+    await tester.tap(row('Less'));
+    await tester.pumpAndSettle();
+    expect(row('More'), findsOneWidget);
+    expect(row('Settings'), findsNothing);
+    await tester.tap(row('Edit').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit your categories'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(sheet, findsOneWidget);
+    await tester.tap(row('Categories'));
+    await tester.pumpAndSettle();
+    expect(row('Support'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);
     expect(shell.currentContent, same(feed));
     expect(tester.takeException(), isNull);
+  });
+
+  _mobileTest('the dock menu always shows forum places from Chat', (
+    tester,
+  ) async {
+    final shell = await pumpMobileShellFixture(tester);
+    await _tapDockTab(tester, 'panel/chat');
+    final menu = find.byKey(const ValueKey('mobile-dock-menu'));
+    final sheet = find.byKey(const ValueKey('mobile-dock-menu-sheet'));
+    Finder row(String label) =>
+        find.descendant(of: sheet, matching: find.text(label));
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(row('Events'), findsNothing);
+    expect(row('Shortcuts'), findsNothing);
+    await tester.tap(row('More'));
+    await tester.pumpAndSettle();
+    expect(row('Dashboard'), findsNothing);
+    expect(row('Boards'), findsNothing);
+    await tester.tap(row('Groups'));
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(shell.mobileNavigation.tab, const MobileTab.destination('groups'));
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(row('Groups'), findsOneWidget);
+    expect(row('More'), findsOneWidget);
+    expect(row('Less'), findsNothing);
+    await tester.tap(row('Topics'));
+    await tester.pumpAndSettle();
+    expect(shell.mobileNavigation.tab, MobileTab.topics);
+    expect(sheet, findsNothing);
   });
 
   _mobileTest(
