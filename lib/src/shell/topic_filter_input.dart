@@ -15,6 +15,7 @@ import 'shell_controller.dart';
 import 'shell_scope.dart';
 import 'topic_filter_controller.dart';
 import 'topic_filter_scope.dart';
+import 'topic_scope_picker.dart';
 
 part 'topic_filter_sheet.dart';
 
@@ -45,6 +46,7 @@ class TopicFilterInput extends StatefulWidget {
     this.embedded = false,
     this.focusOnOpen = true,
     this.onlyKey,
+    this.combined = false,
     this.categoryParentId,
     this.categoryContextId,
     this.onScopeChanged,
@@ -70,6 +72,7 @@ class TopicFilterInput extends StatefulWidget {
   final bool embedded;
   final bool focusOnOpen;
   final String? onlyKey;
+  final bool combined;
   final int? categoryParentId;
   final int? categoryContextId;
   final ValueChanged<String>? onScopeChanged;
@@ -104,8 +107,7 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
 
   TopicFilterController get filter => _filter!;
 
-  /// A phone's tag or category sheet: a search capsule over its rows, with
-  /// what is picked at the foot.
+  /// The dedicated topic-list category and tag sheets.
   bool get _phoneScopePicker =>
       widget.embedded &&
       const {'tag', 'category'}.contains(widget.onlyKey) &&
@@ -654,6 +656,18 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
         filter.updateEngine(_engine(_shell!));
       }
     }
+    if (_phoneScopePicker &&
+        suggestion.category != null &&
+        !suggestion.categoryUp) {
+      _pickPhoneCategory(suggestion);
+      return;
+    }
+    if (_phoneTagPicker && suggestion.name.startsWith('tag-group:')) {
+      _publishScope([suggestion.name]);
+      _setTokenDraft('tag:');
+      unawaited(filter.openSuggestions());
+      return;
+    }
     if (suggestion.categoryUp) {
       _browseCategory(suggestion.category, up: true);
       return;
@@ -725,7 +739,9 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
 
   @override
   void dispose() {
-    widget.controller?._handleEscape = null;
+    if (widget.controller?._handleEscape == _handleMenuEscape) {
+      widget.controller?._handleEscape = null;
+    }
     _filter?.removeListener(_onFilterChanged);
     _filter?.text.removeListener(_onTextChanged);
     _filter?.dispose();

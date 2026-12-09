@@ -110,7 +110,15 @@ class _TopicListFilterBarState extends State<TopicListFilterBar> {
     ).any((token) => token.startsWith('=category:'));
 
     final controlChildren = <Widget>[
-      if (widget.filterQuery != null) ...[
+      if (widget.filterQuery != null && single && widget.taggingEnabled)
+        TopicListFilterMenu(
+          siteUrl: widget.siteUrl,
+          query: widget.filterQuery!,
+          combined: true,
+          category: selected,
+          categoryParentId: lastLevel == 0 ? null : path[lastLevel - 1].id,
+        )
+      else if (widget.filterQuery != null) ...[
         TopicCategoryPathSelector(
           keyPrefix: 'topic-list',
           siteUrl: widget.siteUrl,

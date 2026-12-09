@@ -8,7 +8,6 @@ import 'package:discourse_native/src/models/shared_appearance.dart';
 import 'package:discourse_native/src/models/sidebar_tag.dart';
 import 'package:discourse_native/src/shell/topic_category_path_selector.dart';
 import 'package:discourse_native/src/shell/topic_list_actions.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -162,7 +161,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(data.shell.topicListContent!.tagNames, ['vuln-status-create']);
       expect(find.text('Match'), mobile ? findsNothing : findsOneWidget);
-      expect(find.byType(DToggleGroup<String>), findsOneWidget);
+      expect(
+        find.byType(DToggleGroup<String>),
+        mobile ? findsNothing : findsOneWidget,
+      );
+      if (mobile) {
+        expect(find.text('Any of these'), findsOneWidget);
+        expect(find.byType(DSheetFooter), findsNothing);
+        expect(_choice('vuln-status-create'), findsOneWidget);
+      }
       if (!mobile) {
         expect(
           tester
@@ -173,11 +180,7 @@ void main() {
       }
       await fixture.capture(tester, 'taxonomy-tags-selected-$platform');
 
-      await tester.tap(
-        mobile
-            ? find.byTooltip('Remove vuln-status-create condition')
-            : firstTag,
-      );
+      await tester.tap(mobile ? _choice('vuln-status-create') : firstTag);
       await tester.pumpAndSettle();
       expect(data.shell.topicListContent!.tagNames, isEmpty);
       expect(find.text('Match'), findsNothing);
@@ -232,10 +235,14 @@ void main() {
       expect(data.shell.topicListContent!.categoryId, 2);
       expect(data.shell.topicListContent!.topicFilterQuery, 'status:open');
       expect(data.shell.topicListContent!.tagNames, ['Alpha']);
-      expect(_list, findsNothing);
-
-      await _open(tester, 'topic-list-category-filter');
       final pointer = platform == TargetPlatform.macOS;
+      if (pointer) {
+        expect(_list, findsNothing);
+        await _open(tester, 'topic-list-category-filter');
+      } else {
+        expect(_list, findsOneWidget);
+        expect(find.byType(DSheetFooter), findsNothing);
+      }
       expect(_choice('Support'), pointer ? findsOneWidget : findsNothing);
       expect(_choice('Design'), pointer ? findsNothing : findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -251,7 +258,7 @@ void main() {
       // the category or status, and the same menu stays available.
       await tester.tap(
         platform == TargetPlatform.iOS
-            ? find.byTooltip('Remove Alpha condition')
+            ? _choice('Alpha')
             : find.byKey(const ValueKey('topic-filter-token-remove-0')),
       );
       await tester.pumpAndSettle();
@@ -261,8 +268,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(data.shell.topicListContent!.tagNames, ['Alpha']);
       expect(_list, findsOneWidget);
-      await tester.tap(find.text('None'));
+      if (!pointer) {
+        await tester.tap(find.byKey(const ValueKey('scope-mode')));
+        await tester.pumpAndSettle();
+        expect(find.byType(DSheetContent), findsNWidgets(2));
+        await fixture.capture(tester, 'phone-tag-mode-menu');
+      }
+      await tester.tap(find.text(pointer ? 'None' : 'None of these'));
       await tester.pumpAndSettle();
+      if (!pointer) expect(find.byType(DSheetContent), findsOneWidget);
       expect(
         data.shell.topicListContent!.topicFilterQuery,
         contains('-tag:Alpha'),
@@ -470,9 +484,40 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
 
+  testWidgets('phone tag matching opens a second sheet before selection', (
+    tester,
+  ) async {
+    final data = await fixture.fixture(
+      tester,
+      size: phone,
+      filterOptions: fixture.filterMenuOptions,
+    );
+    await _open(tester, 'topic-list-tag-filter');
+    final picker = tester.element(find.byType(DSheetContent));
+    final mode = find.byKey(const ValueKey('scope-mode'));
+    await tester.tap(mode);
+    await tester.pumpAndSettle();
+    expect(find.byType(DSheetContent), findsNWidgets(2));
+    expect(find.text('Tagged'), findsNothing);
+    await tester.tapAt(const Offset(8, 20));
+    await tester.pumpAndSettle();
+    expect(tester.element(find.byType(DSheetContent)), same(picker));
+    expect(find.text('Any of these'), findsOneWidget);
+    await tester.tap(mode);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Untagged'));
+    await tester.pumpAndSettle();
+    expect(tester.element(find.byType(DSheetContent)), same(picker));
+    expect(
+      data.shell.topicListContent!.topicFilterQuery,
+      contains('in:untagged'),
+    );
+    expect(find.text('Untagged'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   for (final scale in [1.0, 2.0]) {
     testWidgets(
-      'phone feed Tags shows selected chips again on reverse and at the ends at ${scale}x',
+      'phone tags show checked selections at the head of the list at ${scale}x',
       (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -488,44 +533,31 @@ void main() {
         await _open(tester, 'topic-list-tag-filter');
         await tester.tap(_choice('Tag 1'));
         await tester.pumpAndSettle();
-        final chip = find.byTooltip('Remove Tag 1 condition');
-        final list = find.descendant(
+        final picked = find.byKey(
+          const ValueKey(('picked-filter-tag', 'Tag 1')),
+        );
+        expect(picked.hitTestable(), findsOneWidget);
+        expect(
+          tester.getTopLeft(picked).dy,
+          lessThan(tester.getTopLeft(_choice('Tag 2')).dy),
+        );
+        expect(find.byType(DFilterToken), findsNothing);
+        expect(find.byType(DToggleGroup<String>), findsNothing);
+        await fixture.capture(tester, 'tag-rows-$scale');
+        final scrollable = find.descendant(
           of: _list,
           matching: find.byType(Scrollable),
         );
-        final position = tester.state<ScrollableState>(list).position;
-        final rect = tester.getRect(list);
-        final before = position.pixels;
-        expect(position.maxScrollExtent, greaterThan(160));
-        expect(chip.hitTestable(), findsOneWidget);
-        await fixture.capture(tester, 'tag-footer-before-scroll-$scale');
-
-        Future<void> scroll(double delta) async {
-          await tester.sendEventToBinding(
-            PointerScrollEvent(
-              position: rect.center,
-              scrollDelta: Offset(0, delta),
-            ),
-          );
-          await tester.pumpAndSettle();
-        }
-
-        await scroll(100);
-        expect(position.pixels, closeTo(before + 100, 1));
-        expect(chip.hitTestable(), findsNothing);
-        await fixture.capture(tester, 'tag-footer-scrolling-down-$scale');
-
-        await tester.pump(const Duration(milliseconds: 250));
-        await scroll(-35);
-        expect(chip.hitTestable(), findsOneWidget);
-        await fixture.capture(tester, 'tag-footer-scrolling-up-$scale');
-
-        await tester.pump(const Duration(milliseconds: 250));
-        await scroll(60);
-        expect(chip.hitTestable(), findsNothing);
-        await scroll(-5000);
-        expect(position.extentBefore, closeTo(0, 1));
-        expect(chip.hitTestable(), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Tag 25'),
+          160,
+          scrollable: scrollable,
+        );
+        await tester.pumpAndSettle();
+        expect(picked.hitTestable(), findsNothing);
+        await tester.scrollUntilVisible(picked, -160, scrollable: scrollable);
+        await tester.pumpAndSettle();
+        expect(picked.hitTestable(), findsOneWidget);
         expect(data.shell.topicListContent!.tagNames, ['Tag 1']);
         expect(tester.takeException(), isNull);
       },
@@ -549,7 +581,12 @@ void main() {
         await tester.tap(_choice('Product'));
         await tester.pumpAndSettle();
         expect(data.shell.topicListContent!.categoryId, 1);
-        await _open(tester, 'topic-list-tag-filter');
+        if (platform == TargetPlatform.iOS) {
+          await tester.tap(find.text('Tags'));
+          await tester.pumpAndSettle();
+        } else {
+          await _open(tester, 'topic-list-tag-filter');
+        }
         await fixture.capture(tester, 'taxonomy-large-tags-$platform');
         expect(
           tester.getRect(_list).width,
@@ -560,27 +597,28 @@ void main() {
         await tester.ensureVisible(_choice('Alpha'));
         await tester.tap(_choice('Alpha'));
         await tester.pumpAndSettle();
-        final toggles = find.descendant(
-          of: platform == TargetPlatform.iOS
-              ? find.byType(DSheetFooter)
-              : _list,
-          matching: find.byType(DToggle),
-        );
-        final rects = [
-          for (var i = 0; i < 4; i++) tester.getRect(toggles.at(i)),
-        ];
         if (platform == TargetPlatform.iOS) {
-          expect(rects.map((rect) => rect.top).toSet(), hasLength(1));
+          await tester.tap(find.byKey(const ValueKey('scope-mode')));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Not all together'));
+          await tester.tap(find.text('Not all together'));
         } else {
+          final toggles = find.descendant(
+            of: _list,
+            matching: find.byType(DToggle),
+          );
+          final rects = [
+            for (var i = 0; i < 4; i++) tester.getRect(toggles.at(i)),
+          ];
           expect(rects.map((rect) => rect.top).toSet().length, greaterThan(1));
           final modes = tester.getRect(find.byType(DToggleGroup<String>));
           for (final rect in rects) {
             expect(rect.left, greaterThanOrEqualTo(modes.left - .001));
             expect(rect.right, lessThanOrEqualTo(modes.right + .001));
           }
+          await tester.ensureVisible(find.text('Not all'));
+          await tester.tap(find.text('Not all'));
         }
-        await tester.ensureVisible(find.text('Not all'));
-        await tester.tap(find.text('Not all'));
         await tester.pumpAndSettle();
         expect(
           data.shell.topicListContent!.topicFilterQuery,

@@ -9,6 +9,7 @@ import '../foundation/latest_wins_queued_lookup_controller.dart';
 import '../models/topic.dart';
 import 'category_icon.dart';
 import 'platform.dart';
+import 'topic_scope_picker.dart';
 import 'topic_taxonomy_button.dart';
 
 /// The category button and searchable dropdown shared by filters and editors.
@@ -34,6 +35,7 @@ class TopicCategorySelector extends StatefulWidget {
     this.keyPrefix = 'category-selector',
     this.size = DButtonSize.regular,
     this.valueKey,
+    this.inline = false,
     this.expandedSheetOnMobile = false,
     this.triggerBuilder,
     this.hasChildren,
@@ -54,6 +56,7 @@ class TopicCategorySelector extends StatefulWidget {
   final String keyPrefix;
   final DButtonSize size;
   final Key? valueKey;
+  final bool inline;
   final bool expandedSheetOnMobile;
 
   /// Reuses the selector popup with a caller's Native trigger composition.
@@ -167,6 +170,12 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
     _highlight();
   }
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.inline) _openChanged(true, DComboboxChangeReason.imperative);
+  }
+
   void _openChanged(bool open, DComboboxChangeReason _) {
     _debounce?.cancel();
     _lookup.invalidate();
@@ -237,6 +246,12 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
         ? context.l10n.categories
         : context.l10n.subcategoriesOf((parent.name).toString());
     final children = <Widget>[
+      if (widget.inline && _query.isEmpty && _browsingParent != null)
+        TopicCategoryLevelHeader(
+          current: _browsingParent!,
+          categories: widget.categories,
+          onBack: () => _browse(_parentOf(_browsingParent!)),
+        ),
       Padding(
         padding: DInsets.menu,
         child: DComboboxInput<int>(
@@ -249,11 +264,11 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
             (noun).toString(),
           ),
           registerAsAnchor: false,
-          autofocus: context.isTouch,
+          autofocus: context.isTouch && !widget.inline,
           showTrigger: false,
         ),
       ),
-      if (_browsingParent case final current?)
+      if (_browsingParent case final current? when !widget.inline)
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: DButton(
@@ -270,6 +285,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
               .where((record) => record.id == option.value)
               .firstOrNull;
           if (category == null || !_hasBrowseChildren(category)) return null;
+          if (widget.inline) return const DBreadcrumbSeparator();
           return DComboboxItemAction(
             key: ValueKey(('$prefix-browse', category.id)),
             icon: DIcons.chevronRight,
@@ -362,62 +378,82 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
           widget.onSelected?.call(null);
         } else if (id != null) {
           final category = _matches.where((item) => item.id == id).firstOrNull;
-          if (category != null) widget.onSelected?.call(category);
+          if (category == null) return;
+          final remove = widget.inline && selected?.id == id;
+          widget.onSelected?.call(remove ? null : category);
+          if (widget.inline) {
+            if (!remove && _query.isEmpty && _hasBrowseChildren(category)) {
+              _browse(category);
+            } else if (_query.isNotEmpty) {
+              _browse(_browsingParent);
+            }
+          }
         }
       },
-      anchor: DComboboxTrigger<int>(
-        builder:
-            widget.triggerBuilder ??
-            (context, trigger) => TopicTaxonomyButton(
-              buttonKey: widget.valueKey,
-              size: widget.size,
-              quietSelected: toolbarChip && selected != null,
-              showChevron: !toolbarChip,
-              label: label,
-              categoryColor: selected == null
-                  ? null
-                  : Color(selected.colorValue),
-              icon: selected == null
-                  ? (widget.size == DButtonSize.filter ||
-                            toolbarChip && parent == null)
-                        ? const CategorySquare(color: null, size: 10)
-                        : null
-                  : CategoryIcon(
-                      key: ValueKey(('$prefix-selected-icon', selected.id)),
-                      category: selected,
-                      siteUrl: widget.siteUrl,
-                      size: 14,
-                      squareSize: 10,
-                    ),
-              semanticLabel: selected == null
-                  ? parent == null
-                        ? widget.includeAll
-                              ? context.l10n.filterByCategory
-                              : context.l10n.chooseCategory
-                        : widget.includeAll
-                        ? context.l10n.filterBySubcategoryOf(
-                            (parent.name).toString(),
-                          )
-                        : context.l10n.chooseSubcategoryOf(
-                            (parent.name).toString(),
-                          )
-                  : context.l10n.messageTopiccategoryselector(
-                      (parent == null).toString(),
-                      ((parent == null) ? (context.l10n.category) : '')
-                          .toString(),
-                      (label).toString(),
-                      ((!(parent == null))
-                              ? (context.l10n.subcategoryTopiccategoryselector)
-                              : '')
-                          .toString(),
-                    ),
-              onPressed: widget.onSelected == null ? null : trigger.toggle,
-              focusNode: trigger.focusNode,
-              expanded: trigger.open,
-              maximumWidth: parent == null ? 260 : 230,
+      anchor: widget.inline
+          ? const SizedBox.shrink()
+          : DComboboxTrigger<int>(
+              builder:
+                  widget.triggerBuilder ??
+                  (context, trigger) => TopicTaxonomyButton(
+                    buttonKey: widget.valueKey,
+                    size: widget.size,
+                    quietSelected: toolbarChip && selected != null,
+                    showChevron: !toolbarChip,
+                    label: label,
+                    categoryColor: selected == null
+                        ? null
+                        : Color(selected.colorValue),
+                    icon: selected == null
+                        ? (widget.size == DButtonSize.filter ||
+                                  toolbarChip && parent == null)
+                              ? const CategorySquare(color: null, size: 10)
+                              : null
+                        : CategoryIcon(
+                            key: ValueKey((
+                              '$prefix-selected-icon',
+                              selected.id,
+                            )),
+                            category: selected,
+                            siteUrl: widget.siteUrl,
+                            size: 14,
+                            squareSize: 10,
+                          ),
+                    semanticLabel: selected == null
+                        ? parent == null
+                              ? widget.includeAll
+                                    ? context.l10n.filterByCategory
+                                    : context.l10n.chooseCategory
+                              : widget.includeAll
+                              ? context.l10n.filterBySubcategoryOf(
+                                  (parent.name).toString(),
+                                )
+                              : context.l10n.chooseSubcategoryOf(
+                                  (parent.name).toString(),
+                                )
+                        : context.l10n.messageTopiccategoryselector(
+                            (parent == null).toString(),
+                            ((parent == null) ? (context.l10n.category) : '')
+                                .toString(),
+                            (label).toString(),
+                            ((!(parent == null))
+                                    ? (context
+                                          .l10n
+                                          .subcategoryTopiccategoryselector)
+                                    : '')
+                                .toString(),
+                          ),
+                    onPressed: widget.onSelected == null
+                        ? null
+                        : trigger.toggle,
+                    focusNode: trigger.focusNode,
+                    expanded: trigger.open,
+                    maximumWidth: parent == null ? 260 : 230,
+                  ),
             ),
-      ),
-      content: widget.expandedSheetOnMobile
+      content: widget.inline
+          ? DComboboxContent.inline(key: contentKey, children: children)
+          : widget.expandedSheetOnMobile
           ? DComboboxContent.expandedSheet(
               key: contentKey,
               semanticLabel: sheetTitle,

@@ -159,7 +159,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
     if (!tags.remove(tag)) tags.add(tag);
     _setSheetTags(tags);
     _setTokenDraft('tag:');
-    _focus.requestFocus();
+    if (!_phoneTagPicker) _focus.requestFocus();
     await filter.openSuggestions();
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -292,12 +292,135 @@ extension _TopicFilterSheet on _TopicFilterInputState {
     ),
   );
 
+  void _publishScope(List<String> next) {
+    _changeSheet(() => _tokens = next);
+    widget.onScopeChanged?.call(next.join(' '));
+  }
+
+  int? get _pickedCategoryId => parseTopicFilterScope(
+    _tokens.join(' ').replaceAll('=category:', 'category:'),
+    widget.categories,
+  ).categoryId;
+
+  void _pickPhoneCategory(TopicFilterSuggestion item) {
+    final category = item.category!;
+    final remove = category.id == _pickedCategoryId;
+    final drill = !remove && item.hasChildren && _scopeSearchText.text.isEmpty;
+    _publishScope([if (!remove) 'category:${category.id}']);
+    _setTokenDraft('category:');
+    if (drill) {
+      _browseCategory(category);
+    } else if (!widget.combined) {
+      widget.onDismiss?.call();
+    } else {
+      unawaited(filter.openSuggestions());
+    }
+  }
+
+  Widget _matchMenu({
+    required String title,
+    required String current,
+    required List<(String, String, String)> choices,
+    required ValueChanged<String> onPick,
+  }) {
+    final label = choices
+        .firstWhere(
+          (choice) => choice.$1 == current,
+          orElse: () => choices.first,
+        )
+        .$2;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: DDropdownMenu(
+        sheetOnMobile: true,
+        mobileSheetVariant: DSheetVariant.adaptiveMenu,
+        content: DDropdownMenuContent(
+          semanticLabel: title,
+          highlightInitialFocus: false,
+          children: [
+            for (final (value, name, hint) in choices)
+              DDropdownMenuItem(
+                key: ValueKey(('scope-mode', value)),
+                description: hint,
+                trailing: value == current ? const DIcon(DIcons.check) : null,
+                onPressed: () => onPick(value),
+                child: Text(name),
+              ),
+          ],
+        ),
+        child: DDropdownMenuTrigger(
+          builder: (context, trigger) => DButton(
+            key: const ValueKey('scope-mode'),
+            variant: DButtonVariant.ghost,
+            size: DButtonSize.regular,
+            foregroundColor: DTokens.of(context).mutedForeground,
+            icon: const DIcon(DIcons.chevronDown),
+            iconPosition: DButtonIconPosition.end,
+            label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            semanticLabel: '$title, $label',
+            focusNode: trigger.focusNode,
+            hasPopup: true,
+            expanded: trigger.open,
+            onPressed: trigger.toggle,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tagHeading(BuildContext context) {
+    final l = context.l10n;
+    final special = _tokens
+        .where((token) => token == 'in:tagged' || token == 'in:untagged')
+        .firstOrNull;
+    return _matchMenu(
+      title: l.searchFilterMatch,
+      current: special ?? _tagMode,
+      choices: [
+        ('any', l.filterAnyOfThese, l.filterAnyHint),
+        ('all', l.filterAllOfThese, l.filterAllHint),
+        ('none', l.filterNoneOfThese, l.filterNoneHint),
+        ('notAll', l.filterNotAllTogether, l.filterNotAllHint),
+        if (widget.options.any((o) => o.name == 'in:tagged'))
+          ('in:tagged', l.filterTagged, l.filterTaggedHint),
+        if (widget.options.any((o) => o.name == 'in:untagged'))
+          ('in:untagged', l.filterUntagged, l.filterUntaggedHint),
+      ],
+      onPick: (mode) {
+        if (mode.startsWith('in:')) {
+          _publishScope([mode]);
+        } else {
+          _changeSheet(() => _tagMode = mode);
+          if (special != null || _sheetTags.isNotEmpty) {
+            _setSheetTags(_sheetTags);
+          }
+        }
+      },
+    );
+  }
+
+  Widget _categoryHeading(BuildContext context, TopicCategory parent) {
+    final l = context.l10n;
+    return _matchMenu(
+      title: l.subcategories,
+      current: _tokens.any((t) => t.startsWith('=category:')) ? 'only' : 'with',
+      choices: [
+        ('with', l.filterWithChildren, l.filterWithChildrenHint(parent.name)),
+        ('only', l.filterOnlyHere(parent.name), l.filterOnlyHereHint),
+      ],
+      onPick: (mode) =>
+          _publishScope(["${mode == 'only' ? '=' : ''}category:${parent.id}"]),
+    );
+  }
+
   Widget _buildSheet(BuildContext context) {
     final taxonomyScope = const {'tag', 'category'}.contains(widget.onlyKey);
     final searchPicker = widget.returnToSearch != null;
     final phoneScopePicker = _phoneScopePicker;
-    final tagsInFooter = _phoneTagPicker || searchPicker && _isTagStage;
-    final selectedTags = tagsInFooter ? _sheetTags : const <String>[];
+    final phoneTags = _phoneTagPicker;
+    final tagsInFooter = searchPicker && _isTagStage;
+    final tagRows = phoneTags || tagsInFooter;
+    final selectedTags = tagRows ? _sheetTags : const <String>[];
     final clauseKey = topicFilterClauseKey(filter.text.text);
     // A phone's sheet lays its rows out at the mockup's sheet sizes, which are
     // the menu's own sizes enlarged as its text is, from 13 to 17.
@@ -311,9 +434,33 @@ extension _TopicFilterSheet on _TopicFilterInputState {
     final option = widget.options
         .where((option) => option.name == clauseKey)
         .firstOrNull;
+    final phoneCategories = phoneScopePicker && !phoneTags;
+    final pickedId = phoneCategories ? _pickedCategoryId : null;
+    final parent = phoneCategories && browsingCategories
+        ? widget.categories.where((c) => c.id == _categoryParentId).firstOrNull
+        : null;
+    final heading = phoneTags
+        ? _tagHeading(context)
+        : parent != null && parent.id == pickedId
+        ? _categoryHeading(context, parent)
+        : null;
+    final selectedGroup = phoneTags
+        ? _tokens
+              .where((t) => RegExp(r'^-?tag[-_]group:').hasMatch(t))
+              .firstOrNull
+        : null;
     final groups = <String, List<TopicFilterSuggestion>>{};
     for (final suggestion in filter.suggestions) {
-      if (tagsInFooter && _isPickedTag(suggestion, selectedTags)) {
+      if (phoneCategories &&
+          (suggestion.categoryUp || suggestion.name.startsWith('=category:'))) {
+        continue;
+      }
+      if (phoneTags &&
+          (suggestion.name.startsWith('in:') ||
+              suggestion.name == selectedGroup)) {
+        continue;
+      }
+      if (tagRows && _isPickedTag(suggestion, selectedTags)) {
         continue;
       }
       (groups[suggestion.menuGroup ??
@@ -332,7 +479,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
         if (_isTagStage &&
             RegExp(r'^tags?:').hasMatch(suggestion.name) &&
             suggestion.term != null)
-          tagsInFooter || _sheetTags.isEmpty
+          tagRows || _sheetTags.isEmpty
               ? slot(DIcon(DIcons.hashtag, size: sized(14)))
               : IgnorePointer(
                   child: ExcludeSemantics(
@@ -474,7 +621,10 @@ extension _TopicFilterSheet on _TopicFilterInputState {
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          if (suggestion.hasChildren || browsingCategories)
+          if (phoneCategories && suggestion.hasChildren)
+            const DBreadcrumbSeparator()
+          else if (!phoneCategories &&
+              (suggestion.hasChildren || browsingCategories))
             Padding(
               padding: EdgeInsetsDirectional.only(start: sized(14)),
               // On the row's own edge, as far in from the sheet's as the
@@ -585,6 +735,12 @@ extension _TopicFilterSheet on _TopicFilterInputState {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (parent != null)
+            TopicCategoryLevelHeader(
+              current: parent,
+              categories: widget.categories,
+              onBack: () => _browseCategory(parent, up: true),
+            ),
           RepaintBoundary(
             child: Padding(
               padding: searchPicker || phoneScopePicker
@@ -685,6 +841,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
             ),
           ),
           if (!searchPicker && !phoneScopePicker) const DSeparator(),
+          ?heading,
           if (option?.type == 'date' &&
               (_activeMenuField == null || _menuDateSelected))
             DCalendar(
@@ -753,7 +910,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                               ),
                       ),
                     ),
-                  if (_isTagStage && !tagsInFooter) ...[
+                  if (_isTagStage && !tagRows) ...[
                     DCommandItem<String>(
                       key: const ValueKey('topic-filter-done-tags'),
                       value: '@done-tags',
@@ -784,7 +941,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                       ),
                     ),
                   ],
-                  if (_isTagStage && !tagsInFooter && _sheetTags.isNotEmpty)
+                  if (_isTagStage && !tagRows && _sheetTags.isNotEmpty)
                     DCommandGroup<String>(
                       heading: Text(context.l10n.searchFilterMatch),
                       items: [
@@ -813,9 +970,44 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                         ),
                       ],
                     ),
+                  if (phoneTags && _scopeSearchText.text.isEmpty) ...[
+                    for (final tag in selectedTags)
+                      DCommandItem<String>(
+                        key: ValueKey(('picked-filter-tag', tag)),
+                        value: '@picked:$tag',
+                        checked: true,
+                        onSelected: (_) => _setSheetTags(
+                          selectedTags.where((t) => t != tag).toList(),
+                        ),
+                        child: row(
+                          TopicFilterSuggestion(
+                            name: 'tag:$tag',
+                            term: tag,
+                            displayName: tag,
+                          ),
+                        ),
+                      ),
+                    if (selectedGroup != null)
+                      DCommandItem<String>(
+                        value: '@picked-group',
+                        checked: true,
+                        onSelected: (_) => _publishScope([]),
+                        leading: const DIcon(DIcons.tag),
+                        child: Text(
+                          _unquoteTopicFilterValue(
+                            selectedGroup.substring(
+                              selectedGroup.indexOf(':') + 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                   for (final group in groups.entries)
                     DCommandGroup<String>(
-                      heading: group.key.isEmpty || tagsInFooter
+                      heading:
+                          group.key.isEmpty ||
+                              tagsInFooter ||
+                              phoneTags && group.key == context.l10n.tags
                           ? null
                           : Text(group.key),
                       items: [
@@ -825,12 +1017,16 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                               'topic-filter-suggestion-${filter.suggestions.indexOf(suggestion)}',
                             ),
                             value: _commandValue(suggestion),
-                            checked:
-                                _isTagStage &&
-                                suggestion.term != null &&
-                                _sheetTags.contains(
-                                  _unquoteTopicFilterValue(suggestion.term!),
-                                ),
+                            checked: phoneCategories
+                                ? pickedId != null &&
+                                      suggestion.category?.id == pickedId
+                                : _isTagStage &&
+                                      suggestion.term != null &&
+                                      _sheetTags.contains(
+                                        _unquoteTopicFilterValue(
+                                          suggestion.term!,
+                                        ),
+                                      ),
                             trailing: _isTagStage
                                 ? Text(
                                     int.tryParse(
@@ -859,8 +1055,8 @@ extension _TopicFilterSheet on _TopicFilterInputState {
       ),
     );
     return DSheetScrollBody(
-      fill: searchPicker,
-      footer: (searchPicker || phoneScopePicker) && _tokens.isNotEmpty
+      fill: searchPicker || phoneScopePicker,
+      footer: searchPicker && _tokens.isNotEmpty
           ? DSheetFooter(
               padding: EdgeInsets.zero,
               children: [
@@ -885,7 +1081,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
       child:
           option?.type == 'date' ||
               option?.type == 'number' ||
-              !tagsInFooter && MediaQuery.textScalerOf(context).scale(1) > 1.5
+              !tagRows && MediaQuery.textScalerOf(context).scale(1) > 1.5
           ? DScrollArea(child: command)
           : command,
     );

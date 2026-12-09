@@ -735,16 +735,20 @@ void main() {
             final quietFill = tokens.foreground.withValues(alpha: .05);
             final categoryBounds = tester.getRect(category);
             expect(categoryBounds.left, tester.getRect(close).left);
-            expect(
-              tester.getRect(tags).left - categoryBounds.right,
-              closeTo(8, .01),
-            );
+            expect(tester.getRect(tags).left, categoryBounds.right);
             expect(
               tester.getRect(tools.first).left - tester.getRect(tags).right,
               closeTo(8, .01),
             );
-            expect(buttonSurface(tester, of: category).color, quietFill);
-            expect(buttonSurface(tester, of: tags).color, quietFill);
+            final picker = find.ancestor(
+              of: category,
+              matching: find.byType(DButtonGroup),
+            );
+            expect(find.descendant(of: picker, matching: tags), findsOneWidget);
+            expect(
+              tester.widget<DButtonGroup>(picker).backgroundColor,
+              quietFill,
+            );
             for (final tool in tools) {
               expect(tester.getRect(tool).height, categoryBounds.height);
               expect(tester.getCenter(tool).dy, categoryBounds.center.dy);

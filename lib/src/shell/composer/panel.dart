@@ -29,6 +29,7 @@ import '../shell_metrics.dart';
 import '../shell_scope.dart';
 import '../skeleton_fill.dart';
 import '../topic_category_selector.dart';
+import '../topic_scope_picker.dart';
 import '../topic_tag_selector.dart';
 import '../topic_title.dart';
 import 'autocomplete.dart';
@@ -1113,12 +1114,69 @@ class _TopicTaxonomy extends StatelessWidget {
               composer.isEditing &&
               identical(shell.visibleComposer, composer);
           void selectCategory(TopicCategory? selected) {
-            if (canEdit() &&
-                selected != null &&
-                selected.id != composer.categoryId) {
-              unawaited(shell.changeComposerCategory(composer, selected.id));
+            if (canEdit() && selected?.id != composer.categoryId) {
+              unawaited(shell.changeComposerCategory(composer, selected?.id));
             }
           }
+
+          final phone =
+              context.isTouch && (inline || composer.target.isTaxonomyEdit);
+          final showTags =
+              state.capabilities.canTagTopics || composer.tags.isNotEmpty;
+          final combined = phone && !composer.target.isTagsEdit && showTags;
+          Widget categoryPicker() => TopicCategorySelector(
+            size: context.isTouch
+                ? (inline ? DButtonSize.large : DButtonSize.filter)
+                : DButtonSize.toolbar,
+            expandedSheetOnMobile: true,
+            inline: combined,
+            browseSubcategories: phone,
+            key: ObjectKey(composer),
+            valueKey: const ValueKey('composer-category'),
+            siteUrl: composer.target.siteUrl,
+            categories: state.categories
+                .where(
+                  (item) =>
+                      item.canCreateTopic &&
+                      (!item.isUncategorized ||
+                          shell
+                              .siteConfigFor(composer.target.siteUrl)
+                              .allowUncategorizedTopics),
+                )
+                .toList(),
+            selected: phone ? category : rootCategory,
+            placeholder: context.l10n.category,
+            labelFor: (category) => phone
+                ? category.name
+                : shell.topicCategoryPathLabel(
+                    category,
+                    siteUrl: composer.target.siteUrl,
+                  ),
+            search: (term) async => (await shell.searchTopicCategoriesForEditor(
+              siteUrl: composer.target.siteUrl,
+              term: term,
+            )).where((category) => category.canCreateTopic).toList(),
+            onSelected: composer.isEditing ? selectCategory : null,
+          );
+          Widget tagPicker({bool inSheet = false}) => TopicTagSelector(
+            inline: inSheet,
+            size: context.isTouch
+                ? (inline ? DButtonSize.large : DButtonSize.filter)
+                : DButtonSize.toolbar,
+            key: ValueKey((composer, categoryId)),
+            valueKey: const ValueKey('composer-tags'),
+            placeholder: context.l10n.tags,
+            selectedTags: composer.tags,
+            capabilities: state.capabilities,
+            search: (term) => shell.searchComposerTags(composer, term),
+            onChanged: composer.isEditing
+                ? (tags) {
+                    if (canEdit() && composer.categoryId == categoryId) {
+                      composer.setTags(tags);
+                    }
+                  }
+                : null,
+          );
 
           return Padding(
             padding: inline
@@ -1138,7 +1196,31 @@ class _TopicTaxonomy extends StatelessWidget {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (!composer.target.isTagsEdit)
+                  if (combined)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(
+                          0,
+                          MediaQuery.sizeOf(context).width - 32,
+                        ),
+                      ),
+                      child: TopicScopePicker(
+                        key: ObjectKey(composer),
+                        composer: true,
+                        enabled: composer.isEditing,
+                        category: category,
+                        tagLabel: composer.tags.length > 1
+                            ? context.l10n.tagsTopictagselectorValue(
+                                '${composer.tags.length}',
+                              )
+                            : composer.tags.firstOrNull?.name,
+                        builder: (scope) => switch (scope) {
+                          TopicScope.category => categoryPicker(),
+                          TopicScope.tag => tagPicker(inSheet: true),
+                        },
+                      ),
+                    )
+                  else if (!composer.target.isTagsEdit)
                     ConstrainedBox(
                       constraints: BoxConstraints(
                         maxWidth: context.isTouch
@@ -1146,48 +1228,9 @@ class _TopicTaxonomy extends StatelessWidget {
                             : double.infinity,
                       ),
                       key: const ValueKey('composer-category-action'),
-                      child: TopicCategorySelector(
-                        size: context.isTouch
-                            ? (inline ? DButtonSize.large : DButtonSize.filter)
-                            : DButtonSize.toolbar,
-                        expandedSheetOnMobile: true,
-                        browseSubcategories: context.isTouch && inline,
-                        key: ObjectKey(composer),
-                        valueKey: const ValueKey('composer-category'),
-                        siteUrl: composer.target.siteUrl,
-                        categories: state.categories
-                            .where(
-                              (item) =>
-                                  item.canCreateTopic &&
-                                  (!item.isUncategorized ||
-                                      shell
-                                          .siteConfigFor(
-                                            composer.target.siteUrl,
-                                          )
-                                          .allowUncategorizedTopics),
-                            )
-                            .toList(),
-                        selected: context.isTouch && inline
-                            ? category
-                            : rootCategory,
-                        placeholder: context.l10n.category,
-                        labelFor: (category) => context.isTouch && inline
-                            ? category.name
-                            : shell.topicCategoryPathLabel(
-                                category,
-                                siteUrl: composer.target.siteUrl,
-                              ),
-                        search: (term) async =>
-                            (await shell.searchTopicCategoriesForEditor(
-                                  siteUrl: composer.target.siteUrl,
-                                  term: term,
-                                ))
-                                .where((category) => category.canCreateTopic)
-                                .toList(),
-                        onSelected: composer.isEditing ? selectCategory : null,
-                      ),
+                      child: categoryPicker(),
                     ),
-                  if ((!context.isTouch || !inline) &&
+                  if (!phone &&
                       !composer.target.isTagsEdit &&
                       rootCategory != null &&
                       (subcategories.isNotEmpty || parent != null))
@@ -1223,8 +1266,7 @@ class _TopicTaxonomy extends StatelessWidget {
                             : null,
                       ),
                     ),
-                  if (state.capabilities.canTagTopics ||
-                      composer.tags.isNotEmpty)
+                  if (!combined && showTags)
                     ConstrainedBox(
                       constraints: BoxConstraints(
                         maxWidth: context.isTouch
@@ -1232,26 +1274,7 @@ class _TopicTaxonomy extends StatelessWidget {
                             : double.infinity,
                       ),
                       key: const ValueKey('composer-add-tag'),
-                      child: TopicTagSelector(
-                        size: context.isTouch
-                            ? (inline ? DButtonSize.large : DButtonSize.filter)
-                            : DButtonSize.toolbar,
-                        key: ValueKey((composer, categoryId)),
-                        valueKey: const ValueKey('composer-tags'),
-                        placeholder: context.l10n.tags,
-                        selectedTags: composer.tags,
-                        capabilities: state.capabilities,
-                        search: (term) =>
-                            shell.searchComposerTags(composer, term),
-                        onChanged: composer.isEditing
-                            ? (tags) {
-                                if (canEdit() &&
-                                    composer.categoryId == categoryId) {
-                                  composer.setTags(tags);
-                                }
-                              }
-                            : null,
-                      ),
+                      child: tagPicker(),
                     ),
                 ],
               ),

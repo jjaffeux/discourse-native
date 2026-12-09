@@ -31,6 +31,7 @@ class TopicTagSelector extends StatefulWidget {
     this.keyPrefix = 'tag-selector',
     this.size = DButtonSize.regular,
     this.valueKey,
+    this.inline = false,
     this.sheetOnMobile = false,
     this.quiet = true,
   });
@@ -49,6 +50,7 @@ class TopicTagSelector extends StatefulWidget {
   final String keyPrefix;
   final DButtonSize size;
   final Key? valueKey;
+  final bool inline;
   final bool sheetOnMobile;
   final bool quiet;
 
@@ -132,6 +134,12 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
         );
       }
     });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.inline) _openChanged(true, DComboboxChangeReason.imperative);
   }
 
   void _openChanged(bool open, DComboboxChangeReason _) {
@@ -235,7 +243,12 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
         widget.size == DButtonSize.toolbar || widget.size == DButtonSize.large;
     final pickerSheet = context.isTouch && !widget.includeAll;
     final visibleResults = _visibleResults
-        .where((tag) => !pickerSheet || !_selected(tag))
+        .where(
+          (tag) =>
+              !pickerSheet ||
+              !_selected(tag) ||
+              widget.inline && _query.trim().isEmpty,
+        )
         .toList();
     DComboboxOption<TopicTag> tagOption(TopicTag tag) => DComboboxOption(
       value: tag,
@@ -263,28 +276,33 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
       for (final tag in visibleResults.where((tag) => !_selected(tag)))
         tagOption(tag),
     ];
-    final anchor = DComboboxTrigger<TopicTag>(
-      builder: (context, trigger) => TopicTaxonomyButton(
-        buttonKey: widget.valueKey,
-        size: widget.size,
-        quiet: widget.quiet,
-        quietSelected: selected.isNotEmpty,
-        showChevron: !toolbarChip,
-        label: label,
-        icon: toolbarChip || selected.isEmpty ? const DIcon(DIcons.tag) : null,
-        semanticLabel:
-            widget.semanticLabel ??
-            (selected.isEmpty
-                ? widget.placeholder
-                : context.l10n.tagsTopictagselector(
-                    (selected.map((tag) => tag.name).join(', ')).toString(),
-                  )),
-        onPressed: widget.onChanged == null ? null : trigger.toggle,
-        focusNode: trigger.focusNode,
-        expanded: trigger.open,
-        maximumWidth: 210,
-      ),
-    );
+    final anchor = widget.inline
+        ? const SizedBox.shrink()
+        : DComboboxTrigger<TopicTag>(
+            builder: (context, trigger) => TopicTaxonomyButton(
+              buttonKey: widget.valueKey,
+              size: widget.size,
+              quiet: widget.quiet,
+              quietSelected: selected.isNotEmpty,
+              showChevron: !toolbarChip,
+              label: label,
+              icon: toolbarChip || selected.isEmpty
+                  ? const DIcon(DIcons.tag)
+                  : null,
+              semanticLabel:
+                  widget.semanticLabel ??
+                  (selected.isEmpty
+                      ? widget.placeholder
+                      : context.l10n.tagsTopictagselector(
+                          (selected.map((tag) => tag.name).join(', '))
+                              .toString(),
+                        )),
+              onPressed: widget.onChanged == null ? null : trigger.toggle,
+              focusNode: trigger.focusNode,
+              expanded: trigger.open,
+              maximumWidth: 210,
+            ),
+          );
     final input = Padding(
       padding: DInsets.menu,
       child: DComboboxInput<TopicTag>(
@@ -293,7 +311,7 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
         placeholder: context.l10n.searchTags,
         semanticLabel: context.l10n.searchTagsTopictagselector,
         registerAsAnchor: false,
-        autofocus: context.isTouch,
+        autofocus: context.isTouch && !widget.inline,
         showTrigger: false,
       ),
     );
@@ -301,6 +319,10 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
       DComboboxList<TopicTag>(
         itemBuilder: (context, option) => Row(
           children: [
+            if (widget.inline && !identical(option.value, newTag)) ...[
+              const DIcon(DIcons.hashtag),
+              const SizedBox(width: DSpacing.md),
+            ],
             if (identical(option.value, newTag)) ...[
               const DIcon(DIcons.plus, size: 16),
               const SizedBox(width: 8),
@@ -339,19 +361,27 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
           ),
         ),
     ];
-    final content = pickerSheet
+    final sheetChildren = [
+      input,
+      Expanded(
+        child:
+            _loading &&
+                !(widget.inline && selected.isNotEmpty && _query.isEmpty)
+            ? const _TagSearchSkeleton()
+            : Column(children: results),
+      ),
+    ];
+    final content = widget.inline
+        ? DComboboxContent.inline(
+            key: ValueKey('$prefix-popover'),
+            children: sheetChildren,
+          )
+        : pickerSheet
         ? DComboboxContent.adaptiveSheet(
             key: ValueKey('$prefix-popover'),
             semanticLabel: context.l10n.tags,
             width: 280,
-            children: [
-              input,
-              Expanded(
-                child: _loading
-                    ? const _TagSearchSkeleton()
-                    : Column(children: results),
-              ),
-            ],
+            children: sheetChildren,
           )
         : DComboboxContent(
             sheetOnMobile: widget.sheetOnMobile,
@@ -365,7 +395,7 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
       return DCombobox<TopicTag>.multipleControlled(
         controller: _combobox,
         value: selected.isEmpty && widget.includeAll ? const [_all] : selected,
-        closeOnSelect: !context.isTouch,
+        closeOnSelect: widget.inline || !context.isTouch,
         options: options,
         itemToStringLabel: (tag) => tag.name,
         enabled: widget.onChanged != null,

@@ -5,13 +5,14 @@ import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
 
 import '../foundation/icons/d_icons.dart';
+import '../models/topic.dart';
 import '../models/topic_filter.dart';
-import 'forum_tab_scope.dart';
 import 'shell_controller.dart';
 import 'shell_scope.dart';
 import 'topic_filter_controller.dart';
 import 'topic_filter_input.dart';
 import 'topic_filter_scope.dart';
+import 'topic_scope_picker.dart';
 
 typedef _TopicListMenuOwner = ({Object context, Object feed});
 
@@ -52,6 +53,8 @@ class TopicListFilterMenu extends StatefulWidget {
     required this.query,
     this.label,
     this.filterKey,
+    this.combined = false,
+    this.category,
     this.triggerKey,
     this.icon = const DIcon(DIcons.filter),
     this.dimLabel = false,
@@ -63,6 +66,8 @@ class TopicListFilterMenu extends StatefulWidget {
   final String query;
   final String? label;
   final String? filterKey;
+  final bool combined;
+  final TopicCategory? category;
   final Key? triggerKey;
   final Widget? icon;
   final bool dimLabel;
@@ -102,21 +107,21 @@ class _TopicListFilterMenuState extends State<TopicListFilterMenu> {
     return boundary;
   }
 
-  String get _scopeQuery => widget.filterKey == null
+  String _scopeQuery(String? filterKey) => filterKey == null
       ? widget.query
       : splitTopicFilterQuery(
           widget.query,
-        ).where((token) => _scopeToken(token, widget.filterKey!)).join(' ');
+        ).where((token) => _scopeToken(token, filterKey)).join(' ');
 
-  String _withScope(String query) => widget.filterKey == null
+  String _withScope(String query, String? filterKey) => filterKey == null
       ? query
       : [
           ...splitTopicFilterQuery(
             widget.query,
-          ).where((token) => !_scopeToken(token, widget.filterKey!)),
+          ).where((token) => !_scopeToken(token, filterKey)),
           ...splitTopicFilterQuery(
             query,
-          ).where((token) => _scopeToken(token, widget.filterKey!)),
+          ).where((token) => _scopeToken(token, filterKey)),
         ].join(' ');
 
   _TopicListMenuOwner _ownerOf(ShellController shell) {
@@ -139,12 +144,14 @@ class _TopicListFilterMenuState extends State<TopicListFilterMenu> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final shell = ShellScope.identityOf(context);
-    final tabId = ForumTabScope.idOf(context);
+    final tabId = ShellScope.tabOf(context).tabId;
     if (identical(shell, _shell) && tabId == _tabId) return;
     _shell?.removeListener(_checkOwner);
     _shell = shell;
     _tabId = tabId;
-    _tab = ShellScope.tabOf(context);
+    // A live filter replaces the phone feed route on every selection. Track
+    // the tab across those replacements; _checkOwner guards external changes.
+    _tab = shell.tabContext(tabId);
     _retired = false;
     _owner = _ownerOf(shell);
     shell.addListener(_checkOwner);
@@ -183,7 +190,11 @@ class _TopicListFilterMenuState extends State<TopicListFilterMenu> {
     }
   }
 
-  Future<void> _apply(String query, {bool close = true}) async {
+  Future<void> _apply(
+    String query,
+    String? filterKey, {
+    bool close = true,
+  }) async {
     if (!mounted || _retired) return;
     final shell = ShellScope.read(context);
     if (_retired || !identical(shell, _shell) || _ownerOf(shell) != _owner) {
@@ -191,7 +202,7 @@ class _TopicListFilterMenuState extends State<TopicListFilterMenu> {
     }
     if (close) _popover.close();
     final complete = splitTopicFilterQuery(
-      _withScope(query),
+      _withScope(query, filterKey),
     ).where((token) => topicFilterClauseKey(token) != token).join(' ');
     late Future<void> applied;
     _publishingScope = true;
@@ -210,8 +221,74 @@ class _TopicListFilterMenuState extends State<TopicListFilterMenu> {
     super.dispose();
   }
 
+  void _openChanged(bool open) {
+    widget.onOpenChanged?.call(open);
+    if (open) {
+      setState(() => _suggestionsReady = false);
+      _retired = false;
+      _owner = _ownerOf(_shell!);
+      _boundary = _panelBoundary();
+      unawaited(_load());
+    }
+  }
+
+  Widget _editor(String? filterKey) => TopicFilterInput(
+    key: ValueKey(filterKey),
+    controller: _input,
+    onSuggestionsReady: () {
+      if (mounted && !_retired && !_suggestionsReady) {
+        setState(() => _suggestionsReady = true);
+      }
+    },
+    siteUrl: widget.siteUrl,
+    initialQuery: _scopeQuery(filterKey),
+    categoryParentId: widget.categoryParentId,
+    categoryContextId: parseTopicFilterScope(
+      widget.query.replaceAll('=category:', 'category:'),
+      ShellScope.read(context).filterCategoriesFor(widget.siteUrl),
+    ).categoryId,
+    options: _options ?? const [],
+    categories: ShellScope.read(context).filterCategoriesFor(widget.siteUrl),
+    hintText: switch (filterKey) {
+      'category' => context.l10n.filterSearchCategories,
+      'tag' => context.l10n.searchTags,
+      _ => context.l10n.addAFilter,
+    },
+    tokenized: true,
+    embedded: true,
+    focusOnOpen: !const {
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.fuchsia,
+    }.contains(Theme.of(context).platform),
+    onlyKey: filterKey,
+    combined: widget.combined,
+    multiline: false,
+    padding: EdgeInsets.zero,
+    onScopeChanged: filterKey == null
+        ? null
+        : (query) => unawaited(_apply(query, filterKey, close: false)),
+    onSubmitted: (query) => _apply(query, filterKey),
+    onDismiss: _popover.close,
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (widget.combined) {
+      return TopicScopePicker(
+        controller: _popover,
+        onEscape: _input.handleEscape,
+        onOpenChanged: _openChanged,
+        loading: _options == null || !_suggestionsReady,
+        category: widget.category,
+        tagLabel: _scopeQuery('tag').isEmpty
+            ? null
+            : topicListTagFilterLabel(widget.query, context.l10n.tags),
+        builder: (scope) =>
+            _retired ? const SizedBox.shrink() : _editor(scope.name),
+      );
+    }
+    final scopeQuery = _scopeQuery(widget.filterKey);
     final count = widget.filterKey != null || widget.query.isEmpty
         ? null
         : topicFilterMenuCount(widget.query);
@@ -223,9 +300,9 @@ class _TopicListFilterMenuState extends State<TopicListFilterMenu> {
         DFitRow.tightOf(context) &&
         (widget.filterKey == null ||
             widget.filterKey == 'tag' &&
-                (_scopeQuery.isEmpty || DFitRow.compactOf(context)));
+                (scopeQuery.isEmpty || DFitRow.compactOf(context)));
     final iconOnly = widget.iconOnly || tight && count == null;
-    final variant = widget.filterKey != 'category' && _scopeQuery.isNotEmpty
+    final variant = widget.filterKey != 'category' && scopeQuery.isNotEmpty
         ? DButtonVariant.quietSelected
         : DButtonVariant.quiet;
     return DPopover(
@@ -236,16 +313,7 @@ class _TopicListFilterMenuState extends State<TopicListFilterMenu> {
       mobileSheetSizeToContent: false,
       // Tag rows can arrive after the filter vocabulary.
       mobileSheetContentLoading: _options == null || !_suggestionsReady,
-      onOpenChange: (open, _) {
-        widget.onOpenChanged?.call(open);
-        if (open) {
-          setState(() => _suggestionsReady = false);
-          _retired = false;
-          _owner = _ownerOf(_shell!);
-          _boundary = _panelBoundary();
-          unawaited(_load());
-        }
-      },
+      onOpenChange: (open, _) => _openChanged(open),
       content: DPopoverContent(
         width: 320,
         collisionBoundary: _boundary,
@@ -258,52 +326,7 @@ class _TopicListFilterMenuState extends State<TopicListFilterMenu> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
-          children: [
-            if (!_retired)
-              Flexible(
-                child: TopicFilterInput(
-                  controller: _input,
-                  onSuggestionsReady: () {
-                    if (mounted && !_retired && !_suggestionsReady) {
-                      setState(() => _suggestionsReady = true);
-                    }
-                  },
-                  siteUrl: widget.siteUrl,
-                  initialQuery: _scopeQuery,
-                  categoryParentId: widget.categoryParentId,
-                  categoryContextId: parseTopicFilterScope(
-                    widget.query.replaceAll('=category:', 'category:'),
-                    ShellScope.read(
-                      context,
-                    ).filterCategoriesFor(widget.siteUrl),
-                  ).categoryId,
-                  options: _options ?? const [],
-                  categories: ShellScope.read(
-                    context,
-                  ).filterCategoriesFor(widget.siteUrl),
-                  hintText: switch (widget.filterKey) {
-                    'category' => context.l10n.filterSearchCategories,
-                    'tag' => context.l10n.searchTags,
-                    _ => context.l10n.addAFilter,
-                  },
-                  tokenized: true,
-                  embedded: true,
-                  focusOnOpen: !const {
-                    TargetPlatform.iOS,
-                    TargetPlatform.android,
-                    TargetPlatform.fuchsia,
-                  }.contains(Theme.of(context).platform),
-                  onlyKey: widget.filterKey,
-                  multiline: false,
-                  padding: EdgeInsets.zero,
-                  onScopeChanged: widget.filterKey == null
-                      ? null
-                      : (query) => unawaited(_apply(query, close: false)),
-                  onSubmitted: _apply,
-                  onDismiss: _popover.close,
-                ),
-              ),
-          ],
+          children: [if (!_retired) Flexible(child: _editor(widget.filterKey))],
         ),
       ),
       child: DPopoverTrigger(

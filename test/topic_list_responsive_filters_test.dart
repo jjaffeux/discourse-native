@@ -96,6 +96,9 @@ Future<ShellController> _pump(
     api: FakeDiscourseApi(
       user: user,
       categoryList: categories,
+      categoryFilterTagSearches: const {
+        (1, ''): [TopicFilterLookupValue(name: 'Alpha', description: '8')],
+      },
       siteConfigs: const {_site: _config},
       feeds: const {'/latest.json': [], '/filter.json': []},
       filterOptionsByPath: const {
@@ -253,7 +256,8 @@ void main() {
       );
       final category = find.byKey(const ValueKey('topic-list-category-filter'));
       final tag = find.byKey(const ValueKey('topic-list-tag-filter'));
-      expect(tester.getSize(category), const Size.square(48));
+      expect(tester.getSize(category).height, 48);
+      expect(tester.getRect(category).right, tester.getRect(tag).left);
       expect(tester.getSize(tag), const Size.square(48));
       await _capture(tester, 'phone-scrolled');
       await tester.tap(filters);
@@ -269,7 +273,7 @@ void main() {
   ) async {
     await _pump(tester, width: 320);
     final bar = find.byKey(const ValueKey('topic-list-filter-bar'));
-    final label = find.descendant(of: bar, matching: find.text('Categories'));
+    final label = find.descendant(of: bar, matching: find.text('Category'));
     expect(label, findsNothing);
     await _capture(tester, 'category-tight');
     tester.view.physicalSize = const Size(480, 844);
@@ -365,19 +369,19 @@ void main() {
     });
   }
 
-  testWidgets('the phone Categories pill is its mark until one is chosen', (
+  testWidgets('the phone pill names the category when there is room', (
     tester,
   ) async {
     final shell = await _pump(tester);
     final category = find.byKey(const ValueKey('topic-list-category-filter'));
     final bar = find.byKey(const ValueKey('topic-list-filter-bar'));
     final size = tester.getSize(category);
-    expect(size.width, size.height);
+    expect(size.width, greaterThan(size.height));
     expect(
-      find.descendant(of: bar, matching: find.text('Categories')),
-      findsNothing,
+      find.descendant(of: bar, matching: find.text('Category')),
+      findsOneWidget,
     );
-    expect(tester.widget<DButton>(category).semanticLabel, 'Categories');
+    expect(tester.widget<DButton>(category).semanticLabel, 'Category');
     await shell.applyTopicListFilterQuery('category:1 status:open');
     await tester.pumpAndSettle();
     expect(
@@ -425,7 +429,7 @@ void main() {
     );
     final filters = find.byKey(const ValueKey('topic-list-filter'));
     expect(
-      find.descendant(of: filters, matching: find.text('2')),
+      find.descendant(of: filters, matching: find.textContaining('2')),
       findsOneWidget,
     );
     await _capture(tester, 'phone-scrolled-deep');
@@ -484,6 +488,75 @@ void main() {
     );
   }
 
+  testWidgets('switching a phone filter keeps the sheet and both selections', (
+    tester,
+  ) async {
+    final shell = await _pump(tester, query: 'category:1 status:open');
+    await tester.tap(find.byKey(const ValueKey('topic-list-category-filter')));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(DSheetContent);
+    final element = tester.element(sheet);
+    final choices = find.byType(DCommandList<String>);
+    Finder choice(String name) =>
+        find.descendant(of: choices, matching: find.text(name));
+    expect(choice('Design'), findsOneWidget);
+    await tester.tap(find.text('Tags'));
+    await tester.pumpAndSettle();
+    expect(tester.element(sheet), same(element));
+    await tester.tap(choice('Alpha'));
+    await tester.pumpAndSettle();
+    expect(shell.topicListContent!.tagNames, ['Alpha']);
+    expect(find.text('Any of these'), findsOneWidget);
+    await tester.tap(find.text('Categories'));
+    await tester.pumpAndSettle();
+    expect(tester.element(sheet), same(element));
+    await tester.tap(choice('Design'));
+    await tester.pumpAndSettle();
+    expect(tester.element(sheet), same(element));
+    expect(choice('Mobile'), findsOneWidget);
+    expect(shell.topicListContent!.categoryId, 2);
+    expect(shell.topicListContent!.tagNames, ['Alpha']);
+    expect(shell.topicListContent!.topicFilterQuery, 'status:open');
+  });
+
+  testWidgets(
+    'category heading changes scope without leaving the selected level',
+    (tester) async {
+      final shell = await _pump(tester, query: 'category:1 status:open');
+      await tester.tap(
+        find.byKey(const ValueKey('topic-list-category-filter')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(DSheetFooter), findsNothing);
+      final picker = tester.element(find.byType(DSheetContent));
+      await tester.tap(find.text('With its subcategories'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DSheetContent), findsNWidgets(2));
+      await _capture(tester, 'phone-category-mode-menu');
+      await tester.tap(find.text('Product only'));
+      await tester.pumpAndSettle();
+      expect(tester.element(find.byType(DSheetContent)), same(picker));
+      expect(
+        shell.topicListFilterEditorQuery(shell.topicListContent!),
+        contains('=category:1'),
+      );
+      expect(find.text('Product only'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('category-selector-parent-back')),
+      );
+      await tester.pumpAndSettle();
+      final selected = find.descendant(
+        of: find.byType(DCommandList<String>),
+        matching: find.text('Product'),
+      );
+      expect(selected, findsOneWidget);
+      await tester.tap(selected);
+      await tester.pumpAndSettle();
+      expect(shell.topicListContent!.categoryId, isNull);
+      expect(shell.topicListContent!.topicFilterQuery, 'status:open');
+    },
+  );
+
   testWidgets('phone category picker mounts rows as they scroll into view', (
     tester,
   ) async {
@@ -517,7 +590,7 @@ void main() {
     await tester.tap(finalRow);
     await tester.pumpAndSettle();
     expect(shell.topicListContent?.categoryId, 32);
-    expect(find.byType(DCommandList<String>), findsNothing);
+    expect(find.byType(DCommandList<String>), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

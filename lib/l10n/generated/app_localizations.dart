@@ -670,6 +670,30 @@ abstract class AppLocalizations {
   /// **'Votes'**
   String get filterVotesTitle;
 
+  /// Include a category’s descendants in a topic list.
+  ///
+  /// In en, this message translates to:
+  /// **'With its subcategories'**
+  String get filterWithChildren;
+
+  /// Explain the inclusive category filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Topics in {category} and everything under it'**
+  String filterWithChildrenHint(String category);
+
+  /// Exclude subcategories.
+  ///
+  /// In en, this message translates to:
+  /// **'{category} only'**
+  String filterOnlyHere(String category);
+
+  /// Explain the exact category filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Not its subcategories'**
+  String get filterOnlyHereHint;
+
   /// Category picker choice excluding subcategories.
   ///
   /// In en, this message translates to:
@@ -825,6 +849,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The order results come in'**
   String get filterSortHint;
+
+  /// Tag matching menu on phone topic lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Any of these'**
+  String get filterAnyOfThese;
+
+  /// Tag matching menu on phone topic lists.
+  ///
+  /// In en, this message translates to:
+  /// **'All of these'**
+  String get filterAllOfThese;
+
+  /// Tag matching menu on phone topic lists.
+  ///
+  /// In en, this message translates to:
+  /// **'None of these'**
+  String get filterNoneOfThese;
+
+  /// Tag matching menu on phone topic lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Not all together'**
+  String get filterNotAllTogether;
+
+  /// Tag matching menu on phone topic lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Topics with at least one tag'**
+  String get filterTaggedHint;
+
+  /// Tag matching menu on phone topic lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Topics with no tags'**
+  String get filterUntaggedHint;
 
   /// Short tag matching mode.
   ///

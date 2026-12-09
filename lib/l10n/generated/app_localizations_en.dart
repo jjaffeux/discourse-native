@@ -365,6 +365,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterVotesTitle => 'Votes';
 
   @override
+  String get filterWithChildren => 'With its subcategories';
+
+  @override
+  String filterWithChildrenHint(String category) {
+    return 'Topics in $category and everything under it';
+  }
+
+  @override
+  String filterOnlyHere(String category) {
+    return '$category only';
+  }
+
+  @override
+  String get filterOnlyHereHint => 'Not its subcategories';
+
+  @override
   String filterCategoryOnly(String category) {
     return '$category only, not its subcategories';
   }
@@ -452,6 +468,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filterSortHint => 'The order results come in';
+
+  @override
+  String get filterAnyOfThese => 'Any of these';
+
+  @override
+  String get filterAllOfThese => 'All of these';
+
+  @override
+  String get filterNoneOfThese => 'None of these';
+
+  @override
+  String get filterNotAllTogether => 'Not all together';
+
+  @override
+  String get filterTaggedHint => 'Topics with at least one tag';
+
+  @override
+  String get filterUntaggedHint => 'Topics with no tags';
 
   @override
   String get filterAny => 'Any';

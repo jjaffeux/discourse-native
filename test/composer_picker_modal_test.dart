@@ -675,19 +675,18 @@ void main() {
         find.descendant(of: control, matching: find.text(child.name)),
         findsOneWidget,
       );
-      await open(tester, const ValueKey('composer-category-action'));
+      expect(find.byType(DSheetContent), findsOneWidget);
       expect(row.hitTestable(), findsOneWidget);
       await tester.tap(
         find.byKey(const ValueKey('category-selector-parent-back')),
       );
       await tester.pumpAndSettle();
       final browse = find.byKey(
-        const ValueKey(('category-selector-browse', 5)),
+        const ValueKey(('category-selector-option', 5)),
       );
-      expect(browse.hitTestable(), findsOneWidget);
       await tester.tap(browse);
       await tester.pumpAndSettle();
-      expect(shell.visibleComposer!.categoryId, 6);
+      expect(shell.visibleComposer!.categoryId, 5);
       expect(row.hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(seconds: 2));
@@ -764,7 +763,63 @@ void main() {
     },
   );
 
-  testWidgets('the phone category sheet opens at the top with its title', (
+  testWidgets(
+    'phone topic tags and category share a sheet and enforce category rules',
+    (tester) async {
+      final shell = await pumpComposer(tester, platform: TargetPlatform.iOS);
+      final composer = shell.visibleComposer!;
+      final category = find.byKey(const ValueKey('composer-category-action'));
+      final tags = find.byKey(const ValueKey('composer-add-tag'));
+      expect(tester.getRect(category).right, tester.getRect(tags).left);
+      await open(tester, const ValueKey('composer-add-tag'));
+      final sheet = find.byType(DSheetContent);
+      final element = tester.element(sheet);
+      for (final name in ['design', 'mobile']) {
+        await tester.tap(find.byKey(ValueKey(('tag-selector-option', name))));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(DComboboxChip<TopicTag>), findsNothing);
+      expect(
+        find.byKey(const ValueKey(('tag-selector-option', 'design'))),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('scope-mode')), findsNothing);
+      expect(find.byType(DToggleGroup<String>), findsNothing);
+      expect(
+        find.descendant(of: tags, matching: find.text('2 tags')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Categories'));
+      await tester.pumpAndSettle();
+      expect(tester.element(sheet), same(element));
+      expect(
+        find.byKey(const ValueKey('category-selector-query')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Tags'));
+      await tester.pumpAndSettle();
+      expect(tester.element(sheet), same(element));
+      expect(find.byType(DComboboxChip<TopicTag>), findsNothing);
+      expect(
+        find.byKey(const ValueKey(('tag-selector-option', 'design'))),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('scope-mode')), findsNothing);
+      await tester.tap(find.text('Categories'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey(('category-selector-option', 5))),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.element(sheet), same(element));
+      expect(composer.categoryId, 5);
+      expect(composer.tags, const [TopicTag(id: 8, name: 'mobile')]);
+      expect(find.byType(ComposerTagRemovalNotice), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+    },
+  );
+
+  testWidgets('the phone picker keeps category results above the keyboard', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -777,21 +832,21 @@ void main() {
     await open(tester, const ValueKey('composer-category-action'));
 
     final sheet = find.byType(DSheetContent);
-    final title = find.widgetWithText(DSheetTitle, 'Categories');
-    expect(tester.getTopLeft(sheet).dy, closeTo(55, 1));
-    expect(title.hitTestable(), findsOneWidget);
+    final grip = find.byKey(const ValueKey('sheet-drag-handle'));
+    expect(find.byType(DSheetTitle), findsNothing);
+    expect(find.text('Categories').hitTestable(), findsOneWidget);
     expect(
       find.descendant(of: sheet, matching: find.byTooltip('Close')),
       findsNothing,
     );
-    await tester.drag(title, const Offset(0, 400));
+    await tester.drag(grip, const Offset(0, 400));
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);
 
     await open(tester, const ValueKey('composer-category-action'));
     tester.view.viewInsets = const FakeViewPadding(bottom: 320);
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(sheet).dy, closeTo(55, 1));
+    expect(tester.getTopLeft(sheet).dy, greaterThanOrEqualTo(54));
     final search = find.byKey(const ValueKey('category-selector-query'));
     await tester.enterText(search, 'support');
     await tester.pumpAndSettle();
@@ -800,7 +855,7 @@ void main() {
     await tester.tap(option);
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
-    expect(sheet, findsNothing);
+    expect(sheet, findsOneWidget);
     expect(shell.visibleComposer!.categoryId, 5);
     await tester.pump(const Duration(seconds: 2));
   });
@@ -818,13 +873,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
 
         final sheet = find.byType(DSheetContent);
-        // The tag picker is a titleless adaptive sheet; its grabber leads.
-        final grip = action == 'composer-add-tag'
-            ? find.descendant(
-                of: sheet,
-                matching: find.byKey(const ValueKey('sheet-drag-handle')),
-              )
-            : find.byType(DSheetTitle);
+        final grip = find.descendant(
+          of: sheet,
+          matching: find.byKey(const ValueKey('sheet-drag-handle')),
+        );
         // Release while part of the sheet is still on screen, so the exit
         // that must keep the release velocity is a visible one.
         final samples = math.min(
