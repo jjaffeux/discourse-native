@@ -469,6 +469,10 @@ class _SectionBody extends StatelessWidget {
         DesktopHeaderMenu.isActiveOf(context) &&
         context.findAncestorWidgetOfExactType<DSheetContent>() != null;
 
+    final feedPadding = fillSheet && DPhoneSheet.contains(context)
+        ? const EdgeInsets.symmetric(horizontal: 8)
+        : const EdgeInsets.all(6);
+
     List<Widget> rows() => [
       if (section.isProfile && siteUrl != null)
         _OwnCardMenuEntry(siteUrl: siteUrl, onDismiss: onDismiss),
@@ -602,7 +606,7 @@ class _SectionBody extends StatelessWidget {
                   shrinkWrap: !fillSheet,
                   slivers: [
                     SliverPadding(
-                      padding: const EdgeInsets.all(6),
+                      padding: feedPadding,
                       sliver: notificationSliver,
                     ),
                   ],
@@ -612,7 +616,7 @@ class _SectionBody extends StatelessWidget {
                   builder: (context, _) => ListView(
                     shrinkWrap: !fillSheet,
                     padding: DesktopHeaderMenu.isActiveOf(context)
-                        ? const EdgeInsets.all(6)
+                        ? feedPadding
                         : const EdgeInsets.symmetric(vertical: 6),
                     children: rows(),
                   ),

@@ -135,10 +135,10 @@ void main() {
             expect(sheetRect.bottom, greaterThanOrEqualTo(800));
             expect(
               tester.getRect(tabs).top,
-              lessThan(
+              greaterThan(
                 tester
                     .getRect(find.byKey(const ValueKey('notification-row-1')))
-                    .top,
+                    .bottom,
               ),
             );
             expect(
@@ -147,7 +147,7 @@ void main() {
             );
 
             // The first upward pull expands the Native sheet. Subsequent
-            // scrolling leaves the notification navigation fixed at the top.
+            // reading retracts the footer until the user scrolls back.
             await tester.drag(
               find.byKey(const ValueKey('sheet-drag-handle')),
               const Offset(0, -400),
@@ -155,16 +155,17 @@ void main() {
             await tester.pumpAndSettle();
             expect(tester.getRect(sheet).top, lessThan(sheetRect.top));
             final tabsRect = tester.getRect(tabs);
-            await tester.drag(
-              find.descendant(
-                of: panel,
-                matching: find.byWidgetPredicate(
-                  (widget) =>
-                      widget is Scrollable && widget.axis == Axis.vertical,
-                ),
+            final feed = find.descendant(
+              of: panel,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is Scrollable && widget.axis == Axis.vertical,
               ),
-              const Offset(0, -180),
             );
+            await tester.drag(feed, const Offset(0, -180));
+            await tester.pumpAndSettle();
+            expect(_tab('replies').hitTestable(), findsNothing);
+            await tester.drag(feed, const Offset(0, 100));
             await tester.pumpAndSettle();
             expect(tester.getRect(tabs), tabsRect);
 
@@ -242,17 +243,21 @@ void main() {
             (widget) => widget is Scrollable && widget.axis == Axis.vertical,
           ),
         );
-        expect(tester.getRect(feed).bottom, closeTo(inner, 1));
         final tabs = find.byKey(const ValueKey('user-menu-mobile-tabs'));
         final tabsRect = tester.getRect(tabs);
+        expect(tabsRect.bottom, closeTo(inner, 1));
+        expect(tester.getRect(feed).bottom, closeTo(tabsRect.top, 1));
         await tester.drag(feed, const Offset(0, -180));
+        await tester.pumpAndSettle();
+        expect(_tab('all').hitTestable(), findsNothing);
+        await tester.drag(feed, const Offset(0, 100));
         await tester.pumpAndSettle();
         expect(tester.getRect(tabs), tabsRect);
 
         await tester.tap(_tab('replies'));
         await tester.pumpAndSettle();
         expect(tester.getRect(find.byType(UserMenuPanel)), panel);
-        expect(tester.getRect(feed).bottom, closeTo(inner, 1));
+        expect(tester.getRect(feed).bottom, closeTo(tabsRect.top, 1));
         expect(tester.takeException(), isNull);
       },
     );
@@ -352,10 +357,12 @@ void main() {
         expect(
           bounds,
           tester.getRect(
-            find.descendant(
-              of: trigger,
-              matching: find.byType(AnimatedContainer),
-            ),
+            find
+                .descendant(
+                  of: trigger,
+                  matching: find.byType(AnimatedContainer),
+                )
+                .first,
           ),
         );
         final label = tester.getRect(
@@ -542,6 +549,14 @@ void notificationScrollTests() {
             maxScrolls: 200,
           );
           await tester.pumpAndSettle();
+          if (platform != TargetPlatform.macOS) {
+            expect(
+              tester
+                  .getRect(find.byKey(const ValueKey('notification-row-200')))
+                  .bottom,
+              lessThanOrEqualTo(tabsRect.top + 1),
+            );
+          }
           expect(tester.getRect(tabs), tabsRect);
           expect(find.byType(NotificationRow).evaluate().length, lessThan(40));
           expect(

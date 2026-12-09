@@ -155,7 +155,8 @@ Color _actorColor(WidgetTester tester) {
   );
   for (final element in texts.evaluate()) {
     (element.widget as RichText).text.visitChildren((span) {
-      if (span is TextSpan && span.text?.startsWith('Alice') == true) {
+      if (span is TextSpan &&
+          span.text?.toLowerCase().startsWith('alice') == true) {
         color = span.style?.color;
       }
       return color == null;

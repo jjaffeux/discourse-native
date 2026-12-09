@@ -2,6 +2,22 @@
 
 # Notification menu parity
 
+## Current phone sheet
+
+The phone layout follows `NotificationsMenu`, `BarMenu` and `ChoiceSwitch`
+in the Native mockups. Notifications and Mark all read stay above the feed.
+All, Replies, Likes and the remaining filters share an inset toggle group
+in the sheet footer. Unread counts appear as tinted badges. The strip scrolls
+horizontally and fades where more choices are available.
+
+`DSheetScrollBody` retracts the footer while reading down and restores it
+when scrolling back or reaching either end. The last row stays above the
+returning footer, including after an iOS bounce. Unread rows show glyphs and
+fallback initials directly on the row tint. Read rows retain their circles.
+Avatar images are unchanged.
+
+## Earlier layout and validation
+
 Reference: `discourse-native-mockups/src/App.tsx`, `NotificationsMenu`,
 `BarMenu`, `MenuTab`, `BarMenuRow`, and `BarMenuMark`; `src/app.css`,
 the `glass-inset` rules. The 2026-10-14 screenshot shows the same composition.
