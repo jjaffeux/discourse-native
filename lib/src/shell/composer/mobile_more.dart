@@ -236,9 +236,13 @@ class MobileComposerMore extends StatelessWidget {
               key: ValueKey(
                 reply == null ? 'composer-more' : 'composer-reply-options',
               ),
-              icon: DIcon(_modeIcon(target, whisper: composer.whisper)),
+              icon: DIcon(
+                _modeIcon(target, whisper: composer.whisper),
+                size: 18,
+              ),
               label: DIcon(
                 DIcons.ellipsisVertical,
+                size: 15,
                 color: DTokens.of(context).mutedForeground,
               ),
               semanticLabel: '$modeLabel, ${strings.moreActions}',
@@ -247,9 +251,9 @@ class MobileComposerMore extends StatelessWidget {
               hasPopup: true,
               expanded: trigger.open,
               onPressed: active ? trigger.toggle : null,
-              variant: DButtonVariant.quiet,
+              variant: DButtonVariant.tool,
               shape: DButtonShape.pill,
-              size: DButtonSize.toolbar,
+              size: DButtonSize.floating,
             ),
           ),
         );

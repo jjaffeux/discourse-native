@@ -678,6 +678,32 @@ void main() {
     );
   }
 
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+      'phone composer More button and toolbar inset at scale $scale',
+      (tester) async {
+        await _Harness.create(
+          tester,
+          mobile: true,
+          size: const Size(390, 844),
+          scale: scale,
+        );
+        final more = find.byKey(const ValueKey('composer-more'));
+        expect(tester.getSize(more).height, scale == 1 ? 40 : greaterThan(40));
+        final glyphs = find.descendant(of: more, matching: find.byType(DIcon));
+        expect(tester.getSize(glyphs.first).height, 18);
+        expect(tester.getSize(glyphs.last).height, 15);
+
+        final toolbar = find.byKey(const ValueKey('composer-toolbar-bar'));
+        final actions = find.byType(DComposerActionBar);
+        expect(
+          tester.getRect(actions).top - tester.getRect(toolbar).bottom,
+          12,
+        );
+      },
+    );
+  }
+
   {
     for (final dark in [false, true]) {
       for (final scale in [1.0, 2.0]) {

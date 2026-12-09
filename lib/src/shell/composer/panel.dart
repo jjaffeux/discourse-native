@@ -1007,7 +1007,7 @@ class _ComposerBottom extends StatelessWidget {
                 bottom: Radius.circular(DRadius.panel),
               ),
               child: Padding(
-                padding: const EdgeInsets.only(bottom: DSpacing.controlGap),
+                padding: const EdgeInsets.only(bottom: DSpacing.md),
                 child: content,
               ),
             ),
