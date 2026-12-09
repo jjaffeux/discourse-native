@@ -23,7 +23,6 @@ import 'support/shell_test_harness.dart';
 
 const _site = 'https://meta.discourse.org';
 const _output = String.fromEnvironment('drawerCaptureOutput');
-final _menu = find.byKey(const ValueKey('mobile-menu-button'));
 final _tabs = find.byKey(const ValueKey('sidebar-panel-tabs'));
 final _panel = find.byKey(const ValueKey('mobile-navigation-panel'));
 Finder _side(String value) =>
@@ -161,7 +160,7 @@ void main() {
         ('Users', MobileTab.users),
         ('Topics', MobileTab.topics),
       ]) {
-        await tester.tap(_menu);
+        shell.toggleMobileSidebar();
         await tester.pumpAndSettle();
         await tester.tap(sidebarDestination(label));
         await tester.pumpAndSettle();
@@ -176,7 +175,7 @@ void main() {
     'drawer keeps its mode switch at foot and reselects the foreground',
     (tester) async {
       final shell = await pumpMobileShellFixture(tester);
-      await tester.tap(_menu);
+      shell.toggleMobileSidebar();
       await tester.pumpAndSettle();
       final sidebar = find.descendant(
         of: _panel,
@@ -207,21 +206,21 @@ void main() {
         await tester.pumpAndSettle();
         shell.closeMobileSidebar();
         await tester.pumpAndSettle();
-        await tester.tap(_menu);
+        shell.toggleMobileSidebar();
         await tester.pumpAndSettle();
         expect(tester.widget<DTabs<String>>(_tabs).value, 'forum');
       }
       shell.closeMobileSidebar();
       shell.selectMobilePanel('chat');
       await tester.pumpAndSettle();
-      await tester.tap(_menu);
+      shell.toggleMobileSidebar();
       await tester.pumpAndSettle();
       expect(tester.widget<DTabs<String>>(_tabs).value, 'chat');
       await tester.tap(_side('shortcuts'));
       await tester.pumpAndSettle();
       shell.closeMobileSidebar();
       await tester.pumpAndSettle();
-      await tester.tap(_menu);
+      shell.toggleMobileSidebar();
       await tester.pumpAndSettle();
       expect(tester.widget<DTabs<String>>(_tabs).value, 'chat');
       expect(tester.takeException(), isNull);
@@ -236,7 +235,7 @@ void main() {
     'cancelled and system-interrupted drawer swipes restore the panel',
     (tester) async {
       final shell = await pumpMobileShellFixture(tester);
-      await tester.tap(_menu);
+      shell.toggleMobileSidebar();
       await tester.pumpAndSettle();
       final resting = tester.getRect(_panel);
       for (final interruption in ['cancel', 'system', 'short']) {
@@ -265,7 +264,7 @@ void main() {
       await tester.dragFrom(const Offset(389, 400), const Offset(-240, 0));
       await tester.pumpAndSettle();
       expect(shell.mobileNavigation.sidebarOpen, isFalse);
-      await tester.tap(_menu);
+      shell.toggleMobileSidebar();
       await tester.pumpAndSettle();
       expect(tester.getRect(_panel), resting);
       expect(tester.takeException(), isNull);
@@ -386,7 +385,7 @@ void main() {
         ),
       );
     }
-    await tester.tap(_menu);
+    shell.toggleMobileSidebar();
     await tester.pumpAndSettle();
     expect(
       tester

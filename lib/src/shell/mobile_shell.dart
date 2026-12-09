@@ -454,31 +454,10 @@ class _MobileForumRootState extends State<MobileForumRoot> {
               child: ForumSidebarTheme(
                 child: Padding(
                   key: const ValueKey('mobile-header'),
-                  padding: const EdgeInsetsDirectional.fromSTEB(0, 8, 14, 4),
+                  padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 14, 4),
                   child: Builder(
                     builder: (context) {
                       final navigation = <Widget>[
-                        SizedBox(
-                          width: 44,
-                          child: Center(
-                            child: DButton.iconOnly(
-                              key: const ValueKey('mobile-menu-button'),
-                              icon: const DIconGlyphTheme(
-                                scale: 1,
-                                naturalWidth: true,
-                                child: DIcon(DNativeIcons.bars, size: 20),
-                              ),
-                              tooltip: sidebarOpen
-                                  ? context.l10n.closeNavigation
-                                  : context.l10n.openNavigation,
-                              variant: DButtonVariant.inline,
-                              onPressed: () {
-                                FocusManager.instance.primaryFocus?.unfocus();
-                                shell.toggleMobileSidebar();
-                              },
-                            ),
-                          ),
-                        ),
                         Expanded(
                           child: ConstrainedBox(
                             constraints: BoxConstraints(

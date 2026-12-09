@@ -13,7 +13,7 @@ void main() {
   testWidgets('Android navigation area stays below the dock and sidebar', (
     tester,
   ) async {
-    await fixture.pumpMobileShellFixture(tester);
+    final shell = await fixture.pumpMobileShellFixture(tester);
     tester.view.reset();
     await tester.pumpAndSettle();
     final view = tester.view;
@@ -27,11 +27,11 @@ void main() {
       lessThanOrEqualTo(usableBottom),
       reason: 'The dock must clear Android system navigation',
     );
-    await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
+    shell.toggleMobileSidebar();
     await tester.pumpAndSettle();
     final account = find.byKey(const ValueKey('user-profile-card'));
     expect(tester.getRect(account).bottom, lessThanOrEqualTo(usableBottom));
-    await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
+    shell.closeMobileSidebar();
     await tester.pumpAndSettle();
     await openDockPanel(tester);
     final panel = find.byKey(DMobileDock.panelKey);

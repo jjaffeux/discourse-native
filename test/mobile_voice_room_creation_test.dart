@@ -32,7 +32,7 @@ void main() {
         shell.selectMobilePanel('chat');
         await tester.pumpAndSettle();
         if (drawer) {
-          await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
+          shell.toggleMobileSidebar();
           await tester.pumpAndSettle();
         }
         final newRoom = find.widgetWithText(DButton, 'New voice room');

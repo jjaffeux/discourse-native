@@ -27,6 +27,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/fakes.dart';
 import 'support/invite_fixtures.dart' show invitePage, inviteRow;
 import 'support/notifications_menu.dart';
+import 'support/shell_test_harness.dart' show revealMobileDrawer;
 
 const _metaUrl = 'https://meta.discourse.org';
 const _teamUrl = 'https://team.discourse.org';
@@ -863,8 +864,7 @@ Future<_MenuFixture> _pumpMenu(WidgetTester tester) async {
 Future<void> _openNestedSection(WidgetTester tester, String label) async {
   if (label == 'Profile' &&
       find.byKey(UserMenuButton.avatarKey).evaluate().isEmpty) {
-    await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-    await tester.pumpAndSettle();
+    await revealMobileDrawer(tester);
   }
   await tester.tap(
     label == 'Profile'

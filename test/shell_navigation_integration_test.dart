@@ -305,13 +305,13 @@ void _registerShellNavigationTests() {
   });
 
   group('compact shell layout', () {
-    testWidgets('starts on topics and opens navigation with the hamburger', (
+    testWidgets('starts on topics and opens navigation with a swipe', (
       tester,
     ) async {
       await pumpShell(tester, phone);
       expect(primaryMainContent, findsOneWidget);
       expect(find.byType(InstanceRail), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
+      await tester.dragFrom(const Offset(8, 400), const Offset(250, 0));
       await tester.pumpAndSettle();
       expect(find.byType(InstanceRail), findsOneWidget);
       expect(find.byType(InstanceSidebar), findsOneWidget);
@@ -3187,8 +3187,7 @@ void _registerShellNavigationTests() {
       await tester.tap(find.text('Remove'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-      await tester.pumpAndSettle();
+      await revealMobileDrawer(tester);
       expect(meta, findsNothing);
       expect(railItem('team.discourse.org'), findsOneWidget);
       expect(

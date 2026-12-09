@@ -16,7 +16,7 @@ import '../test/mobile_shell_test.dart' show pumpMobileShellFixture;
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
-  testWidgets('profile mobile sidebar buttons and swipes', (tester) async {
+  testWidgets('profile mobile sidebar transitions and swipes', (tester) async {
     SharedPreferences.setMockInitialValues({});
     const channel = MethodChannel('org.discourse.native/notification_opens');
     binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -59,13 +59,12 @@ void main() {
     final frames = <ui.FrameTiming>[];
     final samples = <Map<String, Object>>[];
     void collect(List<ui.FrameTiming> batch) => frames.addAll(batch);
-    final menu = find.byKey(const ValueKey('mobile-menu-button'));
 
     Future<void> transition(bool open, bool swipe, int repeat) async {
       expect(shell.mobileNavigation.sidebarOpen, !open);
       final task = TimelineTask()
         ..start(
-          'sidebar-${swipe ? 'swipe' : 'button'}-${open ? 'open' : 'close'}',
+          'sidebar-${swipe ? 'swipe' : 'controller'}-${open ? 'open' : 'close'}',
         );
       final start = Timeline.now;
       var release = start;
@@ -93,10 +92,8 @@ void main() {
         release = Timeline.now;
         await gesture.up(timeStamp: clock.elapsed);
       } else if (open) {
-        await tester.tap(menu);
+        shell.toggleMobileSidebar();
       } else {
-        // The header button is hidden with navigation open. Use the same
-        // close action as Escape, without a synthetic hardware key mapping.
         shell.closeMobileSidebar();
       }
       await tester.pumpAndSettle(const Duration(milliseconds: 16));
@@ -106,7 +103,7 @@ void main() {
       expect(tester.takeException(), isNull);
       samples.add({
         'repeat': repeat,
-        'action': '${swipe ? 'swipe' : 'button'}-${open ? 'open' : 'close'}',
+        'action': '${swipe ? 'swipe' : 'controller'}-${open ? 'open' : 'close'}',
         'startUs': start,
         'endUs': end,
         'elapsedMs': (end - start) / 1000,

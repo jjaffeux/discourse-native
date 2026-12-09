@@ -337,7 +337,7 @@ void main() {
             find.byKey(const ValueKey('mobile-content-panel')),
             findsOneWidget,
           );
-          await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
+          shell.toggleMobileSidebar();
           await tester.pumpAndSettle();
         }
 

@@ -145,11 +145,10 @@ Future<void> _captureChrome(WidgetTester tester, String name) async {
 }
 
 Future<void> _toggleNavigation(WidgetTester tester) async {
-  final menu = find.byKey(const ValueKey('mobile-menu-button'));
-  if (menu.evaluate().isEmpty) {
+  if (_header.evaluate().isEmpty) {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   } else {
-    await tester.tap(menu);
+    ShellScope.read(tester.element(_header)).toggleMobileSidebar();
   }
 }
 
@@ -2696,8 +2695,14 @@ void main() {
         find.descendant(of: _bar, matching: _notifications),
         findsOneWidget,
       );
-      final menu = tester.getRect(
-        find.byKey(const ValueKey('mobile-menu-button')),
+      expect(
+        find.descendant(
+          of: _header,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is DIcon && widget.icon.name == 'bars',
+          ),
+        ),
+        findsNothing,
       );
       final identity = tester.getRect(
         find.byKey(const ValueKey('forum-identity-logo')),
@@ -2708,21 +2713,11 @@ void main() {
       final search = tester.getRect(
         find.byKey(const ValueKey('mobile-search-button')),
       );
-      expect(menu.center.dx, 44 / 2);
-      expect(home.left, 44 + 10);
+      expect(home.left, tester.getRect(_header).left + 14);
       expect(identity.center, home.center);
       // Nothing follows Search: it ends at the header's 14-point end inset.
       expect(search.right, tester.getRect(_header).right - 14);
       expect(find.byKey(UserMenuButton.avatarKey), findsNothing);
-      final menuIcon = tester.getRect(
-        find.descendant(
-          of: find.byKey(const ValueKey('mobile-menu-button')),
-          matching: find.byWidgetPredicate(
-            (widget) => widget is DIcon && widget.icon.name == 'bars',
-          ),
-        ),
-      );
-      expect(menuIcon.center.dx, menu.center.dx);
       expect(
         tester.getSize(find.byKey(const ValueKey('forum-identity-logo'))),
         const Size.square(32),
@@ -4349,7 +4344,7 @@ void main() {
     // A press on the dim over the header closes the panel; the header under
     // it takes nothing.
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byKey(const ValueKey('mobile-menu-button'))),
+      tester.getCenter(find.byKey(const ValueKey('mobile-forum-picker'))),
     );
     await tester.pumpAndSettle();
     await gesture.up();
@@ -5695,7 +5690,7 @@ void main() {
     await pumpMobileShellFixture(tester);
 
     final controls = [
-      find.byKey(const ValueKey('mobile-menu-button')),
+      find.byKey(const ValueKey('mobile-forum-picker')),
       find.byKey(const ValueKey('mobile-search-button')),
     ];
     for (final width in [320.0, 390.0, 430.0, 600.0, 1024.0]) {
@@ -6440,21 +6435,21 @@ void main() {
     );
     expect(closingPanel.top, closeTo(closingHeader.bottom + 6, .01));
     expect(closingPanel.bottom, closeTo(resting.bottom, .01));
-    await _captureChrome(tester, 'sidebar-button-closing');
+    await _captureChrome(tester, 'sidebar-toggle-closing');
     await tester.pumpAndSettle();
     expect(tester.getRect(_header), header);
     expect(tester.getRect(panel), resting);
     expect(tester.element(panel), same(page));
     if (const bool.fromEnvironment('captureMobileChrome')) {
       for (final direction in ['open', 'close']) {
-        await _captureChrome(tester, 'sidebar-button-$direction-00');
+        await _captureChrome(tester, 'sidebar-toggle-$direction-00');
         await _toggleNavigation(tester);
         await tester.pump();
         for (var frame = 1; frame <= 10; frame++) {
           await tester.pump(const Duration(milliseconds: 30));
           await _captureChrome(
             tester,
-            'sidebar-button-$direction-${frame.toString().padLeft(2, '0')}',
+            'sidebar-toggle-$direction-${frame.toString().padLeft(2, '0')}',
           );
         }
         await tester.pumpAndSettle();
@@ -6492,7 +6487,7 @@ void main() {
     },
   );
 
-  _mobileTest('sidebar fades in from transparent for swipes and buttons', (
+  _mobileTest('sidebar fades in for swipes and programmatic opens', (
     tester,
   ) async {
     final shell = await pumpMobileShellFixture(tester);
@@ -6628,14 +6623,11 @@ void main() {
         await tester.pumpAndSettle();
         for (final tab in ['panel/chat', 'topics']) {
           await _tapDockTab(tester, tab);
-          final menuSample = tester.getCenter(
-            find.descendant(
-              of: find.byKey(const ValueKey('mobile-menu-button')),
-              matching: find.byType(DIcon),
-            ),
+          final logoSample = tester.getCenter(
+            find.byKey(const ValueKey('mobile-forum-picker')),
           );
           final resting = await pixelAt(sample);
-          final restingMenu = await pixelAt(menuSample);
+          final restingLogo = await pixelAt(logoSample);
           await _toggleNavigation(tester);
           await tester.pumpAndSettle();
           final gesture = await tester.startGesture(
@@ -6667,7 +6659,7 @@ void main() {
           );
           await tester.pump();
           final arriving = await pixelAt(sample);
-          final arrivingMenu = await pixelAt(menuSample);
+          final arrivingLogo = await pixelAt(logoSample);
           await _captureChrome(
             tester,
             'sidebar-surface-${mode.name}-$tab-arriving'.replaceAll('/', '-'),
@@ -6675,14 +6667,14 @@ void main() {
           await gesture.up();
           await tester.pumpAndSettle();
           final arrived = await pixelAt(sample);
-          final arrivedMenu = await pixelAt(menuSample);
+          final arrivedLogo = await pixelAt(logoSample);
           await _captureChrome(
             tester,
             'sidebar-surface-${mode.name}-$tab-arrived'.replaceAll('/', '-'),
           );
           expect(shell.mobileNavigation.sidebarOpen, isFalse);
           expect(arrived, resting);
-          expect(arrivedMenu, restingMenu);
+          expect(arrivedLogo, restingLogo);
           for (var channel = 0; channel < 3; channel++) {
             expect(
               arriving[channel],
@@ -6691,10 +6683,10 @@ void main() {
                   '$tab ${mode.name} surface changes when the swipe commits',
             );
             expect(
-              arrivingMenu[channel],
-              closeTo(arrivedMenu[channel], 1),
+              arrivingLogo[channel],
+              closeTo(arrivedLogo[channel], 1),
               reason:
-                  '$tab ${mode.name} hamburger changes when the swipe commits',
+                  '$tab ${mode.name} forum logo changes when the swipe commits',
             );
           }
         }

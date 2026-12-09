@@ -3607,8 +3607,7 @@ void _registerChatShellTests() {
         expect(sidebarDestination('Bugs'), findsOneWidget);
 
         // The forum rail lives behind the phone navigation menu.
-        await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-        await tester.pumpAndSettle();
+        await revealMobileDrawer(tester);
         await tester.longPress(
           find.descendant(
             of: find.byType(InstanceRail),

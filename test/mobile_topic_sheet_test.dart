@@ -134,7 +134,6 @@ void main() {
               '(anthropic scanner GPGS4NF7)',
         );
         final buttons = [
-          find.byKey(const ValueKey('mobile-menu-button')),
           find.byKey(const ValueKey('mobile-forum-picker')),
           find.byKey(const ValueKey('mobile-search-button')),
         ];
@@ -592,7 +591,7 @@ void main() {
       final opening = edge();
       expect(opening, atTop ? 0 : greaterThan(0));
       expect(
-        find.byKey(const ValueKey('mobile-menu-button')).hitTestable(),
+        find.byKey(const ValueKey('mobile-forum-picker')).hitTestable(),
         atTop ? findsNothing : findsOneWidget,
       );
       for (var frame = 0; frame < 3; frame++) {
@@ -1225,7 +1224,7 @@ void main() {
     await tester.drag(headerDrag, const Offset(0, 200));
     await tester.pumpAndSettle();
     expect(shell.mobileNavigation.entryId, same(rootEntry));
-    await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
+    shell.toggleMobileSidebar();
     await tester.pumpAndSettle();
     expect(shell.mobileNavigation.sidebarOpen, isTrue);
     expect(tester.takeException(), isNull);

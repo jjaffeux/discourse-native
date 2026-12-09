@@ -161,8 +161,7 @@ void main() {
       tester,
     ) async {
       final shell = await _pumpProduction(tester, phone);
-      await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-      await tester.pumpAndSettle();
+      await revealMobileDrawer(tester);
       tester.widget<DButton>(find.byKey(key)).focusNode!.requestFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -199,8 +198,7 @@ void main() {
     tester,
   ) async {
     await _pumpProduction(tester, phone);
-    await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-    await tester.pumpAndSettle();
+    await revealMobileDrawer(tester);
     final presence = find.byKey(const ValueKey('user-presence-menu'));
     final button = tester.widget<DButton>(presence);
     expect(button.size, DControlSize.toolbar);
@@ -226,8 +224,7 @@ void main() {
   ) async {
     final shell = await _pumpProduction(tester, phone);
     final profile = find.byKey(UserMenuButton.avatarKey);
-    await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-    await tester.pumpAndSettle();
+    await revealMobileDrawer(tester);
     final before = tester.getRect(profile);
     final page = find.byKey(const ValueKey('mobile-navigation-page'));
     final pageBefore = tester.getRect(page);
@@ -275,12 +272,8 @@ void main() {
       );
       final shell = ShellScope.read(tester.element(find.byType(AdaptiveShell)));
       final body = tester.element(find.byType(MobileHistoryGestures));
-      Future<void> drawer() async {
-        await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-        await tester.pumpAndSettle();
-      }
 
-      await drawer();
+      await revealMobileDrawer(tester);
       final presence = find.byKey(const ValueKey('user-presence-menu'));
       await tester.tap(presence);
       await tester.pumpAndSettle();
@@ -292,7 +285,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(DSheetContent), findsNothing);
       expect(tester.element(find.byType(MobileHistoryGestures)), same(body));
-      await drawer();
+      await revealMobileDrawer(tester);
       await tester.tap(find.byKey(UserMenuButton.avatarKey));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('user-menu-own-card')), findsOneWidget);
@@ -366,8 +359,7 @@ void main() {
         expect(headerIcons, isNotEmpty);
         expect(headerIcons.map((icon) => icon.size), everyElement(20));
         await _capture(tester, '${platform.name}-header');
-        await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-        await tester.pumpAndSettle();
+        await revealMobileDrawer(tester);
         expect(profile, findsOneWidget);
         final sidebar = tester.getRect(find.byType(InstanceSidebar));
         final profileBounds = tester.getRect(profile);
@@ -447,8 +439,7 @@ void main() {
           otherForums: true,
         );
         await _capture(tester, 'mobile-header-safe-$width-$scale');
-        await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-        await tester.pumpAndSettle();
+        await revealMobileDrawer(tester);
         const status = UserStatus(
           description: 'Sailing with the team',
           emoji: 'sailboat',
@@ -524,8 +515,7 @@ void main() {
             shell.mobileNavigation.sidebarOpen) {
           return;
         }
-        await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-        await tester.pumpAndSettle();
+        await revealMobileDrawer(tester);
       }
 
       await openDrawer();
@@ -588,8 +578,7 @@ void main() {
       final shell = await _pumpProduction(tester, phone);
       Future<void> profile() async {
         if (!shell.mobileNavigation.sidebarOpen) {
-          await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-          await tester.pumpAndSettle();
+          await revealMobileDrawer(tester);
         }
         await tester.tap(find.byKey(UserMenuButton.avatarKey));
         await tester.pumpAndSettle();

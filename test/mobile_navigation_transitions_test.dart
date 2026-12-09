@@ -41,7 +41,7 @@ const _platforms = TargetPlatformVariant({
 
 void _expectChrome() {
   expect(
-    find.byKey(const ValueKey('mobile-menu-button')).hitTestable(),
+    find.byKey(const ValueKey('mobile-forum-picker')).hitTestable(),
     findsOneWidget,
   );
   expect(

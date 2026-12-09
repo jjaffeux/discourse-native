@@ -79,10 +79,10 @@ all four sides, with the device bottom safe area added to the panel's bottom
 margin. The rail consumes its own safe area independently. When the keyboard
 replaces that inset, the panel retains its 6px margin. Its switch has 10px top,
 12px horizontal and 8px bottom spacing.
-The production mobile composition now uses those dimensions. The hamburger's
-layout column shares the rail's width so the menu glyph and
-forum icons have the same horizontal center. The button retains its Native
-visible hit bounds. Voice rooms and Chat's compact inbox/filter controls belong
+The production mobile composition now uses those dimensions. On phones, the forum
+picker starts 14 points from the header edge. The first button in the bottom
+bar opens the menu sheet. A swipe still opens the drawer with its forum rail.
+Voice rooms and Chat's compact inbox/filter controls belong
 to the Chat sidebar mode. Mobile
 omits the desktop directory rows above the filters, matching `showTopItems` in
 the reference. Forum contains its categories/tags and Shortcuts its custom links.

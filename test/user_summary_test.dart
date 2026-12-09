@@ -49,6 +49,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fakes.dart';
 import 'support/name_policy_shell.dart';
 import 'support/page_scrollbar.dart';
+import 'support/shell_test_harness.dart' show revealMobileDrawer;
 import 'support/user_metadata_plugin.dart';
 
 const _siteUrl = 'https://meta.discourse.org';
@@ -956,8 +957,7 @@ Future<void> _openSummaryFromMenu(
   bool settle = true,
 }) async {
   if (find.byKey(UserMenuButton.avatarKey).evaluate().isEmpty) {
-    await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-    await tester.pumpAndSettle();
+    await revealMobileDrawer(tester);
   }
   await tester.tap(find.byKey(UserMenuButton.avatarKey));
   await tester.pumpAndSettle();

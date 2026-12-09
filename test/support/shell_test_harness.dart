@@ -14,6 +14,7 @@ import 'package:discourse_native/src/shell/forum_tabs_bar.dart';
 import 'package:discourse_native/src/shell/instance_sidebar.dart';
 import 'package:discourse_native/src/shell/main_content.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
+import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/shell/topic_list_view.dart';
 import 'package:discourse_native/src/shell/topic_title.dart';
 import 'package:discourse_native/src/shell/user_menu_button.dart';
@@ -100,13 +101,16 @@ Future<void> pumpShell(
     await beforeSettle();
   }
   await tester.pumpAndSettle();
-  if (revealMobileNavigation) {
-    final menu = find.byKey(const ValueKey('mobile-menu-button'));
-    if (menu.evaluate().isNotEmpty) {
-      await tester.tap(menu);
-      await tester.pumpAndSettle();
-    }
-  }
+  if (revealMobileNavigation) await revealMobileDrawer(tester);
+}
+
+/// Show the swipe drawer for tests that need its rail or profile controls.
+/// The dock menu opens a separate sheet.
+Future<void> revealMobileDrawer(WidgetTester tester) async {
+  final header = find.byKey(const ValueKey('mobile-header'));
+  if (header.evaluate().isEmpty) return;
+  ShellScope.read(tester.element(header)).toggleMobileSidebar();
+  await tester.pumpAndSettle();
 }
 
 /// HtmlWidget renders into a bare RichText, which find.text and

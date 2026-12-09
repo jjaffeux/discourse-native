@@ -315,7 +315,7 @@ void main() {
           ),
         );
         await _finishSearch(tester);
-        await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
+        shell.toggleMobileSidebar();
         await tester.pumpAndSettle();
         expect(shell.mobileNavigation.sidebarOpen, isTrue);
         expect(find.byKey(const ValueKey('chat-search-entry')), findsOneWidget);

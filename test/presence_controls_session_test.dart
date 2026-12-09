@@ -252,8 +252,7 @@ void main() {
 Future<void> _openProfile(WidgetTester tester) async {
   final profile = find.byKey(UserMenuButton.avatarKey);
   if (profile.evaluate().isEmpty) {
-    await tester.tap(find.byKey(const ValueKey('mobile-menu-button')));
-    await tester.pumpAndSettle();
+    await revealMobileDrawer(tester);
   }
   await tester.tap(profile);
   await tester.pumpAndSettle();
