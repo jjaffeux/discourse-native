@@ -25,6 +25,11 @@ import 'site_emoji_text.dart';
 import 'site_url.dart';
 import 'user_menu_message.dart';
 
+double _rowSpacing(BuildContext context) {
+  if (!DesktopHeaderMenu.isActiveOf(context)) return 0;
+  return DPhoneSheet.contains(context) ? 2.5 : 2;
+}
+
 enum _NotificationFeedKind { all, replies, likes, messages, other }
 
 class NotificationSection extends StatelessWidget {
@@ -505,7 +510,7 @@ class _PluginNotificationsSectionState
         );
       }
 
-      final spacing = DesktopHeaderMenu.isActiveOf(context) ? 2.0 : 0.0;
+      final spacing = _rowSpacing(context);
       return _withActions(
         widget._sliver
             ? SuperSliverList.separated(
@@ -672,7 +677,7 @@ class _NotificationSectionViewState extends State<_NotificationSectionView> {
           );
         }
 
-        final spacing = DesktopHeaderMenu.isActiveOf(context) ? 2.0 : 0.0;
+        final spacing = _rowSpacing(context);
         if (widget.sliver) {
           return SuperSliverList.separated(
             itemCount: currentFeed.notifications.length,
@@ -812,11 +817,9 @@ class NotificationRow extends StatelessWidget {
       final inPhoneSheet = DPhoneSheet.contains(context);
       final markExtent = inPhoneSheet ? 39.0 : 30.0;
       final fallback = DAvatarFallback(
-        backgroundColor: Color.lerp(
-          tokens.colors.surface,
-          tokens.foreground,
-          .10,
-        ),
+        backgroundColor: inPhoneSheet && notification.isUnread
+            ? Colors.transparent
+            : Color.lerp(tokens.colors.surface, tokens.foreground, .10),
         foregroundColor: Color.lerp(
           tokens.colors.surface,
           tokens.foreground,

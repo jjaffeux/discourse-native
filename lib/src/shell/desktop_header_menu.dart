@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../theme/discourse_typography.dart';
@@ -65,6 +66,8 @@ class DesktopHeaderMenu<T extends Object> extends StatelessWidget {
           notificationStyle &&
           constraints.hasBoundedHeight &&
           context.findAncestorWidgetOfExactType<DSheetContent>() != null;
+      final footer = fillSheet && phoneSheet;
+      final feed = _DesktopHeaderMenuScope(child: child);
       return ConstrainedBox(
         constraints: BoxConstraints(
           minHeight: fillSheet
@@ -94,7 +97,7 @@ class DesktopHeaderMenu<T extends Object> extends StatelessWidget {
           children: [
             Padding(
               padding: notificationStyle && phoneSheet
-                  ? const EdgeInsetsDirectional.fromSTEB(16, 10, 8, 0)
+                  ? const EdgeInsetsDirectional.fromSTEB(16, 5, 8, 2.5)
                   : notificationStyle
                   ? const EdgeInsetsDirectional.fromSTEB(15, 10, 10, 0)
                   : const EdgeInsets.fromLTRB(11, 6, 6, 0),
@@ -130,89 +133,90 @@ class DesktopHeaderMenu<T extends Object> extends StatelessWidget {
                 ],
               ),
             ),
-            Padding(
-              key: filtersKey,
-              padding: notificationStyle
-                  ? EdgeInsets.zero
-                  : const EdgeInsets.fromLTRB(8, 8, 8, 10),
-              child: DToggleGroup<T>(
-                key: controlsKey,
-                values: [value],
-                onChanged: (values) => onChanged(values.single),
-                onItemActivated: (activated) {
-                  if (activated == value) onChanged(activated);
-                },
-                allowEmptySelection: false,
-                scrollable: true,
-                size: DToggleSize.small,
-                density: notificationStyle
-                    ? DToggleDensity.menuFilter
-                    : DToggleDensity.standard,
-                variant: DToggleVariant.outline,
-                spacing: 1.5,
-                semanticLabel: title,
-                items: [
-                  for (final filter in filters)
-                    DToggleGroupItem(
-                      value: filter.value,
-                      semanticLabel: filter.unread > 0
-                          ? context.l10n.unreadUsermenu(
-                              filter.label,
-                              '${filter.unread}',
-                            )
-                          : filter.label,
-                      visualStyle: const DToggleVisualStyle(
-                        borderRadius: BorderRadius.all(Radius.circular(999)),
-                      ),
-                      child: KeyedSubtree(
-                        key: filter.key,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 6,
-                          children: [
-                            Text(filter.label),
-                            if (filter.unread > 0)
-                              Text(
-                                filter.unread > 99 ? '99+' : '${filter.unread}',
-                                style: notificationStyle
-                                    ? TextStyle(
-                                        fontSize: phoneSheet
-                                            ? DiscourseTypography.xs
-                                            : DiscourseTypography.micro,
-                                        fontWeight: FontWeight.w700,
-                                        fontFeatures: const [
-                                          FontFeature.tabularFigures(),
-                                        ],
-                                        color:
-                                            (filter.value == value
-                                                    ? DTokens.of(context)
-                                                          .buttonTheme
-                                                          .primary
-                                                          .foreground
-                                                    : Color.lerp(
-                                                        DTokens.of(
-                                                          context,
-                                                        ).colors.surface,
-                                                        DTokens.of(
-                                                          context,
-                                                        ).foreground,
-                                                        .62,
-                                                      )!)
-                                                .withValues(
-                                                  alpha: filter.value == value
-                                                      ? .85
-                                                      : .7,
-                                                ),
-                                      )
-                                    : null,
-                              ),
-                          ],
+            if (!footer)
+              Padding(
+                key: filtersKey,
+                padding: notificationStyle
+                    ? EdgeInsets.zero
+                    : const EdgeInsets.fromLTRB(8, 8, 8, 10),
+                child: DToggleGroup<T>(
+                  key: controlsKey,
+                  values: [value],
+                  onChanged: (values) => onChanged(values.single),
+                  onItemActivated: (activated) {
+                    if (activated == value) onChanged(activated);
+                  },
+                  allowEmptySelection: false,
+                  scrollable: true,
+                  size: DToggleSize.small,
+                  density: notificationStyle
+                      ? DToggleDensity.menuFilter
+                      : DToggleDensity.standard,
+                  variant: DToggleVariant.outline,
+                  spacing: 1.5,
+                  semanticLabel: title,
+                  items: [
+                    for (final filter in filters)
+                      DToggleGroupItem(
+                        value: filter.value,
+                        semanticLabel: filter.unread > 0
+                            ? context.l10n.unreadUsermenu(
+                                filter.label,
+                                '${filter.unread}',
+                              )
+                            : filter.label,
+                        visualStyle: const DToggleVisualStyle(
+                          borderRadius: BorderRadius.all(Radius.circular(999)),
+                        ),
+                        child: KeyedSubtree(
+                          key: filter.key,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 6,
+                            children: [
+                              Text(filter.label),
+                              if (filter.unread > 0)
+                                Text(
+                                  filter.unread > 99
+                                      ? '99+'
+                                      : '${filter.unread}',
+                                  style: notificationStyle
+                                      ? TextStyle(
+                                          fontSize: DiscourseTypography.micro,
+                                          fontWeight: FontWeight.w700,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                          color:
+                                              (filter.value == value
+                                                      ? DTokens.of(context)
+                                                            .buttonTheme
+                                                            .primary
+                                                            .foreground
+                                                      : Color.lerp(
+                                                          DTokens.of(
+                                                            context,
+                                                          ).colors.surface,
+                                                          DTokens.of(
+                                                            context,
+                                                          ).foreground,
+                                                          .62,
+                                                        )!)
+                                                  .withValues(
+                                                    alpha: filter.value == value
+                                                        ? .85
+                                                        : .7,
+                                                  ),
+                                        )
+                                      : null,
+                                ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
             // A sheet's head has no rule under it; a dropdown's has.
             if (!fillSheet)
               DSeparator(
@@ -229,12 +233,114 @@ class DesktopHeaderMenu<T extends Object> extends StatelessWidget {
               fit: notificationStyle && !fillSheet
                   ? FlexFit.loose
                   : FlexFit.tight,
-              child: _DesktopHeaderMenuScope(child: child),
+              child: footer
+                  ? DSheetScrollBody(
+                      fill: true,
+                      footer: DSheetFooter(
+                        key: filtersKey,
+                        padding: const EdgeInsets.fromLTRB(11, 13, 11, 8),
+                        children: [
+                          DScrollFadeScope(
+                            horizontalExtent: 28,
+                            child: _PhoneFilters<T>(
+                              key: controlsKey,
+                              menu: this,
+                            ),
+                          ),
+                        ],
+                      ),
+                      child: feed,
+                    )
+                  : feed,
             ),
           ],
         ),
       );
     },
+  );
+}
+
+// Keep the switch, its focus nodes and its sliding indicator out of live count
+// updates. Only the labels need to observe the new totals.
+class _PhoneFilters<T extends Object> extends StatefulWidget {
+  const _PhoneFilters({super.key, required this.menu});
+
+  final DesktopHeaderMenu<T> menu;
+
+  @override
+  State<_PhoneFilters<T>> createState() => _PhoneFiltersState<T>();
+}
+
+class _PhoneFiltersState<T extends Object> extends State<_PhoneFilters<T>> {
+  late final _filters = ValueNotifier(widget.menu.filters);
+  Widget? _switch;
+
+  @override
+  void didUpdateWidget(_PhoneFilters<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final old = oldWidget.menu;
+    final menu = widget.menu;
+    if (old.title != menu.title ||
+        old.value != menu.value ||
+        !listEquals(
+          [for (final filter in old.filters) filter.value],
+          [for (final filter in menu.filters) filter.value],
+        )) {
+      _switch = null;
+    }
+    _filters.value = menu.filters;
+  }
+
+  @override
+  void dispose() {
+    _filters.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _switch ??= DToggleGroup<T>(
+    values: [widget.menu.value],
+    semanticLabel: widget.menu.title,
+    onChanged: (values) => widget.menu.onChanged(values.single),
+    onItemActivated: (value) {
+      if (value == widget.menu.value) widget.menu.onChanged(value);
+    },
+    allowEmptySelection: false,
+    size: DToggleSize.segment,
+    inset: true,
+    items: [
+      for (final (index, filter) in widget.menu.filters.indexed)
+        DToggleGroupItem(
+          value: filter.value,
+          child: ValueListenableBuilder(
+            valueListenable: _filters,
+            builder: (context, filters, _) {
+              final item = filters[index];
+              final count = item.unread;
+              return Semantics(
+                key: item.key,
+                excludeSemantics: true,
+                label: count > 0
+                    ? context.l10n.unreadUsermenu(item.label, '$count')
+                    : item.label,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    Text(item.label),
+                    if (count > 0)
+                      DBadge(
+                        size: DBadgeSize.count,
+                        backgroundColor: DTokens.of(context).selectionTint,
+                        child: Text(count > 99 ? '99+' : '$count'),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+    ],
   );
 }
 

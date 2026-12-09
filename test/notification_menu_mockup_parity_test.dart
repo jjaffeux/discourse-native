@@ -71,32 +71,36 @@ void main() {
           expect(find.text('Mark all read'), findsOneWidget);
           final filters = find.byKey(const ValueKey('user-menu-mobile-tabs'));
           final all = _filter('all');
-          expect(
-            tester.getSize(all).height,
-            platform == TargetPlatform.iOS ? 36 : 26,
-          );
           final inactive = _filter('replies');
           final tokens = DTokens.of(tester.element(inactive));
-          if (platform == TargetPlatform.macOS) {}
-
-          final border =
-              tester
-                      .widget<AnimatedContainer>(
-                        find.descendant(
-                          of: inactive,
-                          matching: find.byType(AnimatedContainer),
-                        ),
-                      )
-                      .decoration
-                  as BoxDecoration;
-          expect((border.border! as Border).top.color, Colors.transparent);
-          final label = tester.renderObject<RenderParagraph>(
-            find.descendant(of: inactive, matching: find.text('Replies')),
-          );
-          expect(
-            label.text.style!.color,
-            Color.lerp(tokens.colors.surface, tokens.foreground, .62),
-          );
+          if (platform == TargetPlatform.iOS) {
+            expect(tester.widget<DToggle>(all).size, DToggleSize.segment);
+            expect(
+              find.descendant(of: all, matching: find.byType(DBadge)),
+              findsOneWidget,
+            );
+            expect(tester.getRect(filters).bottom, closeTo(844, 1));
+          } else {
+            expect(tester.getSize(all).height, 26);
+            final border =
+                tester
+                        .widget<AnimatedContainer>(
+                          find.descendant(
+                            of: inactive,
+                            matching: find.byType(AnimatedContainer),
+                          ),
+                        )
+                        .decoration
+                    as BoxDecoration;
+            expect((border.border! as Border).top.color, Colors.transparent);
+            final label = tester.renderObject<RenderParagraph>(
+              find.descendant(of: inactive, matching: find.text('Replies')),
+            );
+            expect(
+              label.text.style!.color,
+              Color.lerp(tokens.colors.surface, tokens.foreground, .62),
+            );
+          }
           expect(
             find.descendant(of: all, matching: find.text('4')),
             findsOneWidget,
@@ -192,6 +196,21 @@ void main() {
             ),
             findsOneWidget,
           );
+          Color? markBackground(Finder item) => tester
+              .widget<DAvatarFallback>(
+                find.descendant(
+                  of: item,
+                  matching: find.byType(DAvatarFallback),
+                ),
+              )
+              .backgroundColor;
+          expect(
+            markBackground(grouped),
+            platform == TargetPlatform.iOS
+                ? Colors.transparent
+                : isNot(Colors.transparent),
+          );
+          expect(markBackground(readRow), isNot(Colors.transparent));
           await _captureImage(
             tester,
             '${platform.name}-${dark ? 'dark' : 'light'}-flat',
@@ -231,7 +250,11 @@ void main() {
             const Offset(0, -250),
           );
           await tester.pumpAndSettle();
-          expect(tester.getRect(filters), filtersRect);
+          if (platform == TargetPlatform.iOS) {
+            expect(all.hitTestable(), findsNothing);
+          } else {
+            expect(tester.getRect(filters), filtersRect);
+          }
           expect(shell.currentContent, same(originalRoute));
           expect(tester.takeException(), isNull);
         } finally {
@@ -253,6 +276,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MessageNotificationsSection), findsOneWidget);
     expect(find.text('A private message'), findsOneWidget);
+    final initial = find.ancestor(
+      of: find.text('S'),
+      matching: find.byType(DAvatarFallback),
+    );
+    expect(
+      tester.widget<DAvatarFallback>(initial).backgroundColor,
+      Colors.transparent,
+    );
     expect(find.byType(UserMenuPanel), findsOneWidget);
     expect(
       tester.getRect(find.byType(UserMenuPanel)).bottom,
@@ -289,6 +320,10 @@ void main() {
     );
     expect(find.byType(DNotificationDot), findsNothing);
     expect(shell.userMenuNotifications.allUnreadCount(_site), 0);
+    expect(
+      tester.widget<DAvatarFallback>(initial).backgroundColor,
+      isNot(Colors.transparent),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -316,16 +351,23 @@ void main() {
     });
   }
 
-  testWidgets('physical safe area and keyboard leave the menu bounded', (
+  testWidgets('the footer stays in place as the outgoing keyboard hides', (
     tester,
   ) async {
-    tester.view.padding = const FakeViewPadding(bottom: 34);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 34);
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     await _mount(tester);
     final panel = tester.getRect(find.byType(UserMenuPanel));
     expect(panel.left, greaterThanOrEqualTo(0));
     expect(panel.right, lessThanOrEqualTo(390));
-    expect(panel.bottom, lessThanOrEqualTo(844 - 300));
+    final filters = find.byKey(const ValueKey('user-menu-mobile-tabs'));
+    final opening = tester.getRect(filters);
+    tester.view.resetViewInsets();
+    tester.view.padding = const FakeViewPadding(bottom: 34);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(filters), opening);
+    expect(opening.bottom, closeTo(844 - 34, 1));
+    expect(_filter('all').hitTestable(), findsOneWidget);
     expect(find.text('Mark all read').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -391,6 +433,7 @@ Future<(ShellController, _MenuApi)> _mount(
         controller: shell,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
+          scrollBehavior: const DScrollBehavior(),
           builder: (context, child) => DToaster(child: child!),
           theme: base.copyWith(
             textTheme: base.textTheme.apply(fontFamily: 'Lato'),

@@ -93,7 +93,9 @@ class _DSheetScrollBodyState extends State<DSheetScrollBody> {
     if (notification is! ScrollUpdateNotification) return false;
     final metrics = notification.metrics;
     final delta = notification.scrollDelta ?? 0;
-    if (delta < 0) _listEnd = null;
+    // A bounce can move back to the end while the footer is reappearing.
+    // Release the end anchor only once the list actually moves away from it.
+    if (delta < 0 && metrics.extentAfter > 1) _listEnd = null;
     if (_showAtEdge(metrics, notification.context) ||
         metrics.outOfRange ||
         delta == 0 ||
