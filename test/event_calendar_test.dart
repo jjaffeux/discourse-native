@@ -703,6 +703,21 @@ void main() {
         final scheduleBounds = tester.getRect(schedule);
         expect(scheduleBounds.contains(tester.getCenter(evening)), isTrue);
 
+        await tester.tapAt(const Offset(20, 100));
+        await tester.pumpAndSettle();
+        expect(picker, findsNothing);
+        expect(
+          tester.getRect(schedule).contains(tester.getCenter(evening)),
+          isTrue,
+        );
+
+        await tester.tap(trigger);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('· Morning review'), findsOneWidget);
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('· Evening review'), findsOneWidget);
+
         await tester.tap(next);
         await tester.pumpAndSettle();
         expect(find.textContaining('· Ongoing workshop'), findsOneWidget);

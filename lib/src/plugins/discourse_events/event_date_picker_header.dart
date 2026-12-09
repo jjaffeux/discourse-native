@@ -9,12 +9,11 @@ import '../../foundation/icons/d_icons.dart';
 import '../../foundation/icons/d_native_icons.dart';
 import 'event_calendar_data.dart';
 
-class EventDatePickerHeader extends StatelessWidget {
+class EventDatePickerHeader extends StatefulWidget {
   const EventDatePickerHeader({
     super.key,
     required this.day,
     required this.today,
-    required this.eventId,
     required this.eventsOn,
     required this.formatTime,
     required this.onScrub,
@@ -22,18 +21,31 @@ class EventDatePickerHeader extends StatelessWidget {
   });
 
   final DateTime day, today;
-  final String? eventId;
   final List<EventCalendarEntry> Function(DateTime) eventsOn;
   final String Function(EventCalendarEntry) formatTime;
   final void Function(DateTime day, {String? eventId}) onScrub;
   final VoidCallback onToday;
 
-  DateTime _date(int number) => DateTime.utc(day.year, day.month, number);
+  @override
+  State<EventDatePickerHeader> createState() => _EventDatePickerHeaderState();
+}
+
+class _EventDatePickerHeaderState extends State<EventDatePickerHeader> {
+  String? _previewEventId;
+
+  DateTime _date(int number) =>
+      DateTime.utc(widget.day.year, widget.day.month, number);
+
+  void _scrub(DateTime day, {String? eventId}) {
+    setState(() => _previewEventId = eventId);
+    widget.onScrub(day, eventId: eventId);
+  }
 
   EventCalendarEntry? _nextEvent(
     List<List<EventCalendarEntry>> month,
     int current,
   ) {
+    final day = widget.day;
     for (var number = day.day; number <= month.length; number++) {
       final date = _date(number);
       final entries = month[number - 1];
@@ -51,15 +63,19 @@ class EventDatePickerHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final day = widget.day;
     final locale = Localizations.localeOf(context).toString();
     final tokens = DTokens.of(context);
     final l10n = context.l10n;
     final lastDay = DateTime.utc(day.year, day.month + 1, 0).day;
-    final month = List.generate(lastDay, (index) => eventsOn(_date(index + 1)));
+    final month = List.generate(
+      lastDay,
+      (index) => widget.eventsOn(_date(index + 1)),
+    );
     final events = month[day.day - 1];
     final index = math.max(
       0,
-      events.indexWhere((event) => event.id == eventId),
+      events.indexWhere((event) => event.id == _previewEventId),
     );
     final event = events.isEmpty ? null : events[index];
     final next = _nextEvent(month, index);
@@ -81,11 +97,11 @@ class EventDatePickerHeader extends StatelessWidget {
         size: DButtonSize.action,
         shape: DButtonShape.pill,
         variant: DButtonVariant.secondary,
-        onPressed: day == today
+        onPressed: day == widget.today
             ? null
             : () {
                 close();
-                onToday();
+                widget.onToday();
               },
       ),
     );
@@ -97,7 +113,7 @@ class EventDatePickerHeader extends StatelessWidget {
       variant: DButtonVariant.secondary,
       onPressed: next == null
           ? null
-          : () => onScrub(next.firstDay, eventId: next.id),
+          : () => _scrub(next.firstDay, eventId: next.id),
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -123,7 +139,7 @@ class EventDatePickerHeader extends StatelessWidget {
                     Text(
                       event == null
                           ? l10n.nothingPlanned
-                          : '${formatTime(event)} · ${event.title}',
+                          : '${widget.formatTime(event)} · ${event.title}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: quiet,
@@ -176,7 +192,7 @@ class EventDatePickerHeader extends StatelessWidget {
                         .4 + entries.length * .2,
                       ),
                 },
-                onChanged: (value) => onScrub(_date(value.round())),
+                onChanged: (value) => _scrub(_date(value.round())),
                 semanticLabel: l10n.day,
                 semanticFormatterCallback: (value) =>
                     shortDate.format(_date(value.round())),

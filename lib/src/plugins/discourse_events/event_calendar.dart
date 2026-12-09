@@ -657,7 +657,6 @@ final class _EventCalendarState extends State<EventCalendar> {
       calendarHeader: EventDatePickerHeader(
         day: _selectedDay,
         today: _todayDate,
-        eventId: _phoneEventId,
         eventsOn: (day) => _eventsOn(day, source: events),
         formatTime: _scheduleTime,
         onScrub: _showPhoneDay,
