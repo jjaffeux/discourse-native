@@ -395,7 +395,7 @@ void main() {
         expect(destination.height, 50);
         expect(destination.top - surface.top, 6);
         expect(surface.bottom - destination.bottom, 6);
-        expect(surface.right - action.right, 16);
+        expect(surface.right - action.right, closeTo(6, .01));
         final decoration =
             tester.widget<AnimatedContainer>(capsule).decoration
                 as BoxDecoration;
@@ -498,8 +498,13 @@ void main() {
           expect(rect.height, 50);
         }
         final action = tester.getRect(find.byType(DMobileDockAction));
-        expect(fromStart(action), closeTo(316.8, .01));
-        expect(action.size, const Size(50, 50));
+        expect(fromStart(action), closeTo(305.6, .01));
+        expect(action.width, closeTo(72.4, .01));
+        expect(action.height, 50);
+        expect(
+          tester.getCenter(find.byIcon(Icons.add)),
+          offsetMoreOrLessEquals(action.center),
+        );
         expect(find.byKey(const ValueKey('Inbox')).hitTestable(), findsNothing);
         expect(find.byKey(const ValueKey('Inbox')), findsNothing);
         expect(find.text('More'), findsNothing);
@@ -1171,7 +1176,10 @@ void main() {
     (tester) async {
       for (final width in [320.0, 430.0, 700.0]) {
         for (final scale in [1.0, 2.0]) {
-          await tester.pumpWidget(fixture(width: width, scale: scale));
+          var presses = 0;
+          await tester.pumpWidget(
+            fixture(width: width, scale: scale, onAction: () => presses++),
+          );
           await tester.pumpAndSettle();
           final action = find.byType(DMobileDockAction);
           expect(_notifications.hitTestable(), findsOneWidget);
@@ -1180,7 +1188,21 @@ void main() {
             tester.getRect(_notifications).right,
             lessThanOrEqualTo(tester.getRect(action).left + .01),
           );
-          expect(tester.getSize(action).width, tester.getSize(action).height);
+          final slot = find.byKey(const ValueKey('mobile-dock-action-slot'));
+          final surface = find.descendant(
+            of: action,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is DecoratedBox &&
+                  widget.decoration is DButtonDecoration,
+            ),
+          );
+          expect(tester.getRect(surface), tester.getRect(slot));
+          expect(tester.getRect(action), tester.getRect(slot));
+          final pill = tester.getRect(surface);
+          await tester.tapAt(pill.centerLeft + const Offset(2, 0));
+          await tester.tapAt(pill.centerRight - const Offset(2, 0));
+          expect(presses, 2);
           expect(tester.takeException(), isNull);
         }
       }

@@ -2414,11 +2414,11 @@ class _ActionTileState extends State<_ActionTile> {
   );
 }
 
-/// The dock action: an icon-only circle in the primary button colours, as a
-/// composer's send button is. Its label is its tooltip.
+/// The dock action fills the last column with an icon-only pill in the
+/// primary button colours. Its label is its tooltip.
 ///
 /// As the bar around it grows into its panel, it becomes one of the places
-/// it then stands among, kept in the accent: its circle fades as far as the
+/// it then stands among, kept in the accent: its pill fades as far as the
 /// bar has grown, its icon rises to where the places' are and its name comes
 /// in under it, where theirs are. Pressed there, it closes the panel as the
 /// places do, then does what it does.
@@ -2483,7 +2483,7 @@ class DMobileDockAction extends StatelessWidget {
       clipBehavior: Clip.none,
       alignment: Alignment.topCenter,
       children: [
-        button,
+        SizedBox(width: double.infinity, child: button),
         if (growth > 0)
           Positioned(
             top: labelCentre,
