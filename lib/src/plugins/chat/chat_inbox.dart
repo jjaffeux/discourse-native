@@ -28,60 +28,11 @@ String chatInboxEmptyMessage(ChatInboxFilter filter) => switch (filter.kind) {
   ChatInboxKind.voiceRooms => appL10n.noVoiceRoomsYet,
 };
 
-/// The switch between chats by kind and all of them as one list, shared by
-/// the Chats page and chat's side. A choice between only two, each drawn as
-/// its mark alone, its name what is read out.
-class ChatInboxFilterBar extends StatelessWidget {
-  const ChatInboxFilterBar({
-    super.key,
-    required this.siteUrl,
-    required this.filters,
-  });
-
-  final String siteUrl;
-  final ChatInboxFilters filters;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: filters,
-    builder: (context, _) {
-      final filter = filters.filterFor(siteUrl);
-      return DReferenceTextScale(
-        child: DToggleGroup<ChatInboxSort>(
-          key: const ValueKey('chat-inbox-sort-filter'),
-          size: DControlSize.segment,
-          inset: true,
-          allowEmptySelection: false,
-          semanticLabel: context.l10n.chatOrder,
-          values: [filter.sort],
-          items: [
-            DToggleGroupItem.iconOnly(
-              value: ChatInboxSort.byType,
-              icon: const DIcon(DIcons.folder, size: 13),
-              semanticLabel: context.l10n.chatOrderByType,
-              tooltip: context.l10n.chatOrderByType,
-            ),
-            DToggleGroupItem.iconOnly(
-              value: ChatInboxSort.newest,
-              icon: const DIcon(DIcons.list, size: 13),
-              semanticLabel: context.l10n.chatOrderNewest,
-              tooltip: context.l10n.chatOrderNewest,
-            ),
-          ],
-          onChanged: (values) =>
-              filters.update(siteUrl, filter.copyWith(sort: values.single)),
-        ),
-      );
-    },
-  );
-}
-
 DIconData _inboxSectionIcon(ChatInboxSectionKind kind) => switch (kind) {
   ChatInboxSectionKind.results => DIcons.magnifyingGlass,
   ChatInboxSectionKind.starred => DIcons.star,
   ChatInboxSectionKind.channels => DIcons.hashtag,
   ChatInboxSectionKind.directMessages => DIcons.user,
-  ChatInboxSectionKind.allChats => DIcons.comments,
 };
 
 String _inboxSectionLabel(BuildContext context, ChatInboxSectionKind kind) =>
@@ -90,7 +41,6 @@ String _inboxSectionLabel(BuildContext context, ChatInboxSectionKind kind) =>
       ChatInboxSectionKind.starred => context.l10n.starred,
       ChatInboxSectionKind.channels => context.l10n.channels,
       ChatInboxSectionKind.directMessages => context.l10n.directMessages,
-      ChatInboxSectionKind.allChats => context.l10n.chatAllChats,
     };
 
 /// A group's name under its mark. The first stands as far under the controls

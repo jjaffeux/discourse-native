@@ -15,7 +15,6 @@ import 'package:discourse_native/src/plugins/chat/chat_channel_threads_view.dart
 import 'package:discourse_native/src/plugins/chat/chat_channels_view.dart';
 import 'package:discourse_native/src/plugins/chat/chat_controller.dart';
 import 'package:discourse_native/src/plugins/chat/chat_inbox.dart';
-import 'package:discourse_native/src/plugins/chat/chat_inbox_filters.dart';
 import 'package:discourse_native/src/plugins/chat/chat_inbox_room_row.dart';
 import 'package:discourse_native/src/plugins/chat/chat_inbox_rooms.dart';
 import 'package:discourse_native/src/plugins/chat/chat_message.dart';
@@ -304,15 +303,8 @@ void main() {
           findsNothing,
         );
         expect(find.byType(DToggleGroup<bool>), findsNothing);
-        expect(find.byType(DToggleGroup<ChatInboxSort>), findsOneWidget);
+        expect(find.byTooltip('Newest'), findsNothing);
         expect(find.byType(DDropdownMenuContent), findsNothing);
-        for (final (sort, label) in [
-          (ChatInboxSort.newest, 'Newest'),
-          (ChatInboxSort.byType, 'By type'),
-        ]) {
-          await _pick(tester, 'chat-inbox-sort-filter', label);
-          expect(fixture.chat.inboxFilters.filterFor(_site).sort, sort);
-        }
         expect(find.byKey(const ValueKey('user-presence-menu')), findsNothing);
 
         await _tab(tester, ChatBrowsePage.threads);
@@ -324,7 +316,7 @@ void main() {
         );
         expect(channelFilter.center.dy, navigation.center.dy);
         expect(channelFilter.left, greaterThan(navigation.right));
-        await _pick(tester, 'chat-threads-channel-filter', 'general');
+        await _pickThreadChannel(tester, 'general');
         expect(fixture.chat.inboxFilters.browseFor(_site).threadChannelId, 1);
         expect(tester.takeException(), isNull);
       },
@@ -453,18 +445,13 @@ void main() {
       final field = tester.getRect(
         find.byKey(const ValueKey('chat-search-entry')),
       );
-      final sort = tester.getRect(
-        find.byKey(const ValueKey('chat-inbox-sort-filter')),
-      );
       // The ways to the threads and to every channel are rows of the list.
       final cards = tester.getRect(
         find.byKey(const ValueKey('chat-inbox-threads-card')),
       );
       expect(field.top, greaterThan(title.bottom));
-      expect(sort.center.dy, field.center.dy);
-      expect(sort.left, field.right + 8);
-      expect(sort.right, lessThanOrEqualTo(width));
-      expect(cards.top, greaterThan(sort.bottom));
+      expect(field.right, closeTo(width - field.left, .01));
+      expect(cards.top, greaterThan(field.bottom));
       expect(find.byType(DToggleGroup<ChatBrowsePage>), findsNothing);
       expect(find.byKey(const ValueKey('user-presence-menu')), findsNothing);
       expect(find.text('2 joined'), findsNothing);
@@ -473,33 +460,6 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     }
-  });
-
-  testWidgets('grouping switch offers By type and Newest without a popup', (
-    tester,
-  ) async {
-    final fixture = await _pump(tester);
-    final group = find.byKey(const ValueKey('chat-inbox-sort-filter'));
-    // Each choice is its mark alone, its name its tooltip.
-    expect(
-      find.descendant(of: group, matching: find.byTooltip('By type')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: group, matching: find.byTooltip('Newest')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: group, matching: find.byType(Text)),
-      findsNothing,
-    );
-    await _pick(tester, 'chat-inbox-sort-filter', 'Newest');
-    expect(
-      fixture.chat.inboxFilters.filterFor(_site).sort,
-      ChatInboxSort.newest,
-    );
-    expect(find.byType(DDropdownMenuContent), findsNothing);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets(
@@ -536,7 +496,7 @@ void main() {
           find.byKey(
             ValueKey(
               page == ChatBrowsePage.chats
-                  ? 'chat-inbox-sort-filter'
+                  ? 'chat-search-entry'
                   : 'chat-inbox-back',
             ),
           ),
@@ -740,7 +700,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      await _pick(tester, 'chat-threads-channel-filter', 'general');
+      await _pickThreadChannel(tester, 'general');
       expect(find.text('First thread'), findsOneWidget);
       expect(find.text('Second thread'), findsNothing);
       await _tab(tester, ChatBrowsePage.chats);
@@ -867,7 +827,9 @@ void main() {
         expect(find.text('Channel 6'), findsNothing);
         expect(find.text('Channel 7'), findsNothing);
         expect(find.text('View 2 read chats'), findsOneWidget);
-        final scope = tester.element(find.byType(ChatInboxFilterBar));
+        final scope = tester.element(
+          find.byKey(const ValueKey('chat-search-entry')),
+        );
         PluginUiScope.require(scope, chatShellService).openChannel(7);
         await tester.pumpAndSettle();
         expect(find.text('Channel 7'), findsOneWidget);
@@ -957,24 +919,8 @@ void main() {
     expect(find.text('Starred'), findsOneWidget);
     expect(find.text('general'), findsOneWidget);
     await _capture(tester, 'sidebar-by-type');
-    await _pick(tester, 'chat-inbox-sort-filter', 'Newest');
-    expect(find.text('All chats'), findsOneWidget);
-    expect(find.text('Starred'), findsNothing);
-    await _capture(tester, 'sidebar-newest');
     await tester.binding.setSurfaceSize(const Size(900, 650));
     await fixture.show(const ChatMobileSidebar(siteUrl: _site));
-    expect(find.text('All chats'), findsOneWidget);
-    // Unread and starred leads the one list, over a more recent read chat.
-    expect(
-      tester.getTopLeft(find.text('general')).dy,
-      lessThan(tester.getTopLeft(find.text('workshop')).dy),
-    );
-    expect(
-      tester.getTopLeft(find.text('workshop')).dy,
-      lessThan(tester.getTopLeft(find.text('Ada')).dy),
-    );
-    await _capture(tester, 'inbox-newest');
-    await _pick(tester, 'chat-inbox-sort-filter', 'By type');
     expect(find.text('Starred'), findsOneWidget);
     expect(find.text('general'), findsOneWidget);
     await _capture(tester, 'inbox-by-type');
@@ -1074,9 +1020,6 @@ void main() {
     ]);
     expect(find.text('Starred'), findsOneWidget);
     await _capture(tester, 'phone-by-type');
-    await _pick(tester, 'chat-inbox-sort-filter', 'Newest');
-    expect(find.text('All chats'), findsOneWidget);
-    await _capture(tester, 'phone-newest');
     expect(tester.takeException(), isNull);
   });
 
@@ -1085,7 +1028,7 @@ void main() {
     TargetPlatform.iOS,
     TargetPlatform.android,
   ]) {
-    testWidgets('sidebar navigation sits under its switches on $platform', (
+    testWidgets('sidebar navigation sits under its search field on $platform', (
       tester,
     ) async {
       final fixture = await _pump(
@@ -1100,10 +1043,10 @@ void main() {
         await fixture.show(_sidebarInbox());
         await tester.pumpAndSettle();
         final navigation = find.byKey(ValueKey(key));
-        final switches = find.byType(ChatInboxFilterBar);
+        final field = find.byKey(const ValueKey('chat-search-entry'));
         expect(
           tester.getRect(navigation).top,
-          greaterThan(tester.getRect(switches).bottom),
+          greaterThan(tester.getRect(field).bottom),
         );
         final before = fixture.shell.currentContent?.id;
         await tester.tap(navigation);
@@ -1169,14 +1112,13 @@ void main() {
       );
       final scroll = tester.widget<CustomScrollView>(viewport).controller!;
       await tester.pumpAndSettle();
-      final bar = tester.getRect(find.byType(ChatInboxFilterBar));
-      final kind = tester.getRect(
-        find.byKey(const ValueKey('chat-inbox-sort-filter')),
+      final bar = tester.getRect(
+        find.byKey(const ValueKey('chat-search-entry')),
       );
 
       final capture = find.byKey(const ValueKey('inbox-filter-canvas'));
       final gap =
-          Offset(kind.left - 4, bar.center.dy) - tester.getTopLeft(capture);
+          Offset(bar.left - 4, bar.center.dy) - tester.getTopLeft(capture);
       final pixels = await tester.runAsync(() async {
         final image = await tester
             .renderObject<RenderRepaintBoundary>(capture)
@@ -1192,7 +1134,10 @@ void main() {
       expect(pixels, [0x15, 0x3d, 0x99, 0xff], reason: 'flat');
       scroll.jumpTo(60);
       await tester.pumpAndSettle();
-      expect(tester.getRect(find.byType(ChatInboxFilterBar)), bar);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('chat-search-entry'))),
+        bar,
+      );
       expect(tester.takeException(), isNull);
     }
   });
@@ -1276,73 +1221,20 @@ Future<void> _tab(
   if (settle) await tester.pumpAndSettle();
 }
 
-Future<void> _pick(WidgetTester tester, String key, String value) async {
-  if (key == 'chat-inbox-sort-filter') {
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(ValueKey(key)),
-        matching: find.byTooltip(value),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(DDropdownMenuContent), findsNothing);
-    return;
-  }
-  if (key == 'chat-threads-channel-filter') {
-    // The pill opens the channel panel, where the one pressed is the choice.
-    await tester.tap(find.byKey(ValueKey(key)));
-    await tester.pumpAndSettle();
-    expect(_channelPanel, findsOneWidget);
-    await _capture(tester, key);
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('chat-channel-panel-list')),
-        matching: find.text(value),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(_channelPanel, findsNothing);
-    return;
-  }
-  await tester.tap(find.byKey(ValueKey(key)));
+Future<void> _pickThreadChannel(WidgetTester tester, String value) async {
+  const key = 'chat-threads-channel-filter';
+  await tester.tap(find.byKey(const ValueKey(key)));
   await tester.pumpAndSettle();
-  final mobile = switch (Theme.of(
-    tester.element(find.byKey(ValueKey(key))),
-  ).platform) {
-    TargetPlatform.iOS || TargetPlatform.android => true,
-    _ => false,
-  };
-  _expectMenuPresentation(tester, mobile: mobile);
-  if (mobile) {
-    final label = switch (key) {
-      'chat-inbox-sort-filter' => 'Chat order',
-      _ => throw StateError('Unknown chat filter: $key'),
-    };
-    expect(
-      find.descendant(
-        of: find.byType(DSheetContent),
-        matching: find.text(label),
-      ),
-      findsNothing,
-    );
-    expect(
-      tester.widget<DSheetContent>(find.byType(DSheetContent)).semanticLabel,
-      label,
-    );
-  }
-  expect(find.byType(DDropdownMenuContent), findsOneWidget);
+  expect(_channelPanel, findsOneWidget);
   await _capture(tester, key);
   await tester.tap(
-    find.byWidgetPredicate(
-      (widget) =>
-          widget is Semantics &&
-          widget.properties.inMutuallyExclusiveGroup == true &&
-          widget.properties.label == value,
+    find.descendant(
+      of: find.byKey(const ValueKey('chat-channel-panel-list')),
+      matching: find.text(value),
     ),
   );
   await tester.pumpAndSettle();
-  expect(find.byType(DSheetContent), findsNothing);
-  expect(find.byType(DDropdownMenuContent), findsNothing);
+  expect(_channelPanel, findsNothing);
 }
 
 void _expectMenuPresentation(WidgetTester tester, {required bool mobile}) {
@@ -1472,7 +1364,7 @@ void _inboxStateGuards() {
     // Availability follows the connection, which only the shell announces.
     rooms.online = false;
     PluginUiScope.require(
-      tester.element(find.byType(ChatInboxFilterBar)),
+      tester.element(find.byKey(const ValueKey('chat-search-entry'))),
       chatShellService,
     ).openMyThreads();
     await tester.pumpAndSettle();

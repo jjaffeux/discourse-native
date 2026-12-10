@@ -76,9 +76,7 @@ void main() {
         .inboxFilters;
     final bounds = tester.getRect(find.byType(DSidebar));
     expect(tester.getRect(_field).left - bounds.left, 4);
-    final sort = find.byKey(const ValueKey('chat-inbox-sort-filter'));
-    expect(tester.getRect(sort).right - bounds.right, -4);
-    expect(tester.getRect(sort).center.dy, tester.getRect(_field).center.dy);
+    expect(tester.getRect(_field).right - bounds.right, -4);
     expect(tester.getSize(_field).height, 30);
     await _reveal(tester, find.text('View 2 read chats'));
 
@@ -122,10 +120,7 @@ void main() {
     await _reveal(tester, find.text('View 2 read chats'));
     filters.update(
       panels.site,
-      const ChatInboxFilter(
-        kind: ChatInboxKind.directMessages,
-        sort: ChatInboxSort.newest,
-      ),
+      const ChatInboxFilter(kind: ChatInboxKind.directMessages),
     );
     await tester.pumpAndSettle();
     await tester.enterText(_field, '   ');
@@ -138,10 +133,7 @@ void main() {
     expect(editor.focusNode.hasFocus, isTrue);
     expect(
       filters.filterFor(panels.site),
-      const ChatInboxFilter(
-        kind: ChatInboxKind.directMessages,
-        sort: ChatInboxSort.newest,
-      ),
+      const ChatInboxFilter(kind: ChatInboxKind.directMessages),
     );
     expect(shell.currentContent, same(route));
     expect(tester.takeException(), isNull);

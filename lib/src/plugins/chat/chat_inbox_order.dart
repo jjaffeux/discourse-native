@@ -1,15 +1,8 @@
 import 'dart:math' as math;
 
 import 'chat_channel.dart';
-import 'chat_inbox_filters.dart';
 
-enum ChatInboxSectionKind {
-  results,
-  starred,
-  channels,
-  directMessages,
-  allChats,
-}
+enum ChatInboxSectionKind { results, starred, channels, directMessages }
 
 typedef ChatInboxSection = ({
   ChatInboxSectionKind kind,
@@ -88,12 +81,8 @@ typedef ChatInboxResults = ({
 });
 
 /// What is new first, then the rest, then what is muted. [channels] keeps its
-/// order within each part, and with [starredFirst] the new and the read parts
-/// each lead with what is starred.
-List<ChatChannel> chatInboxNewFirst(
-  Iterable<ChatChannel> channels, {
-  bool starredFirst = false,
-}) {
+/// order within each part.
+List<ChatChannel> chatInboxNewFirst(Iterable<ChatChannel> channels) {
   final fresh = <ChatChannel>[];
   final read = <ChatChannel>[];
   final muted = <ChatChannel>[];
@@ -105,57 +94,29 @@ List<ChatChannel> chatInboxNewFirst(
             : read)
         .add(channel);
   }
-  Iterable<ChatChannel> led(List<ChatChannel> part) => !starredFirst
-      ? part
-      : [
-          ...part.where((channel) => channel.membership.starred),
-          ...part.where((channel) => !channel.membership.starred),
-        ];
-  return [...led(fresh), ...led(read), ...muted];
+  return [...fresh, ...read, ...muted];
 }
 
 /// [channels] already follows the latest channel messages, so each part
 /// stays in newest-first order.
-///
-/// Every group leads with what is new and closes with what is muted. The one
-/// list also leads each of its new and read parts with what is starred, as no
-/// Starred group stands over it.
-List<ChatInboxSection> chatInboxSections(
-  List<ChatChannel> channels,
-  ChatInboxSort sort,
-) => [
-  if (sort == ChatInboxSort.newest)
-    (
-      kind: ChatInboxSectionKind.allChats,
-      channels: chatInboxNewFirst(channels, starredFirst: true),
-    )
-  else ...[
-    (
-      kind: ChatInboxSectionKind.starred,
-      channels: chatInboxNewFirst(channels.where((c) => c.membership.starred)),
+List<ChatInboxSection> chatInboxSections(List<ChatChannel> channels) => [
+  (
+    kind: ChatInboxSectionKind.starred,
+    channels: chatInboxNewFirst(channels.where((c) => c.membership.starred)),
+  ),
+  (
+    kind: ChatInboxSectionKind.directMessages,
+    channels: chatInboxNewFirst(
+      channels.where((c) => !c.membership.starred && c.isDirectMessage),
     ),
-    (
-      kind: ChatInboxSectionKind.directMessages,
-      channels: chatInboxNewFirst(
-        channels.where((c) => !c.membership.starred && c.isDirectMessage),
-      ),
+  ),
+  (
+    kind: ChatInboxSectionKind.channels,
+    channels: chatInboxNewFirst(
+      channels.where((c) => !c.membership.starred && !c.isDirectMessage),
     ),
-    (
-      kind: ChatInboxSectionKind.channels,
-      channels: chatInboxNewFirst(
-        channels.where((c) => !c.membership.starred && !c.isDirectMessage),
-      ),
-    ),
-  ],
+  ),
 ].where((section) => section.channels.isNotEmpty).toList();
-
-/// The ids of [channels] in the order their groups list them. A list keyed on
-/// this is laid out again when a chat changes group or rank, not only when
-/// its activity moves it.
-List<int> chatInboxOrder(List<ChatChannel> channels, ChatInboxSort sort) => [
-  for (final section in chatInboxSections(channels, sort))
-    for (final channel in section.channels) channel.id,
-];
 
 /// The rows a group shows before it is asked for the rest.
 ///

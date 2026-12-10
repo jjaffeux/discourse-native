@@ -5,6 +5,10 @@ Design reference: `discourse-native-mockups` commit
 it. The commit diff and the end state of `src/App.tsx` at that commit were
 read; line numbers below are that file at that commit.
 
+The later mockup at `8ae8446` shows only “Find a chat” above the grouped
+list on the Chats page and sidebar. The app now follows that layout. The
+order switch and Newest captures below describe the earlier revision.
+
 The mockup lists seeded chats. The app lists the account's real memberships,
 tracking counts and last messages. Where the mockup seeds a value, the row
 names the server field the app reads instead.

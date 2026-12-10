@@ -26,7 +26,7 @@ class ChatMobileSidebar extends StatelessWidget {
       title: Text(context.l10n.chats, key: const ValueKey('chat-inbox-title')),
       controls: ContentReadingLaneBox(
         padding: EdgeInsets.zero,
-        child: ChatListingControls(
+        child: ChatListingSearchField(
           siteUrl: siteUrl,
           place: ChatInboxPlace.page,
         ),

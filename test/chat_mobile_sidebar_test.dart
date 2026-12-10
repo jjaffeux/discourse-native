@@ -36,7 +36,7 @@ final _pageTitle = find.descendant(
   matching: find.byKey(const ValueKey('chat-inbox-title')),
 );
 final _title = find.byKey(const ValueKey('mobile-page-title'));
-final _navigation = find.byKey(const ValueKey('chat-inbox-sort-filter'));
+final _search = find.byKey(const ValueKey('chat-search-entry'));
 
 void _mobileTest(String name, WidgetTesterCallback callback) => testWidgets(
   name,
@@ -204,7 +204,7 @@ final class _Rooms extends ChangeNotifier implements ChatInboxRoomProvider {
 typedef _Rebuilds = ({
   int elements,
   int entries,
-  int filterBars,
+  int searchFields,
   int navigation,
 });
 
@@ -215,13 +215,15 @@ Future<_Rebuilds> _countRebuilds(
 ) async {
   var elements = 0;
   var entries = 0;
-  var filterBars = 0;
+  var searchFields = 0;
   var navigation = 0;
   final previous = debugOnRebuildDirtyWidget;
   debugOnRebuildDirtyWidget = (element, builtOnce) {
     elements++;
     if (element.widget is ChatInboxEntry) entries++;
-    if (element.widget is ChatInboxFilterBar) filterBars++;
+    if (element.widget.key == const ValueKey('chat-search-entry')) {
+      searchFields++;
+    }
     if (element.widget.key == const ValueKey('chat-inbox-channels-card')) {
       navigation++;
     }
@@ -233,7 +235,7 @@ Future<_Rebuilds> _countRebuilds(
   return (
     elements: elements,
     entries: entries,
-    filterBars: filterBars,
+    searchFields: searchFields,
     navigation: navigation,
   );
 }
@@ -320,11 +322,13 @@ void main() {
       // ignore: avoid_print
       print('PERF_PROOF chat-mobile-inbox entries=${frames.entries}');
       // ignore: avoid_print
-      print('PERF_PROOF chat-mobile-inbox filter_bars=${frames.filterBars}');
+      print(
+        'PERF_PROOF chat-mobile-inbox search_fields=${frames.searchFields}',
+      );
       // ignore: avoid_print
       print('PERF_PROOF chat-mobile-inbox navigation=${frames.navigation}');
       expect(frames.entries, 0, reason: 'No visible row changed');
-      expect(frames.filterBars, 0, reason: 'The filter did not change');
+      expect(frames.searchFields, 0, reason: 'The filter did not change');
       expect(frames.navigation, 0, reason: 'Site settings did not change');
       expect(tester.takeException(), isNull);
     },
@@ -458,15 +462,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(_row(1), findsOneWidget);
       expect(_row(2), findsOneWidget);
-      // The rows stay the same here; only their grouping follows the choice.
-      await tester.tap(
-        find.descendant(of: _navigation, matching: find.byTooltip('Newest')),
-      );
+      await tester.enterText(_search, 'Channel 2');
       await tester.pumpAndSettle();
-      expect(
-        find.descendant(of: _inbox, matching: find.text('All chats')),
-        findsOneWidget,
-      );
+      expect(_row(1), findsNothing);
+      expect(_row(2), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -537,21 +536,21 @@ void main() {
     });
   });
 
-  _mobileTest('scrolling keeps the Chat bar title and order switch fixed', (
+  _mobileTest('scrolling keeps the Chat bar title and search field fixed', (
     tester,
   ) async {
     await _pumpChatInbox(tester, phone);
     expect(_pageTitle, findsNothing);
     expect(_title.hitTestable(), findsOneWidget);
     final title = tester.getRect(_title);
-    final navigation = tester.getRect(_navigation);
+    final navigation = tester.getRect(_search);
     final list = find.descendant(of: _inbox, matching: find.byType(ListView));
     await tester.drag(list, const Offset(0, -160));
     await tester.pumpAndSettle();
     expect(_title.hitTestable(), findsOneWidget);
-    expect(_navigation.hitTestable(), findsOneWidget);
+    expect(_search.hitTestable(), findsOneWidget);
     expect(tester.getRect(_title), title);
-    expect(tester.getRect(_navigation), navigation);
+    expect(tester.getRect(_search), navigation);
     expect(tester.takeException(), isNull);
   });
 
@@ -582,7 +581,7 @@ void main() {
         expect(_title.hitTestable(), findsOneWidget);
         await tester.tap(_title);
         await tester.pumpAndSettle();
-        expect(_navigation.hitTestable(), findsOneWidget);
+        expect(_search.hitTestable(), findsOneWidget);
         final positions = tester
             .stateList<ScrollableState>(
               find.descendant(of: _inbox, matching: find.byType(Scrollable)),
@@ -623,17 +622,17 @@ void main() {
         find.byKey(const ValueKey('chat-inbox-channel-1')).hitTestable(),
         findsOneWidget,
       );
-      expect(_navigation.hitTestable(), findsOneWidget);
+      expect(_search.hitTestable(), findsOneWidget);
       final title = tester.getRect(_title);
-      final navigation = tester.getRect(_navigation);
+      final navigation = tester.getRect(_search);
       final list = find.descendant(of: _inbox, matching: find.byType(ListView));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.drag(list, const Offset(0, -160));
       await tester.pumpAndSettle();
       expect(_title.hitTestable(), findsOneWidget);
-      expect(_navigation.hitTestable(), findsOneWidget);
+      expect(_search.hitTestable(), findsOneWidget);
       expect(tester.getRect(_title), title);
-      expect(tester.getRect(_navigation), navigation);
+      expect(tester.getRect(_search), navigation);
       expect(tester.takeException(), isNull);
     },
   );

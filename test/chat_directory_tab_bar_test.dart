@@ -15,44 +15,33 @@ import 'support/fakes.dart';
 final _bar = find.byKey(const ValueKey('mobile-bottom-bar'));
 
 void main() {
-  for (final (filter, option) in [('sort', 'Newest')]) {
-    testWidgets(
-      '$filter selection survives an inbox refresh without moving the tab bar',
-      (tester) async {
-        tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
-        tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 34);
-        final shell = await pumpMobileShellFixture(tester);
-        shell.selectMobilePanel('chat');
-        await tester.pumpAndSettle();
-        final barBounds = tester.getRect(_bar);
-        final control = find.byKey(ValueKey('chat-inbox-$filter-filter'));
-        final choice = find.descendant(
-          of: control,
-          matching: find.byTooltip(option),
-        );
-        await tester.tap(choice);
-        await tester.pumpAndSettle();
-        expect(find.byType(DSheetContent), findsNothing);
-        final selected = find.descendant(
-          of: choice,
-          matching: find.byType(DToggle),
-        );
-        expect(tester.widget<DToggle>(selected).pressed, isTrue);
-        await shell.pluginSession
-            .require(chatControllerService)
-            .loadChannels('https://meta.discourse.org', force: true);
-        await tester.pumpAndSettle();
-        expect(tester.widget<DToggle>(selected).pressed, isTrue);
-        expect(tester.getRect(_bar), barBounds);
-        expect(_bar.hitTestable(), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
-    );
-  }
+  testWidgets(
+    'chat search survives an inbox refresh without moving the tab bar',
+    (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
+      tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 34);
+      final shell = await pumpMobileShellFixture(tester);
+      shell.selectMobilePanel('chat');
+      await tester.pumpAndSettle();
+      final barBounds = tester.getRect(_bar);
+      final field = find.byKey(const ValueKey('chat-search-entry'));
+      await tester.enterText(field, 'sam');
+      await tester.pumpAndSettle();
+      await shell.pluginSession
+          .require(chatControllerService)
+          .loadChannels('https://meta.discourse.org', force: true);
+      await tester.pumpAndSettle();
+      expect(find.text('Results'), findsOneWidget);
+      expect(find.text('General'), findsNothing);
+      expect(tester.getRect(_bar), barBounds);
+      expect(_bar.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets(
     'Chat and Threads directory swipes collapse and restore the tab bar',

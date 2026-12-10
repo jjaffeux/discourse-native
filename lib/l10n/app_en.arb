@@ -19549,22 +19549,6 @@
   },
   "backToTopOf": "Back to the top of {title}",
   "@backToTopOf": {"description": "Accessible action for the visible mobile page title.", "placeholders": {"title": {"type": "String"}}},
-  "chatOrderByType": "By type",
-  "@chatOrderByType": {
-    "description": "Chat inbox and sidebar grouping option that separates starred conversations, channels and direct messages."
-  },
-  "chatOrderNewest": "Newest",
-  "@chatOrderNewest": {
-    "description": "Chat inbox and sidebar ordering option that combines conversations by latest activity."
-  },
-  "chatOrder": "Chat order",
-  "@chatOrder": {
-    "description": "Accessible label for the Chat inbox and sidebar grouping menu."
-  },
-  "chatAllChats": "All chats",
-  "@chatAllChats": {
-    "description": "Section heading for the combined conversation list when Chat is ordered by latest activity."
-  },
   "newVoiceRoom": "New voice room",
   "@newVoiceRoom": {
     "description": "Action in the Chat inbox or sidebar to open the Voice room creation form."

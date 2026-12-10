@@ -1794,7 +1794,7 @@ void main() {
         // section's keyboard shortcut, not from a footer button.
         expect(inbox.actionLabel, 'Start a message');
         expect(inbox.onAction, isNotNull);
-        final filters = find.byKey(const ValueKey('chat-inbox-sort-filter'));
+        final filters = find.byKey(const ValueKey('chat-search-entry'));
         expect(filters, findsOneWidget);
         final conversation = find.byKey(const ValueKey('chat-inbox-channel-9'));
         expect(conversation, findsOneWidget);
@@ -1851,7 +1851,7 @@ void main() {
             final inbox = const ChatPlugin()
                 .sidebarSections(
                   tester.element(
-                    find.byKey(const ValueKey('chat-inbox-sort-filter')),
+                    find.byKey(const ValueKey('chat-search-entry')),
                   ),
                 )
                 .singleWhere((section) => section.id == 'chat-inbox');

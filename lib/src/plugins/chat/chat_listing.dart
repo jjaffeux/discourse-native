@@ -73,7 +73,6 @@ typedef _Room = ({int id, String name, int people, bool loading});
 @immutable
 final class _ChatListingLayout {
   const _ChatListingLayout({
-    required this.sort,
     required this.query,
     required this.order,
     required this.freshIds,
@@ -90,7 +89,6 @@ final class _ChatListingLayout {
     required this.emptyMessage,
   });
 
-  final ChatInboxSort sort;
   final String query;
 
   /// Each group's kind followed by the ids it lists, in order.
@@ -111,7 +109,6 @@ final class _ChatListingLayout {
   @override
   bool operator ==(Object other) =>
       other is _ChatListingLayout &&
-      sort == other.sort &&
       query == other.query &&
       canCreateRoom == other.canCreateRoom &&
       loading == other.loading &&
@@ -129,7 +126,6 @@ final class _ChatListingLayout {
 
   @override
   int get hashCode => Object.hash(
-    sort,
     query,
     canCreateRoom,
     loading,
@@ -236,7 +232,7 @@ class _ChatListingState extends State<ChatListing> {
             if (found.channels.isNotEmpty)
               (kind: ChatInboxSectionKind.results, channels: found.channels),
           ]
-        : chatInboxSections(found.channels, filter.sort);
+        : chatInboxSections(found.channels);
     final error = available ? chat.channelsError(_siteUrl) : null;
     final refreshing = available && chat.channelsLoading(_siteUrl);
     final settings = chat.siteConfigFor(_siteUrl).chatSettings;
@@ -245,7 +241,6 @@ class _ChatListingState extends State<ChatListing> {
         ? chat.inboxConversations(_siteUrl, filter)
         : const <ChatChannel>[];
     return _ChatListingLayout(
-      sort: filter.sort,
       query: query,
       order: [
         for (final section in sections) ...[
@@ -350,12 +345,7 @@ class _ChatListingState extends State<ChatListing> {
       }
     }
     final finding = layout.query.isNotEmpty;
-    // The channels, or the one list: what heads it is the way to their
-    // threads and what closes it the way to the channels you are not in. It
-    // is listed even with nothing in it, so the ways never go missing.
-    final waysKind = layout.sort == ChatInboxSort.newest
-        ? ChatInboxSectionKind.allChats
-        : ChatInboxSectionKind.channels;
+    const waysKind = ChatInboxSectionKind.channels;
     final hasWays = !finding && (layout.channelsWay || layout.threadsWay);
     if (hasWays && !sections.any((section) => section.kind == waysKind)) {
       sections.add((kind: waysKind, channels: <ChatChannel>[]));
@@ -415,26 +405,6 @@ class _ChatListingState extends State<ChatListing> {
       );
       final list = slice.visible;
       final ways = hasWays && kind == waysKind;
-      // In the one list the way to the threads stands among what is unread:
-      // after what is also starred, or after all of it when no thread is new.
-      final threadsAt = !ways || !layout.threadsWay
-          ? -1
-          : kind == ChatInboxSectionKind.allChats
-          ? list
-                .where(
-                  (channel) =>
-                      fresh.contains(channel.id) &&
-                      (layout.unreadThreads == 0 || channel.membership.starred),
-                )
-                .length
-          : 0;
-      void addThreads() {
-        entries.add(threadsRow());
-        if (list.isNotEmpty && layout.unreadThreads == 0) {
-          entries.add(rule('threads'));
-        }
-      }
-
       entries.add(
         keep(
           ValueKey(('chat-inbox-heading', kind)),
@@ -447,8 +417,13 @@ class _ChatListingState extends State<ChatListing> {
           ),
         ),
       );
+      if (ways && layout.threadsWay) {
+        entries.add(threadsRow());
+        if (list.isNotEmpty && layout.unreadThreads == 0) {
+          entries.add(rule('threads'));
+        }
+      }
       for (final (index, channel) in list.indexed) {
-        if (index == threadsAt) addThreads();
         final showStar = kind != ChatInboxSectionKind.starred;
         final found = layout.lines[channel.id];
         entries.add(
@@ -470,7 +445,6 @@ class _ChatListingState extends State<ChatListing> {
             fresh.contains(channel.id) && channel.id != layout.activeChannelId;
         if (index < list.length - 1 && !boxed) entries.add(rule(channel.id));
       }
-      if (threadsAt >= list.length) addThreads();
       if (kind != ChatInboxSectionKind.results && slice.canFold) {
         entries.add(
           Padding(
@@ -631,27 +605,22 @@ class _ChatListingState extends State<ChatListing> {
   }
 }
 
-/// What chat's list is found and laid out by, the same over the page and the
-/// side: its field first, then the switch between by kind and one list.
-class ChatListingControls extends StatefulWidget {
-  const ChatListingControls({
+/// The search field shared by the Chats page and sidebar.
+class ChatListingSearchField extends StatefulWidget {
+  const ChatListingSearchField({
     super.key,
     required this.siteUrl,
     required this.place,
-    this.field = true,
   });
 
   final String siteUrl;
   final ChatInboxPlace place;
 
-  /// Whether the field to find a chat is shown beside the order switch.
-  final bool field;
-
   @override
-  State<ChatListingControls> createState() => _ChatListingControlsState();
+  State<ChatListingSearchField> createState() => _ChatListingSearchFieldState();
 }
 
-class _ChatListingControlsState extends State<ChatListingControls> {
+class _ChatListingSearchFieldState extends State<ChatListingSearchField> {
   final _focus = FocusNode();
   final _text = TextEditingController();
 
@@ -668,37 +637,25 @@ class _ChatListingControlsState extends State<ChatListingControls> {
       context,
       chatControllerService,
     ).inboxFilters;
-    final order = ChatInboxFilterBar(siteUrl: widget.siteUrl, filters: filters);
-    if (!widget.field) {
-      return Align(alignment: AlignmentDirectional.centerStart, child: order);
-    }
-    return Row(
-      spacing: DSpacing.sm,
-      children: [
-        Expanded(
-          child: ListenableBuilder(
-            listenable: filters,
-            builder: (context, _) {
-              final query = filters.queryFor(widget.place, widget.siteUrl);
-              if (_text.text != query) {
-                _text.value = TextEditingValue(
-                  text: query,
-                  selection: TextSelection.collapsed(offset: query.length),
-                );
-              }
-              return ChatFindField(
-                key: const ValueKey('chat-search-entry'),
-                controller: _text,
-                focusNode: _focus,
-                placeholder: context.l10n.findAChat,
-                onChanged: (value) =>
-                    filters.setQuery(widget.place, widget.siteUrl, value),
-              );
-            },
-          ),
-        ),
-        order,
-      ],
+    return ListenableBuilder(
+      listenable: filters,
+      builder: (context, _) {
+        final query = filters.queryFor(widget.place, widget.siteUrl);
+        if (_text.text != query) {
+          _text.value = TextEditingValue(
+            text: query,
+            selection: TextSelection.collapsed(offset: query.length),
+          );
+        }
+        return ChatFindField(
+          key: const ValueKey('chat-search-entry'),
+          controller: _text,
+          focusNode: _focus,
+          placeholder: context.l10n.findAChat,
+          onChanged: (value) =>
+              filters.setQuery(widget.place, widget.siteUrl, value),
+        );
+      },
     );
   }
 }
@@ -714,18 +671,21 @@ class ChatSidebarInboxHeader extends StatelessWidget {
     final shell = PluginUiScope.require(context, chatShellService);
     return ListenableBuilder(
       listenable: shell,
-      builder: (context, _) => Padding(
-        // On the edge the rows' marks stand on.
-        padding: DControlStyle.isTouch(context)
-            ? const EdgeInsets.fromLTRB(10, 10, 10, 6)
-            : const EdgeInsets.fromLTRB(4, 4, 4, 10),
-        child: ChatListingControls(
-          siteUrl: siteUrl,
-          place: ChatInboxPlace.side,
-          // Without chat there is nothing for its field to find.
-          field: shell.isConnected(siteUrl) && shell.chatAvailable(siteUrl),
-        ),
-      ),
+      builder: (context, _) {
+        if (!shell.isConnected(siteUrl) || !shell.chatAvailable(siteUrl)) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          // On the edge the rows' marks stand on.
+          padding: DControlStyle.isTouch(context)
+              ? const EdgeInsets.fromLTRB(10, 10, 10, 6)
+              : const EdgeInsets.fromLTRB(4, 4, 4, 10),
+          child: ChatListingSearchField(
+            siteUrl: siteUrl,
+            place: ChatInboxPlace.side,
+          ),
+        );
+      },
     );
   }
 }

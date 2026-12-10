@@ -589,10 +589,7 @@ void main() {
     await tester.tap(tab('chat'));
     await tester.pumpAndSettle();
     expect(selected(), 'chat');
-    expect(
-      find.byKey(const ValueKey('chat-inbox-sort-filter')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('chat-search-entry')), findsOneWidget);
 
     shell.pushContent(ContentRoute.group(GroupRoute.detail('staff')));
     await tester.pumpAndSettle();

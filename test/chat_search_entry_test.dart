@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:discourse_native/discourse_plugin_sdk.dart';
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/plugins/chat/chat_global_search.dart';
-import 'package:discourse_native/src/plugins/chat/chat_inbox.dart';
 import 'package:discourse_native/src/plugins/chat/chat_listing.dart';
 import 'package:discourse_native/src/plugins/chat/chat_route.dart';
 import 'package:discourse_native/src/plugins/chat/chat_services.dart';
@@ -325,12 +324,8 @@ void main() {
         );
         final sidebarRect = tester.getRect(find.byType(DSidebar).last);
         expect(fieldRect.left - sidebarRect.left, 10);
-        final sort = tester.getRect(
-          find.byKey(const ValueKey('chat-inbox-sort-filter')),
-        );
-        expect(sidebarRect.right - sort.right, 10);
-        expect(sort.center.dy, fieldRect.center.dy);
-        expect(fieldRect.height, 36 + (16 * scale - 16) * 1.5);
+        expect(sidebarRect.right - fieldRect.right, 10);
+        expect(fieldRect.height, 48 + (16 * scale - 16) * 1.5);
         final field = find.byKey(const ValueKey('chat-search-entry'));
         await tester.tap(field);
         await tester.enterText(field, '  Design  ');
@@ -389,11 +384,6 @@ void main() {
     shell.selectInstance(1);
     await _finishSearch(tester);
     expect(find.byKey(const ValueKey('chat-search-entry')), findsNothing);
-    // Without its field, the order switch stands where the field stood.
-    expect(
-      tester.getTopLeft(find.byType(ChatInboxFilterBar)).dy,
-      tester.getTopLeft(find.byType(ChatSidebarInboxHeader)).dy + 10,
-    );
     chat.openGlobalSearch(globalSearchFixtureSite);
     await tester.pumpAndSettle();
     expect(find.byKey(ForumSearch.panelKey), findsNothing);
@@ -403,10 +393,6 @@ void main() {
     expect(await shell.disconnectInstance(globalSearchFixtureSite), isTrue);
     await _finishSearch(tester);
     expect(find.byKey(const ValueKey('chat-search-entry')), findsNothing);
-    expect(
-      tester.getTopLeft(find.byType(ChatInboxFilterBar)).dy,
-      tester.getTopLeft(find.byType(ChatSidebarInboxHeader)).dy + 10,
-    );
     chat.openGlobalSearch(globalSearchFixtureSite);
     await tester.pumpAndSettle();
     expect(find.byKey(ForumSearch.panelKey), findsNothing);

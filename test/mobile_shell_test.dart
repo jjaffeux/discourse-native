@@ -525,17 +525,6 @@ FakeForumTabStore _savedMobileVisits(
   ]);
 }
 
-/// Each order is its mark alone in the switch, named by its tooltip.
-Future<void> _selectChatOrder(WidgetTester tester, String label) async {
-  await tester.tap(
-    find.descendant(
-      of: find.byKey(const ValueKey('chat-inbox-sort-filter')),
-      matching: find.byTooltip(label),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
-
 const _teamUrl = 'https://team.discourse.org';
 final _persistedTopic = ContentRoute.topic(
   topicId: 42,
@@ -1259,7 +1248,6 @@ void main() {
         ],
       );
       await _tapDockTab(tester, 'panel/chat');
-      await _selectChatOrder(tester, 'Newest');
       await tester.tap(find.text('sam').first);
       await tester.pumpAndSettle();
       final messages = find.byType(DMessageScrollerViewport);
@@ -1600,7 +1588,7 @@ void main() {
     }
   }
 
-  _mobileTest('Voice keeps the redesigned Chat inbox and its filters', (
+  _mobileTest('Voice keeps the grouped Chat inbox and its search field', (
     tester,
   ) async {
     await pumpMobileShellFixture(tester, voice: true, chatUnreadCount: 4);
@@ -1609,38 +1597,10 @@ void main() {
 
     expect(find.byType(ChatMobileSidebar), findsOneWidget);
     expect(find.text('Recent'), findsNothing);
-    expect(find.byTooltip('By type'), findsOneWidget);
+    expect(find.text('Find a chat'), findsOneWidget);
     expect(find.byKey(const ValueKey('user-presence-menu')), findsNothing);
-    // Compact presets grow with the mobile text baseline. Their hit areas
-    // must still match the painted controls exactly.
-    for (final (key, size) in [
-      ('chat-inbox-sort-filter', DControlSize.segment),
-    ]) {
-      final control = find.byKey(ValueKey(key));
-      final surface = find.descendant(
-        of: control,
-        matching: find.byType(DButtonGroup),
-      );
-      final context = tester.element(control);
-      expect(
-        tester.getSize(surface).height,
-        DControlStyle.scaledHeight(
-              size,
-              MediaQuery.textScalerOf(context),
-              context: context,
-            ) +
-            4,
-        reason: key,
-      );
-      expect(tester.getRect(control), tester.getRect(surface));
-    }
     expect(find.text('Starred channels'), findsNothing);
     expect(find.text('General'), findsOneWidget);
-    expect(find.text('sam'), findsOneWidget);
-
-    await _selectChatOrder(tester, 'Newest');
-    expect(find.text('General'), findsOneWidget);
-    expect(find.text('All chats'), findsOneWidget);
     expect(find.text('sam'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -1738,7 +1698,7 @@ void main() {
     }
   });
 
-  _mobileTest('chat filters the mixed recent list and live unread state', (
+  _mobileTest('chat groups conversations and updates live unread state', (
     tester,
   ) async {
     final now = DateTime.now();
@@ -1782,12 +1742,9 @@ void main() {
     await _tapDockTab(tester, 'panel/chat');
     await tester.pumpAndSettle();
     Finder row(int id) => find.byKey(ValueKey('chat-inbox-channel-$id'));
-    await _selectChatOrder(tester, 'Newest');
     List<double> tops(List<int> ids) =>
         ids.map((id) => tester.getTopLeft(row(id)).dy).toList();
-    // Unread and starred, the rest that is unread, read and starred, the
-    // rest that is read, then what is muted, however much is in it.
-    var positions = tops([2, 4, 5, 1, 3]);
+    var positions = tops([2, 5, 4, 1, 3]);
     expect(positions, orderedEquals([...positions]..sort()));
     Finder count(int id, String text) => find.descendant(
       of: find.byKey(ValueKey('chat-inbox-unread-$id')),
@@ -1815,10 +1772,7 @@ void main() {
       findsNothing,
       reason: 'Your own turn has no face before it',
     );
-    await _selectChatOrder(tester, 'By type');
     expect(find.text('Starred'), findsOneWidget);
-    await _selectChatOrder(tester, 'Newest');
-    expect(find.text('All chats'), findsOneWidget);
     FakeSiteTracker.built
         .singleWhere((tracker) => tracker.siteUrl == _site)
         .deliverPluginMessage('/chat/user-tracking-state/7', {
@@ -1829,7 +1783,6 @@ void main() {
           'watched_threads_unread_count': 0,
         });
     await tester.pumpAndSettle();
-    // Read, it falls back among the read, the most recent of them.
     expect(find.byKey(const ValueKey('chat-inbox-unread-4')), findsNothing);
     positions = tops([2, 5, 4, 1, 3]);
     expect(positions, orderedEquals([...positions]..sort()));
@@ -1923,7 +1876,6 @@ void main() {
     await pumpMobileShellFixture(tester, size: const Size(320, 740));
     await _tapDockTab(tester, 'panel/chat');
     await tester.pumpAndSettle();
-    await _selectChatOrder(tester, 'By type');
     expect(tester.takeException(), isNull);
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -3099,10 +3051,7 @@ void main() {
       await capture('forum');
       await tester.tap(find.byKey(const ValueKey('sidebar-panel-switch-chat')));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('chat-inbox-sort-filter')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('chat-search-entry')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('chat-inbox-channel-9')),
         findsOneWidget,
@@ -3768,7 +3717,6 @@ void main() {
       final restore = find.byKey(const ValueKey('composer-restore'));
       expect(restore.hitTestable(), findsOneWidget);
       await _tapDockTab(tester, 'panel/chat');
-      await _selectChatOrder(tester, 'Newest');
       expect(restore.hitTestable(), findsOneWidget);
       await tester.tap(find.text('sam').first);
       await tester.pumpAndSettle();
@@ -5993,7 +5941,6 @@ void main() {
       final shell = await pumpMobileShellFixture(tester);
       await _tapDockTab(tester, 'panel/chat');
       await tester.pumpAndSettle();
-      await _selectChatOrder(tester, 'Newest');
       await tester.tap(find.text('sam').first);
       await tester.pumpAndSettle();
       final composer = tester
@@ -6049,57 +5996,56 @@ void main() {
     },
   );
 
-  _mobileTest('chat mixes conversations and restores the selected order', (
-    tester,
-  ) async {
-    final shell = await pumpMobileShellFixture(tester);
-    await _tapDockTab(tester, 'panel/chat');
-    await tester.pumpAndSettle();
-    expect(find.byType(InstanceRail), findsNothing);
-    expect(find.byType(ChatMobileSidebar), findsOneWidget);
-    expect(find.text('sam'), findsOneWidget);
-    expect(find.text('General'), findsOneWidget);
-    await _selectChatOrder(tester, 'Newest');
-    expect(find.text('sam'), findsWidgets);
-    await tester.tap(find.text('sam').first);
-    await tester.pumpAndSettle();
-    _expectPage();
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('chat-composer')),
-        matching: find.byKey(const ValueKey('chat-composer-send')),
-      ),
-      findsOneWidget,
-    );
-    expect(shell.currentContent?.id, contains('10'));
-    shell.pushContent(
-      ContentRoute.topic(
-        topicId: 7,
-        slug: 'shared',
-        title: 'Shared topic card',
-      ),
-    );
-    await tester.pumpAndSettle();
-    _expectPage();
-    expect(find.byKey(const ValueKey('chat-composer-send')), findsNothing);
-    expect(shell.handleBack(), isTrue);
-    await tester.pumpAndSettle();
-    _expectPage();
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('chat-composer')),
-        matching: find.byKey(const ValueKey('chat-composer-send')),
-      ),
-      findsOneWidget,
-    );
-    expect(shell.currentContent?.id, contains('10'));
-    shell.handleBack();
-    await tester.pumpAndSettle();
-    expect(_bar, findsOneWidget);
-    expect(find.text('All chats'), findsOneWidget);
-    expect(find.text('General'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  _mobileTest(
+    'chat returns to grouped conversations after opening a direct message',
+    (tester) async {
+      final shell = await pumpMobileShellFixture(tester);
+      await _tapDockTab(tester, 'panel/chat');
+      await tester.pumpAndSettle();
+      expect(find.byType(InstanceRail), findsNothing);
+      expect(find.byType(ChatMobileSidebar), findsOneWidget);
+      expect(find.text('sam'), findsOneWidget);
+      expect(find.text('General'), findsOneWidget);
+      await tester.tap(find.text('sam').first);
+      await tester.pumpAndSettle();
+      _expectPage();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('chat-composer')),
+          matching: find.byKey(const ValueKey('chat-composer-send')),
+        ),
+        findsOneWidget,
+      );
+      expect(shell.currentContent?.id, contains('10'));
+      shell.pushContent(
+        ContentRoute.topic(
+          topicId: 7,
+          slug: 'shared',
+          title: 'Shared topic card',
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectPage();
+      expect(find.byKey(const ValueKey('chat-composer-send')), findsNothing);
+      expect(shell.handleBack(), isTrue);
+      await tester.pumpAndSettle();
+      _expectPage();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('chat-composer')),
+          matching: find.byKey(const ValueKey('chat-composer-send')),
+        ),
+        findsOneWidget,
+      );
+      expect(shell.currentContent?.id, contains('10'));
+      shell.handleBack();
+      await tester.pumpAndSettle();
+      expect(_bar, findsOneWidget);
+      expect(find.text('Direct messages'), findsOneWidget);
+      expect(find.text('General'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   _mobileTest('Search keeps the Chats title visible during a pull', (
     tester,
@@ -7447,7 +7393,6 @@ void main() {
     expect(find.byType(UserMenuPanel), findsNothing);
     expect(shell.canPopContent, isFalse);
     await _tapDockTab(tester, 'panel/chat');
-    await _selectChatOrder(tester, 'Newest');
     expect(
       find.byKey(const ValueKey('chat-inbox-threads-card')),
       findsOneWidget,

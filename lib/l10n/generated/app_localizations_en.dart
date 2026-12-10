@@ -15051,18 +15051,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatOrderByType => 'By type';
-
-  @override
-  String get chatOrderNewest => 'Newest';
-
-  @override
-  String get chatOrder => 'Chat order';
-
-  @override
-  String get chatAllChats => 'All chats';
-
-  @override
   String get newVoiceRoom => 'New voice room';
 
   @override

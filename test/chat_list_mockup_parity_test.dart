@@ -237,18 +237,9 @@ void main() {
       'bottom right', (tester) async {
     final fixture = await _pump(tester);
     await fixture.show(const ChatMobileSidebar(siteUrl: _site));
-    final field = find.byKey(const ValueKey('chat-search-entry'));
-    final order = find.byKey(const ValueKey('chat-inbox-sort-filter'));
     expect(find.text('Find a chat'), findsOneWidget);
-    expect(tester.getRect(order).center.dy, tester.getRect(field).center.dy);
-    expect(tester.getRect(order).left, tester.getRect(field).right + 8);
-    expect(find.byTooltip('By type'), findsOneWidget);
-    expect(find.byTooltip('Newest'), findsOneWidget);
-    expect(
-      find.descendant(of: order, matching: find.byType(Text)),
-      findsNothing,
-      reason: 'Each choice is its mark alone',
-    );
+    expect(find.byTooltip('By type'), findsNothing);
+    expect(find.byTooltip('Newest'), findsNothing);
     expect(
       find.byKey(const ValueKey('chat-inbox-activity-filter')),
       findsNothing,
@@ -313,17 +304,6 @@ void main() {
       findsNothing,
       reason: 'The Starred heading already says so',
     );
-    await tester.tap(find.byTooltip('Newest'));
-    await tester.pumpAndSettle();
-    expect(find.text('All chats'), findsOneWidget);
-    expect(find.text('Starred'), findsNothing);
-    expect(icon(5, DIcons.star), findsOneWidget);
-    // Unread and starred, the rest that is unread, then what is read.
-    double top(int id) => tester.getTopLeft(_row(id)).dy;
-    expect(top(5), lessThan(top(2)));
-    expect(top(2), lessThan(top(11)));
-    expect(top(11), lessThan(top(3)));
-    await captureNativeUi(tester, 'page-newest');
   });
 
   testWidgets('whoever spoke is a face before the line, except you and the '
@@ -536,7 +516,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Find a chat'), findsOneWidget);
-    expect(find.byTooltip('Newest'), findsOneWidget);
+    expect(find.byTooltip('Newest'), findsNothing);
     expect(
       tester.getTopLeft(_mark(2)).dx,
       tester.getTopLeft(_mark(1)).dx,

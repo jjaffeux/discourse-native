@@ -438,7 +438,7 @@ void main() {
       find.byKey(const ValueKey('chat-inbox-channel-1')).hitTestable(),
       findsOneWidget,
     );
-    final filters = find.byKey(const ValueKey('chat-inbox-sort-filter'));
+    final filters = find.byKey(const ValueKey('chat-search-entry'));
     final atRest = tester.getRect(filters);
     await tester.drag(list(), const Offset(0, -260));
     await tester.pumpAndSettle();

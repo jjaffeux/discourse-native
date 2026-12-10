@@ -66,9 +66,7 @@ void main() {
     expect(
       tester.getRect(threads).top,
       greaterThan(
-        tester
-            .getRect(find.byKey(const ValueKey('chat-inbox-sort-filter')))
-            .bottom,
+        tester.getRect(find.byKey(const ValueKey('chat-search-entry'))).bottom,
       ),
     );
 
@@ -180,7 +178,7 @@ void main() {
         await tester.pumpAndSettle();
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         await tester.pumpAndSettle();
-        final controls = find.byKey(const ValueKey('chat-inbox-sort-filter'));
+        final controls = find.byKey(const ValueKey('chat-search-entry'));
         final tabsTop = tester.getTopLeft(panels.tabs).dy;
         final scroll = find.descendant(
           of: find.byType(InstanceSidebar),
@@ -208,12 +206,7 @@ void main() {
         await tester.pumpAndSettle();
         await capture(tester, 'chat-sidebar-voice-end-$scale');
         expect(tester.getTopLeft(controls).dy, closeTo(pinnedTop, .1));
-        expect(
-          find
-              .descendant(of: controls, matching: find.byType(DToggle))
-              .hitTestable(),
-          findsNWidgets(2),
-        );
+        expect(controls.hitTestable(), findsOneWidget);
         expect(tester.getTopLeft(panels.tabs).dy, tabsTop);
         final offset = position.pixels;
         await tester.sendEventToBinding(
@@ -225,14 +218,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(position.pixels, lessThan(offset));
         expect(tester.getTopLeft(controls).dy, closeTo(pinnedTop, .1));
-        await tester.tap(
-          find.descendant(of: controls, matching: find.byTooltip('Newest')),
-        );
+        await tester.tap(controls);
         await tester.pumpAndSettle();
-        expect(
-          find.descendant(of: controls, matching: find.byTooltip('Newest')),
-          findsOneWidget,
-        );
+        expect(tester.testTextInput.isVisible, isTrue);
         expect(tester.takeException(), isNull);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.macOS),
@@ -270,7 +258,7 @@ void main() {
       await shell.forumSettings.setThemeMode(panels.site, mode);
       await tester.tap(panels.tab('chat'));
       await tester.pumpAndSettle();
-      final controls = find.byKey(const ValueKey('chat-inbox-sort-filter'));
+      final controls = find.byKey(const ValueKey('chat-search-entry'));
       final initialTop = tester.getTopLeft(controls).dy;
       final scroll = find.descendant(
         of: find.byType(InstanceSidebar),
@@ -290,11 +278,7 @@ void main() {
       position.jumpTo(800);
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(controls).dy, closeTo(pinnedTop, .1));
-      final button = find.descendant(
-        of: controls,
-        matching: find.byType(DToggle),
-      );
-      expect(button.hitTestable(), findsNWidgets(2));
+      expect(controls.hitTestable(), findsOneWidget);
       await capture(tester, 'chat-sidebar-${mode.name}');
       expect(tester.takeException(), isNull);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));

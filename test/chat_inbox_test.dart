@@ -148,54 +148,43 @@ void main() {
     },
   );
 
-  test(
-    'By type extracts starred channels and DMs once; Newest leads with starred',
-    () {
-      const channels = [
-        ChatChannel(
-          id: 1,
-          title: 'Newest DM',
-          kind: ChatChannelKind.directMessage,
-          membership: ChatMembership(starred: true),
-        ),
-        ChatChannel(id: 2, title: 'Public', kind: ChatChannelKind.category),
-        ChatChannel(
-          id: 3,
-          title: 'Starred public',
-          kind: ChatChannelKind.category,
-          membership: ChatMembership(starred: true),
-        ),
-        ChatChannel(
-          id: 4,
-          title: 'Older DM',
-          kind: ChatChannelKind.directMessage,
-        ),
-      ];
-      final grouped = chatInboxSections(channels, ChatInboxSort.byType);
-      expect(grouped.map((s) => s.kind), [
-        ChatInboxSectionKind.starred,
-        ChatInboxSectionKind.directMessages,
-        ChatInboxSectionKind.channels,
-      ]);
-      expect(grouped.map((s) => s.channels.map((c) => c.id).toList()), [
-        [1, 3],
-        [4],
-        [2],
-      ]);
-      final newest = chatInboxSections(channels, ChatInboxSort.newest);
-      expect(newest.single.kind, ChatInboxSectionKind.allChats);
-      expect(newest.single.channels.map((c) => c.id), [1, 3, 2, 4]);
-      expect(
-        chatInboxSections([
-          channels.first,
-        ], ChatInboxSort.byType).map((s) => s.kind),
-        [ChatInboxSectionKind.starred],
-      );
-      for (final sort in ChatInboxSort.values) {
-        expect(chatInboxSections([], sort), isEmpty);
-      }
-    },
-  );
+  test('groups starred channels and direct messages once', () {
+    const channels = [
+      ChatChannel(
+        id: 1,
+        title: 'Newest DM',
+        kind: ChatChannelKind.directMessage,
+        membership: ChatMembership(starred: true),
+      ),
+      ChatChannel(id: 2, title: 'Public', kind: ChatChannelKind.category),
+      ChatChannel(
+        id: 3,
+        title: 'Starred public',
+        kind: ChatChannelKind.category,
+        membership: ChatMembership(starred: true),
+      ),
+      ChatChannel(
+        id: 4,
+        title: 'Older DM',
+        kind: ChatChannelKind.directMessage,
+      ),
+    ];
+    final grouped = chatInboxSections(channels);
+    expect(grouped.map((s) => s.kind), [
+      ChatInboxSectionKind.starred,
+      ChatInboxSectionKind.directMessages,
+      ChatInboxSectionKind.channels,
+    ]);
+    expect(grouped.map((s) => s.channels.map((c) => c.id).toList()), [
+      [1, 3],
+      [4],
+      [2],
+    ]);
+    expect(chatInboxSections([channels.first]).map((s) => s.kind), [
+      ChatInboxSectionKind.starred,
+    ]);
+    expect(chatInboxSections([]), isEmpty);
+  });
 
   test(
     'section folding retains the active row and counts only hidden rows',
@@ -265,29 +254,11 @@ void main() {
       chat(8, mentions: 1),
       chat(9, direct: true, muted: true),
     ];
-    final grouped = chatInboxSections(channels, ChatInboxSort.byType);
+    final grouped = chatInboxSections(channels);
     expect(grouped.map((s) => s.channels.map((c) => c.id).toList()), [
       [7, 6],
       [5, 4, 9],
       [3, 8, 1, 2],
-    ]);
-    expect(
-      chatInboxSections(
-        channels,
-        ChatInboxSort.newest,
-      ).single.channels.map((c) => c.id),
-      [7, 3, 5, 8, 6, 1, 4, 2, 9],
-    );
-    expect(chatInboxOrder(channels, ChatInboxSort.byType), [
-      7,
-      6,
-      5,
-      4,
-      9,
-      3,
-      8,
-      1,
-      2,
     ]);
     expect(chatInboxUnreadCount(channels[1]), 2);
     expect(chatInboxIsNew(channels[1]), isFalse);

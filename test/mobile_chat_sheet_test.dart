@@ -1189,7 +1189,7 @@ void main() {
       expect(shell.mobileNavigation.atRoot, isTrue);
       expect(find.byType(ChatChannelView).hitTestable(), findsNothing);
       expect(
-        find.byKey(const ValueKey('chat-inbox-sort-filter')).hitTestable(),
+        find.byKey(const ValueKey('chat-search-entry')).hitTestable(),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

@@ -22,10 +22,6 @@ void main() {
     for (var iteration = 0; iteration < 10; iteration++) {
       await tester.tap(find.byKey(const ValueKey('mobile-mode-panel/chat')));
       await tester.pumpAndSettle();
-      if (iteration == 0) {
-        await tester.tap(find.byTooltip('Newest'));
-        await tester.pumpAndSettle();
-      }
       await tester.tap(find.text('sam').first);
       await tester.pumpAndSettle();
       final editor = find.descendant(

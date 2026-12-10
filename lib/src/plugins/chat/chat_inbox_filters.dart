@@ -3,8 +3,6 @@ import 'package:flutter/foundation.dart';
 
 import 'chat_channel.dart';
 
-enum ChatInboxSort { byType, newest }
-
 enum ChatInboxKind { all, channels, directMessages, voiceRooms }
 
 enum ChatChannelJoinedFilter { all, joined, notJoined }
@@ -22,23 +20,16 @@ final class ChatBrowseFilters {
 
 @immutable
 final class ChatInboxFilter {
-  const ChatInboxFilter({
-    this.kind = ChatInboxKind.all,
-    this.sort = ChatInboxSort.byType,
-  });
+  const ChatInboxFilter({this.kind = ChatInboxKind.all});
 
   final ChatInboxKind kind;
-  final ChatInboxSort sort;
-
-  ChatInboxFilter copyWith({ChatInboxKind? kind, ChatInboxSort? sort}) =>
-      ChatInboxFilter(kind: kind ?? this.kind, sort: sort ?? this.sort);
 
   @override
   bool operator ==(Object other) =>
-      other is ChatInboxFilter && other.kind == kind && other.sort == sort;
+      other is ChatInboxFilter && other.kind == kind;
 
   @override
-  int get hashCode => Object.hash(kind, sort);
+  int get hashCode => kind.hashCode;
 }
 
 /// Where chat's list is shown. Each place keeps the words it is narrowed to.

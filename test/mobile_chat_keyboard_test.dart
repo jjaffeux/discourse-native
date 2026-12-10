@@ -175,7 +175,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.testTextInput.isVisible, isTrue);
 
-      await tester.tap(find.byTooltip('Newest'));
+      await tester.tap(find.text('Results'));
       await tester.pumpAndSettle();
       expect(tester.testTextInput.isVisible, isFalse);
       expect(find.text('Results'), findsOneWidget);
@@ -196,8 +196,6 @@ void main() {
     (tester) async {
       final shell = await fixture.pumpMobileShellFixture(tester);
       await tester.tap(find.byKey(const ValueKey('mobile-mode-panel/chat')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Newest'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('sam').first);
       await tester.pumpAndSettle();

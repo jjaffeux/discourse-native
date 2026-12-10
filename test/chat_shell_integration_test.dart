@@ -2252,14 +2252,7 @@ void _registerChatShellTests() {
         );
         expect(placeholder, findsOneWidget);
         // The filters are already final; only the rows are placeholders.
-        expect(
-          find.byKey(const ValueKey('chat-inbox-sort-filter')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey('chat-inbox-sort-filter')),
-          findsOneWidget,
-        );
+        expect(find.byKey(const ValueKey('chat-search-entry')), findsOneWidget);
 
         final shell = ShellScope.read(
           tester.element(find.byType(InstanceSidebar)),
@@ -2527,7 +2520,7 @@ void _registerChatShellTests() {
         expect(api.chatMessagesRequested.last.targetMessageId, 40);
       }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-      testWidgets('mixes channels and direct messages by recent activity', (
+      testWidgets('groups starred chats, direct messages and channels', (
         tester,
       ) async {
         await pumpChat(
@@ -2557,21 +2550,13 @@ void _registerChatShellTests() {
           ],
         );
 
-        await tester.tap(
-          find.descendant(
-            of: find.byKey(const ValueKey('chat-inbox-sort-filter')),
-            matching: find.byTooltip('Newest'),
-          ),
-        );
-        await tester.pumpAndSettle();
         for (final title in ['Starred channels', 'Chat', 'Direct messages']) {
           expect(find.widgetWithText(DSidebarMenuButton, title), findsNothing);
         }
-        // As one list, what is starred leads the read, then the most recent.
         final rows = [
           'Bugs',
-          'Design',
           'hawk',
+          'Design',
         ].map((title) => tester.getTopLeft(sidebarDestination(title)).dy);
         expect(rows, orderedEquals([...rows]..sort()));
       }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
@@ -2613,8 +2598,6 @@ void _registerChatShellTests() {
             ],
           );
 
-          await tester.tap(find.byTooltip('Newest'));
-          await tester.pumpAndSettle();
           final emptyRow = find.byKey(const ValueKey('chat-inbox-channel-10'));
           expect(
             find.descendant(
@@ -2663,15 +2646,13 @@ void _registerChatShellTests() {
           direct: [dm(12, title: 'hawk')],
         );
 
-        await tester.tap(
-          find.descendant(
-            of: find.byKey(const ValueKey('chat-inbox-sort-filter')),
-            matching: find.byTooltip('Newest'),
-          ),
+        await tester.enterText(
+          find.byKey(const ValueKey('chat-search-entry')),
+          'Bugs',
         );
         await tester.pumpAndSettle();
         expect(sidebarDestination('Bugs'), findsOneWidget);
-        expect(find.text('All chats'), findsOneWidget);
+        expect(find.text('Results'), findsOneWidget);
 
         // `selectChatSidebar` scrolled the Chat tab to the row's leading edge,
         // which clips Forum out of the tab row entirely.
@@ -2682,10 +2663,7 @@ void _registerChatShellTests() {
         await tester.pumpAndSettle();
         expect(sidebarDestination('Topics'), findsOneWidget);
         expect(sidebarDestination('Bugs'), findsNothing);
-        expect(
-          find.byKey(const ValueKey('chat-inbox-sort-filter')),
-          findsNothing,
-        );
+        expect(find.byKey(const ValueKey('chat-search-entry')), findsNothing);
 
         await tester.tap(
           find.byKey(const ValueKey('sidebar-panel-switch-chat')),
@@ -2693,7 +2671,7 @@ void _registerChatShellTests() {
         await tester.pumpAndSettle();
         expect(sidebarDestination('Topics'), findsNothing);
         expect(sidebarDestination('Bugs'), findsOneWidget);
-        expect(find.text('All chats'), findsOneWidget);
+        expect(find.text('Results'), findsOneWidget);
       }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
       testWidgets('marks the open conversation in the inbox', (tester) async {

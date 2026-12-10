@@ -23798,30 +23798,6 @@ abstract class AppLocalizations {
   /// **'Back to the top of {title}'**
   String backToTopOf(String title);
 
-  /// Chat inbox and sidebar grouping option that separates starred conversations, channels and direct messages.
-  ///
-  /// In en, this message translates to:
-  /// **'By type'**
-  String get chatOrderByType;
-
-  /// Chat inbox and sidebar ordering option that combines conversations by latest activity.
-  ///
-  /// In en, this message translates to:
-  /// **'Newest'**
-  String get chatOrderNewest;
-
-  /// Accessible label for the Chat inbox and sidebar grouping menu.
-  ///
-  /// In en, this message translates to:
-  /// **'Chat order'**
-  String get chatOrder;
-
-  /// Section heading for the combined conversation list when Chat is ordered by latest activity.
-  ///
-  /// In en, this message translates to:
-  /// **'All chats'**
-  String get chatAllChats;
-
   /// Action in the Chat inbox or sidebar to open the Voice room creation form.
   ///
   /// In en, this message translates to:

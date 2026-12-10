@@ -4,12 +4,15 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/group.dart';
 import 'package:discourse_native/src/models/group_route.dart';
+import 'package:discourse_native/src/models/plugin_data.dart';
+import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/plugin_api/plugin_registry.dart';
 import 'package:discourse_native/src/plugin_api/plugin_ui_scope.dart';
 import 'package:discourse_native/src/plugins/chat/chat_channel.dart';
 import 'package:discourse_native/src/plugins/chat/chat_channel_info_view.dart';
-import 'package:discourse_native/src/plugins/chat/chat_inbox.dart';
 import 'package:discourse_native/src/plugins/chat/chat_listing.dart';
+import 'package:discourse_native/src/plugins/chat/chat_notification_counter.dart';
+import 'package:discourse_native/src/plugins/chat/chat_plugin_data.dart';
 import 'package:discourse_native/src/plugins/chat/chat_route.dart';
 import 'package:discourse_native/src/plugins/chat/chat_services.dart';
 import 'package:discourse_native/src/shell/composer/panel.dart';
@@ -53,13 +56,21 @@ void main() {
         tester.view.physicalSize = const Size(1000, 800);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
+        final config = SiteConfig(
+          plugins: PluginData.none.withValue(
+            chatSettingsDataKey,
+            const ChatSettings(),
+          ),
+        );
         final shell = ShellController(
           plugins: installedPlugins,
           instanceStore: FakeInstanceStore([
-            instance('meta.discourse.org').copyWith(user: user),
+            instance('meta.discourse.org').copyWith(user: user, config: config),
           ]),
           api: FakeDiscourseApi(
             user: user,
+            totals: chatNotificationTotals(),
+            siteConfigs: {site: config},
             feeds: const {'/latest.json': []},
             creatableFeedPaths: const {'/latest.json'},
             chatChannelsBySite: const {
@@ -107,9 +118,7 @@ void main() {
           final origin = tester.getTopLeft(find.byKey(capture));
           final probes = [
             for (final anchor in anchors)
-              name == 'chat sidebar filters'
-                  ? tester.getTopLeft(anchor) + const Offset(500, 1)
-                  : Offset(origin.dx + 2, tester.getCenter(anchor).dy),
+              Offset(origin.dx + 2, tester.getCenter(anchor).dy),
           ];
           await tester.runAsync(() async {
             final image = await tester
@@ -206,12 +215,12 @@ void main() {
             [find.byKey(const ValueKey('chat-channel-info-tabs'))],
           ),
           (
-            'chat sidebar filters',
+            'chat sidebar search',
             const Align(
               alignment: Alignment.topLeft,
               child: ChatSidebarInboxHeader(siteUrl: site),
             ),
-            [find.byType(ChatInboxFilterBar)],
+            [find.byKey(const ValueKey('chat-search-entry'))],
           ),
         ];
         for (final (name, page, anchors) in pages) {
