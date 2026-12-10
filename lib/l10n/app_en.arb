@@ -12699,6 +12699,10 @@
   "@addASite": {
     "description": "English UI message used by shell/empty_state.dart. Keep placeholders intact."
   },
+  "addAForum": "Add a forum",
+  "@addAForum": {
+    "description": "Action in the mobile forum switcher that opens the add-forum sheet."
+  },
   "topicProgress": "Topic progress",
   "@topicProgress": {
     "description": "English UI message used by shell/topic_progress.dart. Keep placeholders intact."

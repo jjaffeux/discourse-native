@@ -1117,7 +1117,12 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                   ),
                 ),
                 DItemContent(children: [DItemTitle(child: Text(forum.title))]),
-                if (forum.url == current) const DIcon(DIcons.check, size: 14),
+                if (forum.url == current)
+                  DIcon(
+                    DIcons.check,
+                    size: 14,
+                    color: DTokens.of(context).primary,
+                  ),
               ],
             ),
           DItem(
@@ -1127,7 +1132,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
             children: [
               const DItemMedia(child: DIcon(DIcons.plus, size: 17)),
               DItemContent(
-                children: [DItemTitle(child: Text(context.l10n.addASite))],
+                children: [DItemTitle(child: Text(context.l10n.addAForum))],
               ),
             ],
           ),

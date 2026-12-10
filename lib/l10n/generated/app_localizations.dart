@@ -16589,6 +16589,12 @@ abstract class AppLocalizations {
   /// **'Add a site'**
   String get addASite;
 
+  /// Action in the mobile forum switcher that opens the add-forum sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a forum'**
+  String get addAForum;
+
   /// English UI message used by shell/topic_progress.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:

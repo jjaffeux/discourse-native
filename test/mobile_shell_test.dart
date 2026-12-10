@@ -78,6 +78,7 @@ import 'support/button_surface.dart';
 import 'support/chat_shell.dart';
 import 'support/dock_panel.dart';
 import 'support/fakes.dart';
+import 'support/finders.dart';
 import 'support/keyboard_test_harness.dart';
 import 'support/native_ui_evidence.dart';
 import 'support/shell_test_harness.dart';
@@ -5889,7 +5890,15 @@ void main() {
     await tester.tap(tile);
     await tester.pumpAndSettle();
     expect(find.text('Forums'), findsOneWidget);
-    expect(find.byKey(const ValueKey('mobile-forum-add')), findsOneWidget);
+    expect(find.widgetWithText(DItem, 'Add a forum'), findsOneWidget);
+    final check = find.descendant(
+      of: find.widgetWithText(DItem, 'Meta'),
+      matching: find.dIcon(DIcons.check),
+    );
+    expect(
+      tester.widget<DIcon>(check).color,
+      DTokens.of(tester.element(check)).primary,
+    );
     await tester.tap(find.byKey(ValueKey(('mobile-forum', other.url))));
     await tester.pumpAndSettle();
     expect(shell.currentInstance?.url, other.url);

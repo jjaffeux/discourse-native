@@ -9716,6 +9716,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addASite => 'Add a site';
 
   @override
+  String get addAForum => 'Add a forum';
+
+  @override
   String get topicProgress => 'Topic progress';
 
   @override
