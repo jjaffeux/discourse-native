@@ -33,7 +33,7 @@ Search inside a scoped desktop panel uses that panel's document route.
 | Dismiss a child sheet | The preceding visit returns. A retained search becomes active again. |
 | Close search | The preceding content visit or plugin panel root returns, with its own header and tab bar. |
 | Back or Forward | The history position changes, then the shell restores the selected visit. Restoring a visit does not append another visit. |
-| Open or close the sidebar | The current visit and its Back and Forward history remain unchanged. |
+| Open Menu from the dock or with a root swipe | The sheet opens above the current visit. Dismissing it restores the page with its Forward history. |
 | Navigate after Back | The new visit replaces the forward branch. A new page from a plugin root does not inherit its parked document stack. |
 | Switch to or reselect a core tab | The selected tab starts a new journey. Earlier visits from another tab are not Back destinations. |
 | Reselect the current plugin panel | The panel root returns. Existing visits remain available through Forward. |
@@ -57,11 +57,7 @@ Search controls and completed horizontal swipes call these same commands.
 [`MobileForumRoot`](../lib/src/shell/mobile_shell.dart) shares that value with header, dock, and content through one inherited scope.
 The scope changes only when its presentation facts change; unrelated shell notifications do not invalidate retained content.
 The floating tab bar wraps the complete `DHistoryTransition` through `foregroundBuilder`.
-It paints above incoming page snapshots during sidebar return gestures and is excluded from those snapshots.
-The header stays in `frameBuilder` and remains horizontally fixed during sidebar reveals.
-It slides upward and fades out as the tab bar slides down; both return with the same reveal progress.
-The content expands into the header's space while moving horizontally.
-The sidebar starts transparent and fades in with the reveal, reversing the same fade during return.
+It paints above incoming page snapshots. During a root swipe, the page, header, and dock stay in place until the gesture commits and the Menu sheet opens.
 
 During animated Back and Forward swipes, the bar crossfades between the visits' retained titles, status icons, categories and tags.
 These inert identities use the same bounded history lifetime as page previews and clear when the journey or account changes.
@@ -98,7 +94,7 @@ A failed topic load releases the image so its error and retry control remain acc
 
 - [Mobile navigation transitions](../test/mobile_navigation_transitions_test.dart) exercises return paths through Chat, search, and child content.
 - [Mobile navigation](../test/mobile_navigation_test.dart) covers visit identity, Back, Forward, branches, and owner changes.
-- [Mobile shell](../test/mobile_shell_test.dart) covers shared chrome, tab selection, sidebar gestures, and restoration.
+- [Mobile shell](../test/mobile_shell_test.dart) covers shared chrome, tab selection, menu gestures, and restoration.
 - [Search presentation](../test/search_presentation_test.dart) and [global search presentation](../test/global_search_presentation_test.dart) cover search state and activation.
 - [Mobile topic sheets](../test/mobile_topic_sheet_test.dart), [mobile chat sheets](../test/mobile_chat_sheet_test.dart), and [board sheets](../test/plugins/boards/boards_sheet_test.dart) cover child presentation and dismissal.
 - [History transitions](../test/d_history_transition_test.dart) covers gesture completion, cancellation, and history changes.

@@ -189,11 +189,15 @@ void main() {
 
     await tester.dragFrom(const Offset(8, 400), const Offset(360, 0));
     await tester.pumpAndSettle();
-    expect(shell.mobileNavigation.sidebarOpen, isTrue);
+    expect(
+      find.byKey(const ValueKey('mobile-dock-menu-sheet')),
+      findsOneWidget,
+    );
     expect(shell.currentContent?.categoryId, 42);
     expect(shell.canForwardContent, isFalse);
 
-    shell.closeMobileSidebar();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(shell.openListUrl('https://meta.discourse.org/tag/42'), isTrue);
     await tester.pumpAndSettle();
     expect(shell.currentContent?.tagId, 42);

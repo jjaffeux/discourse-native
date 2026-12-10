@@ -70,8 +70,6 @@ class MobileForumRoot extends StatefulWidget {
 
 class _MobileForumRootState extends State<MobileForumRoot> {
   late final Widget _navigationPage = Builder(builder: _buildNavigationPage);
-  final _navigationFocus = FocusNode(debugLabel: 'Mobile navigation');
-  bool _navigationWasOpen = false;
   final _panelRoots = <(Object, String), Widget>{};
   final _composerDockFolds = <(Object, Object, Object), bool>{};
   (Object, Object, Object)? _dockPullVisit;
@@ -92,7 +90,6 @@ class _MobileForumRootState extends State<MobileForumRoot> {
 
   @override
   void dispose() {
-    _navigationFocus.dispose();
     _footerAction.dispose();
     _postSelection.dispose();
     _accountMenu.dispose();
@@ -152,21 +149,9 @@ class _MobileForumRootState extends State<MobileForumRoot> {
             const SingleActivator(LogicalKeyboardKey.escape):
                 shell.closeMobileSidebar,
           },
-          child: ShellSelector<bool>(
-            select: (shell) => shell.mobileNavigation.sidebarOpen,
-            builder: (context, open, child) {
-              if (_navigationWasOpen != open) {
-                _navigationWasOpen = open;
-                if (open) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (mounted && _navigationWasOpen) {
-                      _navigationFocus.requestFocus();
-                    }
-                  });
-                }
-              }
-              return Focus(focusNode: _navigationFocus, child: child!);
-            },
+          child: Focus(
+            autofocus: true,
+            debugLabel: 'Mobile navigation',
             child: MediaQuery.removePadding(
               context: context,
               removeBottom: true,
@@ -805,6 +790,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
           child: MobileHistoryGestures(
             tab: (id: selected, index: tabOrder.indexOf(selected)),
             navigationPreview: _navigationPage,
+            onOpenMenu: () => unawaited(_openForumMenu(context)),
             rebuildPreview: widget.boundary
                 ? null
                 : (context, entry) => buildMobileHistoryPreview(
@@ -1022,7 +1008,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                 label: context.l10n.openNavigation,
                 canFillRecentSlot: false,
                 canMove: false,
-                onPressed: () => unawaited(_openDockMenu(context)),
+                onPressed: () => unawaited(_openForumMenu(context)),
               ),
               for (final name in order) places[name]!,
               ?_profilePlace(context, shell: shell, instance: instance),
@@ -1152,7 +1138,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
     }
   }
 
-  Future<void> _openDockMenu(BuildContext context) => showDSheet<void>(
+  Future<void> _openForumMenu(BuildContext context) => showDSheet<void>(
     context: context,
     side: DSheetSide.bottom,
     variant: DSheetVariant.adaptiveMenu,
@@ -1471,6 +1457,7 @@ class MobileHistoryGestures extends StatelessWidget {
     required this.child,
     required this.tab,
     required this.navigationPreview,
+    required this.onOpenMenu,
     required this.rebuildPreview,
     required this.frameBuilder,
     required this.foregroundBuilder,
@@ -1480,6 +1467,7 @@ class MobileHistoryGestures extends StatelessWidget {
   /// The place the person is on, and where it stands among the places.
   final DHistoryTab tab;
   final Widget navigationPreview;
+  final VoidCallback onOpenMenu;
   final DHistoryPagePreview? Function(BuildContext context, Object entry)?
   rebuildPreview;
   final Widget Function(BuildContext context, Widget page) frameBuilder;
@@ -1518,13 +1506,14 @@ class MobileHistoryGestures extends StatelessWidget {
                 ),
           entry: sidebarOpen ? sidebarEntry : navigation.entryId,
           backSwipeAnywhere: true,
-          navigation: sidebarOpen || historyGesturesEnabled
+          navigation:
+              sidebarOpen || (historyGesturesEnabled && !navigation.canGoBack)
               ? DHistoryNavigation(
                   entry: sidebarEntry,
-                  preview: navigationPreview,
+                  preview: sidebarOpen ? navigationPreview : null,
                   onOpen: () {
                     FocusManager.instance.primaryFocus?.unfocus();
-                    shell.toggleMobileSidebar();
+                    onOpenMenu();
                   },
                 )
               : null,

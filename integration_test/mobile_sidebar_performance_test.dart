@@ -41,7 +41,7 @@ void main() {
     }
     final nativeSize = tester.view.physicalSize;
     final nativeRatio = tester.view.devicePixelRatio;
-    final shell = await pumpMobileShellFixture(
+    await pumpMobileShellFixture(
       tester,
       topics: [
         for (var id = 1; id <= 60; id++)
@@ -60,19 +60,29 @@ void main() {
     final samples = <Map<String, Object>>[];
     void collect(List<ui.FrameTiming> batch) => frames.addAll(batch);
 
+    final menu = find.byKey(const ValueKey('mobile-dock-menu-sheet'));
     Future<void> transition(bool open, bool swipe, int repeat) async {
-      expect(shell.mobileNavigation.sidebarOpen, !open);
+      expect(menu, open ? findsNothing : findsOneWidget);
       final task = TimelineTask()
         ..start(
-          'sidebar-${swipe ? 'swipe' : 'controller'}-${open ? 'open' : 'close'}',
+          'sidebar-${swipe ? 'swipe' : 'button'}-${open ? 'open' : 'close'}',
         );
       final start = Timeline.now;
       var release = start;
       if (swipe) {
         final size = nativeSize / nativeRatio;
-        final origin = Offset(open ? 2 : size.width - 2, size.height / 2);
+        final origin = open
+            ? Offset(2, size.height / 2)
+            : tester.getCenter(
+                find.descendant(
+                  of: menu,
+                  matching: find.byKey(const ValueKey('sheet-drag-handle')),
+                ),
+              );
+        Offset drag(double distance) =>
+            open ? Offset(distance, 0) : Offset(0, distance);
         final gesture = await tester.startGesture(origin);
-        await gesture.moveBy(Offset(open ? 24 : -24, 0));
+        await gesture.moveBy(drag(24));
         await binding.endOfFrame;
         final clock = Stopwatch()..start();
         var travelled = 24.0;
@@ -83,7 +93,7 @@ void main() {
                   .6 *
                   (clock.elapsedMicroseconds / 200000).clamp(0.0, 1.0);
           await gesture.moveBy(
-            Offset((next - travelled) * (open ? 1 : -1), 0),
+            drag(next - travelled),
             timeStamp: clock.elapsed,
           );
           travelled = next;
@@ -92,18 +102,18 @@ void main() {
         release = Timeline.now;
         await gesture.up(timeStamp: clock.elapsed);
       } else if (open) {
-        shell.toggleMobileSidebar();
+        await tester.tap(find.byKey(const ValueKey('mobile-dock-menu')));
       } else {
-        shell.closeMobileSidebar();
+        await tester.tapAt(const Offset(10, 100));
       }
       await tester.pumpAndSettle(const Duration(milliseconds: 16));
       final end = Timeline.now;
       task.finish();
-      expect(shell.mobileNavigation.sidebarOpen, open);
+      expect(menu, open ? findsOneWidget : findsNothing);
       expect(tester.takeException(), isNull);
       samples.add({
         'repeat': repeat,
-        'action': '${swipe ? 'swipe' : 'controller'}-${open ? 'open' : 'close'}',
+        'action': '${swipe ? 'swipe' : 'button'}-${open ? 'open' : 'close'}',
         'startUs': start,
         'endUs': end,
         'elapsedMs': (end - start) / 1000,

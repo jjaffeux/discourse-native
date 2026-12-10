@@ -171,12 +171,11 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
 
-  testWidgets('opening drawer preview includes an inert profile footer', (
+  testWidgets('the root swipe keeps the profile footer out of the menu', (
     tester,
   ) async {
     final shell = await _pumpProduction(tester, phone);
     final profile = find.byKey(UserMenuButton.avatarKey);
-    // The sidebar opens from the header corner; elsewhere a swipe goes Back.
     final header = tester.getRect(find.byKey(const ValueKey('mobile-header')));
     final open = await tester.startGesture(Offset(8, header.top + 12));
     await open.moveBy(
@@ -185,8 +184,7 @@ void main() {
     );
     await tester.pump();
     expect(shell.mobileNavigation.sidebarOpen, isFalse);
-    expect(profile, findsOneWidget);
-    expect(profile.hitTestable(), findsNothing);
+    expect(profile, findsNothing);
     await open.cancel();
     await tester.pumpAndSettle();
     expect(profile, findsNothing);

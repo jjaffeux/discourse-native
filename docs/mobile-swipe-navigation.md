@@ -1,35 +1,14 @@
 # Mobile swipe navigation
 
-The phone shell selects sidebar access or Back from the available history and the gesture's starting position.
-`DHistoryTransition` owns recognition and interactive page motion.
+On a phone, the Menu button in the dock and a completed right swipe at the root open the same adaptive bottom sheet. The sheet shows the current forum’s navigation, including Categories and Tags. The forum icon opens the forum picker.
 
 ## Gesture regions
 
-In a left-to-right layout, the sidebar corner is the first **80 logical pixels from the left** and **56 logical pixels below the top safe area**.
-The upper bounds are exclusive. When Back is available, a touch at x = 80 or y = 56 belongs to Back.
-The corner mirrors to the top-right in a right-to-left layout, along with the swipe direction.
-
-For a phone with a 44-point top safe area, the sidebar region is x = 0 through 79 and screen y = 44 through 99.
-The region covers the menu button and nearby header space without extending deep into the reader.
-The dimensions are a product choice, not an Apple or Android standard.
-Logical pixels correspond to iOS points and Android density-independent pixels, regardless of display pixel density.
-
-The shell uses these rules:
-
-- A rightward swipe starting in the corner opens the sidebar from a page that supports horizontal navigation.
-- A rightward swipe elsewhere goes back one visit. When no Back route is available, it opens the sidebar.
-- Horizontal navigation swipes are disabled while a sheet is in the foreground. Pull down, use the sheet's close control when available, or use system Back to dismiss it.
-- Opening the sidebar preserves the current visit and its Back and Forward history.
-- A leftward swipe from the trailing 48 logical pixels goes Forward, or closes an open sidebar.
-- Descendant horizontal controls keep their gestures. Board columns remain horizontally scrollable.
-
-The starting position and initial horizontal direction select the action for the whole gesture.
-Moving out of the corner cannot turn sidebar access into Back.
-Vertical scrolling, downward sheet dismissal, and multi-touch gestures do not commit horizontal navigation.
-Travel of 64 logical pixels or a forward flick commits the action. Short drags and cancelled gestures restore the current page.
-Reduced motion preserves these actions without moving the page.
-A topic that rose over the header is drawn at that height during the swipe. Arriving, it covers the header as it slides in. Revealed by Back, it covers the header only where the departing page has left.
-The menu button and existing Back controls remain available.
+- Swipe right across a root page to open Menu. The page, header, and dock stay in place until release. More than 90 logical pixels of travel or a flick faster than 500 logical pixels per second opens the sheet.
+- With a previous visit, swipe right to go Back. Swipe left from the trailing 48 logical pixels to go Forward. History swipes commit at 64 logical pixels or with a flick.
+- Right-to-left layouts mirror these directions. Descendant horizontal controls keep their gestures.
+- A cancelled swipe leaves the current page in place. Opening and dismissing Menu preserves the selected tab, current visit, and Forward history.
+- Foreground sheets own dismissal. Use the sheet handle, system Back, or Escape to dismiss Menu.
 
 ## Desktop trackpad
 
@@ -44,30 +23,8 @@ The region listens beside the gesture arena rather than joining it, so scrolling
 A horizontal `Scrollable` under the pointer keeps the swipe for as long as it has room in that direction. Only travel it cannot take counts.
 Web views keep the swipe natively, so it never becomes a pan. On macOS `MainFlutterWindow` hands a gesture that starts over one to the web view's reader as a vertical scroll. On Linux the web view is a GTK overlay that receives its own scroll events.
 
-## Research and rationale
-
-Sources checked on October 28, 2026:
-
-- [Apple's gesture guidance](https://developer.apple.com/design/human-interface-guidelines/gestures) treats side swipes as a navigation shortcut alongside a Back button. It recommends predictable behavior, direct feedback, and avoiding conflicts with system gestures.
-- [Slack's workspace-switching instructions](https://slack.com/help/articles/1500002200741-Switch-between-workspaces) describe swiping right from Home to reach the workspace list.
-- [Telegram's FAQ](https://www.telegram.org/faq) describes swiping right in the Android chat list to open the app menu.
-- [Android's gesture-navigation guidance](https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav) reserves inward swipes at either physical edge for system Back. It describes selective gesture exclusions for conflicting controls.
-
-Slack and Telegram establish a precedent for rightward access to navigation at a list root.
-These sources do not specify a shared top-left rectangle or a split between corner navigation and Back across the rest of the page.
-The 80 by 56 corner makes that split explicit in this app. Its width allows a start near the menu button without requiring the exact physical edge.
-Keeping Back across ordinary content makes the gesture usable away from Android's system edge region.
-The app does not add system gesture exclusions. Android may handle a swipe beginning at the physical edge as system Back.
-Start near the menu button, inside the app, to use the sidebar shortcut.
-
 ## Ownership and verification
 
-`DHistoryNavigation` supplies a navigation entry, an inert live preview, and an open callback.
-`backSwipeAnywhere` enables Back across the `DHistoryTransition` frame, with sidebar access across the same frame when Back is unavailable.
-The phone shell supplies these options and routes completed gestures through its existing history controller.
-When a sheet is in the foreground, the shell disables the gesture destinations and keeps the previous visit available as the dismissal underlay.
-`DSheetViewport` owns downward dismissal.
-Plugins do not need to implement their own navigation gestures.
+The phone shell supplies `DHistoryNavigation.onOpen` at the history root. `DHistoryTransition` recognizes the swipe and invokes the callback on release. The dock uses the same sheet presenter. Reading sheets keep their previous visit available as a dismissal underlay.
 
-The component styleguide's **History transition** example demonstrates corner navigation and sidebar access at the history root.
-Focused widget coverage lives in `test/d_history_transition_test.dart`, `test/mobile_shell_test.dart`, `test/mobile_topic_sheet_test.dart`, `test/mobile_chat_sheet_test.dart`, and `test/plugins/boards/boards_sheet_test.dart`.
+Widget coverage lives in `test/d_history_transition_test.dart`, `test/mobile_shell_test.dart`, and `test/mobile_navigation_transitions_test.dart`.

@@ -297,6 +297,53 @@ void main() {
     );
   }
 
+  for (final direction in TextDirection.values) {
+    testWidgets(
+      'a root menu accepts a short flick and yields to Back in $direction',
+      (tester) async {
+        var menus = 0;
+        var backs = 0;
+        const page = SizedBox.expand(key: ValueKey('menu-swipe-page'));
+        Future<void> pumpPage({required bool atRoot}) => tester.pumpWidget(
+          MaterialApp(
+            home: Directionality(
+              textDirection: direction,
+              child: DHistoryTransition(
+                history: 'journey',
+                entry: atRoot ? 'root' : 'child',
+                previousEntry: atRoot ? null : 'root',
+                onBack: atRoot ? null : () => backs++,
+                backSwipeAnywhere: true,
+                navigation: DHistoryNavigation(
+                  entry: 'menu',
+                  onOpen: () => menus++,
+                ),
+                child: page,
+              ),
+            ),
+          ),
+        );
+        await pumpPage(atRoot: true);
+        final rtl = direction == TextDirection.rtl;
+        final bounds = tester.getRect(find.byWidget(page));
+        final corner = Offset(
+          rtl ? bounds.right - 10 : bounds.left + 10,
+          bounds.top + 10,
+        );
+        await tester.flingFrom(corner, Offset(rtl ? -60 : 60, 0), 1000);
+        await tester.pumpAndSettle();
+        expect(menus, 1);
+        expect(backs, 0);
+        await pumpPage(atRoot: false);
+        await tester.pumpAndSettle();
+        await tester.dragFrom(corner, Offset(rtl ? -140 : 140, 0));
+        await tester.pumpAndSettle();
+        expect(menus, 1);
+        expect(backs, 1);
+      },
+    );
+  }
+
   Future<_SnapshotHarnessState> pumpSnapshot(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 600));
     addTearDown(() => tester.binding.setSurfaceSize(null));

@@ -225,13 +225,16 @@ void main() {
       final shell = await _pumpPhone(tester);
       shell.selectMobilePanel('chat');
       await tester.pumpAndSettle();
-      expect(inDrawer(find.text('Channel 1', skipOffstage: false)), findsOne);
+      expect(
+        inDrawer(find.text('Channel 1', skipOffstage: false)),
+        findsNothing,
+      );
 
       for (var event = 0; event < 10; event++) {
         _readCredit(20, 3 + event);
         await tester.pump(const Duration(milliseconds: 16));
       }
-      // Nobody can see the drawer's copy, so it has not followed the counts.
+      // The phone menu does not mount a second channel list.
       expect(inDrawer(chip), findsNothing);
 
       shell.toggleMobileSidebar();

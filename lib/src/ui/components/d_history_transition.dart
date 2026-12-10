@@ -33,19 +33,21 @@ final class DHistoryTabClipper extends CustomClipper<RRect> {
       borderRadius != oldClipper.borderRadius || insets != oldClipper.insets;
 }
 
-/// A navigation surface revealed over the whole frame, including its chrome.
+/// A navigation action available from the history root. Without a [preview],
+/// the page stays still until release and [onOpen] can present a menu sheet.
+/// A live [preview] reveals a navigation surface over the whole frame.
 /// Keep it supplied while open, with [entry] equal to the transition's entry.
 /// The transition retains [preview] as the live navigation surface in both
 /// states. Keep the reading page in [DHistoryTransition.child].
 final class DHistoryNavigation {
   const DHistoryNavigation({
     required this.entry,
-    required this.preview,
+    this.preview,
     required this.onOpen,
   });
 
   final Object entry;
-  final Widget preview;
+  final Widget? preview;
   final VoidCallback onOpen;
 }
 
@@ -184,8 +186,8 @@ class DHistoryTransition extends StatefulWidget {
   final Widget child;
 
   /// The top leading 80 by 56 logical pixels of this gesture surface open
-  /// navigation. Mount below the system safe area. The destination is selected
-  /// at touch-down and stays fixed until release, including outside the corner.
+  /// navigation when it has a live preview. Mount below the system safe area.
+  /// The touch-down position selects the destination for the whole gesture.
   /// RTL mirrors the corner and swipe direction. This takes priority over Back.
   /// When Back is unavailable, its gesture region also opens navigation.
   final DHistoryNavigation? navigation;
@@ -325,6 +327,8 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
   bool get _back => _swipe?.direction.isBack ?? false;
   bool get _openingNavigation =>
       _swipe?.direction == _HistoryDirection.openNavigation;
+  bool get _openingMenu =>
+      _openingNavigation && widget.navigation?.preview == null;
   double get _sign => _back != _rtl ? 1 : -1;
   bool get _navigationOpen => widget.navigation?.entry == widget.entry;
   bool get _navigationTransition =>
@@ -618,13 +622,18 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
   }
 
   bool _navigationOrigin(Offset position) {
-    if (widget.navigation == null || _navigationOpen) return false;
+    final navigation = widget.navigation;
+    if (navigation == null || _navigationOpen) return false;
     final leading = _rtl ? _gestureWidth - position.dx : position.dx;
+    final inBackRegion = widget.backSwipeAnywhere || leading <= _edgeWidth;
+    if (navigation.preview == null) {
+      return widget.previousEntry == null && inBackRegion;
+    }
     return (position.dy >= 0 &&
             position.dy < _navigationCorner.height &&
             leading < _navigationCorner.width) ||
         ((widget.previousEntry == null || widget.onBack == null) &&
-            (widget.backSwipeAnywhere || leading <= _edgeWidth));
+            inBackRegion);
   }
 
   _HistoryDirection? _directionAt(Offset origin, double distance) {
@@ -654,6 +663,15 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
     if (entry == null) return;
     setState(() {
       if (_handingOff) _resetGesture();
+      if (direction == _HistoryDirection.openNavigation &&
+          widget.navigation!.preview == null) {
+        _swipe = _HistorySwipe(
+          direction: direction,
+          entry: entry,
+          animated: false,
+        );
+        return;
+      }
       final preview = _previews[entry];
       final image = _navigationOpen ? preview?.frame?.image : preview?.image;
       final motion = !MediaQuery.disableAnimationsOf(context);
@@ -700,6 +718,10 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
     final swipe = _swipe;
     if (swipe == null || swipe.settling) return;
     final velocity = (details.primaryVelocity ?? 0) * _sign;
+    if (_openingMenu) {
+      unawaited(_settle(swipe.distance > 90 || velocity > 500));
+      return;
+    }
     final commit = velocity.abs() >= 650
         ? velocity > 0 && swipe.distance > 0
         : swipe.distance >= _commitDistance;
@@ -746,7 +768,7 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
         : null;
     // A sidebar changes tabIndex as well as entry. The drag has already carried
     // it into place, so its committed update must not start another animation.
-    _committedEntry = navigate != null ? swipe.entry : null;
+    _committedEntry = navigate != null && !_openingMenu ? swipe.entry : null;
     final departure = navigate == null ? null : _navigationDeparture;
     if (departure != null) _navigationDeparture = null;
     setState(_resetGesture);
@@ -973,8 +995,10 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
     builder: (context, constraints) {
       final width = constraints.maxWidth;
       final navigationSurface = switch (widget.navigation) {
-        final navigation? => RepaintBoundary(child: navigation.preview),
-        null => null,
+        DHistoryNavigation(preview: final preview?) => RepaintBoundary(
+          child: preview,
+        ),
+        _ => null,
       };
       final movingPage = AnimatedBuilder(
         animation: _progress,

@@ -3343,9 +3343,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('system Back closes navigation before leaving the topic', (
-    tester,
-  ) async {
+  _mobileTest('a topic sheet keeps its own dismissal gesture', (tester) async {
     final shell = await pumpMobileShellFixture(tester);
     await tester.tap(find.byKey(const ValueKey('topic-card-7')));
     await tester.pumpAndSettle();
@@ -3354,9 +3352,7 @@ void main() {
     expect(shell.canPopContent, isTrue);
     await tester.dragFrom(const Offset(12, 35), const Offset(180, 0));
     await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(shell.mobileNavigation.sidebarOpen, isFalse);
+    expect(find.byKey(const ValueKey('mobile-dock-menu-sheet')), findsNothing);
     expect(shell.mobileNavigation.entryId, same(visit));
     expect(shell.currentContent?.topicId, 7);
     expect(_bar, findsOneWidget);
@@ -6436,12 +6432,11 @@ void main() {
     for (final y in [surface.top + 1, surface.top + 55]) {
       await tester.dragFrom(Offset(surface.left + 1, y), const Offset(120, 0));
       await tester.pumpAndSettle();
-      expect(shell.mobileNavigation.sidebarOpen, isTrue);
-      expect(_header, findsNothing);
-      await tester.dragFrom(
-        Offset(surface.right - 1, y),
-        const Offset(-120, 0),
+      expect(
+        find.byKey(const ValueKey('mobile-dock-menu-sheet')),
+        findsOneWidget,
       );
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(shell.mobileNavigation.sidebarOpen, isFalse);
       expect(tester.getRect(_header), header);
@@ -6450,198 +6445,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('sidebar header and container follow and reverse the reveal', (
+  _mobileTest('a short or cancelled root swipe leaves the page in place', (
     tester,
   ) async {
-    await _loadChromeCaptureFonts(tester);
-    tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
     final shell = await pumpMobileShellFixture(tester);
-    if (const bool.fromEnvironment('captureMobileChrome')) {
-      await shell.forumSettings.setThemeMode(_site, AppThemeMode.dark);
-      await shell.forumSettings.setThemes(
-        _site,
-        ForumThemePreferences.preset('dracula'),
-      );
-      await shell.forumSettings.setShared(
-        shell.forumSettings.shared.copyWith(
-          font: ForumFont.lato,
-          interfaceFont: ForumFont.lato,
-        ),
-      );
-      await tester.pumpAndSettle();
-    }
-    final header = tester.getRect(_header);
     final panel = find.byKey(const ValueKey('mobile-content-panel'));
-    final resting = tester.getRect(panel);
-    final page = tester.element(panel);
-    final gesture = await tester.startGesture(Offset(1, header.top + 12));
-    var step = 0;
-    for (final fraction in [.2, .6, .35]) {
-      await gesture.moveTo(
-        Offset(1 + phone.width * fraction, header.top + 12),
-        timeStamp: Duration(milliseconds: ++step * 200),
-      );
-      await tester.pump();
-      expect(
-        tester.getRect(_header).top,
-        closeTo(header.top - header.height * fraction, .01),
-      );
-      expect(
-        tester.getRect(panel).top,
-        closeTo(resting.top - header.height * fraction, .01),
-      );
-      expect(
-        tester.getRect(panel).height,
-        closeTo(resting.height + header.height * fraction, .01),
-      );
-      expect(tester.getRect(panel).bottom, closeTo(resting.bottom, .01));
-      expect(tester.getRect(_header).left, header.left);
-      expect(tester.getRect(_header).width, header.width);
-      expect(
-        tester
-            .widget<Opacity>(
-              find.byKey(const ValueKey('mobile-header-opacity')),
-            )
-            .opacity,
-        closeTo(1 - fraction, .001),
-      );
-      await _captureChrome(tester, 'sidebar-reveal-$fraction');
-      final held = tester.getRect(panel);
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.getRect(panel), held);
-    }
-    await gesture.cancel();
-    await tester.pumpAndSettle();
-    expect(tester.getRect(_header), header);
-    expect(tester.getRect(panel), resting);
-    expect(tester.element(panel), same(page));
-
-    await _toggleNavigation(tester);
-    await tester.pumpAndSettle();
-    expect(shell.mobileNavigation.sidebarOpen, isTrue);
-    await _toggleNavigation(tester);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
-    expect(
-      find.descendant(of: _header, matching: find.text('Latest topics')),
-      findsOneWidget,
-    );
-    final closingHeader = tester.getRect(_header);
-    final closingPanel = tester.getRect(panel);
-    expect(closingHeader.top, greaterThan(header.top - header.height));
-    expect(closingHeader.top, lessThan(header.top));
-    expect(closingHeader.left, header.left);
-    expect(closingHeader.width, header.width);
-    final reveal = (header.top - closingHeader.top) / header.height;
-    expect(
-      tester
-          .widget<Opacity>(find.byKey(const ValueKey('mobile-header-opacity')))
-          .opacity,
-      closeTo(1 - reveal, .001),
-    );
-    expect(closingPanel.top, closeTo(closingHeader.bottom + 6, .01));
-    expect(closingPanel.bottom, closeTo(resting.bottom, .01));
-    await _captureChrome(tester, 'sidebar-toggle-closing');
-    await tester.pumpAndSettle();
-    expect(tester.getRect(_header), header);
-    expect(tester.getRect(panel), resting);
-    expect(tester.element(panel), same(page));
-    if (const bool.fromEnvironment('captureMobileChrome')) {
-      for (final direction in ['open', 'close']) {
-        await _captureChrome(tester, 'sidebar-toggle-$direction-00');
-        await _toggleNavigation(tester);
-        await tester.pump();
-        for (var frame = 1; frame <= 10; frame++) {
-          await tester.pump(const Duration(milliseconds: 30));
-          await _captureChrome(
-            tester,
-            'sidebar-toggle-$direction-${frame.toString().padLeft(2, '0')}',
-          );
-        }
-        await tester.pumpAndSettle();
-      }
-    }
-    expect(tester.takeException(), isNull);
-  });
-
-  _mobileTest(
-    'reduced motion keeps sidebar header and container changes instant',
-    (tester) async {
-      final shell = await pumpMobileShellFixture(tester);
-      await shell.appSettings.setReduceMotion(true);
+    final sheet = find.byKey(const ValueKey('mobile-dock-menu-sheet'));
+    final visit = shell.mobileNavigation.entryId;
+    for (final reduceMotion in [false, true]) {
+      await shell.appSettings.setReduceMotion(reduceMotion);
       await tester.pumpAndSettle();
       final header = tester.getRect(_header);
-      final panel = find.byKey(const ValueKey('mobile-content-panel'));
-      final resting = tester.getRect(panel);
-      final gesture = await tester.startGesture(Offset(1, header.top + 12));
-      await gesture.moveBy(
-        const Offset(120, 0),
-        timeStamp: const Duration(milliseconds: 200),
-      );
-      await tester.pump();
-      expect(tester.getRect(_header), header);
-      expect(tester.getRect(panel), resting);
-      await gesture.up();
-      await tester.pumpAndSettle();
-      expect(shell.mobileNavigation.sidebarOpen, isTrue);
-      expect(_header, findsNothing);
-      await _toggleNavigation(tester);
-      await tester.pumpAndSettle();
-      expect(tester.getRect(_header), header);
-      expect(tester.getRect(panel), resting);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  _mobileTest('sidebar fades in for swipes and programmatic opens', (
-    tester,
-  ) async {
-    final shell = await pumpMobileShellFixture(tester);
-    double sidebarOpacity() => tester
-        .widgetList<Opacity>(
-          find.ancestor(
-            of: find.byType(InstanceRail),
-            matching: find.byType(Opacity),
-          ),
-        )
-        .fold(1, (opacity, widget) => opacity * widget.opacity);
-
-    const start = Offset(1, 400);
-    final gesture = await tester.startGesture(start);
-    await gesture.moveBy(
-      const Offset(40, 0),
-      timeStamp: const Duration(milliseconds: 200),
-    );
-    await tester.pump();
-    var step = 1;
-    for (final (progress, opacity) in <(double, Matcher)>[
-      (0, equals(0)),
-      (.02, inExclusiveRange(0, .05)),
-      (.5, inExclusiveRange(.1, .5)),
-      (.9, greaterThan(.5)),
-      (.3, inExclusiveRange(0, .3)),
-      (0, equals(0)),
-    ]) {
-      await gesture.moveTo(
-        start + Offset(phone.width * progress, 0),
-        timeStamp: Duration(milliseconds: ++step * 200),
-      );
-      await tester.pump();
-      expect(sidebarOpacity(), opacity, reason: 'reveal $progress');
+      final dock = tester.getRect(_bar);
+      final page = tester.getRect(panel);
+      for (final cancel in [false, true]) {
+        final gesture = await tester.startGesture(page.center);
+        await gesture.moveBy(
+          Offset(cancel ? 150 : 75, 0),
+          timeStamp: const Duration(milliseconds: 400),
+        );
+        await tester.pump();
+        expect(sheet, findsNothing);
+        expect(tester.getRect(_header), header);
+        expect(tester.getRect(_bar), dock);
+        expect(tester.getRect(panel), page);
+        expect(find.byType(InstanceRail, skipOffstage: false), findsNothing);
+        if (cancel) {
+          await gesture.cancel();
+        } else {
+          await gesture.up(timeStamp: const Duration(milliseconds: 800));
+        }
+        await tester.pumpAndSettle();
+        expect(sheet, findsNothing);
+        expect(shell.mobileNavigation.entryId, same(visit));
+      }
     }
-    await gesture.cancel();
-    await tester.pumpAndSettle();
-    expect(shell.mobileNavigation.sidebarOpen, isFalse);
-
-    await _toggleNavigation(tester);
-    await tester.pump();
-    expect(sidebarOpacity(), 0);
-    await tester.pump(const Duration(milliseconds: 80));
-    expect(sidebarOpacity(), inExclusiveRange(0, 1));
-    await tester.pumpAndSettle();
-    expect(sidebarOpacity(), 1);
-    expect(shell.mobileNavigation.sidebarOpen, isTrue);
-    expect(tester.takeException(), isNull);
   });
 
   _mobileTest('outgoing sidebar fades before a return finishes and reverses', (
@@ -6859,90 +6697,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest(
-    'sidebar swipe moves the tab bar with the finger in both directions',
-    (tester) async {
-      tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
-      final shell = await pumpMobileShellFixture(tester);
-      final header = tester.getRect(_header);
-      final bar = tester.getRect(_bar);
-      final page = tester.getSize(
-        find.byKey(const ValueKey('mobile-content-panel')),
-      );
-      final travel = DMobileDockGeometry.of(tester.element(_bar)).footerExtent;
-
-      for (final opening in [true, false]) {
-        for (final cancel in [true, false]) {
-          final start = Offset(
-            opening ? 1 : phone.width - 1,
-            opening ? header.top + 12 : 400,
-          );
-          final gesture = await tester.startGesture(start);
-          var step = 0;
-          for (final fraction in [.2, .6, .35]) {
-            await gesture.moveTo(
-              start + Offset(phone.width * fraction * (opening ? 1 : -1), 0),
-              timeStamp: Duration(milliseconds: ++step * 200),
-            );
-            await tester.pump();
-            final hidden = opening ? fraction : 1 - fraction;
-            expect(
-              tester.getTopLeft(_bar).dy,
-              closeTo(bar.top + travel * hidden, .01),
-            );
-            expect(tester.getRect(_bar).left, bar.left);
-            expect(tester.getRect(_header).left, closeTo(header.left, .01));
-            expect(
-              tester.getRect(_header).top,
-              closeTo(header.top - header.height * hidden, .01),
-            );
-            if (opening) {
-              expect(
-                tester.getSize(
-                  find.byKey(const ValueKey('mobile-content-panel')),
-                ),
-                Size(page.width, page.height + header.height * fraction),
-              );
-              expect(
-                tester.getRect(_header).top,
-                closeTo(header.top - header.height * fraction, .01),
-              );
-            }
-            // Holding the finger still must hold the bar at the same position.
-            final held = tester.getRect(_bar);
-            await tester.pump(const Duration(milliseconds: 100));
-            expect(tester.getRect(_bar), held);
-          }
-          if (cancel) {
-            await gesture.cancel();
-          } else {
-            await gesture.up();
-          }
-          final open = cancel ? !opening : opening;
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 32));
-          final settlingTop = tester.getTopLeft(_bar).dy;
-          final releaseTop = bar.top + travel * (opening ? .35 : .65);
-          if (open) {
-            expect(settlingTop, greaterThan(releaseTop));
-            expect(settlingTop, lessThan(bar.top + travel));
-          } else {
-            expect(settlingTop, lessThan(releaseTop));
-            expect(settlingTop, greaterThan(bar.top));
-          }
-          await tester.pumpAndSettle();
-          expect(shell.mobileNavigation.sidebarOpen, open);
-          if (open) {
-            expect(_bar, findsNothing);
-          } else {
-            expect(tester.getRect(_bar), bar);
-          }
-        }
-      }
-      expect(tester.takeException(), isNull);
-    },
-  );
-
   _mobileTest('content swipes open navigation across mobile root tabs', (
     tester,
   ) async {
@@ -6968,60 +6722,24 @@ void main() {
       final panel = tester.element(
         find.byKey(const ValueKey('mobile-content-panel')),
       );
-      final navigationPage = find.byKey(
-        const ValueKey('mobile-navigation-page'),
-        skipOffstage: false,
-      );
-      final navigationElement = tester.element(navigationPage);
-      expect(find.byType(InstanceRail), findsNothing);
-
+      final sheet = find.byKey(const ValueKey('mobile-dock-menu-sheet'));
       final open = await tester.startGesture(const Offset(160, 400));
-      await open.moveBy(
-        const Offset(120, 0),
-        timeStamp: const Duration(milliseconds: 200),
-      );
+      await open.moveBy(const Offset(120, 0));
       await tester.pump();
-      expect(shell.mobileNavigation.sidebarOpen, isFalse);
-      expect(find.byType(InstanceRail), findsOneWidget);
-      expect(find.text('Forum'), findsOneWidget);
-      expect(tester.element(navigationPage), same(navigationElement));
-      expect(tester.getRect(_header).left, closeTo(header.left, .01));
+      expect(tester.getRect(_header), header);
+      expect(sheet, findsNothing);
+      expect(find.byType(InstanceRail), findsNothing);
       await open.up();
-      await tester.pump();
-      await tester.pump(DMotion.change);
-      expect(shell.mobileNavigation.sidebarOpen, isTrue);
-      expect(find.byKey(const ValueKey('history-incoming-tab')), findsNothing);
-      expect(find.byKey(const ValueKey('history-outgoing-tab')), findsNothing);
-      expect(tester.element(navigationPage), same(navigationElement));
       await tester.pumpAndSettle();
-      expect(shell.mobileNavigation.sidebarOpen, isTrue, reason: tab);
-      expect(find.byType(InstanceRail), findsOneWidget);
-      expect(_bar, findsNothing);
-
-      final page = tester.getRect(
-        find.byKey(const ValueKey('mobile-navigation-page')),
+      expect(sheet, findsOneWidget, reason: tab);
+      expect(
+        find.descendant(of: sheet, matching: find.text('Topics')),
+        findsOneWidget,
       );
-      final close = await tester.startGesture(Offset(page.right - 4, 400));
-      await close.moveBy(
-        const Offset(-120, 0),
-        timeStamp: const Duration(milliseconds: 200),
-      );
-      await tester.pump();
-      expect(shell.mobileNavigation.sidebarOpen, isTrue);
-      final preview = find.byKey(const ValueKey('history-frame-preview'));
-      expect(preview, findsOneWidget);
-      expect(tester.getSize(preview).height, phone.height);
-      expect(tester.getRect(_header).left, header.left);
-      expect(tester.getRect(_header).top, lessThan(header.top));
-      await close.up();
-      await tester.pump();
-      await tester.pump(DMotion.change);
-      expect(shell.mobileNavigation.sidebarOpen, isFalse);
-      expect(find.byKey(const ValueKey('history-incoming-tab')), findsNothing);
-      expect(find.byKey(const ValueKey('history-outgoing-tab')), findsNothing);
+      expect(find.byType(InstanceRail), findsNothing);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(tester.element(navigationPage), same(navigationElement));
-      expect(shell.mobileNavigation.sidebarOpen, isFalse, reason: tab);
+      expect(sheet, findsNothing);
       expect(shell.mobileNavigation.tab.name, tab);
       expect(shell.mobileNavigation.historyId, same(history));
       expect(shell.mobileNavigation.entryId, same(visit));
@@ -7037,59 +6755,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('rail stays inside the viewport during swipes', (tester) async {
-    final shell = await pumpMobileShellFixture(
-      tester,
-      size: const Size(320, 844),
-    );
-    for (final width in [320.0, 600.0]) {
-      tester.view.physicalSize = Size(width, 844);
-      await tester.pumpAndSettle();
-      final header = tester.getRect(_header);
-
-      void expectRailInsideViewport() {
-        for (final finder in [
-          find.byType(InstanceRail),
-          find.byKey(const ValueKey('add-instance-rail-button')),
-        ]) {
-          final box = tester.renderObject<RenderBox>(finder);
-          final left = box.localToGlobal(Offset.zero).dx;
-          final right = box.localToGlobal(Offset(box.size.width, 0)).dx;
-          expect(left, greaterThanOrEqualTo(-.001));
-          expect(right, lessThan(width));
-        }
-        expect(tester.getRect(_header).left, header.left);
-      }
-
-      for (final open in [true, false]) {
-        for (final cancel in [true, false]) {
-          final gesture = await tester.startGesture(
-            Offset(open ? 1 : width - 1, open ? header.top + 12 : 400),
-          );
-          for (final fraction in [.1, .45, .8]) {
-            await gesture.moveTo(
-              Offset(
-                open ? 1 + width * fraction : width - 1 - width * fraction,
-                open ? header.top + 12 : 400,
-              ),
-            );
-            await tester.pump();
-            expectRailInsideViewport();
-          }
-          if (cancel) {
-            await gesture.cancel();
-          } else {
-            await gesture.up();
-          }
-          await tester.pumpAndSettle();
-          expect(shell.mobileNavigation.sidebarOpen, cancel ? !open : open);
-        }
-      }
-      expect(tester.takeException(), isNull);
-    }
-  });
-
-  _mobileTest('rail swipes preserve Back and Forward visits', (tester) async {
+  _mobileTest('opening Menu at the root preserves Forward visits', (
+    tester,
+  ) async {
     final shell = await pumpMobileShellFixture(tester);
     final root = shell.mobileNavigation.entryId;
     await tester.tap(find.byKey(const ValueKey('topic-card-7')));
@@ -7129,9 +6797,12 @@ void main() {
     expect(shell.currentContent?.id, 'latest');
     expect(shell.canForwardContent, isTrue);
     await swipe(false, sidebar: true);
-    expect(shell.mobileNavigation.sidebarOpen, isTrue);
-    await swipe(true);
-    expect(shell.mobileNavigation.sidebarOpen, isFalse);
+    expect(
+      find.byKey(const ValueKey('mobile-dock-menu-sheet')),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(shell.mobileNavigation.entryId, same(root));
     expect(shell.currentContent?.id, 'latest');
     expect(shell.canForwardContent, isTrue);
@@ -7187,9 +6858,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('chat badge updates retain mobile sidebar roots and previews', (
-    tester,
-  ) async {
+  _mobileTest('chat badge updates keep the drawer unmounted', (tester) async {
     late FakeDiscourseApi api;
     final shell = await pumpMobileShellFixture(
       tester,
@@ -7197,21 +6866,11 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('topic-card-7')));
     await tester.pumpAndSettle();
-    final sidebars = find
-        .byType(InstanceSidebar, skipOffstage: false)
-        .evaluate()
-        .toList();
-    expect(sidebars, isNotEmpty);
-    final preview = tester
-        .widget<MobileHistoryGestures>(find.byType(MobileHistoryGestures))
-        .navigationPreview;
-    final rebuilt = <Element>{};
-    final previous = debugOnRebuildDirtyWidget;
-    debugOnRebuildDirtyWidget = (element, builtOnce) {
-      if (sidebars.contains(element)) rebuilt.add(element);
-      previous?.call(element, builtOnce);
-    };
-    addTearDown(() => debugOnRebuildDirtyWidget = previous);
+    final drawer = find.byKey(
+      const ValueKey('mobile-navigation-panel'),
+      skipOffstage: false,
+    );
+    expect(drawer, findsNothing);
     api.chatChannelsBySite[_site] = const ChatChannels(
       public: [
         ChatChannel(
@@ -7229,17 +6888,7 @@ void main() {
       find.byKey(const ValueKey('chat-mobile-unread-badge')),
       findsOneWidget,
     );
-    expect(
-      rebuilt,
-      isEmpty,
-      reason: 'A dock badge must not rebuild retained sidebar roots',
-    );
-    expect(
-      tester
-          .widget<MobileHistoryGestures>(find.byType(MobileHistoryGestures))
-          .navigationPreview,
-      same(preview),
-    );
+    expect(drawer, findsNothing);
     api.chatChannelsBySite[_site] = const ChatChannels(
       public: [
         ChatChannel(
@@ -7283,7 +6932,6 @@ void main() {
         .byType(InstanceSidebar, skipOffstage: false)
         .evaluate()
         .toList();
-    expect(panels, isNotEmpty);
     final chrome = {
       ...subtree(_header),
       ...subtree(_bar),

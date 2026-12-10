@@ -14,7 +14,6 @@ import 'package:discourse_native/src/plugins/chat/chat_plugin_data.dart';
 import 'package:discourse_native/src/shell/instance_sidebar.dart';
 import 'package:discourse_native/src/shell/mobile_navigation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -79,40 +78,25 @@ void main() {
   );
 
   testWidgets(
-    'sidebar swipe retains its painted controls',
+    'a root swipe leaves the drawer unmounted',
     (tester) async {
       await pumpMobileShellFixture(tester);
       final gesture = await tester.startGesture(const Offset(2, 400));
-      await gesture.moveBy(const Offset(100, 0));
+      await gesture.moveBy(const Offset(120, 0));
+      await tester.pump();
+      expect(
+        find.byKey(
+          const ValueKey('mobile-navigation-panel'),
+          skipOffstage: false,
+        ),
+        findsNothing,
+      );
+      await gesture.up();
       await tester.pumpAndSettle();
-      final artwork = find
-          .descendant(
-            of: _panel,
-            matching: find.byWidgetPredicate((w) => w is RenderObjectWidget),
-          )
-          .evaluate()
-          .map((e) => (e as RenderObjectElement).renderObject)
-          .where((object) => !object.isRepaintBoundary)
-          .toSet();
-      expect(artwork, isNotEmpty);
-      final previous = debugOnProfilePaint;
-      var paints = 0;
-      debugOnProfilePaint = (object) {
-        previous?.call(object);
-        if (artwork.contains(object)) paints++;
-      };
-      try {
-        for (var frame = 0; frame < 8; frame++) {
-          await gesture.moveBy(const Offset(8, 0));
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        expect(paints, 0);
-        await gesture.cancel();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      } finally {
-        debugOnProfilePaint = previous;
-      }
+      expect(
+        find.byKey(const ValueKey('mobile-dock-menu-sheet')),
+        findsOneWidget,
+      );
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.android,
