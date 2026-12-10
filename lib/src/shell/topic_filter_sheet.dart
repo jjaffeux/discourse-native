@@ -418,6 +418,10 @@ extension _TopicFilterSheet on _TopicFilterInputState {
     final searchPicker = widget.returnToSearch != null;
     final phoneScopePicker = _phoneScopePicker;
     final phoneTags = _phoneTagPicker;
+    final loadingTags =
+        phoneTags &&
+        _scopeSearchText.text.isEmpty &&
+        (widget.optionsLoading || !filter.hasReceivedSuggestions);
     final tagsInFooter = searchPicker && _isTagStage;
     final tagRows = phoneTags || tagsInFooter;
     final selectedTags = tagRows ? _sheetTags : const <String>[];
@@ -450,7 +454,10 @@ extension _TopicFilterSheet on _TopicFilterInputState {
               .firstOrNull
         : null;
     final groups = <String, List<TopicFilterSuggestion>>{};
-    for (final suggestion in filter.suggestions) {
+    final suggestions = loadingTags
+        ? const <TopicFilterSuggestion>[]
+        : filter.suggestions;
+    for (final suggestion in suggestions) {
       if (phoneCategories &&
           (suggestion.categoryUp || suggestion.name.startsWith('=category:'))) {
         continue;
@@ -879,8 +886,11 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                 unawaited(filter.openSuggestions());
               },
             ),
-          if (!(option?.type == 'date' &&
-              (_activeMenuField == null || _menuDateSelected)))
+          if ((!loadingTags ||
+                  selectedTags.isNotEmpty ||
+                  selectedGroup != null) &&
+              !(option?.type == 'date' &&
+                  (_activeMenuField == null || _menuDateSelected)))
             Flexible(
               child: DCommandList<String>(
                 lazy: phoneScopePicker && widget.onlyKey == 'category',
@@ -1047,10 +1057,12 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                           ),
                       ],
                     ),
-                  DCommandEmpty(child: Text(context.l10n.noResultsFound)),
+                  if (!loadingTags)
+                    DCommandEmpty(child: Text(context.l10n.noResultsFound)),
                 ],
               ),
             ),
+          if (loadingTags) const Expanded(child: TagSearchSkeleton()),
         ],
       ),
     );

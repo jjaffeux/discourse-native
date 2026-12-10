@@ -198,15 +198,22 @@ extension _TopicFilterMenuSuggestions on TopicFilterSuggestions {
         tagValues,
         groupValues: groupValues,
       );
+      final rankedOpening = waitForRankedTags && value.isEmpty;
       await Future.wait([
         () async {
           tagValues = await _tagValues(value);
-          onPartialResults?.call(project());
+          if (!rankedOpening || tagValues.isNotEmpty) {
+            onPartialResults?.call(project());
+          }
         }(),
         if (field.options.any((option) => option.type == 'tag_group'))
           () async {
             groupValues = await tagGroups(value);
-            onPartialResults?.call(project());
+            // On first open, groups sit below ranked tags. Publish them with
+            // the tags so a faster group lookup cannot displace visible rows.
+            if (!rankedOpening) {
+              onPartialResults?.call(project());
+            }
           }(),
       ]);
       return project();

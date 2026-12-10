@@ -16,6 +16,7 @@ import 'shell_scope.dart';
 import 'topic_filter_controller.dart';
 import 'topic_filter_scope.dart';
 import 'topic_scope_picker.dart';
+import 'tag_search_skeleton.dart';
 
 part 'topic_filter_sheet.dart';
 
@@ -52,6 +53,7 @@ class TopicFilterInput extends StatefulWidget {
     this.onScopeChanged,
     this.controller,
     this.onSuggestionsReady,
+    this.optionsLoading = false,
     this.returnToSearch,
   });
 
@@ -78,6 +80,7 @@ class TopicFilterInput extends StatefulWidget {
   final ValueChanged<String>? onScopeChanged;
   final TopicFilterInputController? controller;
   final VoidCallback? onSuggestionsReady;
+  final bool optionsLoading;
   final VoidCallback? returnToSearch;
 
   @override
@@ -264,6 +267,7 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
       hierarchicalCategories: widget.tokenized,
       categoryParentId: _categoryParentId,
       allOptions: widget.embedded,
+      waitForRankedTags: _phoneTagPicker,
       menuField:
           _activeMenuField ??
           (widget.onlyKey == 'tag'

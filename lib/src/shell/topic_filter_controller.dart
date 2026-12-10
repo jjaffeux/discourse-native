@@ -58,6 +58,7 @@ class TopicFilterSuggestions {
     required this.users,
     required this.groups,
     this.knownTags,
+    this.waitForRankedTags = false,
     this.hierarchicalCategories = false,
     this.categoryParentId,
     this.allOptions = false,
@@ -68,6 +69,7 @@ class TopicFilterSuggestions {
 
   static const int maxResults = 20;
 
+  final bool waitForRankedTags;
   final bool hierarchicalCategories;
   final int? categoryParentId;
   final bool allOptions;
@@ -133,6 +135,7 @@ class TopicFilterSuggestions {
               .firstOrNull
         : null;
     if (field?.id == 'tags') {
+      if (waitForRankedTags && segment.value == '') return const [];
       return _tagMenuSuggestions(segment, field!, matches);
     }
     if (knownTags == null) return null;
@@ -372,12 +375,17 @@ class TopicFilterController extends ChangeNotifier {
   _QueuedTopicFilterSuggestions? _queuedSuggestions;
   bool _disposed = false;
   String? _lastSuggestionInput;
+  ({String input, int session})? _receivedSuggestionsFor;
+
   ({String input, int session})? _immediateSuggestionsFor;
   List<TopicFilterSuggestion> _suggestions = const [];
   int _selectedIndex = -1;
   bool _open = false;
 
   List<TopicFilterSuggestion> get suggestions => _suggestions;
+  bool get hasReceivedSuggestions =>
+      _receivedSuggestionsFor ==
+      (input: text.text, session: _suggestionSession);
   int get selectedIndex => _selectedIndex;
   bool get isOpen => _open && _suggestions.isNotEmpty;
   bool get menuRequested => _open;
@@ -502,6 +510,7 @@ class TopicFilterController extends ChangeNotifier {
             input: queued.input,
             session: queued.session,
           );
+          _receivedSuggestionsFor = _immediateSuggestionsFor;
           _suggestions = values;
           final retained = values.indexWhere(
             (item) => item.name == selectedName,
@@ -520,6 +529,7 @@ class TopicFilterController extends ChangeNotifier {
       result = const [];
     }
     if (_isCurrent(queued)) {
+      _receivedSuggestionsFor = (input: queued.input, session: queued.session);
       // A thrown lookup is not an answer for this input: recording it would
       // make ensureFreshSuggestions treat the failure as final and never retry.
       if (!failed) _lastSuggestionInput = queued.input;

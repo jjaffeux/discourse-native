@@ -248,6 +248,7 @@ class _TopicListFilterMenuState extends State<TopicListFilterMenu> {
       ShellScope.read(context).filterCategoriesFor(widget.siteUrl),
     ).categoryId,
     options: _options ?? const [],
+    optionsLoading: _options == null,
     categories: ShellScope.read(context).filterCategoriesFor(widget.siteUrl),
     hintText: switch (filterKey) {
       'category' => context.l10n.filterSearchCategories,

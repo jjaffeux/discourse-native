@@ -8,7 +8,7 @@ import '../foundation/icons/d_icons.dart';
 import '../foundation/latest_wins_queued_lookup_controller.dart';
 import '../models/topic.dart';
 import 'platform.dart';
-import 'skeleton_fill.dart';
+import 'tag_search_skeleton.dart';
 import 'topic_taxonomy_button.dart';
 
 /// The tag button and searchable dropdown shared by filters and editors.
@@ -367,7 +367,7 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
         child:
             _loading &&
                 !(widget.inline && selected.isNotEmpty && _query.isEmpty)
-            ? const _TagSearchSkeleton()
+            ? const TagSearchSkeleton()
             : Column(children: results),
       ),
     ];
@@ -464,41 +464,4 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
       content: content,
     );
   }
-}
-
-class _TagSearchSkeleton extends StatelessWidget {
-  const _TagSearchSkeleton();
-
-  @override
-  Widget build(BuildContext context) => DSkeletonRegion(
-    semanticsLabel: context.l10n.findingTags,
-    color: skeletonFill(context, on: SkeletonSurface.floating),
-    child: Padding(
-      padding: DInsets.menu,
-      child: LayoutBuilder(
-        builder: (context, constraints) => Column(
-          children: [
-            for (
-              var index = 0;
-              (index + 1) * DControlStyle.rowHeight <= constraints.maxHeight;
-              index++
-            )
-              SizedBox(
-                height: DControlStyle.rowHeight,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: DSpacing.sm),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: DSkeleton(
-                      width: index.isEven ? 104 : 72,
-                      height: 14,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
 }

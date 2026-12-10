@@ -103,6 +103,7 @@ Future<({ShellController shell, FakeDiscourseApi api})> fixture(
   Map<String, List<TopicCategory>> categorySearches = const {},
   Completer<void>? filterOptionsGate,
   Completer<void>? tagSearchGate,
+  List<TopicFilterLookupValue> suggestedTags = const [],
   List<TopicFilterOption> filterOptions = const [
     TopicFilterOption(name: 'status:open', priority: 1),
   ],
@@ -124,6 +125,7 @@ Future<({ShellController shell, FakeDiscourseApi api})> fixture(
     filterOptionsByPath: {'/filter.json': filterOptions},
     feedGates: {'/filter.json': ?filterOptionsGate},
     filterTagSearchGate: tagSearchGate,
+    filterTagSearches: {'': suggestedTags},
     categoryFilterTagSearches: const {
       (1, ''): [
         TopicFilterLookupValue(name: 'Alpha', description: '8'),
@@ -629,6 +631,10 @@ void main() {
           ],
           filterOptions: filterMenuOptions,
           tagSearchGate: tagSearchGate,
+          suggestedTags: [
+            if (tagCount > 0)
+              const TopicFilterLookupValue(name: 'Popular', description: '99'),
+          ],
         );
         await shell.forumSettings.setShared(const SharedAppearance());
         await tester.pumpAndSettle();
@@ -660,18 +666,45 @@ void main() {
           }
         }
         await capture(tester, '$scope-$tagCount-$platform-flat-loading');
+        Rect? loadingSheet;
+        Rect? loadingField;
         if (tagSearchGate != null) {
+          expect(find.bySemanticsLabel('Finding tags…'), findsOneWidget);
+          expect(find.text('No results found'), findsNothing);
+          expect(find.text('Tag 30', findRichText: true), findsNothing);
+          loadingSheet = tester.getRect(sheet);
+          loadingField = tester.getRect(field);
           // Reopening has cached vocabulary but still awaits its tag rows.
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await tester.pumpAndSettle();
           expect(sheet, findsNothing);
           await tester.tap(trigger);
-          await tester.pumpAndSettle();
+          for (var frame = 0; frame < 30; frame++) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
           expect(tester.getRect(sheet).left, 0);
           expect(tester.getRect(sheet).bottom, phone.height);
         }
         tagSearchGate?.complete();
         await tester.pumpAndSettle();
+        if (tagSearchGate != null) {
+          expect(tester.getRect(sheet), loadingSheet);
+          expect(tester.getRect(field), loadingField);
+          expect(find.bySemanticsLabel('Finding tags…'), findsNothing);
+          if (tagCount > 0) {
+            expect(
+              find
+                  .descendant(
+                    of: find.byKey(const ValueKey('topic-filter-suggestion-0')),
+                    matching: find.text('Popular', findRichText: true),
+                  )
+                  .hitTestable(),
+              findsOneWidget,
+            );
+          } else {
+            expect(find.text('No results found'), findsOneWidget);
+          }
+        }
         await capture(tester, '$scope-$tagCount-$platform-flat-opening');
         if (scope == 'all') {
           _expectSearchFilterViewport(tester);
