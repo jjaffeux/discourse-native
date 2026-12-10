@@ -9,6 +9,7 @@ import 'package:discourse_native/src/shell/composer/tag_removal_notice.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/shell/topic_category_path.dart';
+import 'package:discourse_native/src/shell/topic_scope_picker.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
+import 'support/keyboard_test_harness.dart';
 import 'support/native_ui_evidence.dart';
 
 void main() {
@@ -820,6 +822,62 @@ void main() {
       expect(composer.tags, const [TopicTag(id: 8, name: 'mobile')]);
       expect(find.byType(ComposerTagRemovalNotice), findsOneWidget);
       await tester.pump(const Duration(seconds: 7));
+    },
+  );
+
+  testWidgets(
+    'composer tag switch stays with the sheet as the keyboard closes',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+      addTearDown(tester.view.reset);
+      final shell = await pumpComposer(tester, platform: TargetPlatform.iOS);
+      shell.visibleComposer!.focus.requestFocus();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      const channel = MethodChannel('org.discourse.native/keyboard');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        (call) async => call.method == 'keyboardTransition'
+            ? keyboardFramePayload(elapsedMilliseconds: 400)
+            : true,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final trigger = find.byKey(const ValueKey('composer-add-tag'));
+      await tester.ensureVisible(trigger);
+      await tester.pumpAndSettle();
+      await tester.tap(trigger);
+      final toggle = find.byType(DToggleGroup<TopicScope>);
+      final grip = find.byKey(const ValueKey('sheet-drag-handle'));
+      double? initialGap;
+      for (var ms = 0; ms <= 448; ms += 16) {
+        if (ms == 64) {
+          await sendKeyboardFrame(tester, inset: 0, milliseconds: 250);
+        }
+        final progress = ((ms - 64) / 250).clamp(0.0, 1.0);
+        tester.view.viewInsets = FakeViewPadding(
+          bottom: 300 * (1 - Curves.easeInOut.transform(progress)),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+        if (toggle.evaluate().isEmpty) continue;
+        final gap = tester.getCenter(toggle).dy - tester.getCenter(grip).dy;
+        initialGap ??= gap;
+        expect(gap, closeTo(initialGap, .01), reason: 'at ${ms}ms');
+      }
+      expect(toggle.hitTestable(), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('tag-selector-query')));
+      await tester.pumpAndSettle();
+      await sendKeyboardFrame(tester, milliseconds: 0);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(tester.getBottomLeft(toggle).dy, lessThanOrEqualTo(844 - 300));
     },
   );
 

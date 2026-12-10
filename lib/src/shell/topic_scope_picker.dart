@@ -39,6 +39,7 @@ class TopicScopePicker extends StatefulWidget {
 
 class _TopicScopePickerState extends State<TopicScopePicker> {
   TopicScope _scope = TopicScope.category;
+  bool _ignoreComposerKeyboard = false;
   DPopoverController? _controller;
 
   @override
@@ -62,6 +63,7 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
       sheetOnMobile: true,
       mobileSheetVariant: DSheetVariant.adaptiveMenu,
       mobileSheetSizeToContent: false,
+      mobileSheetAvoidKeyboard: !_ignoreComposerKeyboard,
       mobileSheetContentLoading: widget.loading,
       onOpenChange: (open, _) => widget.onOpenChanged?.call(open),
       content: DPopoverContent(
@@ -70,7 +72,17 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
         padding: const EdgeInsets.symmetric(vertical: DSpacing.sm),
         child: Column(
           children: [
-            Expanded(child: widget.builder(_scope)),
+            Expanded(
+              child: Focus(
+                canRequestFocus: false,
+                onFocusChange: (focused) {
+                  if (focused && _ignoreComposerKeyboard) {
+                    setState(() => _ignoreComposerKeyboard = false);
+                  }
+                },
+                child: widget.builder(_scope),
+              ),
+            ),
             DReferenceTextScale(
               child: DToggleGroup<TopicScope>(
                 values: [_scope],
@@ -111,11 +123,15 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
                         : 'topic-list-tag-filter'),
             );
             void open() {
-              setState(
-                () => _scope = category == null && tag != null
+              setState(() {
+                // The editor's keyboard dismisses as the picker takes focus.
+                // Lay out for a keyboard again when focus enters the picker.
+                _ignoreComposerKeyboard =
+                    widget.composer && View.of(context).viewInsets.bottom > 0;
+                _scope = category == null && tag != null
                     ? TopicScope.tag
-                    : scope,
-              );
+                    : scope;
+              });
               trigger.toggle();
             }
 
