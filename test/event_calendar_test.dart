@@ -568,8 +568,14 @@ void main() {
           find.descendant(of: rows, matching: find.text('Next day review')),
           findsNothing,
         );
-        final handle = find.byKey(const ValueKey('calendar-schedule-handle'));
-        await tester.drag(handle, const Offset(0, 110));
+        final fieldCenter = tester.getCenter(field);
+        final pull = await tester.startGesture(fieldCenter);
+        await pull.moveBy(const Offset(0, 30));
+        await pull.moveBy(const Offset(0, 60));
+        await tester.pump();
+        expect(tester.getCenter(field).dy, greaterThan(fieldCenter.dy + 40));
+        await pull.moveBy(const Offset(0, 100));
+        await pull.up();
         await tester.pumpAndSettle();
         expect(schedule, findsNothing);
         expect(tester.getSize(panels).height, rest);

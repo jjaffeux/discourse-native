@@ -34,17 +34,13 @@ class DCalendarDayPanels extends StatelessWidget {
   final Widget schedule;
   final ValueChanged<int>? onSchedulePage;
 
-  Widget _handle(
-    BuildContext context, {
-    required Key key,
-    required bool open,
-  }) => Semantics(
+  Widget _handle(BuildContext context, {required Key key}) => Semantics(
     button: true,
-    label: open ? context.l10n.collapse : context.l10n.expand,
+    label: context.l10n.expand,
     child: GestureDetector(
       key: key,
       behavior: HitTestBehavior.opaque,
-      onTap: open ? onCollapse : onExpand,
+      onTap: onExpand,
       child: const Padding(
         padding: EdgeInsets.fromLTRB(0, 6, 0, 8),
         child: Center(child: DSheetGrabMark()),
@@ -58,42 +54,36 @@ class DCalendarDayPanels extends StatelessWidget {
     final tokens = DTokens.of(context);
     if (expanded) {
       final page = onSchedulePage;
-      return DCard(
+      return DSheetViewport(
         key: const ValueKey('calendar-day-schedule'),
-        border: false,
-        backgroundColor: tokens.panelBackground,
-        borderRadius: BorderRadius.circular(22),
-        spacing: 0,
-        child: Expanded(
-          child: GestureDetector(
-            onHorizontalDragEnd: page == null
-                ? null
-                : (details) {
-                    final velocity = details.primaryVelocity ?? 0;
-                    if (velocity.abs() < 140) return;
-                    final forward =
-                        (velocity < 0) ==
-                        (Directionality.of(context) == TextDirection.ltr);
-                    page(forward ? 1 : -1);
-                  },
-            child: _DayPanelDrag(
-              expanded: true,
-              onExpand: onExpand,
-              onCollapse: onCollapse,
-              onDismiss: onCollapse,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _handle(
-                    context,
-                    key: const ValueKey('calendar-schedule-handle'),
-                    open: true,
+        onDismiss: onCollapse,
+        content: DSheetContent(
+          side: DSheetSide.bottom,
+          variant: DSheetVariant.page,
+          showCloseButton: false,
+          semanticLabel: context.l10n.schedule,
+          children: [
+            Expanded(
+              child: GestureDetector(
+                onHorizontalDragEnd: page == null
+                    ? null
+                    : (details) {
+                        final velocity = details.primaryVelocity ?? 0;
+                        if (velocity.abs() < 140) return;
+                        final forward =
+                            (velocity < 0) ==
+                            (Directionality.of(context) == TextDirection.ltr);
+                        page(forward ? 1 : -1);
+                      },
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    top: DSpacing.lg + DSheetGrabMark.height,
                   ),
-                  Expanded(child: schedule),
-                ],
+                  child: schedule,
+                ),
               ),
             ),
-          ),
+          ],
         ),
       );
     }
@@ -120,9 +110,7 @@ class DCalendarDayPanels extends StatelessWidget {
                         spacing: 0,
                         child: Expanded(
                           child: _DayPanelDrag(
-                            expanded: expanded,
                             onExpand: onExpand,
-                            onCollapse: onCollapse,
                             onDismiss: onDismiss,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -134,7 +122,6 @@ class DCalendarDayPanels extends StatelessWidget {
                                       'calendar-day-handle',
                                       index,
                                     )),
-                                    open: false,
                                   ),
                                 ),
                                 Expanded(
@@ -300,16 +287,12 @@ class _DCalendarDayScheduleState extends State<DCalendarDaySchedule> {
 
 class _DayPanelDrag extends StatefulWidget {
   const _DayPanelDrag({
-    required this.expanded,
     required this.onExpand,
-    required this.onCollapse,
     required this.onDismiss,
     required this.child,
   });
 
-  final bool expanded;
   final VoidCallback onExpand;
-  final VoidCallback onCollapse;
   final VoidCallback onDismiss;
   final Widget child;
 
@@ -324,13 +307,7 @@ class _DayPanelDragState extends State<_DayPanelDrag> {
   void _finish(double velocity) {
     final travel = _travel;
     _travel = 0;
-    if (widget.expanded) {
-      if (travel > 280) {
-        widget.onDismiss();
-      } else if (travel > 48 || (travel > 8 && velocity > 400)) {
-        widget.onCollapse();
-      }
-    } else if (travel > 100 || (travel > 24 && velocity > 600)) {
+    if (travel > 100 || (travel > 24 && velocity > 600)) {
       widget.onDismiss();
     } else if (travel < -48 || (travel < -8 && velocity < -400)) {
       widget.onExpand();
@@ -375,13 +352,9 @@ class _DayPanelDragState extends State<_DayPanelDrag> {
     child: NotificationListener<ScrollNotification>(
       onNotification: _onScroll,
       child: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(
-          physics: widget.expanded
-              ? const AlwaysScrollableScrollPhysics(
-                  parent: ClampingScrollPhysics(),
-                )
-              : const NeverScrollableScrollPhysics(),
-        ),
+        behavior: ScrollConfiguration.of(
+          context,
+        ).copyWith(physics: const NeverScrollableScrollPhysics()),
         child: widget.child,
       ),
     ),

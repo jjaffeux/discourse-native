@@ -625,33 +625,25 @@ final class _EventCalendarState extends State<EventCalendar> {
     );
   }
 
-  Widget _phoneDatePicker(BuildContext context, {bool? roomy}) {
+  Widget _phoneDatePicker(BuildContext context, {required bool roomy}) {
     final events = _matchingEvents(_shownEvents, _agendaQuery);
     return DDatePicker.controlled(
-      key: roomy == null ? null : const ValueKey('events-footer-date'),
+      key: const ValueKey('events-footer-date'),
       value: DCalendarDate.fromDateTime(_selectedDay),
       today: DCalendarDate.fromDateTime(_todayDate),
       firstDayOfWeek: widget.firstDay == 0 ? DateTime.sunday : widget.firstDay,
       onChanged: _pickScheduleDay,
       size: DButtonSize.action,
-      width: switch (roomy) {
-        true => 134,
-        false => 76,
-        null => 212,
-      },
-      showChevron: roomy == null,
-      footerStyle: switch (roomy) {
-        true => DDatePickerFooterStyle.named,
-        false => DDatePickerFooterStyle.dayNumber,
-        null => null,
-      },
-      dateCodec: roomy == null
-          ? const DIntlDateTextCodec()
-          : _EventFooterDateCodec(
-              today: _todayDate,
-              todayLabel: context.l10n.todayDcalendarevents,
-              roomy: roomy,
-            ),
+      width: roomy ? 134 : 76,
+      showChevron: false,
+      footerStyle: roomy
+          ? DDatePickerFooterStyle.named
+          : DDatePickerFooterStyle.dayNumber,
+      dateCodec: _EventFooterDateCodec(
+        today: _todayDate,
+        todayLabel: context.l10n.todayDcalendarevents,
+        roomy: roomy,
+      ),
       closeBehavior: DDatePickerCloseBehavior.onSelection,
       semanticLabel: context.l10n.selectDate,
       calendarHeader: EventDatePickerHeader(
@@ -676,8 +668,11 @@ final class _EventCalendarState extends State<EventCalendar> {
       final motion = DMotion.duration(context, DMotion.change);
       final dockInset = DScrollChrome.bottomInsetOf(context);
       final rest = constraints.maxHeight * .42;
-      final dockControls = _publishFooter(context, enabled: phoneMonth);
-      _syncDock(context, scheduleOpen && !dockControls);
+      final dockControls = _publishFooter(
+        context,
+        enabled: phoneMonth && !scheduleOpen,
+      );
+      _syncDock(context, scheduleOpen);
       final page = DPageSurface.headed(
         title: Text(context.l10n.events),
         controls: _filters(
@@ -763,13 +758,15 @@ final class _EventCalendarState extends State<EventCalendar> {
           ),
           if (showPanels)
             AnimatedPositioned(
+              // The schedule animates its own entrance and exit.
+              key: ValueKey(scheduleOpen),
               duration: motion,
               curve: Curves.easeOutCubic,
               left: 0,
               right: 0,
               bottom: scheduleOpen ? 0 : dockInset,
               height: scheduleOpen ? constraints.maxHeight : rest,
-              child: _phoneDayPanels(dockControls: dockControls),
+              child: _phoneDayPanels(),
             ),
         ],
       );
@@ -1183,7 +1180,7 @@ final class _EventCalendarState extends State<EventCalendar> {
     }
   }
 
-  Widget _phoneDayPanels({required bool dockControls}) {
+  Widget _phoneDayPanels() {
     final active = _selectedDay;
     final start = DateTime.utc(active.year, active.month);
     final end = DateTime.utc(active.year, active.month + 1);
@@ -1218,9 +1215,7 @@ final class _EventCalendarState extends State<EventCalendar> {
       onExpand: _expandPhoneAgenda,
       onCollapse: _collapsePhoneAgenda,
       onSchedulePage: _agendaQuery.trim().isEmpty ? _movePhoneCalendar : null,
-      schedule: _phoneDayExpanded
-          ? _phoneSchedule(dockControls: dockControls)
-          : const SizedBox.shrink(),
+      schedule: _phoneDayExpanded ? _phoneSchedule() : const SizedBox.shrink(),
       onDismiss: _dismissPhoneDay,
       days: [
         for (final day in dates)
@@ -1308,7 +1303,7 @@ final class _EventCalendarState extends State<EventCalendar> {
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  Widget _phoneSchedule({required bool dockControls}) {
+  Widget _phoneSchedule() {
     final selected = _selectedDay;
     final start = DateTime.utc(selected.year, selected.month);
     final end = DateTime.utc(selected.year, selected.month + 1);
@@ -1337,61 +1332,49 @@ final class _EventCalendarState extends State<EventCalendar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.all(DSpacing.sm),
-          child: DTouchFields(
-            child: _eventSearchField(
-              context,
-              value: _agendaQuery,
-              onChanged: (value) => setState(() => _agendaQuery = value),
+        DSheetDragRegion(
+          child: Padding(
+            padding: const EdgeInsets.all(DSpacing.sm),
+            child: DTouchFields(
+              child: _eventSearchField(
+                context,
+                value: _agendaQuery,
+                onChanged: (value) => setState(() => _agendaQuery = value),
+              ),
             ),
           ),
         ),
         Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(
-              bottom: dockControls ? DScrollChrome.bottomInsetOf(context) : 0,
-            ),
-            child: sections.isEmpty
-                ? Center(
-                    child: DEmpty(
-                      children: [
-                        DEmptyDescription(context.l10n.noEventsMatchYourSearch),
-                      ],
-                    ),
-                  )
-                : DCalendarDaySchedule(
-                    key: ValueKey((start, _agendaQuery, _phonePanelRevision)),
-                    sections: sections,
-                    initialDay: initial,
-                    today: _todayDate,
-                    onDayChanged: (day) {
-                      if (day != _pickedDay) {
-                        setState(() {
-                          _pickedDay = day;
-                          _phoneEventId = null;
-                        });
-                      }
-                    },
+          child: sections.isEmpty
+              ? Center(
+                  child: DEmpty(
+                    children: [
+                      DEmptyDescription(context.l10n.noEventsMatchYourSearch),
+                    ],
                   ),
+                )
+              : DCalendarDaySchedule(
+                  key: ValueKey((start, _agendaQuery, _phonePanelRevision)),
+                  sections: sections,
+                  initialDay: initial,
+                  today: _todayDate,
+                  onDayChanged: (day) {
+                    if (day != _pickedDay) {
+                      setState(() {
+                        _pickedDay = day;
+                        _phoneEventId = null;
+                      });
+                    }
+                  },
+                ),
+        ),
+        SafeArea(
+          top: false,
+          child: DSheetFooter(
+            padding: const EdgeInsets.all(DSpacing.sm),
+            children: [_phoneFooter(context)],
           ),
         ),
-        if (!dockControls)
-          SafeArea(
-            top: false,
-            child: DSheetFooter(
-              padding: const EdgeInsets.all(DSpacing.sm),
-              children: [
-                Row(
-                  spacing: DSpacing.sm,
-                  children: [
-                    _participationFilter(context),
-                    Flexible(child: _phoneDatePicker(context)),
-                  ],
-                ),
-              ],
-            ),
-          ),
       ],
     );
   }

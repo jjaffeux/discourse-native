@@ -5258,33 +5258,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('Events keeps a date chip beside the folded dock', (
-    tester,
-  ) async {
-    await pumpMobileShellFixture(tester, events: true);
-    await _tapDockTab(tester, 'destination/events-upcoming');
-    final circle = find.byKey(const ValueKey('mobile-dock-reveal'));
-    final date = find.byKey(const ValueKey('events-footer-date'));
-    expect(circle.hitTestable(), findsOneWidget);
-    expect(date.hitTestable(), findsOneWidget);
-    expect(tester.getRect(circle).right, lessThan(tester.getRect(date).left));
-    await tester.drag(find.byType(DCalendarDayPanels), const Offset(0, -180));
-    await tester.pumpAndSettle();
-    expect(find.byType(DCalendarDaySchedule), findsOneWidget);
-    expect(circle.hitTestable(), findsOneWidget);
-    expect(date.hitTestable(), findsOneWidget);
-    await tester.tap(date);
-    await tester.pumpAndSettle();
-    final calendar = find.byType(DCalendar);
-    expect(calendar, findsOneWidget);
-    final scrubber = find.byKey(const ValueKey('events-day-scrubber'));
-    await tester.tapAt(tester.getTopRight(scrubber) + const Offset(-10, 11));
-    await tester.pumpAndSettle();
-    final slider = tester.widget<DSlider>(scrubber);
-    expect(slider.value, slider.max);
-    expect(calendar, findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  _mobileTest(
+    'Events keeps its date picker when the schedule covers the dock',
+    (tester) async {
+      await pumpMobileShellFixture(tester, events: true);
+      await _tapDockTab(tester, 'destination/events-upcoming');
+      final circle = find.byKey(const ValueKey('mobile-dock-reveal'));
+      final date = find.byKey(const ValueKey('events-footer-date'));
+      expect(circle.hitTestable(), findsOneWidget);
+      expect(date.hitTestable(), findsOneWidget);
+      expect(tester.getRect(circle).right, lessThan(tester.getRect(date).left));
+      await tester.drag(find.byType(DCalendarDayPanels), const Offset(0, -180));
+      await tester.pumpAndSettle();
+      expect(find.byType(DCalendarDaySchedule), findsOneWidget);
+      expect(circle.hitTestable(), findsNothing);
+      expect(date.hitTestable(), findsOneWidget);
+      await tester.drag(_header, const Offset(0, 180));
+      await tester.pumpAndSettle();
+      expect(find.byType(DCalendarDaySchedule), findsNothing);
+      expect(circle.hitTestable(), findsOneWidget);
+      await tester.drag(find.byType(DCalendarDayPanels), const Offset(0, -180));
+      await tester.pumpAndSettle();
+      await tester.tap(date);
+      await tester.pumpAndSettle();
+      final calendar = find.byType(DCalendar);
+      expect(calendar, findsOneWidget);
+      final scrubber = find.byKey(const ValueKey('events-day-scrubber'));
+      await tester.tapAt(tester.getTopRight(scrubber) + const Offset(-10, 11));
+      await tester.pumpAndSettle();
+      final slider = tester.widget<DSlider>(scrubber);
+      expect(slider.value, slider.max);
+      expect(calendar, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   _mobileTest('the Events footer date picker reopens a dismissed agenda', (
     tester,
