@@ -1152,6 +1152,8 @@ class _TopicTaxonomy extends StatelessWidget {
                     category,
                     siteUrl: composer.target.siteUrl,
                   ),
+            categoryFor: (id) =>
+                shell.categoryFor(id, siteUrl: composer.target.siteUrl),
             search: (term) async => (await shell.searchTopicCategoriesForEditor(
               siteUrl: composer.target.siteUrl,
               term: term,

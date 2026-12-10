@@ -9,6 +9,7 @@ import '../foundation/latest_wins_queued_lookup_controller.dart';
 import '../models/topic.dart';
 import 'category_icon.dart';
 import 'platform.dart';
+import 'topic_category_path.dart';
 import 'topic_scope_picker.dart';
 import 'topic_taxonomy_button.dart';
 
@@ -28,6 +29,7 @@ class TopicCategorySelector extends StatefulWidget {
     required this.onSelected,
     this.search,
     this.labelFor,
+    this.categoryFor,
     this.parent,
     this.includeAll = false,
     this.clearSelectionLabel,
@@ -48,6 +50,7 @@ class TopicCategorySelector extends StatefulWidget {
   final ValueChanged<TopicCategory?>? onSelected;
   final Future<List<TopicCategory>> Function(String query)? search;
   final String Function(TopicCategory category)? labelFor;
+  final TopicCategory? Function(int id)? categoryFor;
   final TopicCategory? parent;
   final bool includeAll;
   final String? clearSelectionLabel;
@@ -240,6 +243,29 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
     final noun = parent == null ? 'categories' : 'subcategories';
     final label = selected == null ? widget.placeholder : _label(selected);
     final matches = _matches;
+    final matchesById = {for (final category in matches) category.id: category};
+    final searchingInline = widget.inline && _query.trim().isNotEmpty;
+    final searchPaths = <int, String>{};
+    if (searchingInline) {
+      final knownCategories = {
+        for (final category in widget.categories) category.id: category,
+        ...matchesById,
+      };
+      for (final category in matches) {
+        final path = topicCategoryPath(
+          category,
+          categoryFor: (id) =>
+              knownCategories[id] ?? widget.categoryFor?.call(id),
+        );
+        if (path.length > 1) {
+          final ancestors = path
+              .take(path.length - 1)
+              .map((ancestor) => ancestor.name)
+              .join(topicCategoryPathSeparator);
+          searchPaths[category.id] = context.l10n.filterCategoryIn(ancestors);
+        }
+      }
+    }
     final prefix = widget.keyPrefix;
     final contentKey = ValueKey('$prefix-popover');
     final sheetTitle = parent == null
@@ -281,11 +307,11 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
         ),
       DComboboxList<int>(
         trailingBuilder: (context, option) {
-          final category = matches
-              .where((record) => record.id == option.value)
-              .firstOrNull;
+          final category = matchesById[option.value];
           if (category == null || !_hasBrowseChildren(category)) return null;
-          if (widget.inline) return const DBreadcrumbSeparator();
+          if (widget.inline) {
+            return searchingInline ? null : const DBreadcrumbSeparator();
+          }
           return DComboboxItemAction(
             key: ValueKey(('$prefix-browse', category.id)),
             icon: DIcons.chevronRight,
@@ -294,9 +320,8 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
           );
         },
         itemBuilder: (context, option) {
-          final category = matches
-              .where((record) => record.id == option.value)
-              .firstOrNull;
+          final category = matchesById[option.value];
+          final searchPath = searchPaths[option.value];
           final sheet = DPhoneSheet.contains(context);
           final mark = option.value == 0
               ? DIcon(
@@ -307,9 +332,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
                 )
               : CategoryIcon(
                   key: ValueKey(('category-selector-icon', option.value)),
-                  category: matches.firstWhere(
-                    (category) => category.id == option.value,
-                  ),
+                  category: category!,
                   siteUrl: widget.siteUrl,
                   size: 16,
                   squareSize: sheet ? 12 : 10,
@@ -325,7 +348,33 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
               Expanded(
                 child: Row(
                   children: [
-                    Flexible(child: Text(option.label)),
+                    Flexible(
+                      child: searchPath == null
+                          ? Text(option.label)
+                          : Text.rich(
+                              TextSpan(
+                                text: _label(category!),
+                                children: [
+                                  TextSpan(
+                                    text: '  $searchPath',
+                                    style: TextStyle(
+                                      color: DTokens.of(
+                                        context,
+                                      ).mutedForeground,
+                                      fontSize:
+                                          DControlStyle.menuFontSizeOf(
+                                            context,
+                                          ) *
+                                          15 /
+                                          17,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                    ),
                     if (category != null &&
                         widget.hasChildren?.call(category) == true) ...[
                       const SizedBox(width: 6),
@@ -369,7 +418,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
         for (final category in matches)
           DComboboxOption(
             value: category.id,
-            label: _label(category),
+            label: [_label(category), ?searchPaths[category.id]].join(' '),
             itemKey: ValueKey(('$prefix-option', category.id)),
           ),
       ],

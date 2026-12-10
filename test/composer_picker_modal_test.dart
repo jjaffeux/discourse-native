@@ -10,11 +10,13 @@ import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/shell/topic_category_path.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fakes.dart';
+import 'support/native_ui_evidence.dart';
 
 void main() {
   Future<ShellController> pumpComposer(
@@ -29,6 +31,7 @@ void main() {
       ],
     },
   }) async {
+    await prepareNativeUiEvidence(tester);
     final shell = ShellController(
       instanceStore: FakeInstanceStore([
         instance(
@@ -69,6 +72,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: nativeUiEvidenceBuilder,
         theme: AppTheme.dark.copyWith(platform: platform),
         home: ShellScope(
           controller: shell,
@@ -818,6 +822,76 @@ void main() {
       await tester.pump(const Duration(seconds: 7));
     },
   );
+
+  const phonePlatforms = TargetPlatformVariant({
+    TargetPlatform.iOS,
+    TargetPlatform.android,
+  });
+  testWidgets('phone composer search distinguishes categories by parent path', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const categories = [
+      TopicCategory(id: 5, name: 'Product', color: '0088CC', permission: 1),
+      TopicCategory(id: 6, name: 'Community', color: '663399', permission: 2),
+      TopicCategory(
+        id: 7,
+        name: 'Mobile',
+        color: '0088CC',
+        parentCategoryId: 5,
+        permission: 1,
+      ),
+      TopicCategory(
+        id: 8,
+        name: 'Help',
+        color: '0088CC',
+        parentCategoryId: 7,
+        permission: 1,
+      ),
+      TopicCategory(
+        id: 9,
+        name: 'Help',
+        color: '663399',
+        parentCategoryId: 6,
+        permission: 1,
+      ),
+    ];
+    final shell = await pumpComposer(
+      tester,
+      platform: defaultTargetPlatform,
+      categories: categories,
+      categorySearches: const {},
+    );
+    await open(tester, const ValueKey('composer-category-action'));
+    expect(find.text('Community'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('category-selector-query')),
+      'Help',
+    );
+    await tester.pumpAndSettle();
+    final productHelp = find.text(
+      'Help  in Product › Mobile',
+      findRichText: true,
+    );
+    final communityHelp = find.text('Help  in Community', findRichText: true);
+    expect(productHelp.hitTestable(), findsOneWidget);
+    expect(communityHelp.hitTestable(), findsOneWidget);
+    await captureNativeUi(
+      tester,
+      'phone-composer-category-search-${defaultTargetPlatform.name}',
+    );
+
+    await tester.tap(productHelp);
+    await tester.pumpAndSettle();
+    expect(shell.visibleComposer!.categoryId, 8);
+    expect(find.byType(DSheetContent), findsOneWidget);
+    expect(productHelp, findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 2));
+  }, variant: phonePlatforms);
 
   testWidgets('the phone picker keeps category results above the keyboard', (
     tester,
