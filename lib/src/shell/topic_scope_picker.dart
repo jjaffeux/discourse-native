@@ -223,11 +223,9 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
           }
 
           return IntrinsicWidth(
-            child: DButtonGroup.tool(
+            child: DButtonGroup.quiet(
               semanticLabel: title,
-              backgroundColor: DTokens.of(
-                context,
-              ).quietControlSurface(selected: selected).background,
+              selected: selected,
               children: [
                 DButtonGroupExpanded(
                   child: side(
@@ -242,11 +240,30 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
                     category != null || !DFitRow.tightOf(context),
                   ),
                 ),
-                side(
-                  TopicScope.tag,
-                  const DIcon(DIcons.tag),
-                  tag ?? context.l10n.tags,
-                  tag != null,
+                Stack(
+                  children: [
+                    side(
+                      TopicScope.tag,
+                      const DIcon(DIcons.tag),
+                      tag ?? context.l10n.tags,
+                      tag != null,
+                    ),
+                    PositionedDirectional(
+                      start: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: FractionallySizedBox(
+                        heightFactor: .4,
+                        child: DSeparator(
+                          orientation: Axis.vertical,
+                          color: DTokens.of(context)
+                              .quietControlSurface(selected: selected)
+                              .foreground
+                              .withValues(alpha: .25),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

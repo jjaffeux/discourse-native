@@ -377,6 +377,19 @@ void main() {
     final bar = find.byKey(const ValueKey('topic-list-filter-bar'));
     final size = tester.getSize(category);
     expect(size.width, greaterThan(size.height));
+    final tag = tester.getRect(
+      find.byKey(const ValueKey('topic-list-tag-filter')),
+    );
+    final rule = tester.getRect(
+      find.descendant(
+        of: find.ancestor(of: category, matching: find.byType(DButtonGroup)),
+        matching: find.byType(DSeparator),
+      ),
+    );
+    expect(rule.width, 1);
+    expect(rule.height, closeTo(size.height * .4, .001));
+    expect(rule.center.dy, closeTo(tag.center.dy, .001));
+    expect(rule.left, tester.getRect(category).right);
     expect(
       find.descendant(of: bar, matching: find.text('Category')),
       findsOneWidget,
