@@ -11,6 +11,7 @@ import '../../theme/button_theme.dart';
 import '../../theme/d_icon.dart';
 import '../../theme/discourse_typography.dart';
 import '../../theme/tokens.dart';
+import '../foundation/app_text_scaler.dart';
 import '../foundation/control_artwork.dart';
 import '../foundation/control_motion.dart';
 import '../foundation/control_style.dart';
@@ -663,7 +664,7 @@ class DButton extends StatelessWidget {
         : backLink
         ? 11.0
         : mobileDock || mobileDockAction || mobileDockCollapsed
-        ? 20.0 + MediaQuery.textScalerOf(context).scale(11) - 11
+        ? 20.0 + DReferenceTextScale.scalerOf(context).scale(11) - 11
         : (chatMessageAction
               ? 16.0
               : (DControlStyle.iconDimension(effectiveSize, context: context)));
@@ -1378,17 +1379,12 @@ class DButton extends StatelessWidget {
     if (avatar && _iconOnly) {
       child = SizedBox.expand(child: child);
     }
-    if (header ||
+    if (mobileDock || mobileDockAction || mobileDockCollapsed) {
+      child = DIconGlyphTheme.mobileChrome(child: child);
+    } else if (header ||
         chrome ||
-        (mobileDock) ||
-        mobileDockAction ||
         DControlStyle.isApplicationSize(effectiveSize)) {
-      child = DIconGlyphTheme(
-        scale: 1,
-        naturalWidth:
-            header || chrome || DControlStyle.isApplicationSize(effectiveSize),
-        child: child,
-      );
+      child = DIconGlyphTheme(scale: 1, naturalWidth: true, child: child);
     }
     if (loading) {
       final labelChild = child;

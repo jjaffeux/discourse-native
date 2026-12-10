@@ -58,8 +58,15 @@ class DIconGlyphTheme extends InheritedWidget {
     required this.scale,
     this.naturalWidth = false,
     required super.child,
-  });
+  }) : _sizeToFamily = false;
 
+  /// Phone chrome gives each icon family its tuned SVG viewport.
+  const DIconGlyphTheme.mobileChrome({super.key, required super.child})
+    : scale = 1,
+      naturalWidth = true,
+      _sizeToFamily = true;
+
+  final bool _sizeToFamily;
   final double scale;
   final bool naturalWidth;
 
@@ -75,7 +82,9 @@ class DIconGlyphTheme extends InheritedWidget {
 
   @override
   bool updateShouldNotify(DIconGlyphTheme oldWidget) =>
-      scale != oldWidget.scale || naturalWidth != oldWidget.naturalWidth;
+      scale != oldWidget.scale ||
+      naturalWidth != oldWidget.naturalWidth ||
+      _sizeToFamily != oldWidget._sizeToFamily;
 }
 
 class DIcon extends StatelessWidget {
@@ -136,9 +145,18 @@ class DIcon extends StatelessWidget {
         ? icon
         : DIconData(icon.name, replacement);
     final iconTheme = IconTheme.of(context);
-    final box = size ?? iconTheme.size ?? 24;
-    final glyphScale = DIconGlyphTheme.scaleOf(context);
-    final viewBox = DIconGlyphTheme.naturalWidthOf(context)
+    final nominalSize = size ?? iconTheme.size ?? 24;
+    final glyphTheme = context
+        .dependOnInheritedWidgetOfExactType<DIconGlyphTheme>();
+    final familyScale = replacement == null ? 1.0 : set.scale;
+    final sizeToFamily = glyphTheme?._sizeToFamily ?? false;
+    final box = sizeToFamily && replacement != null
+        ? (nominalSize * familyScale).roundToDouble()
+        : nominalSize;
+    final glyphScale =
+        (glyphTheme?.scale ?? DIcon.glyphScale) *
+        (sizeToFamily ? 1 : familyScale);
+    final viewBox = (glyphTheme?.naturalWidth ?? false)
         ? _viewBox.firstMatch(resolvedIcon.svg)
         : null;
     final width = viewBox == null
@@ -150,8 +168,7 @@ class DIcon extends StatelessWidget {
     final resolvedTint = opacity == 1.0
         ? tint
         : tint.withValues(alpha: tint.a * opacity);
-    final glyphHeight =
-        box * glyphScale * (replacement == null ? 1 : set.scale);
+    final glyphHeight = box * glyphScale;
     final glyph = resolvedIcon.preserveColors
         ? null
         : TintableGlyph.of(
@@ -176,7 +193,7 @@ class DIcon extends StatelessWidget {
       child: Center(
         child: SvgPicture.string(
           _svg(context, resolvedIcon),
-          width: width * glyphScale * (replacement == null ? 1 : set.scale),
+          width: width * glyphScale,
           height: glyphHeight,
           fit: BoxFit.contain,
           // Edge strokes and fractional scaling may paint past the

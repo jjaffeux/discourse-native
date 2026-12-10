@@ -1791,7 +1791,9 @@ class _ForumSearchState extends State<ForumSearch> {
     final count = _listFilterCount;
     final button = DButton.iconOnly(
       key: const ValueKey('mobile-search-button'),
-      icon: const DIcon(DIcons.magnifyingGlass, size: 20),
+      icon: const DIconGlyphTheme.mobileChrome(
+        child: DIcon(DIcons.magnifyingGlass, size: 20),
+      ),
       tooltip: appL10n.search,
       semanticLabel: count == 0
           ? appL10n.search

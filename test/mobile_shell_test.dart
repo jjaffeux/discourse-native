@@ -2584,6 +2584,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  _mobileTest('phone search and Topics use the Tabler mockup sizes', (
+    tester,
+  ) async {
+    final shell = await pumpMobileShellFixture(tester);
+    await shell.forumSettings.setShared(
+      shell.forumSettings.shared.copyWith(iconSet: DIconSet.tabler),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('mobile-mode-panel/chat')));
+    await tester.pumpAndSettle();
+
+    for (final (key, viewport) in [
+      ('mobile-search-button', 23.0),
+      ('mobile-mode-topics', 23.0),
+      ('chat-search-entry', 14.0),
+    ]) {
+      final glyph = find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(TintedIconGlyph),
+      );
+      expect(
+        tester.renderObject<RenderTintedIconGlyph>(glyph).semanticBounds.size,
+        Size.square(viewport),
+        reason: key,
+      );
+    }
+  });
+
   _mobileTest(
     'persistent header and independent buttons surround the content',
     (tester) async {
@@ -2609,7 +2637,7 @@ void main() {
         );
         expect(tester.widget<DMobileDockItem>(button).label, isNotEmpty);
         final icon = find.descendant(of: button, matching: find.byType(DIcon));
-        const iconHeight = 22.36;
+        const iconHeight = 20.0;
         expect(tester.getSize(icon).height, closeTo(iconHeight, .01));
         final glyph = find.descendant(
           of: icon,
