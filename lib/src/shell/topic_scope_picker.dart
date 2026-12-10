@@ -41,6 +41,23 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
   TopicScope _scope = TopicScope.category;
   bool _ignoreComposerKeyboard = false;
   DPopoverController? _controller;
+  FocusNode? _composerField;
+
+  FocusNode? get _focusedField {
+    final focus = FocusManager.instance.primaryFocus;
+    final editor = focus?.context?.findAncestorStateOfType<EditableTextState>();
+    return editor?.widget.focusNode;
+  }
+
+  void _restoreComposerField() {
+    final field = _composerField;
+    _composerField = null;
+    if (field != null &&
+        field.context?.mounted == true &&
+        field.canRequestFocus) {
+      field.requestFocus();
+    }
+  }
 
   @override
   void dispose() {
@@ -65,7 +82,28 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
       mobileSheetSizeToContent: false,
       mobileSheetAvoidKeyboard: !_ignoreComposerKeyboard,
       mobileSheetContentLoading: widget.loading,
-      onOpenChange: (open, _) => widget.onOpenChanged?.call(open),
+      restoreFocus: _composerField == null,
+      onOpenChange: (open, reason) {
+        if (reason == DPopoverChangeReason.lifecycle) {
+          _composerField = null;
+        } else if (!open &&
+            _composerField != null &&
+            View.of(context).viewInsets.bottom > 0 &&
+            _focusedField != null) {
+          // Search already owns the visible keyboard. Hand it directly to the
+          // composer so the platform doesn't hide it between text clients.
+          _restoreComposerField();
+        }
+        widget.onOpenChanged?.call(open);
+      },
+      onOpenChangeComplete: (open) {
+        if (open || controller.isOpen || _composerField == null) return;
+        if (ModalRoute.isCurrentOf(context) == true) {
+          _restoreComposerField();
+        } else {
+          _composerField = null;
+        }
+      },
       content: DPopoverContent(
         semanticLabel: title,
         scrollable: false,
@@ -123,6 +161,12 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
                         : 'topic-list-tag-filter'),
             );
             void open() {
+              if (widget.composer && !trigger.open) {
+                // Navigator otherwise refocuses the editor as soon as the
+                // route pops, while the sheet is still sliding offscreen.
+                _composerField = _focusedField;
+                _composerField?.unfocus();
+              }
               setState(() {
                 // The editor's keyboard dismisses as the picker takes focus.
                 // Lay out for a keyboard again when focus enters the picker.

@@ -885,6 +885,63 @@ void main() {
     TargetPlatform.iOS,
     TargetPlatform.android,
   });
+  for (final search in [false, true]) {
+    testWidgets(
+      search
+          ? 'picker search hands its visible keyboard back to the body'
+          : 'title keyboard waits until the category sheet is gone',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final shell = await pumpComposer(
+          tester,
+          platform: defaultTargetPlatform,
+        );
+        final composer = shell.visibleComposer!;
+        final field = search ? composer.focus : composer.titleFocus;
+        field.requestFocus();
+        await tester.pump();
+        expect(field.hasPrimaryFocus, isTrue);
+        await open(
+          tester,
+          ValueKey(search ? 'composer-add-tag' : 'composer-category-action'),
+        );
+        expect(field.hasFocus, isFalse);
+        if (search) {
+          await tester.enterText(
+            find.byKey(const ValueKey('tag-selector-query')),
+            'mobile',
+          );
+          tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+          await tester.pumpAndSettle();
+          expect(composer.raw, isEmpty);
+        }
+
+        final sheet = find.byType(DSheetContent);
+        tester.testTextInput.log.clear();
+        await tester.drag(
+          find.byKey(const ValueKey('sheet-drag-handle')).last,
+          Offset(0, search ? 400 : 220),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 32));
+        expect(sheet, findsOneWidget);
+        expect(field.hasFocus, search);
+        final keyboardCalls = tester.testTextInput.log.map(
+          (call) => call.method,
+        );
+        if (!search) expect(keyboardCalls, isNot(contains('TextInput.show')));
+        await tester.pumpAndSettle();
+        expect(sheet, findsNothing);
+        expect(field.hasPrimaryFocus, isTrue);
+        if (search) expect(keyboardCalls, isNot(contains('TextInput.hide')));
+        await tester.pump(const Duration(seconds: 2));
+      },
+      variant: phonePlatforms,
+    );
+  }
+
   testWidgets('phone composer search distinguishes categories by parent path', (
     tester,
   ) async {
