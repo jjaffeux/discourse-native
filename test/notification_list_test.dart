@@ -248,14 +248,16 @@ void main() {
         expect(background(0), unread);
         expect(background(1), backdrop);
         expect(opens, 0);
-        expect(
-          tester
-              .widget<DIcon>(
-                find.descendant(of: rows.first, matching: find.byType(DIcon)),
-              )
-              .color,
-          tokens.primary,
-        );
+        for (final row in [rows.first, rows.last]) {
+          expect(
+            tester
+                .widget<DIcon>(
+                  find.descendant(of: row, matching: find.byType(DIcon)),
+                )
+                .color,
+            tokens.mutedControlForeground,
+          );
+        }
         expect(tester.takeException(), isNull);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.macOS),

@@ -35,7 +35,7 @@ class DMenuFeedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = DTokens.of(context);
-    final muted = tokens.mutedForeground;
+    final muted = tokens.mutedControlForeground;
     final scaler = MediaQuery.textScalerOf(context);
     final reading = Theme.of(context).textTheme.bodyLarge;
     final phone = DControlStyle.isTouch(context);
@@ -122,6 +122,7 @@ class DMenuFeedRow extends StatelessWidget {
                               time!,
                               style: TextStyle(
                                 fontSize: timeSize,
+                                fontWeight: FontWeight.w400,
                                 height:
                                     scaler.scale(excerptSize) /
                                     scaler.scale(timeSize) *

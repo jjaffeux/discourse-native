@@ -133,14 +133,22 @@ void main() {
               matching: find.textContaining('mossy_mo', findRichText: true),
             ),
           );
-          expect(headline.text.style!.color, tokens.mutedForeground);
+          final muted = tokens.mutedControlForeground;
+          expect(headline.text.style!.color, muted);
+          expect(headline.text.style!.fontWeight, FontWeight.w400);
+          final lead = headline.text.getSpanForPosition(
+            const TextPosition(offset: 0),
+          );
+          expect(lead!.style!.color, tokens.foreground);
+          expect(lead.style!.fontWeight, FontWeight.w600);
           final subject = tester.renderObject<RenderParagraph>(
             find.descendant(
               of: row,
               matching: find.text('What is everyone’s sourdough hydration?'),
             ),
           );
-          expect(subject.text.style!.color, tokens.mutedForeground);
+          expect(subject.text.style!.color, muted);
+          expect(subject.text.style!.fontWeight, FontWeight.w400);
           final subjectFinder = find.descendant(
             of: row,
             matching: find.text('What is everyone’s sourdough hydration?'),
@@ -168,16 +176,28 @@ void main() {
               matching: find.text('Show & tell: houseplant shelfie thread'),
             ),
           );
-          expect(readSubject.text.style!.color, tokens.mutedForeground);
+          expect(readSubject.text.style!.color, muted);
+          final reminder = tester.renderObject<RenderParagraph>(
+            find.descendant(
+              of: readRow,
+              matching: find.text(
+                appL10n.reminderNotificationtypes('').trim(),
+                findRichText: true,
+              ),
+            ),
+          );
+          final reminderLead = reminder.text.getSpanForPosition(
+            const TextPosition(offset: 0),
+          );
+          expect(reminderLead!.style!.color, tokens.foreground);
+          expect(reminderLead.style!.fontWeight, FontWeight.w600);
+          final timestamp = tester.renderObject<RenderParagraph>(
+            find.descendant(of: row, matching: find.text('22m')),
+          );
+          expect(timestamp.text.style!.color, muted);
+          expect(timestamp.text.style!.fontWeight, FontWeight.w400);
           expect(
-            tester
-                    .renderObject<RenderParagraph>(
-                      find.descendant(of: row, matching: find.text('22m')),
-                    )
-                    .text
-                    .style!
-                    .fontSize! *
-                effectiveScale,
+            timestamp.text.style!.fontSize! * effectiveScale,
             closeTo(platform == TargetPlatform.iOS ? 13 : 12, .05),
           );
           final grouped = find.byKey(const ValueKey('notification-row-2'));
@@ -185,10 +205,17 @@ void main() {
             find.descendant(of: grouped, matching: find.text('3')),
             findsNothing,
           );
-          expect(
-            find.descendant(of: grouped, matching: find.byType(DIcon)),
-            findsOneWidget,
-          );
+          for (final item in [grouped, readRow]) {
+            final glyph = find.descendant(
+              of: item,
+              matching: find.byType(DIcon),
+            );
+            final icon = tester.widget<DIcon>(glyph);
+            expect(
+              icon.color ?? IconTheme.of(tester.element(glyph)).color,
+              muted,
+            );
+          }
           expect(
             find.descendant(
               of: grouped,
@@ -489,7 +516,11 @@ class _MenuApi extends FakeDiscourseApi {
           for (var id = 2; id <= 20; id++)
             DiscourseNotification.test(
               id: id,
-              typeId: NotificationTypeId(id == 3 ? 2 : 9),
+              typeId: switch (id) {
+                3 => const NotificationTypeId(2),
+                4 => const NotificationTypeId(24),
+                _ => const NotificationTypeId(9),
+              },
               read: id > 3,
               title: 'Show & tell: houseplant shelfie thread',
               createdAt: DateTime.now().subtract(const Duration(hours: 1)),

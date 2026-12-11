@@ -727,6 +727,11 @@ class NotificationRow extends StatelessWidget {
         identical(ShellScope.maybeRead(context), controller);
     final theme = Theme.of(context);
     final tokens = DTokens.of(context);
+    final muted = tokens.mutedControlForeground;
+    final leadStyle = TextStyle(
+      color: tokens.foreground,
+      fontWeight: FontWeight.w600,
+    );
     final presentation = resolved.presentation;
     final line = switch (presentation.actor) {
       final actor? => '$actor ${presentation.phrase}',
@@ -762,31 +767,28 @@ class NotificationRow extends StatelessWidget {
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(top: 1),
-                        child: DIcon(
-                          presentation.icon,
-                          size: 16,
-                          color: notification.isUnread
-                              ? tokens.primary
-                              : tokens.mutedForeground,
-                        ),
+                        child: DIcon(presentation.icon, size: 16, color: muted),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: SiteEmojiText(
                           [
                             if (presentation.actor case final actor?)
-                              SiteEmojiTextRun(
-                                '$actor ',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            SiteEmojiTextRun(presentation.phrase),
+                              SiteEmojiTextRun('$actor ', style: leadStyle),
+                            SiteEmojiTextRun(
+                              presentation.phrase,
+                              style: presentation.actor == null
+                                  ? leadStyle
+                                  : null,
+                            ),
                           ],
                           siteUrl: siteUrl,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: muted,
+                            fontWeight: FontWeight.w400,
+                          ),
                         ),
                       ),
                     ],
@@ -819,12 +821,8 @@ class NotificationRow extends StatelessWidget {
       final fallback = DAvatarFallback(
         backgroundColor: inPhoneSheet && notification.isUnread
             ? Colors.transparent
-            : Color.lerp(tokens.colors.surface, tokens.foreground, .10),
-        foregroundColor: Color.lerp(
-          tokens.colors.surface,
-          tokens.foreground,
-          .50,
-        ),
+            : tokens.raisedBackground,
+        foregroundColor: muted,
         child: actor != null && actor.isNotEmpty
             ? Text(actor.characters.first.toUpperCase())
             : DIcon(
@@ -839,15 +837,8 @@ class NotificationRow extends StatelessWidget {
         notificationStyle: true,
         title: SiteEmojiText(
           [
-            if (lead != null)
-              SiteEmojiTextRun(
-                '$lead ',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: tokens.foreground,
-                ),
-              ),
-            SiteEmojiTextRun(phrase),
+            if (lead != null) SiteEmojiTextRun('$lead ', style: leadStyle),
+            SiteEmojiTextRun(phrase, style: lead == null ? leadStyle : null),
           ],
           siteUrl: siteUrl,
           maxLines: largeText ? null : 1,
