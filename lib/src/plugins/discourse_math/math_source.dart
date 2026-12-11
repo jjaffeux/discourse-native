@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:discourse_native/discourse_math_types.dart';
 import 'package:discourse_native/discourse_plugin_contracts.dart';
 import 'package:html/dom.dart' as dom;
@@ -47,6 +49,26 @@ bool _escaped(String source, int index) {
     count++;
   }
   return count.isOdd;
+}
+
+// Match the vendored cooker's scan window for inline \(...\) delimiters.
+const _maxInlineLatexLength = 2000;
+
+int _findInlineClose(String source, int start, String close) {
+  final limit = close.length == 2
+      ? math.min(source.length, start + _maxInlineLatexLength)
+      : source.length;
+  final first = close.codeUnitAt(0);
+  for (var index = start; index <= limit - close.length; index++) {
+    final unit = source.codeUnitAt(index);
+    if (unit == 10) return -1;
+    if (unit == first &&
+        source.startsWith(close, index) &&
+        !_escaped(source, index)) {
+      return index;
+    }
+  }
+  return -1;
 }
 
 final _punctuation = RegExp(
@@ -179,14 +201,11 @@ List<MathOccurrence> scanMath(String source, MathSettings settings) {
     } else {
       continue;
     }
-    var end = source.indexOf(close, i + open.length);
-    while (end >= 0 && _escaped(source, end)) {
-      end = source.indexOf(close, end + close.length);
-    }
+    final end = _findInlineClose(source, i + open.length, close);
     if (end < 0) continue;
     if (open.length == 1 && !_boundary(source, end + 1, delimiter)) continue;
     final body = source.substring(i + open.length, end);
-    if (body.contains('\n') || (open.length == 2 && body.isEmpty)) continue;
+    if (open.length == 2 && body.isEmpty) continue;
     final finish = end + close.length;
     result.add(
       MathOccurrence(

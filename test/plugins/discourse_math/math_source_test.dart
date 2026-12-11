@@ -55,6 +55,12 @@ void main() {
       expect(scanMath(raw, settings), isEmpty, reason: raw);
     }
   });
+  test('inline LaTeX source ranges respect the cooker scan limit', () {
+    final withinLimit = '\\(${'x+' * 998}x\\)';
+    final beyondLimit = '\\(${'x+' * 1000}x\\)';
+    expect(scanMath(withinLimit, settings).single.original, withinLimit);
+    expect(scanMath(beyondLimit, settings), isEmpty);
+  });
   test('display source and notation survive editing including CRLF', () {
     final occurrence = scanMath(
       'Before\r\n\\[\r\nx+1\r\n\\]\r\nAfter',

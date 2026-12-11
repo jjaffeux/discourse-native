@@ -1,8 +1,8 @@
 {
   "discourseRevision": "f18a1985b22e5d4c0a0fffd6f91812105467afdb",
   "buildScriptSha256": "0c559e1ce36362831b7a6ed1429320a38750f8767a97ce613098fdc351c1c860",
-  "bundleSha256": "6497f4af4d83c90c4cc3c27a6a75d7162a4742523b1188aed4c34b9adb11ec8e",
-  "vendorManifestSha256": "869a07fd669b4442b14be22b37bc22fc7212600b7200dec871d829042d7ced07",
+  "bundleSha256": "7ab30819408f60ae0f6c8432662667ddf9198a37603ade7d6420d851febfee71",
+  "vendorManifestSha256": "a1d808a793fea7ffce1eb897689f8ec1ce23f607b33a43a4659efd887e7a6445",
   "npmLockSha256": "f588aa0d8c0eae4190f9cecaf3cde3bb127349d5fbc1cd5bc12c264c1add8db2",
   "moduleAssemblySha256": "06755409c319dc990567bd644f032908d0df6ed1930ffa24cb1ee4d45edd9348",
   "moduleSourceResolverSha256": "46b235e3aa1a2ab3486098aa0c0033ad4b25bb1175ead3045e1b4ae5376fd7c8",
@@ -148,7 +148,7 @@
     "vendor/plugins/discourse-events/assets/javascripts/discourse/lib/discourse-markdown/discourse-post-event-block.js": "5197af23c126ea1d1229bb0fb1ad894f6092218f41547d55913d721ce13e534d",
     "vendor/plugins/discourse-events/assets/javascripts/discourse/lib/discourse-markdown/livestream-preview.js": "9d60a168e8e501fbdbf7d223d33f6d59d09a8bf8ab907281e90b70e6ab4082e4",
     "vendor/plugins/discourse-local-dates/assets/javascripts/lib/discourse-markdown/discourse-local-dates.js": "13c4f16ca2de36b2900de5fae13e04fb28ca2a4c48aa3a73df058712ad7d3653",
-    "vendor/plugins/discourse-math/assets/javascripts/lib/discourse-markdown/discourse-math.js": "6af1bef284740f28fdc66373388c1c6abd703bd5c4043e78f2d6a12ab64104bd",
+    "vendor/plugins/discourse-math/assets/javascripts/lib/discourse-markdown/discourse-math.js": "04782accfe9bf4da17c633c6a11be73fdb4a3c7a636e68bc0250416952e16595",
     "vendor/plugins/poll/assets/javascripts/lib/discourse-markdown/poll.js": "35e119043e8cf87da16c199bc00325f58784ef453a6bcf8a9f53d4cb1619bca2",
     "vendor/plugins/spoiler-alert/assets/javascripts/lib/discourse-markdown/spoiler-alert.js": "ff60240fed180297ab7e1cef10efbc0619bf38ca975e9f3f55c168dbd265f378"
   }

@@ -45454,19 +45454,17 @@
     state.pos = found + 1;
     return true;
   }
-  function findClosingDelimiter(src, start, close) {
-    const closeLength = close.length;
-    for (let i = start; i <= src.length - closeLength; i++) {
-      if (src.slice(i, i + closeLength) !== close) {
-        continue;
+  var MAX_INLINE_MATH_LENGTH = 2e3;
+  function findClosingDelimiter(state, start, close) {
+    const src = state.src;
+    const closeFirst = close.charCodeAt(0);
+    const last = Math.min(state.posMax, start + MAX_INLINE_MATH_LENGTH) - close.length;
+    for (let i = start; i <= last; i++) {
+      const code2 = src.charCodeAt(i);
+      if (code2 === 10) {
+        return -1;
       }
-      let backslashes = 0;
-      let j = i - 1;
-      while (j >= 0 && src.charCodeAt(j) === CHAR_CODES.BACKSLASH) {
-        backslashes++;
-        j--;
-      }
-      if (backslashes % 2 === 0) {
+      if (code2 === closeFirst && src.startsWith(close, i) && !isEscaped(src, i)) {
         return i;
       }
     }
@@ -45482,12 +45480,12 @@
       return false;
     }
     const start = pos + open.length;
-    const end = findClosingDelimiter(state.src, start, close);
+    const end = findClosingDelimiter(state, start, close);
     if (end === -1) {
       return false;
     }
     const data = state.src.slice(start, end);
-    if (!data || data.includes("\n")) {
+    if (!data) {
       return false;
     }
     addInlineMathToken(state, data, MATH_TYPES.TEX);

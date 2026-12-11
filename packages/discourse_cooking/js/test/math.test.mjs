@@ -20,6 +20,12 @@ test('exact upstream inline boundaries, protected Markdown, and escaping',()=>{
   }
   assert.match(cook('$<script>$'),/&lt;script&gt;/);
 });
+test('inline LaTeX accepts a closing delimiter within the scan limit', () => {
+  const withinLimit = `\\(${('x+'.repeat(998))}x\\)`;
+  const beyondLimit = `\\(${('x+'.repeat(1000))}x\\)`;
+  assert.match(cook(withinLimit), /<span class="math">/);
+  assert.doesNotMatch(cook(beyondLimit), /class="math"/);
+});
 test('display delimiters and incomplete multiline follow upstream',()=>{
   for(const raw of ['$$x+1$$','$$\nx+1\n$$','$$\nx+1','\\[x+1\\]','> $$\n> x+1\n> $$','- $$\n  x+1\n  $$']) assert.match(cook(raw),/<div class="math">/,raw);
   assert.match(cook('Before\n$$\nx+1\nAfter'),/x\+1\nAfter/);
