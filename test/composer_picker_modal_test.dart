@@ -21,6 +21,15 @@ import 'support/keyboard_test_harness.dart';
 import 'support/native_ui_evidence.dart';
 
 void main() {
+  final extraCategories = [
+    for (var id = 100; id < 111; id++)
+      TopicCategory(
+        id: id,
+        name: 'Category $id',
+        color: '0088CC',
+        permission: 1,
+      ),
+  ];
   Future<ShellController> pumpComposer(
     WidgetTester tester, {
     required TargetPlatform platform,
@@ -800,7 +809,7 @@ void main() {
       expect(tester.element(sheet), same(element));
       expect(
         find.byKey(const ValueKey('category-selector-query')),
-        findsOneWidget,
+        findsNothing,
       );
       await tester.tap(find.text('Tags'));
       await tester.pumpAndSettle();
@@ -976,16 +985,17 @@ void main() {
     final shell = await pumpComposer(
       tester,
       platform: defaultTargetPlatform,
-      categories: categories,
+      categories: [...categories, ...extraCategories],
       categorySearches: const {},
     );
     await open(tester, const ValueKey('composer-category-action'));
     expect(find.text('Community'), findsNothing);
 
-    await tester.enterText(
-      find.byKey(const ValueKey('category-selector-query')),
-      'Help',
-    );
+    final search = find.byKey(const ValueKey('category-selector-query'));
+    final input = tester.widget<DComboboxInput<int>>(search);
+    expect(input.variant, DInputGroupVariant.search);
+    expect(input.addons.single.child, isA<DIcon>());
+    await tester.enterText(search, 'Help');
     await tester.pumpAndSettle();
     final productHelp = find.text(
       'Help  in Product › Mobile',
@@ -994,6 +1004,7 @@ void main() {
     final communityHelp = find.text('Help  in Community', findRichText: true);
     expect(productHelp.hitTestable(), findsOneWidget);
     expect(communityHelp.hitTestable(), findsOneWidget);
+    expect(find.text('2 categories found'), findsOneWidget);
     await captureNativeUi(
       tester,
       'phone-composer-category-search-${defaultTargetPlatform.name}',
@@ -1016,7 +1027,19 @@ void main() {
     tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
     tester.view.padding = tester.view.viewPadding;
     addTearDown(tester.view.reset);
-    final shell = await pumpComposer(tester, platform: TargetPlatform.iOS);
+    final shell = await pumpComposer(
+      tester,
+      platform: TargetPlatform.iOS,
+      categories: [
+        const TopicCategory(
+          id: 5,
+          name: 'Support',
+          color: '0088CC',
+          permission: 1,
+        ),
+        ...extraCategories,
+      ],
+    );
 
     await open(tester, const ValueKey('composer-category-action'));
 

@@ -4,6 +4,7 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
 
+import '../foundation/count_label.dart';
 import '../foundation/icons/d_icons.dart';
 import '../foundation/latest_wins_queued_lookup_controller.dart';
 import '../models/topic.dart';
@@ -149,6 +150,11 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
   void _highlight() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_combobox.isOpen) return;
+      if (widget.browseSubcategories &&
+          context.isTouch &&
+          _query.trim().isNotEmpty) {
+        return;
+      }
       final matches = _matches;
       if (_highlighted != null &&
           matches.any((item) => item.id == _highlighted)) {
@@ -244,19 +250,32 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
     final label = selected == null ? widget.placeholder : _label(selected);
     final matches = _matches;
     final matchesById = {for (final category in matches) category.id: category};
+    final phoneBrowse = widget.browseSubcategories && context.isTouch;
+    final searching = phoneBrowse && _query.trim().isNotEmpty;
     final searchingInline = widget.inline && _query.trim().isNotEmpty;
+    final knownCategories = {
+      for (final category in widget.categories) category.id: category,
+      ...matchesById,
+    };
+    TopicCategory? knownCategory(int id) =>
+        knownCategories[id] ?? widget.categoryFor?.call(id);
+    final parentId = _browsingParent?.id;
+    final searchCount = !phoneBrowse || parentId == null
+        ? knownCategories.length
+        : knownCategories.values
+              .where(
+                (category) =>
+                    category.id != parentId &&
+                    topicCategoryPath(
+                      category,
+                      categoryFor: knownCategory,
+                    ).any((ancestor) => ancestor.id == parentId),
+              )
+              .length;
     final searchPaths = <int, String>{};
     if (searchingInline) {
-      final knownCategories = {
-        for (final category in widget.categories) category.id: category,
-        ...matchesById,
-      };
       for (final category in matches) {
-        final path = topicCategoryPath(
-          category,
-          categoryFor: (id) =>
-              knownCategories[id] ?? widget.categoryFor?.call(id),
-        );
+        final path = topicCategoryPath(category, categoryFor: knownCategory);
         if (path.length > 1) {
           final ancestors = path
               .take(path.length - 1)
@@ -278,22 +297,42 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
           categories: widget.categories,
           onBack: () => _browse(_parentOf(_browsingParent!)),
         ),
-      Padding(
-        padding: DInsets.menu,
-        child: DComboboxInput<int>(
-          size: context.isTouch ? DControlSize.filter : DControlSize.regular,
-          key: ValueKey('$prefix-query'),
-          placeholder: context.l10n.filterTopiccategoryselector(
-            (noun).toString(),
+      if (!phoneBrowse ||
+          DPhoneSheet.showsSearchFor(searchCount, hasQuery: searching))
+        Padding(
+          padding: DInsets.menu,
+          child: DComboboxInput<int>(
+            size: context.isTouch ? DControlSize.filter : DControlSize.regular,
+            variant: phoneBrowse
+                ? DInputGroupVariant.search
+                : DInputGroupVariant.standard,
+            key: ValueKey('$prefix-query'),
+            placeholder: context.l10n.filterTopiccategoryselector(noun),
+            semanticLabel: context.l10n.filterTopiccategoryselector(noun),
+            registerAsAnchor: false,
+            autofocus: context.isTouch && !widget.inline,
+            showTrigger: false,
+            addons: [
+              if (phoneBrowse)
+                const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
+            ],
           ),
-          semanticLabel: context.l10n.filterTopiccategoryselector(
-            (noun).toString(),
-          ),
-          registerAsAnchor: false,
-          autofocus: context.isTouch && !widget.inline,
-          showTrigger: false,
         ),
-      ),
+      if (searching && !_loading && _error == null)
+        DComboboxStatus(
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: DInsets.menu,
+              child: Text(
+                context.l10n.found(
+                  countLabel(matches.length, CountNoun.category),
+                ),
+                style: TextStyle(color: DTokens.of(context).mutedForeground),
+              ),
+            ),
+          ),
+        ),
       if (_browsingParent case final current? when !widget.inline)
         Align(
           alignment: AlignmentDirectional.centerStart,

@@ -23,6 +23,10 @@ class DPhoneSheet extends StatelessWidget {
   final bool _active;
   final bool _actions;
 
+  /// A short collection fits in a resting sheet without a search field.
+  static bool showsSearchFor(int options, {required bool hasQuery}) =>
+      hasQuery || options > 10;
+
   static bool contains(BuildContext? context) =>
       context?.dependOnInheritedWidgetOfExactType<_PhoneSheetScope>()?.active ??
       false;

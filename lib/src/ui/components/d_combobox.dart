@@ -1146,6 +1146,7 @@ class DComboboxInput<T> extends StatelessWidget {
   const DComboboxInput({
     super.key,
     this.size = DControlSize.regular,
+    this.variant = DInputGroupVariant.standard,
     this.placeholder,
     this.showTrigger = true,
 
@@ -1157,6 +1158,7 @@ class DComboboxInput<T> extends StatelessWidget {
   });
 
   final DControlSize size;
+  final DInputGroupVariant variant;
   final String? placeholder;
   final bool showTrigger;
 
@@ -1206,6 +1208,7 @@ class DComboboxInput<T> extends StatelessWidget {
       child: DTouchFields.picker(
         child: DInputGroup(
           size: size,
+          variant: variant,
           enabled: root.enabled,
           invalid: isInvalid,
           children: [
