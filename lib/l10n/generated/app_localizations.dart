@@ -22718,6 +22718,12 @@ abstract class AppLocalizations {
   /// **'+{count} more'**
   String userCardMoreBadges(int count);
 
+  /// Accessibility label for a badge that counts a profile's unlisted badges
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One more badge} other{{count} more badges}}'**
+  String userCardAdditionalBadges(int count);
+
   /// Reading duration in the profile card.
   ///
   /// In en, this message translates to:

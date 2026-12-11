@@ -345,7 +345,13 @@ void main() {
               find.text('Read time 1mon', findRichText: true),
               findsOneWidget,
             );
-            expect(find.text('+26 more'), findsOneWidget);
+            expect(find.widgetWithText(DBadge, '+26'), findsOneWidget);
+            final semantics = tester.ensureSemantics();
+            try {
+              expect(find.bySemanticsLabel('26 more badges'), findsOneWidget);
+            } finally {
+              semantics.dispose();
+            }
             final handle = tester.widget<DecoratedBox>(
               find.descendant(
                 of: find.byKey(const ValueKey('sheet-drag-handle')),

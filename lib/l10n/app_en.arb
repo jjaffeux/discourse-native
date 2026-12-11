@@ -18771,6 +18771,11 @@
   "@userCardEditProfileAction": {"description": "Open own profile preferences from the profile card."},
   "userCardMoreBadges": "+{count} more",
   "@userCardMoreBadges": {"placeholders": {"count": {"type": "int"}}},
+  "userCardAdditionalBadges": "{count, plural, =1{One more badge} other{{count} more badges}}",
+  "@userCardAdditionalBadges": {
+    "description": "Accessibility label for a badge that counts a profile's unlisted badges",
+    "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}
+  },
   "userCardReadTime": "Read time",
   "@userCardReadTime": {"description": "Reading duration in the profile card."},
   "postMutationSavedRefreshNeeded": "The change was saved, but this view could not be refreshed. Refresh to see the latest state.",
