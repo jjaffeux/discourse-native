@@ -150,10 +150,15 @@ class DBubble extends StatelessWidget {
     required this.align,
     required bool joinsPrevious,
     required bool joinsNext,
+    double? maximumWidthFactor,
   }) : variant = align == DBubbleAlign.end
            ? DBubbleVariant.primary
            : DBubbleVariant.neutral,
-       maximumWidthFactor = .8,
+       maximumWidthFactor = maximumWidthFactor ?? .8,
+       assert(
+         maximumWidthFactor == null ||
+             maximumWidthFactor > 0 && maximumWidthFactor <= 1,
+       ),
        _conversationRadius = BorderRadiusDirectional.only(
          topStart: align == DBubbleAlign.start && joinsPrevious
              ? _joinedCorner

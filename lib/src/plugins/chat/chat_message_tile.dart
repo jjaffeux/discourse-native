@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:html/parser.dart' as html_parser;
 
 import 'chat_bookmark_ui.dart';
 import 'chat_channel.dart';
@@ -1112,7 +1113,8 @@ class _Tile extends StatelessWidget {
       );
 
   Widget? _body(
-    BuildContext context, {
+    BuildContext context,
+    String? html, {
     TextStyle? textStyle,
     TextStyle? linkStyle,
     bool contentSized = false,
@@ -1137,9 +1139,6 @@ class _Tile extends StatelessWidget {
       );
     }
     final messageTextStyle = textStyle ?? Theme.of(context).textTheme.bodyLarge;
-    final html = message.canonicalReceived
-        ? message.cooked
-        : message.provisionalCooked;
     if (html != null) {
       if (html.isEmpty) return null;
       return CookedHtml(
@@ -1228,13 +1227,15 @@ class _Tile extends StatelessWidget {
             channelId: message.channelId,
             threadId: message.threadId!,
           );
-    final hasBody = message.canonicalReceived
-        ? message.cooked.isNotEmpty
-        : message.provisionalCooked?.isNotEmpty ??
-              switch (message.preview) {
-                ProjectedPreview(:final document) => document.nodes.isNotEmpty,
-                _ => message.optimisticRaw?.isNotEmpty == true,
-              };
+    final html = message.canonicalReceived
+        ? message.cooked
+        : message.provisionalCooked;
+    final hasBody =
+        html?.isNotEmpty ??
+        switch (message.preview) {
+          ProjectedPreview(:final document) => document.nodes.isNotEmpty,
+          _ => message.optimisticRaw?.isNotEmpty == true,
+        };
     final hasSurface =
         hasBody ||
         message.blocks.isNotEmpty ||
@@ -1355,6 +1356,7 @@ class _Tile extends StatelessWidget {
                     onDoubleTap: message.blocks.isEmpty ? onQuickReact : null,
                     child: _body(
                       context,
+                      html,
                       textStyle: style,
                       contentSized: usesBubble,
                       linkStyle: outgoing
@@ -1387,11 +1389,18 @@ class _Tile extends StatelessWidget {
           ],
         ),
     ];
+    final hasBlockOnebox =
+        usesBubble &&
+        html != null &&
+        html.contains('<aside') &&
+        html.contains('onebox') &&
+        html_parser.parseFragment(html).querySelector('aside.onebox') != null;
     final bubble = usesBubble
         ? DBubble.conversation(
             align: bubbleAlign,
             joinsPrevious: chained,
             joinsNext: !endsGroup,
+            maximumWidthFactor: hasBlockOnebox ? 1 : null,
             children: contents,
           )
         : DBubble(variant: DBubbleVariant.ghost, children: contents);

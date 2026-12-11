@@ -57,6 +57,58 @@ const _replyToMessageAction = CustomSemanticsAction(label: 'Reply');
 const _copyLinkAction = CustomSemanticsAction(label: 'Copy link');
 
 void main() {
+  testWidgets('a chat onebox can reach the trailing edge of the message row', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    installTestMediaPipeline(
+      client: MockClient((_) async => http.Response.bytes(_emojiPng, 200)),
+    );
+    final controller = await _controller(
+      _message(
+        null,
+        cooked: '''
+<aside class="githubrepo onebox" data-onebox-src="https://github.com/example/project">
+  <header class="source"><a href="https://github.com/example/project">example/project</a></header>
+  <article class="onebox-body">
+    <img class="thumbnail" src="https://example.com/preview.png" width="640" height="320">
+    <h3><a href="https://github.com/example/project">GitHub - example/project: A long repository preview</a></h3>
+    <p>A repository description with enough text to wrap beside the thumbnail.</p>
+  </article>
+</aside>
+''',
+      ),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _TestTile(
+        controller: controller,
+        onOpenThread: (_) {},
+        platform: TargetPlatform.iOS,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final trailingEdge = tester.getRect(find.byType(DMessage)).right;
+    final bubble = find.byKey(const ValueKey('chat-message-bubble-7'));
+    expect(tester.getRect(bubble).right, closeTo(trailingEdge, 1));
+
+    controller.chatRecords.put(
+      _siteUrl,
+      _message(
+        null,
+        cooked:
+            '<p><a class="inline-onebox" href="https://example.com/">'
+            'A long inline link that wraps inside the regular chat bubble '
+            'and leaves some space at the trailing edge of the row.</a></p>',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getRect(bubble).right, lessThan(trailingEdge - 50));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final showModel in [null, true, false]) {
     testWidgets('AI model badge with site setting $showModel', (tester) async {
       final config = installedPlugins.models.siteConfig({
