@@ -529,7 +529,11 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   double get _heightOffset => _heightOffsetAt(_offset);
 
   @override
-  double get _backgroundProgress {
+  Listenable get _dismissProgressChanges =>
+      Listenable.merge([_travel, widget.presentation.animation]);
+
+  @override
+  double get _dismissProgress {
     if (!_draggedPastDetent && _retainedExitHeightOffset == null) return 0;
     return ((_offset - _low) / _swipeExtent).clamp(0, 1);
   }

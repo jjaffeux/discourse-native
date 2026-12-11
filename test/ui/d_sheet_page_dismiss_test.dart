@@ -72,6 +72,36 @@ Future<void> _pumpPage(
 }
 
 void main() {
+  testWidgets('the page grabber fades with swipe distance and restores', (
+    tester,
+  ) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await _pumpPage(tester, TargetPlatform.iOS, scroll);
+    final restingTop = tester.getTopLeft(_handle).dy;
+    final distanceToBottom = 800 - tester.getTopLeft(_sheet).dy;
+    double opacity() {
+      final fade = find.ancestor(of: _handle, matching: find.byType(Opacity));
+      return fade.evaluate().isEmpty
+          ? 1
+          : tester.widget<Opacity>(fade.last).opacity;
+    }
+
+    expect(opacity(), 1);
+    final drag = await tester.startGesture(tester.getCenter(_handle));
+    await drag.moveBy(const Offset(0, 30));
+    for (final delta in [50.0, 50.0]) {
+      await drag.moveBy(Offset(0, delta));
+      await tester.pump();
+      final distance = tester.getTopLeft(_handle).dy - restingTop;
+      expect(distance, greaterThan(0));
+      expect(opacity(), closeTo(1 - distance / distanceToBottom, .001));
+    }
+    await drag.cancel();
+    await tester.pumpAndSettle();
+    expect(opacity(), 1);
+  });
+
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     testWidgets(
       'a temporary top stays in the reader across input types on $platform',

@@ -1778,7 +1778,8 @@ class DSheetDragScope extends StatefulWidget {
 }
 
 abstract interface class _DSheetDismissMotion {
-  double get _backgroundProgress;
+  Listenable get _dismissProgressChanges;
+  double get _dismissProgress;
 }
 
 class _DSheetDragScopeState extends State<DSheetDragScope> {
@@ -1835,7 +1836,7 @@ class _DSheetDragScopeState extends State<DSheetDragScope> {
   }
 
   void _syncProgress() {
-    final pull = _sheet?._backgroundProgress ?? 0.0;
+    final pull = _sheet?._dismissProgress ?? 0.0;
     _pullProgress.value = (pull / .4).clamp(0, 1);
     _backdropPull.value = pull;
   }
@@ -2213,7 +2214,10 @@ class _DSheetSwipeDismissState extends State<_DSheetSwipeDismiss>
   }
 
   @override
-  double get _backgroundProgress => widget.swipeProgress.value;
+  Listenable get _dismissProgressChanges => widget.swipeProgress;
+
+  @override
+  double get _dismissProgress => widget.swipeProgress.value;
 
   void _syncBackdrop() {
     widget.swipeProgress.value = (_offset / _swipeExtent).clamp(0, 1);
@@ -2838,19 +2842,35 @@ class DSheetContent extends StatelessWidget {
         !fillAvailableHeight;
     const handlePadding = EdgeInsets.only(top: 8, bottom: 10);
     const handleHeight = DSheetGrabMark.height;
+    final swipe = context
+        .dependOnInheritedWidgetOfExactType<_DSheetSwipeScope>()
+        ?.swipe;
+    final adaptive = context
+        .dependOnInheritedWidgetOfExactType<_DSheetAdaptiveMenuScope>();
+    final _DSheetDismissMotion? motion = adaptive?.menu ?? swipe;
+    final mark = DSheetGrabMark(
+      key: const ValueKey('sheet-drag-handle'),
+      color: overArtwork
+          ? Colors.white.withValues(alpha: .9)
+          : variant == DSheetVariant.adaptiveMenu
+          ? tokens.menuGrabMark.withValues(alpha: .5)
+          : null,
+    );
     final handle = Center(
       child: DTouchTarget(
         child: DSheetDragRegion(
           child: Padding(
             padding: handlePadding,
-            child: DSheetGrabMark(
-              key: const ValueKey('sheet-drag-handle'),
-              color: overArtwork
-                  ? Colors.white.withValues(alpha: .9)
-                  : variant == DSheetVariant.adaptiveMenu
-                  ? tokens.menuGrabMark.withValues(alpha: .5)
-                  : null,
-            ),
+            child: motion == null
+                ? mark
+                : AnimatedBuilder(
+                    animation: motion._dismissProgressChanges,
+                    builder: (context, child) => Opacity(
+                      opacity: 1 - motion._dismissProgress,
+                      child: child,
+                    ),
+                    child: mark,
+                  ),
           ),
         ),
       ),
@@ -2869,11 +2889,7 @@ class DSheetContent extends StatelessWidget {
         label: semanticLabel,
         child: _DSheetPageCard(
           color: moving ? color.withValues(alpha: 1) : color,
-          handle:
-              context.dependOnInheritedWidgetOfExactType<_DSheetSwipeScope>() ==
-                  null
-              ? null
-              : handle,
+          handle: swipe == null ? null : handle,
           children: children,
         ),
       );
@@ -2923,8 +2939,6 @@ class DSheetContent extends StatelessWidget {
     final edgeBorder = BorderSide(color: tokens.border);
     final sideScope = context
         .dependOnInheritedWidgetOfExactType<_DSheetSideScope>();
-    final adaptive = context
-        .dependOnInheritedWidgetOfExactType<_DSheetAdaptiveMenuScope>();
     final hasExpandedChrome =
         expandedChrome != null &&
         adaptive?.expanded == true &&

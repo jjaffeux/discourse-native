@@ -1258,7 +1258,15 @@ void main() {
       final sheet = find.byType(DSheetContent);
       final handle = find.byKey(const ValueKey('sheet-drag-handle'));
       final opened = tester.getRect(sheet);
-      final threshold = (height - opened.top) * .3;
+      final distanceToBottom = height - opened.top;
+      final threshold = distanceToBottom * .3;
+      double opacity() {
+        final fade = find.ancestor(of: handle, matching: find.byType(Opacity));
+        return fade.evaluate().isEmpty
+            ? 1
+            : tester.widget<Opacity>(fade.last).opacity;
+      }
+
       Future<TestGesture> pullTo(double offset) async {
         final gesture = await tester.startGesture(tester.getCenter(handle));
         await gesture.moveBy(const Offset(0, 40));
@@ -1269,18 +1277,29 @@ void main() {
         return gesture;
       }
 
+      expect(opacity(), 1);
       final retreat = await pullTo(threshold + 20);
+      expect(opacity(), closeTo(1 - (threshold + 20) / distanceToBottom, .001));
       await retreat.moveBy(const Offset(0, -21));
       await tester.pump();
       expect(
         tester.getRect(sheet).top - opened.top,
         closeTo(threshold - 1, .01),
       );
+      expect(opacity(), closeTo(1 - (threshold - 1) / distanceToBottom, .001));
       await retreat.up();
       await tester.pumpAndSettle();
       expect(tester.getRect(sheet), opened);
+      expect(opacity(), 1);
       final dismiss = await pullTo(threshold + 1);
+      final opacityAtRelease = opacity();
       await dismiss.up();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 48));
+      expect(opacity(), lessThan(opacityAtRelease));
+      final exitDistance = tester.getRect(sheet).top - opened.top;
+      expect(opacity(), closeTo(1 - exitDistance / distanceToBottom, .001));
       await tester.pumpAndSettle();
       expect(sheet, findsNothing, reason: 'height $height');
       await tester.pumpWidget(const SizedBox.shrink());
