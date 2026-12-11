@@ -1099,11 +1099,11 @@ class _MobileForumRootState extends State<MobileForumRoot> {
     required VoidCallback close,
   }) {
     const forumKey = ValueKey('mobile-dock-forum-picker');
-    final profile = _profilePlace(
+    final profile = _dockProfileButton(
       context,
       shell: shell,
       instance: instance,
-      dimension: 40,
+      close: close,
     );
     return Row(
       spacing: DSpacing.sm,
@@ -1111,8 +1111,9 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         Expanded(
           child: DButton(
             key: DMobileDock.tileKey(forumKey),
-            variant: DButtonVariant.ghost,
+            variant: DButtonVariant.inline,
             size: DButtonSize.floating,
+            alignment: AlignmentDirectional.centerStart,
             icon: ForumIdentityHeader(
               size: 40,
               name: instance.title,
@@ -1144,19 +1145,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
             },
           ),
         ),
-        if (profile != null)
-          DButton.iconOnly(
-            key: DMobileDock.tileKey(profile.key),
-            variant: DButtonVariant.ghost,
-            size: DButtonSize.floating,
-            shape: DButtonShape.pill,
-            icon: profile.icon,
-            tooltip: profile.semanticLabel ?? profile.label,
-            onPressed: () {
-              close();
-              profile.onPressed();
-            },
-          ),
+        ?profile,
       ],
     );
   }
@@ -1298,11 +1287,11 @@ class _MobileForumRootState extends State<MobileForumRoot> {
   }
 
   /// The account control at the foot of the expanded dock.
-  DMobileDockPlace? _profilePlace(
+  DButton? _dockProfileButton(
     BuildContext context, {
     required ShellController shell,
     required DiscourseInstance instance,
-    required double dimension,
+    required VoidCallback close,
   }) {
     final user = instance.user;
     final username = user?.username;
@@ -1319,25 +1308,36 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         : hidePresence == true
         ? context.l10n.offline
         : context.l10n.presenceUnavailable;
-    return DMobileDockPlace.avatar(
-      key: const ValueKey('mobile-mode-profile'),
-      face: UserMenuAvatar(
-        avatarUrl: user?.avatarUrl,
-        initial: username.characters.first.toUpperCase(),
-        connecting: shell.connecting,
-        dimension: dimension,
+    final ring = paused
+        ? tokens.subtleMark
+        : hidePresence == false
+        ? tokens.success
+        : null;
+    final label = '${context.l10n.yourAccount}, $presence';
+    return DButton(
+      key: DMobileDock.tileKey(const ValueKey('mobile-mode-profile')),
+      variant: DButtonVariant.inline,
+      size: DButtonSize.floating,
+      shape: DButtonShape.pill,
+      tooltip: label,
+      semanticLabel: label,
+      label: Padding(
+        padding: const EdgeInsets.all(DSpacing.xs),
+        child: DAvatar.frame(
+          border: false,
+          ring: ring != null,
+          ringStyle: DAvatarRingStyle.outside,
+          ringColor: ring,
+          child: UserMenuAvatar(
+            avatarUrl: user?.avatarUrl,
+            initial: username.characters.first.toUpperCase(),
+            connecting: shell.connecting,
+            dimension: 48,
+          ),
+        ),
       ),
-      label: shell
-          .siteConfigFor(instance.url)
-          .namePolicy
-          .person(username: username, name: user?.name),
-      ring: paused
-          ? tokens.subtleMark
-          : hidePresence == false
-          ? tokens.success
-          : null,
-      semanticLabel: '${context.l10n.yourAccount}, $presence',
       onPressed: () {
+        close();
         AccountMenuScope.activate(context, _accountMenu);
         _accountMenu.open();
       },

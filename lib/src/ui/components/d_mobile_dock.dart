@@ -673,6 +673,7 @@ class _DMobileDockState extends State<DMobileDock>
       : math.max(0, widget.places.length - _placeColumns);
 
   static const _sectionSpacing = 20.0;
+  static const _untitledSectionSpacing = DSpacing.sm;
   static const _sectionInset = 10.0;
 
   double get _sectionTileHeight =>
@@ -687,14 +688,23 @@ class _DMobileDockState extends State<DMobileDock>
     final geometry = widget.geometry;
     if (!_hasSections) return geometry.panel(tiles: _tiles);
     final media = MediaQuery.of(context);
-    final sections = widget.sections;
+    final sections = widget.sections.where(
+      (section) => section.places.isNotEmpty,
+    );
     final height =
         DMobileDockPanelGeometry.grabberRoom +
         DSpacing.sm +
-        sections.length * (_sectionTileHeight + _sectionSpacing) -
+        sections.fold<double>(
+          0,
+          (height, section) =>
+              height +
+              _sectionTileHeight +
+              _sectionSpacing +
+              (section.label == null
+                  ? _untitledSectionSpacing
+                  : _sectionHeadingHeight + DSpacing.sm),
+        ) -
         _sectionSpacing +
-        sections.where((section) => section.label != null).length *
-            (_sectionHeadingHeight + DSpacing.sm) +
         (widget.panelFooter == null
             ? 0
             : _sectionSpacing * 2 + _panelFooterHeight + 1) +
@@ -1597,12 +1607,14 @@ class _DMobileDockState extends State<DMobileDock>
                 label: section.label,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: DSpacing.sm,
                   children: [
                     if (section.label case final label?)
                       Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: _sectionInset,
+                        padding: const EdgeInsets.fromLTRB(
+                          _sectionInset,
+                          0,
+                          _sectionInset,
+                          DSpacing.sm,
                         ),
                         child: SizedBox(
                           height: _sectionHeadingHeight,
@@ -1620,7 +1632,9 @@ class _DMobileDockState extends State<DMobileDock>
                             ),
                           ),
                         ),
-                      ),
+                      )
+                    else
+                      const SizedBox(height: _untitledSectionSpacing),
                     DScrollFadeScope(
                       horizontalExtent: 30,
                       child: DScrollArea(

@@ -115,8 +115,20 @@ void main() {
       final categories = dockPanelTile('Categories');
       final badges = dockPanelTile('Badges');
       final notifications = dockPanelTile('Notifications');
+      final interface = dockPanelTile('Interface');
       final profile = find.byKey(
         DMobileDock.tileKey(const ValueKey('mobile-mode-profile')),
+      );
+      final forum = find.byKey(
+        DMobileDock.tileKey(const ValueKey('mobile-dock-forum-picker')),
+      );
+      final forumLogo = find.descendant(
+        of: forum,
+        matching: find.byKey(const ValueKey('forum-identity-logo')),
+      );
+      final profileFace = find.descendant(
+        of: profile,
+        matching: find.byType(UserMenuAvatar),
       );
       expect(find.text('Browse'), findsOneWidget);
       expect(tester.getRect(topics).top, tester.getRect(categories).top);
@@ -125,8 +137,14 @@ void main() {
         greaterThan(tester.getRect(topics).bottom),
       );
       expect(
-        tester.getRect(profile).top,
-        greaterThan(tester.getRect(notifications).bottom),
+        tester.getRect(interface).top - tester.getRect(notifications).bottom,
+        closeTo(28, .01),
+      );
+      expect(tester.getRect(forumLogo).left, tester.getRect(topics).left);
+      expect(tester.getSize(profileFace), const Size.square(48));
+      expect(
+        tester.getRect(profile).bottom,
+        lessThan(tester.getRect(panel).bottom),
       );
       expect(
         find.byKey(const ValueKey('mobile-mode-topics')).hitTestable(),
@@ -214,20 +232,13 @@ void main() {
     final you = find.byKey(
       DMobileDock.tileKey(const ValueKey('mobile-mode-profile')),
     );
-    final ringBox = find.descendant(
+    final ringedAvatar = find.descendant(
       of: you,
       matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is DecoratedBox &&
-            widget.decoration is BoxDecoration &&
-            (widget.decoration as BoxDecoration).shape == BoxShape.circle,
+        (widget) => widget is DAvatar && widget.ring,
       ),
     );
-    Color? ring() =>
-        (tester.widget<DecoratedBox>(ringBox).decoration as BoxDecoration)
-            .border
-            ?.top
-            .color;
+    Color? ring() => tester.widget<DAvatar>(ringedAvatar).ringColor;
     final tokens = DTokens.of(tester.element(you));
     expect(ring(), tokens.success);
     // The chrome's builder ran if and only if the frame it builds is a new
