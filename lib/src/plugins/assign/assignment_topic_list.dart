@@ -41,6 +41,44 @@ class AssignmentTopicListSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final all = assignments.all.toList(growable: false);
     if (all.isEmpty) return const SizedBox.shrink();
+    final strings = context.l10n;
+    if (DControlStyle.isTouch(context)) {
+      final muted = DTokens.of(context).mutedForeground;
+      final label = Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: DSpacing.sm,
+        children: [
+          DIcon(DIcons.userPlus, size: 13, color: muted),
+          Flexible(
+            child: Text(
+              strings.assignedToAssignmenttopiclist,
+              style: TextStyle(color: muted),
+            ),
+          ),
+        ],
+      );
+      return Wrap(
+        spacing: DSpacing.md,
+        runSpacing: DSpacing.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (all.length == 1)
+            label
+          else
+            DButton(
+              onPressed: onOpen,
+              variant: DButtonVariant.inline,
+              density: DButtonDensity.inlineMetadata,
+              label: label,
+              semanticLabel: strings.openTopicToViewAllAssignments(
+                all.length.toString(),
+              ),
+            ),
+          for (final assignment in all)
+            _Assignee(siteUrl: siteUrl, assignment: assignment, dimension: 20),
+        ],
+      );
+    }
     final first = all.first;
     return Wrap(
       spacing: DSpacing.xs,
@@ -69,9 +107,14 @@ class AssignmentTopicListSummary extends StatelessWidget {
 }
 
 class _Assignee extends StatelessWidget {
-  const _Assignee({required this.siteUrl, required this.assignment});
+  const _Assignee({
+    required this.siteUrl,
+    required this.assignment,
+    this.dimension = 18,
+  });
   final String siteUrl;
   final Assignment assignment;
+  final double dimension;
 
   @override
   Widget build(BuildContext context) {
@@ -85,39 +128,39 @@ class _Assignee extends StatelessWidget {
       target,
       assignNamePolicy(context, siteUrl),
     );
-    return DTooltip(
-      message: summary,
-      child: Semantics(
-        container: true,
-        label: summary,
-        child: ExcludeSemantics(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AssignmentAssigneeAvatar(assignee: assignment.assignee, size: 18),
-              const SizedBox(width: DSpacing.xs),
-              Flexible(
-                child: AssigneeName(
-                  siteUrl: siteUrl,
-                  assignee: assignment.assignee,
-                  builder: (context, label) => Text(
-                    label,
-                    softWrap: true,
-                    overflow: TextOverflow.visible,
-                  ),
-                ),
+    final content = Semantics(
+      container: true,
+      label: summary,
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AssignmentAssigneeAvatar(
+              assignee: assignment.assignee,
+              size: dimension,
+            ),
+            const SizedBox(width: DSpacing.xs),
+            Flexible(
+              child: AssigneeName(
+                siteUrl: siteUrl,
+                assignee: assignment.assignee,
+                builder: (context, label) =>
+                    Text(label, softWrap: true, overflow: TextOverflow.visible),
               ),
-              if (assignment.isPostAssignment) ...[
-                const SizedBox(width: DSpacing.xs),
-                Text(
-                  target,
-                  style: TextStyle(color: DTokens.of(context).mutedForeground),
-                ),
-              ],
+            ),
+            if (assignment.isPostAssignment) ...[
+              const SizedBox(width: DSpacing.xs),
+              Text(
+                target,
+                style: TextStyle(color: DTokens.of(context).mutedForeground),
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
+    return DControlStyle.isTouch(context)
+        ? content
+        : DTooltip(message: summary, child: content);
   }
 }

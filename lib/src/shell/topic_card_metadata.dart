@@ -37,8 +37,9 @@ double _topicCategoryMarkWidth(TopicCategory category) =>
 
 double _topicMinimumTaxonomyWidth(
   _TopicRowBody row,
-  double Function(String) measure,
-) {
+  double Function(String) measure, {
+  required bool showBreadcrumb,
+}) {
   final ellipsis = measure('…');
   var width = 0.0;
   if (row.topic.privateMessage) {
@@ -46,7 +47,7 @@ double _topicMinimumTaxonomyWidth(
   } else if (row.topic.categoryId != null &&
       row.topic.categoryId != row.hiddenCategoryId) {
     width = 30 + _topicTagGap + ellipsis;
-    if (row.showCategoryBreadcrumb) {
+    if (showBreadcrumb) {
       width += ellipsis + 7 + _topicTagGap * 2;
     }
   }
@@ -79,12 +80,14 @@ class _TopicCardFooter extends StatefulWidget {
   const _TopicCardFooter({
     required this.row,
     required this.allowSort,
+    this.phone = false,
     this.measurements,
     this.timeLabel,
   });
   final String? timeLabel;
   final _TopicRowBody row;
   final bool allowSort;
+  final bool phone;
   final TopicTextMeasurements? measurements;
 
   @override
@@ -183,18 +186,12 @@ class _TopicCardFooterState extends State<_TopicCardFooter> {
   Widget _build(BuildContext context, String age) {
     final measure = _resolveMeasure(context);
     final topic = row.topic;
-    final posters = topic.posters.isNotEmpty
+    final phone = widget.phone;
+    final posters = phone
+        ? const <TopicPoster>[]
+        : topic.posters.isNotEmpty
         ? topic.posters
-        : [
-            if (topic.lastPosterUsername != null)
-              TopicPoster(
-                userId: -1,
-                username: topic.lastPosterUsername,
-                avatarUrl: topic.lastPosterAvatarUrl,
-                latest: true,
-                single: true,
-              ),
-          ];
+        : [?_lastPosterFromTopic(topic)];
     final shown = posters.take(Topic.maximumPosterAvatars).toList();
     final avatarsWidth = shown.isEmpty ? 0.0 : 20 + (shown.length - 1) * 13.0;
     final avatars = DAvatarGroup(
@@ -204,40 +201,11 @@ class _TopicCardFooterState extends State<_TopicCardFooter> {
       dimension: 20,
       children: [
         for (final poster in shown)
-          DTooltip(
-            message: [
-              poster.username,
-              poster.description,
-            ].whereType<String>().join(' — '),
-            excludeFromSemantics: true,
-            child: UserCardTarget.avatar(
-              username: poster.username ?? '',
-              siteUrl: row.siteUrl,
-              child: DAvatar(
-                dimension: 20,
-                border: false,
-                ring: poster.latest && !poster.single && shown.length > 1,
-                ringStyle: DAvatarRingStyle.outside,
-                semanticLabel: [
-                  poster.username,
-                  poster.description,
-                ].whereType<String>().join(' — '),
-                child: AvatarImage(
-                  url: poster.avatarUrl,
-                  size: 20,
-                  fallback: DAvatarFallback(
-                    child: Text(
-                      poster.username?.characters.firstOrNull?.toUpperCase() ??
-                          '',
-                      style: const TextStyle(
-                        fontSize: DiscourseTypography.micro,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          _TopicPosterAvatar(
+            poster: poster,
+            siteUrl: row.siteUrl,
+            dimension: 20,
+            ring: poster.latest && !poster.single && shown.length > 1,
           ),
       ],
     );
@@ -251,11 +219,16 @@ class _TopicCardFooterState extends State<_TopicCardFooter> {
         child: Text(age, style: _topicMetadataStyle(context, row)),
       ),
     );
-    final taxonomy = _TopicCardTaxonomy(
+    Widget taxonomy({Widget? trailing}) => _TopicCardTaxonomy(
       row: row,
       allowSort: allowSort,
       measure: measure,
+      phone: phone,
+      trailing: trailing,
     );
+    final activityWidth = phone
+        ? 0.0
+        : _topicCountsWidth(context, row, measure, allowSort: allowSort);
     return LayoutBuilder(
       builder: (context, constraints) {
         final room =
@@ -268,11 +241,12 @@ class _TopicCardFooterState extends State<_TopicCardFooter> {
             (shown.isEmpty ? 14 : 28);
         // At accessibility sizes the entire metadata strip gets its own line.
         // Keep every link/count available instead of squeezing it to zero.
-        final minimumTaxonomyWidth = _topicMinimumTaxonomyWidth(row, measure);
-        final wrap =
-            room <
-            _topicCountsWidth(context, row, measure, allowSort: allowSort) +
-                minimumTaxonomyWidth;
+        final minimumTaxonomyWidth = _topicMinimumTaxonomyWidth(
+          row,
+          measure,
+          showBreadcrumb: !phone && row.showCategoryBreadcrumb,
+        );
+        final wrap = room < activityWidth + minimumTaxonomyWidth;
         final footer = wrap
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -285,16 +259,18 @@ class _TopicCardFooterState extends State<_TopicCardFooter> {
                     ],
                   ),
                   const SizedBox(height: 5),
-                  taxonomy,
+                  taxonomy(),
                 ],
               )
+            : phone
+            ? taxonomy(trailing: time)
             : Row(
                 children: [
                   if (shown.isNotEmpty) ...[
                     avatars,
                     const SizedBox(width: _topicTailGap),
                   ],
-                  Expanded(child: taxonomy),
+                  Expanded(child: taxonomy()),
                   const SizedBox(width: _topicTailGap),
                   time,
                 ],
@@ -327,12 +303,7 @@ class _TopicCardFooterState extends State<_TopicCardFooter> {
           final siteWidth = 20 + measure(forum.title);
           if (!wrap &&
               room - siteWidth - _topicTailGap >=
-                  _topicCountsWidth(
-                        context,
-                        row,
-                        measure,
-                        allowSort: allowSort,
-                      ) +
+                  activityWidth +
                       minimumTaxonomyWidth.clamp(82.0, double.infinity)) {
             return Row(
               spacing: _topicTailGap,
@@ -350,6 +321,82 @@ class _TopicCardFooterState extends State<_TopicCardFooter> {
         }
         return footer;
       },
+    );
+  }
+}
+
+TopicPoster? _lastPosterFromTopic(Topic topic) {
+  final username = topic.lastPosterUsername;
+  if (username == null || username.isEmpty) return null;
+  return TopicPoster(
+    userId: -1,
+    username: username,
+    avatarUrl: topic.lastPosterAvatarUrl,
+    latest: true,
+    single: true,
+  );
+}
+
+TopicPoster? _topicLeadPoster(Topic topic) {
+  for (final poster in topic.posters) {
+    if (poster.latest ||
+        (topic.lastPosterUsername != null &&
+            poster.username == topic.lastPosterUsername)) {
+      return poster;
+    }
+  }
+  return _lastPosterFromTopic(topic) ?? topic.posters.lastOrNull;
+}
+
+class _TopicPosterAvatar extends StatelessWidget {
+  const _TopicPosterAvatar({
+    super.key,
+    required this.poster,
+    required this.siteUrl,
+    required this.dimension,
+    this.ring = false,
+  });
+
+  final TopicPoster poster;
+  final String siteUrl;
+  final double dimension;
+  final bool ring;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = [
+      poster.username,
+      poster.description,
+    ].whereType<String>().join(' — ');
+    return DTooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: UserCardTarget.avatar(
+        username: poster.username ?? '',
+        siteUrl: siteUrl,
+        child: DAvatar(
+          dimension: dimension,
+          border: false,
+          ring: ring,
+          ringStyle: DAvatarRingStyle.outside,
+          semanticLabel: label,
+          child: AvatarImage(
+            url: poster.avatarUrl,
+            size: dimension,
+            fallback: DAvatarFallback(
+              child: Text(
+                poster.username?.characters.firstOrNull?.toUpperCase() ?? '',
+                style: TextStyle(
+                  fontSize: dimension == 20
+                      ? DiscourseTypography.micro
+                      : DiscourseTypography.sm,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -384,10 +431,14 @@ class _TopicCardTaxonomy extends StatefulWidget {
     required this.row,
     required this.allowSort,
     required this.measure,
+    required this.phone,
+    this.trailing,
   });
   final _TopicRowBody row;
   final bool allowSort;
   final double Function(String) measure;
+  final bool phone;
+  final Widget? trailing;
   @override
   State<_TopicCardTaxonomy> createState() => _TopicCardTaxonomyState();
 }
@@ -398,7 +449,7 @@ class _TopicCardTaxonomyState extends State<_TopicCardTaxonomy> {
 
   List<TopicCategory> _taxonomyPath() => [
     if (!row.topic.privateMessage) ...[
-      if (row.showCategoryBreadcrumb) ...row.categoryAncestors,
+      if (!widget.phone && row.showCategoryBreadcrumb) ...row.categoryAncestors,
       if (row.category != null) row.category!,
     ],
   ];
@@ -413,21 +464,48 @@ class _TopicCardTaxonomyState extends State<_TopicCardTaxonomy> {
   }
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => DLayoutSelector<TopicCardTaxonomyLayout>(
+  Widget build(BuildContext context) {
+    final strip = _strip();
+    final trailing = widget.trailing;
+    final metadata = trailing == null
+        ? strip
+        : Row(
+            spacing: _topicTailGap,
+            children: [
+              Expanded(child: strip),
+              trailing,
+            ],
+          );
+    if (!_allTags || row.topic.tags.isEmpty) return metadata;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 5,
+      children: [
+        metadata,
+        Wrap(
+          spacing: _topicTagGap,
+          runSpacing: 5,
+          children: [for (final tag in row.topic.tags) _tag(context, tag)],
+        ),
+      ],
+    );
+  }
+
+  Widget _strip() => DLayoutSelector<TopicCardTaxonomyLayout>(
     select: (context, constraints) {
       final topic = row.topic;
       final measure = widget.measure;
       final path = _taxonomyPath();
       return TopicCardTaxonomyLayout.calculate(
         width: constraints.maxWidth,
-        countsWidth: _topicCountsWidth(
-          context,
-          row,
-          measure,
-          allowSort: widget.allowSort,
-        ),
+        countsWidth: widget.phone
+            ? 0
+            : _topicCountsWidth(
+                context,
+                row,
+                measure,
+                allowSort: widget.allowSort,
+              ),
         categories: path.map((c) => c.name).toList(),
         categoryMarkWidths: path.map(_topicCategoryMarkWidth).toList(),
         tags: _allTags ? [] : topic.tags.map((t) => t.name).toList(),
@@ -470,39 +548,27 @@ class _TopicCardTaxonomyState extends State<_TopicCardTaxonomy> {
             ),
             onPressed: () => setState(() => _allTags = true),
           ),
-        Padding(
-          padding: EdgeInsetsDirectional.only(
-            start:
-                path.isNotEmpty || topic.tags.isNotEmpty || topic.privateMessage
-                ? _topicTailGap - _topicTagGap
-                : 0,
+        if (!widget.phone)
+          Padding(
+            padding: EdgeInsetsDirectional.only(
+              start:
+                  path.isNotEmpty ||
+                      topic.tags.isNotEmpty ||
+                      topic.privateMessage
+                  ? _topicTailGap - _topicTagGap
+                  : 0,
+            ),
+            child: Row(
+              key: ValueKey('topic-card-activity-${topic.id}'),
+              mainAxisSize: MainAxisSize.min,
+              spacing: _topicTailGap,
+              children: [
+                for (final count in _topicCounts(row)) _count(context, count),
+              ],
+            ),
           ),
-          child: Row(
-            key: ValueKey('topic-card-activity-${topic.id}'),
-            mainAxisSize: MainAxisSize.min,
-            spacing: _topicTailGap,
-            children: [
-              for (final count in _topicCounts(row)) _count(context, count),
-            ],
-          ),
-        ),
       ];
-      // Counts cannot wrap: the category yields its space after tag fitting.
-      // Explicitly expanded tags get a separate run below this stable row.
-      final metadata = Row(spacing: _topicTagGap, children: children);
-      if (!_allTags || topic.tags.isEmpty) return metadata;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 5,
-        children: [
-          metadata,
-          Wrap(
-            spacing: _topicTagGap,
-            runSpacing: 5,
-            children: [for (final tag in topic.tags) _tag(context, tag)],
-          ),
-        ],
-      );
+      return Row(spacing: _topicTagGap, children: children);
     },
   );
 

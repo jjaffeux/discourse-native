@@ -76,13 +76,16 @@ void main() {
         expect(rebuilt, isNot(contains(title)));
         final posters = find.descendant(
           of: row,
-          matching: find.byKey(const ValueKey('topic-card-posters-1')),
+          matching: find.byKey(const ValueKey('topic-card-lead-poster-1')),
         );
         expect(posters, findsOneWidget);
         await resize(599);
         expect(posters, findsOneWidget);
         expect(
-          find.descendant(of: row, matching: find.text('1')),
+          find.descendant(
+            of: row,
+            matching: find.byKey(const ValueKey('inbox-row-time-1')),
+          ),
           findsOneWidget,
         );
         await resize(600);

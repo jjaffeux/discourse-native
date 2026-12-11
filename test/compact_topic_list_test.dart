@@ -93,18 +93,14 @@ void main() {
     );
     expect(tag, findsOneWidget);
     expect(assignments, findsOneWidget);
-    final poster = find.descendant(
-      of: row,
-      matching: find.byType(DAvatarGroup),
+    expect(
+      find.byKey(const ValueKey('topic-card-lead-poster-1')),
+      findsOneWidget,
     );
-    final avatar = find.descendant(
-      of: row,
-      matching: find.byWidgetPredicate(
-        (widget) => widget is DAvatar && widget.dimension == 20,
-      ),
+    expect(
+      find.descendant(of: row, matching: find.byType(DAvatarGroup)),
+      findsNothing,
     );
-    expect(poster, findsOneWidget);
-    expect(avatar, findsOneWidget);
   });
 
   testWidgets('topic tags fit the available strip and expand', (tester) async {
@@ -197,6 +193,7 @@ void main() {
                 id: 100,
                 title: 'Welcome :information_source: :discourse2:',
                 slug: 'welcome',
+                pinned: true,
                 excerpt: ':information_source: Help from :discourse2:',
               ),
               onTap: () {},
@@ -217,13 +214,13 @@ void main() {
           .widgetList<EmojiImage>(find.byType(EmojiImage))
           .map((emoji) => emoji.url),
       [
-        'https://compact.example/images/emoji/twitter/information_source.png',
+        '/emoji/info.png',
         'https://compact.example/uploads/custom-discourse.png',
-        'https://compact.example/images/emoji/twitter/information_source.png',
+        '/emoji/info.png',
         'https://compact.example/uploads/custom-discourse.png',
       ],
     );
-    expect(find.byType(Image), findsNWidgets(4));
+    expect(find.byType(Image), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
@@ -251,15 +248,8 @@ void main() {
           of: card,
           matching: find.byKey(const ValueKey('event-schedule-summary')),
         );
-        final activity = find.descendant(
-          of: card,
-          matching: find.byKey(const ValueKey('topic-card-activity-1')),
-        );
         final age = find.byKey(const ValueKey('inbox-row-time-1'));
-        expect(
-          tester.getRect(date).top,
-          lessThan(tester.getRect(activity).top),
-        );
+        expect(tester.getRect(date).top, lessThan(tester.getRect(age).top));
         expect(tester.getRect(age).right, width - 16);
         expect(find.text('Wed, Oct 14 · 8:00 PM'), findsOneWidget);
         await tester.tap(date);
@@ -342,20 +332,13 @@ void main() {
           find.ancestor(of: card, matching: find.byType(DCard)),
           findsNothing,
         );
-        expect(
-          find.descendant(of: card, matching: find.text('24')),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(of: card, matching: find.text('Excerpt 1')),
-          findsOneWidget,
-        );
         final replies = find.descendant(of: card, matching: find.text('24'));
-        expect(
-          tester.getRect(replies).width,
-          closeTo(tester.getSize(replies).width, .01),
-          reason: 'Inline metadata must apply text scaling only once.',
+        final excerpt = find.descendant(
+          of: card,
+          matching: find.text('Excerpt 1'),
         );
+        expect(replies, findsNothing);
+        expect(excerpt, findsNothing);
         expect(tester.getRect(card).width, width - 32);
         expect(tester.getRect(card).width, lessThanOrEqualTo(width));
         expect(tester.takeException(), isNull);
@@ -551,13 +534,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(name), findsOneWidget);
         expect(find.text('#22'), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byKey(const ValueKey('topic-card-1')),
-            matching: find.text('+1'),
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('michael'), findsOneWidget);
+        expect(find.text('#26'), findsOneWidget);
         final text = tester.renderObject<RenderParagraph>(find.text(name));
         expect(text.didExceedMaxLines, isFalse);
         expect(tester.takeException(), isNull);
@@ -579,7 +557,7 @@ void main() {
   ) async {
     final shell = await _setup(tester);
     expect(find.text('Assigned to'), findsOneWidget);
-    expect(find.text('Excerpt 1'), findsOneWidget);
+    expect(find.text('Excerpt 1'), findsNothing);
     expect(find.text('joffrey'), findsOneWidget);
     final disclosure = find.bySemanticsLabel(
       'Open topic to view all 2 assignments',
@@ -608,7 +586,7 @@ void main() {
         await _setup(tester, width: width, scale: scale, direction: direction);
         expect(find.text('Assigned to'), findsOneWidget);
         expect(find.text('joffrey'), findsOneWidget);
-        expect(find.text('Excerpt 1'), findsOneWidget);
+        expect(find.text('Excerpt 1'), findsNothing);
         expect(find.byKey(const ValueKey('topic-card-1')), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
@@ -674,7 +652,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Assigned to'), findsOneWidget);
-    expect(find.text('Michael Fitz-Payne'), findsOneWidget);
+    expect(find.text('michael'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -708,12 +686,12 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Excerpt 1'), findsOneWidget);
+    expect(find.text('Excerpt 1'), findsNothing);
     expect(find.byKey(const ValueKey('topic-card-1')), findsOneWidget);
     await shell.appSettings.setTopicListMode(TopicListDisplayMode.compact);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('topic-card-1')), findsOneWidget);
-    expect(find.text('Excerpt 1'), findsOneWidget);
+    expect(find.text('Excerpt 1'), findsNothing);
     expect(find.text('joffrey'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

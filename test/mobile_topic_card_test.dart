@@ -86,6 +86,7 @@ void main() {
           await _pump(
             tester,
             scale: scale,
+            platform: TargetPlatform.macOS,
             boldText: true,
             direction: direction,
             topics: [
@@ -152,6 +153,36 @@ void main() {
       find.byKey(const ValueKey('topic-card-activity-1')),
     );
     final bounds = tester.getRect(card);
+    final isPhone = platform != TargetPlatform.macOS;
+    if (isPhone) {
+      final lead = within(
+        find.byKey(const ValueKey('topic-card-lead-poster-1')),
+      );
+      final avatar = find.descendant(of: lead, matching: find.byType(DAvatar));
+      expect(tester.getSize(avatar), const Size.square(36));
+      expect(tester.getTopLeft(avatar), Offset(16, bounds.top + 16));
+      expect(
+        tester.getRect(title).left,
+        greaterThan(tester.getRect(avatar).right),
+      );
+      expect(tester.getTopLeft(title).dy - bounds.top, 16);
+      expect(tester.getRect(time).right, width - 16);
+      expect(tester.getTopLeft(excerpt).dy - tester.getBottomLeft(title).dy, 6);
+      expect(within(find.byType(DAvatar)), findsOneWidget);
+      expect(
+        within(find.byTooltip('sam — Most recent poster')),
+        findsOneWidget,
+      );
+      expect(posters, findsNothing);
+      expect(activity, findsNothing);
+      expect(find.text(_topics[1].excerpt!), findsNothing);
+      expect(
+        find.byKey(const ValueKey('topic-card-lead-poster-2')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      return;
+    }
     expect(bounds.left, 16, reason: '$platform at $width');
     expect(bounds.right, width - 16, reason: '$platform at $width');
     expect(tester.getTopLeft(title).dy - bounds.top, 12);
@@ -264,9 +295,15 @@ void main() {
 
   for (final direction in TextDirection.values) {
     testWidgets(
-      'narrow cards retain links and counts with large text in $direction',
+      'narrow desktop cards retain links and counts with large text in $direction',
       (tester) async {
-        await _pump(tester, width: 280, scale: 2, direction: direction);
+        await _pump(
+          tester,
+          width: 280,
+          scale: 2,
+          direction: direction,
+          platform: TargetPlatform.macOS,
+        );
         expect(tester.takeException(), isNull);
         expect(find.text('24'), findsOneWidget);
         final title = tester.widget<TopicTitle>(find.byType(TopicTitle).at(1));
@@ -305,92 +342,96 @@ void main() {
   });
 
   for (final direction in TextDirection.values) {
-    testWidgets('restricted category keeps counts on one line in $direction', (
-      tester,
-    ) async {
-      for (final (width, scale, styleType, tagCount) in [
-        (430.0, 1.25, 'square', 1),
-        (390.0, 1.0, 'square', 1),
-        (320.0, 1.25, 'square', 1),
-        (280.0, 2.0, 'square', 1),
-        (390.0, 1.75, 'icon', 12),
-        (320.0, 1.25, 'icon', 12),
-      ]) {
-        await _pump(
-          tester,
-          width: width,
-          scale: scale,
-          dark: true,
-          direction: direction,
-          topics: [
-            Topic(
-              id: 21,
-              title:
-                  'Scheduled Topic Timer occasionally fails to move topics to target category',
-              excerpt:
-                  'Hi team,\nWe’ve been using the Topic Timer to schedule topics for later.',
-              slug: 'timer',
-              categoryId: 12,
-              replyCount: 12,
-              likeCount: 3,
-              tags: [
-                const TopicTag(name: 'in-progress'),
-                for (var i = 1; i < tagCount; i++)
-                  TopicTag(name: 'long-tag-number-$i'),
-              ],
-              posters: [
-                ..._topics.first.posters,
-                const TopicPoster(userId: 5, username: 'fifth'),
-              ],
-            ),
-          ],
-          categories: [
-            const TopicCategory(id: 11, name: 'Customers', color: 'A787CB'),
-            TopicCategory(
-              id: 12,
-              name: 'HubSpot',
-              color: 'FFAACC',
-              parentCategoryId: 11,
-              readRestricted: true,
-              styleType: styleType,
-              icon: 'folder',
-            ),
-          ],
-        );
-        final category = find.byKey(const ValueKey(('topic-row-category', 12)));
-        void expectSingleLine() {
-          final y = tester.getCenter(category).dy;
-          for (final count in ['12', '3']) {
+    testWidgets(
+      'restricted phone category shares its line with time in $direction',
+      (tester) async {
+        for (final (width, scale, styleType, tagCount) in [
+          (430.0, 1.25, 'square', 1),
+          (390.0, 1.0, 'square', 1),
+          (320.0, 1.25, 'square', 1),
+          (280.0, 2.0, 'square', 1),
+          (390.0, 1.75, 'icon', 12),
+          (320.0, 1.25, 'icon', 12),
+        ]) {
+          await _pump(
+            tester,
+            width: width,
+            scale: scale,
+            dark: true,
+            direction: direction,
+            topics: [
+              Topic(
+                id: 21,
+                title:
+                    'Scheduled Topic Timer occasionally fails to move topics to target category',
+                excerpt:
+                    'Hi team,\nWe’ve been using the Topic Timer to schedule topics for later.',
+                slug: 'timer',
+                categoryId: 12,
+                replyCount: 12,
+                likeCount: 3,
+                tags: [
+                  const TopicTag(name: 'in-progress'),
+                  for (var i = 1; i < tagCount; i++)
+                    TopicTag(name: 'long-tag-number-$i'),
+                ],
+                posters: [
+                  ..._topics.first.posters,
+                  const TopicPoster(userId: 5, username: 'fifth'),
+                ],
+              ),
+            ],
+            categories: [
+              const TopicCategory(id: 11, name: 'Customers', color: 'A787CB'),
+              TopicCategory(
+                id: 12,
+                name: 'HubSpot',
+                color: 'FFAACC',
+                parentCategoryId: 11,
+                readRestricted: true,
+                styleType: styleType,
+                icon: 'folder',
+              ),
+            ],
+          );
+          final category = find.byKey(
+            const ValueKey(('topic-row-category', 12)),
+          );
+          void expectSingleLine() {
+            final time = tester.getRect(
+              find.byKey(const ValueKey('inbox-row-time-21')),
+            );
+            expect(tester.getCenter(category).dy, closeTo(time.center.dy, .01));
             expect(
-              tester.getCenter(find.text(count)).dy,
-              closeTo(y, .01),
-              reason: 'Counts must stay beside the category at $width/$scale',
+              find.byKey(const ValueKey(('topic-row-parent-category', 11))),
+              findsNothing,
+            );
+            expect(
+              find.byKey(const ValueKey('topic-card-activity-21')),
+              findsNothing,
+            );
+            expect(time.left, greaterThanOrEqualTo(16));
+            expect(time.right, lessThanOrEqualTo(width - 16));
+            expect(tester.takeException(), isNull);
+          }
+
+          expectSingleLine();
+          if (width == 430 && direction == TextDirection.ltr) {
+            await expectLater(
+              find.byKey(const ValueKey('mobile-topics')),
+              matchesGoldenFile('goldens/topic-card-restricted-taxonomy.png'),
             );
           }
-          final activity = tester.getRect(
-            find.byKey(const ValueKey('topic-card-activity-21')),
-          );
-          expect(activity.left, greaterThanOrEqualTo(16));
-          expect(activity.right, lessThanOrEqualTo(width - 16));
-          expect(tester.takeException(), isNull);
+          final overflow = find.byKey(const ValueKey('topic-row-tag-overflow'));
+          if (overflow.evaluate().isNotEmpty) {
+            await tester.tap(overflow);
+            await tester.pumpAndSettle();
+            expect(find.text('#in-progress'), findsOneWidget);
+            expectSingleLine();
+          }
         }
-
-        expectSingleLine();
-        if (width == 430 && direction == TextDirection.ltr) {
-          await expectLater(
-            find.byKey(const ValueKey('mobile-topics')),
-            matchesGoldenFile('goldens/topic-card-restricted-taxonomy.png'),
-          );
-        }
-        final overflow = find.byKey(const ValueKey('topic-row-tag-overflow'));
-        if (overflow.evaluate().isNotEmpty) {
-          await tester.tap(overflow);
-          await tester.pumpAndSettle();
-          expect(find.text('#in-progress'), findsOneWidget);
-          expectSingleLine();
-        }
-      }
-    });
+      },
+    );
   }
 
   testWidgets('category links name their category once', (tester) async {
@@ -407,7 +448,7 @@ void main() {
   testWidgets('tag expansion and metadata navigation remain independent', (
     tester,
   ) async {
-    final shell = await _pump(tester);
+    final shell = await _pump(tester, width: 280);
     final card = find.byKey(const ValueKey('topic-card-1'));
     final overflow = find.descendant(
       of: card,
@@ -445,7 +486,12 @@ void main() {
       replyCount: 999500,
       likeCount: 1500000,
     );
-    await _pump(tester, width: 590, topics: [topic]);
+    await _pump(
+      tester,
+      width: 590,
+      topics: [topic],
+      platform: TargetPlatform.macOS,
+    );
 
     final counts = tester
         .widgetList<Text>(find.byType(Text))
@@ -481,7 +527,12 @@ void main() {
           TopicPoster(userId: 2, username: 'frequent'),
         ],
       );
-      await _pump(tester, width: 590, topics: [topic]);
+      await _pump(
+        tester,
+        width: 590,
+        topics: [topic],
+        platform: TargetPlatform.macOS,
+      );
       expect(find.text('1.5k'), findsOneWidget);
       expect(find.text('18k'), findsOneWidget);
       for (final status in ['Pinned', 'Bookmarked', 'Muted']) {
@@ -529,7 +580,13 @@ void main() {
           TopicTag(name: 'haiku'),
         ],
       );
-      await _pump(tester, width: 1200, topics: [topic], categories: categories);
+      await _pump(
+        tester,
+        width: 1200,
+        topics: [topic],
+        categories: categories,
+        platform: TargetPlatform.macOS,
+      );
       expect(find.text('Poetry'), findsOneWidget);
       expect(find.text('Workshop'), findsOneWidget);
       expect(find.text(categories.last.name), findsOneWidget);
@@ -601,7 +658,13 @@ void main() {
       testWidgets('topic mockup in ${dark ? 'dark' : 'light'} at $width', (
         tester,
       ) async {
-        await _pump(tester, width: width, selected: 2, dark: dark);
+        await _pump(
+          tester,
+          width: width,
+          selected: 2,
+          dark: dark,
+          platform: width == 390 ? TargetPlatform.iOS : TargetPlatform.macOS,
+        );
         await expectLater(
           find.byKey(const ValueKey('mobile-topics')),
           matchesGoldenFile(

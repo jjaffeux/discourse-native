@@ -151,7 +151,98 @@ class _ConversationTopicCardState extends State<_ConversationTopicCard> {
     final selected = row.selected || KeyboardSelection.isSelectedOf(context);
     final tokens = DTokens.of(context);
     final match = row.match;
+    final phone = context.isTouch;
+    final leadPoster = phone ? _topicLeadPoster(topic) : null;
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final content = DItemContent(
+      spacing: 0,
+      alignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: registry.decorateTopicListTitle(
+                    context,
+                    row.siteUrl,
+                    topic,
+                    _TopicListTitle(row: row),
+                  ),
+                ),
+              ),
+            ),
+            _TopicCardStatus(
+              topic: topic,
+              titleStyle: _topicListTitleStyle(context, row),
+            ),
+          ],
+        ),
+        SizedBox(height: phone ? 6 : 5),
+        if ((match == null
+                ? (!phone || topic.pinned ? topic.excerpt : null)
+                : match.showExcerpt
+                ? searchSnippet(match.excerpt, match.query)
+                : null)
+            case final excerpt? when excerpt.isNotEmpty) ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: SiteEmojiText(
+                topicSearchRuns(context, excerpt, match?.query ?? ''),
+                resolveUnicode: match != null,
+                ellipsisAtWordBoundary: match != null,
+                siteUrl: row.siteUrl,
+                maxLines: largeText ? null : 2,
+                overflow: largeText ? TextOverflow.clip : TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontSize: context.isTouch && match == null
+                      ? DiscourseTypography.mobileRowPreview
+                      : DiscourseTypography.preview,
+                  fontFamily: Theme.of(context).textTheme.bodyLarge?.fontFamily,
+                  fontFamilyFallback: Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.fontFamilyFallback,
+                  color: tokens.mutedForeground,
+                  height: DiscourseTypography.lineHeightPreview,
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: phone ? 12 : 7),
+        ],
+        _TopicCardFooter(
+          row: row,
+          allowSort: !compact && !phone,
+          phone: phone,
+          measurements: context
+              .findAncestorStateOfType<_TopicListViewState>()
+              ?._textMeasurements,
+        ),
+        if (compactMetadata.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: DSpacing.xs,
+            runSpacing: DSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: compactMetadata,
+          ),
+        ],
+        if (metadata.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          Wrap(
+            spacing: DSpacing.sm,
+            runSpacing: DSpacing.xs,
+            children: metadata,
+          ),
+        ],
+      ],
+    );
     return Padding(
       padding:
           row.outerPadding ??
@@ -199,7 +290,7 @@ class _ConversationTopicCardState extends State<_ConversationTopicCard> {
                 row.contentPadding ??
                 EdgeInsets.symmetric(
                   horizontal: selected || topic.closed ? 12 : 0,
-                  vertical: 12,
+                  vertical: phone ? 16 : 12,
                 ),
             link: true,
             onPressed: row.onTap,
@@ -212,99 +303,27 @@ class _ConversationTopicCardState extends State<_ConversationTopicCard> {
             selectionStyle: DItemSelectionStyle.filled,
             showSelectionIndicator: false,
             children: [
-              DItemContent(
-                spacing: 0,
-                alignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 6,
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 760),
-                            child: registry.decorateTopicListTitle(
-                              context,
-                              row.siteUrl,
-                              topic,
-                              _TopicListTitle(row: row),
-                            ),
-                          ),
+              if (leadPoster == null)
+                content
+              else
+                DItemContent(
+                  alignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: DSpacing.md,
+                      children: [
+                        _TopicPosterAvatar(
+                          key: ValueKey('topic-card-lead-poster-${topic.id}'),
+                          poster: leadPoster,
+                          siteUrl: siteUrl,
+                          dimension: 36,
                         ),
-                      ),
-                      _TopicCardStatus(
-                        topic: topic,
-                        titleStyle: _topicListTitleStyle(context, row),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  if ((match == null
-                          ? topic.excerpt
-                          : match.showExcerpt
-                          ? searchSnippet(match.excerpt, match.query)
-                          : null)
-                      case final excerpt? when excerpt.isNotEmpty) ...[
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 760),
-                        child: SiteEmojiText(
-                          topicSearchRuns(context, excerpt, match?.query ?? ''),
-                          resolveUnicode: match != null,
-                          ellipsisAtWordBoundary: match != null,
-                          siteUrl: row.siteUrl,
-                          maxLines: largeText ? null : 2,
-                          overflow: largeText
-                              ? TextOverflow.clip
-                              : TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                fontSize: context.isTouch && match == null
-                                    ? DiscourseTypography.mobileRowPreview
-                                    : DiscourseTypography.preview,
-                                fontFamily: Theme.of(
-                                  context,
-                                ).textTheme.bodyLarge?.fontFamily,
-                                fontFamilyFallback: Theme.of(
-                                  context,
-                                ).textTheme.bodyLarge?.fontFamilyFallback,
-                                color: tokens.mutedForeground,
-                                height: DiscourseTypography.lineHeightPreview,
-                              ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                  ],
-                  _TopicCardFooter(
-                    row: row,
-                    allowSort: !compact,
-                    measurements: context
-                        .findAncestorStateOfType<_TopicListViewState>()
-                        ?._textMeasurements,
-                  ),
-                  if (compactMetadata.isNotEmpty) ...[
-                    const SizedBox(height: 5),
-                    Wrap(
-                      spacing: DSpacing.xs,
-                      runSpacing: DSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: compactMetadata,
+                        Expanded(child: content),
+                      ],
                     ),
                   ],
-                  if (metadata.isNotEmpty) ...[
-                    const SizedBox(height: 5),
-                    Wrap(
-                      spacing: DSpacing.sm,
-                      runSpacing: DSpacing.xs,
-                      children: metadata,
-                    ),
-                  ],
-                ],
-              ),
+                ),
             ],
           ),
         ),

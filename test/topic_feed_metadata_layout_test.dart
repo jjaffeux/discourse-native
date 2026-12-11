@@ -149,10 +149,10 @@ void main() {
           [10],
         ]);
         final before = tester.getRect(first);
-        final activity = tester.getRect(
+        final time = tester.getRect(
           find.descendant(
             of: primaryMainContent,
-            matching: find.byKey(const ValueKey('topic-card-activity-1')),
+            matching: find.byKey(const ValueKey('inbox-row-time-1')),
           ),
         );
         await _capture(tester, 'pending-$width-$scale');
@@ -165,11 +165,11 @@ void main() {
               .getRect(
                 find.descendant(
                   of: primaryMainContent,
-                  matching: find.byKey(const ValueKey('topic-card-activity-1')),
+                  matching: find.byKey(const ValueKey('inbox-row-time-1')),
                 ),
               )
               .top,
-          activity.top,
+          time.top,
         );
         expect(
           find.byKey(const ValueKey(('topic-row-category', 10))),
@@ -187,11 +187,11 @@ void main() {
               .getRect(
                 find.descendant(
                   of: primaryMainContent,
-                  matching: find.byKey(const ValueKey('topic-card-activity-1')),
+                  matching: find.byKey(const ValueKey('inbox-row-time-1')),
                 ),
               )
               .top,
-          activity.top,
+          time.top,
         );
         expect(
           shell.topicCategoryPathLabel(_child, siteUrl: _site),
