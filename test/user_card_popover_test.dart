@@ -459,6 +459,8 @@ void main() {
         await _pumpOpen(tester);
         expect(tester.widget(_surface), isA<DSheetContent>());
         expect(find.byType(DPopoverContent), findsNothing);
+        final route = ModalRoute.of(tester.element(_surface))!;
+        await tester.pump(route.transitionDuration);
         final bounds = tester.getRect(_surface);
         _expectPhoneCardAtViewportFoot(tester);
         final handle = find.byKey(const ValueKey('sheet-drag-handle'));
