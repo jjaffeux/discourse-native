@@ -580,6 +580,9 @@ class _ShellScaffoldState extends State<_ShellScaffold> {
     select: (shell) => (
       route: shell.currentContent,
       sidebarOpen: shell.mobileNavigation.sidebarOpen,
+      panelRoot:
+          shell.mobileNavigation.atRoot &&
+          shell.mobileNavigation.tab.panelOwner != null,
       visit: shell.mobileNavigation.entryId,
     ),
     builder: (context, state, _) {
@@ -603,7 +606,8 @@ class _ShellScaffoldState extends State<_ShellScaffold> {
       _composerVisit = composerVisit;
       return _buildScaffold(
         context,
-        pageSheet: pageSheet,
+        keepFullHeight:
+            pageSheet || widget.mobile && !state.sidebarOpen && state.panelRoot,
         searchOwnsKeyboard: pageSheet && route.isGlobalSearch,
         leftComposer: leftComposer,
       );
@@ -612,7 +616,7 @@ class _ShellScaffoldState extends State<_ShellScaffold> {
 
   Widget _buildScaffold(
     BuildContext context, {
-    required bool pageSheet,
+    required bool keepFullHeight,
     required bool searchOwnsKeyboard,
     required bool leftComposer,
   }) {
@@ -638,13 +642,13 @@ class _ShellScaffoldState extends State<_ShellScaffold> {
               padding: media.padding.copyWith(bottom: media.viewPadding.bottom),
             ),
       child: Scaffold(
-        resizeToAvoidBottomInset: !pageSheet,
+        resizeToAvoidBottomInset: !keepFullHeight,
         backgroundColor: Colors.transparent,
         body: Padding(
           padding: EdgeInsets.only(
             bottom:
                 widget.mobile &&
-                    !pageSheet &&
+                    !keepFullHeight &&
                     _detachedKeyboard == null &&
                     media.viewInsets.bottom > 0
                 ? 1

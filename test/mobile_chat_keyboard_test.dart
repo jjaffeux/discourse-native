@@ -2,6 +2,7 @@ import 'package:discourse_native/src/plugins/chat/chat_channel.dart';
 import 'package:discourse_native/src/plugins/chat/chat_thread.dart';
 import 'package:discourse_native/src/shell/composer/panel.dart';
 import 'package:discourse_native/src/shell/mobile_navigation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -156,20 +157,56 @@ void main() {
   );
 
   testWidgets(
-    'tapping away from Find a chat dismisses the keyboard',
+    'Find a chat keeps the sheet and dock behind the keyboard',
     (tester) async {
-      await fixture.pumpMobileShellFixture(tester);
-      await tester.tap(find.byKey(const ValueKey('mobile-mode-panel/chat')));
+      final safeBottom = defaultTargetPlatform == TargetPlatform.iOS
+          ? 34.0
+          : 0.0;
+      final safeArea = FakeViewPadding(bottom: safeBottom);
+      tester.view.viewPadding = safeArea;
+      tester.view.padding = safeArea;
+      addTearDown(tester.view.resetViewPadding);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewInsets);
+      final shell = await fixture.pumpMobileShellFixture(tester);
+      shell.selectMobilePanel('chat');
       await tester.pumpAndSettle();
 
       final field = find.byKey(const ValueKey('chat-search-entry'));
+      final sheet = find.byKey(const ValueKey('mobile-content-panel'));
+      final dock = find.byKey(const ValueKey('mobile-dock-surface'));
+      final list = find.ancestor(
+        of: find.text('Direct messages'),
+        matching: find.byType(ListView),
+      );
+      final restingSheet = tester.getRect(sheet);
+      final restingDock = tester.getRect(dock);
+      final restingField = tester.getRect(field);
+      final screenBottom =
+          tester.view.physicalSize.height / tester.view.devicePixelRatio;
+
       await tester.tap(field);
-      await tester.pumpAndSettle();
+      tester.view.padding = FakeViewPadding.zero;
+      for (final inset in [150.0, 300.0]) {
+        tester.view.viewInsets = FakeViewPadding(bottom: inset);
+        await tester.pumpAndSettle();
+        final keyboardTop = screenBottom - inset;
+        expect(tester.getRect(sheet), restingSheet);
+        expect(tester.getRect(dock), restingDock);
+        expect(tester.getTopLeft(dock).dy, greaterThan(keyboardTop));
+        expect(tester.getRect(field), restingField);
+        expect(tester.getRect(list).bottom, keyboardTop);
+      }
       expect(tester.testTextInput.isVisible, isTrue);
 
       await tester.tap(find.text('Direct messages'));
       await tester.pumpAndSettle();
       expect(tester.testTextInput.isVisible, isFalse);
+      tester.view.resetViewInsets();
+      tester.view.padding = safeArea;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(sheet), restingSheet);
+      expect(tester.getRect(dock), restingDock);
 
       await tester.enterText(field, 'sam');
       await tester.pumpAndSettle();

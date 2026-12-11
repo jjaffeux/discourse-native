@@ -679,7 +679,9 @@ class _MobileForumRootState extends State<MobileForumRoot> {
               // A parked draft waits over the bar, which keeps pages
               // clear of both.
               final parked = ComposerParkedDraftScope.roomOf(context);
-              final geometry = DMobileDockGeometry.of(context);
+              final geometry = panelRoot && !sidebarOpen
+                  ? DMobileDockGeometry.restingOf(context)
+                  : DMobileDockGeometry.of(context);
               if (textActions != null) {
                 return Padding(
                   padding: geometry.margin.add(EdgeInsets.only(top: parked)),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:discourse_native/discourse_plugin_sdk.dart';
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
@@ -22,7 +24,8 @@ class ChatMobileSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final chat = PluginUiScope.require(context, chatControllerService);
     final shell = PluginUiScope.require(context, chatShellService);
-    return DPageSurface.headed(
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final page = DPageSurface.headed(
       title: Text(context.l10n.chats, key: const ValueKey('chat-inbox-title')),
       controls: ContentReadingLaneBox(
         padding: EdgeInsets.zero,
@@ -33,8 +36,9 @@ class ChatMobileSidebar extends StatelessWidget {
       ),
       adaptiveBodyBuilder: (context, lazy) => ContentReadingLane(
         builder: (context, lane) {
+          final dock = DScrollChrome.bottomInsetOf(context);
           final padding = lane.padding.add(
-            EdgeInsets.only(bottom: DScrollChrome.bottomInsetOf(context)),
+            EdgeInsets.only(bottom: math.max(0, dock - keyboard)),
           );
           return ChatListing(
             siteUrl: siteUrl,
@@ -90,6 +94,12 @@ class ChatMobileSidebar extends StatelessWidget {
           );
         },
       ),
+    );
+    // The shell paints the sheet and dock behind the keyboard. Inset the
+    // list viewport so every result can still scroll into view.
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: page,
     );
   }
 }
