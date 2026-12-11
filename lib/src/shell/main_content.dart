@@ -45,7 +45,6 @@ import 'message_create_button.dart';
 import 'message_inbox_page.dart';
 import 'message_inbox_title.dart';
 import 'mobile_presentation.dart';
-import 'mobile_shortcuts_page.dart';
 import 'open_link.dart';
 import 'platform.dart';
 import 'plugin_topic_reader.dart';
@@ -1107,7 +1106,6 @@ class _ContentViewport extends StatelessWidget {
                   reviewableId: reviewableId,
                 ),
                 CorePage.drafts => DraftListView(siteUrl: site),
-                CorePage.shortcuts => MobileShortcutsPage(siteUrl: site),
                 CorePage.summary => UserSummaryView(siteUrl: site),
                 CorePage.bookmarks =>
                   isConnected

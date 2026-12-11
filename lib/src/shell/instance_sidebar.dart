@@ -211,10 +211,15 @@ class MobileForumMenuSliver extends StatelessWidget {
     if (instance == null) return const SliverToBoxAdapter();
     final registry = PluginScope.of(context).registry;
     final site = instance.url;
+    final sectionStore = shell.sidebarSections;
     final taxonomy = [
       ?shell.categorySidebarSectionFor(site),
       ?shell.tagSidebarSectionFor(site),
     ];
+    final shortcuts = sidebarShortcutSections(
+      shell.sidebarSectionsFor(instance),
+      communityId: 'mobile-shortcuts',
+    ).where((section) => section.destinations.isNotEmpty).toList();
     final selected = switch (shell.currentContent) {
       _ when shell.mobileNavigation.atRoot => null,
       null || ContentRoute(isTopic: true) => null,
@@ -231,10 +236,16 @@ class MobileForumMenuSliver extends StatelessWidget {
       section: data,
       mobile: true,
       inSheet: true,
-      store: shell.sidebarSections,
+      store: sectionStore,
       isSelected: _SelectedDestination.isSelected,
       onNavigate: onNavigate,
       onSelect: (destination) {
+        if (destination.url case final url?) {
+          unawaited(
+            openLink(context, url, title: destination.label, siteUrl: site),
+          );
+          return;
+        }
         if (!shell.selectSidebarScopeDestination(destination)) {
           shell.selectMobileDestination(placeOf(destination), destination);
         }
@@ -262,43 +273,18 @@ class MobileForumMenuSliver extends StatelessWidget {
             _RestoredSidebarSections(
               siteUrl: site,
               sections: taxonomy,
-              store: shell.sidebarSections,
+              store: sectionStore,
               loading: shell.sidebarNavigationLoadingFor(site),
               child: SliverMainAxisGroup(
                 slivers: [for (final data in taxonomy) section(data)],
               ),
             ),
-            SliverToBoxAdapter(
-              child: DItem(
-                key: const ValueKey('mobile-forum-menu-shortcuts'),
-                shape: DItemShape.menu,
-                onPressed: () {
-                  final destination = SidebarDestination(
-                    id: CorePage.shortcuts.key,
-                    label: context.l10n.shortcutsInstancesidebar,
-                    icon: DNativeIcons.bolt,
-                  );
-                  onNavigate();
-                  shell.selectMobileDestination(
-                    placeOf(destination),
-                    destination,
-                  );
-                },
-                children: [
-                  DItemMedia(
-                    child: _forumMenuMark(
-                      context,
-                      const DIcon(DNativeIcons.bolt, size: 14),
-                    ),
-                  ),
-                  DItemContent(
-                    children: [
-                      DItemTitle(
-                        child: Text(context.l10n.shortcutsInstancesidebar),
-                      ),
-                    ],
-                  ),
-                ],
+            _RestoredSidebarSections(
+              siteUrl: site,
+              sections: shortcuts,
+              store: sectionStore,
+              child: SliverMainAxisGroup(
+                slivers: [for (final data in shortcuts) section(data)],
               ),
             ),
           ],
@@ -2028,9 +2014,9 @@ class _SectionState extends State<_Section> {
         ),
       );
     }
-    final canEdit = ShellScope.read(
-      context,
-    ).canEditSidebarLinks(widget.siteUrl, section);
+    final canEdit =
+        !widget.inSheet &&
+        ShellScope.read(context).canEditSidebarLinks(widget.siteUrl, section);
     // A section drawn by its own body never lays out its destinations.
     final content = switch (section.bodyBuilder) {
       final builder? => Builder(builder: builder),

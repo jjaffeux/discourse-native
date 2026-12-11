@@ -262,6 +262,9 @@ final class ContentRouteCodec {
         iconName is! String) {
       throw FormatException(appL10n.invalidContentRoute);
     }
+    if (id == 'shortcuts' && (type == null || type == 'page')) {
+      return ContentRoute.topicList(TopicListMode.latest);
+    }
 
     final colorValue = json['color'];
     final topicId = json['topic_id'];

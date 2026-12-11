@@ -291,6 +291,20 @@ Future<ShellController> pumpMobileShellFixture(
   ChatChannels? conversations,
   List<Topic>? topics,
   List<TopicCategory> sidebarCategories = const [],
+  List<SidebarSection> sidebarShortcuts = const [
+    SidebarSection(
+      id: 'custom-1',
+      title: 'Team links',
+      destinations: [
+        SidebarDestination(
+          id: 'custom-1-link',
+          label: 'Handbook',
+          icon: DIcons.link,
+          url: '/t/shared/7',
+        ),
+      ],
+    ),
+  ],
   List<Topic> moreTopics = const [],
   Completer<void>? moreTopicsGate,
   List<ChatMessage>? chatMessages,
@@ -330,22 +344,7 @@ Future<ShellController> pumpMobileShellFixture(
     notificationList: notifications,
     user: account,
     doNotDisturbUntil: DateTime.now().add(const Duration(minutes: 30)),
-    customSidebarSectionsBySite: const {
-      _site: [
-        SidebarSection(
-          id: 'custom-1',
-          title: 'Team links',
-          destinations: [
-            SidebarDestination(
-              id: 'custom-1-link',
-              label: 'Handbook',
-              icon: DIcons.link,
-              url: '/t/shared/7',
-            ),
-          ],
-        ),
-      ],
-    },
+    customSidebarSectionsBySite: {_site: sidebarShortcuts},
     totals: chatNotificationTotals(available: true),
     siteConfigs: {_site: config},
     emojisBySite: {_site: emojis},
@@ -2753,10 +2752,9 @@ void main() {
       find.descendant(of: sheet, matching: find.byType(DSidebar)),
       findsNothing,
     );
-    for (final label in ['Chat', 'Drafts', 'Handbook', 'Boards', 'Admin']) {
+    for (final label in ['Chat', 'Drafts', 'Shortcuts', 'Boards', 'Admin']) {
       expect(row(label), findsNothing);
     }
-    expect(row('Shortcuts'), findsOneWidget);
     void expectOrder(List<String> labels) {
       final positions = labels
           .map((label) => tester.getTopLeft(row(label)).dy)
@@ -2831,10 +2829,17 @@ void main() {
     final sheet = find.byKey(const ValueKey('mobile-dock-menu-sheet'));
     Finder row(String label) =>
         find.descendant(of: sheet, matching: find.text(label));
+    final chatVisit = shell.mobileNavigation.entryId;
     await tester.tap(menu);
     await tester.pumpAndSettle();
     expect(row('Events'), findsNothing);
-    expect(row('Shortcuts'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 80));
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(shell.mobileNavigation.tab, const MobileTab.panel('chat'));
+    expect(shell.mobileNavigation.entryId, same(chatVisit));
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
     await tester.tap(row('More'));
     await tester.pumpAndSettle();
     expect(row('Dashboard'), findsNothing);
@@ -5860,26 +5865,97 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('Shortcuts opens a page of the forum’s saved links', (
+  _mobileTest('Menu shows collapsible, aligned shortcuts after Tags', (
     tester,
   ) async {
-    final shell = await pumpMobileShellFixture(tester);
-    await tester.tap(find.byKey(const ValueKey('mobile-dock-menu')));
-    await tester.pumpAndSettle();
-    final shortcuts = find.descendant(
-      of: find.byKey(const ValueKey('mobile-dock-menu-sheet')),
-      matching: find.text('Shortcuts'),
+    final shell = await pumpMobileShellFixture(
+      tester,
+      user: const DiscourseUser(
+        id: 7,
+        username: 'reader',
+        displaySidebarTags: true,
+        sidebarTags: [SidebarTag(id: 1, name: 'feature', slug: 'feature')],
+      ),
+      sidebarShortcuts: const [
+        SidebarSection(
+          id: 'custom-1',
+          title: 'Team links',
+          destinations: [
+            SidebarDestination(
+              id: 'custom-1-link',
+              label: 'Handbook',
+              icon: DIcons.link,
+              url: '/t/shared/7',
+            ),
+          ],
+        ),
+        SidebarSection(
+          id: 'custom-2',
+          title: 'Resources',
+          destinations: [
+            SidebarDestination(
+              id: 'custom-2-link',
+              label: 'Project notes',
+              icon: DIcons.link,
+              url: '/t/shared/7',
+            ),
+          ],
+        ),
+      ],
     );
-    await tester.ensureVisible(shortcuts);
+    final original = shell.mobileNavigation.entryId;
+    final menu = find.byKey(const ValueKey('mobile-dock-menu'));
+    final sheet = find.byKey(const ValueKey('mobile-dock-menu-sheet'));
+    Finder label(String text) =>
+        find.descendant(of: sheet, matching: find.text(text));
+    Finder mark(String text) => find.descendant(
+      of: find.ancestor(
+        of: label(text),
+        matching: find.byType(DSidebarMenuButton),
+      ),
+      matching: find.byType(DAvatar),
+    );
+    await tester.tap(menu);
     await tester.pumpAndSettle();
-    await tester.tap(shortcuts);
+    final topicsLabelX = tester.getTopLeft(label('Topics')).dx;
+    final topicsMarkX = tester.getCenter(mark('Topics')).dx;
+    await tester.drag(
+      find.byKey(const ValueKey('sheet-drag-handle')),
+      const Offset(0, -350),
+    );
     await tester.pumpAndSettle();
-    expect(shell.currentContent?.id, 'shortcuts');
-    expect(find.text('Team links'), findsOneWidget);
-    expect(find.text('Handbook'), findsOneWidget);
-    await tester.tap(find.text('Handbook'));
+    await tester.scrollUntilVisible(
+      label('Project notes'),
+      120,
+      scrollable: find.descendant(of: sheet, matching: find.byType(Scrollable)),
+    );
+    expect(
+      tester.getTopLeft(label('Tags')).dy,
+      lessThan(tester.getTopLeft(label('Team links')).dy),
+    );
+    expect(
+      tester.getTopLeft(label('Team links')).dy,
+      lessThan(tester.getTopLeft(label('Resources')).dy),
+    );
+    expect(tester.getTopLeft(label('Handbook')).dx, topicsLabelX);
+    expect(tester.getCenter(mark('Handbook')).dx, topicsMarkX);
+
+    await tester.tap(label('Team links'));
     await tester.pumpAndSettle();
+    expect(label('Handbook'), findsNothing);
+    expect(label('Project notes').hitTestable(), findsOneWidget);
+    await tester.tap(label('Team links'));
+    await tester.pumpAndSettle();
+    expect(label('Handbook').hitTestable(), findsOneWidget);
+    expect(shell.mobileNavigation.entryId, same(original));
+
+    await tester.tap(label('Handbook'));
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
     expect(shell.currentContent?.topicId, 7);
+    expect(shell.handleBack(), isTrue);
+    await tester.pumpAndSettle();
+    expect(shell.mobileNavigation.entryId, same(original));
     expect(tester.takeException(), isNull);
   });
 

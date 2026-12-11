@@ -119,6 +119,45 @@ void main() {
     expect(navigation.canGoForward, isFalse);
   });
 
+  test('a saved Shortcuts journey keeps its open topic above Latest', () {
+    final oldRoot = {
+      'destination_type': 'page',
+      'id': 'shortcuts',
+      'title': 'Shortcuts',
+      'icon': 'bolt',
+    };
+    final state = MobileNavigationState.tryFromJson({
+      'place': 'destination/shortcuts',
+      'index': 1,
+      'visits': [
+        {
+          'root_destination_id': 'shortcuts',
+          'content_stack': [oldRoot],
+        },
+        {
+          'root_destination_id': 'shortcuts',
+          'content_stack': [
+            oldRoot,
+            {
+              'destination_type': 'topic',
+              'id': 'topic-7',
+              'title': 'Handbook',
+              'icon': 'topic',
+              'topic_id': 7,
+            },
+          ],
+        },
+      ],
+    });
+    final navigation = MobileNavigation();
+    expect(navigation.restore(state: state!), isTrue);
+    expect(navigation.tab, MobileTab.topics);
+    expect(navigation.location?.contentStack.last.topicId, 7);
+    expect(navigation.goBack(), isTrue);
+    expect(navigation.location?.rootDestinationId, 'latest');
+    expect(navigation.location?.contentStack.single, ContentRoute.homepage());
+  });
+
   test('changing the workspace clears parked panel visits', () {
     final navigation = MobileNavigation();
     final topics = navigation.state;

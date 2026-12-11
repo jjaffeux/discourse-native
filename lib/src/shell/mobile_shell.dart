@@ -66,7 +66,6 @@ const _accountAndMenuPlaces = {
   'destination/summary',
   'destination/activity',
   'destination/preferences',
-  'destination/shortcuts',
 };
 
 enum _PeopleDirectory { users, groups }
@@ -1537,13 +1536,6 @@ List<_DockDestination> _mobilePlaces(
       ),
     ],
     for (final destination in mobileDestinations) page(destination),
-    page(
-      SidebarDestination(
-        id: CorePage.shortcuts.key,
-        label: context.l10n.shortcutsInstancesidebar,
-        icon: DNativeIcons.bolt,
-      ),
-    ),
     // Deleting the last draft from its own page keeps the page open.
     if (destination('drafts') case final drafts?
         when signedIn &&

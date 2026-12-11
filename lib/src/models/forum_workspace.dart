@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'content_route.dart';
 
 String _restoredRootDestinationId(String root, ContentRoute first) =>
-    root == 'new-tab' &&
+    (root == 'new-tab' || root == 'shortcuts') &&
         first.sameDestinationAs(ContentRoute.topicList(TopicListMode.latest))
     ? 'latest'
     : root;
