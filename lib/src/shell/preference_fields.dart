@@ -63,6 +63,32 @@ class PreferenceSelect<T> extends StatelessWidget {
             isExpanded: isExpanded,
             entries: entries,
             semanticLabel: label is Text ? (label as Text).data : null,
+            triggerBuilder: (context, state, defaultTrigger) {
+              final selection = entries
+                  .whereType<DSelectItem<T>>()
+                  .where((entry) => entry.value == value)
+                  .firstOrNull
+                  ?.textValue;
+              if (selection == null) return defaultTrigger;
+              final setting = label is Text ? (label as Text).data : null;
+              return DButton(
+                label: Text(
+                  selection,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                semanticLabel: setting == null
+                    ? selection
+                    : '$setting, $selection',
+                variant: DButtonVariant.secondary,
+                shape: DButtonShape.pill,
+                size: size,
+                hasPopup: true,
+                expanded: state.open,
+                focusNode: state.focusNode,
+                onPressed: state.enabled ? state.toggle : null,
+              );
+            },
             enabled: enabled,
             onChanged: onChanged,
           ),
