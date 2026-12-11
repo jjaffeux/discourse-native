@@ -8,6 +8,7 @@ import '../foundation/icons/d_icons.dart';
 import '../models/post.dart';
 import 'shell_controller.dart';
 import 'shell_scope.dart';
+import 'topic_corner_controls.dart';
 
 class MessageArchiveButton extends StatefulWidget {
   const MessageArchiveButton({
@@ -100,7 +101,7 @@ class _MessageArchiveButtonState extends State<MessageArchiveButton> {
         loading: _busy,
         variant: DButtonVariant.tool,
         size: DButtonSize.floating,
-        backgroundColor: DTokens.of(context).wellFill,
+        backgroundColor: TopicCornerControls.toolFillOf(context),
       );
     }
     return DButton(

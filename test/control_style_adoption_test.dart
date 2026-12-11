@@ -71,10 +71,11 @@ void main() {
           'interactiveBackgroundColor': 1,
         },
         // A saved bookmark keeps the neutral outline and accents its artwork.
+        // The mobile More button floats over posts on the solid footer fill.
         'lib/src/shell/topic_actions.dart': {
-          'backgroundColor': 2,
+          'backgroundColor': 3,
           'foregroundColor': 1,
-          'interactiveBackgroundColor': 1,
+          'interactiveBackgroundColor': 2,
         },
         // Header notification capsules use a circular/pill shape and core color.
         // On desktop, the bell with unread notifications is a pill that sets
@@ -149,7 +150,8 @@ void main() {
           'foregroundColor': 1,
           'borderColor': 1,
         },
-        // Topic progress has the same floating stream chip identity.
+        // Phone progress uses the solid footer fill. Desktop progress uses
+        // the floating stream chip.
         'lib/src/shell/topic_progress.dart': {
           'shape': 1,
           'backgroundColor': 1,
@@ -163,7 +165,7 @@ void main() {
         // The phone search Cancel action takes the accent colour, as in the
         // mockup.
         'lib/src/shell/forum_search.dart': {'foregroundColor': 1},
-        // Archive retains the recessed message-action surface.
+        // The compact archive action shares the topic footer fill.
         'lib/src/shell/message_archive_button.dart': {'backgroundColor': 1},
         // Mobile user-card actions match the documented borderless pill row.
         // Chat uses the mockup's muted fill beside the primary Message action.

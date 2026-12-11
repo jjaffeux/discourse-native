@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'mobile_topic_layout_test.dart' show pumpMobileTopicFixture;
 import 'support/load_test_fonts.dart';
+import 'support/pixel_samples.dart';
 
 const _capture = String.fromEnvironment('TOPIC_FOOT_CAPTURE_DIR');
 
@@ -161,6 +162,52 @@ void main() {
       });
     }
   }, variant: platforms);
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'the topic footer paints the solid mockup tint in ${brightness.name}',
+      (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel('org.discourse.native/notification_opens'),
+          (_) async => null,
+        );
+        await pumpMobileTopicFixture(tester);
+
+        final bookmark = find.byKey(
+          const ValueKey('topic-header-bookmark-button'),
+        );
+        final context = tester.element(bookmark);
+        expect(Theme.of(context).brightness, brightness);
+        final tokens = DTokens.of(context);
+        final expected = Color.alphaBlend(
+          tokens.foreground.withValues(alpha: .08),
+          tokens.panelBackground,
+        ).toARGB32();
+        final footer = find
+            .ancestor(of: bookmark, matching: find.byType(RepaintBoundary))
+            .first;
+        final origin = tester.getTopLeft(footer);
+        const keys = [
+          'topic-header-bookmark-button',
+          'topic-header-notification-button',
+          'topic-more-actions',
+          'topic-progress-button',
+        ];
+        final pixels = await samplePixels(tester, footer, [
+          for (final key in keys)
+            tester.getRect(surface(find.byKey(ValueKey(key)))).topCenter -
+                origin +
+                const Offset(0, 8),
+        ]);
+        for (final (index, key) in keys.indexed) {
+          expect(pixels[index].toARGB32(), expected, reason: key);
+        }
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.iOS}),
+    );
+  }
 
   testWidgets('the topic bell paints as tall as the bookmark with Tabler', (
     tester,

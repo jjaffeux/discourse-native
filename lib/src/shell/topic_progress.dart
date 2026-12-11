@@ -13,6 +13,7 @@ import 'platform.dart';
 import 'post_plain_text.dart';
 import 'shell_controller.dart';
 import 'stream_day_separator.dart';
+import 'topic_corner_controls.dart';
 import 'topic_viewport_coordinator.dart';
 
 class TopicProgressButton extends StatelessWidget {
@@ -49,8 +50,12 @@ class TopicProgressButton extends StatelessWidget {
           : DButtonDensity.standard,
       size: mobile ? DButtonSize.floating : DButtonSize.chip,
       shape: DButtonShape.pill,
-      backgroundColor: mobile ? null : chip.background,
-      interactiveBackgroundColor: mobile ? null : chip.hover,
+      backgroundColor: mobile
+          ? TopicCornerControls.toolFillOf(context)
+          : chip.background,
+      interactiveBackgroundColor: mobile
+          ? TopicCornerControls.toolFillOf(context, interactive: true)
+          : chip.hover,
       foregroundColor: mobile ? null : chip.foreground,
       borderColor: mobile ? null : chip.border,
       onPressed: onPressed,

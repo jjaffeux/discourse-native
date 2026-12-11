@@ -18,6 +18,7 @@ import 'dsa_notice_form.dart';
 import 'post_flag_editor.dart';
 import 'shell_controller.dart';
 import 'shell_scope.dart';
+import 'topic_corner_controls.dart';
 import 'topic_share.dart';
 import 'topic_share_content.dart';
 
@@ -807,6 +808,12 @@ class _TopicActionsButtonState extends State<TopicActionsButton> {
                 density: widget.floating
                     ? DButtonDensity.mobileDockAction
                     : DButtonDensity.standard,
+                backgroundColor: widget.floating
+                    ? TopicCornerControls.toolFillOf(context)
+                    : null,
+                interactiveBackgroundColor: widget.floating
+                    ? TopicCornerControls.toolFillOf(context, interactive: true)
+                    : null,
                 tooltip: context.l10n.topicActionsMenu,
                 // Upright, as a menu of more stands on a phone.
                 icon: DIcon(

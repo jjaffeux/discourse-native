@@ -38,6 +38,15 @@ class TopicCornerControls extends StatelessWidget {
   static double bottomClearanceOf(BuildContext context, double height) =>
       _bottomOf(context) + height;
 
+  static Color toolFillOf(BuildContext context, {bool interactive = false}) {
+    final tokens = DTokens.of(context);
+    return Color.lerp(
+      tokens.panelBackground,
+      tokens.foreground,
+      interactive ? .11 : .08,
+    )!;
+  }
+
   static Widget replyButton(BuildContext context, VoidCallback onPressed) {
     final colors = DTokens.of(context).controlTheme.primary;
     return DButton.iconOnly(

@@ -30,6 +30,7 @@ import 'skeleton_fill.dart';
 import 'topic_actions.dart';
 import 'topic_category_picker.dart';
 import 'topic_compact_head.dart';
+import 'topic_corner_controls.dart';
 import 'topic_header_tags.dart';
 import 'topic_recipients_button.dart';
 import 'topic_skeleton.dart';
@@ -924,6 +925,7 @@ class _TopicHeaderTaxonomy extends StatelessWidget {
             floating
                 ? DButtonGroup.quiet(
                     semanticLabel: context.l10n.topicActionsMenu,
+                    backgroundColor: TopicCornerControls.toolFillOf(context),
                     children: groupedTools,
                   )
                 : DButtonGroup.tool(
