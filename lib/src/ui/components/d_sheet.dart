@@ -2052,6 +2052,106 @@ class _DSheetSwipeScope extends InheritedWidget {
       swipe != oldWidget.swipe;
 }
 
+class _DSheetDragPhysics extends ScrollPhysics {
+  const _DSheetDragPhysics({
+    required this.consume,
+    required this.stopMomentum,
+    super.parent,
+  });
+
+  final double Function(ScrollMetrics, double) consume;
+  final bool Function() stopMomentum;
+
+  @override
+  _DSheetDragPhysics applyTo(ScrollPhysics? ancestor) => _DSheetDragPhysics(
+    consume: consume,
+    stopMomentum: stopMomentum,
+    parent: buildParent(ancestor),
+  );
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    final remaining = consume(position, offset);
+    // BouncingScrollPhysics expects a nonzero offset. A drag fully consumed
+    // by the sheet has nothing left to send to the content viewport.
+    return remaining == 0
+        ? 0
+        : super.applyPhysicsToUserOffset(position, remaining);
+  }
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) => super.createBallisticSimulation(
+    position,
+    position.axis == Axis.vertical && stopMomentum() ? 0 : velocity,
+  );
+}
+
+class _DSheetDragScrollBehavior extends ScrollBehavior {
+  const _DSheetDragScrollBehavior(
+    this.delegate,
+    this.consume,
+    this.stopMomentum,
+  );
+
+  final ScrollBehavior delegate;
+  final double Function(ScrollMetrics, double) consume;
+  final bool Function() stopMomentum;
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) => _DSheetDragPhysics(
+    consume: consume,
+    stopMomentum: stopMomentum,
+    parent: delegate.getScrollPhysics(context),
+  );
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => delegate.buildScrollbar(context, child, details);
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => delegate.buildOverscrollIndicator(context, child, details);
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => delegate.dragDevices;
+
+  @override
+  Set<LogicalKeyboardKey> get pointerAxisModifiers =>
+      delegate.pointerAxisModifiers;
+
+  @override
+  GestureVelocityTrackerBuilder velocityTrackerBuilder(BuildContext context) =>
+      delegate.velocityTrackerBuilder(context);
+
+  @override
+  MultitouchDragStrategy getMultitouchDragStrategy(BuildContext context) =>
+      delegate.getMultitouchDragStrategy(context);
+
+  @override
+  ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(
+    BuildContext context,
+  ) => delegate.getKeyboardDismissBehavior(context);
+
+  @override
+  TargetPlatform getPlatform(BuildContext context) =>
+      delegate.getPlatform(context);
+
+  @override
+  bool shouldNotify(_DSheetDragScrollBehavior oldDelegate) =>
+      delegate != oldDelegate.delegate ||
+      consume != oldDelegate.consume ||
+      stopMomentum != oldDelegate.stopMomentum;
+}
+
 class _DSheetSwipeDismiss extends StatefulWidget {
   const _DSheetSwipeDismiss({
     super.key,
@@ -2089,7 +2189,7 @@ class _DSheetSwipeDismissState extends State<_DSheetSwipeDismiss>
   PointerEvent? _contentSignal;
   VelocityTracker? _velocity;
   BuildContext? _scrollOrigin;
-  bool _scrolledBeforePull = false;
+  bool _readerPull = false;
   bool _dragging = false;
   bool _exiting = false;
   bool _swipeIntercepted = false;
@@ -2180,7 +2280,7 @@ class _DSheetSwipeDismissState extends State<_DSheetSwipeDismiss>
   void _onPanZoomStart(PointerPanZoomStartEvent event) {
     if (_exiting || _pointer != null) return;
     _pointer = event.pointer;
-    _scrolledBeforePull = false;
+    _readerPull = false;
     _pointerOwner = _DSheetPointerOwner.sheet;
     _velocity = VelocityTracker.withKind(PointerDeviceKind.trackpad)
       ..addPosition(event.timeStamp, Offset.zero);
@@ -2194,7 +2294,7 @@ class _DSheetSwipeDismissState extends State<_DSheetSwipeDismiss>
 
   void _onPanZoomEnd(PointerPanZoomEndEvent event) {
     if (event.pointer != _pointer) return;
-    if (_scrollOrigin != null) {
+    if (_readerPull) {
       _finish(_velocity?.getVelocity().pixelsPerSecond.dy ?? 0);
     }
     _pointer = null;
@@ -2423,6 +2523,7 @@ class _DSheetSwipeDismissState extends State<_DSheetSwipeDismiss>
     }
     _pointer = event.pointer;
     _pointerOwner = owner;
+    _readerPull = false;
     _velocity = VelocityTracker.withKind(event.kind)
       ..addPosition(
         event.timeStamp,
@@ -2441,7 +2542,7 @@ class _DSheetSwipeDismissState extends State<_DSheetSwipeDismiss>
       return;
     }
     _pointer = event.pointer;
-    _scrolledBeforePull = false;
+    _readerPull = false;
     _pointerOwner = _DSheetPointerOwner.sheet;
     _velocity = VelocityTracker.withKind(event.kind)
       ..addPosition(event.timeStamp, event.position);
@@ -2455,7 +2556,7 @@ class _DSheetSwipeDismissState extends State<_DSheetSwipeDismiss>
 
   void _onPointerUp(PointerUpEvent event) {
     if (event.pointer != _pointer) return;
-    if (_scrollOrigin != null || _swipeIntercepted) {
+    if (_readerPull || _scrollOrigin != null || _swipeIntercepted) {
       _finish(_velocity?.getVelocity().pixelsPerSecond.dy ?? 0);
     }
     _pointer = null;
@@ -2471,23 +2572,39 @@ class _DSheetSwipeDismissState extends State<_DSheetSwipeDismiss>
     _velocity = null;
   }
 
+  double _consumePageDrag(ScrollMetrics metrics, double delta) {
+    if (_pointer == null ||
+        _pointerOwner != _DSheetPointerOwner.sheet ||
+        metrics.axisDirection != AxisDirection.down ||
+        _exiting) {
+      return delta;
+    }
+    if (!_readerPull) {
+      // Only a fresh downward drag at the top belongs to the page sheet.
+      if (metrics.pixels > metrics.minScrollExtent || delta < 0) {
+        _pointerOwner = _DSheetPointerOwner.content;
+        return delta;
+      }
+      if (delta == 0) return delta;
+      _start();
+      _readerPull = true;
+    }
+    _update(delta);
+    return 0;
+  }
+
+  bool _stopReaderMomentum() => _readerPull;
+
   bool _onScroll(ScrollNotification notification) {
     _rememberScroll(notification.context);
-    if (_exiting ||
+    if (widget.page ||
+        _exiting ||
         _swipeIntercepted ||
         _pointer == null ||
         _pointerOwner == _DSheetPointerOwner.content ||
         notification.metrics.axisDirection != AxisDirection.down ||
         (_scrollOrigin != null && _scrollOrigin != notification.context)) {
       return false;
-    }
-    if (widget.page && _scrollOrigin == null) {
-      // A gesture that scrolls the reader stays a scroll until release,
-      // even after it reaches the top. Headers and handles drag directly.
-      if (notification.metrics.pixels > notification.metrics.minScrollExtent) {
-        _scrolledBeforePull = true;
-      }
-      if (_scrolledBeforePull) return false;
     }
     final details = switch (notification) {
       OverscrollNotification(:final dragDetails) => dragDetails,
@@ -2580,7 +2697,16 @@ class _DSheetSwipeDismissState extends State<_DSheetSwipeDismiss>
               child: SheetContentGestureScope(
                 onPointer: _claimContentPointer,
                 onSignal: _claimContentSignal,
-                child: widget.child,
+                child: widget.page
+                    ? ScrollConfiguration(
+                        behavior: _DSheetDragScrollBehavior(
+                          ScrollConfiguration.of(context),
+                          _consumePageDrag,
+                          _stopReaderMomentum,
+                        ),
+                        child: widget.child,
+                      )
+                    : widget.child,
               ),
             ),
           ),

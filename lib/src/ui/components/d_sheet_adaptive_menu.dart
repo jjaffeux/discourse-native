@@ -205,91 +205,6 @@ class _DSheetAdaptiveMenuScope extends InheritedWidget {
       canCollapse != oldWidget.canCollapse;
 }
 
-// An expansion gesture belongs to the sheet until release. The next gesture
-// scrolls with native physics; downward pulls transfer back at the list's top.
-class _DSheetMenuPhysics extends ScrollPhysics {
-  const _DSheetMenuPhysics({
-    required this.consume,
-    required this.stopMomentum,
-    super.parent,
-  });
-
-  final double Function(ScrollMetrics, double) consume;
-  final bool Function() stopMomentum;
-
-  @override
-  _DSheetMenuPhysics applyTo(ScrollPhysics? ancestor) => _DSheetMenuPhysics(
-    consume: consume,
-    stopMomentum: stopMomentum,
-    parent: buildParent(ancestor),
-  );
-
-  @override
-  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
-    final remaining = consume(position, offset);
-    // BouncingScrollPhysics expects a nonzero offset. A drag fully consumed
-    // by the sheet has nothing left to send to the content viewport.
-    return remaining == 0
-        ? 0
-        : super.applyPhysicsToUserOffset(position, remaining);
-  }
-
-  @override
-  Simulation? createBallisticSimulation(
-    ScrollMetrics position,
-    double velocity,
-  ) => super.createBallisticSimulation(
-    position,
-    position.axis == Axis.vertical && stopMomentum() ? 0 : velocity,
-  );
-}
-
-class _DSheetMenuScrollBehavior extends ScrollBehavior {
-  const _DSheetMenuScrollBehavior(
-    this.delegate,
-    this.consume,
-    this.stopMomentum,
-  );
-
-  final ScrollBehavior delegate;
-  final double Function(ScrollMetrics, double) consume;
-  final bool Function() stopMomentum;
-
-  @override
-  ScrollPhysics getScrollPhysics(BuildContext context) => _DSheetMenuPhysics(
-    consume: consume,
-    stopMomentum: stopMomentum,
-    parent: delegate.getScrollPhysics(context),
-  );
-
-  @override
-  Widget buildScrollbar(
-    BuildContext context,
-    Widget child,
-    ScrollableDetails details,
-  ) => delegate.buildScrollbar(context, child, details);
-
-  @override
-  Widget buildOverscrollIndicator(
-    BuildContext context,
-    Widget child,
-    ScrollableDetails details,
-  ) => delegate.buildOverscrollIndicator(context, child, details);
-
-  @override
-  Set<PointerDeviceKind> get dragDevices => delegate.dragDevices;
-
-  @override
-  TargetPlatform getPlatform(BuildContext context) =>
-      delegate.getPlatform(context);
-
-  @override
-  bool shouldNotify(_DSheetMenuScrollBehavior oldDelegate) =>
-      delegate != oldDelegate.delegate ||
-      consume != oldDelegate.consume ||
-      stopMomentum != oldDelegate.stopMomentum;
-}
-
 class _DSheetAdaptiveMenu extends StatefulWidget {
   const _DSheetAdaptiveMenu({
     required this.presentation,
@@ -1424,7 +1339,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
                 child: NotificationListener<ScrollNotification>(
                   onNotification: _scroll,
                   child: ScrollConfiguration(
-                    behavior: _DSheetMenuScrollBehavior(
+                    behavior: _DSheetDragScrollBehavior(
                       ScrollConfiguration.of(context),
                       _consume,
                       _stopScrollMomentum,

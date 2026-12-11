@@ -1411,6 +1411,31 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: _platforms);
 
+  testWidgets('the first post stays with the sheet during a reader pull', (
+    tester,
+  ) async {
+    await _openTopic(tester);
+    final post = find.byKey(const ValueKey(1));
+    double postInset() =>
+        tester.getTopLeft(post).dy - tester.getTopLeft(_sheet).dy;
+    final inset = postInset();
+    final restingTop = tester.getTopLeft(_sheet).dy;
+    final drag = await tester.startGesture(
+      topicReadingViewportRect(tester).center,
+    );
+    await drag.moveBy(const Offset(0, 30));
+    for (final dy in [70.0, 60.0, -40.0]) {
+      await drag.moveBy(Offset(0, dy));
+      await tester.pump();
+      expect(tester.getTopLeft(_sheet).dy, greaterThan(restingTop));
+      expect(postInset(), closeTo(inset, .01));
+    }
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(_sheet).dy, restingTop);
+    expect(postInset(), closeTo(inset, .01));
+  }, variant: _platforms);
+
   testWidgets('short pull restores and trackpad pull dismisses at the top', (
     tester,
   ) async {
