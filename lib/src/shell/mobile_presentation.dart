@@ -73,7 +73,10 @@ final class MobilePresentation {
     final sheet =
         !boundary && !panelRoot && route != null && policy(route).sheet;
     final hideDock =
-        !boundary && !panelRoot && route != null && hidesDock(route);
+        !boundary &&
+        !panelRoot &&
+        route != null &&
+        (route.isTopic || hidesDock(route));
     return MobilePresentation._(
       policies,
       predecessors,
@@ -87,6 +90,7 @@ final class MobilePresentation {
       preservePageChrome:
           sheet &&
           hideDock &&
+          !route.isTopic &&
           (previous?.isTopicList == true || previous?.isTopic == true),
     );
   }

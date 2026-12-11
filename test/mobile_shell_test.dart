@@ -1106,7 +1106,7 @@ void main() {
     },
   );
 
-  _mobileTest('a short channel swipe keeps its bar title and retracts navigation', (
+  _mobileTest('a short channel swipe keeps its bar title and Send', (
     tester,
   ) async {
     final exportDirectory = Platform.environment['CHAT_HEADER_EXPORT_DIR'];
@@ -1219,10 +1219,7 @@ void main() {
       find.byKey(const ValueKey('mobile-mode-topics')).hitTestable(),
       findsNothing,
     );
-    expect(
-      find.byKey(const ValueKey('mobile-dock-reveal')).hitTestable(),
-      findsOneWidget,
-    );
+    expect(_bar, findsNothing);
     expect(
       find.byKey(const ValueKey('chat-composer-send')).hitTestable(),
       findsOneWidget,
@@ -1231,97 +1228,93 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest(
-    'channel scrolling retracts navigation and keeps Send available',
-    (tester) async {
-      await pumpMobileShellFixture(
-        tester,
-        chatMessages: [
-          for (var id = 1; id <= 50; id++)
-            ChatMessage(
-              id: id,
-              channelId: 10,
-              cooked: '<p>Scrollable chat message $id</p>',
-              author: ChatMessageAuthor(
-                id: id % 2 + 1,
-                username: 'reader${id % 2}',
-              ),
-              createdAt: DateTime(2026, 10, 1).add(Duration(minutes: id)),
+  _mobileTest('channel scrolling and sending keep the navigation hidden', (
+    tester,
+  ) async {
+    await pumpMobileShellFixture(
+      tester,
+      chatMessages: [
+        for (var id = 1; id <= 50; id++)
+          ChatMessage(
+            id: id,
+            channelId: 10,
+            cooked: '<p>Scrollable chat message $id</p>',
+            author: ChatMessageAuthor(
+              id: id % 2 + 1,
+              username: 'reader${id % 2}',
             ),
-        ],
-      );
-      await _tapDockTab(tester, 'panel/chat');
-      await tester.tap(find.text('sam').first);
-      await tester.pumpAndSettle();
-      final messages = find.byType(DMessageScrollerViewport);
-      final topics = find.byKey(const ValueKey('mobile-mode-topics'));
-      final send = find.byKey(const ValueKey('chat-composer-send'));
-      final originalSend = tester.getRect(send);
-      final originalBar = tester.getRect(_bar);
-      final scroll = tester
-          .widget<DMessageScrollerViewport>(messages)
-          .scrollController!;
-      scroll.jumpTo(700);
-      await tester.pumpAndSettle();
-      await _chatWheel(tester, messages, 160);
-      expect(topics.hitTestable(), findsNothing);
-      expect(
-        find.byKey(const ValueKey('mobile-page-title')).hitTestable(),
-        findsOneWidget,
-      );
-      expect(send.hitTestable(), findsOneWidget);
-      await tester.enterText(
-        find.descendant(
-          of: find.byType(ComposerEditor),
-          matching: find.byType(TextField),
-        ),
-        'Send remains available',
-      );
-      await tester.pumpAndSettle();
-      expect(send.hitTestable(), findsOneWidget);
-      expect(tester.widget<DButton>(send).onPressed, isNotNull);
-      await tester.tap(send);
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<ComposerEditor>(find.byType(ComposerEditor))
-            .composer
-            .text
-            .text,
-        isEmpty,
-      );
-      // Sending refocuses the full composer. Resume reading before checking
-      // the shared scroll reversal slack.
-      expect(topics.hitTestable(), findsNothing);
+            createdAt: DateTime(2026, 10, 1).add(Duration(minutes: id)),
+          ),
+      ],
+    );
+    await _tapDockTab(tester, 'panel/chat');
+    await tester.tap(find.text('sam').first);
+    await tester.pumpAndSettle();
+    final messages = find.byType(DMessageScrollerViewport);
+    final topics = find.byKey(const ValueKey('mobile-mode-topics'));
+    final send = find.byKey(const ValueKey('chat-composer-send'));
+    final originalSend = tester.getRect(send);
+    final scroll = tester
+        .widget<DMessageScrollerViewport>(messages)
+        .scrollController!;
+    scroll.jumpTo(700);
+    await tester.pumpAndSettle();
+    await _chatWheel(tester, messages, 160);
+    expect(topics.hitTestable(), findsNothing);
+    expect(
+      find.byKey(const ValueKey('mobile-page-title')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(send.hitTestable(), findsOneWidget);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(ComposerEditor),
+        matching: find.byType(TextField),
+      ),
+      'Send remains available',
+    );
+    await tester.pumpAndSettle();
+    expect(send.hitTestable(), findsOneWidget);
+    expect(tester.widget<DButton>(send).onPressed, isNotNull);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(
       tester
           .widget<ComposerEditor>(find.byType(ComposerEditor))
           .composer
-          .focus
-          .unfocus();
-      await tester.pumpAndSettle();
-      await _chatWheel(tester, messages, 160);
-      await _chatWheel(tester, messages, -20);
-      expect(topics.hitTestable(), findsNothing);
-      expect(send.hitTestable(), findsOneWidget);
-      // Chat keeps navigation folded until the live end, even after reversal.
-      await _chatWheel(tester, messages, -80);
-      expect(topics.hitTestable(), findsNothing);
-      scroll.jumpTo(0);
-      await tester.pumpAndSettle();
-      expect(topics.hitTestable(), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('mobile-page-title')).hitTestable(),
-        findsOneWidget,
-      );
-      final restoredSend = tester.getRect(send);
-      expect(restoredSend.size, originalSend.size);
-      expect(restoredSend.left, originalSend.left);
-      // Floating-dock clearance is measured to half a logical pixel.
-      expect(restoredSend.top, closeTo(originalSend.top, .5));
-      expect(tester.getRect(_bar), originalBar);
-      expect(tester.takeException(), isNull);
-    },
-  );
+          .text
+          .text,
+      isEmpty,
+    );
+    // Sending refocuses the full composer. Resume reading before checking
+    // the shared scroll reversal slack.
+    expect(topics.hitTestable(), findsNothing);
+    tester
+        .widget<ComposerEditor>(find.byType(ComposerEditor))
+        .composer
+        .focus
+        .unfocus();
+    await tester.pumpAndSettle();
+    await _chatWheel(tester, messages, 160);
+    await _chatWheel(tester, messages, -20);
+    expect(topics.hitTestable(), findsNothing);
+    expect(send.hitTestable(), findsOneWidget);
+    await _chatWheel(tester, messages, -80);
+    expect(topics.hitTestable(), findsNothing);
+    scroll.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(topics, findsNothing);
+    expect(
+      find.byKey(const ValueKey('mobile-page-title')).hitTestable(),
+      findsOneWidget,
+    );
+    final restoredSend = tester.getRect(send);
+    expect(restoredSend.size, originalSend.size);
+    expect(restoredSend.left, originalSend.left);
+    // Floating-dock clearance is measured to half a logical pixel.
+    expect(restoredSend.top, closeTo(originalSend.top, .5));
+    expect(tester.takeException(), isNull);
+  });
 
   group('a channel starts its chrome where its landing will leave it', () {
     final history = [
@@ -1356,10 +1349,9 @@ void main() {
           direct: const [],
         );
 
-    final dock = find.byType(DComposerDock);
+    final composer = find.byKey(const ValueKey('chat-composer'));
 
-    // A fold after the first page lands would show here as a run of partial
-    // fractions, and as a composer that changes shape partway through.
+    // The opening position determines the header without moving the editor.
     Future<List<(double, bool)>> openRecordingFrames(
       WidgetTester tester, {
       VoidCallback? onVisibleFrame,
@@ -1369,8 +1361,8 @@ void main() {
       final frames = <(double, bool)>[];
       for (var frame = 0; frame < 45; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
-        if (dock.evaluate().isEmpty) continue;
-        final visible = Visibility.of(tester.element(dock));
+        if (composer.evaluate().isEmpty) continue;
+        final visible = Visibility.of(tester.element(composer));
         if (find.byType(DMessageScrollerViewport).evaluate().isEmpty) {
           expect(visible, isFalse);
           continue;
@@ -1378,7 +1370,7 @@ void main() {
         expect(visible, isTrue);
         onVisibleFrame?.call();
         frames.add((
-          DScrollChrome.maybeOf(tester.element(dock))!.hiddenFraction,
+          DScrollChrome.maybeOf(tester.element(composer))!.hiddenFraction,
           tester.widget<DInputGroup>(find.byType(DInputGroup).first).compact,
         ));
       }
@@ -1387,7 +1379,7 @@ void main() {
     }
 
     for (final (name, lastRead, unread, expected) in [
-      ('folded, far from its newest message', 20, 30, (1.0, true)),
+      ('folded, far from its newest message', 20, 30, (1.0, false)),
       ('open, already at its newest message', 50, 0, (0.0, false)),
       ('open, a single unread message from it', 49, 1, (0.0, false)),
     ]) {
@@ -1437,7 +1429,7 @@ void main() {
           messageTops.add(tester.getTopLeft(message).dy - origin.dy);
         },
       );
-      expect(frames.toSet(), {(1.0, true)});
+      expect(frames.toSet(), {(1.0, false)});
       expect(
         composerRects,
         everyElement(rectMoreOrLessEquals(composerRects.first)),
@@ -1445,7 +1437,7 @@ void main() {
       expect(messageTops, everyElement(closeTo(messageTops.first, .01)));
     });
 
-    _mobileTest('a folded start rests where a fold would have left it', (
+    _mobileTest('the channel composer stays put between unread and latest', (
       tester,
     ) async {
       await pumpMobileShellFixture(
@@ -1458,7 +1450,7 @@ void main() {
       final send = find.byKey(const ValueKey('chat-composer-send'));
       final topics = find.byKey(const ValueKey('mobile-mode-topics'));
       final messages = find.byType(DMessageScrollerViewport);
-      final startedFolded = (tester.getRect(send), tester.getRect(_bar));
+      final start = tester.getRect(send);
       expect(topics.hitTestable(), findsNothing);
 
       final scroll = tester
@@ -1466,13 +1458,13 @@ void main() {
           .scrollController!;
       scroll.jumpTo(0);
       await tester.pumpAndSettle();
-      expect(topics.hitTestable(), findsOneWidget);
+      expect(topics, findsNothing);
 
       scroll.jumpTo(700);
       await tester.pumpAndSettle();
       await _chatWheel(tester, messages, 160);
       expect(topics.hitTestable(), findsNothing);
-      expect((tester.getRect(send), tester.getRect(_bar)), startedFolded);
+      expect(tester.getRect(send), start);
       expect(tester.takeException(), isNull);
     });
   });
@@ -1538,7 +1530,6 @@ void main() {
               .scrollController!;
           final topics = find.byKey(const ValueKey('mobile-mode-topics'));
           final panel = find.byKey(const ValueKey('mobile-content-panel'));
-          final originalBar = tester.getRect(_bar);
           final title = thread
               ? find.text('Support thread')
               : find.byKey(const ValueKey('mobile-page-title'));
@@ -1567,18 +1558,19 @@ void main() {
           expect(topics.hitTestable(), findsNothing);
           scroll.jumpTo(0);
           await tester.pumpAndSettle();
-          expect(topics.hitTestable(), findsOneWidget);
+          expect(topics, findsNothing);
           expect(title.hitTestable(), findsOneWidget);
-          expect(tester.getRect(_bar), originalBar);
-          // The physical bottom reveals navigation even without reversing.
           await _chatWheel(tester, messages, 100);
           expect(title.hitTestable(), findsOneWidget);
           await _chatWheel(tester, messages, 2000);
           expect(scroll.offset, 0);
           expect(title.hitTestable(), findsOneWidget);
-          expect(topics.hitTestable(), findsOneWidget);
-          await tester.tap(topics);
-          await tester.pumpAndSettle();
+          expect(topics, findsNothing);
+          while (!shell.mobileNavigation.atRoot) {
+            expect(shell.handleBack(), isTrue);
+            await tester.pumpAndSettle();
+          }
+          await _tapDockTab(tester, 'topics');
           expect(shell.mobileNavigation.tab, MobileTab.topics);
           expect(find.byKey(const ValueKey('topic-card-7')), findsOneWidget);
           expect(tester.takeException(), isNull);
@@ -1927,7 +1919,7 @@ void main() {
     expect(find.byKey(const ValueKey('topic-card-7')), findsOneWidget);
   });
 
-  _mobileTest('the Chat tab returns to the channel left open', (tester) async {
+  _mobileTest('the Chat tab returns after leaving a channel', (tester) async {
     const channelMessage = 'A message from the Support channel';
     final shell = await pumpMobileShellFixture(
       tester,
@@ -1959,13 +1951,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(message.hitTestable(), findsOneWidget);
 
-    await _tapDockTab(tester, 'topics');
-    expect(
-      find.byKey(const ValueKey('topic-card-7')).hitTestable(),
-      findsOneWidget,
-    );
-    await _tapDockTab(tester, 'panel/chat');
-    expect(message.hitTestable(), findsOneWidget);
+    expect(_bar, findsNothing);
 
     expect(shell.handleBack(), isTrue);
     await tester.pumpAndSettle();
@@ -3393,10 +3379,11 @@ void main() {
     expect(find.byKey(const ValueKey('mobile-dock-menu-sheet')), findsNothing);
     expect(shell.mobileNavigation.entryId, same(visit));
     expect(shell.currentContent?.topicId, 7);
-    expect(_bar, findsOneWidget);
+    expect(_bar, findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('topic-card-7')), findsOneWidget);
+    expect(_bar.hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -3765,7 +3752,7 @@ void main() {
   _mobileTest(
     'a parked draft keeps out of a chat, whose composer stands there',
     (tester) async {
-      await pumpMobileShellFixture(tester);
+      final shell = await pumpMobileShellFixture(tester);
       await tester.tap(find.byKey(const ValueKey('mobile-new-topic')));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -3793,6 +3780,8 @@ void main() {
         findsOneWidget,
         reason: 'the parked editor is kept while it is out of the way',
       );
+      expect(shell.handleBack(), isTrue);
+      await tester.pumpAndSettle();
       await _tapDockTab(tester, 'topics');
       expect(restore.hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -3802,10 +3791,7 @@ void main() {
   _mobileTest('every dock action takes the send button colours', (
     tester,
   ) async {
-    await pumpMobileShellFixture(
-      tester,
-      topic: topicPayload(id: 7, canCreatePost: true),
-    );
+    await pumpMobileShellFixture(tester);
     final primary = DTokens.of(tester.element(_bar)).buttonTheme.primary;
     void expectTinted(String key) {
       final button = tester.widget<DButton>(find.byKey(ValueKey(key)));
@@ -3817,9 +3803,6 @@ void main() {
     }
 
     expectTinted('mobile-new-topic');
-    await tester.tap(find.byKey(const ValueKey('topic-card-7')));
-    await tester.pumpAndSettle();
-    expectTinted('mobile-topic-reply');
     await _tapDockTab(tester, 'panel/chat');
     expectTinted('mobile-panel-action');
     await _tapDockTab(tester, 'messages');
@@ -3838,10 +3821,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('mobile-topic-reply')), findsOneWidget);
 
+    expect(shell.handleBack(), isTrue);
+    await tester.pumpAndSettle();
     await _tapDockTab(tester, 'panel/chat');
-    // Panel roots keep the shared content route parked behind the panel.
     expect(shell.currentContent, isNull);
-    expect(shell.activeTab?.currentContent.isTopic, isTrue);
     expect(shell.mobileNavigation.atRoot, isTrue);
     expect(find.byKey(const ValueKey('mobile-topic-reply')), findsNothing);
     final action = find.byKey(const ValueKey('mobile-panel-action'));
@@ -3992,82 +3975,21 @@ void main() {
     },
   );
 
-  _mobileTest('Topics to topic and back animates the contextual action', (
-    tester,
-  ) async {
+  _mobileTest('dismissal restores the same navigation tabs', (tester) async {
     final shell = await pumpMobileShellFixture(
       tester,
       topic: topicPayload(id: 7, canCreatePost: true),
     );
-    final transition = find.descendant(
-      of: _bar,
-      matching: find.byType(DActionTransition),
-    );
-    final element = tester.element(transition);
-    final dockRect = tester.getRect(
-      find.byKey(const ValueKey('mobile-mode-topics')),
-    );
-    shell.openTopic(
-      const Topic(id: 7, slug: 'shared', title: 'Shared topic card'),
-    );
-    await tester.pump();
-    await tester.pump();
-    final reply = find.byKey(const ValueKey('mobile-topic-reply'));
-    for (var frame = 0; frame < 20 && reply.evaluate().isEmpty; frame++) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    expect(reply, findsOneWidget);
-    expect(tester.element(transition), same(element));
-    await tester.pump(const Duration(milliseconds: 60));
-    Rect paintedReply() {
-      final box = tester.renderObject<RenderBox>(reply);
-      return Rect.fromPoints(
-        box.localToGlobal(Offset.zero),
-        box.localToGlobal(box.size.bottomRight(Offset.zero)),
-      );
-    }
-
-    final entering = paintedReply();
-    expect(
-      tester
-          .widget<ScaleTransition>(
-            find
-                .ancestor(of: reply, matching: find.byType(ScaleTransition))
-                .first,
-          )
-          .scale
-          .value,
-      allOf(greaterThanOrEqualTo(0), lessThan(1)),
-    );
+    final dockRect = tester.getRect(_bar);
+    await tester.tap(find.byKey(const ValueKey('topic-card-7')));
     await tester.pumpAndSettle();
-    final settled = paintedReply();
-    expect(entering.width, lessThan(settled.width * .92));
-    expect(entering.center.dx, closeTo(settled.center.dx, .001));
-    expect(entering.center.dy, closeTo(settled.center.dy, .001));
-    expect(
-      tester.getRect(find.byKey(const ValueKey('mobile-mode-topics'))),
-      dockRect,
-    );
+    final reply = find.byKey(const ValueKey('mobile-topic-reply'));
+    expect(reply.hitTestable(), findsOneWidget);
+    expect(_bar, findsNothing);
     expect(shell.handleBack(), isTrue);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    expect(reply, findsOneWidget);
-    expect(paintedReply().width, lessThan(settled.width));
-    expect(paintedReply().center.dx, closeTo(settled.center.dx, .001));
-    expect(paintedReply().center.dy, closeTo(settled.center.dy, .001));
-    expect(
-      tester
-          .widget<ScaleTransition>(
-            find
-                .ancestor(of: reply, matching: find.byType(ScaleTransition))
-                .first,
-          )
-          .scale
-          .value,
-      allOf(greaterThanOrEqualTo(0), lessThan(1)),
-    );
     await tester.pumpAndSettle();
     expect(reply, findsNothing);
+    expect(tester.getRect(_bar), dockRect);
     expect(tester.takeException(), isNull);
   });
 
@@ -4336,13 +4258,8 @@ void main() {
           ('topics', 'mobile-new-topic'),
           ('messages', 'new-message-button'),
           ('panel/chat', 'mobile-panel-action'),
-          ('topics', 'mobile-topic-reply'),
         ]) {
           await _tapDockTab(tester, tab);
-          if (key == 'mobile-topic-reply') {
-            await tester.tap(find.byKey(const ValueKey('topic-card-7')));
-            await tester.pumpAndSettle();
-          }
           final action = find.byKey(ValueKey(key));
           final icon = find.descendant(
             of: action,

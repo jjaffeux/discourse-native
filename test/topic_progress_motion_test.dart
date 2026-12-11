@@ -114,7 +114,7 @@ void main() {
 
   for (final foot in [0.0, 34.0]) {
     for (final reduced in [false, true]) {
-      testWidgets('topic progress settles beside Reply when the dock folds '
+      testWidgets('topic progress stays beside Reply during scrolling '
           '(flat, foot $foot, reduced motion: $reduced)', (tester) async {
         tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
             FakeAccessibilityFeatures(disableAnimations: reduced);
@@ -177,25 +177,18 @@ void main() {
         await tester.pumpAndSettle();
         final viewport = tester.getRect(find.byType(TopicView));
         final initial = tester.getRect(_progress);
-        final inset = DScrollChrome.bottomInsetOf(tester.element(_progress));
-        expect(inset, greaterThan(0));
-        expect(
-          initial.bottom,
-          closeTo(viewport.bottom - DSpacing.sm - inset, .5),
-        );
         final captureName =
             'flat-${foot.toInt()}-${reduced ? 'reduced' : 'animated'}';
         await _capture(tester, '$captureName-expanded');
 
-        Future<List<double>> move(double delta, String name) async {
+        Future<void> move(double delta, String name) async {
           await tester.pump(const Duration(milliseconds: 450));
           final before = position.pixels;
           position.pointerScroll(delta);
           await tester.pump();
-          final bottoms = <double>[];
           for (var frame = 0; frame < 50; frame++) {
             await tester.pump(const Duration(milliseconds: 16));
-            bottoms.add(tester.getRect(_progress).bottom);
+            expect(tester.getRect(_progress), initial);
             expect(tester.getRect(find.byType(TopicView)), viewport);
             if (frame == 8) {
               await _capture(tester, '$captureName-$name-moving');
@@ -204,54 +197,22 @@ void main() {
           await tester.pumpAndSettle();
           expect(position.pixels, closeTo(before + delta, .01));
           expect(_progress.hitTestable(), findsOneWidget);
-          return bottoms;
         }
 
-        final down = await move(160, 'down');
-        final lowered = tester.getRect(_progress);
-        expect(
-          tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
-          isTrue,
-        );
+        await move(160, 'down');
+        expect(find.byType(DMobileDock), findsNothing);
         final reply = tester.getRect(
           find.byKey(const ValueKey('mobile-topic-reply')),
         );
-        expect(lowered.center.dy, closeTo(reply.center.dy, .01));
-        expect(reply.left - lowered.right, closeTo(8, .01));
+        expect(initial.center.dy, closeTo(reply.center.dy, .01));
+        expect(reply.left - initial.right, closeTo(8, .01));
         expect(viewport.right - reply.right, closeTo(12, .01));
         expect(
           viewport.bottom - reply.bottom,
           closeTo(foot == 0 ? 12 : 30, .01),
         );
-        expect(lowered.bottom, greaterThan(initial.bottom));
-        expect(lowered.size, initial.size);
-        await _capture(tester, '$captureName-collapsed');
-
-        final up = await move(-160, 'up');
-        expect(
-          tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
-          isFalse,
-        );
-        expect(tester.getRect(_progress), initial);
-        for (final (frames, increasing) in [(down, true), (up, false)]) {
-          final intermediate = frames.where(
-            (bottom) =>
-                bottom > initial.bottom + .5 && bottom < lowered.bottom - .5,
-          );
-          if (reduced) {
-            expect(intermediate, isEmpty);
-          } else {
-            expect(intermediate.toSet().length, greaterThan(3));
-            for (var i = 1; i < frames.length; i++) {
-              expect(
-                frames[i],
-                increasing
-                    ? greaterThanOrEqualTo(frames[i - 1] - .01)
-                    : lessThanOrEqualTo(frames[i - 1] + .01),
-              );
-            }
-          }
-        }
+        await move(-160, 'up');
+        expect(find.byType(DMobileDock), findsNothing);
         expect(tester.takeException(), isNull);
       }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
     }

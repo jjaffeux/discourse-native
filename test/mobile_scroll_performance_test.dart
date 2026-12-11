@@ -116,7 +116,7 @@ void main() {
           final dock = find.byType(DMobileDock);
 
           final surface = find.byKey(const ValueKey('mobile-dock-surface'));
-          final expandedWidth = tester.getSize(surface).width;
+          final expandedWidth = reader ? 0.0 : tester.getSize(surface).width;
           var headerPaints = 0;
           var dockPaints = 0;
           var totalPaints = 0;
@@ -144,6 +144,10 @@ void main() {
               await gesture.moveBy(Offset(0, delta));
               for (var frame = 0; frame < 6; frame++) {
                 await tester.pump(const Duration(milliseconds: 16));
+                if (reader) {
+                  expect(dock, findsNothing);
+                  continue;
+                }
                 final next = tester.widget<DMobileDock>(dock).collapsed;
                 final width = tester.getSize(surface).width;
                 if (width > 49 && width < expandedWidth - .1) {
@@ -165,8 +169,10 @@ void main() {
             }
             await gesture.cancel();
             await tester.pumpAndSettle();
-            expect(statesDuringMotion, containsAll([true, false]));
-            expect(tester.widget<DMobileDock>(dock).collapsed, isFalse);
+            if (!reader) {
+              expect(statesDuringMotion, containsAll([true, false]));
+              expect(tester.widget<DMobileDock>(dock).collapsed, isFalse);
+            }
             debugPrint(
               'MOBILE_SCROLL_PAINTS reader=$reader platform=$platform '
               'material=flat total=$totalPaints header=$headerPaints '
@@ -184,10 +190,14 @@ void main() {
             await tester.pump(const Duration(milliseconds: 450));
             position.pointerScroll(160);
             await tester.pumpAndSettle();
-            expect(tester.widget<DMobileDock>(dock).collapsed, isTrue);
-            dockArtwork = _artwork(
-              find.byKey(const ValueKey('mobile-dock-reveal')),
-            );
+            if (reader) {
+              expect(dock, findsNothing);
+            } else {
+              expect(tester.widget<DMobileDock>(dock).collapsed, isTrue);
+              dockArtwork = _artwork(
+                find.byKey(const ValueKey('mobile-dock-reveal')),
+              );
+            }
             for (var frame = 0; frame < 20; frame++) {
               position.pointerScroll(4);
               await tester.pump(const Duration(milliseconds: 16));

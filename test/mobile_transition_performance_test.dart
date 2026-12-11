@@ -103,8 +103,8 @@ void main() {
           final scopes = <String, Finder>{
             'body': body,
             'header': find.byKey(const ValueKey('mobile-header')),
-            'dock': dock,
-            if (chat) 'composer': find.byType(DComposerDock),
+            if (!chat) 'dock': dock,
+            if (chat) 'composer': find.byKey(const ValueKey('chat-composer')),
             if (chat) 'html': find.byType(CookedHtml),
           };
 
@@ -129,7 +129,7 @@ void main() {
                   position().pointerScroll(scrollPerFrame);
                 }
                 await tester.pump(const Duration(milliseconds: 16));
-                widths.add(tester.getSize(surface).width);
+                if (!chat) widths.add(tester.getSize(surface).width);
                 viewportHeights.add(position().viewportDimension);
                 // Read the existing notifier without subscribing a new element.
                 final room = tester
@@ -164,7 +164,8 @@ void main() {
               ],
               'composerRects': composerRects.length,
               'viewportHeights': viewportHeights.length,
-              'collapsed': tester.widget<DMobileDock>(dock).collapsed,
+              if (!chat)
+                'collapsed': tester.widget<DMobileDock>(dock).collapsed,
               if (composer != null) 'composerFocused': composer.focus.hasFocus,
               ...probe.report(),
             };
@@ -180,13 +181,21 @@ void main() {
           final down = chat ? -1.0 : 1.0;
           await record('idle', () {});
           await record('hide', () => position().pointerScroll(180 * down));
-          expect(tester.widget<DMobileDock>(dock).collapsed, isTrue);
+          if (chat) {
+            expect(dock, findsNothing);
+          } else {
+            expect(tester.widget<DMobileDock>(dock).collapsed, isTrue);
+          }
           await record('settled-scroll', () {}, scrollPerFrame: 3 * down);
           await record(
             'show',
             chat ? () => position().jumpTo(0) : chrome.reveal,
           );
-          expect(tester.widget<DMobileDock>(dock).collapsed, isFalse);
+          if (chat) {
+            expect(dock, findsNothing);
+          } else {
+            expect(tester.widget<DMobileDock>(dock).collapsed, isFalse);
+          }
           await record(
             'hide-while-scrolling',
             () => position().pointerScroll(180 * down),
@@ -197,7 +206,11 @@ void main() {
             () => position().pointerScroll(-180 * down),
             scrollPerFrame: -3 * down,
           );
-          expect(tester.widget<DMobileDock>(dock).collapsed, chat);
+          if (chat) {
+            expect(dock, findsNothing);
+          } else {
+            expect(tester.widget<DMobileDock>(dock).collapsed, isFalse);
+          }
           if (composer != null) {
             await record('focus-reposition', composer.focus.requestFocus);
             await record(
@@ -329,7 +342,6 @@ class _WorkProbe {
       'topBuilds': Map.fromEntries(types.take(8)),
       'targetBuilds': {
         for (final name in [
-          'DComposerDock',
           'ComposerEditor',
           'CookedHtml',
           'DMessageScrollerViewport',

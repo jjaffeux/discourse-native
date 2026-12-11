@@ -69,6 +69,7 @@ class ChatPlugin
         ContentSearchPlugin,
         ContentChromePlugin,
         ContentMobilePageSheetPlugin,
+        ContentMobileDockPlugin,
         ContentMobileComposerPlugin,
         ContentMobileChromePlugin,
         ContentHeaderPlugin,
@@ -650,8 +651,12 @@ class ChatPlugin
       ChatRoute.parse(route.id)?.isInfo == false;
 
   @override
+  bool hidesMobileDock(BuildContext context, ContentRoute route) =>
+      usesMobilePageSheet(context, route);
+
+  @override
   bool ownsMobileComposer(BuildContext context, ContentRoute route) =>
-      ChatRoute.parse(route.id)?.isInfo == false;
+      usesMobilePageSheet(context, route);
 
   @override
   bool startsMobileChromeFolded(BuildContext context, ContentRoute route) {

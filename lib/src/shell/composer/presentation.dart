@@ -777,7 +777,8 @@ class _ComposerDockState extends State<ComposerDock> {
                         registry.ownsMobileComposer(context, route));
                 final bar = DMobileDockGeometry.of(context);
                 final noBar =
-                    route != null && registry.hidesMobileDock(context, route);
+                    route != null &&
+                    (route.isTopic || registry.hidesMobileDock(context, route));
                 return ComposerParkedDraftScope(
                   room: shown ? height + 8 : 0,
                   child: Stack(

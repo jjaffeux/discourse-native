@@ -91,8 +91,6 @@ class MobileForumRoot extends StatefulWidget {
 class _MobileForumRootState extends State<MobileForumRoot> {
   late final Widget _navigationPage = Builder(builder: _buildNavigationPage);
   final _panelRoots = <(Object, String), Widget>{};
-  final _composerDockFolds = <(Object, Object, Object), bool>{};
-  (Object, Object, Object)? _dockPullVisit;
   List<MobileTab> _tabOrder = const [];
   ({Object owner, Object entry, DPageHeader header})? _navigationHeader;
   ({Object owner, Object entry, double extent})? _topicsDock;
@@ -334,13 +332,10 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         final preservePageChrome = presentation.preservePageChrome;
         final entry = shell.mobileNavigation.entryId;
         final previousEntry = shell.mobileNavigation.previousEntryId;
-        final composerVisit =
+        final ownsPageComposer =
             pageSheetOpen &&
-                !hideDock &&
-                route != null &&
-                registry.ownsMobileComposer(context, route)
-            ? (owner, entry, route.destination.identity)
-            : null;
+            route != null &&
+            registry.ownsMobileComposer(context, route);
         final previous =
             shell.mobileNavigation.previousLocation?.contentStack.last;
         final bookmarksTitle = instance.isConnected && !widget.boundary
@@ -417,24 +412,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
           );
         }
 
-        final previousComposerFold =
-            composerVisit != null &&
-                previousEntry != null &&
-                previous != null &&
-                presentation.usesSheet(previous) &&
-                registry.ownsMobileComposer(context, previous)
-            ? _composerDockFolds[(
-                owner,
-                previousEntry,
-                previous.destination.identity,
-              )]
-            : null;
         final source = shell.topicListContent;
-        final showReply =
-            !widget.boundary &&
-            !panelRoot &&
-            route?.isTopic == true &&
-            shell.canReplyHere;
         final showNewTopic =
             !widget.boundary &&
             selected == MobileTab.topics &&
@@ -672,13 +650,6 @@ class _MobileForumRootState extends State<MobileForumRoot> {
               // A parked draft waits over the bar, which keeps pages
               // clear of both.
               final parked = ComposerParkedDraftScope.roomOf(context);
-              if (hideDock) {
-                return Padding(
-                  padding: EdgeInsets.only(
-                    bottom: parked + MediaQuery.paddingOf(context).bottom,
-                  ),
-                );
-              }
               final geometry = DMobileDockGeometry.of(context);
               if (textActions != null) {
                 return Padding(
@@ -690,42 +661,30 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                   ),
                 );
               }
-              final showTopicFoot =
-                  hidden &&
-                  !sidebarOpen &&
-                  pageSheetOpen &&
-                  route?.isTopic == true;
-              // The reader supplies the folded row. Keep the dock mounted so
-              // its peek and toast controller can still reveal navigation.
-              return Visibility(
-                visible: !showTopicFoot,
-                maintainState: true,
-                maintainAnimation: true,
-                maintainSize: true,
-                child: ForumSidebarTheme(
-                  child: Padding(
-                    padding: geometry.margin.add(EdgeInsets.only(top: parked)),
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => _buildBottomBar(
-                        context,
-                        constraints,
-                        geometry: geometry,
-                        destinations: places,
-                        selected: directory == null
-                            ? selected
-                            : MobileTab.users,
-                        directory: directory,
-                        instance: instance,
-                        showReply: showReply && !showTopicFoot,
-                        showNewMessage: showNewMessage,
-                        panelAction: panelAction,
-                        showNewTopic: showNewTopic,
-                        shell: shell,
-                        placeOrder: placeOrder,
-                        hideDestinations: hidden,
-                        readerOpen: pageSheetOpen,
-                      ),
-                    ),
+              if (hideDock) {
+                return Padding(
+                  padding: EdgeInsets.only(
+                    bottom: parked + MediaQuery.paddingOf(context).bottom,
+                  ),
+                );
+              }
+              return ForumSidebarTheme(
+                child: Padding(
+                  padding: geometry.margin.add(EdgeInsets.only(top: parked)),
+                  child: _buildBottomBar(
+                    context,
+                    geometry: geometry,
+                    destinations: places,
+                    selected: directory == null ? selected : MobileTab.users,
+                    directory: directory,
+                    instance: instance,
+                    showNewMessage: showNewMessage,
+                    panelAction: panelAction,
+                    showNewTopic: showNewTopic,
+                    shell: shell,
+                    placeOrder: placeOrder,
+                    hideDestinations: hidden,
+                    readerOpen: pageSheetOpen,
                   ),
                 ),
               );
@@ -733,14 +692,6 @@ class _MobileForumRootState extends State<MobileForumRoot> {
             return Builder(
               builder: (context) {
                 final hidden = DHistoryTransition.navigationProgressOf(context);
-                final pull =
-                    previousComposerFold != null &&
-                        !sidebarOpen &&
-                        hidden == 0 &&
-                        !MediaQuery.disableAnimationsOf(context) &&
-                        MediaQuery.viewInsetsOf(context).bottom == 0
-                    ? DSheetDragScope.dismissProgressOf(context)
-                    : null;
                 final dock = MobileScrollDock(
                   identity: (
                     owner,
@@ -754,13 +705,13 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                   // Hiding the dock for Search keeps the covered feed's
                   // end padding and scroll position at their resting values.
                   hiddenFraction: retainedSearchFeed != null ? 1 : hidden,
-                  hideOnScroll: !hideDock || preservePageChrome,
+                  hideOnScroll:
+                      !hideDock || preservePageChrome || ownsPageComposer,
                   keepActionVisible: _footerAction.action != null,
                   startFolded:
-                      _composerDockFolds[composerVisit] ??
-                      (!panelRoot &&
-                          route != null &&
-                          registry.startsMobileChromeFolded(context, route)),
+                      !panelRoot &&
+                      route != null &&
+                      registry.startsMobileChromeFolded(context, route),
                   body: Builder(
                     builder: (context) {
                       if (!sidebarOpen &&
@@ -777,37 +728,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                       );
                     },
                   ),
-                  dockBuilder: (folded) {
-                    if (composerVisit != null && !sidebarOpen && hidden == 0) {
-                      _composerDockFolds
-                        ..remove(composerVisit)
-                        ..[composerVisit] = folded;
-                      if (_composerDockFolds.length >
-                          MobileNavigation.maximumPages) {
-                        _composerDockFolds.remove(
-                          _composerDockFolds.keys.first,
-                        );
-                      }
-                    }
-                    return ValueListenableBuilder<double>(
-                      valueListenable:
-                          pull ?? const AlwaysStoppedAnimation(0.0),
-                      builder: (context, progress, _) {
-                        // The drag scope clears the departing sheet's progress
-                        // after the new visit has built its first frame.
-                        if (progress == 0) {
-                          _dockPullVisit = null;
-                        } else {
-                          _dockPullVisit ??= composerVisit;
-                        }
-                        return dockFor(
-                          progress >= .3 && _dockPullVisit == composerVisit
-                              ? previousComposerFold ?? folded
-                              : folded,
-                        );
-                      },
-                    );
-                  },
+                  dockBuilder: dockFor,
                 );
                 return DHeaderMotionSettings(
                   tuning:
@@ -914,14 +835,12 @@ class _MobileForumRootState extends State<MobileForumRoot> {
   }
 
   Widget _buildBottomBar(
-    BuildContext context,
-    BoxConstraints constraints, {
+    BuildContext context, {
     required DMobileDockGeometry geometry,
     required List<_DockDestination> destinations,
     required MobileTab selected,
     required _PeopleDirectory? directory,
     required DiscourseInstance instance,
-    required bool showReply,
     required bool showNewMessage,
     required SidebarPanelAction? panelAction,
     required bool showNewTopic,
@@ -936,9 +855,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         : _directorySwitch(context, shell: shell, page: directory);
     final actionIcon =
         pageAction?.icon ??
-        (showReply
-            ? DIcons.reply
-            : showNewMessage
+        (showNewMessage
             ? DIcons.penToSquare
             : panelAction?.icon ?? DIcons.penToSquare);
     Widget? primaryAction;
@@ -949,13 +866,6 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         loading: action.loading,
         label: action.label,
         onPressed: action.onPressed,
-      );
-    } else if (showReply) {
-      primaryAction = _dockAction(
-        key: const ValueKey('mobile-topic-reply'),
-        icon: DIcons.reply,
-        label: context.l10n.reply,
-        onPressed: shell.openReply,
       );
     } else if (showNewMessage) {
       primaryAction = const MessageCreateButton(
@@ -1474,7 +1384,6 @@ Object _mobileChromePresentation(ShellController shell) {
     entry: navigation.entryId,
     previous: navigation.previousEntryId,
     next: navigation.nextEntryId,
-    canReply: shell.canReplyHere,
     canCreateTopic: shell.canCreateTopicFromSidebar,
   );
 }

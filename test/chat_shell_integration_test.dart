@@ -958,7 +958,7 @@ void _registerChatShellTests() {
 
       for (final thread in [false, true]) {
         testWidgets(
-          'mobile ${thread ? 'thread' : 'channel'} folds with its composer and retains its draft',
+          'mobile ${thread ? 'thread' : 'channel'} keeps its composer and draft without tabs',
           (tester) async {
             tester.platformDispatcher.platformBrightnessTestValue =
                 Brightness.dark;
@@ -1074,7 +1074,7 @@ void _registerChatShellTests() {
             final dockSurface = find.byKey(
               const ValueKey('mobile-dock-surface'),
             );
-            final dockRect = tester.getRect(dockSurface);
+            expect(dockSurface, findsNothing);
             expect(card.height, closeTo(79, .01));
             expect(input.left - card.left, 17);
             expect(input.top - card.top, 12);
@@ -1088,9 +1088,6 @@ void _registerChatShellTests() {
             expect(add.left - card.left, 7);
             expect(emoji.left - add.right, 4);
             expect(add.center.dy, sendRect.center.dy);
-            expect(dockRect.top - card.bottom, 8);
-            expect(card.left, dockRect.left);
-            expect(card.right, dockRect.right);
             expect(
               tester
                   .widget<DCard>(
@@ -1102,8 +1099,8 @@ void _registerChatShellTests() {
               DInputGroup.composerBorderRadius,
             );
             expect(
-              find.byKey(const ValueKey('mobile-new-topic')).hitTestable(),
-              findsOneWidget,
+              find.byKey(const ValueKey('mobile-new-topic')),
+              findsNothing,
             );
             await capture('empty-expanded');
             final original = tester.state<EditableTextState>(
@@ -1133,24 +1130,10 @@ void _registerChatShellTests() {
             );
             await tester.pump(const Duration(milliseconds: 180));
             await tester.pumpAndSettle();
-            expect(
-              tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
-              isTrue,
-            );
-            expect(tester.widget<DInputGroup>(composer).compact, isTrue);
-            final compactRect = tester.getRect(composer);
-            expect(compactRect.height, lessThan(openRect.height));
-            final foldedDock = tester.getRect(dockSurface);
-            expect(compactRect.height, closeTo(foldedDock.height, .01));
-            expect(compactRect.left - foldedDock.right, closeTo(8, .01));
-            expect(compactRect.top, foldedDock.top);
-            expect(compactRect.bottom, foldedDock.bottom);
+            expect(dockSurface, findsNothing);
+            expect(tester.getRect(composer), openRect);
             expect(controller.text, draft);
             expect(controller.selection, selection);
-            final editorScroll = tester
-                .widget<TextField>(field)
-                .scrollController!;
-            expect(editorScroll.offset, editorScroll.position.maxScrollExtent);
             expect(
               tester.state<EditableTextState>(
                 find.descendant(of: field, matching: find.byType(EditableText)),
@@ -1162,73 +1145,15 @@ void _registerChatShellTests() {
               find.byKey(const ValueKey('mobile-new-topic')).hitTestable(),
               findsNothing,
             );
-            await capture('compact');
-            await tester.sendEventToBinding(
-              PointerScrollEvent(
-                position: location,
-                scrollDelta: const Offset(0, -160),
-              ),
-            );
-            await tester.pumpAndSettle();
-            expect(tester.widget<DInputGroup>(composer).compact, isTrue);
-            expect(
-              tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
-              isTrue,
-            );
-            await tester.drag(viewport, const Offset(0, 120));
-            await tester.pumpAndSettle();
-            expect(tester.widget<DInputGroup>(composer).compact, isTrue);
-            expect(
-              tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
-              isTrue,
-            );
-            // Returning to the newest message also reveals after a jump.
             scroll.jumpTo(scroll.minScrollExtent);
             await tester.pumpAndSettle();
-            expect(tester.widget<DInputGroup>(composer).compact, isFalse);
-            expect(
-              tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
-              isFalse,
-            );
+            expect(tester.getRect(composer), openRect);
             expect(controller.text, draft);
-            // Against look A's bar, which holds the foot's room itself: 8
-            // over its top edge.
-            expect(
-              tester.getRect(composer).bottom,
-              tester
-                      .getRect(find.byKey(const ValueKey('mobile-bottom-bar')))
-                      .top -
-                  8,
-            );
-            await capture('expanded');
-            // Large text must keep the folded navigation and Send apart.
+            expect(dockSurface, findsNothing);
+            await capture('latest');
             await shell.appSettings.setTextScale(AppTextScale.percent200);
             await tester.pumpAndSettle();
-            await capture('large-expanded');
-            final enlargedScroll = tester
-                .state<ScrollableState>(scrollable)
-                .position;
-            enlargedScroll.jumpTo(enlargedScroll.maxScrollExtent / 2);
-            await tester.pumpAndSettle();
-            // The enlarged channel identity needs more travel to retract.
-            // Send input below its overlay into the transcript's new bounds.
-            await tester.sendEventToBinding(
-              PointerScrollEvent(
-                position:
-                    tester.getRect(viewport).bottomLeft + const Offset(50, -2),
-                scrollDelta: const Offset(0, 800),
-              ),
-            );
-            await tester.pumpAndSettle();
-            expect(tester.widget<DInputGroup>(composer).compact, isTrue);
-            expect(
-              tester.getRect(composer).left,
-              greaterThan(
-                tester
-                    .getRect(find.byKey(const ValueKey('mobile-dock-reveal')))
-                    .right,
-              ),
-            );
+            expect(send.hitTestable(), findsOneWidget);
             final composerFocus = tester.widget<TextField>(field).focusNode!;
             final navigation = find.byKey(const ValueKey('mobile-bottom-bar'));
             composerFocus.requestFocus();
@@ -1241,19 +1166,7 @@ void _registerChatShellTests() {
             composerFocus.unfocus();
             await tester.pumpAndSettle();
             await capture('blurred');
-            expect(
-              find.byKey(const ValueKey('mobile-dock-reveal')).hitTestable(),
-              findsOneWidget,
-            );
-            expect(tester.widget<DInputGroup>(composer).compact, isFalse);
-            await tester.sendEventToBinding(
-              PointerScrollEvent(
-                position: tester.getCenter(viewport),
-                scrollDelta: const Offset(0, -100),
-              ),
-            );
-            await tester.pumpAndSettle();
-            expect(tester.widget<DInputGroup>(composer).compact, isTrue);
+            expect(navigation, findsNothing);
             await tester.tap(send);
             await tester.pumpAndSettle();
             expect(controller.text, isEmpty);
@@ -1528,7 +1441,7 @@ void _registerChatShellTests() {
       );
 
       testWidgets(
-        'a topic sheet swiped away over a mobile channel leaves its composer and dock in place',
+        'a topic sheet swiped away over a mobile channel leaves its composer in place',
         (tester) async {
           const writer = DiscourseUser(
             id: 7,
@@ -1547,21 +1460,23 @@ void _registerChatShellTests() {
           tester.view.viewPadding = const FakeViewPadding(top: 59, bottom: 34);
           tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
           await selectChatSidebar(tester);
-          ShellScope.read(
+          final shell = ShellScope.read(
             tester.element(find.byKey(const ValueKey('mobile-root'))),
-          ).openChatChannel(9);
+          );
+          shell.openChatChannel(9);
           await tester.pumpAndSettle();
           final composer = find.byKey(const ValueKey('chat-composer'));
           final dock = find.byKey(const ValueKey('mobile-dock-surface'));
-          final resting = (tester.getRect(composer), tester.getRect(dock));
+          final resting = tester.getRect(composer);
+          expect(dock, findsNothing);
 
-          await tester.tap(find.byKey(const ValueKey('mobile-new-topic')));
+          await shell.openNewTopicFromSidebar();
           await tester.pumpAndSettle();
           tester.view.viewInsets = const FakeViewPadding(bottom: 320);
           tester.view.padding = const FakeViewPadding(top: 59);
           await tester.pumpAndSettle();
           expect(
-            (tester.getRect(composer), tester.getRect(dock)),
+            tester.getRect(composer),
             resting,
             reason: 'covered by the sheet',
           );
@@ -1575,16 +1490,12 @@ void _registerChatShellTests() {
             find.byKey(const ValueKey('composer-mobile-sheet')),
             findsNothing,
           );
-          expect(
-            (tester.getRect(composer), tester.getRect(dock)),
-            resting,
-            reason: 'revealed',
-          );
+          expect(tester.getRect(composer), resting, reason: 'revealed');
           for (final inset in [240.0, 160.0, 80.0, 20.0]) {
             tester.view.viewInsets = FakeViewPadding(bottom: inset);
             await tester.pump();
             expect(
-              (tester.getRect(composer), tester.getRect(dock)),
+              tester.getRect(composer),
               resting,
               reason: 'keyboard $inset',
             );
@@ -1592,60 +1503,48 @@ void _registerChatShellTests() {
           tester.view.viewInsets = const FakeViewPadding();
           tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
           await tester.pumpAndSettle();
-          expect((tester.getRect(composer), tester.getRect(dock)), resting);
+          expect(tester.getRect(composer), resting);
           expect(tester.takeException(), isNull);
         },
         variant: TargetPlatformVariant.only(TargetPlatform.iOS),
       );
 
-      testWidgets('keeps the mobile Chat mode beside an open channel', (
-        tester,
-      ) async {
-        await pumpChat(
-          tester,
-          size: phone,
-          public: [channel(9)],
-          messages: {key(9): page(const [])},
-        );
-        expect(
-          find.byKey(const ValueKey('mobile-mode-panel/chat')),
-          findsOneWidget,
-        );
+      testWidgets(
+        'keeps Send available in a channel without the Chat bar',
+        (tester) async {
+          await pumpChat(
+            tester,
+            size: phone,
+            public: [channel(9)],
+            messages: {key(9): page(const [])},
+          );
+          final dock = find.byKey(const ValueKey('mobile-bottom-bar'));
+          expect(dock, findsOneWidget);
 
-        await selectChatSidebar(tester);
-        await tester.tap(sidebarDestination('Bugs'));
-        await tester.pumpAndSettle();
+          final shell = ShellScope.read(tester.element(dock));
+          shell.openChatChannel(9);
+          await tester.pumpAndSettle();
 
-        expect(find.byType(ChatChannelView), findsOneWidget);
-        expect(shortcut, findsNothing);
-        expect(
-          find.byKey(const ValueKey('mobile-mode-panel/chat')),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: find.byKey(const ValueKey('mobile-bottom-bar')),
-            matching: find.byKey(const ValueKey('chat-composer-send')),
-          ),
-          findsNothing,
-        );
-        expect(find.byKey(const ValueKey('mobile-new-topic')), findsNothing);
-        final composer = find.byKey(const ValueKey('chat-composer'));
-        final send = find.byKey(const ValueKey('chat-composer-send'));
-        expect(find.descendant(of: composer, matching: send), findsOneWidget);
-        expect(
-          tester.getRect(send).right,
-          lessThanOrEqualTo(tester.getRect(composer).right),
-        );
-        expect(
-          tester.getRect(send).bottom,
-          lessThanOrEqualTo(tester.getRect(composer).bottom),
-        );
-        final dock = tester.getRect(
-          find.byKey(const ValueKey('mobile-bottom-bar')),
-        );
-        expect(tester.getRect(composer).bottom, lessThan(dock.top));
-      });
+          expect(find.byType(ChatChannelView), findsOneWidget);
+          expect(shortcut, findsNothing);
+          expect(dock, findsNothing);
+          final composer = find.byKey(const ValueKey('chat-composer'));
+          final send = find.byKey(const ValueKey('chat-composer-send'));
+          expect(find.descendant(of: composer, matching: send), findsOneWidget);
+          expect(
+            tester.getRect(send).right,
+            lessThanOrEqualTo(tester.getRect(composer).right),
+          );
+          expect(
+            tester.getRect(send).bottom,
+            lessThanOrEqualTo(tester.getRect(composer).bottom),
+          );
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.iOS,
+          TargetPlatform.android,
+        }),
+      );
     });
 
     group('in the sidebar', () {

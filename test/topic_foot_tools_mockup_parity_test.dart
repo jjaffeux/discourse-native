@@ -194,24 +194,17 @@ void main() {
     expect(heights.bell, closeTo(heights.bookmark, 1));
   }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
 
-  testWidgets('the foot rises with the bar as it lifts to say something', (
+  testWidgets('the topic footer stays in place when a toast appears', (
     tester,
   ) async {
     await pumpMobileTopicFixture(tester);
     final progress = find.byKey(const ValueKey('topic-progress-button'));
-    final dock = find.byType(DMobileDock);
     final rest = tester.getRect(progress);
-    final peek = DMobileDockPeek.maybeOf(tester.element(dock))!;
-    final lift = DMobileDockGeometry.of(tester.element(dock)).peek;
-    expect(peek.say(const DMobileDockSaying(text: 'Bookmarked')), isTrue);
-    await tester.pump();
-    // On its own curve, 420 ms, to as far as the bar lifts.
-    await tester.pump(const Duration(milliseconds: 420));
-    expect(tester.getRect(progress).top, closeTo(rest.top - lift, .01));
-    await tester.pump(const Duration(milliseconds: 1980));
-    await tester.pump(const Duration(milliseconds: 500));
+    DToast.show(tester.element(progress), 'Bookmarked');
+    await tester.pumpAndSettle();
+    expect(find.text('Bookmarked'), findsOneWidget);
+    expect(find.byType(DMobileDock), findsNothing);
     expect(tester.getRect(progress), rest);
-    expect(tester.takeException(), isNull);
   }, variant: platforms);
 
   testWidgets('the timeline says the count as its button does', (tester) async {

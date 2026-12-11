@@ -938,9 +938,17 @@ class _NestedRepliesReaderState extends State<NestedRepliesReader> {
                   ),
                 ),
                 TopicCornerControls(
-                  builder: (context, _) => Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: _sortControl(context),
+                  builder: (context) => Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    runSpacing: DSpacing.sm,
+                    spacing: DSpacing.sm,
+                    children: [
+                      _sortControl(context),
+                      if (_usesMobileLayout &&
+                          reader.topic?.canCreatePost == true)
+                        TopicCornerControls.replyButton(context, reader.reply),
+                    ],
                   ),
                 ),
               ],

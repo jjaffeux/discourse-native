@@ -64,7 +64,7 @@ Do not use them to create another route-heading layout.
 Channel readers use one compact header from their first loading frame.
 On phones, channel names stay in the bar with `holdTitleInBar: true`, while
 their own header may retract. Thread readers retain their existing layouts.
-Set `minimumScrollExtent: 0` on channels so the shared mobile tab bar can retract on short transcripts.
+Set `minimumScrollExtent: 0` on channels so the header can retract on short transcripts. The mobile navigation dock is hidden in topic and chat reading sheets.
 See the Page surface example in the styleguide and the route audit in [Page header parity](../page-header-mockup-parity.md).
 
 # Modal headers

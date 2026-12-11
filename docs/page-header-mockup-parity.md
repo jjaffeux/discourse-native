@@ -18,7 +18,7 @@ Pages with less than 120 px of scroll overflow keep their title.
 | Bookmarks, Activity, Drafts | Title retracts. Filters remain where present. |
 | Groups, Badges, Categories, Users, Tags | Title retracts. Directory controls remain where present. |
 | Chats, Channels, Threads | Title retracts. Navigation and filters remain. The kit supplies the keyboard fallback. |
-| Open chat channels and direct messages | One compact line from the first loading frame. The complete header and mobile tab bar retract together, including on short transcripts. |
+| Open chat channels and direct messages | One compact line from the first loading frame. The header can retract on short transcripts. The mobile tab bar stays hidden while the reader is open. |
 | Preferences, Settings, About, AI Conversations | Title retracts. Selectors and actions remain. |
 | Summary | Profile title retracts. Summary tabs remain. |
 | Assigned group topics | Title retracts. Query and person selectors remain. |

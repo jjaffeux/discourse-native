@@ -313,10 +313,8 @@ void main() {
         findsNothing,
       );
       expect(tester.widget<DButton>(reply).tooltip, 'Reply');
-      expect(
-        tester.getRect(reply).right,
-        lessThanOrEqualTo(tester.getRect(bar).right),
-      );
+      expect(bar, findsNothing);
+      expect(tester.getRect(reply).right, closeTo(width - 12, .1));
       expect(reply.hitTestable(), findsOneWidget);
       expect(find.byKey(const ValueKey('topic-status-button')), findsNothing);
       for (final key in [
@@ -332,11 +330,12 @@ void main() {
       final panel = tester.getRect(
         find.byKey(const ValueKey('mobile-content-panel')),
       );
+      expect(tester.getRect(progress).bottom, tester.getRect(reply).bottom);
       expect(
-        tester.getRect(progress).bottom,
-        closeTo(tester.getRect(bar).top - 6 - DSpacing.sm, .1),
+        tester.getRect(progress).right,
+        lessThan(tester.getRect(reply).left),
       );
-      expect(tester.getRect(progress).right, closeTo(panel.right - 12, .1));
+      expect(tester.getRect(reply).bottom, lessThan(panel.bottom));
       expect(tester.widget<DButton>(progress).shape, DButtonShape.pill);
       expect(
         tester.widget<DButton>(progress).density,
@@ -475,7 +474,7 @@ void main() {
   );
 
   testWidgets(
-    'a topic without reply permission retains independent topic creation',
+    'a topic without reply permission offers topic creation after dismissal',
     (tester) async {
       final shell = await pumpMobileTopicFixture(
         tester,
@@ -483,7 +482,7 @@ void main() {
         canEditTags: false,
       );
       expect(find.byKey(const ValueKey('mobile-topic-reply')), findsNothing);
-      expect(find.byKey(const ValueKey('mobile-new-topic')), findsOneWidget);
+      expect(find.byKey(const ValueKey('mobile-new-topic')), findsNothing);
       expect(
         find.byKey(const ValueKey('topic-header-edit-tags')),
         findsNothing,
@@ -501,6 +500,8 @@ void main() {
         find.byKey(const ValueKey('topic-progress-button')),
         findsOneWidget,
       );
+      shell.closeTopicListReader();
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('mobile-new-topic')));
       await tester.pumpAndSettle();
       expect(shell.visibleComposer, isNotNull);

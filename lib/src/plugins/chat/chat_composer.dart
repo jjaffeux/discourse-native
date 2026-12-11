@@ -733,7 +733,7 @@ class _ChatComposerState extends State<ChatComposer> {
         return ListenableBuilder(
           listenable: Listenable.merge([composer, _draftSession!.replyChanges]),
           builder: (context, _) => _composerLaneBuilder(
-            (context, compact) => Column(
+            (context) => Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (composer.uploads.isNotEmpty)
@@ -758,7 +758,7 @@ class _ChatComposerState extends State<ChatComposer> {
                       ),
                     ),
                   ),
-                _bar(context, composer, host, compact: compact),
+                _bar(context, composer, host),
               ],
             ),
           ),
@@ -767,16 +767,15 @@ class _ChatComposerState extends State<ChatComposer> {
     );
   }
 
-  Widget _composerLane(Widget child) => _composerLaneBuilder((_, _) => child);
+  Widget _composerLane(Widget child) => _composerLaneBuilder((_) => child);
 
-  Widget _composerLaneBuilder(Widget Function(BuildContext, bool) builder) =>
-      context.isTouch
-      ? DComposerDock(builder: builder)
-      : SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-          child: ContentReadingLaneBox(child: builder(context, false)),
-        );
+  Widget _composerLaneBuilder(WidgetBuilder builder) => SafeArea(
+    top: false,
+    minimum: const EdgeInsets.fromLTRB(12, DComposerDock.topInset, 12, 12),
+    child: context.isTouch
+        ? DReferenceTextScale(child: Builder(builder: builder))
+        : ContentReadingLaneBox(child: builder(context)),
+  );
 
   Widget _replyPreview(BuildContext context, ChatReplyTo reply) {
     final theme = Theme.of(context);
@@ -895,9 +894,8 @@ class _ChatComposerState extends State<ChatComposer> {
   Widget _bar(
     BuildContext context,
     ComposerController composer,
-    PluginComposerHost host, {
-    bool compact = false,
-  }) {
+    PluginComposerHost host,
+  ) {
     final channel = _chat?.channel(widget.siteUrl, widget.channelId);
     final hint = channel == null
         ? context.l10n.messageChat
@@ -953,7 +951,6 @@ class _ChatComposerState extends State<ChatComposer> {
               child: DInputGroup(
                 key: const ValueKey('chat-composer'),
                 borderless: true,
-                compact: compact,
                 variant: DInputGroupVariant.composer,
                 action: _sendButton(
                   composer,
@@ -969,9 +966,7 @@ class _ChatComposerState extends State<ChatComposer> {
                         constraints: BoxConstraints(minHeight: lineExtent),
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
-                            maxHeight: compact
-                                ? lineExtent
-                                : MediaQuery.sizeOf(context).height * 0.25,
+                            maxHeight: MediaQuery.sizeOf(context).height * .25,
                           ),
                           child: Focus(
                             canRequestFocus: false,
@@ -1048,7 +1043,6 @@ class _ChatComposerState extends State<ChatComposer> {
                                 ];
                               },
                               expands: false,
-                              showLatestLine: compact,
                               enableDropTarget:
                                   widget.uploadDropController == null,
                               onSuggestionAction:

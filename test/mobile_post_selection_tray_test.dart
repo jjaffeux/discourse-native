@@ -46,7 +46,7 @@ void main() {
     (tester) async {
       final clipboard = watchClipboard(tester);
       final shell = await _openTopic(tester);
-      expect(_dock.hitTestable(), findsOneWidget);
+      expect(_dock, findsNothing);
 
       await _selectPreview(tester);
       expect(_tray.hitTestable(), findsOneWidget);
@@ -104,11 +104,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(clipboard, ['preview then']);
       expect(_tray, findsNothing);
-      expect(_dock, findsOneWidget);
-      expect(
-        find.descendant(of: _dock, matching: find.text('Copied')),
-        findsOneWidget,
-      );
+      expect(_dock, findsNothing);
+      expect(find.text('Copied'), findsOneWidget);
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.iOS,
@@ -117,7 +114,7 @@ void main() {
   );
 
   testWidgets(
-    'uses two rows with large text and restores navigation when selection clears',
+    'uses two rows with large text and restores navigation on leaving the topic',
     (tester) async {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -139,7 +136,7 @@ void main() {
       await tester.tapAt(_textPoint(tester, 1));
       await tester.pumpAndSettle();
       expect(_tray, findsNothing);
-      expect(_dock.hitTestable(), findsOneWidget);
+      expect(_dock, findsNothing);
 
       await _selectPreview(tester);
       expect(_tray, findsOneWidget);

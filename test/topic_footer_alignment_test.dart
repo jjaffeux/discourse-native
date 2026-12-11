@@ -13,7 +13,7 @@ import 'support/topic_post_list.dart';
 
 void main() {
   testWidgets(
-    'folded topic footer spreads its actions across one safe-area row',
+    'topic footer spreads its actions across one safe-area row',
     (tester) async {
       for (final foot in [0.0, 48.0]) {
         tester.view.padding = FakeViewPadding(top: 24, bottom: foot);
@@ -45,10 +45,7 @@ void main() {
         await tester.pumpAndSettle();
         scroll.position.pointerScroll(160);
         await tester.pumpAndSettle();
-        expect(
-          tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
-          isTrue,
-        );
+        expect(find.byType(DMobileDock), findsNothing);
         expect(
           find.byKey(const ValueKey('mobile-dock-reveal')).hitTestable(),
           findsNothing,

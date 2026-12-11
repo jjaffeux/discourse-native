@@ -28,6 +28,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'mobile_shell_test.dart' show pumpMobileShellFixture;
+import 'support/dock_panel.dart';
 import 'support/fakes.dart';
 import 'support/native_ui_evidence.dart';
 import 'support/topic_post_list.dart';
@@ -856,7 +857,6 @@ void main() {
   ) async {
     await pumpMobileShellFixture(tester, topic: topicPayload(id: 7));
     final header = tester.getRect(_header);
-    final dock = tester.getRect(_dock);
     await tester.tap(find.byKey(const ValueKey('topic-card-7')));
     await tester.pump();
     final startingTop = tester.getTopLeft(_sheet).dy;
@@ -867,7 +867,7 @@ void main() {
       inExclusiveRange(header.bottom, startingTop),
     );
     expect(tester.getRect(_header), header);
-    expect(tester.getRect(_dock), dock);
+    expect(_dock, findsNothing);
     await _capture(tester, 'entrance-half');
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(_sheet).dy, 8);
@@ -928,7 +928,6 @@ void main() {
         lessThan(1),
       );
       final header = tester.getRect(_header);
-      final dock = tester.getRect(_dock);
       final platform = Theme.of(tester.element(_header)).platform.name;
       await _capture(tester, '$platform-${mode.name}-flat-open');
       final drag = await tester.startGesture(tester.getCenter(_handle));
@@ -952,7 +951,7 @@ void main() {
         findsNothing,
       );
       expect(tester.getRect(_header), header);
-      expect(tester.getRect(_dock), dock);
+      expect(_dock, findsNothing);
       await _capture(tester, '$platform-${mode.name}-flat-pull');
       await drag.cancel();
       await tester.pumpAndSettle();
@@ -1193,7 +1192,6 @@ void main() {
     final offset = controller.offset;
     final bounds = tester.getRect(_sheet);
     final header = tester.getRect(_header);
-    final dock = tester.getRect(_dock);
     final entry = shell.mobileNavigation.entryId;
     final headerDrag = find
         .ancestor(of: _header, matching: find.byType(DSheetDragRegion))
@@ -1204,7 +1202,7 @@ void main() {
     await tester.pump();
     expect(tester.getTopLeft(_sheet).dy, greaterThan(bounds.top));
     expect(tester.getRect(_header), header);
-    expect(tester.getRect(_dock), dock);
+    expect(_dock, findsNothing);
     expect(controller.offset, offset);
     await pull.cancel();
     await tester.pumpAndSettle();
@@ -1448,9 +1446,10 @@ void main() {
       tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
       tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 34);
       final shell = await pumpMobileShellFixture(tester);
-      await tester.tap(
-        find.byKey(const ValueKey('mobile-mode-destination/user-bookmarks')),
-      );
+      await openDockPanel(tester);
+      final bookmarks = dockPanelTile('Bookmarks');
+      await tester.ensureVisible(bookmarks);
+      await tester.tap(bookmarks);
       await tester.pumpAndSettle();
       final origin = shell.currentContent;
       shell.openTopic(
@@ -1487,35 +1486,13 @@ void main() {
         await shell.appSettings.setTextScale(AppTextScale.percent200);
         await shell.appSettings.setReduceMotion(true);
         await tester.pumpAndSettle();
-        // The bar's one peek on opening, which holds still under reduced
-        // motion, has come and gone.
-        await tester.pump(DMobileDock.peekAfter + DMobileDock.peekFor);
         expect(tester.getRect(_sheet).width, width);
         expect(tester.getRect(_sheet).top, 52);
         expect(
           tester.getRect(_sheet).bottom,
           tester.getRect(find.byKey(const ValueKey('mobile-root'))).bottom,
         );
-        // The bar reaches the screen's bottom; what it shows of its row
-        // keeps 30 over the foot. Large text gives the header a height in
-        // fourteenths, so the dock's offsets sum to 844 only within rounding.
-        expect(
-          tester.getRect(_dock).bottom,
-          moreOrLessEquals(
-            defaultTargetPlatform == TargetPlatform.android ? 804 : 844,
-          ),
-        );
-        expect(
-          tester
-              .getRect(
-                find.descendant(of: _dock, matching: find.byType(ClipRRect)),
-              )
-              .bottom,
-          closeTo(
-            defaultTargetPlatform == TargetPlatform.android ? 798 : 814,
-            .01,
-          ),
-        );
+        expect(_dock, findsNothing);
         expect(tester.getSize(_handle), const Size(36, 5));
         await tester.drag(_handle, const Offset(0, 180));
         await tester.pumpAndSettle();

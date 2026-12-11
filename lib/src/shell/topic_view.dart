@@ -1995,12 +1995,10 @@ class _TopicViewState extends State<TopicView>
             valueListenable: _topicControlsHeight,
             builder: (context, controlsHeight, _) => SliverLayoutBuilder(
               builder: (context, constraints) {
-                var bottom =
-                    (controller.mobileNavigationEnabled
-                        ? DScrollChrome.bottomInsetOf(context)
-                        : 0) +
-                    (controlsHeight ?? TopicCornerControls.heightOf(context)) +
-                    DSpacing.sm;
+                var bottom = TopicCornerControls.bottomClearanceOf(
+                  context,
+                  controlsHeight ?? TopicCornerControls.heightOf(context),
+                );
                 final anchor = _openingScrollAnchor;
                 if (controller.mobileNavigationEnabled &&
                     anchor != null &&
@@ -2080,12 +2078,7 @@ class _TopicViewState extends State<TopicView>
                 topInset: () => header.visibleExtent,
                 bottomInset: _topicFootInset,
                 bottomExtent: 32,
-                repaint: Listenable.merge([
-                  header,
-                  _topicControlsHeight,
-                  DScrollChrome.maybeOf(context),
-                  DMobileDockPeek.liftedOf(context),
-                ]),
+                repaint: Listenable.merge([header, _topicControlsHeight]),
                 child: postStream,
               )
             : postStream,
@@ -2175,8 +2168,7 @@ class _TopicViewState extends State<TopicView>
             ),
           )
         : null;
-    Widget buildControls(BuildContext context, bool folded) {
-      final replyColors = DTokens.of(context).controlTheme.primary;
+    Widget buildControls(BuildContext context) {
       return NotificationListener<SizeChangedLayoutNotification>(
         onNotification: (_) {
           _scheduleLook();
@@ -2200,17 +2192,10 @@ class _TopicViewState extends State<TopicView>
                         children: [
                           if (snapshot.progressTotal > 1)
                             Flexible(child: progress),
-                          if (folded && widget.canReply)
-                            DButton.iconOnly(
-                              key: const ValueKey('mobile-topic-reply'),
-                              onPressed: controller.openReply,
-                              icon: const DIcon(DIcons.reply),
-                              tooltip: context.l10n.reply,
-                              variant: DButtonVariant.primary,
-                              backgroundColor: replyColors.background,
-                              foregroundColor: replyColors.foreground,
-                              interactiveBackgroundColor: replyColors.hover,
-                              density: DButtonDensity.mobileDockAction,
+                          if (widget.canReply)
+                            TopicCornerControls.replyButton(
+                              context,
+                              controller.openReply,
                             ),
                         ],
                       ),

@@ -84,10 +84,7 @@ void main() {
         await tester.pumpAndSettle();
         scroll.position.pointerScroll(160);
         await tester.pumpAndSettle();
-        expect(
-          tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
-          isTrue,
-        );
+        expect(find.byType(DMobileDock), findsNothing);
 
         final boards = find.byKey(const ValueKey('boards-topic-header'));
         final assign = find.byKey(const Key('assign-topic-header'));
