@@ -938,8 +938,10 @@ class _NestedRepliesReaderState extends State<NestedRepliesReader> {
                   ),
                 ),
                 TopicCornerControls(
-                  height: TopicCornerControls.heightOf(context),
-                  child: DReferenceTextScale(child: _sortControl(context)),
+                  builder: (context, _) => Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: _sortControl(context),
+                  ),
                 ),
               ],
             ),
