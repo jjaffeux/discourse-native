@@ -974,10 +974,13 @@ class _ChatComposerState extends State<ChatComposer> {
               DInputGroup(
                 key: const ValueKey('chat-composer'),
                 borderless: true,
-                variant: DInputGroupVariant.composer,
+                variant: flat
+                    ? DInputGroupVariant.sheetComposer
+                    : DInputGroupVariant.composer,
                 action: _sendButton(
                   composer,
-                  iconOnly: constraints.maxWidth <= 480,
+                  flat: flat,
+                  width: constraints.maxWidth,
                 ),
                 children: [
                   DInputGroupControl(
@@ -1111,6 +1114,7 @@ class _ChatComposerState extends State<ChatComposer> {
                   DInputGroupAddon(
                     alignment: DInputGroupAddonAlignment.blockEnd,
                     child: Row(
+                      mainAxisSize: flat ? MainAxisSize.min : MainAxisSize.max,
                       spacing: flat ? 8 : 4,
                       children: [
                         ValueListenableBuilder<SiteConfig>(
@@ -1298,18 +1302,11 @@ class _ChatComposerState extends State<ChatComposer> {
                                 : const SizedBox.shrink();
                           },
                         ),
-                        const Spacer(),
-                        if (widget.editingMessage != null)
-                          Center(
-                            heightFactor: 1,
-                            child: DButton.iconOnly(
-                              key: const ValueKey('chat-composer-edit-cancel'),
-                              onPressed: _savingEdit ? null : _cancelEdit,
-                              icon: const DIcon(DIcons.xmark),
-                              tooltip: context.l10n.cancelEdit,
-                              variant: DButtonVariant.ghost,
-                            ),
-                          ),
+                        if (!flat) ...[
+                          const Spacer(),
+                          if (widget.editingMessage != null)
+                            _cancelEditButton(),
+                        ],
                       ],
                     ),
                   ),
@@ -1322,7 +1319,19 @@ class _ChatComposerState extends State<ChatComposer> {
     );
   }
 
-  Widget _sendButton(ComposerController composer, {required bool iconOnly}) {
+  Widget _cancelEditButton() => DButton.iconOnly(
+    key: const ValueKey('chat-composer-edit-cancel'),
+    onPressed: _savingEdit ? null : _cancelEdit,
+    icon: const DIcon(DIcons.xmark),
+    tooltip: context.l10n.cancelEdit,
+    variant: DButtonVariant.ghost,
+  );
+
+  Widget _sendButton(
+    ComposerController composer, {
+    required bool flat,
+    required double width,
+  }) {
     final label = widget.editingMessage == null ? appL10n.send : appL10n.save;
     final tooltip = widget.editingMessage == null
         ? appL10n.sendMessage
@@ -1332,7 +1341,7 @@ class _ChatComposerState extends State<ChatComposer> {
         : null;
     const icon = DIcon(DIcons.paperPlane, size: 12);
     final colors = DTokens.of(context).buttonTheme.primary;
-    return iconOnly
+    final send = !flat && width <= 480
         ? DButton.iconOnly(
             key: const ValueKey('chat-composer-send'),
             size: DButtonSize.toolbar,
@@ -1349,6 +1358,9 @@ class _ChatComposerState extends State<ChatComposer> {
             key: const ValueKey('chat-composer-send'),
             label: Text(label),
             size: DButtonSize.toolbar,
+            density: flat
+                ? DButtonDensity.sheetComposerAction
+                : DButtonDensity.standard,
             foregroundColor: colors.foreground,
             backgroundColor: colors.background,
             interactiveBackgroundColor: colors.hover,
@@ -1359,6 +1371,14 @@ class _ChatComposerState extends State<ChatComposer> {
             tooltip: tooltip,
             variant: DButtonVariant.primary,
           );
+    if (!flat || widget.editingMessage == null) return send;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _cancelEditButton(),
+        Flexible(child: send),
+      ],
+    );
   }
 }
 

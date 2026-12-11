@@ -19,6 +19,7 @@ class DInputGroupControlScope extends InheritedWidget {
     this.search = false,
     this.quiet = false,
     this.composer = false,
+    this.sheetComposer = false,
     this.editorStyle,
     required super.child,
   }) : _boundary = false;
@@ -37,6 +38,7 @@ class DInputGroupControlScope extends InheritedWidget {
        search = parent.search,
        quiet = parent.quiet,
        composer = parent.composer,
+       sheetComposer = parent.sheetComposer,
        editorStyle = parent.editorStyle,
        _boundary = true;
 
@@ -49,6 +51,7 @@ class DInputGroupControlScope extends InheritedWidget {
   final bool search;
   final bool quiet;
   final bool composer;
+  final bool sheetComposer;
   final TextStyle? editorStyle;
   final bool _boundary;
 
@@ -69,6 +72,7 @@ class DInputGroupControlScope extends InheritedWidget {
       search != oldWidget.search ||
       quiet != oldWidget.quiet ||
       composer != oldWidget.composer ||
+      sheetComposer != oldWidget.sheetComposer ||
       editorStyle != oldWidget.editorStyle ||
       _boundary != oldWidget._boundary;
 }

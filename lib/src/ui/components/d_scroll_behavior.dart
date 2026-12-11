@@ -77,7 +77,6 @@ class DScrollBehavior extends ScrollBehavior {
       axis: axis,
       topExtent: horizontal ? horizontalExtent : local?.topExtent ?? 14,
       bottomExtent: horizontal ? horizontalExtent : local?.bottomExtent ?? 20,
-      keepBottomFade: !horizontal && (local?.keepBottomFade ?? false),
       topInset: horizontal ? null : local?.topInset,
       bottomInset: horizontal ? null : local?.bottomInset,
       repaint: horizontal ? null : local?.repaint,
@@ -107,7 +106,6 @@ class DScrollFadeScope extends InheritedWidget {
     super.key,
     this.topExtent = 14,
     this.bottomExtent = 20,
-    this.keepBottomFade = false,
     this.horizontalExtent = 0,
     this.topInset,
     this.bottomInset,
@@ -120,9 +118,6 @@ class DScrollFadeScope extends InheritedWidget {
 
   final double topExtent;
   final double bottomExtent;
-
-  /// Whether the vertical bottom fade stays visible at the end of the scroll.
-  final bool keepBottomFade;
 
   /// Fade width at continuing horizontal edges. Zero leaves them unfaded.
   final double horizontalExtent;
@@ -149,7 +144,6 @@ class DScrollFadeScope extends InheritedWidget {
   bool updateShouldNotify(DScrollFadeScope oldWidget) =>
       topExtent != oldWidget.topExtent ||
       bottomExtent != oldWidget.bottomExtent ||
-      keepBottomFade != oldWidget.keepBottomFade ||
       horizontalExtent != oldWidget.horizontalExtent ||
       topInset != oldWidget.topInset ||
       bottomInset != oldWidget.bottomInset ||
@@ -194,7 +188,6 @@ class _ScrollEdgeFade extends StatefulWidget {
     required this.axis,
     required this.topExtent,
     required this.bottomExtent,
-    required this.keepBottomFade,
     required this.topInset,
     required this.bottomInset,
     required this.repaint,
@@ -207,7 +200,6 @@ class _ScrollEdgeFade extends StatefulWidget {
   final Axis axis;
   final double topExtent;
   final double bottomExtent;
-  final bool keepBottomFade;
   final ValueGetter<double>? topInset;
   final ValueGetter<double>? bottomInset;
   final Listenable? repaint;
@@ -237,7 +229,6 @@ class _ScrollEdgeFadeState extends State<_ScrollEdgeFade> {
           axis: widget.axis,
           topExtent: widget.topExtent,
           bottomExtent: widget.bottomExtent,
-          keepBottomFade: widget.keepBottomFade,
           topInset: widget.topInset,
           bottomInset: widget.bottomInset,
           repaint: widget.repaint,
@@ -255,7 +246,6 @@ class _ScrollFadeMask extends SingleChildRenderObjectWidget {
     required this.axis,
     required this.topExtent,
     required this.bottomExtent,
-    required this.keepBottomFade,
     required this.topInset,
     required this.bottomInset,
     required this.repaint,
@@ -268,7 +258,6 @@ class _ScrollFadeMask extends SingleChildRenderObjectWidget {
   final Axis axis;
   final double topExtent;
   final double bottomExtent;
-  final bool keepBottomFade;
   final ValueGetter<double>? topInset;
   final ValueGetter<double>? bottomInset;
   final Listenable? repaint;
@@ -282,7 +271,6 @@ class _ScrollFadeMask extends SingleChildRenderObjectWidget {
         axis,
         topExtent,
         bottomExtent,
-        keepBottomFade,
         topInset,
         bottomInset,
         repaint,
@@ -300,7 +288,6 @@ class _ScrollFadeMask extends SingleChildRenderObjectWidget {
       axis,
       topExtent,
       bottomExtent,
-      keepBottomFade,
       topInset,
       bottomInset,
       repaint,
@@ -316,7 +303,6 @@ class _RenderScrollFadeMask extends RenderProxyBox {
     this._axis,
     this._topExtent,
     this._bottomExtent,
-    this._keepBottomFade,
     this._topInset,
     this._bottomInset,
     this._repaint,
@@ -328,7 +314,6 @@ class _RenderScrollFadeMask extends RenderProxyBox {
   Axis _axis;
   double _topExtent;
   double _bottomExtent;
-  bool _keepBottomFade;
   ValueGetter<double>? _topInset;
   ValueGetter<double>? _bottomInset;
   Listenable? _repaint;
@@ -340,7 +325,6 @@ class _RenderScrollFadeMask extends RenderProxyBox {
     Axis axis,
     double topExtent,
     double bottomExtent,
-    bool keepBottomFade,
     ValueGetter<double>? topInset,
     ValueGetter<double>? bottomInset,
     Listenable? repaint,
@@ -369,7 +353,6 @@ class _RenderScrollFadeMask extends RenderProxyBox {
     _topExtent = topExtent;
     _axis = axis;
     _bottomExtent = bottomExtent;
-    _keepBottomFade = keepBottomFade;
     _topInset = topInset;
     _bottomInset = bottomInset;
     markNeedsPaint();
@@ -434,9 +417,7 @@ class _RenderScrollFadeMask extends RenderProxyBox {
     final foot = horizontal ? 0.0 : _underFoot(extent);
     final top = (reversed ? after : before) && _topExtent > 0;
     final bottom =
-        (_keepBottomFade || (reversed ? before : after)) &&
-        _bottomExtent > 0 &&
-        foot == 0;
+        (reversed ? before : after) && _bottomExtent > 0 && foot == 0;
     if (!top && !bottom && foot == 0) {
       layer = null;
       super.paint(context, offset);

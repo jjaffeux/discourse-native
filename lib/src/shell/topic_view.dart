@@ -243,7 +243,7 @@ class _TopicViewState extends State<TopicView>
     with WidgetsBindingObserver
     implements TopicReaderCommandGeometry {
   // The mockup starts fading 32 points above the footer's 12-point top padding.
-  static const _topicBottomFadeExtent = 32.0 + 12.0;
+  static const _topicBottomFadeLead = 32.0 + 12.0;
 
   final Object _visibleTopicContextOwner = Object();
   late final TopicViewportCoordinator _viewport;
@@ -294,6 +294,11 @@ class _TopicViewState extends State<TopicView>
   final _morePanelKey = GlobalKey();
   final _topicControlsKey = GlobalKey();
   final _topicControlsHeight = ValueNotifier<double?>(null);
+  final _topicFootExtent = ValueNotifier(0.0);
+  late final _topicFoot = DScrollFoot(
+    extent: _topicFootExtent,
+    ground: _topicFootGround,
+  );
   final _moreTopicsCovered = FrameSafeValueNotifier(false);
   final _topicControlsCovered = FrameSafeValueNotifier(false);
   bool _initialBodyChecked = false;
@@ -593,6 +598,7 @@ class _TopicViewState extends State<TopicView>
     _moreTopicsCovered.dispose();
     _topicControlsCovered.dispose();
     _topicControlsHeight.dispose();
+    _topicFootExtent.dispose();
     _interaction.dispose();
     _keyboardFocus.dispose();
     _entryFocus.dispose();
@@ -705,24 +711,30 @@ class _TopicViewState extends State<TopicView>
     _viewport.scheduleLook();
   }
 
-  double _topicFootInset() {
-    final controls = _topicControlsKey.currentContext?.findRenderObject();
+  RenderBox? _topicFootGround() {
     final viewport = _scroll
         ?.positions
         .singleOrNull
         ?.context
         .notificationContext
         ?.findRenderObject();
-    if (controls is! RenderBox ||
-        !controls.attached ||
-        !controls.hasSize ||
-        viewport is! RenderBox ||
-        !viewport.attached ||
-        !viewport.hasSize) {
+    return viewport is RenderBox && viewport.attached && viewport.hasSize
+        ? viewport
+        : null;
+  }
+
+  double _measureTopicFoot(RenderBox? controls) {
+    final viewport = _topicFootGround();
+    if (viewport == null || controls == null) {
       return 0;
     }
-    final bottom = viewport.localToGlobal(Offset(0, viewport.size.height)).dy;
-    return math.max(0, bottom - controls.localToGlobal(Offset.zero).dy);
+    final toolbarTop = viewport
+        .globalToLocal(controls.localToGlobal(Offset.zero))
+        .dy;
+    return math.max(
+      0,
+      viewport.size.height - toolbarTop + _topicBottomFadeLead,
+    );
   }
 
   _PostBodyStaging _bodyStaging(BuildContext item, int postId) {
@@ -745,8 +757,15 @@ class _TopicViewState extends State<TopicView>
   }) {
     final controller = _controller;
     if (controller == null) return;
-    final controlsHeight = _topicControlsKey.currentContext?.size?.height;
-    if (controlsHeight != null) _topicControlsHeight.value = controlsHeight;
+    final controlBox = _topicControlsKey.currentContext?.findRenderObject();
+    final controls =
+        controlBox is RenderBox && controlBox.attached && controlBox.hasSize
+        ? controlBox
+        : null;
+    if (controls != null) _topicControlsHeight.value = controls.size.height;
+    if (controller.mobileNavigationEnabled) {
+      _topicFootExtent.value = _measureTopicFoot(controls);
+    }
     if (_openingPostId case final postId?) {
       final element = _reader.postContext(postId);
       if (element is! StatefulElement ||
@@ -2003,7 +2022,7 @@ class _TopicViewState extends State<TopicView>
                   controlsHeight ?? TopicCornerControls.heightOf(context),
                 );
                 if (controller.mobileNavigationEnabled) {
-                  bottom += _topicBottomFadeExtent;
+                  bottom += _topicBottomFadeLead;
                 }
                 final anchor = _openingScrollAnchor;
                 if (controller.mobileNavigationEnabled &&
@@ -2080,13 +2099,13 @@ class _TopicViewState extends State<TopicView>
         hasMoreBefore: snapshot.hasEarlier,
         loadingBefore: snapshot.loadingEarlier,
         child: controller.mobileNavigationEnabled
-            ? DScrollFadeScope(
-                topInset: () => header.visibleExtent,
-                bottomInset: _topicFootInset,
-                bottomExtent: _topicBottomFadeExtent,
-                keepBottomFade: true,
-                repaint: Listenable.merge([header, _topicControlsHeight]),
-                child: postStream,
+            ? DScrollFootScope(
+                foot: _topicFoot,
+                child: DScrollFadeScope(
+                  topInset: () => header.visibleExtent,
+                  repaint: header,
+                  child: postStream,
+                ),
               )
             : postStream,
       );

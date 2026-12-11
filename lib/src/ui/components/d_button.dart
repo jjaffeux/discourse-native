@@ -161,6 +161,10 @@ enum DButtonDensity {
   /// Narrow desktop block actions, retaining regular icons and height.
   composerBlock,
 
+  /// The chat sheet's labeled primary action, with a 48px surface and 20px
+  /// horizontal insets. It grows with text scaling.
+  sheetComposerAction,
+
   /// Chat message actions: 26px artwork, 11px icon and 6px corners.
   chatMessageAction,
 
@@ -553,6 +557,7 @@ class DButton extends StatelessWidget {
     final tokens = DTokens.of(context);
     final dark = theme.brightness == Brightness.dark;
     final filterPill = density == DButtonDensity.filterPill;
+    final sheetComposerAction = density == DButtonDensity.sheetComposerAction;
     final sheet = DPhoneSheet.contains(context);
     final sheetFooterAction =
         density == DButtonDensity.standard &&
@@ -635,6 +640,8 @@ class DButton extends StatelessWidget {
         ? DPostReactionStyle.fontSize
         : sheetFooterAction
         ? 17.0
+        : sheetComposerAction
+        ? 16.0
         : filterPill && sheet
         ? 14.0
         : sheetMenuAction
@@ -678,6 +685,8 @@ class DButton extends StatelessWidget {
         ? 12.0
         : chrome
         ? 8.0
+        : sheetComposerAction
+        ? 6.0
         : effectiveSize == DControlSize.filter &&
               DControlStyle.usesTouchGeometry(context)
         ? 7.0
@@ -762,6 +771,13 @@ class DButton extends StatelessWidget {
         : sheetFooterAction
         ? 43.5 +
               math.max(0, MediaQuery.textScalerOf(context).scale(17) - 17) * 1.5
+        : sheetComposerAction
+        ? 48 +
+              math.max(
+                    0,
+                    MediaQuery.textScalerOf(context).scale(fontSize) - fontSize,
+                  ) *
+                  1.5
         : filterPill && sheet
         ? 36.0 +
               math.max(0, MediaQuery.textScalerOf(context).scale(14) - 14) * 1.5
@@ -1140,6 +1156,8 @@ class DButton extends StatelessWidget {
             ? const EdgeInsetsDirectional.only(end: 3)
             : _iconOnly && !intrinsicIcon
             ? EdgeInsets.zero
+            : sheetComposerAction
+            ? const EdgeInsets.symmetric(horizontal: 20)
             : chrome
             ? EdgeInsets.symmetric(
                 horizontal: variant == DButtonVariant.primary ? 11 : 10,
@@ -1197,6 +1215,7 @@ class DButton extends StatelessWidget {
           height:
               filterPill ||
                   sheetFooterAction ||
+                  sheetComposerAction ||
                   timeline ||
                   postReaction ||
                   header ||

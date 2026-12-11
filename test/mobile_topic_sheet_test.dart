@@ -15,6 +15,7 @@ import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/plugins/post_voting/post_voting_module.dart';
 import 'package:discourse_native/src/shell/category_icon.dart';
+import 'package:discourse_native/src/shell/code_block.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/stream_day_separator.dart';
 import 'package:discourse_native/src/shell/topic_list_view.dart';
@@ -97,6 +98,31 @@ Future<void> _capture(WidgetTester tester, String name) async {
     scene.dispose();
   });
 }
+
+Future<List<int>> _sampleTopicPixels(
+  WidgetTester tester,
+  Size size,
+  List<Offset> points,
+) async => (await tester.runAsync(() async {
+  final builder = ui.SceneBuilder();
+  tester.binding.renderViews.first.debugLayer!.addToScene(builder);
+  final scene = builder.build();
+  final image = await scene.toImage(size.width.toInt(), size.height.toInt());
+  try {
+    final pixels = (await image.toByteData(
+      format: ui.ImageByteFormat.rawRgba,
+    ))!;
+    return [
+      for (final point in points)
+        pixels.getUint8(
+          (point.dy.floor() * image.width + point.dx.floor()) * 4,
+        ),
+    ];
+  } finally {
+    image.dispose();
+    scene.dispose();
+  }
+}))!;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -488,6 +514,88 @@ void main() {
       variant: _platforms,
     );
   }
+
+  testWidgets('posts stay visible between and below the topic buttons', (
+    tester,
+  ) async {
+    await prepareNativeUiEvidence(tester);
+    const size = Size(390, 844);
+    tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
+    tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 34);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    final code = List.filled(36, 'example').join('\n');
+    final shell = await pumpMobileShellFixture(
+      tester,
+      size: size,
+      topic: topicPayload(
+        id: 7,
+        title: 'Topic with a code example',
+        canCreatePost: true,
+        posts: [
+          Post(
+            id: 1,
+            postNumber: 1,
+            username: 'crumbcoat',
+            cooked: '<pre><code>$code</code></pre>',
+          ),
+          const Post(
+            id: 2,
+            postNumber: 2,
+            username: 'crumbcoat',
+            cooked: '<p>End</p>',
+          ),
+        ],
+      ),
+    );
+    await shell.forumSettings.setThemeMode(_site, AppThemeMode.dark);
+    await tester.tap(find.byKey(const ValueKey('topic-card-7')));
+    await tester.pumpAndSettle();
+    final tools = tester.getRect(
+      find.byKey(const ValueKey('topic-header-tools')),
+    );
+    final progress = tester.getRect(
+      find.byKey(const ValueKey('topic-progress-button')),
+    );
+    expect(tools.right, lessThan(progress.left));
+    final x = (tools.right + progress.left) / 2;
+    final samples = [
+      Offset(x, progress.top - 30),
+      Offset(x, progress.center.dy),
+      Offset(x, progress.bottom + 8),
+    ];
+    final scroll = topicPostList(tester).controller!;
+    final codeBlock = find.byType(CodeBlock);
+    scroll.jumpTo(
+      scroll.offset + tester.getTopLeft(codeBlock).dy - (progress.top - 100),
+    );
+    await tester.pumpAndSettle();
+    final codeBounds = tester.getRect(codeBlock);
+    for (final point in samples) {
+      expect(codeBounds.contains(point), isTrue);
+    }
+    final withPost = await _sampleTopicPixels(tester, size, samples);
+    await _capture(
+      tester,
+      'posts-through-toolbar-${defaultTargetPlatform.name}',
+    );
+
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(scroll.position.extentAfter, 0);
+    final backdrop = await _sampleTopicPixels(tester, size, samples);
+    final contrast = [
+      for (var i = 0; i < samples.length; i++)
+        (withPost[i] - backdrop[i]).abs(),
+    ];
+    expect(contrast[0], greaterThan(contrast[1]));
+    expect(contrast[1], greaterThan(contrast[2]));
+    expect(
+      contrast[2],
+      greaterThan(2),
+      reason: 'post visible below the buttons',
+    );
+  }, variant: _platforms);
 
   for (final (width, largeText) in [(390.0, false), (320.0, true)]) {
     testWidgets(

@@ -271,16 +271,46 @@ void main() {
         }
 
         expectSendTint(enabled: false);
-        expect(tester.getSize(send), const Size(34, 34));
-        expect(_button(tester, 'chat-composer-send').label, isA<SizedBox>());
-        final add = find.byKey(const ValueKey('chat-composer-add'));
         final groupBounds = tester.getRect(group);
-        expect(tester.getRect(add).left - groupBounds.left, 7);
-        expect(groupBounds.right - tester.getRect(send).right, 7);
-        expect(
-          groupBounds.bottom - tester.getRect(send).bottom,
-          mobile ? 14 : 7,
+        final add = tester.getRect(
+          find.byKey(const ValueKey('chat-composer-add')),
         );
+        final sendBounds = tester.getRect(send);
+        if (mobile) {
+          final field = tester.getRect(_composerField());
+          expect(sendBounds.height, 48);
+          expect(sendBounds.width, greaterThan(48));
+          expect(
+            find.descendant(of: send, matching: find.text('Send')),
+            findsOneWidget,
+          );
+          final surface = tester.widget<DecoratedBox>(
+            find.descendant(
+              of: send,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is DecoratedBox &&
+                    widget.decoration is DButtonDecoration,
+              ),
+            ),
+          );
+          final decoration = surface.decoration as DButtonDecoration;
+          final pill = decoration.borderRadius.toRRect(sendBounds).scaleRadii();
+          expect(pill.tlRadiusX, closeTo(24, precisionErrorTolerance));
+          expect(field.height, 20);
+          expect(field.left, 12);
+          expect(add.left, field.left);
+          expect(add.top - field.bottom, 18);
+          expect(sendBounds.top, add.top);
+          expect(393 - sendBounds.right, 12);
+          expect(852 - sendBounds.bottom, 12);
+        } else {
+          expect(sendBounds.size, const Size(34, 34));
+          expect(_button(tester, 'chat-composer-send').label, isA<SizedBox>());
+          expect(add.left - groupBounds.left, 7);
+          expect(groupBounds.right - sendBounds.right, 7);
+          expect(groupBounds.bottom - sendBounds.bottom, 7);
+        }
         await captureNativeUi(tester, '${platform.name}-flat-dracula-empty');
         await tester.enterText(_composerField(), 'Hello everyone');
         await tester.pumpAndSettle();
@@ -758,8 +788,8 @@ void main() {
             final bar = tester.getRect(
               find.byKey(const ValueKey('chat-composer')),
             );
-            expect(bar.contains(addBounds.topLeft), isTrue);
-            expect(bar.contains(emojiBounds.bottomRight), isTrue);
+            expect(bar.intersect(addBounds), addBounds);
+            expect(bar.intersect(emojiBounds), emojiBounds);
 
             // The space between actions belongs to the editor, not a button.
             await tester.tapAt(
@@ -2096,7 +2126,10 @@ void main() {
               );
               expect(emptyCaret.left, closeTo(hint.left, 2));
               expect(emptyCaret.center.dy, closeTo(hint.center.dy, 1));
-              expect(emptyCaret.height, closeTo(hint.height, 2));
+              expect(
+                emptyCaret.height,
+                closeTo(hint.height, 2 + precisionErrorTolerance),
+              );
 
               await tester.enterText(_composerField(), 'Message');
               await tester.pump();

@@ -20,8 +20,9 @@ import 'd_scroll_area.dart';
 import 'd_textarea.dart';
 
 /// Search uses a recessed capsule; quiet matches the editable sidebar pill.
-/// Composer supplies the mobile chat reference's one-line editor and tools.
-enum DInputGroupVariant { standard, search, quiet, composer }
+/// Composer supplies a one-line editor and tools. Sheet composer aligns both
+/// to the enclosing sheet's insets.
+enum DInputGroupVariant { standard, search, quiet, composer, sheetComposer }
 
 enum DInputGroupAddonAlignment { inlineStart, inlineEnd, blockStart, blockEnd }
 
@@ -159,7 +160,9 @@ class _DInputGroupState extends State<DInputGroup> {
         quiet &&
         widget.size == DControlSize.filter &&
         DControlStyle.usesTouchGeometry(context);
-    final composer = widget.variant == DInputGroupVariant.composer;
+    final sheetComposer = widget.variant == DInputGroupVariant.sheetComposer;
+    final composer =
+        sheetComposer || widget.variant == DInputGroupVariant.composer;
     final compactComposerExtent = DComposerDock.foldedDockExtentOf(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final focused =
@@ -273,7 +276,12 @@ class _DInputGroupState extends State<DInputGroup> {
         );
       },
     );
-    Widget content = widget.action == null
+    final footerTools = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: blockEnd,
+    );
+    final action = widget.action;
+    Widget content = action == null
         ? (blockStart.isEmpty && blockEnd.isEmpty
               ? inline
               : Column(
@@ -297,42 +305,39 @@ class _DInputGroupState extends State<DInputGroup> {
                 offstage: widget.compact,
                 child: composer
                     ? Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(
-                          7,
-                          6,
-                          7,
-                          7,
-                        ),
+                        padding: sheetComposer
+                            ? const EdgeInsets.only(top: 18)
+                            : const EdgeInsetsDirectional.fromSTEB(7, 6, 7, 7),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
+                          mainAxisAlignment: sheetComposer
+                              ? MainAxisAlignment.spaceBetween
+                              : MainAxisAlignment.start,
+                          spacing: sheetComposer ? 8 : 0,
                           children: [
-                            Expanded(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: blockEnd,
-                              ),
-                            ),
-                            if (!widget.compact && widget.action != null)
-                              widget.action!,
+                            if (sheetComposer)
+                              footerTools
+                            else
+                              Expanded(child: footerTools),
+                            if (!widget.compact)
+                              if (sheetComposer)
+                                Flexible(child: action)
+                              else
+                                action,
                           ],
                         ),
                       )
                     : Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: blockEnd,
-                            ),
-                          ),
-                          if (!widget.compact && widget.action != null)
+                          Expanded(child: footerTools),
+                          if (!widget.compact)
                             Padding(
                               padding: const EdgeInsetsDirectional.only(
                                 end: 6,
                                 bottom: 6,
                               ),
-                              child: widget.action!,
+                              child: action,
                             ),
                         ],
                       ),
@@ -484,15 +489,16 @@ class _DInputGroupState extends State<DInputGroup> {
         ((compactComposerExtent - DInputGroup.composerLineExtentOf(context)) /
                 2)
             .clamp(0.0, double.infinity);
+    final composerInset = sheetComposer ? 0.0 : 17.0;
     final inputPadding = composer
         ? EdgeInsetsDirectional.fromSTEB(
-            17,
+            composerInset,
             widget.compact
                 ? compactComposerInset
                 : blockStart.isEmpty
                 ? 12
                 : 0,
-            17,
+            composerInset,
             widget.compact ? compactComposerInset : 0,
           ).resolve(Directionality.of(context))
         : search
@@ -524,6 +530,7 @@ class _DInputGroupState extends State<DInputGroup> {
       search: search,
       quiet: quiet,
       composer: composer,
+      sheetComposer: sheetComposer,
       editorStyle: composer
           ? DInputGroup.composerTextStyleOf(context)
           : quiet
@@ -563,8 +570,8 @@ class DInputGroupAddon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = DTokens.of(context);
-    final size =
-        DInputGroupControlScope.maybeOf(context)?.size ?? DControlSize.regular;
+    final group = DInputGroupControlScope.maybeOf(context);
+    final size = group?.size ?? DControlSize.regular;
     final content = child == null ? children : <Widget>[child!];
     final block =
         alignment == DInputGroupAddonAlignment.blockStart ||
@@ -581,17 +588,17 @@ class DInputGroupAddon extends StatelessWidget {
         : hasKbd
         ? 5.6
         : 8.0;
-    final search = DInputGroupControlScope.maybeOf(context)?.search ?? false;
-    final quiet = DInputGroupControlScope.maybeOf(context)?.quiet ?? false;
+    final search = group?.search ?? false;
+    final quiet = group?.quiet ?? false;
     final foreground = search && !quiet
         ? Color.lerp(tokens.background, tokens.foreground, .5)!
         : tokens.mutedForeground;
-    final composer =
-        DInputGroupControlScope.maybeOf(context)?.composer ?? false;
-    final padding = composer && block
+    final padding = group != null && group.composer && block
         ? alignment == DInputGroupAddonAlignment.blockEnd
               ? EdgeInsets.zero
-              : const EdgeInsetsDirectional.fromSTEB(17, 12, 17, 6)
+              : group.inputPadding
+                    .resolve(Directionality.of(context))
+                    .copyWith(top: 12, bottom: 6)
         : search && !block
         ? EdgeInsets.zero
         : switch (alignment) {
@@ -611,7 +618,12 @@ class DInputGroupAddon extends StatelessWidget {
               const EdgeInsetsDirectional.fromSTEB(10, 6, 10, 8),
           };
     final row = Row(
-      mainAxisSize: block ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisSize:
+          block &&
+              !(group?.sheetComposer == true &&
+                  alignment == DInputGroupAddonAlignment.blockEnd)
+          ? MainAxisSize.max
+          : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
         for (var index = 0; index < content.length; index++) ...[

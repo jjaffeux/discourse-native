@@ -16,8 +16,6 @@ Widget _page({
   required ScrollController controller,
   required Color? backdrop,
   required ValueNotifier<double> foot,
-  bool keepBottomFade = false,
-  double? bottomInset,
 }) {
   final frame = GlobalKey();
   return MaterialApp(
@@ -36,8 +34,6 @@ Widget _page({
             key: frame,
             child: DScrollFadeScope(
               topInset: () => 24,
-              bottomInset: bottomInset == null ? null : () => bottomInset,
-              keepBottomFade: keepBottomFade,
               backdrop: backdrop,
               child: ScrollConfiguration(
                 behavior: const DScrollBehavior(),
@@ -142,37 +138,5 @@ void main() {
   testWidgets('a translucent backdrop keeps the mask', (tester) async {
     await _render(tester, backdrop: _fill.withValues(alpha: .9), foot: 0);
     expect(_shaderMasks(tester), 1);
-  });
-
-  testWidgets('a retained bottom fade still masks content at scroll end', (
-    tester,
-  ) async {
-    const size = Size(400, 640);
-    await tester.binding.setSurfaceSize(size);
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final controller = ScrollController();
-    addTearDown(controller.dispose);
-    final foot = ValueNotifier(0.0);
-    addTearDown(foot.dispose);
-    await tester.pumpWidget(
-      _page(
-        controller: controller,
-        backdrop: null,
-        foot: foot,
-        keepBottomFade: true,
-        bottomInset: 12,
-      ),
-    );
-    controller.jumpTo(controller.position.maxScrollExtent);
-    await tester.pumpAndSettle();
-    expect(controller.position.extentAfter, 0);
-
-    final pixels = await _pixels(tester);
-    final width = size.width.toInt();
-    int greenAt(int row) => pixels[(row * width + width - 2) * 4 + 1];
-    final backgroundGreen = (_fill.g * 255).round();
-    // Sample one row of scroll content above, within, and below the fade.
-    expect(greenAt(618), inExclusiveRange(greenAt(602), backgroundGreen));
-    expect(greenAt(630), backgroundGreen);
   });
 }
