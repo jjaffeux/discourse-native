@@ -80,7 +80,7 @@ void main() {
     expect(tester.widget<DMobileDockItem>(notifications).selected, isFalse);
     // In the fourth column, a gap after the third place, before the action.
     final third = tester.getRect(
-      find.byKey(const ValueKey('mobile-mode-destination/user-bookmarks')),
+      find.byKey(const ValueKey('mobile-mode-destination/all-categories')),
     );
     final place = tester.getRect(notifications);
     expect(place.left - third.right, closeTo(4, .01));
@@ -107,42 +107,35 @@ void main() {
   });
 
   testWidgets(
-    'the profile tile can move into the bar and keeps its position '
-    'after remounting',
+    'the panel groups places in scrolling rows above the account controls',
     (tester) async {
-      final shell = await fixture.pumpMobileShellFixture(tester);
-      const profileKey = ValueKey('mobile-mode-profile');
-      final profile = find.byKey(DMobileDock.tileKey(profileKey));
-      final surface = find.byKey(const ValueKey('mobile-dock-surface'));
-      List<String> barLabels() => [
-        for (final item in tester.widgetList<DMobileDockItem>(
-          find.descendant(of: surface, matching: find.byType(DMobileDockItem)),
-        ))
-          if (item.key != const ValueKey('mobile-mode-notifications'))
-            item.label,
-      ];
+      await fixture.pumpMobileShellFixture(tester, events: true);
       await openDockPanel(tester);
-      final destination = tester.getCenter(
-        find.byKey(const ValueKey('mobile-mode-topics')),
+      final topics = dockPanelTile('Topics');
+      final categories = dockPanelTile('Categories');
+      final badges = dockPanelTile('Badges');
+      final notifications = dockPanelTile('Notifications');
+      final profile = find.byKey(
+        DMobileDock.tileKey(const ValueKey('mobile-mode-profile')),
       );
-      final gesture = await tester.startGesture(tester.getCenter(profile));
-      await tester.pump(const Duration(milliseconds: 320));
-      expect(find.byKey(DMobileDock.movingKey(profileKey)), findsOneWidget);
-      await gesture.moveTo(destination);
-      await tester.pump();
-      await gesture.up();
+      expect(find.text('Browse'), findsOneWidget);
+      expect(tester.getRect(topics).top, tester.getRect(categories).top);
+      expect(
+        tester.getRect(notifications).top,
+        greaterThan(tester.getRect(topics).bottom),
+      );
+      expect(
+        tester.getRect(profile).top,
+        greaterThan(tester.getRect(notifications).bottom),
+      );
+      expect(
+        find.byKey(const ValueKey('mobile-mode-topics')).hitTestable(),
+        findsNothing,
+      );
+      expect(badges.hitTestable(), findsNothing);
+      await tester.ensureVisible(badges);
       await tester.pumpAndSettle();
-      expect(barLabels(), ['reader', 'Topics', 'Chat']);
-      expect(panel, findsOneWidget);
-      expect(find.byType(UserMenuPanel), findsNothing);
-      expect(shell.mobileNavigation.tab, MobileTab.topics);
-
-      await fixture.pumpMobileShellFixture(tester);
-      expect(barLabels(), ['reader', 'Topics', 'Chat']);
-      await tester.tap(find.byKey(profileKey));
-      await tester.pumpAndSettle();
-      expect(find.byType(UserMenuPanel), findsNothing);
-      expect(find.byKey(const ValueKey('user-menu-own-card')), findsOneWidget);
+      expect(badges.hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({
@@ -409,7 +402,11 @@ void main() {
 
       // Opening the composer hides the dock as soon as the composer appears.
       await openDockPanel(tester);
-      await tester.tap(find.byKey(const ValueKey('mobile-new-topic')));
+      final newTopic = find.byKey(const ValueKey('mobile-new-topic'));
+      expect(newTopic.hitTestable(), findsNothing);
+      await tester.tap(find.byKey(DMobileDock.grabberKey));
+      await tester.pumpAndSettle();
+      await tester.tap(newTopic);
       final composer = find.byKey(const ValueKey('composer-topic-title'));
       for (var frame = 0; composer.evaluate().isEmpty && frame < 60; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
@@ -422,114 +419,84 @@ void main() {
     },
   );
 
-  testWidgets('Settings held and dropped on Bookmarks\' slot is the bar\'s '
-      'third, the shell left alone, and a remount keeps the order', (
+  testWidgets('reordering within Browse updates the bar and survives remount', (
     tester,
   ) async {
-    final shell = await fixture.pumpMobileShellFixture(tester);
-    final surface = find.byKey(const ValueKey('mobile-dock-surface'));
-    List<String> barLabels() => [
-      for (final item in tester.widgetList<DMobileDockItem>(
-        find.descendant(of: surface, matching: find.byType(DMobileDockItem)),
-      ))
-        if (item.key != const ValueKey('mobile-mode-notifications')) item.label,
-    ];
-    List<String> panelLabels() => [
-      for (final item in tester.widgetList<DMobileDockItem>(
-        find.descendant(of: panel, matching: find.byType(DMobileDockItem)),
-      ))
-        if (item.key !=
-            DMobileDock.tileKey(const ValueKey('mobile-mode-profile')))
-          item.label,
-    ];
-    expect(barLabels(), ['Topics', 'Chat', 'Bookmarks']);
-    await openDockPanel(tester);
-    final root = tester.element(find.byType(MobileForumRoot));
-    final chrome = tester.element(
-      find
-          .descendant(
-            of: find.byType(MobileForumRoot),
-            matching: find.byType(ListenableBuilder),
-          )
-          .first,
-    );
-    final page = tester.element(find.byType(TopicListView));
-    final header = tester.element(find.byKey(const ValueKey('mobile-header')));
-    var notifications = 0;
-    void count() => notifications++;
-    shell.addListener(count);
-    addTearDown(() => shell.removeListener(count));
-    final rebuilt = <Element>{};
-    final previous = debugOnRebuildDirtyWidget;
-    debugOnRebuildDirtyWidget = (element, builtOnce) {
-      rebuilt.add(element);
-      previous?.call(element, builtOnce);
-    };
-    addTearDown(() => debugOnRebuildDirtyWidget = previous);
-
-    final settings = tester.getCenter(
-      find.descendant(
-        of: panel,
-        matching: find.widgetWithText(DMobileDockItem, 'Interface'),
-      ),
-    );
-    final bookmarks = tester.getCenter(
-      find.byKey(const ValueKey('mobile-mode-destination/user-bookmarks')),
-    );
-    final gesture = await tester.createGesture();
-    await gesture.down(settings, timeStamp: Duration.zero);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 320));
-    final moving = find.byKey(
-      DMobileDock.movingKey(
-        const ValueKey('mobile-mode-destination/appearance'),
-      ),
-    );
-    expect(moving, findsOneWidget);
-    await gesture.moveTo(
-      bookmarks,
-      timeStamp: const Duration(milliseconds: 340),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 220));
-    // The lift, the follow and the slot it was brought to left the shell,
-    // its chrome and the page alone.
-    expect(rebuilt, isNotEmpty);
-    expect(rebuilt, isNot(contains(root)));
-    expect(rebuilt, isNot(contains(chrome)));
-    expect(rebuilt, isNot(contains(page)));
-    expect(rebuilt, isNot(contains(header)));
-    expect(notifications, 0);
-    await gesture.up(timeStamp: const Duration(milliseconds: 600));
-    await tester.pumpAndSettle();
-    // Let go, the new order shows through the place list alone: the chrome
-    // rebuilt with it, the page and the shell did not.
-    expect(moving, findsNothing);
-    expect(rebuilt, isNot(contains(root)));
-    expect(rebuilt, isNot(contains(page)));
-    expect(notifications, 0);
-    expect(barLabels(), ['Topics', 'Chat', 'Interface']);
-    expect(panelLabels().take(3), ['Bookmarks', 'Inbox', 'Users']);
-    // The release pressed nothing.
-    expect(shell.mobileNavigation.tab, MobileTab.topics);
-    expect(panel, findsOneWidget);
-
     await fixture.pumpMobileShellFixture(tester);
-    expect(barLabels(), ['Topics', 'Chat', 'Interface']);
     await openDockPanel(tester);
-    expect(panelLabels().take(3), ['Bookmarks', 'Inbox', 'Users']);
+    const categoriesKey = ValueKey('mobile-mode-destination/all-categories');
+    final categories = dockPanelTile('Categories');
+    final topics = dockPanelTile('Topics');
+    final destination = tester.getCenter(topics);
+    final gesture = await tester.startGesture(tester.getCenter(categories));
+    await tester.pump(DMobileDockReorder.hold);
+    expect(find.byKey(DMobileDock.movingKey(categoriesKey)), findsOneWidget);
+    await gesture.moveTo(destination);
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(categories).left,
+      lessThan(tester.getRect(topics).left),
+    );
+    await fixture.pumpMobileShellFixture(tester);
+    expect(
+      tester.getRect(find.byKey(categoriesKey)).left,
+      lessThan(
+        tester.getRect(find.byKey(const ValueKey('mobile-mode-topics'))).left,
+      ),
+    );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a place in the panel\'s head closes it and goes there', (
+  testWidgets(
+    'a place in the Messages row closes the panel and opens the page',
+    (tester) async {
+      final shell = await fixture.pumpMobileShellFixture(tester);
+      await openDockPanel(tester);
+      final chat = dockPanelTile('Chat');
+      await tester.ensureVisible(chat);
+      await tester.pumpAndSettle();
+      await tester.tap(chat);
+      await tester.pumpAndSettle();
+      expect(panel, findsNothing);
+      expect(shell.mobileNavigation.tab, const MobileTab.panel('chat'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('the Users and Groups choice stays beside the folded dock', (
     tester,
   ) async {
     final shell = await fixture.pumpMobileShellFixture(tester);
     await openDockPanel(tester);
-    await tester.tap(find.byKey(const ValueKey('mobile-mode-panel/chat')));
+    final users = dockPanelTile('Users');
+    await tester.ensureVisible(users);
     await tester.pumpAndSettle();
-    expect(panel, findsNothing);
-    expect(shell.mobileNavigation.tab, const MobileTab.panel('chat'));
+    await tester.tap(users);
+    await tester.pumpAndSettle();
+    expect(shell.mobileNavigation.tab, MobileTab.users);
+    final choice = find.byKey(const ValueKey('mobile-people-directory-switch'));
+    final bar = find.byKey(const ValueKey('mobile-dock-surface'));
+    expect(tester.getRect(choice).bottom, lessThan(tester.getRect(bar).top));
+    DScrollChrome.maybeOf(tester.element(choice))!.foldNavigation();
+    await tester.pumpAndSettle();
+    expect(choice.hitTestable(), findsOneWidget);
+    final reveal = find.byKey(const ValueKey('mobile-dock-reveal'));
+    expect(reveal.hitTestable(), findsOneWidget);
+    expect(
+      tester.getRect(choice).left,
+      greaterThan(tester.getRect(reveal).right),
+    );
+    await tester.tap(
+      find.descendant(of: choice, matching: find.text('Groups')),
+    );
+    await tester.pumpAndSettle();
+    expect(shell.currentContent?.groupRoute?.isDirectory, isTrue);
+    expect(shell.mobileNavigation.tab, MobileTab.users);
+    await tester.tap(find.descendant(of: choice, matching: find.text('Users')));
+    await tester.pumpAndSettle();
+    expect(shell.currentContent?.id, 'users');
     expect(tester.takeException(), isNull);
   });
 }

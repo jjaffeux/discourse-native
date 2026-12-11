@@ -40,6 +40,7 @@ class DMobileDockItem extends StatelessWidget {
     this.expanded = false,
     this.hasPopup = false,
     this.customSemanticsActions,
+    this.panelSection = false,
   }) : assert(growth >= 0);
 
   final Widget icon;
@@ -58,6 +59,7 @@ class DMobileDockItem extends StatelessWidget {
   final bool autofocus;
   final bool expanded;
   final bool hasPopup;
+  final bool panelSection;
 
   /// What assistive technology can do with the item besides pressing it,
   /// as moving it among its places.
@@ -131,10 +133,21 @@ class DMobileDockItem extends StatelessWidget {
       // The bar marks the current place on its own edge; the item says
       // it only by its colour and weight, until it is a tile.
       foregroundColor: selected ? tokens.foreground : tokens.mutedForeground,
-      backgroundColor: tile && selected
+      backgroundColor: panelSection
+          ? selected
+                ? Color.alphaBlend(
+                    currentFill(tokens, 1),
+                    tokens.raisedBackground,
+                  )
+                : tokens.raisedBackground
+          : tile && selected
           ? currentFill(tokens, grown)
           : Colors.transparent,
-      interactiveBackgroundColor: tile ? hoverFill(tokens) : null,
+      interactiveBackgroundColor: panelSection
+          ? Color.alphaBlend(hoverFill(tokens), tokens.raisedBackground)
+          : tile
+          ? hoverFill(tokens)
+          : null,
       label: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -201,7 +214,9 @@ class DMobileDockItem extends StatelessWidget {
           children: [
             SizedBox(
               height: math.max(
-                geometry.rowHeight + 2 * geometry.headOverflow * grown,
+                panelSection
+                    ? math.max(64, geometry.tileHeight)
+                    : geometry.rowHeight + 2 * geometry.headOverflow * grown,
                 26 + scaleDelta + (2 + labelHeight) * nameProgress,
               ),
               child: button,

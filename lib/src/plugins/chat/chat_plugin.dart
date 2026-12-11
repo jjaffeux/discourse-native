@@ -62,7 +62,6 @@ class ChatPlugin
         CookingPlugin,
         IconCatalogPlugin,
         SidebarPlugin,
-        MobileNavigationPlugin,
         HomepagePlugin,
         SidebarPanelPlugin,
         SidebarPanelListenablePlugin,
@@ -462,9 +461,7 @@ class ChatPlugin
     ),
   );
 
-  /// What [sidebarPanel] and [mobileNavigationDestinations] read through the
-  /// controller. It notifies for every message, tracking echo and read credit
-  /// in every followed channel, and almost none of them change any of this.
+  /// The values that can change the panel chrome when Chat state updates.
   static Listenable _chromeChanges(BuildContext context) {
     final shell = PluginUiScope.require(context, chatShellService);
     final chat = PluginUiScope.require(context, chatControllerService);
@@ -494,28 +491,6 @@ class ChatPlugin
   @override
   Listenable sidebarListenable(BuildContext context) =>
       PluginUiScope.require(context, chatControllerService);
-
-  @override
-  Listenable mobileNavigationListenable(BuildContext context) =>
-      _chromeChanges(context);
-
-  @override
-  List<SidebarDestination> mobileNavigationDestinations(BuildContext context) {
-    final shell = PluginUiScope.require(context, chatShellService);
-    final site = shell.currentSiteUrl;
-    if (site == null || !shell.chatAvailable(site)) return const [];
-    final chat = PluginUiScope.require(context, chatControllerService);
-    final settings = chat.siteConfigFor(site).chatSettings;
-    return [
-      if (shell.isConnected(site) && settings.threadsEnabled)
-        SidebarDestination(
-          id: ChatRoute.myThreadsRouteId,
-          label: context.l10n.threads,
-          icon: DIcons.comments,
-          onTap: () => unawaited(showChatThreadsSheet(context, siteUrl: site)),
-        ),
-    ];
-  }
 
   @override
   SidebarDestination? forumTabDestination(

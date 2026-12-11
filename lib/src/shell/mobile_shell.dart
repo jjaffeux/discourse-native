@@ -13,6 +13,7 @@ import '../foundation/icons/d_native_icons.dart';
 import '../models/app_settings.dart';
 import '../models/content_route.dart';
 import '../models/discourse_instance.dart';
+import '../models/group_route.dart';
 import '../models/sidebar.dart';
 import '../plugin_api/plugin_registry.dart';
 import '../plugin_api/plugin_scope.dart';
@@ -50,6 +51,25 @@ typedef _DockDestination = ({
   Widget? badge,
   VoidCallback onPressed,
 });
+
+const _browsePlaces = [
+  'topics',
+  'destination/all-categories',
+  'destination/events-upcoming',
+  'destination/boards',
+  'users',
+  'destination/groups',
+  'destination/badges',
+];
+const _messagePlaces = ['messages', 'panel/chat', 'destination/user-bookmarks'];
+const _accountAndMenuPlaces = {
+  'destination/summary',
+  'destination/activity',
+  'destination/preferences',
+  'destination/shortcuts',
+};
+
+enum _PeopleDirectory { users, groups }
 
 const double _mobileRailWidth = 68;
 
@@ -203,6 +223,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
       'latest' => MobileTab.topics,
       'messages' => MobileTab.messages,
       'users' => MobileTab.users,
+      'groups' when _tabOrder.contains(MobileTab.users) => MobileTab.users,
       _ => MobileTab.destination(destination.id),
     };
     return _tabOrder.contains(tab) ? tab : MobileTab.topics;
@@ -285,6 +306,21 @@ class _MobileForumRootState extends State<MobileForumRoot> {
           boundary: widget.boundary,
         );
         final route = presentation.route;
+        final hasPeopleSwitch =
+            tabOrder.contains(MobileTab.users) &&
+            tabOrder.contains(const MobileTab.destination('groups'));
+        final directory =
+            widget.boundary || sidebarOpen || panelRoot || !hasPeopleSwitch
+            ? null
+            : switch (route) {
+                ContentRoute(
+                  destination: PageDestination(page: CorePage.users),
+                ) =>
+                  _PeopleDirectory.users,
+                ContentRoute(groupRoute: GroupRoute(isDirectory: true)) =>
+                  _PeopleDirectory.groups,
+                _ => null,
+              };
         final searchOpen = route?.isGlobalSearch == true;
         final retainedSearchFeed =
             !sidebarOpen &&
@@ -675,7 +711,10 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                         constraints,
                         geometry: geometry,
                         destinations: places,
-                        selected: selected,
+                        selected: directory == null
+                            ? selected
+                            : MobileTab.users,
+                        directory: directory,
                         instance: instance,
                         showReply: showReply && !showTopicFoot,
                         showNewMessage: showNewMessage,
@@ -880,6 +919,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
     required DMobileDockGeometry geometry,
     required List<_DockDestination> destinations,
     required MobileTab selected,
+    required _PeopleDirectory? directory,
     required DiscourseInstance instance,
     required bool showReply,
     required bool showNewMessage,
@@ -891,7 +931,9 @@ class _MobileForumRootState extends State<MobileForumRoot> {
     required bool readerOpen,
   }) {
     final pageAction = _footerAction.action;
-    final companion = _footerAction.companion;
+    final companion = directory == null
+        ? _footerAction.companion
+        : _directorySwitch(context, shell: shell, page: directory);
     final actionIcon =
         pageAction?.icon ??
         (showReply
@@ -989,11 +1031,61 @@ class _MobileForumRootState extends State<MobileForumRoot> {
             ),
           ),
         };
+        final available = places.keys
+            .where(
+              (name) =>
+                  !_accountAndMenuPlaces.contains(name) &&
+                  !(name == 'destination/groups' &&
+                      places.containsKey('users')),
+            )
+            .toList();
         final order = MobilePlaceOrderController.apply(
-          places.keys.toList(),
+          [
+            for (final name in [..._browsePlaces, ..._messagePlaces])
+              if (available.contains(name)) name,
+            for (final name in available)
+              if (!_browsePlaces.contains(name) &&
+                  !_messagePlaces.contains(name))
+                name,
+          ],
           placeOrder?.order ?? const [],
           (name) => name,
         );
+        final notifications = _notificationsPlace(
+          context,
+          shell: shell,
+          instance: instance,
+        );
+        final sections = [
+          DMobileDockSection(
+            label: context.l10n.browse,
+            places: [
+              for (final name in order)
+                if (_browsePlaces.contains(name)) places[name]!,
+            ],
+          ),
+          if (notifications != null || order.any(_messagePlaces.contains))
+            DMobileDockSection(
+              label: context.l10n.messages,
+              places: [
+                ?notifications,
+                for (final name in order)
+                  if (_messagePlaces.contains(name)) places[name]!,
+              ],
+            ),
+          if (order.any(
+            (name) =>
+                !_browsePlaces.contains(name) && !_messagePlaces.contains(name),
+          ))
+            DMobileDockSection(
+              places: [
+                for (final name in order)
+                  if (!_browsePlaces.contains(name) &&
+                      !_messagePlaces.contains(name))
+                    places[name]!,
+              ],
+            ),
+        ];
         return KeyedSubtree(
           key: ValueKey((instance.url, shell.currentAccountIdentity)),
           child: DMobileDock(
@@ -1001,6 +1093,14 @@ class _MobileForumRootState extends State<MobileForumRoot> {
             geometry: geometry,
             collapsed: hideDestinations && pageAction == null,
             companion: companion,
+            companionOverDock: directory != null,
+            sections: sections,
+            panelFooter: (context, close) => _dockIdentityFooter(
+              context,
+              shell: shell,
+              instance: instance,
+              close: close,
+            ),
             destinationsHidden: hideDestinations && pageAction != null,
             // A composer's sheet covers the shell from inside it; the panel, which
             // paints over the shell, must not stand over the sheet.
@@ -1024,36 +1124,13 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                 onPressed: () => unawaited(_openForumMenu(context)),
               ),
               for (final name in order) places[name]!,
-              ?_profilePlace(context, shell: shell, instance: instance),
-              DMobileDockPlace(
-                key: const ValueKey('mobile-dock-forum-picker'),
-                icon: ForumIdentityHeader(
-                  size: 24,
-                  name: instance.title,
-                  iconUrl: instance.iconUrl,
-                  monogram: instance.monogram,
-                  accentColor: instance.accentColor,
-                ),
-                label: instance.title,
-                semanticLabel: '${context.l10n.switchForum}, ${instance.title}',
-                canFillRecentSlot: false,
-                canMove: false,
-                onPressed: () => unawaited(_pickForum(context, shell: shell)),
-              ),
             ],
             onFoldNavigation: chrome?.foldNavigation,
             onRevealNavigation: chrome?.revealNavigation,
-            notifications: _notificationsPlace(
-              context,
-              shell: shell,
-              instance: instance,
-            ),
+            notifications: notifications,
             onPanelChanged: panelOut == null
                 ? null
                 : (out) => panelOut.value = out,
-            // The order written is the one shown, the moved place in its new
-            // slot; a place hidden for now, Drafts between drafts, keeps the
-            // slot it had.
             onMoved: placeOrder == null
                 ? null
                 : (from, to) => unawaited(
@@ -1076,6 +1153,102 @@ class _MobileForumRootState extends State<MobileForumRoot> {
           ),
         );
       },
+    );
+  }
+
+  Widget _directorySwitch(
+    BuildContext context, {
+    required ShellController shell,
+    required _PeopleDirectory page,
+  }) => Center(
+    child: DToggleGroup<bool>(
+      key: const ValueKey('mobile-people-directory-switch'),
+      values: [page == _PeopleDirectory.groups],
+      allowEmptySelection: false,
+      size: DToggleSize.segment,
+      inset: true,
+      items: [
+        DToggleGroupItem(value: false, child: Text(context.l10n.users)),
+        DToggleGroupItem(value: true, child: Text(context.l10n.groups)),
+      ],
+      onChanged: (values) => shell.replaceCurrentContent(
+        values.single
+            ? ContentRoute.group(const GroupRoute.directory())
+            : ContentRoute(
+                destination: const PageDestination(CorePage.users),
+                title: context.l10n.users,
+                icon: DIcons.users,
+              ),
+      ),
+    ),
+  );
+
+  Widget _dockIdentityFooter(
+    BuildContext context, {
+    required ShellController shell,
+    required DiscourseInstance instance,
+    required VoidCallback close,
+  }) {
+    const forumKey = ValueKey('mobile-dock-forum-picker');
+    final profile = _profilePlace(
+      context,
+      shell: shell,
+      instance: instance,
+      dimension: 40,
+    );
+    return Row(
+      spacing: DSpacing.sm,
+      children: [
+        Expanded(
+          child: DButton(
+            key: DMobileDock.tileKey(forumKey),
+            variant: DButtonVariant.ghost,
+            size: DButtonSize.floating,
+            icon: ForumIdentityHeader(
+              size: 40,
+              name: instance.title,
+              iconUrl: instance.iconUrl,
+              monogram: instance.monogram,
+              accentColor: instance.accentColor,
+            ),
+            semanticLabel: '${context.l10n.switchForum}, ${instance.title}',
+            label: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  instance.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  instance.url.replaceFirst(RegExp(r'^https?://'), ''),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: DTokens.of(context).mutedForeground),
+                ),
+              ],
+            ),
+            onPressed: () {
+              close();
+              unawaited(_pickForum(this.context, shell: shell));
+            },
+          ),
+        ),
+        if (profile != null)
+          DButton.iconOnly(
+            key: DMobileDock.tileKey(profile.key),
+            variant: DButtonVariant.ghost,
+            size: DButtonSize.floating,
+            shape: DButtonShape.pill,
+            icon: profile.icon,
+            tooltip: profile.semanticLabel ?? profile.label,
+            onPressed: () {
+              close();
+              profile.onPressed();
+            },
+          ),
+      ],
     );
   }
 
@@ -1204,11 +1377,12 @@ class _MobileForumRootState extends State<MobileForumRoot> {
     );
   }
 
-  /// The profile is a place with the same ordering as every other dock tile.
+  /// The account control at the foot of the expanded dock.
   DMobileDockPlace? _profilePlace(
     BuildContext context, {
     required ShellController shell,
     required DiscourseInstance instance,
+    required double dimension,
   }) {
     final user = instance.user;
     final username = user?.username;
@@ -1231,7 +1405,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         avatarUrl: user?.avatarUrl,
         initial: username.characters.first.toUpperCase(),
         connecting: shell.connecting,
-        dimension: 22,
+        dimension: dimension,
       ),
       label: shell
           .siteConfigFor(instance.url)

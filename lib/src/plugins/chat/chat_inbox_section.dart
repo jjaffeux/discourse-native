@@ -1,4 +1,3 @@
-import 'package:discourse_native/discourse_plugin_contracts.dart' show DIcons;
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
@@ -51,10 +50,6 @@ class ChatInboxMore extends StatelessWidget {
             children: [
               SizedBox(width: compact ? 32 : 40),
               Flexible(child: Text(_label(context))),
-              RotatedBox(
-                quarterTurns: expanded ? 2 : 0,
-                child: const DIcon(DIcons.chevronDown, size: 10),
-              ),
             ],
           ),
           onPressed: onPressed,

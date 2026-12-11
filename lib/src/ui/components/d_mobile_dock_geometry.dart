@@ -139,7 +139,7 @@ class DMobileDockGeometry {
 
   /// The room a grown action's name may take: its column, less a little
   /// either side so it never runs into the place beside it.
-  double actionNameWidth(double width) => gridColumn(width) - 8;
+  double actionNameWidth(double width) => math.max(0, gridColumn(width) - 8);
 
   /// How far the bar stays from the screen's sides and foot: [inset] on a
   /// square screen, nothing once the foot is at least that deep.
@@ -223,8 +223,8 @@ class DMobileDockGeometry {
       foot > 0 ? math.max(least, screenRadius - endLift) : least;
 
   /// The panel this bar grows into, holding [tiles] places.
-  DMobileDockPanelGeometry panel({required int tiles}) =>
-      DMobileDockPanelGeometry._(bar: this, tiles: tiles);
+  DMobileDockPanelGeometry panel({required int tiles, double? height}) =>
+      DMobileDockPanelGeometry._(this, tiles, height);
 
   @override
   bool operator ==(Object other) =>
@@ -248,11 +248,12 @@ class DMobileDockGeometry {
 /// revealed past its own height.
 @immutable
 class DMobileDockPanelGeometry {
-  const DMobileDockPanelGeometry._({required this.bar, required this.tiles})
+  const DMobileDockPanelGeometry._(this.bar, this.tiles, this._height)
     : assert(tiles > 0);
 
   final DMobileDockGeometry bar;
   final int tiles;
+  final double? _height;
 
   /// A tile is as tall as the bar's row would be as a tile, the bar's own
   /// places included, with a step between rows near the room the names
@@ -283,6 +284,7 @@ class DMobileDockPanelGeometry {
 
   /// The panel measures what it holds, not the room it could fill.
   double get height =>
+      _height ??
       topPadding + rows * tileHeight + (rows - 1) * rowGap + bottomPadding;
 
   /// The bar's top edge, up from the screen's foot.
@@ -358,8 +360,9 @@ class DMobileDockPanelGeometry {
   bool operator ==(Object other) =>
       other is DMobileDockPanelGeometry &&
       other.bar == bar &&
-      other.tiles == tiles;
+      other.tiles == tiles &&
+      other._height == _height;
 
   @override
-  int get hashCode => Object.hash(bar, tiles);
+  int get hashCode => Object.hash(bar, tiles, _height);
 }

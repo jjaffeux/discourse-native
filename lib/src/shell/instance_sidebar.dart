@@ -268,6 +268,39 @@ class MobileForumMenuSliver extends StatelessWidget {
                 slivers: [for (final data in taxonomy) section(data)],
               ),
             ),
+            SliverToBoxAdapter(
+              child: DItem(
+                key: const ValueKey('mobile-forum-menu-shortcuts'),
+                shape: DItemShape.menu,
+                onPressed: () {
+                  final destination = SidebarDestination(
+                    id: CorePage.shortcuts.key,
+                    label: context.l10n.shortcutsInstancesidebar,
+                    icon: DNativeIcons.bolt,
+                  );
+                  onNavigate();
+                  shell.selectMobileDestination(
+                    placeOf(destination),
+                    destination,
+                  );
+                },
+                children: [
+                  DItemMedia(
+                    child: _forumMenuMark(
+                      context,
+                      const DIcon(DNativeIcons.bolt, size: 14),
+                    ),
+                  ),
+                  DItemContent(
+                    children: [
+                      DItemTitle(
+                        child: Text(context.l10n.shortcutsInstancesidebar),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -1894,6 +1927,7 @@ class _SectionState extends State<_Section> {
             loading: destination.id == widget.loadingDestinationId,
             badge: badge,
             quiet: quiet,
+            forumMenu: widget.inSheet,
             iconSize: widget.inSheet
                 ? (navigation ? 17 : 15)
                 : section.id.startsWith('custom-')
@@ -1922,11 +1956,20 @@ class _SectionState extends State<_Section> {
         );
       }
 
-      final extent = scalable ? null : DSidebarMenuButton.rowHeightOf(context);
+      final extent = scalable || widget.inSheet
+          ? null
+          : DSidebarMenuButton.rowHeightOf(context);
       Widget paddedRow(BuildContext context, int index) => Padding(
         key: ValueKey(run[index].id),
         padding: EdgeInsets.only(bottom: DSidebarMenuButton.rowGapOf(context)),
-        child: rowBuilder(context, index),
+        child: widget.inSheet && index < run.length - 1
+            ? Column(
+                children: [
+                  rowBuilder(context, index),
+                  const DSeparator(indent: 10, endIndent: 10),
+                ],
+              )
+            : rowBuilder(context, index),
       );
       final menu = submenu
           ? DSidebarMenuSub.sliverBuilder(
@@ -2138,6 +2181,7 @@ class _SectionHeader extends StatelessWidget {
   final bool collapsed;
 
   Widget _content(BuildContext context, DIconData icon, Widget label) {
+    if (inSheet) return ExcludeSemantics(child: label);
     final instance = ShellScope.read(context).currentInstance;
     if (context.isTouch && icon != DIcons.arrowUp) {
       return Row(
@@ -2151,21 +2195,10 @@ class _SectionHeader extends StatelessWidget {
               monogram: instance.monogram,
               accentColor: instance.accentColor,
             )
-          else if (inSheet)
-            SizedBox(
-              width: 22,
-              child: Center(
-                child: DIcon(
-                  section.id == 'tags' ? DNativeIcons.tags : DIcons.folder,
-                  size: 15,
-                  color: Theme.of(context).discourse.whisper,
-                ),
-              ),
-            )
           else
             DIcon(section.id == 'tags' ? DIcons.tag : DIcons.folder, size: 16),
           Expanded(child: ExcludeSemantics(child: label)),
-          DIcon(icon, size: inSheet ? 12 : 10),
+          DIcon(icon, size: 10),
         ],
       );
     }
@@ -2265,6 +2298,16 @@ class _SectionHeader extends StatelessWidget {
 }
 
 /// Shared destination presentation for forum navigation and appearance previews.
+Widget _forumMenuMark(BuildContext context, Widget art) => DAvatar(
+  dimension: 34,
+  decorative: true,
+  border: false,
+  fallback: DAvatarFallback(
+    backgroundColor: DTokens.of(context).raisedBackground,
+    child: art,
+  ),
+);
+
 class SidebarDestinationTile extends StatelessWidget {
   const SidebarDestinationTile({
     super.key,
@@ -2275,6 +2318,7 @@ class SidebarDestinationTile extends StatelessWidget {
     this.navigation = false,
     this.iconSize = 16,
     this.quiet = false,
+    this.forumMenu = false,
     this.reorderable = false,
     this.focusNode,
     required this.onTap,
@@ -2287,6 +2331,7 @@ class SidebarDestinationTile extends StatelessWidget {
   final bool navigation;
   final double iconSize;
   final bool quiet;
+  final bool forumMenu;
 
   /// Whether a touch long press on this row starts a reordering drag, which
   /// the link context menu must then leave to the reorderable list.
@@ -2458,8 +2503,10 @@ class SidebarDestinationTile extends StatelessWidget {
             ? DSidebarMenuButtonVariant.navigation
             : DSidebarMenuButtonVariant.menu,
         onPressed: destination.enabled ? onTap : null,
-        iconSize: context.isTouch ? 22 : 18,
-        icon: Center(child: _prefix(context)),
+        iconSize: forumMenu && !quiet ? 34 : (context.isTouch ? 22 : 18),
+        icon: forumMenu && !quiet
+            ? _forumMenuMark(context, _prefix(context))
+            : Center(child: _prefix(context)),
         // A label replaces the row's own text semantics, dot included.
         semanticLabel: semanticDetails.isEmpty
             ? null

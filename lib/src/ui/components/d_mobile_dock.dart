@@ -20,7 +20,10 @@ import 'd_mobile_dock_geometry.dart';
 import 'd_mobile_dock_growth.dart';
 import 'd_mobile_dock_item.dart';
 import 'd_mobile_dock_reorder.dart';
+import 'd_scroll_area.dart';
+import 'd_scroll_behavior.dart';
 import 'd_scroll_chrome.dart';
+import 'd_separator.dart';
 import 'd_swipe_hint.dart';
 import 'd_toast.dart';
 
@@ -70,6 +73,18 @@ class DMobileDockPlace {
   final VoidCallback onPressed;
 }
 
+/// One horizontally scrolling group in the expanded navigation panel.
+@immutable
+class DMobileDockSection {
+  const DMobileDockSection({this.label, required this.places});
+
+  final String? label;
+  final List<DMobileDockPlace> places;
+}
+
+typedef DMobileDockPanelFooter =
+    Widget Function(BuildContext context, VoidCallback close);
+
 const _liftedTile = BorderRadius.all(
   Radius.circular(DMobileDockPanelGeometry.tileRadius),
 );
@@ -85,9 +100,11 @@ class DMobileDockGrowthScope extends InheritedWidget {
     required this.nameWidth,
     required this.closePanel,
     required super.child,
+    this.compactAction = false,
   });
 
   final double growth;
+  final bool compactAction;
 
   /// The most a grown action's name may take: its column, less a little.
   final double nameWidth;
@@ -101,6 +118,7 @@ class DMobileDockGrowthScope extends InheritedWidget {
   @override
   bool updateShouldNotify(DMobileDockGrowthScope oldWidget) =>
       growth != oldWidget.growth ||
+      compactAction != oldWidget.compactAction ||
       nameWidth != oldWidget.nameWidth ||
       closePanel != oldWidget.closePanel;
 }
@@ -305,6 +323,9 @@ class DMobileDock extends StatefulWidget {
     this.onFoldNavigation,
     this.onRevealNavigation,
     this.onMoved,
+    this.sections = const [],
+    this.panelFooter,
+    this.companionOverDock = false,
   });
 
   final DMobileDockGeometry geometry;
@@ -323,6 +344,13 @@ class DMobileDock extends StatefulWidget {
 
   /// Page controls shown alongside the closed circle.
   final Widget? companion;
+
+  /// Shows the page controls above the navigation row while it is open.
+  final bool companionOverDock;
+
+  /// The expanded panel can group destinations into scrolling rows.
+  final List<DMobileDockSection> sections;
+  final DMobileDockPanelFooter? panelFooter;
 
   final bool collapsed;
   final bool destinationsHidden;
@@ -531,7 +559,10 @@ class _DMobileDockState extends State<DMobileDock>
   // A landing that was interrupted must not end a later move.
   int _landing = 0;
   final _portal = OverlayPortalController();
+  final _portalKey = GlobalKey(debugLabel: 'mobile-dock-portal');
   final _barKey = GlobalKey(debugLabel: 'mobile-dock-bar');
+  final _sectionPanelKey = GlobalKey(debugLabel: 'mobile-dock-sections');
+  final _sectionTileKeys = <Key, GlobalKey>{};
   // The surface drops its decoration while the panel is out, which changes
   // the tree above its content; the key carries the content's state across.
   final _surfaceContentKey = GlobalKey(debugLabel: 'mobile-dock-surface');
@@ -635,7 +666,51 @@ class _DMobileDockState extends State<DMobileDock>
 
   Iterable<DMobileDockPlace> get _rest => _displayedPlaces.skip(_placeColumns);
 
-  int get _tiles => math.max(0, widget.places.length - _placeColumns);
+  bool get _hasSections => widget.sections.isNotEmpty;
+
+  int get _tiles => _hasSections
+      ? widget.sections.fold(0, (total, group) => total + group.places.length)
+      : math.max(0, widget.places.length - _placeColumns);
+
+  static const _sectionSpacing = 20.0;
+  static const _sectionInset = 10.0;
+
+  double get _sectionTileHeight =>
+      math.max(64 + widget.geometry.growth, widget.geometry.tileHeight);
+
+  double get _panelFooterHeight => 64 + 3 * widget.geometry.growth;
+
+  double get _sectionHeadingHeight =>
+      MediaQuery.textScalerOf(context).scale(13) * 16 / 13;
+
+  DMobileDockPanelGeometry get _panelGeometry {
+    final geometry = widget.geometry;
+    if (!_hasSections) return geometry.panel(tiles: _tiles);
+    final media = MediaQuery.of(context);
+    final sections = widget.sections;
+    final height =
+        DMobileDockPanelGeometry.grabberRoom +
+        DSpacing.sm +
+        sections.length * (_sectionTileHeight + _sectionSpacing) -
+        _sectionSpacing +
+        sections.where((section) => section.label != null).length *
+            (_sectionHeadingHeight + DSpacing.sm) +
+        (widget.panelFooter == null
+            ? 0
+            : _sectionSpacing * 2 + _panelFooterHeight + 1) +
+        geometry.foot +
+        DMobileDockPanelGeometry.footPadding;
+    return geometry.panel(
+      tiles: _tiles,
+      height: height.clamp(
+        geometry.barHeight + geometry.margin.bottom,
+        math.max(
+          geometry.barHeight + geometry.margin.bottom,
+          media.size.height - media.padding.top - DSpacing.sm,
+        ),
+      ),
+    );
+  }
 
   // A tap can open a menu or be ignored by the caller. The handle only
   // becomes a mark once the tapped place actually has one.
@@ -663,6 +738,11 @@ class _DMobileDockState extends State<DMobileDock>
   void didUpdateWidget(DMobileDock oldWidget) {
     super.didUpdateWidget(oldWidget);
     _rememberSelectedPlace();
+    final keysInSections = {
+      for (final section in widget.sections)
+        for (final place in section.places) place.key,
+    };
+    _sectionTileKeys.removeWhere((key, _) => !keysInSections.contains(key));
     if (!identical(oldWidget.peek, widget.peek)) {
       _leave(oldWidget.peek);
       widget.peek?._dock = this;
@@ -851,7 +931,7 @@ class _DMobileDockState extends State<DMobileDock>
   double? _takeOverPeek() {
     if (_peek == _Peek.none || _out) return null;
     final lift = widget.geometry.peek * _peekLift.value;
-    final travel = widget.geometry.panel(tiles: _tiles).travel;
+    final travel = _panelGeometry.travel;
     final reduced = MediaQuery.disableAnimationsOf(context);
     _peekNext?.cancel();
     _peekStep++;
@@ -915,7 +995,7 @@ class _DMobileDockState extends State<DMobileDock>
       return;
     }
     if (_phase case final _Dragging drag when drag.finger == finger) {
-      final panel = widget.geometry.panel(tiles: _tiles);
+      final panel = _panelGeometry;
       final travel = math.max(1.0, panel.reveal);
       drag.pulled -= details.delta.dy;
       final growth = (drag.start + drag.pulled / travel).clamp(0.0, 1.0);
@@ -1017,7 +1097,7 @@ class _DMobileDockState extends State<DMobileDock>
       case _Closed() || _Open() || _Dragging():
         break;
     }
-    final panel = widget.geometry.panel(tiles: _tiles);
+    final panel = _panelGeometry;
     final travel = math.max(1.0, panel.reveal);
     final start = _takeOverPeek() ?? _growth.value.clamp(0.0, 1.0);
     final growth = (start + push / travel).clamp(0.0, 1.0);
@@ -1132,7 +1212,9 @@ class _DMobileDockState extends State<DMobileDock>
   void _takeFocus() {
     if (_panelFocus.hasFocus) return;
     _focusBefore = FocusManager.instance.primaryFocus;
-    _firstTileKey = _rest.first.key;
+    _firstTileKey = _hasSections
+        ? widget.sections.expand((section) => section.places).first.key
+        : _rest.first.key;
     _firstTile.requestFocus();
   }
 
@@ -1191,6 +1273,29 @@ class _DMobileDockState extends State<DMobileDock>
   /// The open panel's visible slots in saved order, from its top-start corner.
   /// This lets the recent tile keep its drawn position during a reorder.
   List<Rect> _slots(double width) {
+    if (_hasSections) {
+      final panel = _sectionPanelKey.currentContext?.findRenderObject();
+      final rtl = Directionality.of(context) == TextDirection.rtl;
+      Rect slotOf(Key key) {
+        final tile = _sectionTileKeys[key]?.currentContext?.findRenderObject();
+        if (panel is! RenderBox || tile is! RenderBox || !tile.hasSize) {
+          return Rect.zero;
+        }
+        final offset = tile.localToGlobal(Offset.zero, ancestor: panel);
+        final rect = offset & tile.size;
+        if (rect.left < 0 ||
+            rect.right > width ||
+            rect.top < 0 ||
+            rect.bottom > panel.size.height) {
+          return Rect.zero;
+        }
+        return rtl
+            ? rect.shift(Offset(width - rect.right - rect.left, 0))
+            : rect;
+      }
+
+      return [for (final place in widget.places) slotOf(place.key)];
+    }
     final displayed = _displayedPlaces;
     final slots = widget.geometry
         .panel(tiles: _tiles)
@@ -1206,9 +1311,15 @@ class _DMobileDockState extends State<DMobileDock>
     return [for (final place in widget.places) byKey[place.key]!];
   }
 
-  bool _canMoveBetween(int from, int to) => widget.places
-      .getRange(math.min(from, to), math.max(from, to) + 1)
-      .every((place) => place.canMove);
+  bool _canMoveBetween(int from, int to) {
+    final span = widget.places.getRange(
+      math.min(from, to),
+      math.max(from, to) + 1,
+    );
+    if (!span.every((place) => place.canMove)) return false;
+    return !_hasSections ||
+        widget.sections.any((section) => span.every(section.places.contains));
+  }
 
   /// A place can be lifted when it stands in a movable slot of the open panel.
   bool _canLift(Offset at, double width) {
@@ -1327,12 +1438,23 @@ class _DMobileDockState extends State<DMobileDock>
         builder: (context, _) => _bar(context),
       ),
     );
+    final companion = widget.companion;
+    final aboveDock =
+        companion != null &&
+        widget.companionOverDock &&
+        !widget.collapsed &&
+        !widget.destinationsHidden;
+    final slotBody = _peek == _Peek.none
+        ? bar
+        : SizedBox(height: widget.geometry.barHeight);
     // The slot keeps the bar's room while the bar is away in the overlay,
     // so the page under it does not move.
     final dock = OverlayPortal.overlayChildLayoutBuilder(
+      key: _portalKey,
       controller: _portal,
       overlayChildBuilder: _grown,
       child: SizedBox(
+        width: double.infinity,
         height: widget.geometry.barHeight,
         child: _out
             ? null
@@ -1341,17 +1463,31 @@ class _DMobileDockState extends State<DMobileDock>
                 // The page's lists thin under the bar from its top margin's
                 // edge to the foot, as far as it reaches open or folded,
                 // and under its room while it peeks.
-                child: DScrollFootCover(
-                  margin: widget.geometry.margin.vertical,
-                  child: _peek == _Peek.none
-                      ? bar
-                      : SizedBox(height: widget.geometry.barHeight),
-                ),
+                child: aboveDock
+                    ? slotBody
+                    : DScrollFootCover(
+                        margin: widget.geometry.margin.vertical,
+                        child: slotBody,
+                      ),
               ),
       ),
     );
-    final companion = widget.companion;
-    if (!widget.collapsed || companion == null) return dock;
+    if (companion == null) return dock;
+    if (!widget.collapsed) {
+      if (!aboveDock) return dock;
+      return DScrollFootCover(
+        margin: widget.geometry.margin.vertical,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            companion,
+            const SizedBox(height: DSpacing.xs),
+            dock,
+          ],
+        ),
+      );
+    }
     final geometry = widget.geometry;
     final corner = geometry.cornerAt(geometry.circle) - geometry.reach;
     return Stack(
@@ -1378,16 +1514,14 @@ class _DMobileDockState extends State<DMobileDock>
       Offset.zero & info.childSize,
     );
     if (!_out) return _peeking(context, slot);
-    final panel = widget.geometry.panel(tiles: _tiles);
+    final panel = _panelGeometry;
     // Built here, once for each build of the dock, and handed to every frame
     // of the growth: the grid and the grabber are the same however far the
     // bar has grown, and only where they stand and how much of them shows
     // moves.
-    final grid = _grid(
-      context,
-      panel,
-      slot.width + widget.geometry.margin.horizontal,
-    );
+    final grid = _hasSections
+        ? _sectionPanel(context)
+        : _grid(context, panel, slot.width + widget.geometry.margin.horizontal);
     final grabber = _Grabber(key: DMobileDock.grabberKey, onPressed: _close);
     return PopScope(
       // The system back closes the panel, as Escape does.
@@ -1441,6 +1575,122 @@ class _DMobileDockState extends State<DMobileDock>
           key: _slotKey(place.key),
         ),
     ],
+  );
+
+  Widget _sectionPanel(BuildContext context) => Padding(
+    key: _sectionPanelKey,
+    padding: EdgeInsets.only(
+      top: DMobileDockPanelGeometry.grabberRoom + DSpacing.sm,
+      bottom: widget.geometry.foot + DMobileDockPanelGeometry.footPadding,
+    ),
+    child: DScrollArea(
+      showScrollbar: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: _sectionSpacing,
+        children: [
+          for (final section in widget.sections)
+            if (section.places.isNotEmpty)
+              Semantics(
+                container: true,
+                explicitChildNodes: true,
+                label: section.label,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: DSpacing.sm,
+                  children: [
+                    if (section.label case final label?)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: _sectionInset,
+                        ),
+                        child: SizedBox(
+                          height: _sectionHeadingHeight,
+                          child: ExcludeSemantics(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 16 / 13,
+                                fontWeight: FontWeight.w600,
+                                color: DTokens.of(context).mutedForeground,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    DScrollFadeScope(
+                      horizontalExtent: 30,
+                      child: DScrollArea(
+                        axes: DScrollAxes.horizontal,
+                        showScrollbar: false,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: _sectionInset,
+                        ),
+                        child: Row(
+                          spacing: DSpacing.sm,
+                          children: [
+                            for (final place in section.places)
+                              SizedBox(
+                                key: _sectionTileKeys.putIfAbsent(
+                                  place.key,
+                                  GlobalKey.new,
+                                ),
+                                width: 100,
+                                height: _sectionTileHeight,
+                                child: _whileStill(
+                                  DMobileDockItem(
+                                    key: DMobileDock.tileKey(place.key),
+                                    growth: 1,
+                                    panelSection: true,
+                                    icon: place.icon,
+                                    label: place.label,
+                                    badge: place.badge,
+                                    semanticLabel: place.semanticLabel,
+                                    selected: place.selected,
+                                    focusNode: place.key == _firstTileKey
+                                        ? _firstTile
+                                        : null,
+                                    customSemanticsActions:
+                                        widget.places.contains(place)
+                                        ? _readerActions(
+                                            context,
+                                            index: widget.places.indexOf(place),
+                                          )
+                                        : null,
+                                    onPressed: () {
+                                      _closeForPress();
+                                      place.onPressed();
+                                    },
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          if (widget.panelFooter case final footer?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _sectionInset),
+              child: Column(
+                spacing: _sectionSpacing,
+                children: [
+                  const DSeparator(),
+                  SizedBox(
+                    height: _panelFooterHeight,
+                    child: footer(context, _closeForPress),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ),
   );
 
   /// The bar lifted off the panel under it as it peeks, with nothing over
@@ -1651,7 +1901,18 @@ class _DMobileDockState extends State<DMobileDock>
                     top: slot.top - panel.barRise(growth),
                     width: slot.width,
                     height: slot.height,
-                    child: bar,
+                    child: _hasSections
+                        ? ExcludeFocus(
+                            child: ExcludeSemantics(
+                              child: IgnorePointer(
+                                child: Opacity(
+                                  opacity: (1 - growth * 2).clamp(0, 1),
+                                  child: bar,
+                                ),
+                              ),
+                            ),
+                          )
+                        : bar,
                   ),
                   if (_reorder case final _Moving moving)
                     _movingPlaces(context, moving, box),
@@ -1731,6 +1992,7 @@ class _DMobileDockState extends State<DMobileDock>
     final byKey = {for (final place in widget.places) place.key: place};
     Widget copy(DMobileDockPlace place) => DMobileDockItem(
       growth: 1,
+      panelSection: _hasSections,
       icon: place.icon,
       label: place.label,
       semanticLabel: place.semanticLabel,
@@ -1763,7 +2025,7 @@ class _DMobileDockState extends State<DMobileDock>
                 clipBehavior: Clip.none,
                 children: [
                   for (final (index, key) in moving.order.indexed)
-                    if (key != moving.key)
+                    if (key != moving.key && !moving.slots[index].isEmpty)
                       if (byKey[key] case final place?)
                         AnimatedPositionedDirectional(
                           key: DMobileDock.movingKey(key),
@@ -1876,10 +2138,10 @@ class _DMobileDockState extends State<DMobileDock>
       // named again.
       Widget place(int index, DMobileDockPlace place) => DMobileDockItem(
         key: place.key,
-        growth: out ? grown : 0,
+        growth: out && !_hasSections ? grown : 0,
         bare: grown == 0,
         // The panel's focus follows its place into the head.
-        focusNode: out && place.key == _firstTileKey
+        focusNode: out && !_hasSections && place.key == _firstTileKey
             ? _firstTile
             : index == 0
             ? _headFocus
@@ -1908,7 +2170,7 @@ class _DMobileDockState extends State<DMobileDock>
               curve: Curves.ease,
               child: DMobileDockItem(
                 key: fixed.key,
-                growth: out ? grown : 0,
+                growth: out && !_hasSections ? grown : 0,
                 bare: grown == 0,
                 icon: fixed.icon,
                 label: fixed.label,
@@ -1959,7 +2221,7 @@ class _DMobileDockState extends State<DMobileDock>
                   width: slot.width,
                   height: rowHeight,
                   child: _ActionTile(
-                    grown: out,
+                    grown: out && !_hasSections,
                     color: DMobileDockItem.hoverFill(tokens),
                     child: Center(
                       child: AnimatedOpacity(
@@ -1967,7 +2229,8 @@ class _DMobileDockState extends State<DMobileDock>
                         duration: dimDuration,
                         curve: Curves.ease,
                         child: DMobileDockGrowthScope(
-                          growth: out ? grown : 0,
+                          compactAction: _hasSections,
+                          growth: out && !_hasSections ? grown : 0,
                           nameWidth: geometry.actionNameWidth(
                             constraints.maxWidth,
                           ),
@@ -2003,7 +2266,7 @@ class _DMobileDockState extends State<DMobileDock>
             ? null
             : placeSlots[math.min(landing, placeSlots.length - 1)];
         if (target != null) {
-          final panel = geometry.panel(tiles: _tiles);
+          final panel = _panelGeometry;
           final progress = (1 - growth / startGrowth).clamp(0.0, 1.0);
           final slide = Curves.easeInOutCubic.transform(progress);
           const grabber = DMobileDockPanelGeometry.grabberSize;
@@ -2483,7 +2746,10 @@ class DMobileDockAction extends StatelessWidget {
       clipBehavior: Clip.none,
       alignment: Alignment.topCenter,
       children: [
-        SizedBox(width: double.infinity, child: button),
+        SizedBox(
+          width: scope?.compactAction == true ? null : double.infinity,
+          child: button,
+        ),
         if (growth > 0)
           Positioned(
             top: labelCentre,
