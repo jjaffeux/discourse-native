@@ -1647,7 +1647,7 @@ Widget _sheetLayout(
   );
   final retainedLayout = retainKeyboardInsets
       ? _DSheetRetainedKeyboardInsets(
-          waitForKeyboardRestore: extendBehindKeyboard,
+          waitForKeyboardRestore: page || extendBehindKeyboard,
           child: layout,
         )
       : layout;

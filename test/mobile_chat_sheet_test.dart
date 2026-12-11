@@ -1234,6 +1234,69 @@ void main() {
   }
 
   testWidgets(
+    'dismissing the upload sheet keeps the chat composer steady as the keyboard returns',
+    (tester) async {
+      const safeArea = FakeViewPadding(top: 44, bottom: 34);
+      const keyboard = FakeViewPadding(bottom: 300);
+      tester.view.padding = safeArea;
+      tester.view.viewPadding = safeArea;
+      final shell = await _fixture(tester, direct: true);
+      shell.openChatChannel(10);
+      await tester.pumpAndSettle();
+
+      final composer = find.byKey(const ValueKey('chat-composer'));
+      final field = find.descendant(
+        of: composer,
+        matching: find.byType(TextField),
+      );
+      final uploadSheet = find.byWidgetPredicate(
+        (widget) =>
+            widget is DSheetContent &&
+            widget.variant == DSheetVariant.adaptiveMenu,
+      );
+      await tester.showKeyboard(field);
+      tester.view.viewInsets = keyboard;
+      tester.view.padding = const FakeViewPadding(top: 44);
+      await tester.pumpAndSettle();
+      final composerBounds = tester.getRect(composer);
+      final transcriptBounds = tester.getRect(
+        find.byType(DMessageScrollerViewport),
+      );
+
+      await tester.tap(find.byKey(const ValueKey('chat-composer-add')));
+      await tester.pumpAndSettle();
+      expect(uploadSheet, findsOneWidget);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      tester.view.padding = safeArea;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(composer), composerBounds);
+
+      await tester.tapAt(const Offset(20, 100));
+      await tester.pumpAndSettle(const Duration(milliseconds: 16));
+      expect(uploadSheet, findsNothing);
+      expect(
+        tester.widget<TextField>(field).focusNode!.hasPrimaryFocus,
+        isTrue,
+      );
+      expect(tester.getRect(composer), composerBounds);
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 150);
+      tester.view.padding = const FakeViewPadding(top: 44);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getRect(composer), composerBounds);
+      expect(
+        tester.getRect(find.byType(DMessageScrollerViewport)),
+        transcriptBounds,
+      );
+
+      tester.view.viewInsets = keyboard;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(composer), composerBounds);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
     'chat page paint and navigation outline share keyboard animation',
     (tester) async {
       const keyboardChannel = MethodChannel('org.discourse.native/keyboard');
