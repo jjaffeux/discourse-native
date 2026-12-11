@@ -86,6 +86,31 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('phone directory shows names, handles and the sorted statistic', (
+    tester,
+  ) async {
+    await pumpUsersDirectoryFixture(
+      tester,
+      size: const Size(393, 852),
+      platform: TargetPlatform.iOS,
+      totalRows: 10,
+    );
+    await tester.pumpAndSettle();
+    final users = find.byType(UsersPage);
+    expect(find.text('Community Member 1', findRichText: true), findsOneWidget);
+    expect(find.text('@member_1', findRichText: true), findsOneWidget);
+    expect(find.byType(DChartBar), findsWidgets);
+    final sort = find.byKey(const ValueKey('users-sort'));
+    await tester.ensureVisible(sort);
+    await tester.tap(sort);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Username').last);
+    await tester.pumpAndSettle();
+    expect(tester.widget<UsersPage>(users).data.query.order, 'username');
+    expect(find.byType(DChartBar), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Users retries a failed next page and keeps the loaded rows', (
     tester,
   ) async {
@@ -103,11 +128,9 @@ void main() {
       },
     );
     await tester.pumpAndSettle();
-    final table = find.byType(DDataTable<UserDirectoryItem>);
+    final users = find.byType(UsersPage);
     List<int> rowIds() => [
-      for (final item
-          in tester.widget<DDataTable<UserDirectoryItem>>(table).data)
-        item.id,
+      for (final item in tester.widget<UsersPage>(users).data.items) item.id,
     ];
     List<String?> pageRequests() => [
       for (final path in fixture.api.reads)
@@ -118,8 +141,8 @@ void main() {
     final firstPage = rowIds();
     expect(firstPage, hasLength(usersDirectoryPageSize));
     final position = tester
-        .widget<DDataTable<UserDirectoryItem>>(table)
-        .verticalScrollController!
+        .widget<CustomScrollView>(find.byType(CustomScrollView))
+        .controller!
         .position;
     position.jumpTo(position.maxScrollExtent);
     await tester.pumpAndSettle();
@@ -158,9 +181,10 @@ void main() {
       },
     );
     await tester.pumpAndSettle();
-    final finder = find.byType(DDataTable<UserDirectoryItem>);
-    DDataTable<UserDirectoryItem> table() => tester.widget(finder);
-    final loadedRows = table().data;
+    final finder = find.byType(UsersPage);
+    List<UserDirectoryItem> rows() =>
+        tester.widget<UsersPage>(finder).data.items;
+    final loadedRows = rows();
     expect(loadedRows.length, greaterThanOrEqualTo(usersDirectoryPageSize));
     expect(loadedRows.length, lessThan(2 * usersDirectoryPageSize + 1));
 
@@ -172,8 +196,11 @@ void main() {
     expect(pageRequests, [null]);
     final error = find.text("Couldn't load the user directory.");
     expect(error, findsOneWidget);
-    expect(table().data, loadedRows);
-    final position = table().verticalScrollController!.position;
+    expect(rows(), loadedRows);
+    final position = tester
+        .widget<CustomScrollView>(find.byType(CustomScrollView))
+        .controller!
+        .position;
     position.jumpTo(position.maxScrollExtent);
     await tester.pumpAndSettle();
     expect(pageRequests, [null]);
@@ -186,7 +213,7 @@ void main() {
 
     expect(pageRequests.take(2), [null, null]);
     expect(
-      table().data.take(usersDirectoryPageSize).map((item) => item.id),
+      rows().take(usersDirectoryPageSize).map((item) => item.id),
       loadedRows.take(usersDirectoryPageSize).map((item) => item.id),
     );
     expect(error, findsNothing);

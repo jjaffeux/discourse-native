@@ -610,12 +610,10 @@ class _UsersPageState extends State<UsersPage> {
     );
     final groups = <String>{...data.groupNames, ?data.query.group}.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    return Row(
-      key: const ValueKey('users-toolbar'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (data.words.isNotEmpty) ...[
-          ConstrainedBox(
+    final phone = DControlStyle.isTouch(context);
+    final words = data.words.isEmpty
+        ? null
+        : ConstrainedBox(
             constraints: BoxConstraints(maxWidth: 128 * textScale),
             child: DButton(
               key: const ValueKey('users-search-words'),
@@ -632,86 +630,342 @@ class _UsersPageState extends State<UsersPage> {
               semanticLabel: '${context.l10n.clearSearch}: ${data.words}',
               onPressed: widget.onWordsCleared,
             ),
-          ),
-          const SizedBox(width: _controlGap),
+          );
+    final filters = <Widget>[
+      ValueListenableBuilder<String>(
+        valueListenable: _searchText,
+        builder: (context, text, _) => DDataTableFilterField(
+          key: const ValueKey('users-search'),
+          size: DControlSize.field,
+          maxWidth: phone ? 140 * textScale : double.infinity,
+          value: text,
+          hintText: context.l10n.filterUsers,
+          onChanged: _search,
+        ),
+      ),
+      DSelect<UserDirectoryPeriod>(
+        key: const ValueKey('users-period-filter'),
+        size: DControlSize.filter,
+        width: 88 * textScale,
+        value: data.query.period,
+        semanticLabel: context.l10n.activityPeriod,
+        triggerBuilder: phone
+            ? (context, state, _) => _phoneFilter(
+                state,
+                data.query.period.label,
+                context.l10n.activityPeriod,
+              )
+            : null,
+        enabled: widget.onPeriodChanged != null,
+        onChanged: (value) {
+          if (value != null) widget.onPeriodChanged?.call(value);
+        },
+        entries: [
+          for (final period in UserDirectoryPeriod.values.reversed)
+            DSelectItem(
+              value: period,
+              textValue: period.label,
+              child: Text(period.label),
+            ),
         ],
+      ),
+      DSelect<String>(
+        key: const ValueKey('users-group-filter'),
+        size: DControlSize.filter,
+        width: 96 * textScale,
+        value: data.query.group ?? _allGroups,
+        semanticLabel: context.l10n.filterByGroup,
+        triggerBuilder: phone
+            ? (context, state, _) => _phoneFilter(
+                state,
+                data.query.group ?? context.l10n.allGroups,
+                context.l10n.filterByGroup,
+              )
+            : null,
+        enabled: widget.onGroupChanged != null,
+        onChanged: (value) {
+          if (value == null) return;
+          widget.onGroupChanged?.call(value == _allGroups ? null : value);
+        },
+        entries: [
+          DSelectItem(
+            value: _allGroups,
+            textValue: context.l10n.allGroups,
+            child: Text(context.l10n.allGroups),
+          ),
+          for (final group in groups)
+            DSelectItem(value: group, textValue: group, child: Text(group)),
+        ],
+      ),
+    ];
+    final columnsToggle = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: 96 * textScale),
+      child: DDataTableColumnToggle<UserDirectoryItem>(
+        key: const ValueKey('users-columns'),
+        size: DControlSize.filter,
+        menuLabel: context.l10n.columns,
+        columns: phone ? columns.skip(2).toList() : columns,
+        hiddenColumnIds: _hiddenColumnIds,
+        onChanged: (hidden) =>
+            setState(() => _hiddenColumnIds = Set.of(hidden)),
+      ),
+    );
+    if (phone) {
+      return DScrollFadeScope(
+        horizontalExtent: 30,
+        child: DScrollArea(
+          key: const ValueKey('users-toolbar'),
+          axes: DScrollAxes.horizontal,
+          showScrollbar: false,
+          child: Row(
+            spacing: _controlGap,
+            children: [
+              ?words,
+              ...filters.skip(1),
+              _phoneSort(context, textScale),
+              columnsToggle,
+              filters.first,
+            ],
+          ),
+        ),
+      );
+    }
+    return Row(
+      key: const ValueKey('users-toolbar'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: _controlGap,
+      children: [
+        ?words,
         Expanded(
           child: _FilterRun(
             basis: 220 * textScale,
             grow: DPageHeaderHost.titlesInBarOf(context),
-            children: [
-              ValueListenableBuilder<String>(
-                valueListenable: _searchText,
-                builder: (context, text, _) => DDataTableFilterField(
-                  key: const ValueKey('users-search'),
-                  size: DControlSize.field,
-                  maxWidth: double.infinity,
-                  value: text,
-                  hintText: context.l10n.filterUsers,
-                  onChanged: _search,
-                ),
-              ),
-              DSelect<UserDirectoryPeriod>(
-                key: const ValueKey('users-period-filter'),
-                size: DControlSize.filter,
-                width: 88 * textScale,
-                value: data.query.period,
-                semanticLabel: context.l10n.activityPeriod,
-                enabled: widget.onPeriodChanged != null,
-                onChanged: (value) {
-                  if (value != null) widget.onPeriodChanged?.call(value);
-                },
-                entries: [
-                  for (final period in UserDirectoryPeriod.values.reversed)
-                    DSelectItem(
-                      value: period,
-                      textValue: period.label,
-                      child: Text(period.label),
-                    ),
-                ],
-              ),
-              DSelect<String>(
-                key: const ValueKey('users-group-filter'),
-                size: DControlSize.filter,
-                width: 96 * textScale,
-                value: data.query.group ?? _allGroups,
-                semanticLabel: context.l10n.filterByGroup,
-                enabled: widget.onGroupChanged != null,
-                onChanged: (value) {
-                  if (value == null) return;
-                  widget.onGroupChanged?.call(
-                    value == _allGroups ? null : value,
-                  );
-                },
-                entries: [
-                  DSelectItem(
-                    value: _allGroups,
-                    textValue: context.l10n.allGroups,
-                    child: Text(context.l10n.allGroups),
-                  ),
-                  for (final group in groups)
-                    DSelectItem(
-                      value: group,
-                      textValue: group,
-                      child: Text(group),
-                    ),
-                ],
-              ),
-            ],
+            children: filters,
           ),
         ),
-        const SizedBox(width: _controlGap),
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: 96 * textScale),
-          child: DDataTableColumnToggle<UserDirectoryItem>(
-            key: const ValueKey('users-columns'),
-            size: DControlSize.filter,
-            menuLabel: context.l10n.columns,
-            columns: columns,
-            hiddenColumnIds: _hiddenColumnIds,
-            onChanged: (hidden) =>
-                setState(() => _hiddenColumnIds = Set.of(hidden)),
+        columnsToggle,
+      ],
+    );
+  }
+
+  Widget _phoneFilter<T>(
+    DSelectTriggerState<T> state,
+    String value,
+    String label,
+  ) => DButton(
+    size: DButtonSize.filter,
+    shape: DButtonShape.pill,
+    variant: DButtonVariant.secondary,
+    label: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis),
+    semanticLabel: '$label, $value',
+    focusNode: state.focusNode,
+    hasPopup: true,
+    expanded: state.open,
+    onPressed: state.enabled ? state.toggle : null,
+  );
+
+  Widget _phoneSort(BuildContext context, double textScale) {
+    final strings = context.l10n;
+    final query = widget.data.query;
+    final entries = <String, (String, bool)>{
+      'username': (strings.username, true),
+      for (final column in widget.data.columns)
+        column.name: (
+          _columnLabel(context, widget.siteUrl, column),
+          column.type == UserDirectoryColumnType.userField,
+        ),
+    };
+    return DSelect<String>.controlled(
+      key: const ValueKey('users-sort'),
+      width: 136 * textScale,
+      size: DControlSize.filter,
+      value: entries.containsKey(query.order) ? query.order : null,
+      placeholder: strings.sort,
+      semanticLabel: strings.sort,
+      enabled: widget.onSortChanged != null,
+      entries: [
+        for (final entry in entries.entries)
+          DSelectItem(
+            value: entry.key,
+            textValue: entry.value.$1,
+            child: Text(entry.value.$1),
           ),
+      ],
+      triggerBuilder: (context, state, _) {
+        final field = entries[query.order]?.$1 ?? strings.sort;
+        return _phoneFilter(
+          state,
+          field,
+          query.ascending ? strings.sortAscending : strings.sortDescending,
+        );
+      },
+      onChanged: (order) {
+        if (order == null) return;
+        widget.onSortChanged?.call(
+          order,
+          order == query.order ? !query.ascending : entries[order]!.$2,
+        );
+      },
+    );
+  }
+
+  Widget _phoneRows(
+    BuildContext context,
+    DPageHeaderGeometry header,
+    Widget empty,
+  ) {
+    final data = widget.data;
+    final sorted = data.columns
+        .where((column) => column.name == data.query.order)
+        .firstOrNull;
+    return DScrollBar(
+      controller: _vertical,
+      child: CustomScrollView(
+        key: ValueKey((
+          'users-phone-rows',
+          widget.siteUrl,
+          data.currentUsername,
+          data.query,
+        )),
+        controller: _vertical,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(child: header.spacer),
+          if (data.items.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: empty),
+            )
+          else
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                0,
+                16,
+                DScrollChrome.bottomInsetOf(context),
+              ),
+              sliver: SliverList.separated(
+                itemCount: data.items.length,
+                separatorBuilder: (_, _) => const DSeparator(),
+                itemBuilder: (context, index) =>
+                    _phoneRow(context, data.items[index], sorted),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _phoneRow(
+    BuildContext context,
+    UserDirectoryItem item,
+    UserDirectoryColumn? sorted,
+  ) {
+    final user = item.user;
+    final theme = Theme.of(context);
+    final tokens = DTokens.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: tokens.mutedForeground,
+    );
+    final opener = UserCardOpenerScope.maybeOf(context);
+    final sortValue = sorted == null ? null : item.numericValueFor(sorted);
+    final stats = [
+      for (final column in widget.data.columns)
+        if (column != sorted &&
+            !_hiddenColumnIds.contains(_metricColumnId(column)))
+          if (item.valueFor(column) case final value? when !_isMissing(value))
+            column.type == UserDirectoryColumnType.userField
+                ? _formatValue(value, column, null)
+                : '${_formatValue(value, column, item.numericValueFor(column))} ${_columnLabel(context, widget.siteUrl, column)}',
+    ];
+    return DItem(
+      key: ValueKey('user-row-${user.username}'),
+      shape: DItemShape.fullWidth,
+      padding: const EdgeInsets.symmetric(vertical: DSpacing.md),
+      link: true,
+      onPressed: opener == null
+          ? null
+          : () => unawaited(
+              opener(
+                context: context,
+                username: user.username,
+                siteUrl: widget.siteUrl,
+              ),
+            ),
+      children: [
+        DItemContent(
+          alignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              spacing: DSpacing.md,
+              children: [
+                DAvatar(
+                  dimension: 34,
+                  decorative: true,
+                  child: AvatarImage(
+                    url: user.avatarUrl,
+                    size: 34,
+                    fallback: DAvatarFallback(
+                      child: Text(
+                        user.username.characters.firstOrNull?.toUpperCase() ??
+                            '?',
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DItemTitle(
+                        child: SearchText(
+                          user.name?.isNotEmpty == true
+                              ? user.name!
+                              : user.username,
+                        ),
+                      ),
+                      SearchText('@${user.username}', style: muted),
+                    ],
+                  ),
+                ),
+                if (sorted != null && sortValue != null)
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(_formatValue(sortValue, sorted, sortValue)),
+                        Text(
+                          _columnLabel(context, widget.siteUrl, sorted),
+                          style: muted,
+                        ),
+                        if (!widget.data.query.ascending &&
+                            sortValue >= 0 &&
+                            _metricCells[_metricColumnId(sorted)]!.maximum > 0)
+                          SizedBox(
+                            width: 66,
+                            height: 3,
+                            child: DChartBar(
+                              fraction:
+                                  sortValue.abs() /
+                                  _metricCells[_metricColumnId(sorted)]!
+                                      .maximum,
+                              color: tokens.primary,
+                              radius: 2,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            if (stats.isNotEmpty)
+              Text(
+                stats.join(' · '),
+                style: muted,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
         ),
       ],
     );
@@ -729,6 +983,17 @@ class _UsersPageState extends State<UsersPage> {
     _scheduleLoadMoreCheck();
     final columns = _columns(context);
     final tokens = DTokens.of(context);
+    final phone = DControlStyle.isTouch(context);
+    final empty = Text(
+      context.l10n.noUsersMatchFilter,
+      key: const ValueKey('users-empty'),
+      style: TextStyle(
+        fontSize: DiscourseTypography.compact,
+        color: Color.lerp(tokens.background, tokens.foreground, .5),
+      ),
+    );
+    final showRows =
+        phone && (data.items.isNotEmpty || data.loaded && error == null);
     final content = KeyedSubtree(
       key: const ValueKey('users-page'),
       child: DPageReadingLaneBox(
@@ -758,60 +1023,61 @@ class _UsersPageState extends State<UsersPage> {
                           ),
                         ),
                 ),
-          child: KeyedSubtree(
-            key: const ValueKey('users-table'),
-            child: error != null && data.items.isEmpty
-                ? _DirectoryError(
-                    key: const ValueKey('users-error'),
-                    icon: DIcons.triangleExclamation,
-                    title: context.l10n.directoryUnavailable,
-                    detail: error,
-                    onRetry: refresh,
-                  )
-                : !data.loaded && data.items.isEmpty
-                ? const DirectorySkeleton(
-                    key: ValueKey('users-loading'),
-                    kind: DirectorySkeletonKind.users,
-                  )
-                : DDataTable<UserDirectoryItem>(
-                    key: ValueKey((
-                      widget.siteUrl,
-                      data.currentUsername,
-                      data.query,
-                    )),
-                    variant: DDataTableVariant.directory,
-                    semanticLabel: context.l10n.users,
-                    data: data.items,
-                    columns: columns,
-                    rowId: (item) => item.id,
-                    operationMode: DDataTableOperationMode.manual,
-                    rowCount: data.totalRows,
-                    virtualized: true,
-                    scrollController: _horizontal,
-                    verticalScrollController: _vertical,
-                    empty: Text(
-                      context.l10n.noUsersMatchFilter,
-                      key: const ValueKey('users-empty'),
-                      style: TextStyle(
-                        fontSize: DiscourseTypography.compact,
-                        color: Color.lerp(
-                          tokens.background,
-                          tokens.foreground,
-                          .5,
+          bodyBuilder: showRows
+              ? (context, header) => _phoneRows(context, header, empty)
+              : null,
+          child: showRows
+              ? null
+              : KeyedSubtree(
+                  key: const ValueKey('users-table'),
+                  child: error != null && data.items.isEmpty
+                      ? _DirectoryError(
+                          key: const ValueKey('users-error'),
+                          icon: DIcons.triangleExclamation,
+                          title: context.l10n.directoryUnavailable,
+                          detail: error,
+                          onRetry: refresh,
+                        )
+                      : !data.loaded && data.items.isEmpty
+                      ? const DirectorySkeleton(
+                          key: ValueKey('users-loading'),
+                          kind: DirectorySkeletonKind.users,
+                        )
+                      : DDataTable<UserDirectoryItem>(
+                          key: ValueKey((
+                            widget.siteUrl,
+                            data.currentUsername,
+                            data.query,
+                          )),
+                          variant: DDataTableVariant.directory,
+                          semanticLabel: context.l10n.users,
+                          data: data.items,
+                          columns: columns,
+                          rowId: (item) => item.id,
+                          operationMode: DDataTableOperationMode.manual,
+                          rowCount: data.totalRows,
+                          virtualized: true,
+                          scrollController: _horizontal,
+                          verticalScrollController: _vertical,
+                          empty: empty,
+                          state: DDataTableState(
+                            hiddenColumnIds: _hiddenColumnIds,
+                          ),
+                          onStateChanged: (next) {
+                            if (setEquals(
+                              next.hiddenColumnIds,
+                              _hiddenColumnIds,
+                            )) {
+                              return;
+                            }
+                            setState(
+                              () => _hiddenColumnIds = Set.of(
+                                next.hiddenColumnIds,
+                              ),
+                            );
+                          },
                         ),
-                      ),
-                    ),
-                    state: DDataTableState(hiddenColumnIds: _hiddenColumnIds),
-                    onStateChanged: (next) {
-                      if (setEquals(next.hiddenColumnIds, _hiddenColumnIds)) {
-                        return;
-                      }
-                      setState(
-                        () => _hiddenColumnIds = Set.of(next.hiddenColumnIds),
-                      );
-                    },
-                  ),
-          ),
+                ),
         ),
       ),
     );
