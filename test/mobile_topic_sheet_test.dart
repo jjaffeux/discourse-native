@@ -491,7 +491,7 @@ void main() {
 
   for (final (width, largeText) in [(390.0, false), (320.0, true)]) {
     testWidgets(
-      'topic bottom content clears floating controls at $width with largeText=$largeText',
+      'topic bottom content clears the toolbar fade at $width with largeText=$largeText',
       (tester) async {
         tester.view.padding = const FakeViewPadding(top: 44, bottom: 34);
         tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 34);
@@ -531,12 +531,17 @@ void main() {
         final tools = find.byKey(const ValueKey('topic-header-tools'));
         expect(progress.hitTestable(), findsOneWidget);
         expect(tools.hitTestable(), findsOneWidget);
+        expect(_dock, findsNothing);
         final panel = tester.getRect(
           find.byKey(const ValueKey('topic-end-more-topics-panel')),
         );
         await _capture(tester, 'bottom-clearance-$width');
-        expect(panel.bottom, lessThanOrEqualTo(tester.getRect(progress).top));
-        expect(panel.bottom, lessThanOrEqualTo(tester.getRect(tools).top));
+        for (final control in [progress, tools]) {
+          expect(
+            tester.getTopLeft(control).dy - panel.bottom,
+            greaterThanOrEqualTo(44),
+          );
+        }
         expect(
           find.text('Suggested discussion 6').hitTestable(),
           findsOneWidget,

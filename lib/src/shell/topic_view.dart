@@ -242,6 +242,9 @@ double topicContextEyeline({
 class _TopicViewState extends State<TopicView>
     with WidgetsBindingObserver
     implements TopicReaderCommandGeometry {
+  // The mockup starts fading 32 points above the footer's 12-point top padding.
+  static const _topicBottomFadeExtent = 32.0 + 12.0;
+
   final Object _visibleTopicContextOwner = Object();
   late final TopicViewportCoordinator _viewport;
   late final TopicReaderGeometry _reader;
@@ -1999,6 +2002,9 @@ class _TopicViewState extends State<TopicView>
                   context,
                   controlsHeight ?? TopicCornerControls.heightOf(context),
                 );
+                if (controller.mobileNavigationEnabled) {
+                  bottom += _topicBottomFadeExtent;
+                }
                 final anchor = _openingScrollAnchor;
                 if (controller.mobileNavigationEnabled &&
                     anchor != null &&
@@ -2077,7 +2083,8 @@ class _TopicViewState extends State<TopicView>
             ? DScrollFadeScope(
                 topInset: () => header.visibleExtent,
                 bottomInset: _topicFootInset,
-                bottomExtent: 32,
+                bottomExtent: _topicBottomFadeExtent,
+                keepBottomFade: true,
                 repaint: Listenable.merge([header, _topicControlsHeight]),
                 child: postStream,
               )
