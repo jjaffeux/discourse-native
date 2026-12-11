@@ -34897,7 +34897,7 @@ const String cookingBundle = r'''// Discourse f18a1985b22e5d4c0a0fffd6f918121054
 
   // vendor/plugins/chat/assets/javascripts/lib/discourse-markdown/chat-html-inline.js
   init_environment();
-  var inline_names = ["kbd", "mark"];
+  var inline_names = ["kbd", "mark", "br"];
   var patterns = inline_names.join("|");
   var attr_name = "[a-zA-Z_:][a-zA-Z0-9:._-]*";
   var unquoted = "[^\"'=<>`\\x00-\\x20]+";

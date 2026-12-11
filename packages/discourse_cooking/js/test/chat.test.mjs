@@ -24,6 +24,10 @@ test('ordinary and bot dialects',()=>{
  assert.match(cook('<kbd onclick="bad()">K</kbd> <mark>M</mark>'),/<kbd>K<\/kbd> <mark>M<\/mark>/);
  assert.doesNotMatch(cook('[details=Title]Secret[/details]'),/<details/);
 });
+test('rich-editor table cells keep explicit line breaks', () => {
+ const table = '| Title |\n| --- |\n| First<br>Second |';
+ assert.match(cook(table), /<td>First<br>Second<\/td>/);
+});
 test('transcript nested chat dialect',()=>{
  const html=cook('[chat quote="Alice;1;2026-01-01T12:00:00Z" channel="General" channelId="2"]\n# Heading\n[/chat]',{}, {},'post');
  assert.match(html,/class="chat-transcript"/);assert.match(html,/<p># Heading<\/p>/);assert.match(html,/data-message-id="1"/);
