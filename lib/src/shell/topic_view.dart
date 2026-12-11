@@ -702,6 +702,26 @@ class _TopicViewState extends State<TopicView>
     _viewport.scheduleLook();
   }
 
+  double _topicFootInset() {
+    final controls = _topicControlsKey.currentContext?.findRenderObject();
+    final viewport = _scroll
+        ?.positions
+        .singleOrNull
+        ?.context
+        .notificationContext
+        ?.findRenderObject();
+    if (controls is! RenderBox ||
+        !controls.attached ||
+        !controls.hasSize ||
+        viewport is! RenderBox ||
+        !viewport.attached ||
+        !viewport.hasSize) {
+      return 0;
+    }
+    final bottom = viewport.localToGlobal(Offset(0, viewport.size.height)).dy;
+    return math.max(0, bottom - controls.localToGlobal(Offset.zero).dy);
+  }
+
   _PostBodyStaging _bodyStaging(BuildContext item, int postId) {
     // The item's own scrollable: the reader's controller can briefly be
     // attached to a second scroll view while a page moves.
@@ -1979,8 +1999,7 @@ class _TopicViewState extends State<TopicView>
                     (controller.mobileNavigationEnabled
                         ? DScrollChrome.bottomInsetOf(context)
                         : 0) +
-                    (controlsHeight ??
-                        TopicProgressButton.floatingHeightOf(context)) +
+                    (controlsHeight ?? TopicCornerControls.heightOf(context)) +
                     DSpacing.sm;
                 final anchor = _openingScrollAnchor;
                 if (controller.mobileNavigationEnabled &&
@@ -2056,7 +2075,20 @@ class _TopicViewState extends State<TopicView>
         loading: snapshot.loadingMore,
         hasMoreBefore: snapshot.hasEarlier,
         loadingBefore: snapshot.loadingEarlier,
-        child: postStream,
+        child: controller.mobileNavigationEnabled
+            ? DScrollFadeScope(
+                topInset: () => header.visibleExtent,
+                bottomInset: _topicFootInset,
+                bottomExtent: 32,
+                repaint: Listenable.merge([
+                  header,
+                  _topicControlsHeight,
+                  DScrollChrome.maybeOf(context),
+                  DMobileDockPeek.liftedOf(context),
+                ]),
+                child: postStream,
+              )
+            : postStream,
       );
       // Each mounted reader sees every key, in mount order. While another
       // tab's reader is active, this one declines post commands: answering
@@ -2109,6 +2141,86 @@ class _TopicViewState extends State<TopicView>
       siteUrl: siteUrl,
       topic: snapshot.topic!,
     );
+    final mobileNavigation = controller.mobileNavigationEnabled;
+    final progress = TopicChromeVisibility(
+      covered: _topicControlsCovered,
+      child: ListenableBuilder(
+        listenable: _viewportState.progressPositionListenable,
+        builder: (context, _) {
+          // The saved anchor positions the controls before the first viewport
+          // observation, including a history return.
+          final position =
+              _progressPosition ?? _initialProgressPosition(snapshot);
+          if (position == null || snapshot.progressTotal <= 1) {
+            return const SizedBox.shrink();
+          }
+          return TopicProgressPopover(
+            controller: controller,
+            position: position,
+            total: snapshot.progressTotal,
+            floating: true,
+            viewport: _viewport,
+          );
+        },
+      ),
+    );
+    final tools = mobileNavigation
+        ? TopicChromeVisibility(
+            covered: _topicControlsCovered,
+            child: TopicHeaderTools(
+              siteUrl: siteUrl,
+              topic: snapshot.topic!,
+              registry: widget.registry,
+              keepTopicListOpen: widget.keepTopicListOpen,
+            ),
+          )
+        : null;
+    Widget buildControls(BuildContext context, bool folded) {
+      final replyColors = DTokens.of(context).controlTheme.primary;
+      return NotificationListener<SizeChangedLayoutNotification>(
+        onNotification: (_) {
+          _scheduleLook();
+          return false;
+        },
+        child: SizeChangedLayoutNotifier(
+          key: _topicControlsKey,
+          child: RepaintBoundary(
+            child: tools == null
+                ? progress
+                : OverflowBar(
+                    alignment: MainAxisAlignment.spaceBetween,
+                    overflowAlignment: OverflowBarAlignment.end,
+                    spacing: DSpacing.sm,
+                    overflowSpacing: DSpacing.sm,
+                    children: [
+                      tools,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: DSpacing.sm,
+                        children: [
+                          if (snapshot.progressTotal > 1)
+                            Flexible(child: progress),
+                          if (folded && widget.canReply)
+                            DButton.iconOnly(
+                              key: const ValueKey('mobile-topic-reply'),
+                              onPressed: controller.openReply,
+                              icon: const DIcon(DIcons.reply),
+                              tooltip: context.l10n.reply,
+                              variant: DButtonVariant.primary,
+                              backgroundColor: replyColors.background,
+                              foregroundColor: replyColors.foreground,
+                              interactiveBackgroundColor: replyColors.hover,
+                              density: DButtonDensity.mobileDockAction,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
+
     Widget buildBody(DPageHeaderGeometry header) {
       _bindHeaderGeometry(header);
       final waitingForPosition = snapshot.loading && !_restored;
@@ -2119,64 +2231,8 @@ class _TopicViewState extends State<TopicView>
         lanePadding: readingLane.padding,
         overlays: [
           _buildFloatingDayOverlay(readingLane.padding, header),
-          if (controller.mobileNavigationEnabled || !context.isTouch)
-            TopicCornerControls(
-              height: TopicProgressButton.floatingHeightOf(context),
-              child: TopicChromeVisibility(
-                covered: _topicControlsCovered,
-                child: RepaintBoundary(
-                  child: ListenableBuilder(
-                    listenable: _viewportState.progressPositionListenable,
-                    builder: (context, _) {
-                      // The saved anchor positions the controls before the
-                      // first viewport observation, including a history return.
-                      final position =
-                          _progressPosition ??
-                          _initialProgressPosition(snapshot);
-                      if (position == null ||
-                          (!controller.mobileNavigationEnabled &&
-                              snapshot.progressTotal <= 1)) {
-                        return const SizedBox.shrink();
-                      }
-                      return NotificationListener<
-                        SizeChangedLayoutNotification
-                      >(
-                        onNotification: (_) {
-                          _scheduleLook();
-                          return false;
-                        },
-                        child: SizeChangedLayoutNotifier(
-                          key: _topicControlsKey,
-                          child: DReferenceTextScale(
-                            child: DControlWrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                if (controller.mobileNavigationEnabled)
-                                  TopicHeaderTools(
-                                    siteUrl: siteUrl,
-                                    topic: snapshot.topic!,
-                                    registry: widget.registry,
-                                    keepTopicListOpen: widget.keepTopicListOpen,
-                                  ),
-                                if (snapshot.progressTotal > 1)
-                                  TopicProgressPopover(
-                                    controller: controller,
-                                    position: position,
-                                    total: snapshot.progressTotal,
-                                    floating: true,
-                                    viewport: _viewport,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
+          if (mobileNavigation || !context.isTouch)
+            TopicCornerControls(builder: buildControls),
         ],
         footer: (controller.mobileNavigationEnabled || !context.isTouch)
             ? null

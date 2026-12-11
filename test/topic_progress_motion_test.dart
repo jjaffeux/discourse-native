@@ -12,7 +12,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'mobile_shell_test.dart' as fixture;
-import 'support/dock_corner.dart';
 import 'support/fakes.dart';
 import 'support/topic_post_list.dart';
 
@@ -115,7 +114,7 @@ void main() {
 
   for (final foot in [0.0, 34.0]) {
     for (final reduced in [false, true]) {
-      testWidgets('topic progress follows the tab bar in both directions '
+      testWidgets('topic progress settles beside Reply when the dock folds '
           '(flat, foot $foot, reduced motion: $reduced)', (tester) async {
         tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
             FakeAccessibilityFeatures(disableAnimations: reduced);
@@ -214,20 +213,16 @@ void main() {
           tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
           isTrue,
         );
-        final circle = tester.getRect(
-          find.byKey(const ValueKey('mobile-dock-surface')),
+        final reply = tester.getRect(
+          find.byKey(const ValueKey('mobile-topic-reply')),
         );
-        final topics = tester.getRect(
-          find.byKey(const ValueKey('mobile-dock-reveal')),
+        expect(lowered.center.dy, closeTo(reply.center.dy, .01));
+        expect(reply.left - lowered.right, closeTo(8, .01));
+        expect(viewport.right - reply.right, closeTo(12, .01));
+        expect(
+          viewport.bottom - reply.bottom,
+          closeTo(foot == 0 ? 12 : 30, .01),
         );
-        expect(lowered.center.dy, closeTo(topics.center.dy, .01));
-        expect(lowered.center.dy, closeTo(circle.center.dy, .01));
-        final corner = dockCornerAt(lowered.height, foot);
-        expect(viewport.right - lowered.right, closeTo(corner, .01));
-        final circleCorner = dockCornerAt(circle.height, foot);
-        expect(circleCorner, closeTo(foot == 0 ? 6 : 12.98, .01));
-        expect(circle.left, closeTo(circleCorner, .01));
-        expect(viewport.bottom - circle.bottom, closeTo(circleCorner, .01));
         expect(lowered.bottom, greaterThan(initial.bottom));
         expect(lowered.size, initial.size);
         await _capture(tester, '$captureName-collapsed');

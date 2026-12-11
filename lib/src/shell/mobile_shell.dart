@@ -654,25 +654,38 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                   ),
                 );
               }
-              return ForumSidebarTheme(
-                child: Padding(
-                  padding: geometry.margin.add(EdgeInsets.only(top: parked)),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) => _buildBottomBar(
-                      context,
-                      constraints,
-                      geometry: geometry,
-                      destinations: places,
-                      selected: selected,
-                      instance: instance,
-                      showReply: showReply,
-                      showNewMessage: showNewMessage,
-                      panelAction: panelAction,
-                      showNewTopic: showNewTopic,
-                      shell: shell,
-                      placeOrder: placeOrder,
-                      hideDestinations: hidden,
-                      readerOpen: pageSheetOpen,
+              final showTopicFoot =
+                  hidden &&
+                  !sidebarOpen &&
+                  pageSheetOpen &&
+                  route?.isTopic == true;
+              // The reader supplies the folded row. Keep the dock mounted so
+              // its peek and toast controller can still reveal navigation.
+              return Visibility(
+                visible: !showTopicFoot,
+                maintainState: true,
+                maintainAnimation: true,
+                maintainSize: true,
+                child: ForumSidebarTheme(
+                  child: Padding(
+                    padding: geometry.margin.add(EdgeInsets.only(top: parked)),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => _buildBottomBar(
+                        context,
+                        constraints,
+                        geometry: geometry,
+                        destinations: places,
+                        selected: selected,
+                        instance: instance,
+                        showReply: showReply && !showTopicFoot,
+                        showNewMessage: showNewMessage,
+                        panelAction: panelAction,
+                        showNewTopic: showNewTopic,
+                        shell: shell,
+                        placeOrder: placeOrder,
+                        hideDestinations: hidden,
+                        readerOpen: pageSheetOpen,
+                      ),
                     ),
                   ),
                 ),

@@ -2405,6 +2405,11 @@ void main() {
           interfaceFont: ForumFont.lato,
         ),
       );
+      await shell.forumSettings.setThemes(
+        _site,
+        ForumThemePreferences.preset('dracula'),
+      );
+      await shell.forumSettings.setThemeMode(_site, AppThemeMode.dark);
       await tester.pumpAndSettle();
     }
     Future<void> capture(String name) => _captureChrome(tester, name);
@@ -2469,7 +2474,7 @@ void main() {
     );
     expect(
       find.byKey(const ValueKey('mobile-dock-reveal')).hitTestable(),
-      findsOneWidget,
+      findsNothing,
     );
     final controller = tester.widget<CustomScrollView>(list).controller!;
     final offset = controller.offset;
@@ -2486,17 +2491,16 @@ void main() {
           .hitTestable(),
       findsOneWidget,
     );
-    final foldedDock = tester.getRect(
-      find.byKey(const ValueKey('mobile-dock-surface')),
-    );
     final progress = tester.getRect(
       find.byKey(const ValueKey('topic-progress-button')),
     );
-    expect(foldedDock.size, const Size(48, 48));
-    expect(progress.height, 48);
-    expect(progress.center.dy, closeTo(foldedDock.center.dy, .01));
+    final reply = tester.getRect(
+      find.byKey(const ValueKey('mobile-topic-reply')),
+    );
+    expect(progress.height, 50);
+    expect(progress.center.dy, closeTo(reply.center.dy, .01));
     await capture('reader-folded');
-    await tester.tap(find.byKey(const ValueKey('mobile-dock-reveal')));
+    DScrollChrome.maybeOf(tester.element(reader))!.revealNavigation();
     if (const bool.fromEnvironment('captureMobileChrome')) {
       for (var frame = 0; frame < 24; frame++) {
         await tester.pump(const Duration(milliseconds: 33));

@@ -44,6 +44,7 @@ class TopicBookmarkButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = ShellScope.read(context);
+    final iconSize = density == DButtonDensity.mobileDockAction ? 15.0 : null;
     final icon = busy
         ? const DSpinner()
         : DIcon(
@@ -52,6 +53,7 @@ class TopicBookmarkButton extends StatelessWidget {
                 : topic.hasBookmarks
                 ? DIcons.bookmark
                 : DIcons.farBookmark,
+            size: iconSize,
           );
     final tooltip = topic.hasBookmarks
         ? context.l10n.manageTopicBookmark(topic.bookmarks.length)
@@ -749,70 +751,73 @@ class _TopicActionsButtonState extends State<TopicActionsButton> {
   bool Function()? _openCurrent;
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => _withTopicMenuChanges(context, widget.siteUrl, widget.topic, (context) {
-    final status = TopicStatusButton(
-      siteUrl: widget.siteUrl,
-      topic: widget.topic,
-      topicFlags: widget.topicFlags,
-    );
-    final current = _openCurrent ?? _currentCheck(this.context, widget.siteUrl);
-    final baseItems = _ruledGroups([
-      for (final actions in widget.sectionActions)
-        _topicMenuItems(this.context, actions, current),
-      status._moreItems(context, current),
-      ...status._menuGroups(context),
-    ]);
-    final items = _ruledGroups([
-      if (current())
-        _pluginTopicMenuItems(
-          this.context,
-          widget.siteUrl,
-          widget.topic,
-          current,
-        ),
-      _openItems ?? baseItems,
-    ]);
-    return ShellSelector<bool>(
-      select: status._busy,
-      builder: (context, busy, _) => DDropdownMenu(
-        sheetOnMobile: true,
-        mobileSheetVariant: DSheetVariant.adaptiveMenu,
-        onOpenChange: (open, _) => setState(() {
-          _openItems = open ? baseItems : null;
-          _openCurrent = open ? current : null;
-        }),
-        content: DDropdownMenuContent(
-          width: 224,
-          semanticLabel: context.l10n.topicActionsMenu,
-          highlightInitialFocus: false,
-          padding: DControlStyle.isTouch(context)
-              ? const EdgeInsets.fromLTRB(8, 0, 8, 8)
-              : DInsets.menu,
-          children: items,
-        ),
-        child: DDropdownMenuTrigger(
-          builder: (context, state) => DButton.iconOnly(
-            key: const ValueKey('topic-more-actions'),
-            focusNode: state.focusNode,
-            hasPopup: true,
-            expanded: state.open,
-            loading: busy,
-            onPressed: busy ? null : state.toggle,
-            variant: DButtonVariant.tool,
-            size: widget.floating ? DButtonSize.floating : DButtonSize.filter,
-            backgroundColor: widget.floating
-                ? DTokens.of(context).wellFill
-                : null,
-            tooltip: context.l10n.topicActionsMenu,
-            // Upright, as a menu of more stands on a phone.
-            icon: const DIcon(DIcons.ellipsisVertical),
+  Widget build(BuildContext context) =>
+      _withTopicMenuChanges(context, widget.siteUrl, widget.topic, (context) {
+        final status = TopicStatusButton(
+          siteUrl: widget.siteUrl,
+          topic: widget.topic,
+          topicFlags: widget.topicFlags,
+        );
+        final current =
+            _openCurrent ?? _currentCheck(this.context, widget.siteUrl);
+        final baseItems = _ruledGroups([
+          for (final actions in widget.sectionActions)
+            _topicMenuItems(this.context, actions, current),
+          status._moreItems(context, current),
+          ...status._menuGroups(context),
+        ]);
+        final items = _ruledGroups([
+          if (current())
+            _pluginTopicMenuItems(
+              this.context,
+              widget.siteUrl,
+              widget.topic,
+              current,
+            ),
+          _openItems ?? baseItems,
+        ]);
+        return ShellSelector<bool>(
+          select: status._busy,
+          builder: (context, busy, _) => DDropdownMenu(
+            sheetOnMobile: true,
+            mobileSheetVariant: DSheetVariant.adaptiveMenu,
+            onOpenChange: (open, _) => setState(() {
+              _openItems = open ? baseItems : null;
+              _openCurrent = open ? current : null;
+            }),
+            content: DDropdownMenuContent(
+              width: 224,
+              semanticLabel: context.l10n.topicActionsMenu,
+              highlightInitialFocus: false,
+              padding: DControlStyle.isTouch(context)
+                  ? const EdgeInsets.fromLTRB(8, 0, 8, 8)
+                  : DInsets.menu,
+              children: items,
+            ),
+            child: DDropdownMenuTrigger(
+              builder: (context, state) => DButton.iconOnly(
+                key: const ValueKey('topic-more-actions'),
+                focusNode: state.focusNode,
+                hasPopup: true,
+                expanded: state.open,
+                loading: busy,
+                onPressed: busy ? null : state.toggle,
+                variant: DButtonVariant.tool,
+                size: DButtonSize.filter,
+                density: widget.floating
+                    ? DButtonDensity.mobileDockAction
+                    : DButtonDensity.standard,
+                tooltip: context.l10n.topicActionsMenu,
+                // Upright, as a menu of more stands on a phone.
+                icon: DIcon(
+                  DIcons.ellipsisVertical,
+                  size: widget.floating ? 15 : null,
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
-    );
-  });
+        );
+      });
 }
 
 /// The disabled [TopicStatusButton] shown while its topic loads, so the
@@ -876,18 +881,23 @@ class TopicNotificationLevelButton extends StatelessWidget {
   final Key buttonKey;
 
   static List<DNotificationLevelOption<TopicNotificationLevel>> _options(
-    DButtonSize size,
+    DButtonDensity density,
   ) {
-    final plainBell = size == DButtonSize.floating
-        ? const DIcon(DIcons.farBell)
-        : const DIcon(DIcons.bell);
+    final atFoot = density == DButtonDensity.mobileDockAction;
+    Widget icon(DIconData data) => atFoot
+        ? Builder(
+            builder: (context) =>
+                DIcon(data, size: DPhoneSheet.contains(context) ? null : 15),
+          )
+        : DIcon(data);
+    final plainBell = icon(atFoot ? DIcons.farBell : DIcons.bell);
     return [
       DNotificationLevelOption(
         value: TopicNotificationLevel.watching,
         emphasized: true,
         label: appL10n.watching,
         description: appL10n.everyReplyAndUnreadCount,
-        icon: const DIcon(DNativeIcons.bellRing),
+        icon: icon(DNativeIcons.bellRing),
       ),
       DNotificationLevelOption(
         value: TopicNotificationLevel.tracking,
@@ -906,7 +916,7 @@ class TopicNotificationLevelButton extends StatelessWidget {
         value: TopicNotificationLevel.muted,
         label: appL10n.muted,
         description: appL10n.noNotificationsHiddenFromLatest,
-        icon: const DIcon(DNativeIcons.bellOff),
+        icon: icon(DNativeIcons.bellOff),
       ),
     ];
   }
@@ -928,7 +938,7 @@ class TopicNotificationLevelButton extends StatelessWidget {
           size: size,
           density: density,
           value: topic.notificationLevel,
-          options: _options(size),
+          options: _options(density),
           onChanged: (level) {
             // Account replacement can precede the anchor's next rebuild.
             if (!lease.isCurrent) return;
@@ -964,7 +974,7 @@ class TopicNotificationLevelPlaceholder extends StatelessWidget {
         size: size,
         density: density,
         value: TopicNotificationLevel.normal,
-        options: TopicNotificationLevelButton._options(size),
+        options: TopicNotificationLevelButton._options(density),
         onChanged: null,
       );
 }

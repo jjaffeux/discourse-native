@@ -1,16 +1,19 @@
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/topic.dart';
+import 'package:discourse_native/src/ui/foundation/control_artwork.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'mobile_shell_test.dart' as fixture;
+import 'support/button_surface.dart';
 import 'support/fakes.dart';
 import 'support/topic_post_list.dart';
 
 void main() {
   testWidgets(
-    'topic footer aligns with collapsed Topics at both safe-area insets',
+    'folded topic footer spreads its actions across one safe-area row',
     (tester) async {
       for (final foot in [0.0, 48.0]) {
         tester.view.padding = FakeViewPadding(top: 24, bottom: foot);
@@ -46,23 +49,53 @@ void main() {
           tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
           isTrue,
         );
-        final topics = tester.getRect(
-          find.byKey(const ValueKey('mobile-dock-reveal')),
+        expect(
+          find.byKey(const ValueKey('mobile-dock-reveal')).hitTestable(),
+          findsNothing,
         );
-        for (final key in [
+        final keys = [
           'topic-header-bookmark-button',
           'topic-header-notification-button',
           'topic-more-actions',
           'topic-progress-button',
-        ]) {
+          'mobile-topic-reply',
+        ];
+        final bounds = keys.map((key) {
           final control = find.byKey(ValueKey(key));
           expect(control.hitTestable(), findsOneWidget);
-          expect(
-            tester.getCenter(control).dy,
-            closeTo(topics.center.dy, .01),
-            reason: '$key shares the collapsed Topics center at inset $foot',
+          return tester.getRect(
+            find.descendant(
+              of: control,
+              matching: find.byType(DControlArtwork),
+            ),
           );
+        }).toList();
+        final [bookmark, bell, more, progress, reply] = bounds;
+        final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+        expect(bookmark.left, 12);
+        expect(bell.left, bookmark.right);
+        expect(more.left - bell.right, 8);
+        expect(progress.left - more.right, greaterThan(8));
+        expect(reply.left - progress.right, 8);
+        expect(reply.right, screen.width - 12);
+        // Android reserves its system navigation inset outside the reader.
+        final bottomInset = defaultTargetPlatform == TargetPlatform.android
+            ? foot + 12
+            : (foot == 0 ? 12 : 30);
+        expect(screen.height - reply.bottom, bottomInset);
+        for (final rect in bounds) {
+          expect(rect.height, 50);
+          expect(rect.center.dy, reply.center.dy);
         }
+        final replyButton = find.byKey(const ValueKey('mobile-topic-reply'));
+        expect(
+          buttonSurface(tester, of: replyButton).color,
+          DTokens.of(tester.element(replyButton)).primary,
+        );
+        await tester.tap(replyButton);
+        await tester.pumpAndSettle();
+        expect(shell.visibleComposer, isNotNull);
+        expect(shell.currentContent?.topicId, 7);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();

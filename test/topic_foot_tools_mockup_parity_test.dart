@@ -70,28 +70,19 @@ void main() {
       tester.getRect(surface(bookmark)).right,
     );
 
-    // The pill's ends stand further in, so each glyph looks centred in the
-    // curve: the bookmark 15 from the pill's start, the level 12 from its
-    // part's start and 15 from the pill's end, at the reference's 40 at
-    // least.
+    // Both glyphs are centred in equal halves of the shared pill.
     Rect glyph(Finder control) => tester.getRect(
       find.descendant(of: control, matching: find.byType(DIcon)).first,
     );
-    expect(glyph(bookmark).left - tester.getRect(surface(bookmark)).left, 15);
-    expect(tester.getRect(surface(bookmark)).size, const Size(40, 40));
-    final levelSurface = tester.getRect(surface(level));
-    expect(glyph(level).left - levelSurface.left, 12);
-    expect(levelSurface.height, 40);
-    expect(
-      levelSurface.width,
-      moreOrLessEquals(
-        (12 + glyph(level).width + 15).clamp(40, double.infinity),
-      ),
-    );
+    for (final control in [bookmark, level]) {
+      final bounds = tester.getRect(surface(control));
+      expect(bounds.size, const Size(50, 50));
+      expect(glyph(control).center, bounds.center);
+    }
 
     // The menu of more is a circle of its own, its ellipsis upright.
     expect(icons(tester, more), [DIcons.ellipsisVertical]);
-    expect(tester.getRect(surface(more)).size, const Size(40, 40));
+    expect(tester.getRect(surface(more)).size, const Size(50, 50));
     expect(find.descendant(of: pill, matching: more), findsNothing);
     for (final icon in [bookmark, level, more]) {
       expect(
@@ -102,23 +93,14 @@ void main() {
       );
     }
 
-    // Where you are is a pill as tall as the dock's circle, 18 in at either
-    // side, and the tools stand centred on it.
+    // The count uses the same height as the tools, with 16 in on each side.
     final countPill = tester.getRect(surface(progress));
-    expect(countPill.height, 48);
+    expect(countPill.height, 50);
     final countText = tester.getRect(
       find.descendant(of: progress, matching: find.byType(TopicPostCount)),
     );
-    expect(
-      countPill.height,
-      moreOrLessEquals(
-        DMobileDockGeometry.of(
-          tester.element(find.byKey(const ValueKey('mobile-bottom-bar'))),
-        ).circle,
-      ),
-    );
-    expect(countText.left - countPill.left, moreOrLessEquals(18));
-    expect(countPill.right - countText.right, moreOrLessEquals(18));
+    expect(countText.left - countPill.left, moreOrLessEquals(16));
+    expect(countPill.right - countText.right, moreOrLessEquals(16));
     for (final tool in [bookmark, more]) {
       expect(
         tester.getRect(surface(tool)).center.dy,
@@ -142,7 +124,7 @@ void main() {
     expect(span.style!.fontWeight, FontWeight.w700);
     final total = span.children!.single as TextSpan;
     expect(total.style!.fontSize, 13);
-    expect(total.style!.fontWeight, FontWeight.w400);
+    expect(total.style!.fontWeight, FontWeight.w600);
     expect(total.style!.color, isNot(span.style!.color));
     expect(
       text.text.style!.fontFeatures,

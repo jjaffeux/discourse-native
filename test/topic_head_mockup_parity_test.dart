@@ -218,11 +218,11 @@ void main() {
         find.byKey(const ValueKey('topic-header-taxonomy')),
       );
       expect(line.left, 16);
-      expect(tools.left, greaterThanOrEqualTo(8));
+      expect(tools.left, 12);
       final progress = tester.getRect(
         find.byKey(const ValueKey('topic-progress-button')),
       );
-      expect(progress.left - tools.right, closeTo(8, .001));
+      expect(progress.left - tools.right, greaterThan(8));
       expect(progress.center.dy, tools.center.dy);
       final shown = _tags.where((t) => _tag(t.name).evaluate().isNotEmpty);
       expect(
@@ -294,78 +294,59 @@ void main() {
     variant: _platforms,
   );
 
-  testWidgets(
-    'taxonomy pills keep the light fill while floating tools use the well fill',
-    (tester) async {
-      await _openTopic(tester);
-      final context = tester.element(_actions);
-      final tokens = DTokens.of(context);
-      final scaler = MediaQuery.textScalerOf(context);
-      final fill = tokens.foreground.withValues(alpha: .05);
-      expect(DControlStyle.height(DControlSize.filter, context: context), 36);
-      expect(DControlStyle.fontSize(DControlSize.filter, context: context), 14);
-      final height = DControlStyle.scaledHeight(
-        DControlSize.filter,
-        scaler,
-        context: context,
+  testWidgets('taxonomy and floating topic tools use the same quiet fill', (
+    tester,
+  ) async {
+    await _openTopic(tester);
+    final context = tester.element(_actions);
+    final tokens = DTokens.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final fill = tokens.foreground.withValues(alpha: .05);
+    expect(DControlStyle.height(DControlSize.filter, context: context), 36);
+    expect(DControlStyle.fontSize(DControlSize.filter, context: context), 14);
+    final height = DControlStyle.scaledHeight(
+      DControlSize.filter,
+      scaler,
+      context: context,
+    );
+    await tester.tap(_moreTags);
+    await tester.pumpAndSettle();
+    for (final control in [_actions, _tag(_tags.first.name)]) {
+      final surface = buttonSurface(tester, of: control);
+      expect(surface.color, fill);
+      expect(surface.borderColor, Colors.transparent);
+      // A pill: the corner is the whole of half the height.
+      expect(surface.borderRadius.topLeft.x, greaterThanOrEqualTo(height / 2));
+      expect(
+        tester.getSize(_surface(control)).height,
+        control == _actions ? 50 : height,
       );
-      await tester.tap(_moreTags);
-      await tester.pumpAndSettle();
-      for (final control in [_actions, _tag(_tags.first.name)]) {
-        final surface = buttonSurface(tester, of: control);
-        expect(surface.color, control == _actions ? tokens.wellFill : fill);
-        expect(surface.borderColor, Colors.transparent);
-        // A pill: the corner is the whole of half the height.
-        expect(
-          surface.borderRadius.topLeft.x,
-          greaterThanOrEqualTo(height / 2),
-        );
-        expect(
-          tester.getSize(_surface(control)).height,
-          control == _actions ? 40 : height,
-        );
-      }
-      final own = buttonSurface(tester, of: _ownCategory);
-      expect(own.borderColor, Colors.transparent);
-      expect(own.borderRadius.topLeft.x, greaterThanOrEqualTo(height / 2));
+    }
+    final own = buttonSurface(tester, of: _ownCategory);
+    expect(own.borderColor, Colors.transparent);
+    expect(own.borderRadius.topLeft.x, greaterThanOrEqualTo(height / 2));
 
-      // Bookmark and bell share one pill, split by the fill at 12%.
-      final bookmark = find.byKey(
-        const ValueKey('topic-header-bookmark-button'),
-      );
-      final bell = find.byKey(
-        const ValueKey('topic-header-notification-button'),
-      );
-      final group = find.ancestor(
-        of: bookmark,
-        matching: find.byType(DButtonGroup),
-      );
-      final pill = find
-          .descendant(of: group, matching: find.byType(DecoratedBox))
-          .first;
-      final decoration = tester.widget<DecoratedBox>(pill).decoration;
-      expect(decoration, isA<BoxDecoration>());
-      expect((decoration as BoxDecoration).color, tokens.wellFill);
-      expect(buttonSurface(tester, of: bookmark).color, Colors.transparent);
-      final split = find
-          .ancestor(of: bell, matching: find.byType(CustomPaint))
-          .first;
-      final splitHeight = tester.getSize(split).height;
-      expect(
-        tester.renderObject(split),
-        paints..rect(
-          rect: Rect.fromLTWH(0, 1, 1, splitHeight - 2),
-          color: tokens.foreground.withValues(alpha: .12),
-        ),
-      );
-      expect(
-        tester.getRect(_surface(bookmark)).right,
-        tester.getRect(_surface(bell)).left,
-      );
-      expect(tester.takeException(), isNull);
-    },
-    variant: _platforms,
-  );
+    // Bookmark and bell share one quiet pill.
+    final bookmark = find.byKey(const ValueKey('topic-header-bookmark-button'));
+    final bell = find.byKey(const ValueKey('topic-header-notification-button'));
+    final group = find.ancestor(
+      of: bookmark,
+      matching: find.byType(DButtonGroup),
+    );
+    final pill = find
+        .descendant(of: group, matching: find.byType(DecoratedBox))
+        .first;
+    final decoration = tester.widget<DecoratedBox>(pill).decoration;
+    expect(decoration, isA<BoxDecoration>());
+    expect((decoration as BoxDecoration).color, fill);
+    expect(buttonSurface(tester, of: bookmark).color, Colors.transparent);
+    expect(buttonSurface(tester, of: bell).color, Colors.transparent);
+    expect(
+      tester.getRect(_surface(bookmark)).right,
+      tester.getRect(_surface(bell)).left,
+    );
+    expect(tester.takeException(), isNull);
+  }, variant: _platforms);
 
   testWidgets('a phone gathers the topic and staff in one sheet', (
     tester,

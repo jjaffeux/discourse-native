@@ -876,54 +876,60 @@ class _TopicHeaderTaxonomy extends StatelessWidget {
       Widget head(BuildContext context) {
         final instance = shell.instanceFor(siteUrl);
         final sections = registry.topicProperties(context, siteUrl, topic);
+        final toolDensity = floating
+            ? DButtonDensity.mobileDockAction
+            : DButtonDensity.standard;
         bool gathered(TopicPropertySection section) =>
             mobile && section.actions.isNotEmpty;
         final headerSections = sections.where((section) => !gathered(section));
-        final toolChildren = <Widget>[
-          if (instance?.user != null ||
-              instance?.isConnected == true ||
-              headerSections.isNotEmpty)
-            DButtonGroup.tool(
-              backgroundColor: floating ? DTokens.of(context).wellFill : null,
-              semanticLabel: context.l10n.topicActionsMenu,
-              children: [
-                if (instance?.user != null)
-                  TopicBookmarkButton(
-                    siteUrl: siteUrl,
-                    topic: topic,
-                    busy: shell.bookmarkWriteInFlight(
-                      siteUrl: siteUrl,
-                      topicId: topic.id,
-                      targetType: BookmarkTargetType.topic,
-                      targetId: topic.id,
-                    ),
-                    variant: DButtonVariant.tool,
-                    size: floating ? DButtonSize.floating : DButtonSize.filter,
-                    buttonKey: const ValueKey('topic-header-bookmark-button'),
-                  ),
-                if (instance?.isConnected == true)
-                  TopicNotificationLevelButton(
-                    siteUrl: siteUrl,
-                    topic: topic,
-                    variant: DButtonVariant.tool,
-                    size: floating ? DButtonSize.floating : DButtonSize.filter,
-                    buttonKey: const ValueKey(
-                      'topic-header-notification-button',
-                    ),
-                  ),
-                for (final section in headerSections)
-                  _TopicPropertyPopover(
-                    key: ValueKey(('topic-header-property', section.label)),
-                    siteUrl: siteUrl,
-                    topicId: topic.id,
-                    section: section,
-                    registry: registry,
-                    compact: true,
-                    floating: floating,
-                    navigationRevision: state.navigationRevision,
-                  ),
-              ],
+        final groupedTools = <Widget>[
+          if (instance?.user != null)
+            TopicBookmarkButton(
+              siteUrl: siteUrl,
+              topic: topic,
+              busy: shell.bookmarkWriteInFlight(
+                siteUrl: siteUrl,
+                topicId: topic.id,
+                targetType: BookmarkTargetType.topic,
+                targetId: topic.id,
+              ),
+              variant: DButtonVariant.tool,
+              size: DButtonSize.filter,
+              density: toolDensity,
+              buttonKey: const ValueKey('topic-header-bookmark-button'),
             ),
+          if (instance?.isConnected == true)
+            TopicNotificationLevelButton(
+              siteUrl: siteUrl,
+              topic: topic,
+              variant: DButtonVariant.tool,
+              size: DButtonSize.filter,
+              density: toolDensity,
+              buttonKey: const ValueKey('topic-header-notification-button'),
+            ),
+          for (final section in headerSections)
+            _TopicPropertyPopover(
+              key: ValueKey(('topic-header-property', section.label)),
+              siteUrl: siteUrl,
+              topicId: topic.id,
+              section: section,
+              registry: registry,
+              compact: true,
+              floating: floating,
+              navigationRevision: state.navigationRevision,
+            ),
+        ];
+        final toolChildren = <Widget>[
+          if (groupedTools.isNotEmpty)
+            floating
+                ? DButtonGroup.quiet(
+                    semanticLabel: context.l10n.topicActionsMenu,
+                    children: groupedTools,
+                  )
+                : DButtonGroup.tool(
+                    semanticLabel: context.l10n.topicActionsMenu,
+                    children: groupedTools,
+                  ),
           if (mobile &&
               topic.privateMessage &&
               instance?.isConnected == true &&
@@ -1362,11 +1368,17 @@ class _TopicPropertyPopoverState extends State<_TopicPropertyPopover> {
     if (widget.compact) {
       final action = section.compactAction;
       final onSelected = action?.onSelected;
+      final icon = action?.icon ?? const DIcon(DIcons.ellipsis);
       return DButton.iconOnly(
         key: action?.key,
-        icon: action?.icon ?? const DIcon(DIcons.ellipsis),
+        icon: widget.floating
+            ? IconTheme.merge(data: const IconThemeData(size: 15), child: icon)
+            : icon,
         tooltip: action?.label ?? section.label,
-        size: widget.floating ? DButtonSize.floating : DButtonSize.filter,
+        size: DButtonSize.filter,
+        density: widget.floating
+            ? DButtonDensity.mobileDockAction
+            : DButtonDensity.standard,
         variant: DButtonVariant.tool,
         hasPopup: onSelected == null,
         expanded: onSelected == null && expanded,

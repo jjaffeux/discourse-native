@@ -13,7 +13,6 @@ import 'platform.dart';
 import 'post_plain_text.dart';
 import 'shell_controller.dart';
 import 'stream_day_separator.dart';
-import 'topic_corner_controls.dart';
 import 'topic_viewport_coordinator.dart';
 
 class TopicProgressButton extends StatelessWidget {
@@ -34,12 +33,6 @@ class TopicProgressButton extends StatelessWidget {
   final bool? expanded;
   final bool floating;
 
-  /// The floating control's height, for whoever settles it into a corner:
-  /// on a phone, the dock's circle, which the foot's row is as tall as.
-  static double floatingHeightOf(BuildContext context) => context.isTouch
-      ? DMobileDockGeometry.circleOf(context)
-      : TopicCornerControls.heightOf(context);
-
   @override
   Widget build(BuildContext context) {
     final boundedTotal = total < 1 ? 1 : total;
@@ -50,16 +43,16 @@ class TopicProgressButton extends StatelessWidget {
       key: const ValueKey('topic-progress-button'),
       variant: mobile ? DButtonVariant.tool : DButtonVariant.outline,
       density: mobile
-          ? DButtonDensity.dockRound
+          ? DButtonDensity.mobileDockAction
           : floating
           ? DButtonDensity.floatingDate
           : DButtonDensity.standard,
       size: mobile ? DButtonSize.floating : DButtonSize.chip,
       shape: DButtonShape.pill,
-      backgroundColor: mobile ? DTokens.of(context).wellFill : chip.background,
-      interactiveBackgroundColor: chip.hover,
-      foregroundColor: chip.foreground,
-      borderColor: mobile ? Colors.transparent : chip.border,
+      backgroundColor: mobile ? null : chip.background,
+      interactiveBackgroundColor: mobile ? null : chip.hover,
+      foregroundColor: mobile ? null : chip.foreground,
+      borderColor: mobile ? null : chip.border,
       onPressed: onPressed,
       focusNode: focusNode,
       expanded: expanded ?? false,
@@ -69,13 +62,19 @@ class TopicProgressButton extends StatelessWidget {
         (boundedPosition).toString(),
         (boundedTotal).toString(),
       ),
-      label: FittedBox(
-        fit: BoxFit.scaleDown,
-        // Set solid, so the larger figure keeps to the control's height.
-        child: TopicPostCount(
-          position: boundedPosition,
-          total: boundedTotal,
-          height: 1,
+      label: Padding(
+        padding: mobile
+            ? const EdgeInsets.symmetric(horizontal: 6)
+            : EdgeInsets.zero,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          // Set solid, so the larger figure keeps to the control's height.
+          child: TopicPostCount(
+            position: boundedPosition,
+            total: boundedTotal,
+            height: 1,
+            totalWeight: mobile ? FontWeight.w600 : FontWeight.w400,
+          ),
         ),
       ),
     );
@@ -91,11 +90,13 @@ class TopicPostCount extends StatelessWidget {
     required this.position,
     required this.total,
     this.height,
+    this.totalWeight = FontWeight.w400,
   });
 
   final int position;
   final int total;
   final double? height;
+  final FontWeight totalWeight;
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +115,7 @@ class TopicPostCount extends StatelessWidget {
             style: TextStyle(
               color: Color.lerp(tokens.background, tokens.foreground, .50),
               fontSize: DiscourseTypography.control,
-              fontWeight: FontWeight.w400,
+              fontWeight: totalWeight,
             ),
           ),
         ],

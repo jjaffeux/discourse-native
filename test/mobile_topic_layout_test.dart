@@ -240,9 +240,8 @@ void main() {
     // One actions button holds staff's tools on a phone.
     expect(find.byKey(const ValueKey('topic-status-button')), findsNothing);
     for (final control in [bookmark, notifications, more]) {
-      expect(tester.widget<DButton>(control).size, DButtonSize.floating);
       expect(tester.widget<DButton>(control).variant, DButtonVariant.tool);
-      expect(tester.getRect(surface(control)).height, 40);
+      expect(tester.getRect(surface(control)).height, 50);
     }
     expect(
       tester.getRect(surface(bookmark)).right,
@@ -337,14 +336,11 @@ void main() {
         tester.getRect(progress).bottom,
         closeTo(tester.getRect(bar).top - 6 - DSpacing.sm, .1),
       );
-      expect(
-        tester.getRect(progress).right,
-        closeTo(panel.right - DSpacing.sm, .1),
-      );
+      expect(tester.getRect(progress).right, closeTo(panel.right - 12, .1));
       expect(tester.widget<DButton>(progress).shape, DButtonShape.pill);
       expect(
         tester.widget<DButton>(progress).density,
-        DButtonDensity.dockRound,
+        DButtonDensity.mobileDockAction,
       );
       expect(tester.takeException(), isNull);
     }
