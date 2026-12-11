@@ -8,8 +8,9 @@
   2. Deploy to the connected iPhone.
   3. Describe more changes to make.
 
-## Native mockup API requirements
+## Native mockup requirements
 
+- Use only the production look of the Native mockups as the visual reference when implementing or reviewing app UI.
 - Before implementing a Native mockup UI, verify that Discourse core already exposes the API and response fields it needs.
 - Skip any part of a mockup that depends on a missing endpoint, response field, or server capability. Continue with the parts supported by existing APIs and report the missing dependency.
 
