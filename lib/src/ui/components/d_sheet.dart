@@ -781,16 +781,39 @@ class _DSheetRetainedKeyboardInsetsState
   EdgeInsets? _insets;
   EdgeInsets? _padding;
   bool _covered = false;
+  bool _waitingForKeyboardDismissal = false;
   FocusNode? _restoringEditor;
   Timer? _keyboardRestore;
 
-  void _waitForKeyboard() {
+  FocusNode? get _focusedEditor {
     final focus = FocusManager.instance.primaryFocus;
     final editor = focus?.context?.findAncestorStateOfType<EditableTextState>();
-    if (focus == null || editor == null) return;
+    if (editor == null || editor.widget.readOnly) return null;
     final owner = editor.context
         .findAncestorStateOfType<_DSheetRetainedKeyboardInsetsState>();
-    if (owner != this) return;
+    return owner == this ? focus : null;
+  }
+
+  void _holdKeyboardDismissal(bool hold) {
+    if (_waitingForKeyboardDismissal == hold) return;
+    _waitingForKeyboardDismissal = hold;
+    final focusManager = FocusManager.instance;
+    if (hold) {
+      focusManager.addListener(_keyboardOwnerChanged);
+    } else {
+      focusManager.removeListener(_keyboardOwnerChanged);
+    }
+  }
+
+  void _keyboardOwnerChanged() {
+    if (_focusedEditor != null) {
+      setState(() => _holdKeyboardDismissal(false));
+    }
+  }
+
+  void _waitForKeyboard() {
+    final focus = _focusedEditor;
+    if (focus == null) return;
     _restoringEditor = focus..addListener(_editorFocusChanged);
     _keyboardRestore = Timer(_keyboardRestoreWindow, () {
       setState(_finishKeyboardRestore);
@@ -812,6 +835,7 @@ class _DSheetRetainedKeyboardInsetsState
 
   @override
   void dispose() {
+    _holdKeyboardDismissal(false);
     _finishKeyboardRestore();
     super.dispose();
   }
@@ -824,6 +848,14 @@ class _DSheetRetainedKeyboardInsetsState
       final covered = covers > 0;
       final inset = media.viewInsets.bottom;
       final heldInset = _insets?.bottom ?? 0;
+      // The picker can finish closing before its keyboard finishes hiding.
+      _holdKeyboardDismissal(
+        !covered &&
+            heldInset == 0 &&
+            inset > 0 &&
+            (_covered || _waitingForKeyboardDismissal) &&
+            _focusedEditor == null,
+      );
       if (covered || inset >= heldInset) {
         _finishKeyboardRestore();
       } else if (_covered && widget.waitForKeyboardRestore) {
@@ -832,7 +864,10 @@ class _DSheetRetainedKeyboardInsetsState
         _waitForKeyboard();
       }
       _covered = covered;
-      if (_insets == null || (!covered && _restoringEditor == null)) {
+      if (_insets == null ||
+          (!covered &&
+              !_waitingForKeyboardDismissal &&
+              _restoringEditor == null)) {
         _insets = media.viewInsets;
         _padding = media.padding;
       }

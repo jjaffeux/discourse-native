@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/data/discourse_api.dart';
 import 'package:discourse_native/src/data/user_api_key.dart';
 import 'package:discourse_native/src/models/discourse_instance.dart';
@@ -116,12 +115,6 @@ Future<void> _expectMenuOwnership(
   await _openMenu(tester);
   final action = find.byKey(const ValueKey('chat-message-delete-7'));
   expect(action, findsOneWidget);
-  expect(
-    tester.widget(action),
-    defaultTargetPlatform == TargetPlatform.macOS
-        ? isA<DDropdownMenuItem>()
-        : isA<DButton>(),
-  );
   final lease = fixture.shell.chat.captureSession(_site);
   if (timing == _Timing.afterClick) {
     await tester.tap(action);
@@ -144,7 +137,7 @@ Future<void> _expectMenuOwnership(
   if (timing != _Timing.afterClick && action.evaluate().isNotEmpty) {
     await tester.tap(action);
   }
-  await _pump(tester);
+  await _pumpMenuDismissal(tester);
   if (operation == _Operation.unchanged) {
     _expectDelete(fixture.api.requests.single, 'old-key');
   } else {
@@ -157,7 +150,7 @@ Future<void> _expectMenuOwnership(
     await _pump(tester);
     await _openMenu(tester);
     await tester.tap(action);
-    await _pump(tester);
+    await _pumpMenuDismissal(tester);
     _expectDelete(
       fixture.api.requests.single,
       operation == _Operation.reconnect ? 'replacement-key' : 'old-key',
@@ -177,6 +170,12 @@ Future<void> _pump(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump();
+}
+
+Future<void> _pumpMenuDismissal(WidgetTester tester) async {
+  // The phone popover updates the sheet route before the route animates out.
+  await _pump(tester);
+  await _pump(tester);
 }
 
 Future<void> _openMenu(WidgetTester tester) async {

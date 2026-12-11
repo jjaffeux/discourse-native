@@ -1356,9 +1356,13 @@ void main() {
       await tester.longPress(find.byType(CookedHtml));
       await tester.pumpAndSettle();
 
-      expect(find.text('Message actions'), findsOneWidget);
-      expect(find.byType(DSheetContent), findsOneWidget);
-      expect(find.byType(DDropdownMenuContent), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(DSheetContent),
+          matching: find.byType(DDropdownMenuContent),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('reaction permissions follow live channel changes', (
@@ -1526,7 +1530,6 @@ void main() {
           await tester.longPress(find.byType(CookedHtml));
           await tester.pumpAndSettle();
           expect(find.byType(DSheetContent), findsOneWidget);
-          expect(find.byType(DDropdownMenuContent), findsNothing);
           await tester.tap(find.text('React'));
           await tester.pumpAndSettle();
           // The actions sheet closes; on touch the picker is its own sheet.
@@ -2908,22 +2911,18 @@ void main() {
           expect(sheetBounds.right, 390);
           expect(sheetBounds.top, greaterThan(47));
           expect(sheetBounds.bottom, 844);
-          expect(sheetBounds.height, greaterThan(844 * .8));
-          final close = find.byKey(
-            const ValueKey('chat-message-actions-close-7'),
-          );
-          final closeButton = tester.widget<DButton>(close);
+          expect(sheetBounds.height, lessThan(844 * .55));
+          final reply = find.widgetWithText(DDropdownMenuItem, 'Reply');
+          expect(tester.getSize(reply).height, closeTo(41.5, 0.1));
           expect(
-            find.ancestor(of: close, matching: find.byType(DModalHeaderAction)),
-            findsOneWidget,
+            DefaultTextStyle.of(
+              tester.element(find.text('Reply')),
+            ).style.fontSize,
+            17,
           );
-          expect(closeButton.variant, DButtonVariant.quiet);
-          expect(closeButton.tooltip, 'Close');
-          final closeBounds = tester.getRect(close);
-          expect(closeBounds.width, closeBounds.height);
-          expect(sheetBounds.contains(closeBounds.center), isTrue);
+          expect(find.byTooltip('Close'), findsNothing);
 
-          await tester.tap(find.text('Reply'));
+          await tester.tap(reply);
           await tester.pumpAndSettle();
           expect(replies, [same(message)]);
           expect(find.byType(DSheetContent), findsNothing);
@@ -2932,7 +2931,7 @@ void main() {
           await tester.longPress(find.byKey(_messageTileKey));
           await tester.pumpAndSettle();
           expect(background(), isNot(restingBackground));
-          await tester.tap(close);
+          await tester.tapAt(const Offset(195, 50));
           await tester.pumpAndSettle();
           expect(find.byType(DSheetContent), findsNothing);
           expect(background(), restingBackground);
@@ -2953,7 +2952,7 @@ void main() {
     }
 
     testWidgets(
-      'mobile action sheet keeps its circular close visible while actions scroll',
+      'mobile action sheet keeps destructive actions reachable with large text',
       (tester) async {
         tester.view.physicalSize = const Size(320, 568);
         tester.view.devicePixelRatio = 1;
@@ -2983,29 +2982,27 @@ void main() {
         await tester.longPress(find.byKey(_messageTileKey));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        final close = find.byKey(
-          const ValueKey('chat-message-actions-close-7'),
-        );
-        final closeBounds = tester.getRect(close);
-        final body = find.descendant(
-          of: find.byType(DSheetBody),
-          matching: find.byType(Scrollable),
-        );
-        final scroll = tester.state<ScrollableState>(body).position;
-        expect(scroll.maxScrollExtent, greaterThan(0));
-        await tester.scrollUntilVisible(
-          find.byKey(const ValueKey('chat-message-delete-7')),
-          150,
-          scrollable: body,
+        final sheet = find.byType(DSheetContent);
+        final restingTop = tester.getTopLeft(sheet).dy;
+        await tester.drag(
+          find.byKey(const ValueKey('sheet-drag-handle')),
+          const Offset(0, -300),
         );
         await tester.pumpAndSettle();
-        expect(scroll.pixels, greaterThan(0));
-        expect(tester.getRect(close), closeBounds);
-        expect(
-          find.byKey(const ValueKey('chat-message-delete-7')).hitTestable(),
-          findsOneWidget,
+        expect(tester.getTopLeft(sheet).dy, lessThan(restingTop));
+        final body = find.descendant(
+          of: find.byType(DDropdownMenuContent),
+          matching: find.byType(Scrollable),
         );
-        await tester.tap(close);
+        final delete = find.byKey(const ValueKey('chat-message-delete-7'));
+        await tester.scrollUntilVisible(delete, 150, scrollable: body);
+        await tester.pumpAndSettle();
+        expect(delete.hitTestable(), findsOneWidget);
+        expect(
+          tester.widget<DDropdownMenuItem>(delete).variant,
+          DDropdownMenuItemVariant.destructive,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(find.byType(DSheetContent), findsNothing);
         expect(controller.chat.message(_siteUrl, 7)!.isDeleted, isFalse);

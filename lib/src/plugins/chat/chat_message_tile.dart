@@ -376,7 +376,6 @@ class _ChatMessageActions extends StatefulWidget {
 
 class _ChatMessageActionsState extends State<_ChatMessageActions> {
   final _dropdown = DDropdownMenuController();
-  final _sheet = DSheetController<void>();
   // Hover/focus chrome changes independently of the selectable message body.
   final _interaction = ValueNotifier(0);
   // Run after dismissal so focus restoration cannot steal focus from a picker
@@ -431,7 +430,7 @@ class _ChatMessageActionsState extends State<_ChatMessageActions> {
 
     void refresh() {
       if (!mounted) return;
-      _dropdown.close();
+      if (!_sheetOpen) _dropdown.close();
       _refreshInteraction();
     }
 
@@ -476,7 +475,6 @@ class _ChatMessageActionsState extends State<_ChatMessageActions> {
   void dispose() {
     _detachScroll();
     _dropdown.dispose();
-    _sheet.dispose();
     _interaction.dispose();
     super.dispose();
   }
@@ -739,6 +737,7 @@ class _ChatMessageActionsState extends State<_ChatMessageActions> {
     required List<PostFlagType> flagTypes,
   }) {
     final chat = PluginUiScope.require(context, chatControllerService);
+    final touch = context.isTouch;
     final siteUrl = widget.siteUrl;
     final messageId = widget.message.id;
     final session = chat.captureSession(siteUrl);
@@ -752,7 +751,7 @@ class _ChatMessageActionsState extends State<_ChatMessageActions> {
         widget.onReply != null &&
         chat.canReplyToMessage(widget.siteUrl, widget.message);
     final canBookmark = chat.canBookmarkMessage(widget.siteUrl, widget.message);
-    Widget item(
+    DDropdownMenuItem item(
       String name,
       String label,
       DIconData icon,
@@ -771,27 +770,14 @@ class _ChatMessageActionsState extends State<_ChatMessageActions> {
           if (ownsMessage() && openingSession.isCurrent) action();
         }
 
-        if (context.isTouch) {
+        if (touch) {
           _pendingSheetAction = run;
-          _sheet.close();
+          _dropdown.close();
         } else {
           _runDropdownAction(run);
         }
       }
 
-      if (context.isTouch) {
-        return DButton(
-          key: ValueKey('chat-message-$name-${widget.message.id}'),
-          icon: DIcon(icon),
-          loading: busy,
-          alignment: AlignmentDirectional.centerStart,
-          variant: destructive
-              ? DButtonVariant.destructive
-              : DButtonVariant.ghost,
-          onPressed: busy ? null : select,
-          label: Text(label),
-        );
-      }
       return DDropdownMenuItem(
         key: ValueKey('chat-message-$name-${widget.message.id}'),
         leading: busy ? const DSpinner() : DIcon(icon, size: 16),
@@ -806,25 +792,13 @@ class _ChatMessageActionsState extends State<_ChatMessageActions> {
 
     final items = <Widget>[
       if (widget.message.createdAt case final at?) ...[
-        if (context.isTouch)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: DSpacing.sm),
-            child: Text(
-              _messageDate(context, widget.siteUrl, at),
-              key: ChatMessageTile.timestampKey(widget.message.id),
-            ),
-          )
-        else
-          DDropdownMenuLabel(
-            child: Text(
-              _messageDate(context, widget.siteUrl, at),
-              key: ChatMessageTile.timestampKey(widget.message.id),
-            ),
+        DDropdownMenuLabel(
+          child: Text(
+            _messageDate(context, widget.siteUrl, at),
+            key: ChatMessageTile.timestampKey(widget.message.id),
           ),
-        if (context.isTouch)
-          const DSeparator()
-        else
-          const DDropdownMenuSeparator(),
+        ),
+        DDropdownMenuSeparator(inset: touch),
       ],
       if (canReply) item('reply', appL10n.reply, DIcons.reply, _reply),
       if (chat.canAddReactionToMessage(widget.siteUrl, widget.message))
@@ -903,96 +877,74 @@ class _ChatMessageActionsState extends State<_ChatMessageActions> {
       if (widget.onSelect case final select?)
         item('select', appL10n.select, DIcons.list, select),
     ];
-    if (context.isTouch) {
-      return DSheet<void>(
-        controller: _sheet,
-        onOpenChanged: (details) {
-          if (details.open) _menuSession = session;
-          _sheetOpen = details.open;
-          _refreshInteraction();
-        },
-        onOpenChangeComplete: (open) {
-          if (open) return;
-          final action = _pendingSheetAction;
-          _pendingSheetAction = null;
-          if (mounted) action?.call();
-        },
-        trigger: DSheetTrigger(builder: (context, open) => childBuilder(null)),
-        content: DSheetContent(
-          side: DSheetSide.bottom,
-          inset: true,
-          fillAvailableHeight: true,
-          topBottomMaxHeightFactor: 1,
-          scrollWholeSheet: false,
-          showCloseButton: false,
-          semanticLabel: appL10n.messageActions,
-          children: [
-            ComposerSheetHeader(
-              title: appL10n.messageActions,
-              closeButtonKey: ValueKey(
-                'chat-message-actions-close-${widget.message.id}',
-              ),
-            ),
-            DSheetBody(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: items,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
     return DDropdownMenu(
       controller: _dropdown,
+      sheetOnMobile: true,
+      mobileSheetVariant: DSheetVariant.adaptiveMenu,
       onOpenChange: (open, _) {
         if (open) _menuSession = session;
-        _moreActionsOpen = open;
-        if (!open && !_pointerInside) _hovered = false;
+        if (touch) {
+          _sheetOpen = open;
+        } else {
+          _moreActionsOpen = open;
+          if (!open && !_pointerInside) _hovered = false;
+        }
         _refreshInteraction();
+      },
+      onOpenChangeComplete: (open) {
+        if (open) return;
+        final action = _pendingSheetAction;
+        _pendingSheetAction = null;
+        if (mounted) action?.call();
       },
       content: DDropdownMenuContent(
         semanticLabel: appL10n.messageActions,
         align: DPopoverAlign.end,
-        width: 220,
+        width: touch ? null : 220,
+        highlightInitialFocus: !touch,
         children: items,
       ),
       child: childBuilder(
-        EmojiPickerAnchor(
-          key: _menuReactionAnchor,
-          child: DDropdownMenuTrigger(
-            builder: (context, state) => ListenableBuilder(
-              listenable: _interaction,
-              child: DButton.iconOnly(
-                key: ValueKey('chat-message-more-actions-${widget.message.id}'),
-                tooltip: appL10n.moreMessageActions,
-                icon: const DIcon(DIcons.chevronDown),
-                size: DButtonSize.small,
-                variant: DButtonVariant.ghost,
-                focusNode: state.focusNode,
-                hasPopup: true,
-                expanded: state.open,
-                onPressed: state.toggle,
-              ),
-              builder: (context, child) {
-                final visible =
-                    context.isTouch ||
-                    _moreActionsOpen ||
-                    (!_hoverSuppressed && (_hovered || _focused));
-                // Preserve the trailing slot and keyboard access while hidden;
-                // the trigger becomes visible when the message receives focus.
-                return Opacity(
-                  opacity: visible ? 1 : 0,
-                  child: IgnorePointer(
-                    ignoring: !visible,
-                    child: ExcludeSemantics(excluding: !visible, child: child!),
+        touch
+            ? null
+            : EmojiPickerAnchor(
+                key: _menuReactionAnchor,
+                child: DDropdownMenuTrigger(
+                  builder: (context, state) => ListenableBuilder(
+                    listenable: _interaction,
+                    child: DButton.iconOnly(
+                      key: ValueKey(
+                        'chat-message-more-actions-${widget.message.id}',
+                      ),
+                      tooltip: appL10n.moreMessageActions,
+                      icon: const DIcon(DIcons.chevronDown),
+                      size: DButtonSize.small,
+                      variant: DButtonVariant.ghost,
+                      focusNode: state.focusNode,
+                      hasPopup: true,
+                      expanded: state.open,
+                      onPressed: state.toggle,
+                    ),
+                    builder: (context, child) {
+                      final visible =
+                          _moreActionsOpen ||
+                          (!_hoverSuppressed && (_hovered || _focused));
+                      // Preserve the trailing slot and keyboard access while hidden;
+                      // the trigger becomes visible when the message receives focus.
+                      return Opacity(
+                        opacity: visible ? 1 : 0,
+                        child: IgnorePointer(
+                          ignoring: !visible,
+                          child: ExcludeSemantics(
+                            excluding: !visible,
+                            child: child!,
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-          ),
-        ),
+                ),
+              ),
       ),
     );
   }
@@ -1098,9 +1050,7 @@ class _ChatMessageActionsState extends State<_ChatMessageActions> {
           _OpenChatMessageActionsIntent:
               CallbackAction<_OpenChatMessageActionsIntent>(
                 onInvoke: (_) {
-                  context.isTouch
-                      ? _sheet.open()
-                      : _dropdown.open(DPopoverInteraction.keyboard);
+                  _dropdown.open(DPopoverInteraction.keyboard);
                   return null;
                 },
               ),
@@ -1124,12 +1074,10 @@ class _ChatMessageActionsState extends State<_ChatMessageActions> {
                 onLongPress: context.isTouch
                     ? () {
                         unawaited(HapticFeedback.lightImpact());
-                        _sheet.open();
+                        _dropdown.open(DPopoverInteraction.touch);
                       }
                     : null,
-                onSecondaryTap: () => context.isTouch
-                    ? _sheet.open()
-                    : _dropdown.open(DPopoverInteraction.mouse),
+                onSecondaryTap: () => _dropdown.open(DPopoverInteraction.mouse),
                 child: widget.childBuilder(
                   messageActions,
                   canAddReaction && !context.isTouch

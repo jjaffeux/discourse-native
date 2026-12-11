@@ -244,6 +244,11 @@ void mobileReactionScrollTests({bool native = false}) {
         }
         await _settle(tester);
         expect(search, findsNothing);
+        expect(
+          tester.getRect(progress),
+          progressBounds,
+          reason: 'swipe=$swipe',
+        );
         if (native) {
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 800)),
@@ -253,6 +258,9 @@ void mobileReactionScrollTests({bool native = false}) {
         } else {
           expect(tester.testTextInput.hasAnyClients, isFalse);
           expect(tester.testTextInput.isVisible, isFalse);
+          tester.view.viewInsets = const FakeViewPadding(bottom: 150);
+          await tester.pump();
+          expect(tester.getRect(progress), progressBounds);
           tester.view.resetViewInsets();
           await _settle(tester);
         }
