@@ -178,7 +178,7 @@ class _MobileUserCardSheetState extends State<_MobileUserCardSheet> {
                         close: widget.close,
                         collapse: collapse,
                       ),
-                      footer: (context, collapse) =>
+                      footer: (context, _) =>
                           ValueListenableBuilder<UserActivityKind>(
                             valueListenable: _activityKind,
                             builder: (context, kind, _) =>
@@ -186,7 +186,6 @@ class _MobileUserCardSheetState extends State<_MobileUserCardSheet> {
                                   kind: kind,
                                   onChanged: (kind) =>
                                       _activityKind.value = kind,
-                                  collapse: collapse,
                                 ),
                           ),
                     ),
@@ -657,51 +656,31 @@ class _CompactUserCardHeader extends StatelessWidget {
 }
 
 class _UserCardActivityFooter extends StatelessWidget {
-  const _UserCardActivityFooter({
-    required this.kind,
-    required this.onChanged,
-    required this.collapse,
-  });
+  const _UserCardActivityFooter({required this.kind, required this.onChanged});
 
   final UserActivityKind kind;
   final ValueChanged<UserActivityKind> onChanged;
-  final VoidCallback collapse;
 
   @override
   Widget build(BuildContext context) => DSheetFooter(
     key: const ValueKey('user-card-activity-footer'),
     padding: const EdgeInsets.all(DSpacing.sm),
     children: [
-      Row(
-        children: [
-          DButton.iconOnly(
-            icon: const DIcon(DIcons.chevronDown),
-            tooltip: context.l10n.collapse,
-            size: DButtonSize.action,
-            shape: DButtonShape.pill,
-            variant: DButtonVariant.secondary,
-            onPressed: collapse,
-          ),
-          const SizedBox(width: DSpacing.sm),
-          Expanded(
-            child: DToggleGroup<UserActivityKind>(
-              values: [kind],
-              allowEmptySelection: false,
-              inset: true,
-              size: DToggleSize.segment,
-              semanticLabel: context.l10n.activity,
-              onChanged: (values) => onChanged(values.single),
-              items: [
-                for (final (kind, label) in [
-                  (UserActivityKind.all, context.l10n.all),
-                  (UserActivityKind.topics, context.l10n.topics),
-                  (UserActivityKind.replies, context.l10n.replies),
-                  (UserActivityKind.likes, context.l10n.likes),
-                ])
-                  DToggleGroupItem(value: kind, child: Text(label)),
-              ],
-            ),
-          ),
+      DToggleGroup<UserActivityKind>(
+        values: [kind],
+        allowEmptySelection: false,
+        inset: true,
+        size: DToggleSize.segment,
+        semanticLabel: context.l10n.activity,
+        onChanged: (values) => onChanged(values.single),
+        items: [
+          for (final (kind, label) in [
+            (UserActivityKind.all, context.l10n.all),
+            (UserActivityKind.topics, context.l10n.topics),
+            (UserActivityKind.replies, context.l10n.replies),
+            (UserActivityKind.likes, context.l10n.likes),
+          ])
+            DToggleGroupItem(value: kind, child: Text(label)),
         ],
       ),
     ],
@@ -721,25 +700,9 @@ class _MobileCardContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = DTokens.of(context);
-    final shell = ShellScope.read(context);
     final pluginMetadata = PluginScope.of(
       context,
     ).registry.userCardMetadata(context, siteUrl, card, close);
-    final lease = shell.lifecycle.capture(siteUrl);
-    final actions = _mobileCardActions(context, card, siteUrl, close);
-    void openProfile() {
-      if (!lease.isCurrent) return;
-      close();
-      shell.openUserProfile(
-        siteUrl,
-        username: card.username,
-        displayName: shell
-            .siteConfigFor(siteUrl)
-            .namePolicy
-            .person(username: card.username, name: card.name),
-      );
-    }
-
     final zone = TimezoneEnvironment.instance.location(card.timezone);
     final secondary = Color.lerp(tokens.background, tokens.foreground, .62)!;
     final muted = Color.lerp(tokens.background, tokens.foreground, .50)!;
@@ -787,7 +750,7 @@ class _MobileCardContent extends StatelessWidget {
       children: [
         UserCardHeader(card: card, siteUrl: siteUrl, mobileSheet: true),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -920,69 +883,14 @@ class _MobileCardContent extends StatelessWidget {
                       ),
                   ],
                 ),
-              const SizedBox(height: 8),
-              LayoutBuilder(
-                builder: (context, bounds) {
-                  final profile = DButton.iconOnly(
-                    size: DButtonSize.toolbar,
-                    shape: DButtonShape.pill,
-                    borderColor: Colors.transparent,
-                    tooltip: context.l10n.viewProfile,
-                    icon: const DIcon(DIcons.user),
-                    onPressed: openProfile,
-                  );
-                  // The profile action stays an icon beside the others: as
-                  // one more label it wraps the row, and as one more stacked
-                  // button it pushes the resting card under the foot.
-                  Widget withProfile(Widget? action) => Row(
-                    children: [
-                      if (action == null)
-                        const Spacer()
-                      else
-                        Expanded(child: action),
-                      const SizedBox(width: 8),
-                      profile,
-                    ],
-                  );
-                  if (MediaQuery.textScalerOf(context).scale(13) > 19) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Stacked actions stay one width, so each row keeps
-                        // the gutter the profile icon takes on the last.
-                        for (final action in actions.take(actions.length - 1))
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Row(
-                              children: [
-                                Expanded(child: action),
-                                const SizedBox(width: 8),
-                                Visibility.maintain(
-                                  visible: false,
-                                  child: profile,
-                                ),
-                              ],
-                            ),
-                          ),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: withProfile(actions.lastOrNull),
-                        ),
-                      ],
-                    );
-                  }
-                  if (actions.isEmpty) return withProfile(null);
-                  return Row(
-                    children: [
-                      for (final action in actions) ...[
-                        Expanded(child: action),
-                        const SizedBox(width: 8),
-                      ],
-                      profile,
-                    ],
-                  );
-                },
-              ),
+            ],
+          ),
+        ),
+        DSheetFooterSurface(
+          child: DSheetFooter(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            children: [
+              _RestingCardActions(card: card, siteUrl: siteUrl, close: close),
             ],
           ),
         ),
@@ -995,6 +903,93 @@ class _MobileCardContent extends StatelessWidget {
     return seconds >= month && seconds < 365 * Duration.secondsPerDay
         ? appL10n.relativeDurationMonths((seconds / month).round())
         : durationLabel(seconds).short;
+  }
+}
+
+class _RestingCardActions extends StatelessWidget {
+  const _RestingCardActions({
+    required this.card,
+    required this.siteUrl,
+    required this.close,
+  });
+  final UserCard card;
+  final String siteUrl;
+  final VoidCallback close;
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = ShellScope.read(context);
+    final lease = shell.lifecycle.capture(siteUrl);
+    final actions = _mobileCardActions(context, card, siteUrl, close);
+    void openProfile() {
+      if (!lease.isCurrent) return;
+      close();
+      shell.openUserProfile(
+        siteUrl,
+        username: card.username,
+        displayName: shell
+            .siteConfigFor(siteUrl)
+            .namePolicy
+            .person(username: card.username, name: card.name),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final profile = DButton.iconOnly(
+          size: DButtonSize.toolbar,
+          shape: DButtonShape.pill,
+          borderColor: Colors.transparent,
+          tooltip: context.l10n.viewProfile,
+          icon: const DIcon(DIcons.user),
+          onPressed: openProfile,
+        );
+        // The profile action stays an icon beside the others: as
+        // one more label it wraps the row, and as one more stacked
+        // button it pushes the resting card under the foot.
+        Widget withProfile(Widget? action) => Row(
+          children: [
+            if (action == null) const Spacer() else Expanded(child: action),
+            const SizedBox(width: 8),
+            profile,
+          ],
+        );
+        if (MediaQuery.textScalerOf(context).scale(13) > 19) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Stacked actions stay one width, so each row keeps
+              // the gutter the profile icon takes on the last.
+              for (final action in actions.take(actions.length - 1))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Expanded(child: action),
+                      const SizedBox(width: 8),
+                      Visibility.maintain(visible: false, child: profile),
+                    ],
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: withProfile(actions.lastOrNull),
+              ),
+            ],
+          );
+        }
+        if (actions.isEmpty) return withProfile(null);
+        return Row(
+          children: [
+            for (final action in actions) ...[
+              Expanded(child: action),
+              const SizedBox(width: 8),
+            ],
+            profile,
+          ],
+        );
+      },
+    );
   }
 }
 

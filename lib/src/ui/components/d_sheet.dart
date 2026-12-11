@@ -3583,20 +3583,17 @@ class _DSheetExpandedChromeLayerState
 
     return DSheetScrollBody.overlaid(
       footer: expanded
-          ? ColoredBox(
-              color: DTokens.of(context).surface,
-              child: SafeArea(
-                top: false,
-                child: NotificationListener<SizeChangedLayoutNotification>(
-                  onNotification: (_) {
-                    _measureFooter();
-                    return false;
-                  },
-                  child: SizeChangedLayoutNotifier(
-                    key: _footer,
-                    child: Builder(
-                      builder: (context) => chrome.footer(context, collapse),
-                    ),
+          ? SafeArea(
+              top: false,
+              child: NotificationListener<SizeChangedLayoutNotification>(
+                onNotification: (_) {
+                  _measureFooter();
+                  return false;
+                },
+                child: SizeChangedLayoutNotifier(
+                  key: _footer,
+                  child: Builder(
+                    builder: (context) => chrome.footer(context, collapse),
                   ),
                 ),
               ),

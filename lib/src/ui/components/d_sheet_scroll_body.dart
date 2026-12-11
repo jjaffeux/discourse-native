@@ -4,6 +4,46 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 
 import '../../theme/tokens.dart';
+import 'd_scroll_behavior.dart';
+
+/// Gives sheet controls a solid surface, with a fade where they cover a list.
+class DSheetFooterSurface extends StatelessWidget {
+  const DSheetFooterSurface({
+    super.key,
+    required this.child,
+    this.overlaid = false,
+  });
+
+  static const fadeExtent = 72.0;
+
+  final Widget child;
+  final bool overlaid;
+
+  @override
+  Widget build(BuildContext context) {
+    final ground = DTokens.of(context).surface;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (overlaid)
+          IgnorePointer(
+            child: Container(
+              height: fadeExtent,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [ground.withValues(alpha: 0), ground],
+                ),
+              ),
+            ),
+          ),
+        ColoredBox(color: ground, child: child),
+      ],
+    );
+  }
+}
 
 /// A sheet body with a chip footer that moves out of the way while reading.
 class DSheetScrollBody extends StatefulWidget {
@@ -142,7 +182,14 @@ class _DSheetScrollBodyState extends State<DSheetScrollBody> {
       onNotification: _onMetrics,
       child: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: widget.child,
+        child: DScrollFadeScope(
+          bottomExtent: widget.footer == null
+              ? 20
+              : widget._overlaid && !_hidden
+              ? 0
+              : DSheetFooterSurface.fadeExtent,
+          child: widget.child,
+        ),
       ),
     );
     final footer = widget.footer;
@@ -164,7 +211,13 @@ class _DSheetScrollBodyState extends State<DSheetScrollBody> {
                 ignoring: _hidden,
                 child: ExcludeFocus(
                   excluding: _hidden,
-                  child: ExcludeSemantics(excluding: _hidden, child: footer),
+                  child: ExcludeSemantics(
+                    excluding: _hidden,
+                    child: DSheetFooterSurface(
+                      overlaid: widget._overlaid,
+                      child: footer,
+                    ),
+                  ),
                 ),
               ),
             ),
