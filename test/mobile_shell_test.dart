@@ -5838,7 +5838,13 @@ void main() {
     await tester.tap(tile);
     await tester.pumpAndSettle();
     expect(find.text('Forums'), findsOneWidget);
-    expect(find.widgetWithText(DItem, 'Add a forum'), findsOneWidget);
+    final sheet = find.byKey(const ValueKey('mobile-forum-sheet'));
+    final sheetRect = tester.getRect(sheet);
+    for (final title in ['Meta', 'Other forum', 'Add a forum']) {
+      final row = tester.getRect(find.widgetWithText(DItem, title));
+      expect(row.left - sheetRect.left, closeTo(8, .01), reason: title);
+      expect(sheetRect.right - row.right, closeTo(8, .01), reason: title);
+    }
     final check = find.descendant(
       of: find.widgetWithText(DItem, 'Meta'),
       matching: find.dIcon(DIcons.check),
@@ -5850,7 +5856,7 @@ void main() {
     await tester.tap(find.byKey(ValueKey(('mobile-forum', other.url))));
     await tester.pumpAndSettle();
     expect(shell.currentInstance?.url, other.url);
-    expect(find.byKey(const ValueKey('mobile-forum-sheet')), findsNothing);
+    expect(sheet, findsNothing);
     expect(tester.takeException(), isNull);
   });
 

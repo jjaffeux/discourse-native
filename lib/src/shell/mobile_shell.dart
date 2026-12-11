@@ -1180,43 +1180,54 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         semanticLabel: label,
         children: [
           DSheetHeader(children: [DSheetTitle(child: Text(label))]),
-          for (final forum in shell.instances)
-            DItem(
-              key: ValueKey(('mobile-forum', forum.url)),
-              shape: DItemShape.menu,
-              selectionStyle: DItemSelectionStyle.strongNeutral,
-              showSelectionIndicator: false,
-              selected: forum.url == current,
-              onPressed: () => sheet.close((site: forum.url, add: false)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: DSpacing.sm),
+            child: DItemGroup(
               children: [
-                DItemMedia(
-                  child: ForumIdentityHeader(
-                    size: 32,
-                    name: forum.title,
-                    iconUrl: forum.iconUrl,
-                    monogram: forum.monogram,
-                    accentColor: forum.accentColor,
+                for (final forum in shell.instances)
+                  DItem(
+                    key: ValueKey(('mobile-forum', forum.url)),
+                    shape: DItemShape.menu,
+                    selectionStyle: DItemSelectionStyle.strongNeutral,
+                    showSelectionIndicator: false,
+                    selected: forum.url == current,
+                    onPressed: () => sheet.close((site: forum.url, add: false)),
+                    children: [
+                      DItemMedia(
+                        child: ForumIdentityHeader(
+                          size: 32,
+                          name: forum.title,
+                          iconUrl: forum.iconUrl,
+                          monogram: forum.monogram,
+                          accentColor: forum.accentColor,
+                        ),
+                      ),
+                      DItemContent(
+                        children: [DItemTitle(child: Text(forum.title))],
+                      ),
+                      if (forum.url == current)
+                        DIcon(
+                          DIcons.check,
+                          size: 14,
+                          color: DTokens.of(context).primary,
+                        ),
+                    ],
                   ),
+                DItem(
+                  key: const ValueKey('mobile-forum-add'),
+                  shape: DItemShape.menu,
+                  onPressed: () => sheet.close((site: null, add: true)),
+                  children: [
+                    const DItemMedia(child: DIcon(DIcons.plus, size: 17)),
+                    DItemContent(
+                      children: [
+                        DItemTitle(child: Text(context.l10n.addAForum)),
+                      ],
+                    ),
+                  ],
                 ),
-                DItemContent(children: [DItemTitle(child: Text(forum.title))]),
-                if (forum.url == current)
-                  DIcon(
-                    DIcons.check,
-                    size: 14,
-                    color: DTokens.of(context).primary,
-                  ),
               ],
             ),
-          DItem(
-            key: const ValueKey('mobile-forum-add'),
-            shape: DItemShape.menu,
-            onPressed: () => sheet.close((site: null, add: true)),
-            children: [
-              const DItemMedia(child: DIcon(DIcons.plus, size: 17)),
-              DItemContent(
-                children: [DItemTitle(child: Text(context.l10n.addAForum))],
-              ),
-            ],
           ),
         ],
       ),
