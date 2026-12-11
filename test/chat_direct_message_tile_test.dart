@@ -215,7 +215,7 @@ void main() {
       expect(provisional.html, html);
       expect(provisional.siteUrl, _site);
       expect(provisional.compactParagraphs, isTrue);
-      expect(provisional.contentSized, isFalse);
+      expect(provisional.contentSized, isTrue);
       expect(find.text('Raw fallback'), findsNothing);
       expect(find.byType(LocalDateInline), findsOneWidget);
       expect(
@@ -310,7 +310,7 @@ void main() {
         await tester.pumpAndSettle();
         final bubble = tester.getRect(find.byType(DBubbleContent));
         final content = tester.getRect(find.byType(DMessageContent));
-        final right = direction == TextDirection.rtl;
+        final right = outgoing == (direction == TextDirection.ltr);
         expect(
           right ? bubble.right : bubble.left,
           closeTo(right ? content.right : content.left, .01),
@@ -321,19 +321,16 @@ void main() {
           isTrue,
         );
         expect(avatar.size, const Size.square(28));
-        expect(
-          avatar.top,
-          closeTo(tester.getTopLeft(find.byType(DMessageHeader)).dy, .01),
-        );
+        expect(avatar.bottom, closeTo(bubble.bottom, .01));
         expect(find.byType(DMessageHeader), findsOneWidget);
         expect(find.text(outgoing ? 'user1' : 'user2'), findsOneWidget);
         expect(
           tester.widget<DBubble>(find.byType(DBubble)).variant,
-          DBubbleVariant.ghost,
+          outgoing ? DBubbleVariant.primary : DBubbleVariant.neutral,
         );
         expect(
           bubble.width,
-          closeTo(content.width, .01),
+          lessThan(content.width / 2),
           reason: "$group $outgoing $direction",
         );
         await tester.pumpWidget(const SizedBox.shrink());
@@ -391,7 +388,7 @@ void main() {
           final mouse = await hover(tester);
           expect(triggerOpacity(tester), 1);
           expect(find.byType(HoverActionToolbar), findsNothing);
-          expect(find.byType(DButton), findsNWidgets(5));
+          expect(find.byTooltip('Reply'), findsNothing);
           expect(tester.getRect(find.byType(DBubbleContent)), bubble);
           expect(
             tester.element(find.byKey(ChatMessageTile.bodySelectionKey(7))),
@@ -407,17 +404,12 @@ void main() {
           await tester.pump();
           expect(reaction.hitTestable(), findsOneWidget);
           final control = tester.getRect(trigger);
-          expect(bubble.contains(control.topLeft), isTrue);
-          expect(bubble.contains(control.bottomRight), isTrue);
-          expect(control.top, closeTo(bubble.top + 2, .01));
+          final bubbleOnRight = outgoing == (direction == TextDirection.ltr);
           expect(
-            direction == TextDirection.ltr ? control.right : control.left,
-            closeTo(
-              direction == TextDirection.ltr
-                  ? bubble.right - 1
-                  : bubble.left + 1,
-              .01,
-            ),
+            bubbleOnRight
+                ? control.right < bubble.left
+                : control.left > bubble.right,
+            isTrue,
           );
           expect(reactionRect.center.dy, closeTo(bubble.center.dy, .01));
           await tester.tap(trigger);
@@ -725,7 +717,7 @@ void main() {
     },
   );
 
-  testWidgets('message alignment is the same across account identities', (
+  testWidgets('message alignment uses the account for the conversation site', (
     tester,
   ) async {
     final controller = await _controller(_message(author: 2));
@@ -735,12 +727,13 @@ void main() {
     expect(controller.instanceFor(_site)?.user?.id, 1);
     final bubble = tester.getRect(find.byType(DBubbleContent));
     final avatar = tester.getRect(find.byType(ChatUserAvatar));
-    final header = tester.getRect(find.byType(DMessageHeader));
+    expect(avatar.left, greaterThan(bubble.right));
     await tester.pumpWidget(_tile(controller));
     await tester.pumpAndSettle();
-    expect(tester.getRect(find.byType(DBubbleContent)), bubble);
-    expect(tester.getRect(find.byType(ChatUserAvatar)), avatar);
-    expect(tester.getRect(find.byType(DMessageHeader)), header);
+    expect(
+      tester.getRect(find.byType(ChatUserAvatar)).right,
+      lessThan(tester.getRect(find.byType(DBubbleContent)).left),
+    );
   });
 
   testWidgets(
@@ -779,7 +772,22 @@ void main() {
     );
     await tester.pumpWidget(_tile(controller));
     await tester.pumpAndSettle();
-    final left = tester.getTopLeft(find.byType(DBubbleContent)).dx;
+    final bubble = find.byType(DBubbleContent);
+    BorderRadiusGeometry corners() =>
+        (tester
+                    .widget<AnimatedContainer>(
+                      find
+                          .descendant(
+                            of: bubble,
+                            matching: find.byType(AnimatedContainer),
+                          )
+                          .first,
+                    )
+                    .decoration!
+                as BoxDecoration)
+            .borderRadius!;
+    expect(corners(), const BorderRadiusDirectional.all(Radius.circular(19)));
+    final left = tester.getTopLeft(bubble).dx;
     final selection = tester.element(
       find.byKey(ChatMessageTile.bodySelectionKey(7)),
     );
@@ -787,7 +795,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ChatUserAvatar), findsNothing);
     expect(find.byType(DMessageHeader), findsNothing);
-    expect(tester.getTopLeft(find.byType(DBubbleContent)).dx, left);
+    expect(tester.getTopLeft(bubble).dx, left);
+    expect(
+      corners(),
+      const BorderRadiusDirectional.only(
+        topStart: Radius.circular(4.75),
+        topEnd: Radius.circular(19),
+        bottomStart: Radius.circular(4.75),
+        bottomEnd: Radius.circular(19),
+      ),
+    );
     expect(
       tester.element(find.byKey(ChatMessageTile.bodySelectionKey(7))),
       same(selection),
@@ -992,20 +1009,12 @@ void main() {
         await tester.pumpAndSettle();
         final tokens = DTokens.of(tester.element(find.byType(DBubbleContent)));
         final html = tester.widget<CookedHtml>(find.byType(CookedHtml));
-        expect(html.textStyle!.color, tokens.foreground);
-        expect(html.textStyle!.fontSize, 14);
-        expect(
-          html.linkStyle!.color,
-          DText.linkStyleOf(tester.element(find.byType(CookedHtml))).color,
-        );
+        final ink = tokens.buttonTheme.primary.foreground;
+        expect(html.textStyle!.color, ink);
+        expect(html.linkStyle!.color, ink);
         expect(html.linkStyle!.decoration, TextDecoration.underline);
         expect(html.linkStyle!.fontWeight, FontWeight.w500);
-        expect(
-          html.linkStyle!.decorationColor,
-          DText.linkStyleOf(
-            tester.element(find.byType(CookedHtml)),
-          ).decorationColor,
-        );
+        expect(html.linkStyle!.decorationColor, ink);
         expect(html.textStyle!.color, isNot(tokens.primary));
       },
     );
@@ -1180,7 +1189,8 @@ void main() {
     expect(find.text('Copy link'), findsOneWidget);
     expect(find.text('React'), findsOneWidget);
     expect(find.byKey(const ValueKey('chat-message-react-7')), findsNothing);
-    expect(find.byTooltip('Reply'), findsOneWidget);
+    expect(find.byTooltip('Reply'), findsNothing);
+    expect(find.text('Reply'), findsOneWidget);
     expect(find.byType(DSheetContent), findsOneWidget);
   });
 }

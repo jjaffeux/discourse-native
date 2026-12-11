@@ -1102,10 +1102,6 @@ void main() {
       final own = held.keys.firstWhere(
         (id) => chat.messageRef(chatScrollSite, id).value!.author.id == 1,
       );
-      Finder reply(int id) => find.byKey(
-        ValueKey('chat-message-reply-action-$id'),
-        skipOffstage: false,
-      );
       Finder react(int id) =>
           find.byKey(ValueKey('chat-message-react-$id'), skipOffstage: false);
       Set<String?> actionsOf(int id) => {
@@ -1133,7 +1129,6 @@ void main() {
           expect(current[id], same(held[id]));
         }
         for (final id in current.keys) {
-          expect(reply(id), writable ? findsOneWidget : findsNothing);
           expect(react(id), writable ? findsOneWidget : findsNothing);
           expect(
             actionsOf(id),

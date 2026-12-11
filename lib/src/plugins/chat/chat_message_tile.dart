@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:discourse_native/discourse_plugin_sdk.dart';
 import 'package:discourse_native/discourse_ui.dart';
@@ -84,21 +83,8 @@ class ChatMessageTile extends StatelessWidget {
 
   static const double minimumChainedHeight = 28;
 
-  static const double hoverActionsTop = 4;
-
-  static double hoverActionsHeight(BuildContext context) =>
-      hoverActionsTop +
-      math.max(
-        context.isTouch ? 48 : 0,
-        DControlStyle.scaledHeight(
-          DControlSize.regular,
-          MediaQuery.textScalerOf(context),
-          context: context,
-        ),
-      );
-
   static const rowStartInset = 12.0;
-  static const rowEndInset = 8.0;
+  static const rowEndInset = 12.0;
 
   static Key threadPreviewKey(int threadId) =>
       ValueKey<String>('chat-thread-preview-$threadId');
@@ -153,12 +139,12 @@ class ChatMessageTile extends StatelessWidget {
     Widget tile([
       Widget? messageActions,
       Widget? messageReaction,
-      Widget? messageReply,
       VoidCallback? onQuickReact,
     ]) => _Tile(
       siteUrl: siteUrl,
       message: message,
       chained: chained,
+      endsGroup: endsGroup,
       onOpenThread: onOpenThread,
       onJumpToMessage: onJumpToMessage,
       showThreadSummary:
@@ -166,9 +152,7 @@ class ChatMessageTile extends StatelessWidget {
       showReply: showReply,
       messageActions: messageActions,
       messageReaction: messageReaction,
-      messageReply: messageReply,
       onQuickReact: onQuickReact,
-      offersReply: onReply != null && contextThreadId == null && !selecting,
     );
     if (selecting) {
       // The row already speaks its author, time and body; the checkbox is the
@@ -365,7 +349,6 @@ class _ChatMessageActions extends StatefulWidget {
   final Widget Function(
     Widget? messageActions,
     Widget? messageReaction,
-    Widget? messageReply,
     VoidCallback? onQuickReact,
   )
   childBuilder;
@@ -688,34 +671,6 @@ class _ChatMessageActionsState extends State<_ChatMessageActions> {
           (context.isTouch ||
               _reactionPickerOpening ||
               (!_hoverSuppressed && (_hovered || _focused)));
-      return Opacity(
-        opacity: visible ? 1 : 0,
-        child: IgnorePointer(
-          ignoring: !visible,
-          child: ExcludeSemantics(excluding: !visible, child: child!),
-        ),
-      );
-    },
-  );
-
-  Widget _messageReply() => ListenableBuilder(
-    listenable: _interaction,
-    // Reply focuses the composer, which may already hold the keyboard.
-    child: ListBoundaryFocusExempt(
-      child: DButton.iconOnly(
-        key: ValueKey('chat-message-reply-action-${widget.message.id}'),
-        tooltip: appL10n.reply,
-        icon: const DIcon(DIcons.reply),
-        size: DButtonSize.regular,
-        density: DButtonDensity.chatMessageAction,
-        variant: DButtonVariant.ghost,
-        interactiveBackgroundColor: Colors.transparent,
-        onPressed: _reply,
-      ),
-    ),
-    builder: (context, child) {
-      final visible =
-          context.isTouch || (!_hoverSuppressed && (_hovered || _focused));
       return Opacity(
         opacity: visible ? 1 : 0,
         child: IgnorePointer(
@@ -1083,10 +1038,6 @@ class _ChatMessageActionsState extends State<_ChatMessageActions> {
                   canAddReaction && !context.isTouch
                       ? _messageReaction(enabled: true)
                       : null,
-                  widget.onReply != null &&
-                          chat.canReplyToMessage(widget.siteUrl, widget.message)
-                      ? _messageReply()
-                      : null,
                   context.isTouch && canAddReaction
                       ? () => unawaited(_quickReact())
                       : null,
@@ -1122,36 +1073,43 @@ class _Tile extends StatelessWidget {
     required this.siteUrl,
     required this.message,
     required this.chained,
+    required this.endsGroup,
     required this.onOpenThread,
     required this.onJumpToMessage,
     required this.showThreadSummary,
     required this.showReply,
-    required this.offersReply,
     this.messageActions,
     this.messageReaction,
-    this.messageReply,
     this.onQuickReact,
   });
 
   final String siteUrl;
   final ChatMessage message;
   final bool chained;
+  final bool endsGroup;
   final ValueChanged<ChatThreadPreview>? onOpenThread;
   final ValueChanged<int>? onJumpToMessage;
   final bool showThreadSummary;
   final bool showReply;
 
-  /// Whether this row's pane starts replies. A message still being sent has
-  /// no [messageReply] yet, so this decides if it keeps the button's column.
-  final bool offersReply;
   final Widget? messageActions;
   final Widget? messageReaction;
-  final Widget? messageReply;
   final VoidCallback? onQuickReact;
 
   @override
   Widget build(BuildContext context) =>
-      ChatNamePolicyBuilder(siteUrl: siteUrl, builder: _conversationMessage);
+      PluginServiceSelector<ChatController, int?>(
+        service: chatControllerService,
+        select: (chat) => chat.currentUserFor(siteUrl)?.id,
+        builder: (context, userId, _) => ChatNamePolicyBuilder(
+          siteUrl: siteUrl,
+          builder: (context, policy) => _conversationMessage(
+            context,
+            policy,
+            ownMessage: userId != null && userId == message.author.id,
+          ),
+        ),
+      );
 
   Widget? _body(
     BuildContext context, {
@@ -1218,8 +1176,15 @@ class _Tile extends StatelessWidget {
     };
   }
 
-  Widget _conversationMessage(BuildContext context, NamePolicy policy) {
+  Widget _conversationMessage(
+    BuildContext context,
+    NamePolicy policy, {
+    required bool ownMessage,
+  }) {
     final theme = Theme.of(context);
+    final usesBubble = !message.isAction && message.blocks.isEmpty;
+    final outgoing = usesBubble && ownMessage;
+    final bubbleAlign = outgoing ? DBubbleAlign.end : DBubbleAlign.start;
     final reserveActions = message.isOptimistic && !context.isTouch;
     Widget? pendingAction(
       DIconData icon,
@@ -1257,15 +1222,6 @@ class _Tile extends StatelessWidget {
           context.l10n.addReaction,
           density: DButtonDensity.chatMessageAction,
         );
-    final reply = context.isTouch
-        ? null
-        : messageReply ??
-              pendingAction(
-                DIcons.reply,
-                DButtonSize.regular,
-                context.l10n.reply,
-                density: DButtonDensity.chatMessageAction,
-              );
     final target = message.threadId == null
         ? ChatChannelTarget(message.channelId)
         : ChatThreadTarget(
@@ -1284,12 +1240,6 @@ class _Tile extends StatelessWidget {
         message.blocks.isNotEmpty ||
         message.uploads.isNotEmpty ||
         showReply;
-    final touchReply = context.isTouch && hasSurface ? messageReply : null;
-    // A sent message keeps the column the confirmed one needs, so its text
-    // does not rewrap when the button arrives.
-    final reservesTouchReply =
-        touchReply != null ||
-        (context.isTouch && hasSurface && message.isOptimistic && offersReply);
     final chat = PluginUiScope.require(context, chatControllerService);
     final hideAuthor = chained || message.isAction;
     final author = policy.author(
@@ -1313,6 +1263,7 @@ class _Tile extends StatelessWidget {
           siteUrl: siteUrl,
           channelId: message.channelId,
           thread: thread,
+          align: bubbleAlign,
           onOpen: onOpenThread == null ? null : () => onOpenThread!(thread),
         ),
       if (message.edited ||
@@ -1377,13 +1328,81 @@ class _Tile extends StatelessWidget {
         ),
     ];
 
-    final row = Padding(
+    final content = DBubbleContent(
+      key: ValueKey('chat-message-bubble-${message.id}'),
+      quote: switch (showReply ? message.replyTo : null) {
+        final reply? => _ReplyIndicator(
+          siteUrl: siteUrl,
+          reply: reply,
+          onJump: onJumpToMessage == null
+              ? null
+              : () => onJumpToMessage!(reply.id),
+        ),
+        null => null,
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (hasBody || message.blocks.isNotEmpty)
+            Builder(
+              builder: (context) {
+                final style = DefaultTextStyle.of(context).style;
+                final linkStyle = DText.linkStyleOf(context);
+                return _MessageBodySelection(
+                  selectionKey: ChatMessageTile.bodySelectionKey(message.id),
+                  child: GestureDetector(
+                    onDoubleTap: message.blocks.isEmpty ? onQuickReact : null,
+                    child: _body(
+                      context,
+                      textStyle: style,
+                      contentSized: usesBubble,
+                      linkStyle: outgoing
+                          ? linkStyle.copyWith(
+                              color: style.color,
+                              decorationColor: style.color,
+                            )
+                          : linkStyle,
+                    )!,
+                  ),
+                );
+              },
+            ),
+          if (message.uploads.isNotEmpty)
+            ChatUploads(siteUrl: siteUrl, uploads: message.uploads),
+        ],
+      ),
+    );
+    final contents = [
+      if (react == null && more == null)
+        content
+      else
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: DSpacing.controlGap,
+          children: [
+            if (outgoing) ...[?react, ?more],
+            Flexible(child: content),
+            if (!outgoing) ...[?react, ?more],
+          ],
+        ),
+    ];
+    final bubble = usesBubble
+        ? DBubble.conversation(
+            align: bubbleAlign,
+            joinsPrevious: chained,
+            joinsNext: !endsGroup,
+            children: contents,
+          )
+        : DBubble(variant: DBubbleVariant.ghost, children: contents);
+
+    return Padding(
       key: ValueKey('chat-message-${message.id}'),
-      padding: const EdgeInsetsDirectional.fromSTEB(
+      padding: EdgeInsetsDirectional.fromSTEB(
         ChatMessageTile.rowStartInset,
-        4,
+        chained ? 3 : 14,
         ChatMessageTile.rowEndInset,
-        4,
+        endsGroup ? 4 : 0,
       ),
       // A chained row draws no header, yet each row is its own screen-reader
       // stop. Not a container: the label joins the node carrying the row's
@@ -1391,11 +1410,16 @@ class _Tile extends StatelessWidget {
       child: Semantics(
         label: time == null ? author : '$author, $time',
         child: DMessage(
-          avatarAlignment: DMessageAvatarAlignment.top,
+          align: outgoing ? DMessageAlign.end : DMessageAlign.start,
+          spacing: 9,
           footer: footer.isEmpty
               ? null
               : Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 36, top: 4),
+                  padding: EdgeInsetsDirectional.only(
+                    start: outgoing ? 0 : 37,
+                    end: outgoing ? 37 : 0,
+                    top: 4,
+                  ),
                   child: DMessageContent(
                     flushMetadata: true,
                     spacing: DSpacing.xs,
@@ -1434,6 +1458,7 @@ class _Tile extends StatelessWidget {
             DMessageContent(
               spacing: DSpacing.xs,
               flushMetadata: true,
+              alignChildren: false,
               children: [
                 if (!hideAuthor)
                   DMessageHeader(
@@ -1490,93 +1515,17 @@ class _Tile extends StatelessWidget {
                       ],
                     ],
                   ),
-                if (hasSurface)
-                  DBubble(
-                    variant: DBubbleVariant.ghost,
-                    children: [
-                      SizedBox(
-                        width: double.infinity,
-                        child: DBubbleContent(
-                          key: ValueKey('chat-message-bubble-${message.id}'),
-                          trailingAction:
-                              more == null && react == null && reply == null
-                              ? null
-                              : Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  spacing: DSpacing.controlGap,
-                                  children: [?react, ?reply, ?more],
-                                ),
-                          quote: switch (showReply ? message.replyTo : null) {
-                            final reply? => _ReplyIndicator(
-                              siteUrl: siteUrl,
-                              reply: reply,
-                              onJump: onJumpToMessage == null
-                                  ? null
-                                  : () => onJumpToMessage!(reply.id),
-                            ),
-                            null => null,
-                          },
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (hasBody || message.blocks.isNotEmpty)
-                                Builder(
-                                  builder: (context) {
-                                    final style = DefaultTextStyle.of(
-                                      context,
-                                    ).style;
-                                    return _MessageBodySelection(
-                                      selectionKey:
-                                          ChatMessageTile.bodySelectionKey(
-                                            message.id,
-                                          ),
-                                      child: GestureDetector(
-                                        onDoubleTap: message.blocks.isEmpty
-                                            ? onQuickReact
-                                            : null,
-                                        child: _body(
-                                          context,
-                                          textStyle: style,
-                                          contentSized: false,
-                                          linkStyle: DText.linkStyleOf(context),
-                                        )!,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              if (message.uploads.isNotEmpty)
-                                ChatUploads(
-                                  siteUrl: siteUrl,
-                                  uploads: message.uploads,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                if (hasSurface) bubble,
+                if (!hasSurface && more != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: more,
                   ),
-                if (!hasSurface && more != null) more,
               ],
             ),
-            if (reservesTouchReply)
-              SizedBox(width: MediaQuery.textScalerOf(context).scale(26)),
           ],
         ),
       ),
-    );
-    if (!context.isTouch) return row;
-    // One line of text is shorter than this button, so the bubble's trailing
-    // slot would make every such row taller. Inside the row's own padding the
-    // button adds no height, and each point it draws stays pressable, which
-    // overflowing the bubble would not allow.
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        row,
-        if (touchReply != null)
-          PositionedDirectional(top: 2, end: 8, child: touchReply),
-      ],
     );
   }
 }
@@ -1865,12 +1814,14 @@ class _ThreadSummaryCard extends StatelessWidget {
     required this.siteUrl,
     required this.channelId,
     required this.thread,
+    required this.align,
     required this.onOpen,
   });
 
   final String siteUrl;
   final int channelId;
   final ChatThreadPreview thread;
+  final DBubbleAlign align;
   final VoidCallback? onOpen;
 
   @override
@@ -1895,6 +1846,7 @@ class _ThreadSummaryCard extends StatelessWidget {
       _ => true,
     };
     final bubble = DBubble(
+      align: align,
       variant: DBubbleVariant.neutral,
       maximumWidthFactor: .95,
       children: [content],

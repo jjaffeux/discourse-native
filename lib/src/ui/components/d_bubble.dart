@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../theme/discourse_typography.dart';
 import '../../theme/tokens.dart';
+import '../foundation/control_style.dart';
 import 'd_link_interaction.dart';
 import 'd_quote.dart';
 
@@ -11,7 +12,7 @@ enum DBubbleVariant {
   status,
   primary,
 
-  /// Raised neutral fill with the same geometry as [accent].
+  /// Raised neutral fill with the same geometry as [primary].
   neutral,
 
   muted,
@@ -104,12 +105,13 @@ enum DBubbleContentAction { button, link }
 class _DBubbleScope extends InheritedWidget {
   const _DBubbleScope({
     required this.variant,
-
+    this.conversationRadius,
     required super.child,
     this.quote = false,
   });
 
   final DBubbleVariant variant;
+  final BorderRadiusDirectional? conversationRadius;
 
   final bool quote;
 
@@ -121,7 +123,9 @@ class _DBubbleScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_DBubbleScope oldWidget) =>
-      (variant != oldWidget.variant) || quote != oldWidget.quote;
+      variant != oldWidget.variant ||
+      quote != oldWidget.quote ||
+      conversationRadius != oldWidget.conversationRadius;
 }
 
 /// A content-sized conversational surface aligned within its available row.
@@ -134,12 +138,44 @@ class DBubble extends StatelessWidget {
     super.key,
     required this.children,
     this.variant = DBubbleVariant.primary,
-
+    this.align = DBubbleAlign.start,
     this.maximumWidthFactor = .8,
-  }) : assert(maximumWidthFactor > 0 && maximumWidthFactor <= 1);
+  }) : _conversationRadius = null,
+       assert(maximumWidthFactor > 0 && maximumWidthFactor <= 1);
+
+  /// A chat message with tighter corners on the author's side of a group.
+  DBubble.conversation({
+    super.key,
+    required this.children,
+    required this.align,
+    required bool joinsPrevious,
+    required bool joinsNext,
+  }) : variant = align == DBubbleAlign.end
+           ? DBubbleVariant.primary
+           : DBubbleVariant.neutral,
+       maximumWidthFactor = .8,
+       _conversationRadius = BorderRadiusDirectional.only(
+         topStart: align == DBubbleAlign.start && joinsPrevious
+             ? _joinedCorner
+             : _conversationCorner,
+         topEnd: align == DBubbleAlign.end && joinsPrevious
+             ? _joinedCorner
+             : _conversationCorner,
+         bottomStart: align == DBubbleAlign.start && joinsNext
+             ? _joinedCorner
+             : _conversationCorner,
+         bottomEnd: align == DBubbleAlign.end && joinsNext
+             ? _joinedCorner
+             : _conversationCorner,
+       );
+
+  static const _conversationCorner = Radius.circular(19);
+  static const _joinedCorner = Radius.circular(19 / 4);
 
   final List<Widget> children;
   final DBubbleVariant variant;
+  final DBubbleAlign align;
+  final BorderRadiusDirectional? _conversationRadius;
 
   /// The non-ghost width limit relative to the available conversation width.
   final double maximumWidthFactor;
@@ -163,21 +199,25 @@ class DBubble extends StatelessWidget {
       final maxWidth = variant == DBubbleVariant.ghost
           ? finiteWidth
           : finiteWidth * maximumWidthFactor;
-      const alignment = AlignmentDirectional.centerStart;
+      final outgoing = align == DBubbleAlign.end;
 
       return Align(
-        alignment: alignment,
+        alignment: outgoing
+            ? AlignmentDirectional.centerEnd
+            : AlignmentDirectional.centerStart,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
           child: _DBubbleScope(
             variant: variant,
-
+            conversationRadius: _conversationRadius,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
                 Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: outgoing
+                      ? CrossAxisAlignment.end
+                      : CrossAxisAlignment.start,
                   spacing: DSpacing.xs,
                   children: content,
                 ),
@@ -317,6 +357,7 @@ class _DBubbleContentState extends State<DBubbleContent> {
     final tokens = DTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final active = interactive && (_hovered || _pressed);
+    final accent = tokens.buttonTheme.primary;
     Color mix(Color base, Color foreground, double amount) =>
         Color.lerp(base, foreground, amount)!;
 
@@ -327,14 +368,19 @@ class _DBubbleContentState extends State<DBubbleContent> {
         border: _focused ? tokens.primary : tokens.border,
       ),
       DBubbleVariant.neutral => _ContentStyle(
-        background: mix(
-          tokens.background,
-          tokens.foreground,
-          active ? .14 : .10,
-        ),
+        background: active
+            ? mix(tokens.raisedBackground, tokens.foreground, .04)
+            : tokens.raisedBackground,
         foreground: tokens.foreground,
-        border: mix(tokens.background, tokens.foreground, .12),
+        border: tokens.footerBorder,
       ),
+
+      DBubbleVariant.primary when scope.conversationRadius != null =>
+        _ContentStyle(
+          background: active ? accent.hover : accent.background,
+          foreground: accent.foreground,
+          border: Colors.transparent,
+        ),
 
       DBubbleVariant.primary => _ContentStyle(
         background: active
@@ -377,17 +423,27 @@ class _DBubbleContentState extends State<DBubbleContent> {
     final scope = _DBubbleScope.of(context);
     final style = _style(context, interactive);
     final ghost = scope.variant == DBubbleVariant.ghost;
+    final chatMessage = scope.conversationRadius != null;
     final conversation = scope.quote || scope.variant == DBubbleVariant.neutral;
-    final radius = ((ghost || scope.quote
-        ? BorderRadius.zero
-        : BorderRadius.circular(widget._typing ? 19 : DRadius.bubble)));
+    final radius =
+        scope.conversationRadius ??
+        (ghost || scope.quote
+            ? BorderRadius.zero
+            : BorderRadius.circular(widget._typing ? 19 : DRadius.bubble));
+    final phone = DControlStyle.isTouch(context);
     const Widget? status = null;
     final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
       color: style.foreground,
-      fontSize: conversation
+      fontSize: chatMessage && phone
+          ? 15
+          : chatMessage || conversation
           ? DiscourseTypography.compact
           : DiscourseTypography.sm,
-      height: ghost ? 1.4 : (conversation ? 1.5 : 1.625),
+      height: chatMessage
+          ? (phone ? 1.45 : 1.5)
+          : ghost
+          ? 1.4
+          : (conversation ? 1.5 : 1.625),
     );
 
     if (scope.variant == DBubbleVariant.status) {

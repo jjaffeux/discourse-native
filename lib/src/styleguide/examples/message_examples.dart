@@ -15,7 +15,7 @@ final messageExamples = ComponentExamples(
       'Use matching DMessageAlign and DBubbleAlign values because Bubble owns its own content alignment. '
       'Icon-only actions retain independent labels. DMessageStatus and DMarker live regions are opt-in status announcements. '
       'The app adapter may explicitly keep top-anchored avatars and existing spacing; the default remains the reference bottom anchoring. '
-      'The original compositions retain their accepted reference behavior. The conversation example adds neutral/accent bubbles, an inset reply quote, and independent menu and reaction controls.',
+      'The conversation example uses neutral incoming bubbles, accent outgoing bubbles, an inset reply quote, and independent menu and reaction controls.',
   examples: [
     StyleguideExample(
       title: 'Conversation bubbles and quoted replies',
@@ -23,7 +23,7 @@ final messageExamples = ComponentExamples(
           'The chat composition uses a corner menu, a separate reaction button, an inset source quote and metadata aligned with each sender.',
       states: const ['Incoming', 'Outgoing', 'Reply quote', 'Menu', 'React'],
       code:
-          "DMessage( children: [\n  DMessageAvatar(child: DAvatar(...)),\n  DMessageContent(children: [\n    DMessageHeader(followMessageAlignment: true, children: [Text('you · 10:16 am')]),\n    DBubble(variant: DBubbleVariant.primary,  children: [\n      DBubbleContent(\n        trailingAction: DDropdownMenu(...),\n        quote: DBubbleQuote(author: Text('Olivia'), child: Text('Where should this live?'), onPressed: jump),\n        child: Text('Let’s put it in the docs.'),\n      ),\n    ]),\n  ]),\n])",
+          "DMessage(align: DMessageAlign.end, children: [\n  DMessageAvatar(child: DAvatar(...)),\n  DMessageContent(children: [\n    DMessageHeader(followMessageAlignment: true, children: [Text('you · 10:16 am')]),\n    DBubble.conversation(align: DBubbleAlign.end, joinsPrevious: false, joinsNext: false, children: [\n      DBubbleContent(\n        quote: DBubbleQuote(author: Text('Olivia'), child: Text('Where should this live?'), onPressed: jump),\n        child: Text('Let’s put it in the docs.'),\n      ),\n    ]),\n  ]),\n])",
       builder: (_) => const _QuotedConversationExample(),
     ),
     StyleguideExample(
@@ -784,19 +784,21 @@ class _QuotedConversationExampleState
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: DSpacing.lg,
     children: [
-      const DMessage(
+      DMessage(
         children: [
-          DMessageAvatar(
+          const DMessageAvatar(
             child: DAvatar(child: DAvatarFallback(child: Text('O'))),
           ),
           DMessageContent(
             spacing: 4,
             flushMetadata: true,
             children: [
-              DMessageHeader(children: [Text('Olivia · 10:12 am')]),
-              DBubble(
-                variant: DBubbleVariant.neutral,
-                children: [
+              const DMessageHeader(children: [Text('Olivia · 10:12 am')]),
+              DBubble.conversation(
+                align: DBubbleAlign.start,
+                joinsPrevious: false,
+                joinsNext: false,
+                children: const [
                   DBubbleContent(child: Text('Where should this live?')),
                 ],
               ),
@@ -805,6 +807,7 @@ class _QuotedConversationExampleState
         ],
       ),
       DMessage(
+        align: DMessageAlign.end,
         children: [
           const DMessageAvatar(
             child: DAvatar(child: DAvatarFallback(child: Text('Y'))),
@@ -817,10 +820,10 @@ class _QuotedConversationExampleState
                 followMessageAlignment: true,
                 children: [Text('you · 10:16 am')],
               ),
-              DBubble(
-                variant: DBubbleVariant.primary,
-
-                maximumWidthFactor: 1,
+              DBubble.conversation(
+                align: DBubbleAlign.end,
+                joinsPrevious: false,
+                joinsNext: false,
                 children: [
                   Row(
                     mainAxisSize: MainAxisSize.min,

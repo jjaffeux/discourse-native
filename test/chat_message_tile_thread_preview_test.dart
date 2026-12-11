@@ -905,8 +905,8 @@ void main() {
 
         final cooked = tester.widget<CookedHtml>(find.byType(CookedHtml));
         expect(cooked.compactParagraphs, isTrue);
-        expect(cooked.textStyle?.fontSize, 14);
-        expect(cooked.textStyle?.height, 1.4);
+        expect(cooked.textStyle?.fontSize, 13.5);
+        expect(cooked.textStyle?.height, 1.5);
         final authorStyle = DefaultTextStyle.of(
           tester.element(find.text('Root author')),
         ).style;
@@ -1487,7 +1487,7 @@ void main() {
 
     for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
       testWidgets(
-        '$platform expands messages and reacts from the long-press sheet',
+        '$platform wraps a chat bubble and reacts from the long-press sheet',
         (tester) async {
           tester.view.physicalSize = const Size(390, 844);
           tester.view.devicePixelRatio = 1;
@@ -1506,8 +1506,7 @@ void main() {
           final controller = await _controller(
             _message(
               null,
-              cooked:
-                  '<p>${List.filled(30, 'Full width message').join(' ')}</p>',
+              cooked: '<p>${List.filled(12, 'A longer message').join(' ')}</p>',
             ),
             api: api,
             signedIn: true,
@@ -1526,7 +1525,8 @@ void main() {
           final bubble = tester.getRect(
             find.byKey(const ValueKey('chat-message-bubble-7')),
           );
-          expect(bubble.right, closeTo(390 - 8, 1));
+          expect(bubble.width, lessThan(390 * .76));
+          expect(bubble.height, greaterThan(60));
           await tester.longPress(find.byType(CookedHtml));
           await tester.pumpAndSettle();
           expect(find.byType(DSheetContent), findsOneWidget);
@@ -1634,18 +1634,16 @@ void main() {
       expect(replies, [same(message)]);
     });
 
-    for (final outgoing in [false, true]) {
-      testWidgets(
-        'desktop hover puts Reply beside React (outgoing: $outgoing)',
-        (tester) async {
-          final message = _message(_thread(), authorId: outgoing ? 1 : 99);
-          final controller = await _controller(
-            message,
-            signedIn: true,
-            api: FakeDiscourseApi(
-              user: const DiscourseUser(id: 1, username: 'reader'),
-            ),
-          );
+    group('touch Reply', () {
+      final inlineReply = find.byTooltip('Reply');
+      final menuReply = find.widgetWithText(DDropdownMenuItem, 'Reply');
+
+      for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+        testWidgets('opens from the message actions on ${platform.name}', (
+          tester,
+        ) async {
+          final message = _message(null);
+          final controller = await _controller(message);
           final replies = <ChatMessage>[];
           addTearDown(controller.dispose);
 
@@ -1654,187 +1652,24 @@ void main() {
               controller: controller,
               onOpenThread: (_) {},
               onReply: replies.add,
+              platform: platform,
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.byTooltip('Reply').hitTestable(), findsNothing);
+          expect(inlineReply, findsNothing);
+          expect(menuReply, findsNothing);
 
-          await _hoverMessage(tester);
-          final reply = find.byTooltip('Reply').hitTestable();
-          final react = find.byTooltip('Add reaction').hitTestable();
-          expect(reply, findsOneWidget);
-          expect(react, findsOneWidget);
-          expect(
-            tester
-                .widget<DButton>(
-                  find.byKey(const ValueKey('chat-message-reply-action-7')),
-                )
-                .density,
-            DButtonDensity.chatMessageAction,
-          );
-          final bubble = tester.getRect(
-            find.byKey(const ValueKey('chat-message-bubble-7')),
-          );
-          final replyBounds = tester.getRect(reply);
-          final reactBounds = tester.getRect(react);
-          expect(bubble.contains(reactBounds.center), isTrue);
-          expect(bubble.contains(replyBounds.center), isTrue);
-          expect(reactBounds.right, lessThan(replyBounds.left));
+          await tester.longPress(find.byType(CookedHtml));
+          await tester.pumpAndSettle();
+          await tester.tap(menuReply);
+          await tester.pumpAndSettle();
 
-          await tester.tap(reply);
-          await tester.pump();
           expect(replies, [same(message)]);
-        },
-      );
-    }
-
-    group('touch Reply', () {
-      Finder reply() =>
-          find.byKey(const ValueKey('chat-message-reply-action-7'));
-      double bubbleWidth(WidgetTester tester) => tester
-          .getSize(find.byKey(const ValueKey('chat-message-bubble-7')))
-          .width;
-
-      for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-        testWidgets(
-          'is always drawn beside the message on ${platform.name} and starts '
-          'the reply',
-          (tester) async {
-            final message = _message(null);
-            final controller = await _controller(message);
-            final replies = <ChatMessage>[];
-            addTearDown(controller.dispose);
-
-            await tester.pumpWidget(
-              _TestTile(
-                controller: controller,
-                onOpenThread: (_) {},
-                onReply: replies.add,
-                platform: platform,
-              ),
-            );
-            await tester.pumpAndSettle();
-
-            expect(reply().hitTestable(), findsOneWidget);
-            final bounds = tester.getRect(reply());
-            expect(bounds.size, const Size.square(26));
-            final row = tester.getRect(
-              find.byKey(const ValueKey('chat-message-7')),
-            );
-            expect(row.right - bounds.right, 8);
-            expect(
-              tester.getRect(find.byType(CookedHtml)).right,
-              lessThanOrEqualTo(bounds.left),
-            );
-
-            await tester.tap(reply().hitTestable());
-            await tester.pump();
-
-            expect(replies, [same(message)]);
-          },
-        );
+          expect(menuReply, findsNothing);
+        });
       }
 
-      testWidgets('leaves with the permission and gives its column back', (
-        tester,
-      ) async {
-        final controller = await _controller(_message(null));
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          _TestTile(
-            controller: controller,
-            onOpenThread: (_) {},
-            onReply: (_) {},
-            platform: TargetPlatform.iOS,
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(reply().hitTestable(), findsOneWidget);
-        final narrowed = bubbleWidth(tester);
-
-        controller.chatRecords.put(
-          _siteUrl,
-          const ChatChannel(
-            id: 9,
-            title: 'Support',
-            kind: ChatChannelKind.category,
-            status: ChatChannelStatus.readOnly,
-            membership: ChatMembership(following: true),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(reply(), findsNothing);
-        expect(bubbleWidth(tester), greaterThan(narrowed));
-      });
-
-      for (final chained in [true, false]) {
-        for (final scale in [if (!chained) 1.0, 2.0]) {
-          testWidgets(
-            'adds no height at ${scale}x text and is pressable across what it '
-            'draws (chained: $chained)',
-            (tester) async {
-              final controller = await _controller(_message(null));
-              final replies = <ChatMessage>[];
-              addTearDown(controller.dispose);
-              Widget tile({ValueChanged<ChatMessage>? onReply}) => _TestTile(
-                controller: controller,
-                onOpenThread: (_) {},
-                onReply: onReply,
-                platform: TargetPlatform.iOS,
-                chained: chained,
-                textScaler: TextScaler.linear(scale),
-              );
-              Rect row() =>
-                  tester.getRect(find.byKey(const ValueKey('chat-message-7')));
-
-              await tester.pumpWidget(tile());
-              await tester.pumpAndSettle();
-              expect(reply(), findsNothing);
-              final withoutReply = row().height;
-
-              await tester.pumpWidget(tile(onReply: replies.add));
-              await tester.pumpAndSettle();
-              expect(row().height, withoutReply);
-
-              final bounds = tester.getRect(reply());
-              expect(bounds.top, greaterThanOrEqualTo(row().top));
-              expect(bounds.bottom, lessThanOrEqualTo(row().bottom));
-
-              await tester.tapAt(bounds.topCenter + const Offset(0, 0.5));
-              await tester.pump(const Duration(milliseconds: 500));
-              await tester.tapAt(bounds.bottomCenter - const Offset(0, 0.5));
-              await tester.pump(const Duration(milliseconds: 500));
-              expect(replies, hasLength(2));
-            },
-          );
-        }
-      }
-
-      testWidgets('reaches 44 points through the kit', (tester) async {
-        final controller = await _controller(_message(null));
-        final replies = <ChatMessage>[];
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          _TestTile(
-            controller: controller,
-            onOpenThread: (_) {},
-            onReply: replies.add,
-            platform: TargetPlatform.iOS,
-            withTouchTargets: true,
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        await tester.tapAt(
-          tester.getRect(reply()).centerLeft - const Offset(8, 0),
-        );
-        await tester.pump();
-
-        expect(replies, hasLength(1));
-      });
-
-      testWidgets('keeps the width a sent message will need once confirmed', (
+      testWidgets('keeps the bubble width when a send is confirmed', (
         tester,
       ) async {
         final sent = ChatMessage.optimistic(
@@ -1859,42 +1694,17 @@ void main() {
           onReply: (_) {},
           platform: TargetPlatform.iOS,
         );
+        double width(int id) => tester
+            .getSize(find.byKey(ValueKey('chat-message-bubble-$id')))
+            .width;
 
         await tester.pumpWidget(tile(sent.id));
         await tester.pumpAndSettle();
-        expect(find.byTooltip('Reply'), findsNothing);
-        final sending = tester
-            .getSize(find.byKey(ValueKey('chat-message-bubble-${sent.id}')))
-            .width;
+        final pendingWidth = width(sent.id);
 
         await tester.pumpWidget(tile(7));
         await tester.pumpAndSettle();
-
-        expect(reply().hitTestable(), findsOneWidget);
-        expect(bubbleWidth(tester), sending);
-      });
-
-      testWidgets('claims no width in a pane that does not offer it', (
-        tester,
-      ) async {
-        final controller = await _controller(_message(_thread()));
-        addTearDown(controller.dispose);
-        Widget tile({int? contextThreadId}) => _TestTile(
-          controller: controller,
-          onOpenThread: (_) {},
-          onReply: (_) {},
-          contextThreadId: contextThreadId,
-          platform: TargetPlatform.iOS,
-        );
-        await tester.pumpWidget(tile());
-        await tester.pumpAndSettle();
-        final inChannel = bubbleWidth(tester);
-
-        await tester.pumpWidget(tile(contextThreadId: 3));
-        await tester.pumpAndSettle();
-
-        expect(reply(), findsNothing);
-        expect(bubbleWidth(tester), greaterThan(inChannel));
+        expect(width(7), closeTo(pendingWidth, .01));
       });
     });
 
@@ -2103,8 +1913,8 @@ void main() {
         find.byKey(const ValueKey('chat-message-bubble-7')),
       );
       final control = tester.getRect(action);
-      expect(bubble.contains(control.topLeft), isTrue);
-      expect(bubble.contains(control.bottomRight), isTrue);
+      expect(control.left, greaterThan(bubble.right));
+      expect(control.center.dy, closeTo(bubble.center.dy, .01));
       await tester.tap(action);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(DDropdownMenuItem, 'Reply'), findsOneWidget);
@@ -3217,7 +3027,6 @@ class _TestTile extends StatelessWidget {
     this.previousMessageId,
     this.platform = TargetPlatform.macOS,
     this.withToaster = false,
-    this.withTouchTargets = false,
     this.brightness = Brightness.light,
     this.textScaler,
     this.captureKey,
@@ -3235,7 +3044,6 @@ class _TestTile extends StatelessWidget {
   final int? previousMessageId;
   final TargetPlatform platform;
   final bool withToaster;
-  final bool withTouchTargets;
   final Brightness brightness;
   final TextScaler? textScaler;
   final GlobalKey? captureKey;
@@ -3261,9 +3069,6 @@ class _TestTile extends StatelessWidget {
         builder: (context, child) {
           if (withToaster) {
             child = DToaster(child: child!);
-          }
-          if (withTouchTargets) {
-            child = DTouchTargets(child: child!);
           }
           return MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: textScaler),

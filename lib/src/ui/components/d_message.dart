@@ -18,8 +18,13 @@ enum DMessageAvatarAlignment { bottom, top }
 enum DMessageDeliveryState { pending, delivered, read, failed, deleted }
 
 class _DMessageScope extends InheritedWidget {
-  const _DMessageScope({required this.hasFooter, required super.child});
+  const _DMessageScope({
+    required this.align,
+    required this.hasFooter,
+    required super.child,
+  });
 
+  final DMessageAlign align;
   final bool hasFooter;
 
   static _DMessageScope of(BuildContext context) {
@@ -30,7 +35,7 @@ class _DMessageScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_DMessageScope oldWidget) =>
-      (hasFooter != oldWidget.hasFooter);
+      align != oldWidget.align || hasFooter != oldWidget.hasFooter;
 }
 
 /// A presentational conversation row.
@@ -44,6 +49,7 @@ class DMessage extends StatelessWidget {
   const DMessage({
     super.key,
     required this.children,
+    this.align = DMessageAlign.start,
 
     this.avatarAlignment = DMessageAvatarAlignment.bottom,
     this.spacing = DSpacing.sm,
@@ -52,6 +58,7 @@ class DMessage extends StatelessWidget {
   });
 
   final List<Widget> children;
+  final DMessageAlign align;
 
   final DMessageAvatarAlignment avatarAlignment;
   final double spacing;
@@ -70,7 +77,9 @@ class DMessage extends StatelessWidget {
       for (final child in children)
         if (child is DMessageContent) Expanded(child: child) else child,
     ];
-    final laidOutChildren = (rowChildren);
+    final laidOutChildren = align == DMessageAlign.end
+        ? rowChildren.reversed.toList()
+        : rowChildren;
 
     final style = Theme.of(context).textTheme.bodyMedium!.copyWith(
       fontSize: DiscourseTypography.sm,
@@ -96,7 +105,7 @@ class DMessage extends StatelessWidget {
       ),
     );
 
-    return _DMessageScope(hasFooter: hasFooter, child: row);
+    return _DMessageScope(align: align, hasFooter: hasFooter, child: row);
   }
 }
 
@@ -230,7 +239,10 @@ class DMessageContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final flush = flushMetadata ?? _containsGhostBubble;
-    const surfaceAlignment = AlignmentDirectional.centerStart;
+    final surfaceAlignment =
+        _DMessageScope.of(context).align == DMessageAlign.end
+        ? AlignmentDirectional.centerEnd
+        : AlignmentDirectional.centerStart;
 
     return _DMessageContentScope(
       flushMetadata: flush,
@@ -292,7 +304,11 @@ class DMessageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _DMessageMetadata(
-    alignment: WrapAlignment.start,
+    alignment:
+        followMessageAlignment &&
+            _DMessageScope.of(context).align == DMessageAlign.end
+        ? WrapAlignment.end
+        : WrapAlignment.start,
 
     spacing: spacing,
     runSpacing: DSpacing.xs,
@@ -310,7 +326,9 @@ class DMessageFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _DMessageMetadata(
-      alignment: WrapAlignment.start,
+      alignment: _DMessageScope.of(context).align == DMessageAlign.end
+          ? WrapAlignment.end
+          : WrapAlignment.start,
 
       spacing: spacing,
       runSpacing: DSpacing.xs,

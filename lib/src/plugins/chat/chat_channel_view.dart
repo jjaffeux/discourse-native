@@ -2016,22 +2016,14 @@ class _StreamState extends State<ChatMessageStream>
                       messages: [chat.messageRef(siteUrl, id)],
                       child: ChatMessageBodyStaging(
                         staging: _bodyStaging(row),
-                        child: ConstrainedBox(
-                          // Reserve hover overflow only when the live-edge row is short.
-                          constraints: BoxConstraints(
-                            minHeight: row == 0
-                                ? ChatMessageTile.hoverActionsHeight(context)
-                                : 0,
-                          ),
-                          child: _HighlightedChatMessage(
-                            highlighted: id == _highlightMessageId,
-                            child: _heldMessageTile(
-                              chat,
-                              id: id,
-                              chained: chained,
-                              row: row,
-                              ambient: ambient,
-                            ),
+                        child: _HighlightedChatMessage(
+                          highlighted: id == _highlightMessageId,
+                          child: _heldMessageTile(
+                            chat,
+                            id: id,
+                            chained: chained,
+                            row: row,
+                            ambient: ambient,
                           ),
                         ),
                       ),

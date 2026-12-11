@@ -198,7 +198,24 @@ void main() {
         readingFontFamily: 'SF Pro Text',
       );
       final fixture = await _fixture(
-        pages: {FakeDiscourseApi.chatMessagesKey(9): _emptyPage},
+        pages: {
+          FakeDiscourseApi.chatMessagesKey(9): (
+            messages: [
+              _message(17),
+              _message(18),
+              ChatMessage(
+                id: 19,
+                channelId: 9,
+                cooked: '<p>I’ll take a look.</p>',
+                author: const ChatMessageAuthor(id: 7, username: 'joffreyj'),
+                createdAt: DateTime.utc(2026, 8, 11, 0, 0, 19),
+              ),
+            ],
+            canLoadMorePast: false,
+            canLoadMoreFuture: false,
+            targetMessageId: null,
+          ),
+        },
       );
       addTearDown(fixture.shell.dispose);
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -210,29 +227,38 @@ void main() {
         );
         await tester.pumpAndSettle();
         final group = find.byKey(const ValueKey('chat-composer'));
-        final cardFinder = find
-            .ancestor(of: group, matching: find.byType(DCard))
-            .first;
-        final card = tester.widget<DCard>(cardFinder);
-        expect(card.backgroundColor!.toARGB32(), 0xff414350);
-        expect(card.borderColor!.toARGB32(), 0xff454754);
-        expect(tester.getSize(group).height, 79);
+        final mobile = platform != TargetPlatform.macOS;
+        if (!mobile) {
+          final card = tester.widget<DCard>(
+            find.ancestor(of: group, matching: find.byType(DCard)).first,
+          );
+          expect(card.backgroundColor!.toARGB32(), 0xff414350);
+          expect(card.borderColor!.toARGB32(), 0xff454754);
+          expect(tester.getSize(group).height, 79);
+        }
         final editor = tester.widget<ComposerEditor>(
           find.byType(ComposerEditor),
         );
-        final fontSize = platform == TargetPlatform.macOS ? 14.0 : 17.0;
+        final fontSize = mobile ? 15.0 : 14.0;
         expect(editor.textStyle!.fontSize, fontSize);
         expect(editor.textStyle!.height, 20 / fontSize);
         expect(editor.hintStyle!.fontSize, fontSize);
-        expect(editor.textStyle!.color, const Color(0xfff2f2f2));
-        expect(
-          editor.hintStyle!.color,
-          const Color(0xfff2f2f2).withValues(alpha: .5),
-        );
+        final tokens = theme.extension<DTokens>()!;
+        final editorColor = mobile
+            ? tokens.foreground
+            : const Color(0xfff2f2f2);
+        expect(editor.textStyle!.color, editorColor);
+        expect(editor.hintStyle!.color, editorColor.withValues(alpha: .5));
         for (final key in ['chat-composer-add', 'chat-composer-emoji']) {
           final button = _button(tester, key);
-          expect(button.foregroundColor!.toARGB32(), 0xffc4c5c8);
-          expect(tester.getSize(find.byKey(ValueKey(key))), const Size(34, 34));
+          expect(
+            button.foregroundColor!.toARGB32(),
+            mobile ? tokens.mutedControlForeground.toARGB32() : 0xffc4c5c8,
+          );
+          expect(
+            tester.getSize(find.byKey(ValueKey(key))),
+            Size.square(mobile ? 48 : 34),
+          );
         }
         final emoji = _button(tester, 'chat-composer-emoji').icon! as DIcon;
         expect(emoji.icon, DIcons.faceSmile);
@@ -251,7 +277,10 @@ void main() {
         final groupBounds = tester.getRect(group);
         expect(tester.getRect(add).left - groupBounds.left, 7);
         expect(groupBounds.right - tester.getRect(send).right, 7);
-        expect(groupBounds.bottom - tester.getRect(send).bottom, 7);
+        expect(
+          groupBounds.bottom - tester.getRect(send).bottom,
+          mobile ? 14 : 7,
+        );
         await captureNativeUi(tester, '${platform.name}-flat-dracula-empty');
         await tester.enterText(_composerField(), 'Hello everyone');
         await tester.pumpAndSettle();
@@ -678,15 +707,19 @@ void main() {
             await fixture.shell.appSettings.setTextScale(scale);
             await tester.pumpAndSettle();
 
+            final mobile = defaultTargetPlatform != TargetPlatform.macOS;
             final add = find.byKey(const ValueKey('chat-composer-add'));
             final emoji = find.byKey(const ValueKey('chat-composer-emoji'));
             final addBounds = tester.getRect(add);
             final emojiBounds = tester.getRect(emoji);
             for (final action in [add, emoji]) {
               final bounds = tester.getRect(action);
+              final width = mobile ? 48 : 34;
               expect(
                 bounds.width,
-                scale == AppTextScale.percent100 ? 34 : greaterThan(34),
+                mobile || scale == AppTextScale.percent100
+                    ? width
+                    : greaterThan(width),
               );
               expect(bounds.height, bounds.width);
               expect(
@@ -703,7 +736,7 @@ void main() {
                 matching: find.byType(DIcon),
               );
               final iconSize = tester.getSize(icon);
-              expect(iconSize.height, 14);
+              expect(iconSize.height, mobile ? 16 : 14);
               expect(iconSize.width, lessThanOrEqualTo(iconSize.height));
               expect(
                 tester
@@ -721,7 +754,7 @@ void main() {
             final gap = direction == TextDirection.ltr
                 ? emojiBounds.left - addBounds.right
                 : addBounds.left - emojiBounds.right;
-            expect(gap, 4);
+            expect(gap, mobile ? 8 : 4);
             final bar = tester.getRect(
               find.byKey(const ValueKey('chat-composer')),
             );
@@ -791,7 +824,7 @@ void main() {
   }
 
   testWidgets(
-    'mobile composer keeps insertion actions and Send in its card',
+    'mobile channel composer uses a separator and sends from the flat toolbar',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(390, 720));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -802,24 +835,18 @@ void main() {
       await tester.pumpWidget(_TestView(shell: fixture.shell));
       await tester.pumpAndSettle();
 
-      final card = find.ancestor(
-        of: find.byKey(const ValueKey('chat-composer')),
-        matching: find.byType(DCard),
+      final group = find.byKey(const ValueKey('chat-composer'));
+      expect(
+        find.ancestor(of: group, matching: find.byType(DCard)),
+        findsNothing,
       );
+      expect(tester.widget<DInputGroup>(group).borderless, isTrue);
+      final separator = find.byType(DSeparator);
+      final bounds = tester.getRect(group);
+      expect(tester.getRect(separator).width, bounds.width);
+      expect(tester.getRect(separator).bottom, lessThan(bounds.top));
       final send = find.byKey(const ValueKey('chat-composer-send'));
-      expect(card, findsOneWidget);
-      expect(
-        find.descendant(
-          of: card,
-          matching: find.byKey(const ValueKey('chat-composer-add')),
-        ),
-        findsOneWidget,
-      );
-      expect(find.descendant(of: card, matching: send), findsOneWidget);
-      expect(
-        tester.getRect(send).bottom,
-        lessThanOrEqualTo(tester.getRect(card).bottom),
-      );
+      expect(bounds.contains(tester.getCenter(send)), isTrue);
       await tester.enterText(_composerField(), 'A mobile message');
       await tester.pumpAndSettle();
       expect(tester.widget<DButton>(send).onPressed, isNotNull);
@@ -907,7 +934,7 @@ void main() {
     }
 
     testWidgets(
-      'touch Reply keeps the focused composer and its keyboard session',
+      'the touch Reply action returns to the composer and keeps the draft',
       (tester) async {
         final fixture = await _fixture(
           pages: {
@@ -925,37 +952,16 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(_composerField(), 'Already writing');
         await tester.pump();
-        final focus = _field(tester).focusNode!;
-        var focusLost = false;
-        void observeFocus() {
-          if (!focus.hasFocus) focusLost = true;
-        }
-
-        focus.addListener(observeFocus);
-        addTearDown(() => focus.removeListener(observeFocus));
-        tester.testTextInput.log.clear();
-
-        await tester.tap(
-          find.byKey(const ValueKey('chat-message-reply-action-7')),
+        expect(find.byTooltip('Reply'), findsNothing);
+        await tester.longPress(
+          find.byKey(const ValueKey('chat-message-bubble-7')),
         );
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(DDropdownMenuItem, 'Reply'));
         await tester.pumpAndSettle();
 
         expect(find.text('Replying to @sam'), findsOneWidget);
-        expect(focusLost, isFalse);
-        // On iOS, closing or replacing the client starts the keyboard's
-        // dismissal even when focus returns on the next frame.
-        expect(
-          tester.testTextInput.log.map((call) => call.method),
-          everyElement(
-            isNot(
-              isIn([
-                'TextInput.clearClient',
-                'TextInput.hide',
-                'TextInput.setClient',
-              ]),
-            ),
-          ),
-        );
+        expect(_field(tester).focusNode!.hasFocus, isTrue);
         expect(_text(tester), 'Already writing');
       },
       variant: const TargetPlatformVariant({
@@ -2133,7 +2139,7 @@ void main() {
           expect(tester.getSize(bar).height, emptyHeight, reason: zoom.name);
           final fontSize = defaultTargetPlatform == TargetPlatform.macOS
               ? 14.0
-              : 17.0;
+              : 15.0;
           expect(_field(tester).style!.fontSize, fontSize);
           final render = tester
               .state<EditableTextState>(

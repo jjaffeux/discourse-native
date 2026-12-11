@@ -732,10 +732,16 @@ class _ChatComposerState extends State<ChatComposer> {
         }
         return ListenableBuilder(
           listenable: Listenable.merge([composer, _draftSession!.replyChanges]),
-          builder: (context, _) => _composerLaneBuilder(
-            (context) => Column(
+          builder: (context, _) => _composerLaneBuilder((context) {
+            final flat = context.isTouch && widget.threadId == null;
+            return Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (flat) ...[
+                  DSeparator(color: DTokens.of(context).footerBorder),
+                  const SizedBox(height: 5),
+                ],
                 if (composer.uploads.isNotEmpty)
                   ComposerUploadQueue(composer: composer),
                 if (composer.notice case final message?)
@@ -758,10 +764,10 @@ class _ChatComposerState extends State<ChatComposer> {
                       ),
                     ),
                   ),
-                _bar(context, composer, host),
+                _bar(context, composer, host, flat: flat),
               ],
-            ),
-          ),
+            );
+          }),
         );
       },
     );
@@ -894,8 +900,9 @@ class _ChatComposerState extends State<ChatComposer> {
   Widget _bar(
     BuildContext context,
     ComposerController composer,
-    PluginComposerHost host,
-  ) {
+    PluginComposerHost host, {
+    required bool flat,
+  }) {
     final channel = _chat?.channel(widget.siteUrl, widget.channelId);
     final hint = channel == null
         ? context.l10n.messageChat
@@ -903,8 +910,19 @@ class _ChatComposerState extends State<ChatComposer> {
         ? context.l10n.message((channel.title).toString())
         : context.l10n.messageChatcomposer((channel.title).toString());
     final mobile = context.isTouch;
-    final colors = _chatComposerColors(DTokens.of(context));
-    final fontSize = mobile
+    final tokens = DTokens.of(context);
+    final colors = flat
+        ? (
+            surface: null,
+            text: tokens.foreground,
+            muted: tokens.mutedControlForeground,
+          )
+        : _chatComposerColors(tokens);
+    final toolSize = flat ? DButtonSize.large : DButtonSize.toolbar;
+    final toolVariant = flat ? DButtonVariant.tool : DButtonVariant.ghost;
+    final fontSize = flat
+        ? 15.0
+        : mobile
         ? DiscourseTypography.mobileBase
         : DiscourseTypography.base;
     final editorStyle = DInputGroup.composerTextStyleOf(
@@ -913,6 +931,15 @@ class _ChatComposerState extends State<ChatComposer> {
     final lineExtent = DInputGroup.composerLineExtentOf(context);
     void openLink() =>
         unawaited(showComposerLinkDialog(context: context, composer: composer));
+    Widget surface(Widget child) => flat
+        ? child
+        : DCard(
+            borderRadius: DInputGroup.composerBorderRadius,
+            spacing: 0,
+            backgroundColor: colors.surface,
+            borderColor: tokens.footerBorder,
+            child: child,
+          );
 
     return LayoutBuilder(
       builder: (context, constraints) => CallbackShortcuts(
@@ -943,12 +970,8 @@ class _ChatComposerState extends State<ChatComposer> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DCard(
-              borderRadius: DInputGroup.composerBorderRadius,
-              spacing: 0,
-              backgroundColor: colors.surface,
-              borderColor: DTokens.of(context).footerBorder,
-              child: DInputGroup(
+            surface(
+              DInputGroup(
                 key: const ValueKey('chat-composer'),
                 borderless: true,
                 variant: DInputGroupVariant.composer,
@@ -1088,7 +1111,7 @@ class _ChatComposerState extends State<ChatComposer> {
                   DInputGroupAddon(
                     alignment: DInputGroupAddonAlignment.blockEnd,
                     child: Row(
-                      spacing: 4,
+                      spacing: flat ? 8 : 4,
                       children: [
                         ValueListenableBuilder<SiteConfig>(
                           valueListenable: host.siteConfigListenableFor(
@@ -1203,7 +1226,7 @@ class _ChatComposerState extends State<ChatComposer> {
                                           key: const ValueKey(
                                             'chat-composer-add',
                                           ),
-                                          size: DButtonSize.toolbar,
+                                          size: toolSize,
                                           foregroundColor: colors.muted,
                                           onPressed: enabled
                                               ? state.toggle
@@ -1218,7 +1241,7 @@ class _ChatComposerState extends State<ChatComposer> {
                                             ),
                                           ),
                                           tooltip: context.l10n.addToMessage,
-                                          variant: DButtonVariant.ghost,
+                                          variant: toolVariant,
                                         ),
                                   ),
                                 ),
@@ -1244,7 +1267,7 @@ class _ChatComposerState extends State<ChatComposer> {
                                               key: const ValueKey(
                                                 'chat-composer-emoji',
                                               ),
-                                              size: DButtonSize.toolbar,
+                                              size: toolSize,
                                               foregroundColor: colors.muted,
                                               onPressed:
                                                   _pickingGif ||
@@ -1267,7 +1290,7 @@ class _ChatComposerState extends State<ChatComposer> {
                                                 DIcons.faceSmile,
                                               ),
                                               tooltip: context.l10n.addEmoji,
-                                              variant: DButtonVariant.ghost,
+                                              variant: toolVariant,
                                             ),
                                       ),
                                     ),
