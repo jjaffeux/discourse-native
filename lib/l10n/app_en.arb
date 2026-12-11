@@ -14360,6 +14360,18 @@
   "@composerTopicDescription": {
     "description": "Description of the composer action that changes a message draft into a topic"
   },
+  "composerSwitchToLinkedTopic": "Switch to linked topic",
+  "@composerSwitchToLinkedTopic": {
+    "description": "Phone composer option that moves the reply draft into a linked topic"
+  },
+  "composerSwitchToMessage": "Switch to message",
+  "@composerSwitchToMessage": {
+    "description": "Phone composer option that switches a topic draft to a personal message"
+  },
+  "composerSwitchToTopic": "Switch to topic",
+  "@composerSwitchToTopic": {
+    "description": "Phone composer option that switches a personal message draft to a topic"
+  },
   "replyAsNewTopic": "Reply as new topic",
   "@replyAsNewTopic": {
     "description": "English UI message used by shell/topic_share.dart. Keep placeholders intact."

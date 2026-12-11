@@ -221,13 +221,11 @@ class ComposerPanel extends StatelessWidget {
             composer.canRecheck ||
             composer.pluginLabels?.submit != null ||
             target.isPlugin;
-        final submitIcon = switch (target) {
-          _ when hasCustomSubmit => null,
-          _ when target.isEdit => DIcons.pencil,
-          _ when target.isPrivateMessage => DIcons.envelope,
-          _ when target.isNewTopic => DIcons.plus,
-          _ => DIcons.reply,
-        };
+        final submitIcon = hasCustomSubmit
+            ? null
+            : target.isEdit
+            ? DIcons.check
+            : DIcons.paperPlane;
         final VoidCallback? onSubmit = switch (composer) {
           _ when composer.canRecheck => () => controller.recheckComposer(
             composer: composer,

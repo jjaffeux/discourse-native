@@ -5,7 +5,6 @@ import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../foundation/icons/d_icons.dart';
 import '../../code_block.dart';
 import '../component_artwork.dart';
 import '../controller.dart';
@@ -303,8 +302,6 @@ class _ComposerCodeBlockEditorState extends State<ComposerCodeBlockEditor>
                                 focusNode: state.focusNode,
                                 hasPopup: true,
                                 expanded: state.open,
-                                icon: const DIcon(DIcons.chevronDown),
-                                iconPosition: DButtonIconPosition.end,
                                 onPressed: state.enabled ? state.toggle : null,
                                 label: Text(label(_language)),
                               ),

@@ -18674,6 +18674,24 @@ abstract class AppLocalizations {
   /// **'Create a new topic everyone can see'**
   String get composerTopicDescription;
 
+  /// Phone composer option that moves the reply draft into a linked topic
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to linked topic'**
+  String get composerSwitchToLinkedTopic;
+
+  /// Phone composer option that switches a topic draft to a personal message
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to message'**
+  String get composerSwitchToMessage;
+
+  /// Phone composer option that switches a personal message draft to a topic
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to topic'**
+  String get composerSwitchToTopic;
+
   /// English UI message used by shell/topic_share.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:

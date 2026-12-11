@@ -79,7 +79,7 @@ class MobileComposerMore extends StatelessWidget {
                         draft: composer,
                       ),
                     ),
-              child: Text(strings.replyAsNewTopic),
+              child: Text(strings.composerSwitchToLinkedTopic),
             ),
           if (reply != null && current?.canSkipBump == true)
             DDropdownMenuCheckboxItem(
@@ -111,7 +111,7 @@ class MobileComposerMore extends StatelessWidget {
               onPressed: active
                   ? () => unawaited(shell.changeComposerKind(composer))
                   : null,
-              child: Text(strings.newMessage),
+              child: Text(strings.composerSwitchToMessage),
             ),
           if (target is PrivateMessageComposerTarget &&
               shell.canCreateTopicFromSidebar)
@@ -122,7 +122,7 @@ class MobileComposerMore extends StatelessWidget {
               onPressed: active
                   ? () => unawaited(shell.changeComposerKind(composer))
                   : null,
-              child: Text(strings.newTopic),
+              child: Text(strings.composerSwitchToTopic),
             ),
           ...registry.composerOptions(context, composer.activeEditor),
         ];
@@ -251,7 +251,7 @@ class MobileComposerMore extends StatelessWidget {
               hasPopup: true,
               expanded: trigger.open,
               onPressed: active ? trigger.toggle : null,
-              variant: DButtonVariant.tool,
+              variant: DButtonVariant.ghost,
               shape: DButtonShape.pill,
               size: DButtonSize.floating,
             ),

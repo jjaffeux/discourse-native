@@ -10922,6 +10922,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get composerTopicDescription => 'Create a new topic everyone can see';
 
   @override
+  String get composerSwitchToLinkedTopic => 'Switch to linked topic';
+
+  @override
+  String get composerSwitchToMessage => 'Switch to message';
+
+  @override
+  String get composerSwitchToTopic => 'Switch to topic';
+
+  @override
   String get replyAsNewTopic => 'Reply as new topic';
 
   @override

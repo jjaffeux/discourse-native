@@ -1999,6 +1999,55 @@ void main() {
       });
     }
 
+    for (final (target, label, icon) in [
+      (_newTopicTarget, 'Create topic', DIcons.paperPlane),
+      (_privateMessageTarget, 'Send message', DIcons.paperPlane),
+      (
+        const PostEditComposerTarget(
+          privateMessageTopic: false,
+          siteUrl: 'https://meta.discourse.org',
+          topicId: 7,
+          slug: 'a-topic',
+          topicTitle: 'A topic',
+          editingPostId: 8,
+          editingPostNumber: 2,
+        ),
+        'Save',
+        DIcons.check,
+      ),
+    ]) {
+      testWidgets(
+        'phone composer uses the expected glyph for $label',
+        (tester) async {
+          final composer = ComposerController(target);
+          final shell = await _shell();
+          addTearDown(composer.dispose);
+          addTearDown(shell.dispose);
+          await _pumpPanel(
+            tester,
+            shell,
+            composer,
+            size: const Size(390, 844),
+            height: 844,
+          );
+          final submit = find.byKey(const ValueKey('composer-submit'));
+          expect(tester.widget<DButton>(submit).tooltip, label);
+          expect(
+            tester
+                .widget<DIcon>(
+                  find.descendant(of: submit, matching: find.byType(DIcon)),
+                )
+                .icon,
+            icon,
+          );
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.iOS,
+          TargetPlatform.android,
+        }),
+      );
+    }
+
     testWidgets(
       'phone reply uses a quiet whisper badge in the same dock slot',
       (tester) async {
@@ -2031,6 +2080,7 @@ void main() {
         );
         final outline = find.byKey(const ValueKey('composer-whisper-outline'));
         expect(buttonSurface(tester, of: submit).color, tokens.primary);
+        expect(tester.widget<DIcon>(icons).icon, DIcons.paperPlane);
         expect(badge, findsNothing);
         expect(outline, findsNothing);
 
@@ -2045,7 +2095,7 @@ void main() {
         expect(buttonSurface(tester, of: submit).color, quietFill);
         expect(tester.getRect(submit), publicBounds);
         expect(tester.widgetList<DIcon>(icons).map((icon) => icon.icon), [
-          DIcons.reply,
+          DIcons.paperPlane,
           DIcons.farEyeSlash,
         ]);
         expect(badge, findsOneWidget);
