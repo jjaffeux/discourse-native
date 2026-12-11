@@ -110,6 +110,13 @@ void menuListVirtualizationTests({
             await tester.tap(find.byKey(UserMenuButton.bellKey));
             await tester.pumpAndSettle();
             if (plugin) {
+              final picker = find.byKey(
+                const ValueKey('user-menu-filter-select'),
+              );
+              if (picker.evaluate().isNotEmpty) {
+                await tester.tap(picker);
+                await tester.pumpAndSettle();
+              }
               final tab = find.byKey(
                 const ValueKey('user-menu-tab-list-audit/feed'),
               );

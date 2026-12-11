@@ -70,11 +70,11 @@ void main() {
           expect(find.text('Notifications'), findsOneWidget);
           expect(find.text('Mark all read'), findsOneWidget);
           final filters = find.byKey(const ValueKey('user-menu-mobile-tabs'));
-          final all = _filter('all');
+          final all = platform == TargetPlatform.iOS ? _picker : _filter('all');
           final inactive = _filter('replies');
-          final tokens = DTokens.of(tester.element(inactive));
+          final tokens = DTokens.of(tester.element(all));
           if (platform == TargetPlatform.iOS) {
-            expect(tester.widget<DToggle>(all).size, DToggleSize.segment);
+            expect(tester.widget<DButton>(all).size, DControlSize.segment);
             expect(
               find.descendant(of: all, matching: find.byType(DBadge)),
               findsOneWidget,
@@ -216,7 +216,7 @@ void main() {
             '${platform.name}-${dark ? 'dark' : 'light'}-flat',
           );
           if (platform != TargetPlatform.macOS) {
-            await tester.tap(_filter('replies'));
+            await _pick(tester, 'replies');
             await tester.pumpAndSettle();
             final shortTab = tester.getRect(find.byType(DSheetContent));
             expect(shortTab.top, closeTo(844 * .45, 1));
@@ -225,7 +225,7 @@ void main() {
               tester,
               '${platform.name}-${dark ? 'dark' : 'light'}-flat-short-tab',
             );
-            await tester.tap(_filter('all'));
+            await _pick(tester, 'all');
             await tester.pumpAndSettle();
             await _expandSheet(tester);
             final expanded = tester.getRect(find.byType(DSheetContent));
@@ -270,9 +270,7 @@ void main() {
     final (shell, api) = await _mount(tester);
     final originalRoute = shell.currentContent;
     final originalTop = tester.getRect(find.byType(DSheetContent)).top;
-    await tester.ensureVisible(_filter('messages'));
-    await tester.pumpAndSettle();
-    await tester.tap(_filter('messages'));
+    await _pick(tester, 'messages');
     await tester.pumpAndSettle();
     expect(find.byType(MessageNotificationsSection), findsOneWidget);
     expect(find.text('A private message'), findsOneWidget);
@@ -367,7 +365,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getRect(filters), opening);
     expect(opening.bottom, closeTo(844 - 34, 1));
-    expect(_filter('all').hitTestable(), findsOneWidget);
+    expect(_picker.hitTestable(), findsOneWidget);
     expect(find.text('Mark all read').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -378,6 +376,15 @@ Future<void> _expandSheet(WidgetTester tester) async {
     find.byKey(const ValueKey('sheet-drag-handle')),
     const Offset(0, -400),
   );
+  await tester.pumpAndSettle();
+}
+
+final _picker = find.byKey(const ValueKey('user-menu-filter-select'));
+
+Future<void> _pick(WidgetTester tester, String id) async {
+  await tester.tap(_picker);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ValueKey('user-menu-tab-$id')));
   await tester.pumpAndSettle();
 }
 
@@ -547,7 +554,7 @@ Future<void> _captureImage(WidgetTester tester, String name) async {
       '$directory/$name.png',
     ).writeAsBytes(bytes!.buffer.asUint8List());
     final bounds = tester
-        .getRect(_filter('all'))
+        .getRect(_picker.evaluate().isNotEmpty ? _picker : _filter('all'))
         .shift(-tester.getRect(find.byKey(_capture)).topLeft);
     final detail = await (boundary.debugLayer! as OffsetLayer).toImage(
       bounds.inflate(12),

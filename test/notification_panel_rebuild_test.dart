@@ -141,8 +141,14 @@ Future<_Panel> _openPanel(
   );
 }
 
+const _mobilePicker = ValueKey('user-menu-filter-select');
+
 Finder _tabCount(String section, int count) => find.descendant(
-  of: find.byKey(ValueKey('user-menu-tab-$section')),
+  of: find.byKey(
+    _isPhone && section == 'all'
+        ? _mobilePicker
+        : ValueKey('user-menu-tab-$section'),
+  ),
   matching: find.text('$count'),
 );
 
@@ -218,6 +224,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(_tabCount('all', 9), findsOneWidget);
+    if (_isPhone) {
+      await tester.tap(find.byKey(_mobilePicker));
+      await tester.pumpAndSettle();
+    }
     expect(_tabCount('replies', 9), findsOneWidget);
   }, variant: _bothPlatforms);
 

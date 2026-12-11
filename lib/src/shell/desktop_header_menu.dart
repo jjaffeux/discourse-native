@@ -273,6 +273,7 @@ class _PhoneFilters<T extends Object> extends StatefulWidget {
 
 class _PhoneFiltersState<T extends Object> extends State<_PhoneFilters<T>> {
   late final _filters = ValueNotifier(widget.menu.filters);
+  final _filterMenu = DDropdownMenuController();
   Widget? _switch;
 
   @override
@@ -293,12 +294,16 @@ class _PhoneFiltersState<T extends Object> extends State<_PhoneFilters<T>> {
 
   @override
   void dispose() {
+    _filterMenu.dispose();
     _filters.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => _switch ??= DToggleGroup<T>(
+  Widget build(BuildContext context) =>
+      _switch ??= widget.menu.filters.length > 4 ? _dropdown() : _segments();
+
+  Widget _segments() => DToggleGroup<T>(
     values: [widget.menu.value],
     semanticLabel: widget.menu.title,
     onChanged: (values) => widget.menu.onChanged(values.single),
@@ -316,29 +321,91 @@ class _PhoneFiltersState<T extends Object> extends State<_PhoneFilters<T>> {
             valueListenable: _filters,
             builder: (context, filters, _) {
               final item = filters[index];
-              final count = item.unread;
               return Semantics(
                 key: item.key,
                 excludeSemantics: true,
-                label: count > 0
-                    ? context.l10n.unreadUsermenu(item.label, '$count')
-                    : item.label,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
-                  children: [
-                    Text(item.label),
-                    if (count > 0)
-                      DBadge(
-                        size: DBadgeSize.count,
-                        backgroundColor: DTokens.of(context).selectionTint,
-                        child: Text(count > 99 ? '99+' : '$count'),
-                      ),
-                  ],
-                ),
+                label: _spokenLabel(context, item),
+                child: _label(context, item),
               );
             },
           ),
+        ),
+    ],
+  );
+
+  Widget _dropdown() => ValueListenableBuilder(
+    valueListenable: _filters,
+    builder: (context, filters, _) {
+      final menu = widget.menu;
+      final selected = filters.firstWhere(
+        (filter) => filter.value == menu.value,
+        orElse: () => filters.first,
+      );
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: DDropdownMenu(
+          controller: _filterMenu,
+          sheetOnMobile: true,
+          mobileSheetVariant: DSheetVariant.adaptiveMenu,
+          mobileSheetShowCloseButton: false,
+          content: DDropdownMenuContent(
+            align: DPopoverAlign.start,
+            semanticLabel: menu.title,
+            children: [
+              DDropdownMenuRadioGroup<T>(
+                value: menu.value,
+                onChanged: (value) {
+                  _filterMenu.close();
+                  menu.onChanged(value);
+                },
+                children: [
+                  for (final filter in filters)
+                    DDropdownMenuRadioItem<T>(
+                      key: filter.key,
+                      value: filter.value,
+                      semanticLabel: _spokenLabel(context, filter),
+                      child: _label(context, filter),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          child: DDropdownMenuTrigger(
+            builder: (context, trigger) => DButton(
+              key: const ValueKey('user-menu-filter-select'),
+              label: _label(context, selected),
+              semanticLabel: _spokenLabel(context, selected),
+              variant: DButtonVariant.secondary,
+              shape: DButtonShape.pill,
+              size: DControlSize.segment,
+              focusNode: trigger.focusNode,
+              hasPopup: true,
+              expanded: trigger.open,
+              onPressed: trigger.toggle,
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  String _spokenLabel(BuildContext context, DesktopHeaderMenuFilter<T> item) =>
+      item.unread > 0
+      ? context.l10n.unreadUsermenu(item.label, '${item.unread}')
+      : item.label;
+
+  Widget _label(BuildContext context, DesktopHeaderMenuFilter<T> item) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: DSpacing.sm,
+    children: [
+      Flexible(
+        child: Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+      if (item.unread > 0)
+        DBadge(
+          size: DBadgeSize.count,
+          backgroundColor: DTokens.of(context).selectionTint,
+          child: Text(item.unread > 99 ? '99+' : '${item.unread}'),
         ),
     ],
   );

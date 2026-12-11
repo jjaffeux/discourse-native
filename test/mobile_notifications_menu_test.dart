@@ -109,110 +109,93 @@ void main() {
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     for (final rtl in [false, true]) {
-      testWidgets(
-        'mobile sheet tabs scroll and switch feeds on $platform, RTL $rtl',
-        (tester) async {
-          await _mount(tester, platform: platform, rtl: rtl);
-          final semantics = tester.ensureSemantics();
-          try {
-            await tester.tap(find.byKey(UserMenuButton.bellKey));
-            await tester.pumpAndSettle();
+      testWidgets('mobile sheet filter switches feeds on $platform, RTL $rtl', (
+        tester,
+      ) async {
+        await _mount(tester, platform: platform, rtl: rtl);
+        final semantics = tester.ensureSemantics();
+        try {
+          await tester.tap(find.byKey(UserMenuButton.bellKey));
+          await tester.pumpAndSettle();
 
-            final sheet = find.byType(DSheetContent);
-            expect(sheet, findsOneWidget);
-            expect(tester.widget<DSheetContent>(sheet).side, DSheetSide.bottom);
-            expect(
-              tester.widget<DSheetContent>(sheet).variant,
-              DSheetVariant.adaptiveMenu,
-            );
-            expect(find.byType(DSheetTitle), findsNothing);
-            expect(find.byType(NotificationSection), findsOneWidget);
-            final panel = find.byType(UserMenuPanel);
-            final tabs = find.byKey(const ValueKey('user-menu-mobile-tabs'));
-            final sheetRect = tester.getRect(sheet);
-            expect(sheetRect.width, 390);
-            expect(sheetRect.top, closeTo(800 * .45, 1));
-            expect(sheetRect.bottom, greaterThanOrEqualTo(800));
-            expect(
-              tester.getRect(tabs).top,
-              greaterThan(
-                tester
-                    .getRect(find.byKey(const ValueKey('notification-row-1')))
-                    .bottom,
-              ),
-            );
-            expect(
-              tester.getSemantics(_tab('all')),
-              isSemantics(label: 'All, 3 unread', isToggled: true),
-            );
-
-            // The first upward pull expands the Native sheet. Subsequent
-            // reading retracts the footer until the user scrolls back.
-            await tester.drag(
-              find.byKey(const ValueKey('sheet-drag-handle')),
-              const Offset(0, -400),
-            );
-            await tester.pumpAndSettle();
-            expect(tester.getRect(sheet).top, lessThan(sheetRect.top));
-            final tabsRect = tester.getRect(tabs);
-            final feed = find.descendant(
-              of: panel,
-              matching: find.byWidgetPredicate(
-                (widget) =>
-                    widget is Scrollable && widget.axis == Axis.vertical,
-              ),
-            );
-            await tester.drag(feed, const Offset(0, -180));
-            await tester.pumpAndSettle();
-            expect(_tab('replies').hitTestable(), findsNothing);
-            await tester.drag(feed, const Offset(0, 100));
-            await tester.pumpAndSettle();
-            expect(tester.getRect(tabs), tabsRect);
-
-            await tester.tap(_tab('replies'));
-            await tester.pumpAndSettle();
-            expect(find.byType(RepliesSection), findsOneWidget);
-            expect(find.textContaining('Reply feed item'), findsOneWidget);
-            expect(
-              tester.getSemantics(_tab('replies')),
-              isSemantics(isToggled: true),
-            );
-
-            final scrollable = find.descendant(
-              of: tabs,
-              matching: find.byType(Scrollable),
-            );
-            await tester.drag(tabs, Offset(rtl ? 650 : -650, 0));
-            await tester.pumpAndSettle();
-            expect(
-              tester.state<ScrollableState>(scrollable).position.pixels,
-              greaterThan(0),
-            );
-            expect(_tab('other').hitTestable(), findsOneWidget);
-            await tester.tap(_tab('other'));
-            await tester.pumpAndSettle();
-            expect(find.byType(OtherNotificationsSection), findsOneWidget);
-            expect(find.byType(UserMenuPanel), findsOneWidget);
-
-            await tester.drag(
-              find.byKey(const ValueKey('sheet-drag-handle')),
-              const Offset(0, 650),
-            );
-            await tester.pumpAndSettle();
-            expect(find.byType(UserMenuPanel), findsNothing);
-            expect(find.byType(DSheetContent), findsNothing);
-            expect(
+          final sheet = find.byType(DSheetContent);
+          expect(sheet, findsOneWidget);
+          expect(tester.widget<DSheetContent>(sheet).side, DSheetSide.bottom);
+          expect(
+            tester.widget<DSheetContent>(sheet).variant,
+            DSheetVariant.adaptiveMenu,
+          );
+          expect(find.byType(DSheetTitle), findsNothing);
+          expect(find.byType(NotificationSection), findsOneWidget);
+          final panel = find.byType(UserMenuPanel);
+          final tabs = find.byKey(const ValueKey('user-menu-mobile-tabs'));
+          final sheetRect = tester.getRect(sheet);
+          expect(sheetRect.width, 390);
+          expect(sheetRect.top, closeTo(800 * .45, 1));
+          expect(sheetRect.bottom, greaterThanOrEqualTo(800));
+          expect(
+            tester.getRect(tabs).top,
+            greaterThan(
               tester
-                  .widget<DButton>(find.byKey(UserMenuButton.bellKey))
-                  .expanded,
-              isFalse,
-            );
-            expect(tester.takeException(), isNull);
-          } finally {
-            semantics.dispose();
-          }
-        },
-      );
+                  .getRect(find.byKey(const ValueKey('notification-row-1')))
+                  .bottom,
+            ),
+          );
+          expect(
+            tester.getSemantics(_picker),
+            isSemantics(label: 'All, 3 unread', isButton: true),
+          );
+
+          // The first upward pull expands the Native sheet. Subsequent
+          // reading retracts the footer until the user scrolls back.
+          await tester.drag(
+            find.byKey(const ValueKey('sheet-drag-handle')),
+            const Offset(0, -400),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.getRect(sheet).top, lessThan(sheetRect.top));
+          final tabsRect = tester.getRect(tabs);
+          final feed = find.descendant(
+            of: panel,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is Scrollable && widget.axis == Axis.vertical,
+            ),
+          );
+          await tester.drag(feed, const Offset(0, -180));
+          await tester.pumpAndSettle();
+          expect(_picker.hitTestable(), findsNothing);
+          await tester.drag(feed, const Offset(0, 100));
+          await tester.pumpAndSettle();
+          expect(tester.getRect(tabs), tabsRect);
+
+          await _selectFilter(tester, 'replies');
+          await tester.pumpAndSettle();
+          expect(find.byType(RepliesSection), findsOneWidget);
+          expect(find.textContaining('Reply feed item'), findsOneWidget);
+          expect(
+            find.descendant(of: _picker, matching: find.text('Replies')),
+            findsOneWidget,
+          );
+          await _selectFilter(tester, 'other');
+          expect(find.byType(OtherNotificationsSection), findsOneWidget);
+          expect(find.byType(UserMenuPanel), findsOneWidget);
+
+          await tester.drag(
+            find.byKey(const ValueKey('sheet-drag-handle')),
+            const Offset(0, 650),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(UserMenuPanel), findsNothing);
+          expect(find.byType(DSheetContent), findsNothing);
+          expect(
+            tester.widget<DButton>(find.byKey(UserMenuButton.bellKey)).expanded,
+            isFalse,
+          );
+          expect(tester.takeException(), isNull);
+        } finally {
+          semantics.dispose();
+        }
+      });
     }
   }
 
@@ -249,12 +232,12 @@ void main() {
         expect(tester.getRect(feed).bottom, closeTo(tabsRect.top, 1));
         await tester.drag(feed, const Offset(0, -180));
         await tester.pumpAndSettle();
-        expect(_tab('all').hitTestable(), findsNothing);
+        expect(_picker.hitTestable(), findsNothing);
         await tester.drag(feed, const Offset(0, 100));
         await tester.pumpAndSettle();
         expect(tester.getRect(tabs), tabsRect);
 
-        await tester.tap(_tab('replies'));
+        await _selectFilter(tester, 'replies');
         await tester.pumpAndSettle();
         expect(tester.getRect(find.byType(UserMenuPanel)), panel);
         expect(tester.getRect(feed).bottom, closeTo(tabsRect.top, 1));
@@ -281,9 +264,7 @@ void main() {
           'other',
           'all',
         ]) {
-          await tester.ensureVisible(_tab(id));
-          await tester.pumpAndSettle();
-          await tester.tap(_tab(id));
+          await _selectFilter(tester, id);
           await tester.pumpAndSettle();
           // Native floating clearance stays inside the opening viewport.
           // Short content must not move its upper edge toward the screen foot.
@@ -349,41 +330,18 @@ void main() {
       expect(rect.left, greaterThanOrEqualTo(0));
       expect(rect.right, lessThanOrEqualTo(320));
       expect(rect.top, inInclusiveRange(0, 800));
-      // Each tab answers exactly where its pill is painted, and the pill
-      // grows to hold its label at 200% text.
-      for (final tab in find.byType(DToggle).evaluate()) {
-        final trigger = find.byWidget(tab.widget);
-        final bounds = tester.getRect(trigger);
-        expect(
-          bounds,
-          tester.getRect(
-            find
-                .descendant(
-                  of: trigger,
-                  matching: find.byType(AnimatedContainer),
-                )
-                .first,
-          ),
-        );
-        final label = tester.getRect(
-          find.descendant(of: trigger, matching: find.byType(Text)).first,
-        );
-        expect(bounds.expandToInclude(label), bounds);
-      }
-      final focus = tester
-          .widget<FocusableActionDetector>(
-            find.descendant(
-              of: _tab('all'),
-              matching: find.byType(FocusableActionDetector),
-            ),
-          )
-          .focusNode!;
-      focus.requestFocus();
+      final triggerBounds = tester.getRect(_picker);
+      final label = tester.getRect(
+        find.descendant(of: _picker, matching: find.text('All')),
+      );
+      expect(triggerBounds.expandToInclude(label), triggerBounds);
+      tester.widget<DButton>(_picker).focusNode!.requestFocus();
       await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.end);
-      await tester.pumpAndSettle();
-      expect(_tab('other').hitTestable(), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      final other = find.byKey(const ValueKey('user-menu-tab-other'));
+      expect(other.hitTestable(), findsOneWidget);
+      await tester.tap(other);
       await tester.pumpAndSettle();
       expect(find.byType(OtherNotificationsSection), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -421,6 +379,13 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        final hasMenu = _picker.evaluate().isNotEmpty;
+        if (hasMenu) {
+          await tester.tap(_picker);
+          await tester.pumpAndSettle();
+        }
+        Finder filter(String id) =>
+            hasMenu ? find.byKey(ValueKey('user-menu-tab-$id')) : _tab(id);
         for (final (id, label) in [
           ('replies', 'Replies, 3 unread'),
           ('messages', 'Messages, 2 unread'),
@@ -429,10 +394,10 @@ void main() {
           ('likes', 'Likes'),
           ('other', 'Other'),
         ]) {
-          await tester.ensureVisible(_tab(id));
+          await tester.ensureVisible(filter(id));
           await tester.pumpAndSettle();
           expect(
-            tester.getSemantics(_tab(id)),
+            tester.getSemantics(filter(id)),
             isSemantics(label: label),
             reason: id,
           );
@@ -443,7 +408,7 @@ void main() {
           ('bookmarks', '1'),
         ]) {
           expect(
-            find.descendant(of: _tab(id), matching: find.text(count)),
+            find.descendant(of: filter(id), matching: find.text(count)),
             findsOneWidget,
           );
         }
@@ -472,20 +437,27 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        final hasMenu = _picker.evaluate().isNotEmpty;
+        if (hasMenu) {
+          await tester.tap(_picker);
+          await tester.pumpAndSettle();
+        }
+        Finder filter(String id) =>
+            hasMenu ? find.byKey(ValueKey('user-menu-tab-$id')) : _tab(id);
         for (final (id, label) in [
           ('replies', 'Replies'),
           ('messages', 'Messages'),
           ('bookmarks', 'Bookmarks'),
         ]) {
-          await tester.ensureVisible(_tab(id));
+          await tester.ensureVisible(filter(id));
           await tester.pumpAndSettle();
           expect(
-            tester.getSemantics(_tab(id)),
+            tester.getSemantics(filter(id)),
             isSemantics(label: label),
             reason: id,
           );
           expect(
-            find.descendant(of: _tab(id), matching: find.byType(DBadge)),
+            find.descendant(of: filter(id), matching: find.byType(DBadge)),
             findsNothing,
             reason: id,
           );
@@ -584,6 +556,17 @@ void notificationScrollTests() {
       }
     },
   );
+}
+
+final _picker = find.byKey(const ValueKey('user-menu-filter-select'));
+
+Future<void> _selectFilter(WidgetTester tester, String id) async {
+  await tester.tap(_picker);
+  await tester.pumpAndSettle();
+  final item = find.byKey(ValueKey('user-menu-tab-$id'));
+  await tester.ensureVisible(item);
+  await tester.tap(item);
+  await tester.pumpAndSettle();
 }
 
 Finder _tab(String id) => find.descendant(
