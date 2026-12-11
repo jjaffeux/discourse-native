@@ -373,6 +373,73 @@ void main() {
   }
 
   testWidgets(
+    'pulling down a restored channel reveals the Chat list before dismissal',
+    (tester) async {
+      final tab = ForumTab(
+        id: 'chat-tab',
+        rootDestinationId: 'chat-c-10',
+        contentStack: const [
+          ContentRoute(
+            destination: ExtensionDestination('chat-c-10'),
+            title: 'Support',
+            icon: DIcons.comment,
+          ),
+        ],
+      );
+      final shell = await _fixture(
+        tester,
+        forumTabs: FakeForumTabStore([
+          ForumWorkspace(
+            siteUrl: _site,
+            accountIdentity: 'user:reader',
+            tabs: [tab],
+            activeTabId: tab.id,
+            mobile: MobileNavigationState(
+              place: 'panel/chat',
+              visits: [null, tab.location],
+              index: 1,
+            ),
+          ),
+        ]),
+      );
+      await shell.appSettings.setReduceMotion(true);
+      await tester.pumpAndSettle();
+      final channel = find.byType(ChatChannelView);
+      final row = find.byKey(const ValueKey('chat-inbox-channel-10'));
+      expect(channel.hitTestable(), findsOneWidget);
+
+      final region = Rect.fromLTWH(
+        24,
+        tester.getRect(_sheet).top + 12,
+        342,
+        90,
+      );
+      final drag = await tester.startGesture(tester.getCenter(_handle));
+      await drag.moveBy(const Offset(0, 20));
+      await drag.moveBy(const Offset(0, 180));
+      await tester.pump();
+      expect(row.hitTestable(), findsNothing);
+      final revealed = await _pixels(tester, region);
+      await drag.up();
+      await tester.pumpAndSettle();
+
+      expect(shell.mobileNavigation.atRoot, isTrue);
+      expect(row.hitTestable(), findsOneWidget);
+      final inbox = await _pixels(tester, region);
+      expect(inbox.toSet().length, greaterThan(8));
+      final difference =
+          List.generate(
+            inbox.length,
+            (i) => (inbox[i] - revealed[i]).abs(),
+          ).reduce((total, value) => total + value) /
+          inbox.length;
+      expect(difference, lessThan(3));
+      expect(tester.takeException(), isNull);
+    },
+    variant: _platforms,
+  );
+
+  testWidgets(
     'pulling down a restored topic reveals the previous chat conversation',
     (tester) async {
       final topic = ContentRoute.topic(

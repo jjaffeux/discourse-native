@@ -366,6 +366,11 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         };
         final searchOverPanel =
             searchOpen && previousEntry != null && previous == null;
+        final sheetOverPanel =
+            pageSheetOpen &&
+            route?.isTopic == false &&
+            previousEntry != null &&
+            previous == null;
         Widget belowSearchHeader(Widget child, {bool inset = true}) => Builder(
           builder: (context) => Padding(
             padding: EdgeInsets.only(
@@ -377,39 +382,64 @@ class _MobileForumRootState extends State<MobileForumRoot> {
           ),
         );
 
-        Widget panelPage(String panel) {
-          final active = panelOwner == panel && panelRoot;
-          final behindSearch = panelOwner == panel && searchOverPanel;
-          return Offstage(
-            offstage: !active && !behindSearch,
-            child: TickerMode(
-              enabled: active,
-              child: ExcludeFocus(
-                excluding: !active,
-                child: ExcludeSemantics(
-                  excluding: !active,
-                  child: IgnorePointer(
-                    ignoring: !active,
-                    child: DPageHeaderHost.exclude(
+        Widget panelPage(String panel) => Builder(
+          builder: (context) {
+            final active = panelOwner == panel && panelRoot;
+            final behindSearch = panelOwner == panel && searchOverPanel;
+            // A restored visit may cover a panel that has never been painted.
+            final behindSheet =
+                panelOwner == panel &&
+                sheetOverPanel &&
+                DHistoryTransition.previousPageUnderlayOf(context) == null;
+            final pull = behindSheet
+                ? DSheetDragScope.dismissProgressOf(context)
+                : null;
+            return DSheetBackdrop(
+              covered: behindSheet,
+              surfaceIdentity: entry,
+              child: ListenableBuilder(
+                listenable: Listenable.merge([pull]),
+                child: TickerMode(
+                  enabled: active,
+                  child: ExcludeFocus(
+                    excluding: !active,
+                    child: ExcludeSemantics(
                       excluding: !active,
-                      child: belowSearchHeader(
-                        inset: behindSearch,
-                        _panelRoots.putIfAbsent(
-                          (owner, panel),
-                          () => InstanceSidebar(
-                            key: ValueKey(('mobile-panel', panel, owner)),
-                            mobile: true,
-                            panelOwner: panel,
+                      child: IgnorePointer(
+                        ignoring: !active,
+                        child: DPageHeaderHost.exclude(
+                          excluding: !active,
+                          child: belowSearchHeader(
+                            inset: behindSearch,
+                            _panelRoots.putIfAbsent(
+                              (owner, panel),
+                              () => InstanceSidebar(
+                                key: ValueKey(('mobile-panel', panel, owner)),
+                                mobile: true,
+                                panelOwner: panel,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
+                builder: (context, panel) => Offstage(
+                  offstage: !active && !behindSearch && (pull?.value ?? 0) == 0,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (behindSheet)
+                        const ForumMobileSurface(child: SizedBox.expand()),
+                      panel!,
+                    ],
+                  ),
+                ),
               ),
-            ),
-          );
-        }
+            );
+          },
+        );
 
         final source = shell.topicListContent;
         final showNewTopic =
