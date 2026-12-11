@@ -4405,6 +4405,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  _mobileTest('the tab bar stays icon-only while swiping the panel down', (
+    tester,
+  ) async {
+    await pumpMobileShellFixture(tester);
+    final surface = find.byKey(const ValueKey('mobile-dock-surface'));
+    final restingTop = tester.getTopLeft(surface).dy;
+    await openDockPanel(tester);
+    final openTop = tester.getTopLeft(surface).dy;
+    final drag = await tester.startGesture(
+      tester.getCenter(find.byKey(DMobileDock.grabberKey)),
+    );
+    await drag.moveBy(Offset(0, (restingTop - openTop) * .8));
+    await tester.pump();
+
+    expect(
+      tester.getTopLeft(surface).dy,
+      inExclusiveRange(openTop, restingTop),
+    );
+    final items = find.descendant(
+      of: surface,
+      matching: find.byType(DMobileDockItem),
+    );
+    expect(items, findsWidgets);
+    for (final item in tester.widgetList<DMobileDockItem>(items)) {
+      expect(
+        find.descendant(of: surface, matching: find.text(item.label)),
+        findsNothing,
+        reason: item.label,
+      );
+    }
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(_panel, findsNothing);
+  });
+
   _mobileTest('the panel opens badges and bookmarks using shared pages', (
     tester,
   ) async {

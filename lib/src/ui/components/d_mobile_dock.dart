@@ -2145,12 +2145,12 @@ class _DMobileDockState extends State<DMobileDock>
           child: Opacity(opacity: hidden ? 0 : 1, child: child),
         ),
       );
-      // Closed, the bar's places are their glyphs alone; grown, they are
-      // named again.
+      // Only a bar that becomes the panel's first row grows labelled tiles.
+      final headGrowth = out && !_hasSections ? grown : 0.0;
       Widget place(int index, DMobileDockPlace place) => DMobileDockItem(
         key: place.key,
-        growth: out && !_hasSections ? grown : 0,
-        bare: grown == 0,
+        growth: headGrowth,
+        bare: headGrowth == 0,
         // The panel's focus follows its place into the head.
         focusNode: out && !_hasSections && place.key == _firstTileKey
             ? _firstTile
@@ -2181,8 +2181,8 @@ class _DMobileDockState extends State<DMobileDock>
               curve: Curves.ease,
               child: DMobileDockItem(
                 key: fixed.key,
-                growth: out && !_hasSections ? grown : 0,
-                bare: grown == 0,
+                growth: headGrowth,
+                bare: headGrowth == 0,
                 icon: fixed.icon,
                 label: fixed.label,
                 semanticLabel: fixed.semanticLabel,
@@ -2240,7 +2240,7 @@ class _DMobileDockState extends State<DMobileDock>
                         duration: dimDuration,
                         curve: Curves.ease,
                         child: DMobileDockGrowthScope(
-                          growth: out && !_hasSections ? grown : 0,
+                          growth: headGrowth,
                           nameWidth: geometry.actionNameWidth(
                             constraints.maxWidth,
                           ),
