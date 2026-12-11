@@ -56,6 +56,7 @@ import 'package:discourse_native/src/shell/mobile_shell.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/shell/title_bar.dart';
+import 'package:discourse_native/src/shell/topic_feed_menu.dart';
 import 'package:discourse_native/src/shell/topic_list_actions.dart';
 import 'package:discourse_native/src/shell/topic_list_view.dart';
 import 'package:discourse_native/src/shell/topic_view.dart';
@@ -5902,6 +5903,65 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  _mobileTest('every topic list the phone view pill offers loads its feed', (
+    tester,
+  ) async {
+    // Each choice is made from the list the previous one opened, whose
+    // controls are bound to a route the choice then replaces.
+    final views = [
+      ('topic-list-unread', '/unread.json'),
+      ('topic-list-new-all', '/new.json'),
+      ('topic-list-new-topics', '/new.json?subset=topics'),
+      ('topic-list-new-replies', '/new.json?subset=replies'),
+      ('topic-list-unseen', '/unseen.json'),
+      for (final period in TopPeriod.values)
+        (
+          'topic-list-top-period-${period.queryValue}',
+          TopicListMode.top(period).feedPath!,
+        ),
+      ('topic-list-popular', '/hot.json'),
+      ('topic-list-latest', '/latest.json'),
+    ];
+    final api = await _pumpPhoneTopicLists(tester, {
+      for (final (index, (_, path)) in views.indexed)
+        if (path != '/latest.json') path: 100 + index,
+    });
+    for (final (index, (key, path)) in views.indexed) {
+      await tester.tap(find.byType(TopicFeedMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey(key)));
+      await _expectPhoneTopicListLoaded(
+        tester,
+        api,
+        path,
+        path == '/latest.json' ? 7 : 100 + index,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (filter, option, path) in [
+    ('topic-list-category-filter', 'Support', '/c/support/42.json'),
+    ('topic-list-tag-filter', 'feature', '/tag/feature.json'),
+  ]) {
+    _mobileTest('the phone $option filter loads its list', (tester) async {
+      final api = await _pumpPhoneTopicLists(tester, {
+        '/c/support/42.json': 7,
+        '/tag/feature.json': 200,
+      });
+      await tester.tap(find.byKey(ValueKey(filter)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await _expectPhoneTopicListLoaded(
+        tester,
+        api,
+        path,
+        path == '/c/support/42.json' ? 7 : 200,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   _mobileTest('Menu shows collapsible, aligned shortcuts after Tags', (
     tester,
   ) async {
@@ -7160,4 +7220,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(_bar, findsOneWidget);
   });
+}
+
+/// A phone Topics list whose other lists each hold the topic [feeds] names.
+Future<FakeDiscourseApi> _pumpPhoneTopicLists(
+  WidgetTester tester,
+  Map<String, int> feeds,
+) async {
+  late FakeDiscourseApi api;
+  await pumpMobileShellFixture(
+    tester,
+    user: const DiscourseUser(
+      id: 7,
+      username: 'reader',
+      unifiedNewEnabled: true,
+      displaySidebarTags: true,
+      sidebarTags: [SidebarTag(id: 1, name: 'feature', slug: 'feature')],
+    ),
+    sidebarCategories: const [
+      TopicCategory(
+        id: 42,
+        name: 'Support',
+        slug: 'support',
+        color: '0088cc',
+        permission: 1,
+      ),
+    ],
+    onApi: (value) {
+      api = value;
+      for (final MapEntry(key: path, value: id) in feeds.entries) {
+        value.feeds[path] = [
+          Topic(
+            id: id,
+            title: 'Topic in $path',
+            slug: 'topic-$id',
+            highestPostNumber: 10,
+            lastReadPostNumber: 4,
+            unreadPosts: 6,
+          ),
+        ];
+      }
+    },
+  );
+  return api;
+}
+
+Future<void> _expectPhoneTopicListLoaded(
+  WidgetTester tester,
+  FakeDiscourseApi api,
+  String path,
+  int topicId,
+) async {
+  // A list still loading animates its placeholders, so it never settles.
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  expect(api.feedPaths, contains(path));
+  expect(find.byType(TopicListLoadingSkeleton), findsNothing, reason: path);
+  await tester.pumpAndSettle();
+  expect(find.byKey(ValueKey('topic-card-$topicId')), findsOneWidget);
 }

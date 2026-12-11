@@ -556,7 +556,10 @@ final class ShellTabContext implements TopicListCursorTab, TopicNavigationTab {
     _publishTopicListTransition(plan);
     shell._syncTopicChannels();
     shell._notify();
-    await loadFeed(plan.route.id);
+    // A context bound to the list it just replaced is no longer current, so
+    // the replacement's feed is loaded from a context bound to the new list.
+    final next = _contentRoute == null ? this : atContent(plan.route);
+    await next.loadFeed(plan.route.id);
   }
 
   void _publishTopicListTransition(TopicListTransition plan) {
