@@ -303,8 +303,18 @@ void main() {
               .style!;
           expect(periodStyle.fontSize, 13.5);
           expect(periodStyle.fontWeight, FontWeight.w600);
-          expect(find.byTooltip('All events'), findsOneWidget);
-          expect(find.byTooltip('My events'), findsOneWidget);
+          expect(
+            find.byTooltip(
+              platform == TargetPlatform.iOS ? 'All' : 'All events',
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.byTooltip(
+              platform == TargetPlatform.iOS ? 'Going' : 'My events',
+            ),
+            findsOneWidget,
+          );
           if (!phone) {
             await tester.tap(find.byTooltip('Schedule'));
             await tester.pumpAndSettle();
@@ -898,7 +908,7 @@ void main() {
         platform: TargetPlatform.iOS,
       );
       expect(page.view, EventCalendarView.schedule);
-      await tester.tap(find.byTooltip('My events'));
+      await tester.tap(find.byTooltip('Going'));
       await tester.pumpAndSettle();
       expect(mine, isTrue);
       expect(page.view, EventCalendarView.schedule);

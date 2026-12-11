@@ -497,8 +497,8 @@ final class _EventCalendarState extends State<EventCalendar> {
         values: [widget.mine],
         items: [
           for (final (mine, label, icon) in [
-            (false, l10n.allEvents, DIcons.users),
-            (true, l10n.myEvents, DIcons.user),
+            (false, _touch ? l10n.all : l10n.allEvents, DIcons.users),
+            (true, _touch ? l10n.going : l10n.myEvents, DIcons.user),
           ])
             if (named)
               DToggleGroupItem(
