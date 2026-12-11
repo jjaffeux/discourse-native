@@ -14,7 +14,11 @@ import '../../support/topic_post_list.dart';
 const _site = 'https://meta.discourse.org';
 
 void main() {
-  for (final size in [const Size(320, 844), const Size(1000, 844)]) {
+  for (final size in [
+    const Size(320, 844),
+    const Size(430, 932),
+    const Size(1000, 844),
+  ]) {
     testWidgets(
       'Assign and Boards share the folded topic pill at ${size.width}',
       (tester) async {
@@ -88,6 +92,9 @@ void main() {
 
         final boards = find.byKey(const ValueKey('boards-topic-header'));
         final assign = find.byKey(const Key('assign-topic-header'));
+        final more = find.byKey(const ValueKey('topic-more-actions'));
+        final progress = find.byKey(const ValueKey('topic-progress-button'));
+        final reply = find.byKey(const ValueKey('mobile-topic-reply'));
         final bookmark = find.byKey(
           const ValueKey('topic-header-bookmark-button'),
         );
@@ -111,6 +118,11 @@ void main() {
         expect(surface(assign).left, surface(bell).right);
         expect(surface(boards).left, surface(assign).right);
         expect(surface(boards).top, surface(bell).top);
+        if (size.width >= 430) {
+          expect(surface(more).center.dy, surface(progress).center.dy);
+          expect(surface(progress).center.dy, surface(reply).center.dy);
+          expect(surface(progress).left, greaterThan(surface(more).right));
+        }
         for (final action in [assign, boards]) {
           final icon = find.descendant(
             of: action,
@@ -124,9 +136,9 @@ void main() {
           bell,
           assign,
           boards,
-          find.byKey(const ValueKey('topic-more-actions')),
-          find.byKey(const ValueKey('topic-progress-button')),
-          find.byKey(const ValueKey('mobile-topic-reply')),
+          more,
+          progress,
+          reply,
         ]) {
           final bounds = surface(control);
           expect(bounds.left, greaterThanOrEqualTo(12));

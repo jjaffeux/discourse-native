@@ -2169,6 +2169,8 @@ class _TopicViewState extends State<TopicView>
           )
         : null;
     Widget buildControls(BuildContext context) {
+      final hasProgress = snapshot.progressTotal > 1;
+      final canReply = widget.canReply;
       return NotificationListener<SizeChangedLayoutNotification>(
         onNotification: (_) {
           _scheduleLook();
@@ -2179,25 +2181,49 @@ class _TopicViewState extends State<TopicView>
           child: RepaintBoundary(
             child: tools == null
                 ? progress
-                : OverflowBar(
-                    alignment: MainAxisAlignment.spaceBetween,
-                    overflowAlignment: OverflowBarAlignment.end,
-                    spacing: DSpacing.sm,
-                    overflowSpacing: DSpacing.sm,
+                : !hasProgress && !canReply
+                ? Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: tools,
+                  )
+                : DControlWrap(
                     children: [
                       tools,
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: DSpacing.sm,
-                        children: [
-                          if (snapshot.progressTotal > 1)
-                            Flexible(child: progress),
-                          if (widget.canReply)
-                            TopicCornerControls.replyButton(
+                      DControlWrapItem(
+                        remaining: true,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final available =
+                                (constraints as DControlWrapConstraints)
+                                    .availableMain;
+                            final controlWidth = TopicCornerControls.heightOf(
                               context,
-                              controller.openReply,
-                            ),
-                        ],
+                            );
+                            final minimum = hasProgress && canReply
+                                ? 2 * controlWidth + DSpacing.sm
+                                : controlWidth;
+                            // Let the count scale down beside the measured
+                            // tools. Wrap only when the trailing controls
+                            // need a row of their own to stay usable.
+                            return SizedBox(
+                              width: available >= minimum
+                                  ? available
+                                  : constraints.maxWidth,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                spacing: DSpacing.sm,
+                                children: [
+                                  if (hasProgress) Flexible(child: progress),
+                                  if (canReply)
+                                    TopicCornerControls.replyButton(
+                                      context,
+                                      controller.openReply,
+                                    ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ],
                   ),
