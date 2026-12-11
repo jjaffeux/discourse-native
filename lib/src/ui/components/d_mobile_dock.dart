@@ -100,11 +100,9 @@ class DMobileDockGrowthScope extends InheritedWidget {
     required this.nameWidth,
     required this.closePanel,
     required super.child,
-    this.compactAction = false,
   });
 
   final double growth;
-  final bool compactAction;
 
   /// The most a grown action's name may take: its column, less a little.
   final double nameWidth;
@@ -118,7 +116,6 @@ class DMobileDockGrowthScope extends InheritedWidget {
   @override
   bool updateShouldNotify(DMobileDockGrowthScope oldWidget) =>
       growth != oldWidget.growth ||
-      compactAction != oldWidget.compactAction ||
       nameWidth != oldWidget.nameWidth ||
       closePanel != oldWidget.closePanel;
 }
@@ -2243,7 +2240,6 @@ class _DMobileDockState extends State<DMobileDock>
                         duration: dimDuration,
                         curve: Curves.ease,
                         child: DMobileDockGrowthScope(
-                          compactAction: _hasSections,
                           growth: out && !_hasSections ? grown : 0,
                           nameWidth: geometry.actionNameWidth(
                             constraints.maxWidth,
@@ -2760,10 +2756,7 @@ class DMobileDockAction extends StatelessWidget {
       clipBehavior: Clip.none,
       alignment: Alignment.topCenter,
       children: [
-        SizedBox(
-          width: scope?.compactAction == true ? null : double.infinity,
-          child: button,
-        ),
+        SizedBox(width: double.infinity, child: button),
         if (growth > 0)
           Positioned(
             top: labelCentre,

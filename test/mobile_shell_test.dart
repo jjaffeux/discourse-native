@@ -3902,7 +3902,7 @@ void main() {
     },
   );
 
-  _mobileTest('the dock action is an icon-only circle even on a wide phone', (
+  _mobileTest('the dock action is an icon-only pill on a wide phone', (
     tester,
   ) async {
     await pumpMobileShellFixture(tester, size: const Size(800, 1000));
@@ -3912,7 +3912,6 @@ void main() {
       findsNothing,
     );
     expect(tester.widget<DButton>(topic).tooltip, 'New topic');
-    expect(tester.getSize(topic).width, tester.getSize(topic).height);
     final bar = tester.getRect(_bar);
     final geometry = tester
         .widget<DMobileDock>(find.byType(DMobileDock))
@@ -3920,6 +3919,8 @@ void main() {
     final actionSlot = geometry
         .rowSlots(bar.width, places: 3, fixed: true, action: true)
         .action!;
+    final topicSize = tester.getSize(topic);
+    expect(topicSize.width, closeTo(actionSlot.width, .01));
     expect(
       tester.getCenter(topic).dx,
       closeTo(
@@ -3938,7 +3939,7 @@ void main() {
       findsNothing,
     );
     expect(tester.widget<DButton>(message).tooltip, 'New message');
-    expect(tester.getSize(message).width, tester.getSize(message).height);
+    expect(tester.getSize(message), topicSize);
     await tester.pump(const Duration(milliseconds: 60));
     expect(topic, findsNothing);
     expect(
@@ -4276,10 +4277,11 @@ void main() {
           );
           expect(tester.widget<DButton>(action).onPressed, isNotNull);
           expect(tester.getSize(action).height, closeTo(52.36, .01));
-          expect(
-            tester.getRect(action).width,
-            greaterThanOrEqualTo(tester.getRect(action).height - .001),
+          final actionSlot = find.byKey(
+            const ValueKey('mobile-dock-action-slot'),
           );
+          expect(tester.getRect(action), tester.getRect(actionSlot));
+          expect(tester.getSize(action).width, greaterThan(52.36));
 
           const iconDifference = 0;
           expect(
