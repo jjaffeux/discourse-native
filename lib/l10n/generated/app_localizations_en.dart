@@ -3832,7 +3832,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get assignList => 'Assign list';
+  String get assignList => 'Assign';
 
   @override
   String get assigned => 'Assigned';

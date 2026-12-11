@@ -6669,7 +6669,7 @@ abstract class AppLocalizations {
   /// English UI message used by plugins/assign/assign_plugin.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'Assign list'**
+  /// **'Assign'**
   String get assignList;
 
   /// English UI message used by plugins/assign/assign_plugin.dart. Keep placeholders intact.

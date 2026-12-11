@@ -4739,7 +4739,7 @@
       }
     }
   },
-  "assignList": "Assign list",
+  "assignList": "Assign",
   "@assignList": {
     "description": "English UI message used by plugins/assign/assign_plugin.dart. Keep placeholders intact."
   },

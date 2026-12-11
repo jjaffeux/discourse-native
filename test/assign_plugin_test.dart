@@ -106,7 +106,7 @@ void main() {
       expect(storedSections.single.badge, 3);
       expect(sections.single.id, AssignPlugin.notificationsSection);
       expect(sections.single.icon, DIcons.userPlus);
-      expect(sections.single.label, 'Assign list');
+      expect(sections.single.label, 'Assign');
       expect(sections.single.badge, 8);
       expect(sections.single.linkWhenActive, '/u/reader/activity/assigned');
       expect(_plugin.notificationFeeds, [assignNotificationFeed]);
