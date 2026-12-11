@@ -145,7 +145,7 @@ void main() {
   );
 
   testWidgets(
-    'birthday editor holds invalid draft without authorizing clear and can recover',
+    'birthday editor removes impossible days without authorizing clear',
     (tester) async {
       var value = CakedayPreferences(CakedayBirthday.create(1, 30));
       final edits = <CakedayPreferences>[];
@@ -177,12 +177,27 @@ void main() {
       expect(value.valid, isFalse);
       expect(value.payload, isEmpty);
       expect(find.text('April'), findsOneWidget);
-      expect(find.text('31'), findsOneWidget);
+      expect(find.text('31'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('cakeday-birthday-day')));
+      await tester.pumpAndSettle();
+      expect(find.text('31'), findsNothing);
+      await tester.ensureVisible(find.text('30').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('30').last);
       await tester.pumpAndSettle();
       expect(value.payload, {'date_of_birth': '1904-4-30'});
+      await tester.tap(find.byKey(const ValueKey('cakeday-birthday-month')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('February').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('cakeday-birthday-day')));
+      await tester.pumpAndSettle();
+      expect(find.text('30'), findsNothing);
+      await tester.ensureVisible(find.text('29').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('29').last);
+      await tester.pumpAndSettle();
+      expect(value.payload, {'date_of_birth': '1904-2-29'});
       await tester.tap(find.text('Clear birthday'));
       await tester.pumpAndSettle();
       expect(value.payload, {'date_of_birth': ''});

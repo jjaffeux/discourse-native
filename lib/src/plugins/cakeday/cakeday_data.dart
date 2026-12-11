@@ -106,9 +106,14 @@ final class CakedayDate {
 
 final class CakedayBirthday {
   const CakedayBirthday._(this.month, this.day);
+  static const _wireYear = 1904;
   final int month, day;
+
+  static int daysInMonth(int month) =>
+      DateTime.utc(_wireYear, month + 1, 0).day;
+
   static CakedayBirthday? create(int month, int day) {
-    final date = DateTime.utc(1904, month, day);
+    final date = DateTime.utc(_wireYear, month, day);
     return date.month == month && date.day == day
         ? CakedayBirthday._(month, day)
         : null;
@@ -119,8 +124,8 @@ final class CakedayBirthday {
     return date == null ? null : create(date.month, date.day);
   }
 
-  String get wire => '1904-$month-$day';
-  DateTime get date => DateTime.utc(1904, month, day);
+  String get wire => '$_wireYear-$month-$day';
+  DateTime get date => DateTime.utc(_wireYear, month, day);
   @override
   bool operator ==(Object other) =>
       other is CakedayBirthday && (month, day) == (other.month, other.day);

@@ -74,10 +74,10 @@ class _CakedayBirthdayEditorState extends State<CakedayBirthdayEditor> {
     }
   }
 
-  bool get _invalid =>
-      _month != null &&
-      _day != null &&
-      CakedayBirthday.create(_month!, _day!) == null;
+  int get _dayCount =>
+      _month == null ? 31 : CakedayBirthday.daysInMonth(_month!);
+
+  bool get _invalid => (_month == null) != (_day == null);
   void _changed() {
     setState(() {});
     if (_invalid) {
@@ -129,6 +129,9 @@ class _CakedayBirthdayEditorState extends State<CakedayBirthdayEditor> {
                   onChanged: enabled
                       ? (value) {
                           _month = value;
+                          if (_day case final day? when day > _dayCount) {
+                            _day = null;
+                          }
                           _changed();
                         }
                       : null,
@@ -145,7 +148,7 @@ class _CakedayBirthdayEditorState extends State<CakedayBirthdayEditor> {
                       label: l10n.none,
                       child: Text(l10n.none),
                     ),
-                    for (var day = 1; day <= 31; day++)
+                    for (var day = 1; day <= _dayCount; day++)
                       DSelectOption(
                         value: day,
                         label: '$day',
