@@ -778,22 +778,21 @@ class _ForumSearchState extends State<ForumSearch> {
   }
 
   void _openSearch({SearchFocusMode? mode, GlobalSearchContext? context}) {
+    void prepareOpening() => _presentation.prepareOpening(
+      source: _ForumSearchSource(this),
+      mode: mode,
+      context: context,
+      usePageScope: widget.fullScreen && DControlStyle.isTouch(this.context),
+    );
+
     if (_shellPage) {
       if (_sourceRoute?.isGlobalSearch == true) {
         if (widget._pageContent && mode != null) {
-          _presentation.prepareOpening(
-            source: _ForumSearchSource(this),
-            mode: mode,
-            context: context,
-          );
+          prepareOpening();
         }
         return;
       }
-      _presentation.prepareOpening(
-        source: _ForumSearchSource(this),
-        mode: mode,
-        context: context,
-      );
+      prepareOpening();
       _presentation.surfaceChanged(true, _text.value);
       _focus.unfocus();
       _shell!.pushContent(ContentRoute.search());
@@ -803,11 +802,7 @@ class _ForumSearchState extends State<ForumSearch> {
     if (!_search.canSearch) return;
     if (!widget.fullScreen) _measureAnchor();
     if (!_surfaceOpen || mode != null) {
-      _presentation.prepareOpening(
-        source: _ForumSearchSource(this),
-        mode: mode,
-        context: context,
-      );
+      prepareOpening();
     }
     if (!_surfaceOpen) {
       if (widget.fullScreen) {

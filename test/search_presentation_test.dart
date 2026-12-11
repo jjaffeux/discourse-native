@@ -3,6 +3,7 @@ import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/models/search_results.dart';
 import 'package:discourse_native/src/plugin_api/global_search_models.dart';
 import 'package:discourse_native/src/shell/search_presentation.dart';
+import 'package:discourse_native/src/shell/shell_search_controller.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,6 +79,34 @@ void main() {
     expect(events, contains('plugin:after'));
     expect(events.last, 'published');
     expect(shell.globalSearch.query, 'after ');
+  });
+
+  test('fresh mobile searches start in the directory scope', () {
+    final shell = createGlobalSearchFixtureController();
+    addTearDown(shell.dispose);
+    final global = shell.globalSearch;
+    global.configure(
+      siteUrl: globalSearchFixtureSite,
+      capabilities: const GlobalSearchCapabilities(authenticated: true),
+    );
+    final presentation = SearchPresentation(global);
+    final source = _OpeningSource([], page: ContentRoute.allCategories())
+      ..words = '';
+
+    presentation.prepareOpening(source: source, usePageScope: true);
+    expect(global.scope, GlobalSearchScope.places);
+    global.setScope(GlobalSearchScope.forum);
+    global.setQuery('design');
+    presentation.prepareOpening(source: source, usePageScope: true);
+    expect(global.scope, GlobalSearchScope.forum);
+    expect(global.query, 'design');
+    global.setQuery('');
+    presentation.prepareOpening(
+      source: source,
+      usePageScope: true,
+      mode: SearchFocusMode.global,
+    );
+    expect(global.scope, GlobalSearchScope.forum);
   });
 
   test(
@@ -224,8 +253,9 @@ void main() {
 }
 
 final class _OpeningSource implements SearchPresentationSource {
-  _OpeningSource(this.events);
+  _OpeningSource(this.events, {this.page});
   final List<String> events;
+  final ContentRoute? page;
   String words = 'before';
 
   @override
@@ -237,7 +267,7 @@ final class _OpeningSource implements SearchPresentationSource {
   @override
   ContentRoute get route {
     events.add('route');
-    return ContentRoute.searchList('before');
+    return page ?? ContentRoute.searchList('before');
   }
 
   @override

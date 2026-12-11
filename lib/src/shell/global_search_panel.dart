@@ -1246,16 +1246,13 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
-                    if (openFilters != null && scope == controller.scope) ...[
-                      if (filterCount > 0)
-                        DBadge(
-                          key: const ValueKey(
-                            'global-search-scope-filter-count',
-                          ),
-                          child: Text('$filterCount'),
-                        ),
-                      const DIcon(DIcons.chevronDown, size: 12),
-                    ],
+                    if (openFilters != null &&
+                        scope == controller.scope &&
+                        filterCount > 0)
+                      DBadge(
+                        key: const ValueKey('global-search-scope-filter-count'),
+                        child: Text('$filterCount'),
+                      ),
                   ],
                 ),
               ),

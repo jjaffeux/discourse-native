@@ -159,6 +159,7 @@ final class SearchPresentation {
     required SearchPresentationSource source,
     SearchFocusMode? mode,
     GlobalSearchContext? context,
+    bool usePageScope = false,
   }) {
     if (context != null) {
       global.clearAllConditions();
@@ -166,10 +167,11 @@ final class SearchPresentation {
     }
     _openingExpression = source.expression;
     final route = source.route;
+    final preferredScope = route == null
+        ? null
+        : ContentPageContract.resolve(route).searchScope;
     global.setPageContext(
-      preferredScope: route == null
-          ? null
-          : ContentPageContract.resolve(route).searchScope,
+      preferredScope: preferredScope,
       extensionRouteId: route?.destination is ExtensionDestination
           ? route!.id
           : null,
@@ -196,7 +198,8 @@ final class SearchPresentation {
                     : null,
               )
             : null);
-    if (mode != SearchFocusMode.global &&
+    if (!usePageScope &&
+        mode != SearchFocusMode.global &&
         context == null &&
         route?.isMessages == true) {
       global.setContext(
@@ -211,8 +214,20 @@ final class SearchPresentation {
           global.conditions.isEmpty &&
           !global.hasOrderFilter) {
         global.clearAllConditions();
-        global.setScope(GlobalSearchScope.forum);
         final seed = source.expression;
+        final pageScope = openingContext?.scope ?? preferredScope;
+        if (usePageScope &&
+            mode != SearchFocusMode.global &&
+            pageScope != null &&
+            pageScope != GlobalSearchScope.forum &&
+            (global.scopes.contains(pageScope) ||
+                global.capabilities.eligible(pageScope))) {
+          global.setContext(
+            openingContext ?? GlobalSearchContext(scope: pageScope),
+          );
+        } else {
+          global.setScope(GlobalSearchScope.forum);
+        }
         if (seed.isNotEmpty) global.setQuery('$seed ');
       }
     } else {
