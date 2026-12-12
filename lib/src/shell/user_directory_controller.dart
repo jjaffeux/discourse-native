@@ -103,6 +103,8 @@ final class _DirectoryAccount {
   Object? groupLookup;
   final Map<UserDirectoryQuery, Object> requests = {};
   Object? columnUpdate;
+  final rankedPeaks = <UserDirectoryQuery, double?>{};
+  final loadingRankedPeaks = <UserDirectoryQuery>{};
   void Function()? detach;
 
   UserDirectoryState stateFor(UserDirectoryQuery query) {
@@ -140,6 +142,8 @@ final class _DirectoryAccount {
 
   void refreshMetadata() {
     metadataGeneration = Object();
+    rankedPeaks.clear();
+    loadingRankedPeaks.clear();
     metadata = null;
     metadataLoad?.ignore();
     metadataLoad = null;
@@ -198,6 +202,85 @@ final class UserDirectoryController extends FrameSafeNotifier
 
   List<String> groupNamesFor(String siteUrl) =>
       _accountFor(siteUrl)?.groupNames ?? const [];
+
+  double? rankedPeakFor(
+    String siteUrl,
+    UserDirectoryQuery descendingQuery,
+    UserDirectoryColumn column,
+  ) {
+    final account = _accountFor(siteUrl);
+    if (account == null) return null;
+    final page = account.stateFor(descendingQuery);
+    if (page.loaded && !page.loading && page.error == null) {
+      final peak = _topMetricValue(page.items, column);
+      if (peak != null) return peak;
+    }
+    return account.rankedPeaks[descendingQuery];
+  }
+
+  Future<void> loadRankedPeak(
+    DiscourseInstance instance,
+    UserDirectoryQuery descendingQuery,
+    UserDirectoryColumn column,
+  ) async {
+    final account = _accountFor(instance.url);
+    if (isDisposed ||
+        account == null ||
+        account.rankedPeaks.containsKey(descendingQuery) ||
+        rankedPeakFor(instance.url, descendingQuery, column) != null ||
+        !account.loadingRankedPeaks.add(descendingQuery)) {
+      return;
+    }
+    final generation = account.metadataGeneration;
+    bool isCurrent() =>
+        !isDisposed &&
+        identical(_accountFor(instance.url), account) &&
+        identical(account.metadataGeneration, generation);
+
+    double? peak;
+    try {
+      final session = AccountRequestSession(instance.url, account.lease);
+      final auth = instance.isConnected
+          ? await session.credentials(credentials)
+          : session.anonymousCredentials();
+      if (!isCurrent()) return;
+      final page = await auth.run(
+        () => api.directory(
+          siteUrl: instance.url,
+          apiKey: auth.apiKey,
+          clientId: auth.apiKey == null ? null : auth.clientId,
+          period: descendingQuery.period,
+          columns: [column],
+          order: descendingQuery.order,
+          limit: 1,
+        ),
+      );
+      peak = _topMetricValue(page.items, column);
+    } catch (_) {
+      // The ranked bar is optional when the lookup fails.
+    } finally {
+      if (isCurrent()) {
+        account.loadingRankedPeaks.remove(descendingQuery);
+        account.rankedPeaks[descendingQuery] = peak;
+        if (peak != null) notifySafely();
+      }
+    }
+  }
+
+  static double? _topMetricValue(
+    List<UserDirectoryItem> rows,
+    UserDirectoryColumn column,
+  ) {
+    // Core can prepend the signed-in user before the first ranked row.
+    double? maximum;
+    for (final row in rows.take(2)) {
+      final value = row.numericValueFor(column)?.toDouble();
+      if (value != null && (maximum == null || value > maximum)) {
+        maximum = value;
+      }
+    }
+    return maximum;
+  }
 
   bool updatingColumnsFor(String siteUrl) =>
       _accountFor(siteUrl)?.columnUpdate != null;

@@ -112,6 +112,7 @@ final class UserDirectoryApi {
     String? apiKey,
     String? clientId,
     int page = 0,
+    int? limit,
     String order = 'likes_received',
     bool ascending = false,
     String? name,
@@ -145,6 +146,7 @@ final class UserDirectoryApi {
         // it is therefore materially different from sending `asc=false`.
         if (ascending) 'asc': 'true',
         if (page > 0) 'page': '$page',
+        if (limit != null) 'limit': '$limit',
         'name': ?normalizedName,
         'group': ?normalizedGroup,
         if (userFieldIds.isNotEmpty) 'user_field_ids': userFieldIds.join('|'),

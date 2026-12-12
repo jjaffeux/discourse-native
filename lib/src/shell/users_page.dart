@@ -54,6 +54,7 @@ final class UsersPageData {
     this.columns = const [],
     this.groupNames = const [],
     this.currentUsername,
+    this.rankedPeak,
     this.totalRows = 0,
     this.query = const UserDirectoryQuery(),
     this.words = '',
@@ -69,6 +70,7 @@ final class UsersPageData {
   final List<UserDirectoryColumn> columns;
   final List<String> groupNames;
   final String? currentUsername;
+  final double? rankedPeak;
   final int totalRows;
   final UserDirectoryQuery query;
 
@@ -89,6 +91,7 @@ final class UsersPageData {
       listEquals(other.columns, columns) &&
       listEquals(other.groupNames, groupNames) &&
       other.currentUsername == currentUsername &&
+      other.rankedPeak == rankedPeak &&
       other.totalRows == totalRows &&
       other.query == query &&
       other.words == words &&
@@ -105,6 +108,7 @@ final class UsersPageData {
     Object.hashAll(columns),
     Object.hashAll(groupNames),
     currentUsername,
+    rankedPeak,
     totalRows,
     query,
     words,
@@ -167,11 +171,52 @@ class _UsersDirectoryHostState extends State<UsersDirectoryHost> {
             });
           }
         }
+        final descendingQuery = query.copyWith(
+          ascending: false,
+          search: '',
+          group: null,
+        );
+        final rankColumn =
+            DControlStyle.isTouch(context) && query != descendingQuery
+            ? state.columns
+                  .where(
+                    (column) =>
+                        column.name == query.order &&
+                        column.type == UserDirectoryColumnType.automatic,
+                  )
+                  .firstOrNull
+            : null;
+        final rankedPeak = rankColumn == null
+            ? null
+            : shell.userDirectory.rankedPeakFor(
+                widget.siteUrl,
+                descendingQuery,
+                rankColumn,
+              );
+        if (rankColumn != null &&
+            rankedPeak == null &&
+            instance != null &&
+            state.items.isNotEmpty &&
+            !state.loading &&
+            owns()) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (owns() && tab.usersQuery == query) {
+              unawaited(
+                shell.userDirectory.loadRankedPeak(
+                  instance,
+                  descendingQuery,
+                  rankColumn,
+                ),
+              );
+            }
+          });
+        }
         final data = UsersPageData(
           items: state.items,
           columns: state.columns,
           groupNames: shell.userDirectory.groupNamesFor(widget.siteUrl),
           currentUsername: instance?.user?.username,
+          rankedPeak: rankedPeak,
           totalRows: state.totalRows,
           query: query,
           words: shell.search.wordsFor(widget.siteUrl, tab.tabId, 'users'),
@@ -869,6 +914,15 @@ class _UsersPageState extends State<UsersPage> {
     );
     final opener = UserCardOpenerScope.maybeOf(context);
     final sortValue = sorted == null ? null : item.numericValueFor(sorted);
+    final query = widget.data.query;
+    final requiresDirectoryPeak =
+        sorted?.type == UserDirectoryColumnType.automatic &&
+        (query.ascending || query.search.isNotEmpty || query.group != null);
+    final rankedPeak = requiresDirectoryPeak
+        ? widget.data.rankedPeak
+        : sorted == null || query.ascending
+        ? null
+        : _metricCells[_metricColumnId(sorted)]?.maximum;
     final stats = [
       for (final column in widget.data.columns)
         if (column != sorted &&
@@ -938,17 +992,14 @@ class _UsersPageState extends State<UsersPage> {
                           _columnLabel(context, widget.siteUrl, sorted),
                           style: muted,
                         ),
-                        if (!widget.data.query.ascending &&
-                            sortValue >= 0 &&
-                            _metricCells[_metricColumnId(sorted)]!.maximum > 0)
+                        if (sortValue >= 0 &&
+                            rankedPeak != null &&
+                            rankedPeak > 0)
                           SizedBox(
                             width: 66,
                             height: 3,
                             child: DChartBar(
-                              fraction:
-                                  sortValue.abs() /
-                                  _metricCells[_metricColumnId(sorted)]!
-                                      .maximum,
+                              fraction: sortValue / rankedPeak,
                               color: tokens.primary,
                               radius: 2,
                             ),

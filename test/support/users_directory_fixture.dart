@@ -70,11 +70,22 @@ class UsersDirectoryApi extends FakeDiscourseApi {
   Map<String, dynamic> _page(Uri uri) {
     final page = int.tryParse(uri.queryParameters['page'] ?? '') ?? 0;
     final search = uri.queryParameters['name'] ?? '';
-    final start = page * usersDirectoryPageSize;
-    final end = (start + usersDirectoryPageSize).clamp(0, totalRows);
+    final limit =
+        int.tryParse(uri.queryParameters['limit'] ?? '') ??
+        usersDirectoryPageSize;
+    final ascendingMetric =
+        uri.queryParameters.containsKey('asc') &&
+        _automaticColumns.contains(uri.queryParameters['order']);
+    final start = page * limit;
+    final end = (start + limit).clamp(0, totalRows);
+    final rows = [
+      if (limit == 1 && totalRows > 1) totalRows - 1,
+      for (var index = start; index < end; index++)
+        ascendingMetric ? totalRows - 1 - index : index,
+    ];
     return {
       'directory_items': [
-        for (var row = start; row < end; row++)
+        for (final row in rows)
           {
             'id': row + 10,
             'user': {

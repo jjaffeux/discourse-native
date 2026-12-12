@@ -111,6 +111,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'phone directory ranks ascending filtered rows against all users',
+    (tester) async {
+      final fixture = await pumpUsersDirectoryFixture(
+        tester,
+        size: const Size(393, 852),
+        platform: TargetPlatform.iOS,
+        totalRows: 300,
+      );
+      await tester.pumpAndSettle();
+      UsersPage page() => tester.widget<UsersPage>(find.byType(UsersPage));
+      Iterable<Uri> peakRequests() => fixture.api.reads
+          .map(Uri.parse)
+          .where((uri) => uri.queryParameters['limit'] == '1');
+
+      page().onSearchChanged!('first');
+      page().onSortChanged!('likes_given', true);
+      await tester.pumpAndSettle();
+
+      final lookup = peakRequests().single;
+      expect(lookup.queryParameters, {
+        'limit': '1',
+        'order': 'likes_given',
+        'period': 'weekly',
+      });
+      final bars = tester.widgetList<DChartBar>(find.byType(DChartBar));
+      expect(bars.first.fraction, closeTo(1 / 300, 0.00001));
+
+      page().onSearchChanged!('second');
+      await tester.pumpAndSettle();
+      expect(page().data.query.search, 'second');
+      expect(peakRequests(), hasLength(1));
+      expect(
+        tester.widgetList<DChartBar>(find.byType(DChartBar)).first.fraction,
+        closeTo(1 / 300, 0.00001),
+      );
+    },
+  );
+
   testWidgets('Users retries a failed next page and keeps the loaded rows', (
     tester,
   ) async {
