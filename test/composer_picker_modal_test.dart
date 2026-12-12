@@ -5,6 +5,7 @@ import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/shell/composer/panel.dart';
+import 'package:discourse_native/src/shell/composer/presentation.dart';
 import 'package:discourse_native/src/shell/composer/tag_removal_notice.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
@@ -33,6 +34,7 @@ void main() {
   Future<ShellController> pumpComposer(
     WidgetTester tester, {
     required TargetPlatform platform,
+    bool fullScreen = false,
     List<TopicCategory> categories = const [
       TopicCategory(id: 5, name: 'Support', color: '0088CC', permission: 1),
     ],
@@ -87,9 +89,16 @@ void main() {
         theme: AppTheme.dark.copyWith(platform: platform),
         home: ShellScope(
           controller: shell,
-          child: Scaffold(
-            body: ComposerPanel(composer: shell.visibleComposer!, height: 500),
-          ),
+          child: fullScreen
+              ? const ComposerPresentationHost(
+                  child: Scaffold(body: ComposerDock(child: SizedBox.expand())),
+                )
+              : Scaffold(
+                  body: ComposerPanel(
+                    composer: shell.visibleComposer!,
+                    height: 500,
+                  ),
+                ),
         ),
       ),
     );
@@ -906,28 +915,50 @@ void main() {
         final shell = await pumpComposer(
           tester,
           platform: defaultTargetPlatform,
+          fullScreen: true,
         );
         final composer = shell.visibleComposer!;
         final field = search ? composer.focus : composer.titleFocus;
         field.requestFocus();
-        await tester.pump();
+        const keyboard = FakeViewPadding(bottom: 300);
+        tester.view.viewInsets = keyboard;
+        await tester.pumpAndSettle();
         expect(field.hasPrimaryFocus, isTrue);
+        final footer = find.byKey(const ValueKey('composer-footer'));
+        final viewport = find.byKey(const ValueKey('composer-mobile-scroll'));
+        final footerBounds = tester.getRect(footer);
+        final viewportBounds = tester.getRect(viewport);
+        void expectSteadyComposer() {
+          expect(tester.getRect(footer), footerBounds);
+          expect(tester.getRect(viewport), viewportBounds);
+        }
+
         await open(
           tester,
           ValueKey(search ? 'composer-add-tag' : 'composer-category-action'),
         );
         expect(field.hasFocus, isFalse);
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await tester.pumpAndSettle();
+        expectSteadyComposer();
         if (search) {
-          await tester.enterText(
-            find.byKey(const ValueKey('tag-selector-query')),
-            'mobile',
-          );
-          tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+          final query = find.byKey(const ValueKey('tag-selector-query'));
+          await tester.enterText(query, 'mobile');
+          tester.view.viewInsets = keyboard;
           await tester.pumpAndSettle();
+          final searchField = tester.widget<EditableText>(
+            find.descendant(of: query, matching: find.byType(EditableText)),
+          );
+          expect(searchField.focusNode.hasPrimaryFocus, isTrue);
+          expect(searchField.controller.text, 'mobile');
           expect(composer.raw, isEmpty);
         }
 
-        final sheet = find.byType(DSheetContent);
+        final sheet = find.byWidgetPredicate(
+          (widget) =>
+              widget is DSheetContent &&
+              widget.variant == DSheetVariant.adaptiveMenu,
+        );
         tester.testTextInput.log.clear();
         await tester.drag(
           find.byKey(const ValueKey('sheet-drag-handle')).last,
@@ -937,14 +968,34 @@ void main() {
         await tester.pump(const Duration(milliseconds: 32));
         expect(sheet, findsOneWidget);
         expect(field.hasFocus, search);
+        expectSteadyComposer();
         final keyboardCalls = tester.testTextInput.log.map(
           (call) => call.method,
         );
         if (!search) expect(keyboardCalls, isNot(contains('TextInput.show')));
-        await tester.pumpAndSettle();
+        await tester.pumpAndSettle(const Duration(milliseconds: 16));
         expect(sheet, findsNothing);
         expect(field.hasPrimaryFocus, isTrue);
         if (search) expect(keyboardCalls, isNot(contains('TextInput.hide')));
+        expectSteadyComposer();
+        for (final inset in [
+          if (search) ...[150.0, 0.0],
+          150.0,
+          300.0,
+        ]) {
+          tester.view.viewInsets = FakeViewPadding(bottom: inset);
+          await tester.pump(const Duration(milliseconds: 16));
+          expectSteadyComposer();
+        }
+        // After the keyboard has returned, an ordinary dismissal resizes the
+        // composer immediately.
+        field.unfocus();
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await tester.pump();
+        expect(
+          tester.getRect(viewport).height,
+          greaterThan(viewportBounds.height),
+        );
         await tester.pump(const Duration(seconds: 2));
       },
       variant: phonePlatforms,

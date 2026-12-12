@@ -7,6 +7,7 @@ import 'package:discourse_native/src/data/composer_layout_store.dart';
 import 'package:discourse_native/src/models/composer_draft.dart';
 import 'package:discourse_native/src/models/composer_placement.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
+import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/shell/composer/panel.dart';
 import 'package:discourse_native/src/shell/composer/presentation.dart';
 import 'package:discourse_native/src/shell/composer/presentation_controller.dart';
@@ -1723,6 +1724,15 @@ void main() {
           tester,
           mobile: true,
           size: const Size(390, 800),
+          categories: [
+            for (var id = 1; id <= 11; id++)
+              TopicCategory(
+                id: id,
+                name: 'Category $id',
+                color: '0088CC',
+                permission: 1,
+              ),
+          ],
         );
         final composer = harness.shell.visibleComposer!;
         composer.text.text = 'Keep the editor in place.';
@@ -2043,6 +2053,7 @@ class _Harness {
     Widget? reader,
     double? windowCorner,
     FakeDraftStore? drafts,
+    List<TopicCategory> categories = const [],
   }) async {
     const user = DiscourseUser(
       id: 7,
@@ -2058,6 +2069,7 @@ class _Harness {
         user: user,
         feeds: const {'/latest.json': []},
         creatableFeedPaths: const {'/latest.json'},
+        categoryList: categories,
       ),
       authenticator: FakeAuthenticator()
         ..keys['https://meta.discourse.org'] = 'key',

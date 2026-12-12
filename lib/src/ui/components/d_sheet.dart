@@ -783,6 +783,7 @@ class _DSheetRetainedKeyboardInsetsState
   bool _covered = false;
   bool _waitingForKeyboardDismissal = false;
   FocusNode? _restoringEditor;
+  bool _keyboardInsetDipped = false;
   Timer? _keyboardRestore;
 
   FocusNode? get _focusedEditor {
@@ -831,6 +832,7 @@ class _DSheetRetainedKeyboardInsetsState
     _keyboardRestore = null;
     _restoringEditor?.removeListener(_editorFocusChanged);
     _restoringEditor = null;
+    _keyboardInsetDipped = false;
   }
 
   @override
@@ -856,12 +858,19 @@ class _DSheetRetainedKeyboardInsetsState
             (_covered || _waitingForKeyboardDismissal) &&
             _focusedEditor == null,
       );
-      if (covered || inset >= heldInset) {
+      if (covered) {
         _finishKeyboardRestore();
-      } else if (_covered && widget.waitForKeyboardRestore) {
-        // A dismissed picker can uncover the sheet before the restored
-        // editor's keyboard reports its first frame.
+      } else if (_covered && widget.waitForKeyboardRestore && heldInset > 0) {
+        // The inset can still match when the picker closes, then dip as the
+        // platform hands the keyboard back to the editor.
         _waitForKeyboard();
+      }
+      if (_restoringEditor != null) {
+        if (inset < heldInset) {
+          _keyboardInsetDipped = true;
+        } else if (inset > heldInset || _keyboardInsetDipped) {
+          _finishKeyboardRestore();
+        }
       }
       _covered = covered;
       if (_insets == null ||
@@ -2728,22 +2737,20 @@ class _DSheetKeyboardInsets extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    if (!avoidKeyboard) {
-      return MediaQuery(
-        data: media.copyWith(viewInsets: media.viewInsets.copyWith(bottom: 0)),
-        child: child,
-      );
-    }
+    // The focused editor stays mounted when the sheet starts following the
+    // keyboard. Replacing the ancestor structure would clear its text client.
     return MediaQuery.fromView(
       view: View.of(context),
       child: Builder(
         builder: (viewContext) => MediaQuery(
           data: media.copyWith(
             viewInsets: media.viewInsets.copyWith(
-              bottom: math.max(
-                media.viewInsets.bottom,
-                MediaQuery.viewInsetsOf(viewContext).bottom,
-              ),
+              bottom: avoidKeyboard
+                  ? math.max(
+                      media.viewInsets.bottom,
+                      MediaQuery.viewInsetsOf(viewContext).bottom,
+                    )
+                  : 0,
             ),
           ),
           child: child,
