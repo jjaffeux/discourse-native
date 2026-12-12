@@ -148,10 +148,10 @@ final class GroupRoute {
   }
 
   Map<String, Object?> toJson() => {
-    if (groupName != null) 'group_name': groupName,
-    if (section != null) 'section': section,
-    if (subsection != null) 'subsection': subsection,
-    if (pluginOwner != null) 'plugin_owner': pluginOwner,
+    'group_name': ?groupName,
+    'section': ?section,
+    'subsection': ?subsection,
+    'plugin_owner': ?pluginOwner,
   };
 
   factory GroupRoute.fromJson(Map<String, dynamic> json) {
@@ -170,33 +170,29 @@ final class GroupRoute {
     final section = json['section'];
     final subsection = json['subsection'];
     final owner = json['plugin_owner'];
-    if (section is! String ||
-        (subsection != null && subsection is! String) ||
-        (owner != null && owner is! String)) {
+    if (section is! String || subsection is! String? || owner is! String?) {
       throw FormatException(appL10n.invalidGroupRoute);
     }
     try {
-      if (owner is String) {
+      if (owner != null) {
         return GroupRoute.plugin(
           groupName: groupName,
           owner: owner,
           section: section,
-          subsection: subsection as String?,
+          subsection: subsection,
         );
       }
       return GroupRoute.detail(
         groupName,
         section: section,
-        subsection: subsection as String?,
+        subsection: subsection,
       );
     } on ArgumentError {
       throw FormatException(appL10n.invalidGroupRoute);
     }
   }
 
-  /// Reads a group link. A forum served from a subfolder writes its links
-  /// under that path; [siteUrl] names the forum so the base is required and
-  /// then skipped, and a link under some other path is not a group of it.
+  /// With [siteUrl], only accept group links under the forum's base path.
   static GroupRoute? parse(String url, {String? siteUrl}) {
     if (url.isEmpty || url.length > maximumUrlLength) return null;
     final uri = Uri.tryParse(url);

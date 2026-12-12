@@ -162,10 +162,10 @@ final class _ComposerUploadTransactions {
       final purpose = imagesOnly ? appL10n.forImages : '';
       _editor.showNotice(
         rejected == 1
-            ? appL10n.thatFileTypeIsNotAllowedOnThisSite((purpose).toString())
+            ? appL10n.thatFileTypeIsNotAllowedOnThisSite(purpose)
             : appL10n.fileTypesAreNotAllowedOnThisSite(
-                (rejected).toString(),
-                (purpose).toString(),
+                rejected.toString(),
+                purpose,
               ),
       );
     }
@@ -173,9 +173,9 @@ final class _ComposerUploadTransactions {
     if (_simultaneousLimit > 0 && valid.length > _simultaneousLimit) {
       final kind = imagesOnly ? 'image' : 'file';
       final limit = _simultaneousLimit == 1
-          ? appL10n.one((kind).toString())
+          ? appL10n.one(kind)
           : '$_simultaneousLimit ${kind}s';
-      _editor.showNotice(appL10n.uploadAtMostAtATime((limit).toString()));
+      _editor.showNotice(appL10n.uploadAtMostAtATime(limit));
       return;
     }
 
@@ -392,7 +392,7 @@ final class _ComposerUploadTransactions {
             status: ComposerUploadStatus.failed,
             error: switch (error) {
               ComposerUploadException(:final displayMessage) => displayMessage,
-              _ => appL10n.couldnTUpload((file.name).toString()),
+              _ => appL10n.couldnTUpload(file.name),
             },
             retryable: switch (error) {
               ComposerUploadException(:final retryable) => retryable,
@@ -413,7 +413,6 @@ final class _ComposerUploadTransactions {
               .where((entry) => entry.value.batch == batch)
               .toList()
             ..sort((a, b) => a.value.order.compareTo(b.value.order));
-      if (waiting.isEmpty) break;
       final first = waiting.where((entry) => !entry.value.failed).firstOrNull;
       if (first == null) break;
       final result = first.value.result;
@@ -509,11 +508,7 @@ final class _ComposerUploadTransactions {
           insertionOffset,
           markdown,
         ),
-        _ComposerUploadDestination.gallery => _imageBlockInsertion(
-          text.text,
-          insertionOffset,
-          markdown,
-        ),
+        _ComposerUploadDestination.gallery ||
         _ComposerUploadDestination.standalone => _imageBlockInsertion(
           text.text,
           insertionOffset,
@@ -578,24 +573,20 @@ final class _ComposerUploadTransactions {
               ? contentStart
               : contentEnd;
         }
-      } else if (destination == _ComposerUploadDestination.gallery) {
+        continue;
+      }
+      if (destination == _ComposerUploadDestination.gallery) {
         final target = first.value.galleryTarget;
         if (target != null) {
           final updated = _editor.galleryAt(insertionOffset);
           if (updated != null) target.gallery = updated;
         }
       }
-      // A failed earlier item still owns the slot before what just landed. Its
-      // anchor moved with the text insertion like every other pending upload;
-      // put it back at the boundary so a later retry restores drop order.
+      // Restore the drop order for retries without moving a failed slot
+      // past gallery members inserted by an earlier flush.
       for (final pending in earlierFailed) {
-        if (destination != _ComposerUploadDestination.newGallery) {
-          // A failed slot in a newly-created gallery may already be anchored
-          // before members inserted by an earlier flush. Never move it later
-          // merely because another later result just arrived.
-          if (pending.anchor > insertionOffset) {
-            pending.anchor = insertionOffset;
-          }
+        if (pending.anchor > insertionOffset) {
+          pending.anchor = insertionOffset;
         }
       }
     }

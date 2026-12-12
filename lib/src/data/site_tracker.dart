@@ -409,14 +409,9 @@ class SiteTracker {
   }
 
   Future<void> _close() async {
-    // Start closing the bus before the first asynchronous suspension, so a
-    // started client cannot send a poll it had already scheduled. Test
-    // sessions likewise promise that [close] is invoked synchronously,
-    // including when construction fails part-way through subscribing.
+    // Close the bus synchronously before a scheduled poll can run.
     try {
       await Future<void>.sync(_bus.close);
-    } catch (error) {
-      rethrow;
     } finally {
       _http.close();
     }

@@ -391,20 +391,28 @@ def android_build_number(options)
   value
 end
 
-def google_play_key_path(options)
-  path = options[:json_key] || ENV["GOOGLE_PLAY_JSON_KEY_PATH"]
-  if path.to_s.strip.empty? || !File.file?(File.expand_path(path))
-    UI.user_error!("Set GOOGLE_PLAY_JSON_KEY_PATH to an external Google Play service-account JSON file")
+def android_config_file(variable, description, override: nil)
+  path = override || ENV[variable]
+  expanded = File.expand_path(path) unless path.to_s.strip.empty?
+  unless expanded && File.file?(expanded)
+    UI.user_error!("Set #{variable} to an external #{description} file")
   end
-  File.expand_path(path)
+  expanded
+end
+
+def google_play_key_path(options)
+  android_config_file(
+    "GOOGLE_PLAY_JSON_KEY_PATH",
+    "Google Play service-account JSON",
+    override: options[:json_key]
+  )
 end
 
 def prepare_android_signing!
-  path = ENV["ANDROID_KEY_PROPERTIES"]
-  if path.to_s.strip.empty? || !File.file?(File.expand_path(path))
-    UI.user_error!("Set ANDROID_KEY_PROPERTIES to an external Android signing properties file")
-  end
-  ENV["ANDROID_KEY_PROPERTIES"] = File.expand_path(path)
+  ENV["ANDROID_KEY_PROPERTIES"] = android_config_file(
+    "ANDROID_KEY_PROPERTIES",
+    "Android signing properties"
+  )
 end
 
 def next_android_build_number(json_key:)

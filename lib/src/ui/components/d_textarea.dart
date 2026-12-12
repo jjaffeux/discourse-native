@@ -1,76 +1,46 @@
-import 'dart:ui' show SemanticsValidationResult;
+part of 'd_input.dart';
 
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-
-import '../../theme/discourse_typography.dart';
-import '../../theme/tokens.dart';
-import '../foundation/control_style.dart';
-import '../foundation/focus_highlight.dart';
-import '../foundation/input_group_scope.dart';
-import 'd_label.dart';
-
-/// A content-growing multiline field styled from shadcn's base-nova Textarea.
+/// A multiline field that grows with its content up to [maxLines].
 ///
-/// Supply one of [controller], [value] or [initialValue]. Borrowed controllers,
-/// focus nodes, scroll and undo controllers remain caller-owned. Equal string
-/// updates preserve selection and IME composition; a changed [value] replaces
-/// text and collapses selection at its end. Form reset restores the mount-time
-/// text, including when the parent has subsequently changed [value].
-///
-/// The default grows with content above a 64px minimum. [minLines] reserves
-/// additional lines; [maxLines] bounds growth and enables native scrolling.
-/// [labelText] is a static focus-activating DLabel. [helperText], [errorText]
-/// and [showCounter] compose below the field. Validation remains caller-owned.
-/// Native selection, clipboard, undo, keyboard and IME are owned by TextField.
-/// The box is editable edge to edge: its padding takes the text cursor, focuses
-/// the editor and invokes [onTap]. There is no browser resize grip; content
-/// growth and optional line bounds keep native layouts usable without adding
-/// an independent resize interaction.
-class DTextarea extends FormField<String> {
+/// The caller owns [controller] and [focusNode]. Form reset restores the text
+/// captured on mount. Tapping the label or the field padding focuses the editor.
+class DTextarea extends FormField<String> implements _TextInput {
   DTextarea({
     super.key,
     this.controller,
-
     this.focusNode,
     this.labelText,
     this.semanticLabel,
     this.hintText,
-
     this.errorText,
-
     this.onChanged,
-
     this.keyboardType = TextInputType.multiline,
-
     this.textCapitalization = TextCapitalization.none,
     this.autofocus = false,
-
     this.autocorrect = true,
     this.enableSuggestions = true,
-
     this.minLines = 1,
     this.maxLines,
-
     this.maxLength,
     this.maxLengthEnforcement,
-
     super.enabled = true,
-
     super.validator,
   }) : assert(maxLength == null || maxLength > 0),
        assert(minLines > 0),
        assert(maxLines == null || maxLines >= minLines),
        super(
-         initialValue: ((controller?.text)) ?? '',
+         initialValue: controller?.text ?? '',
          builder: (state) => (state as _DTextareaState)._build(),
        );
 
+  @override
   final TextEditingController? controller;
 
+  @override
   final FocusNode? focusNode;
   final String? labelText, semanticLabel, hintText, errorText;
 
+  @override
   final ValueChanged<String>? onChanged;
 
   final TextInputType? keyboardType;
@@ -85,131 +55,15 @@ class DTextarea extends FormField<String> {
   final int? maxLength;
   final MaxLengthEnforcement? maxLengthEnforcement;
 
-  static Widget _contextMenu(BuildContext context, EditableTextState state) {
-    if (SystemContextMenu.isSupportedByField(state)) {
-      return SystemContextMenu.editableText(editableTextState: state);
-    }
-    return AdaptiveTextSelectionToolbar.editableText(editableTextState: state);
-  }
-
   @override
   FormFieldState<String> createState() => _DTextareaState();
 }
 
-class _DTextareaState extends FormFieldState<String> {
-  TextEditingController? _ownedController;
-  FocusNode? _ownedFocus;
-  DInputGroupControlScope? _group;
-  late final String _resetValue;
-  bool _syncing = false;
-  DTextarea get input => widget as DTextarea;
-  TextEditingController get _controller =>
-      input.controller ?? _ownedController!;
-  FocusNode get _focus => input.focusNode ?? _ownedFocus!;
-
-  @override
-  void initState() {
-    super.initState();
-    _resetValue = widget.initialValue ?? '';
-    if (input.controller == null) {
-      _ownedController = TextEditingController(text: _resetValue);
-    }
-    if (input.focusNode == null) _ownedFocus = FocusNode();
-    _controller.addListener(_changed);
-    _focus.addListener(_focusChanged);
-  }
-
-  void _focusChanged() {
-    if (mounted) setState(() {});
-  }
-
-  void _tapSurface() {
-    _focus.requestFocus();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final next = DInputGroupControlScope.maybeOf(context);
-    if (!identical(next, _group)) {
-      _group?.remove(_focus);
-      _group = next;
-    }
-  }
-
-  void _changed() {
-    if (!_syncing && _controller.text != value) {
-      // Selection and IME-only updates must never write back into the controller.
-      super.didChange(_controller.text);
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant DTextarea oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != input.controller) {
-      final previous = oldWidget.controller ?? _ownedController!;
-      final editingValue = previous.value;
-      previous.removeListener(_changed);
-      if (input.controller == null) {
-        _ownedController = TextEditingController.fromValue(editingValue);
-      } else {
-        _ownedController?.dispose();
-        _ownedController = null;
-      }
-      _controller.addListener(_changed);
-      setValue(_controller.text);
-    }
-
-    if (oldWidget.focusNode != input.focusNode) {
-      _group?.remove(oldWidget.focusNode ?? _ownedFocus!);
-      (oldWidget.focusNode ?? _ownedFocus!).removeListener(_focusChanged);
-      _ownedFocus?.dispose();
-      _ownedFocus = input.focusNode == null ? FocusNode() : null;
-      _focus.addListener(_focusChanged);
-    }
-    if (!input.enabled && oldWidget.enabled && _focus.hasFocus) {
-      _focus.unfocus();
-    }
-  }
-
-  void _replace(String text) {
-    _syncing = true;
-    _controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-    _syncing = false;
-  }
-
-  @override
-  void didChange(String? value) {
-    super.didChange(value);
-    if (_controller.text != (value ?? '')) _replace(value ?? '');
-  }
-
-  @override
-  void reset() {
-    _replace(_resetValue);
-    super.reset();
-    setValue(_resetValue);
-    input.onChanged?.call(_resetValue);
-  }
-
-  @override
-  void dispose() {
-    _group?.remove(_focus);
-    _controller.removeListener(_changed);
-    _focus.removeListener(_focusChanged);
-    _ownedController?.dispose();
-    _ownedFocus?.dispose();
-    super.dispose();
-  }
-
+class _DTextareaState extends _TextInputState<DTextarea> {
   Widget _build() {
     final t = DTokens.of(context);
     final error = input.errorText ?? errorText;
-    final isInvalid = (error != null);
+    final isInvalid = error != null;
     final touch = switch (Theme.of(context).platform) {
       TargetPlatform.iOS || TargetPlatform.android => true,
       _ => false,
@@ -238,7 +92,6 @@ class _DTextareaState extends FormFieldState<String> {
         controller: _controller,
         focusNode: _focus,
         enabled: enabled,
-        readOnly: false,
         autofocus: input.autofocus,
         style: style,
         decoration: InputDecoration(
@@ -263,25 +116,15 @@ class _DTextareaState extends FormFieldState<String> {
         textCapitalization: input.textCapitalization,
         minLines: input.minLines,
         maxLines: input.maxLines,
-        scrollController: null,
-        scrollPhysics: null,
         textAlignVertical: TextAlignVertical.top,
         autocorrect: input.autocorrect,
         enableSuggestions: input.enableSuggestions,
         enableInteractiveSelection: true,
-        inputFormatters: null,
         autofillHints: null,
         maxLength: input.maxLength,
         maxLengthEnforcement: input.maxLengthEnforcement,
-        textAlign: TextAlign.start,
-        textDirection: null,
-        undoController: null,
-        contextMenuBuilder: DTextarea._contextMenu,
+        contextMenuBuilder: DInput._contextMenu,
         onChanged: input.onChanged,
-        onSubmitted: null,
-        onEditingComplete: null,
-        onTap: null,
-        onTapOutside: null,
       ),
     );
     if (group != null) {
@@ -312,11 +155,10 @@ class _DTextareaState extends FormFieldState<String> {
           enabled: input.enabled,
           invalid: isInvalid,
           focused: _focus.hasFocus,
-          onTap: _tapSurface,
+          onTap: _focus.requestFocus,
           child: editor,
         ),
-
-        if ((error != null)) ...[
+        if (error != null) ...[
           const SizedBox(height: 8),
           Semantics(
             liveRegion: true,
@@ -350,6 +192,7 @@ class _TextareaSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = DTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final radius = BorderRadius.circular(t.controlRadius);
     final border = invalid
         ? t.destructive.withValues(alpha: t.destructive.a * (dark ? .5 : 1))
         : focused && DFocusHighlight.visibleOf(context)
@@ -379,7 +222,7 @@ class _TextareaSurface extends StatelessWidget {
             child: CustomPaint(
               foregroundPainter: ring == null
                   ? null
-                  : _TextareaRing(color: ring, radius: t.controlRadius),
+                  : _InputRing(color: ring, radius: radius),
               child: AnimatedContainer(
                 duration: DMotion.duration(
                   context,
@@ -397,7 +240,7 @@ class _TextareaSurface extends StatelessWidget {
                     dark: dark,
                     enabled: enabled,
                   ),
-                  borderRadius: BorderRadius.circular(t.controlRadius),
+                  borderRadius: radius,
                   border: Border.all(color: border),
                 ),
                 child: child,
@@ -408,24 +251,4 @@ class _TextareaSurface extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Paints only the exterior annulus: a spread shadow would also tint the
-/// translucent input fill behind the text.
-class _TextareaRing extends CustomPainter {
-  const _TextareaRing({required this.color, required this.radius});
-  final Color color;
-  final double radius;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final inner = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(radius),
-    );
-    canvas.drawDRRect(inner.inflate(3), inner, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_TextareaRing oldDelegate) =>
-      color != oldDelegate.color || radius != oldDelegate.radius;
 }

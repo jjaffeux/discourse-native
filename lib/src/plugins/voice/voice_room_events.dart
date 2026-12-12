@@ -60,7 +60,7 @@ final class _VoiceRoomEvents {
           _replaceParticipants(siteUrl, roomId, [
             for (final participant in held.participants)
               participant.id == event.userId
-                  ? _participantWithRole(participant, event.role)
+                  ? participant._withState(role: event.role)
                   : participant,
           ]);
         }
@@ -132,10 +132,7 @@ final class _VoiceRoomEvents {
       return room.withParticipants([
         for (final participant in room.participants)
           participant.id == event.userId
-              ? _participantWithHandRaised(
-                  participant,
-                  event.raised ? (event.raisedAt ?? DateTime.now()) : null,
-                )
+              ? participant._withState(handRaise: event)
               : participant,
       ]);
     });
@@ -234,52 +231,6 @@ final class _VoiceRoomEvents {
     }
   }
 
-  static VoiceParticipant _participantWithRole(
-    VoiceParticipant participant,
-    VoiceRole role,
-  ) => VoiceParticipant(
-    id: participant.id,
-    username: participant.username,
-    externalAgent: participant.externalAgent,
-    livekitIdentity: participant.livekitIdentity,
-    canPublishVideo: participant.canPublishVideo,
-    canScreenShare: participant.canScreenShare,
-    role: role,
-    name: participant.name,
-    avatarTemplate: participant.avatarTemplate,
-    muted: participant.muted,
-    deafened: participant.deafened,
-    videoOn: participant.videoOn,
-    screenSharing: participant.screenSharing,
-    recordingLocally: participant.recordingLocally,
-    watchingVideo: participant.watchingVideo,
-    idleState: participant.idleState,
-    handRaisedAt: participant.handRaisedAt,
-  );
-
-  static VoiceParticipant _participantWithHandRaised(
-    VoiceParticipant participant,
-    DateTime? handRaisedAt,
-  ) => VoiceParticipant(
-    id: participant.id,
-    username: participant.username,
-    externalAgent: participant.externalAgent,
-    livekitIdentity: participant.livekitIdentity,
-    canPublishVideo: participant.canPublishVideo,
-    canScreenShare: participant.canScreenShare,
-    role: participant.role,
-    name: participant.name,
-    avatarTemplate: participant.avatarTemplate,
-    muted: participant.muted,
-    deafened: participant.deafened,
-    videoOn: participant.videoOn,
-    screenSharing: participant.screenSharing,
-    recordingLocally: participant.recordingLocally,
-    watchingVideo: participant.watchingVideo,
-    idleState: participant.idleState,
-    handRaisedAt: handRaisedAt,
-  );
-
   void updateRoom(
     String siteUrl,
     int roomId,
@@ -319,4 +270,34 @@ final class _VoiceRoomEvents {
       _publish();
     }
   }
+}
+
+extension _VoiceParticipantUpdates on VoiceParticipant {
+  VoiceParticipant _withState({
+    VoiceRole? role,
+    VoiceIdleState? idleState,
+    VoiceHandRaiseEvent? handRaise,
+  }) => VoiceParticipant(
+    id: id,
+    username: username,
+    externalAgent: externalAgent,
+    livekitIdentity: livekitIdentity,
+    canPublishVideo: canPublishVideo,
+    canScreenShare: canScreenShare,
+    role: role ?? this.role,
+    name: name,
+    avatarTemplate: avatarTemplate,
+    muted: muted,
+    deafened: deafened,
+    videoOn: videoOn,
+    screenSharing: screenSharing,
+    recordingLocally: recordingLocally,
+    watchingVideo: watchingVideo,
+    idleState: idleState ?? this.idleState,
+    handRaisedAt: switch (handRaise) {
+      null => handRaisedAt,
+      VoiceHandRaiseEvent(raised: false) => null,
+      _ => handRaise.raisedAt ?? DateTime.now(),
+    },
+  );
 }

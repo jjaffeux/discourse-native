@@ -560,11 +560,7 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
   Set<int> get speakingParticipantIds => _speaking;
 
   @override
-  Future<List<rtc.MediaDeviceInfo>> devices() async {
-    final result = await _enumerateDevices();
-
-    return result;
-  }
+  Future<List<rtc.MediaDeviceInfo>> devices() async => _enumerateDevices();
 
   @override
   Future<VoiceMicrophoneException?> connect() async {
@@ -837,12 +833,7 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
   Future<void> _createPeerNow(int peerId, {required bool offer}) async {
     if (_closing || disposed || _peers.containsKey(peerId)) return;
 
-    late final rtc.RTCPeerConnection peer;
-    try {
-      peer = await _createPeerConnection(_configuration);
-    } catch (error) {
-      rethrow;
-    }
+    final peer = await _createPeerConnection(_configuration);
     if (_closing || disposed || _peers.containsKey(peerId)) {
       await _disposePeerConnection(peer);
       return;
@@ -928,8 +919,6 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
       }
       if (offer && localUserId < peerId) await _offer(peerId);
       setupSucceeded = true;
-    } catch (error) {
-      rethrow;
     } finally {
       if (!setupSucceeded) {
         try {
@@ -950,33 +939,23 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
     queued.add({'type': 'candidate', 'candidate': candidate.toMap()});
     if (queued.length >= _meshSignalFlushEventThreshold) {
       _candidateTimers.remove(peerId)?.cancel();
-      unawaited(_flushOutgoingCandidatesAtTerminal(peerId));
+      _flushOutgoingCandidates(peerId).ignore();
       return;
     }
     _candidateTimers.putIfAbsent(
       peerId,
       () => Timer(
         const Duration(milliseconds: 30),
-        () => unawaited(_flushOutgoingCandidatesAtTerminal(peerId)),
+        () => _flushOutgoingCandidates(peerId).ignore(),
       ),
     );
-  }
-
-  Future<void> _flushOutgoingCandidatesAtTerminal(int peerId) async {
-    try {
-      await _flushOutgoingCandidates(peerId);
-    } catch (_) {
-      // `_sendPeerSignal` already emitted safe metadata and capture-gated raw
-      // detail. This timer is the terminal owner of the detached future, so it
-      // must consume the failure instead of letting it reach global handlers.
-    }
   }
 
   Future<void> _flushOutgoingCandidates(int peerId) async {
     _candidateTimers.remove(peerId)?.cancel();
     final events = _outgoingCandidates.remove(peerId);
     if (events == null || events.isEmpty || disposed) return;
-    await _sendPeerSignal(peerId, {'events': events});
+    await sendSignal(peerId, {'events': events});
   }
 
   Future<void> _offer(int peerId, {bool restartIce = false}) async {
@@ -989,7 +968,7 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
         if (restartIce) 'iceRestart': true,
       });
       await peer.setLocalDescription(offer);
-      await _sendPeerSignal(peerId, {'type': 'offer', 'sdp': offer.sdp});
+      await sendSignal(peerId, {'type': 'offer', 'sdp': offer.sdp});
     } finally {
       _makingOffer.remove(peerId);
     }
@@ -1005,17 +984,7 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
 
   @override
   Future<void> handleSignal(int senderId, Map<String, dynamic> data) =>
-      _serialize(() {
-        return _handleSignal(senderId, data);
-      });
-
-  Future<void> _sendPeerSignal(int peerId, Map<String, Object?> event) async {
-    try {
-      await sendSignal(peerId, event);
-    } catch (error) {
-      rethrow;
-    }
-  }
+      _serialize(() => _handleSignal(senderId, data));
 
   Future<void> _handleSignal(int senderId, Map<String, dynamic> data) async {
     if (disposed ||
@@ -1058,7 +1027,7 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
         await _flushCandidates(senderId);
         final answer = await peer.createAnswer();
         await peer.setLocalDescription(answer);
-        await _sendPeerSignal(senderId, {'type': 'answer', 'sdp': answer.sdp});
+        await sendSignal(senderId, {'type': 'answer', 'sdp': answer.sdp});
         await _refreshSendSlotsBestEffort(senderId, peer);
       case _MeshSdpSignal(kind: _MeshSdpKind.answer, :final sdp):
         if (await peer.getSignalingState() !=
@@ -2093,11 +2062,7 @@ final class LiveKitVoiceMediaSession extends _VoiceMediaNotifier {
   }
 
   @override
-  Future<List<rtc.MediaDeviceInfo>> devices() async {
-    final result = await _enumerateDevices();
-
-    return result;
-  }
+  Future<List<rtc.MediaDeviceInfo>> devices() async => _enumerateDevices();
 
   @override
   Future<VoiceMicrophoneException?> connect() async {

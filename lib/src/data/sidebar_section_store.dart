@@ -102,7 +102,7 @@ final class SidebarSectionStore {
             sectionId: sectionId,
           ) ??
           false;
-    } catch (error) {
+    } catch (_) {
       return false;
     }
   }
@@ -140,12 +140,11 @@ final class SidebarSectionStore {
     required bool collapsed,
   }) async {
     try {
-      final saved = await _persistence.writeCollapsed(
+      await _persistence.writeCollapsed(
         siteUrl: siteUrl,
         sectionId: sectionId,
         collapsed: collapsed,
       );
-      if (!saved) throw StateError('Could not persist sidebar section state.');
     } catch (_) {}
   }
 }

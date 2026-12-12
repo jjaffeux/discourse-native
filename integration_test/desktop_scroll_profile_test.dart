@@ -34,6 +34,7 @@ import 'package:vm_service/vm_service_io.dart';
 
 import '../test/support/bundled_plugins.dart';
 import '../test/support/fakes.dart';
+import 'scroll_profile.dart';
 import 'topic_media_fixtures.dart';
 
 const _postCount = 120;
@@ -361,9 +362,9 @@ void main() {
         'profiled': profile,
         'seconds': (endUs - startUs) / 1e6,
         'frames': frames.length,
-        'build': _summary(frames.map((f) => f.buildDuration)),
-        'raster': _summary(frames.map((f) => f.rasterDuration)),
-        'total': _summary(frames.map((f) => f.totalSpan)),
+        'build': frameSummary(frames.map((f) => f.buildDuration)),
+        'raster': frameSummary(frames.map((f) => f.rasterDuration)),
+        'total': frameSummary(frames.map((f) => f.totalSpan)),
       };
       data['frameTimings.$name'] = [
         for (final f in frames)
@@ -387,7 +388,7 @@ void main() {
         endUs - startUs,
       );
       (phases[name]! as Map)['cpuSamples'] = samples.sampleCount;
-      data['cpuFolded.$name'] = _folded(samples);
+      data['cpuFolded.$name'] = foldedStacks(samples);
       final slow = [
         for (final f in frames)
           if (f.buildDuration > const Duration(milliseconds: 4))
@@ -396,7 +397,7 @@ void main() {
               end: f.timestampInMicroseconds(ui.FramePhase.buildFinish),
             ),
       ];
-      data['cpuFolded.$name.slow'] = _folded(samples, frames: slow);
+      data['cpuFolded.$name.slow'] = foldedStacks(samples, frames: slow);
     }
 
     /// Cold out, warm back, then the unprofiled warm pass out again.
@@ -486,84 +487,6 @@ Future<vm.VmService> _connect() async {
   }
   final uri = info.serverUri!;
   return vmServiceConnectUri('ws://localhost:${uri.port}${uri.path}ws');
-}
-
-Map<String, Object> _summary(Iterable<Duration> durations) {
-  final values = [for (final d in durations) d.inMicroseconds / 1000]..sort();
-  double at(double q) =>
-      values[math.min(values.length - 1, (values.length * q).floor())];
-  return {
-    'meanMs': values.reduce((a, b) => a + b) / values.length,
-    'p50Ms': at(.5),
-    'p90Ms': at(.9),
-    'p99Ms': at(.99),
-    'maxMs': values.last,
-    'over8ms': values.where((v) => v > 8.333).length,
-    'over16ms': values.where((v) => v > 16.667).length,
-  };
-}
-
-/// Folds each sample's stack, root first, into collapsed-stack lines. With
-/// [frames], keeps only samples taken while one of them was being built,
-/// under a root naming that frame and its build time.
-String _folded(vm.CpuSamples samples, {List<({int start, int end})>? frames}) {
-  final functions = samples.functions ?? const <vm.ProfileFunction>[];
-  final names = [for (final f in functions) _functionName(f)];
-  final counts = <String, int>{};
-  for (final sample in samples.samples ?? const <vm.CpuSample>[]) {
-    final stack = sample.stack;
-    if (stack == null || stack.isEmpty) continue;
-    String? root;
-    if (frames != null) {
-      final at = sample.timestamp ?? 0;
-      final index = frames.indexWhere((f) => f.start <= at && at <= f.end);
-      if (index < 0) continue;
-      final frame = frames[index];
-      final ms = ((frame.end - frame.start) / 1000).toStringAsFixed(1);
-      root = 'frame_${index.toString().padLeft(3, '0')}_${ms}ms';
-    }
-    final key = [
-      ?root,
-      for (final index in stack.reversed)
-        index < names.length ? names[index] : '?',
-    ].join(';');
-    counts.update(key, (n) => n + 1, ifAbsent: () => 1);
-  }
-  return [
-    for (final MapEntry(:key, :value) in counts.entries) '$key $value',
-  ].join('\n');
-}
-
-String _functionName(vm.ProfileFunction profile) {
-  final name = switch (profile.function) {
-    vm.FuncRef(:final name, owner: vm.ClassRef(name: final owner)) ||
-    vm.FuncRef(
-      :final name,
-      owner: vm.FuncRef(name: final owner),
-    ) => '$owner.$name',
-    vm.FuncRef(:final name) => '$name',
-    vm.NativeFunction(:final name) => '$name',
-    _ => profile.kind ?? '?',
-  };
-  final library = _library(profile.resolvedUrl ?? '');
-  return '${name.replaceAll(';', ':').replaceAll(' ', '_')} [$library]';
-}
-
-final _packageLibrary = RegExp(
-  r'/(?:pub\.dev/([a-z0-9_]+)-[^/]+|packages/([a-z0-9_]+))/lib/',
-);
-
-String _library(String url) {
-  if (url.startsWith('dart:') ||
-      url.startsWith('org-dartlang-sdk:') ||
-      url.contains('/sdk/lib/')) {
-    return 'dart';
-  }
-  if (url.startsWith('package:')) return url.substring(8).split('/').first;
-  if (_packageLibrary.firstMatch(url) case final match?) {
-    return match[1] ?? match[2]!;
-  }
-  return url.contains('/lib/') ? 'app' : 'Native';
 }
 
 Topic _topic(int id, String site) => Topic(

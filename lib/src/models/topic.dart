@@ -1322,6 +1322,8 @@ class TopicTagSearch {
     int limit = maximumResults,
   }) {
     final boundedLimit = limit.clamp(0, maximumResults).toInt();
+    final forbidden = json['forbidden'];
+    final forbiddenText = jsonText(forbidden);
     return TopicTagSearch(
       tags: List.unmodifiable([
         for (final entry in jsonArray(json['results']).take(boundedLimit))
@@ -1337,12 +1339,10 @@ class TopicTagSearch {
               ),
       ]),
       forbidden:
-          json['forbidden'] == true ||
-          (json['forbidden'] is List &&
-              (json['forbidden'] as List).isNotEmpty) ||
-          (jsonText(json['forbidden'])?.isNotEmpty ?? false),
-      forbiddenMessage:
-          jsonText(json['forbidden_message']) ?? jsonText(json['forbidden']),
+          forbidden == true ||
+          (forbidden is List && forbidden.isNotEmpty) ||
+          forbiddenText != null,
+      forbiddenMessage: jsonText(json['forbidden_message']) ?? forbiddenText,
     );
   }
 

@@ -117,11 +117,7 @@ final class VoiceApi {
       apiKey: apiKey,
       clientId: clientId,
     );
-    return VoiceRoom.fromJson(
-      body['room'] is Map<String, dynamic>
-          ? body['room'] as Map<String, dynamic>
-          : body,
-    );
+    return _decodeRoom(body);
   }
 
   Future<VoiceJoinResponse> join({
@@ -253,7 +249,7 @@ final class VoiceApi {
     required String apiKey,
     required String username,
     String? clientId,
-  }) async => _roomFromWrite(
+  }) async => _decodeRoom(
     await _write(siteUrl, '/calls.json', 'POST', apiKey, {
       'username': username,
     }, clientId),
@@ -294,7 +290,7 @@ final class VoiceApi {
     required String apiKey,
     required VoiceRoomDraft draft,
     String? clientId,
-  }) async => _roomFromWrite(
+  }) async => _decodeRoom(
     await _write(siteUrl, '/rooms.json', 'POST', apiKey, {
       'room': draft.toJson(),
     }, clientId),
@@ -306,7 +302,7 @@ final class VoiceApi {
     required String apiKey,
     required VoiceRoomDraft draft,
     String? clientId,
-  }) async => _roomFromWrite(
+  }) async => _decodeRoom(
     await _write(siteUrl, '/rooms/$roomId.json', 'PUT', apiKey, {
       'room': draft.toJson(),
     }, clientId),
@@ -507,10 +503,8 @@ final class VoiceApi {
     await _write(siteUrl, route, method, apiKey, body, clientId);
   }
 
-  static VoiceRoom _roomFromWrite(Map<String, dynamic> body) =>
-      VoiceRoom.fromJson(
-        body['room'] is Map<String, dynamic>
-            ? body['room'] as Map<String, dynamic>
-            : body,
-      );
+  static VoiceRoom _decodeRoom(Map<String, dynamic> body) {
+    final room = body['room'];
+    return VoiceRoom.fromJson(room is Map<String, dynamic> ? room : body);
+  }
 }

@@ -219,22 +219,17 @@ final class PreferencesController extends FrameSafeNotifier
       };
 
   static String _saveError(Object error, String host) {
-    if (error case final WriteException write) {
-      if (write.errors.isNotEmpty) return write.message;
-      return switch (write.failure) {
-        WriteFailure.forbidden => appL10n.reconnectToToUpdatePreferences(
-          (host).toString(),
-        ),
-        WriteFailure.rateLimited => write.message,
-        WriteFailure.validation => write.message,
-        WriteFailure.conflict =>
-          appL10n.thesePreferencesChangedElsewhereReloadAndTryAgain,
-        WriteFailure.unreachable => appL10n.couldnTUpdatePreferencesOn(
-          (host).toString(),
-        ),
-      };
+    if (error is! WriteException) {
+      return appL10n.couldnTUpdatePreferencesOn(host);
     }
-    return appL10n.couldnTUpdatePreferencesOn((host).toString());
+    if (error.errors.isNotEmpty) return error.message;
+    return switch (error.failure) {
+      WriteFailure.forbidden => appL10n.reconnectToToUpdatePreferences(host),
+      WriteFailure.rateLimited || WriteFailure.validation => error.message,
+      WriteFailure.conflict =>
+        appL10n.thesePreferencesChangedElsewhereReloadAndTryAgain,
+      WriteFailure.unreachable => appL10n.couldnTUpdatePreferencesOn(host),
+    };
   }
 
   @override
@@ -349,9 +344,7 @@ final class _PreferenceAccountSession {
           read,
           () => state.copyWith(
             loading: false,
-            error: appL10n.reconnectToToLoadPreferences(
-              instance.host.toString(),
-            ),
+            error: appL10n.reconnectToToLoadPreferences(instance.host),
           ),
         );
         return;
@@ -387,13 +380,12 @@ final class _PreferenceAccountSession {
               : appL10n.thisAccountIsNotAllowedToEditThesePreferences,
         ),
       );
-    } catch (error) {
-      if (!_ownsRead(read)) return;
+    } catch (_) {
       _commitRead(
         read,
         () => state.copyWith(
           loading: false,
-          error: appL10n.couldnTLoadPreferencesFrom(instance.host.toString()),
+          error: appL10n.couldnTLoadPreferencesFrom(instance.host),
         ),
       );
     } finally {

@@ -274,13 +274,11 @@ final class ChatSearchController {
       final apiKey = requestCredentials.apiKey;
       if (!current()) return;
       if (apiKey == null) throw StateError('Chat search requires an account.');
-      final clientId = requestCredentials.clientId;
-      if (!current()) return;
       final page = await requestCredentials.run(
         () => api.searchChatMessages(
           siteUrl: siteUrl,
           apiKey: apiKey,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
           query: term,
           sort: requestedSort,
           offset: append ? held.nextOffset : 0,

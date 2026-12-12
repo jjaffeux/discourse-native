@@ -51,21 +51,12 @@ final class SiteImageBytes {
   final bool isAnimated;
 }
 
-/// Loads site-owned images with the account identity that may protect them.
+/// Discourse returns 404 for anonymous secure uploads. Authenticate the first
+/// forum request and recheck each redirect so credentials stay on that origin.
 ///
-/// Discourse intentionally answers an anonymous secure-upload request with a
-/// 404. The first hop therefore carries the user API key, but redirects are
-/// followed by [ByteCache] one at a time and credentials are added only while
-/// the destination remains on the forum origin. A signed object-store or CDN
-/// URL never receives them.
-///
-/// Caches are memory-only and scoped to one [SiteLifecycle] lease. Disconnect
-/// and reconnect cannot expose bytes fetched for the previous account.
-///
-/// Every forum shares one [maxCachedBytes] budget, the most a single forum
-/// could retain on its own, so reading several forums costs no more memory
-/// than reading one. The forum that just loaded may keep the whole budget;
-/// the others give up their least recently used images first.
+/// Each [SiteLifecycle] lease has its own memory-only cache to isolate accounts
+/// across reconnects. All forums share [maxCachedBytes], with inactive sessions
+/// trimmed first.
 final class SiteImageRepository with AccountScopedState {
   SiteImageRepository({
     required this.credentials,
@@ -166,13 +157,8 @@ final class SiteImageRepository with AccountScopedState {
     return session;
   }
 
-  /// Brings the retained total back within [maxCachedBytes] at the expense
-  /// of every session except [active], least recently used first.
-  ///
-  /// A trimmed session stays open even once empty: it still owns transfers
-  /// that mounted images await and the credentials that authorize them. An
-  /// empty session retains only bounded failure records, and there is one per
-  /// connected forum until [forget] removes it.
+  /// Trim sessions in LRU order, skipping [active]. Empty sessions stay open
+  /// because they may still own pending transfers and their credentials.
   void _trimOtherSessions(_SiteImageSession active) {
     var retained = 0;
     for (final session in _sessions.values) {

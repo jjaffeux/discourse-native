@@ -110,10 +110,7 @@ class PolicyPlugin
       siteUrl: context.siteUrl,
       post: context.post,
       topic: context.topic,
-      definition: PolicyDefinition.fromCookedAttributes({
-        for (final entry in element.attributes.entries)
-          if (entry.key is String) entry.key as String: entry.value,
-      }),
+      definition: PolicyDefinition.fromCookedAttributes(element.attributes),
       html: element.innerHtml,
       controller: PluginUiScope.maybe(
         context.buildContext,
@@ -129,10 +126,7 @@ class PolicyPlugin
       ? null
       : PolicyCard(
           siteUrl: siteUrl,
-          definition: PolicyDefinition.fromCookedAttributes({
-            for (final entry in element.attributes.entries)
-              if (entry.key is String) entry.key as String: entry.value,
-          }),
+          definition: PolicyDefinition.fromCookedAttributes(element.attributes),
           body: CookedHtml(html: element.innerHtml, siteUrl: siteUrl),
         );
 }

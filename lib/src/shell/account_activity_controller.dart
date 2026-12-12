@@ -267,12 +267,8 @@ final class AccountActivityController extends FrameSafeNotifier
         apiKey: apiKey,
         background: background,
       ),
-      reconnectMessage: appL10n.reconnectToToSeeNotifications(
-        (instance.host).toString(),
-      ),
-      failureMessage: appL10n.couldnTLoadNotificationsFrom(
-        (instance.host).toString(),
-      ),
+      reconnectMessage: appL10n.reconnectToToSeeNotifications(instance.host),
+      failureMessage: appL10n.couldnTLoadNotificationsFrom(instance.host),
     ),
   );
 
@@ -289,12 +285,8 @@ final class AccountActivityController extends FrameSafeNotifier
             apiKey: apiKey,
             filterByTypes: userMenuReplyNotificationTypes,
           ),
-          reconnectMessage: appL10n.reconnectToToSeeReplies(
-            (instance.host).toString(),
-          ),
-          failureMessage: appL10n.couldnTLoadRepliesFrom(
-            (instance.host).toString(),
-          ),
+          reconnectMessage: appL10n.reconnectToToSeeReplies(instance.host),
+          failureMessage: appL10n.couldnTLoadRepliesFrom(instance.host),
         ),
       );
 
@@ -311,12 +303,8 @@ final class AccountActivityController extends FrameSafeNotifier
             apiKey: apiKey,
             filterByTypes: likeNotificationTypes,
           ),
-          reconnectMessage: appL10n.reconnectToToSeeLikes(
-            (instance.host).toString(),
-          ),
-          failureMessage: appL10n.couldnTLoadLikesFrom(
-            (instance.host).toString(),
-          ),
+          reconnectMessage: appL10n.reconnectToToSeeLikes(instance.host),
+          failureMessage: appL10n.couldnTLoadLikesFrom(instance.host),
         ),
       );
 
@@ -341,11 +329,9 @@ final class AccountActivityController extends FrameSafeNotifier
         );
       },
       reconnectMessage: appL10n.reconnectToToSeeOtherNotifications(
-        (instance.host).toString(),
+        instance.host,
       ),
-      failureMessage: appL10n.couldnTLoadOtherNotificationsFrom(
-        (instance.host).toString(),
-      ),
+      failureMessage: appL10n.couldnTLoadOtherNotificationsFrom(instance.host),
     ),
   );
 
@@ -598,6 +584,10 @@ final class AccountActivityController extends FrameSafeNotifier
 
     bool ownsRequest() => !isDisposed && load.isCurrent;
 
+    void commit(SiteMutation mutation) {
+      if (ownsRequest()) lease.commit(mutation);
+    }
+
     if (held == null || held.error != null) {
       owner.publish(slot, const NotificationFeed.loading());
     }
@@ -618,43 +608,23 @@ final class AccountActivityController extends FrameSafeNotifier
         lease,
       ).keyCredentials(credentials);
       final apiKey = auth.apiKey;
-      if (!ownsRequest()) {
-        return;
-      }
       if (apiKey == null) {
-        _commit(lease, () {
-          if (!ownsRequest()) return;
-          fail(reconnectMessage);
-        });
+        commit(() => fail(reconnectMessage));
         return;
       }
+      if (!ownsRequest()) return;
       final notifications = await auth.run(() => fetch(apiKey, ownsRequest));
-      _commit(lease, () {
-        if (!ownsRequest()) return;
-        owner.publish(slot, NotificationFeed.of(notifications));
-      });
+      commit(() => owner.publish(slot, NotificationFeed.of(notifications)));
     } on SiteLookupException catch (error) {
-      if (!ownsRequest()) {
-        return;
-      }
-
-      _commit(lease, () {
-        if (!ownsRequest()) return;
-        fail(
+      commit(
+        () => fail(
           error.failure == SiteLookupFailure.notDiscourse
-              ? appL10n.notAllowedTryReconnectingTo((instance.host).toString())
-              : appL10n.couldnTReach((instance.host).toString()),
-        );
-      });
-    } catch (error) {
-      if (!ownsRequest()) {
-        return;
-      }
-
-      _commit(lease, () {
-        if (!ownsRequest()) return;
-        fail(failureMessage);
-      });
+              ? appL10n.notAllowedTryReconnectingTo(instance.host)
+              : appL10n.couldnTReach(instance.host),
+        ),
+      );
+    } catch (_) {
+      commit(() => fail(failureMessage));
     }
   }
 
@@ -857,11 +827,6 @@ final class AccountActivityController extends FrameSafeNotifier
     if (hadBookmarkList) _bookmarkListOwner.publishRetirement();
     if (hadUserActivity) _userActivityOwner.publishRetirement();
     if (changed || hadNotifications) notifySafely();
-  }
-
-  bool _commit(SiteLease lease, SiteMutation mutation) {
-    if (isDisposed) return false;
-    return lease.commit(mutation);
   }
 
   bool _ownsRequest(SiteLease lease, Object? held, Object request) =>

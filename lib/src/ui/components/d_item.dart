@@ -470,16 +470,13 @@ class _DItemState extends State<DItem> with DHighlightModeTracking {
     final drawer =
         widget.selectionStyle == DItemSelectionStyle.sidebar &&
         DSidebarRowScope.drawerOf(context);
-    final xs = widget.size == DItemSize.xs;
     final artwork = widget.size == DItemSize.artwork;
     final gap =
         widget.gap ??
-        (drawer
+        (drawer || widget.size == DItemSize.xs
             ? 8.0
             : artwork
             ? 0.0
-            : xs
-            ? 8.0
             : 12.0);
     final described = children.any(
       (child) =>
@@ -490,12 +487,10 @@ class _DItemState extends State<DItem> with DHighlightModeTracking {
     final focus = _active && _focusVisible && !preview;
     final outlineSelection =
         widget.selectionStyle == DItemSelectionStyle.outline;
-    final neutralSelection =
-        widget.selectionStyle == DItemSelectionStyle.strongNeutral ||
-        widget.selectionStyle == DItemSelectionStyle.sidebar;
     final sidebarSelection =
         widget.selectionStyle == DItemSelectionStyle.sidebar;
-    final strongNeutralSelection =
+    final neutralSelection =
+        sidebarSelection ||
         widget.selectionStyle == DItemSelectionStyle.strongNeutral;
     final leadingSelection =
         widget.selectionStyle == DItemSelectionStyle.leadingAccent;
@@ -510,57 +505,61 @@ class _DItemState extends State<DItem> with DHighlightModeTracking {
             DItemShape.standard => DRadius.popover,
           };
     final borderRadius = BorderRadius.circular(radius);
-    final background =
-        widget.variant == DItemVariant.picker && _active && _focused
-        ? tokens.selected
-        : widget.selected && !outlineSelection
-        ? neutralSelection
-              ? tokens.foreground.withValues(
-                  alpha: strongNeutralSelection ? .13 : .05,
-                )
-              : tokens.selectionTint
-        : !preview &&
-              widget.highlightOnInteraction &&
-              _active &&
-              (_hover || _pressed)
-        ? leadingSelection
-              ? tokens.primary.withValues(alpha: _pressed ? .09 : .06)
-              : outlineSelection
-              ? tokens.foreground.withValues(
-                  alpha: Theme.of(context).brightness == Brightness.light
-                      ? .09
-                      : .05,
-                )
-              : neutralSelection
-              ? tokens.foreground.withValues(alpha: .06)
-              : DControlStyle.rowHover(tokens)
-        : widget.variant == DItemVariant.muted
-        ? tokens.surface
-        : widget.variant == DItemVariant.unread
-        ? tokens.unreadFill
-        : widget.variant == DItemVariant.note
-        ? tokens.foreground.withValues(alpha: tokens.foreground.a * .06)
-        : widget.variant == DItemVariant.outline
-        ? tokens.surface
-        : Colors.transparent;
+
+    Color background() {
+      if (sidebarSelection) return Colors.transparent;
+      if (widget.variant == DItemVariant.picker && _active && _focused) {
+        return tokens.selected;
+      }
+      if (widget.selected && !outlineSelection) {
+        return neutralSelection
+            ? tokens.foreground.withValues(alpha: .13)
+            : tokens.selectionTint;
+      }
+      if (!preview &&
+          widget.highlightOnInteraction &&
+          _active &&
+          (_hover || _pressed)) {
+        if (leadingSelection) {
+          return tokens.primary.withValues(alpha: _pressed ? .09 : .06);
+        }
+        if (outlineSelection) {
+          return tokens.foreground.withValues(
+            alpha: Theme.of(context).brightness == Brightness.light ? .09 : .05,
+          );
+        }
+        if (neutralSelection) return tokens.foreground.withValues(alpha: .06);
+        return DControlStyle.rowHover(tokens);
+      }
+      return switch (widget.variant) {
+        DItemVariant.muted || DItemVariant.outline => tokens.surface,
+        DItemVariant.unread => tokens.unreadFill,
+        DItemVariant.note => tokens.foreground.withValues(
+          alpha: tokens.foreground.a * .06,
+        ),
+        DItemVariant.standard || DItemVariant.picker => Colors.transparent,
+      };
+    }
+
     final contentPadding =
         widget.padding ??
         (drawer
             ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6)
-            : artwork
-            ? EdgeInsets.zero
-            : EdgeInsets.symmetric(
-                horizontal: xs
-                    ? 10
-                    : widget.size == DItemSize.sm
-                    ? 12
-                    : 16,
-                vertical: xs
-                    ? 8
-                    : widget.size == DItemSize.sm
-                    ? 10
-                    : 12,
-              ));
+            : switch (widget.size) {
+                DItemSize.artwork => EdgeInsets.zero,
+                DItemSize.xs => const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                DItemSize.sm => const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                DItemSize.standard => const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+              });
     Widget content =
         artwork &&
             widget.header == null &&
@@ -662,7 +661,7 @@ class _DItemState extends State<DItem> with DHighlightModeTracking {
                   )
                 : null,
             decoration: BoxDecoration(
-              color: sidebarSelection ? Colors.transparent : background,
+              color: background(),
               borderRadius: borderRadius,
               border: Border.all(
                 width: DControlDecoration.borderWidth,
@@ -834,7 +833,7 @@ class _DItemState extends State<DItem> with DHighlightModeTracking {
     if (widget.dragData == null) return linkActivation.wrap(item);
     return linkActivation.wrap(
       Draggable<Object>(
-        data: widget.dragData!,
+        data: widget.dragData,
         maxSimultaneousDrags: widget.enabled ? null : 0,
         dragAnchorStrategy: pointerDragAnchorStrategy,
         feedback: widget.dragFeedback ?? const SizedBox.shrink(),
@@ -1079,32 +1078,34 @@ class _ItemScope extends InheritedWidget {
       drawer != oldWidget.drawer;
 }
 
-/// Eager composition for short lists. Keep application ListView.builder owners
-/// for paginated lists. [size] sets spacing when children wrap their own Items;
-/// otherwise direct Item children determine the tightest spacing as CSS :has.
+/// A short list using the tightest gap among its direct items unless
+/// [spacing] is supplied.
 class DItemGroup extends StatelessWidget {
   const DItemGroup({super.key, required this.children, this.spacing});
-  final List<Widget> children;
 
+  final List<Widget> children;
   final double? spacing;
+
+  double get _itemSpacing {
+    var gap = 16.0;
+    for (final item in children.whereType<DItem>()) {
+      switch (item.size) {
+        case DItemSize.artwork:
+          return 0;
+        case DItemSize.xs:
+          gap = 8;
+        case DItemSize.sm:
+          gap = math.min(gap, 10.0);
+        case DItemSize.standard:
+          continue;
+      }
+    }
+    return gap;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final effective =
-        ((children.whereType<DItem>().any((c) => c.size == DItemSize.artwork)
-        ? DItemSize.artwork
-        : children.whereType<DItem>().any((c) => c.size == DItemSize.xs)
-        ? DItemSize.xs
-        : children.whereType<DItem>().any((c) => c.size == DItemSize.sm)
-        ? DItemSize.sm
-        : DItemSize.standard));
-    final gap =
-        spacing ??
-        switch (effective) {
-          DItemSize.standard => 16.0,
-          DItemSize.sm => 10.0,
-          DItemSize.xs => 8.0,
-          DItemSize.artwork => 0.0,
-        };
+    final gap = spacing ?? _itemSpacing;
     return Semantics(
       role: SemanticsRole.list,
       child: Column(

@@ -127,7 +127,6 @@ export 'src/ui/components/d_switch.dart';
 export 'src/ui/components/d_table.dart';
 export 'src/ui/components/d_tabs.dart';
 export 'src/ui/components/d_text_revision_preview.dart';
-export 'src/ui/components/d_textarea.dart';
 export 'src/ui/components/d_thread.dart';
 export 'src/ui/components/d_toast.dart';
 export 'src/ui/components/d_toggle.dart';
@@ -152,4 +151,5 @@ export 'src/ui/foundation/press_scale.dart' show DPressDepth;
 export 'src/ui/foundation/sheet_page_band.dart'
     show DSheetPageBand, DSheetReaderStart;
 export 'src/ui/foundation/surface_depth.dart';
-export 'src/ui/foundation/touch_target.dart' hide DTouchTargetBox;
+export 'src/ui/foundation/touch_target.dart'
+    show DTouchFields, DTouchTarget, DTouchTargets, kDTouchTargetExtent;

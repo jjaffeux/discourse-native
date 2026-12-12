@@ -156,9 +156,10 @@ final class VoiceSignalBatcher {
 
   static Map<String, Object?> _ownEvent(Object? event) {
     final frozen = freezeJson(event);
-    if (!frozen.valid || frozen.value is! Map<String, Object?>) {
+    final value = frozen.value;
+    if (!frozen.valid || value is! Map<String, Object?>) {
       throw const FormatException('Voice signals must contain JSON values.');
     }
-    return frozen.value! as Map<String, Object?>;
+    return value;
   }
 }

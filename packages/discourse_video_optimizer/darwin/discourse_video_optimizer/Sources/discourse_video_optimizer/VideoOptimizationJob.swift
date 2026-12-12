@@ -42,24 +42,30 @@ final class VideoOptimizationJob {
         exporting = true
         session.exportAsynchronously { [weak self] in
           Task { @MainActor in
-            guard let self else { return }
-            self.exporting = false
-            guard !self.cancelled, self.exporter?.status == .completed else {
-              self.finish(false)
-              return
-            }
-            self.task = Task {
-              do {
-                let result = try await VideoInfo.read(AVURLAsset(url: output))
-                let inputBytes = try input.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-                let outputBytes = try output.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-                self.finish(!self.cancelled && result.isValidOutput(for: source)
-                  && outputBytes > 0 && outputBytes < inputBytes)
-              } catch { self.finish(false) }
-            }
+            self?.exportDidFinish(source: source, input: input, output: output)
           }
         }
       } catch { finish(false) }
+    }
+  }
+
+  private func exportDidFinish(source: VideoInfo, input: URL, output: URL) {
+    exporting = false
+    guard !cancelled, exporter?.status == .completed else {
+      finish(false)
+      return
+    }
+
+    task = Task {
+      do {
+        let result = try await VideoInfo.read(AVURLAsset(url: output))
+        let inputBytes = try input.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        let outputBytes = try output.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        finish(!cancelled && result.isValidOutput(for: source)
+          && outputBytes > 0 && outputBytes < inputBytes)
+      } catch {
+        finish(false)
+      }
     }
   }
 

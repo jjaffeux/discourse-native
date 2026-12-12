@@ -7097,14 +7097,13 @@ class ShellController extends FrameSafeNotifier
       );
       if (_permanentPostDeletionRefusal(target) case final error?) return error;
       if (credential.failure case final failure?) return failure.message;
-      final clientId = credential.request!.clientId;
-      if (_permanentPostDeletionRefusal(target) case final error?) return error;
-      final result = await credential.request!.run(
+      final request = credential.request!;
+      final result = await request.run(
         () => api.postMutations.checkPermanentPostDeletion(
           siteUrl: target.siteUrl,
           apiKey: credential.apiKey!,
           postId: target.postId,
-          clientId: clientId,
+          clientId: request.clientId,
         ),
       );
       if (_permanentPostDeletionRefusal(target) case final error?) return error;
@@ -7426,24 +7425,20 @@ class ShellController extends FrameSafeNotifier
   }) async {
     if (_instanceAt(siteUrl) == null) return null;
     final lease = lifecycle.capture(siteUrl);
-    try {
-      final credential = await AccountRequestSession(
-        siteUrl,
-        lease,
-      ).keyCredentials(credentials);
-      if (!lease.isCurrent) return null;
-      final fetched = await credential.run(
-        () => api.topicContent.postRevision(
-          siteUrl: siteUrl,
-          postId: postId,
-          revision: revision,
-          apiKey: credential.apiKey,
-        ),
-      );
-      return lease.isCurrent ? fetched : null;
-    } catch (error) {
-      rethrow;
-    }
+    final credential = await AccountRequestSession(
+      siteUrl,
+      lease,
+    ).keyCredentials(credentials);
+    if (!lease.isCurrent) return null;
+    final fetched = await credential.run(
+      () => api.topicContent.postRevision(
+        siteUrl: siteUrl,
+        postId: postId,
+        revision: revision,
+        apiKey: credential.apiKey,
+      ),
+    );
+    return lease.isCurrent ? fetched : null;
   }
 
   bool _replaceComposer() =>

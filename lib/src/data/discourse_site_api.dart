@@ -306,7 +306,7 @@ final class DiscourseSiteApi {
           ..ignore();
     final body = await settings;
 
-    if (jsonText(body['default_homepage'])?.trim().isNotEmpty == true) {
+    if (jsonText(body['default_homepage']) != null) {
       final options = await site;
       if (options == null) {
         body['homepage_options'] = const <Object>[];
@@ -318,9 +318,7 @@ final class DiscourseSiteApi {
     try {
       return _models.siteConfig(body, siteUrl);
     } catch (error, stackTrace) {
-      // A payload this cannot read is an answer it cannot use: report it the
-      // way every other failure here is reported, rather than letting a decode
-      // error escape the contract callers swallow by.
+      // Callers handle malformed site settings as a lookup failure.
       throw SiteLookupException(
         SiteLookupFailure.unreachable,
         siteUrl,

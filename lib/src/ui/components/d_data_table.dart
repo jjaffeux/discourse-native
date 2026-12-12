@@ -833,7 +833,7 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
                                 child: widget.empty,
                               )
                             : DTableCell(
-                                columnSpan: math.max(1, visible.length + 0),
+                                columnSpan: math.max(1, visible.length),
                                 alignment: Alignment.center,
                                 child: SizedBox(
                                   height: 80,
@@ -860,12 +860,7 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
         ),
       ),
     );
-    final styledTable = _DataTableVariantScope(
-      variant: widget.variant,
-      child: table,
-    );
-
-    return styledTable;
+    return _DataTableVariantScope(variant: widget.variant, child: table);
   }
 
   double _columnWidth(DDataTableColumn<T> column) {

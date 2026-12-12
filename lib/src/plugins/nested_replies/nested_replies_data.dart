@@ -51,11 +51,10 @@ final class NestedRepliesSettings {
   });
 
   factory NestedRepliesSettings.fromJson(Map<String, dynamic> json) {
+    final enabled = json['nested_replies_enabled'];
     final depth = json['nested_replies_max_depth'];
     return NestedRepliesSettings(
-      enabled: json['nested_replies_enabled'] is bool
-          ? json['nested_replies_enabled'] as bool
-          : null,
+      enabled: enabled is bool ? enabled : null,
       defaultEnabled: json['nested_replies_default'] == true,
       hotEnabled: json['nested_replies_hot_sort_enabled'] == true,
       defaultSort:
@@ -112,7 +111,7 @@ final class NestedRepliesSettingsCodec
 
   @override
   Object encode(NestedRepliesSettings value) => {
-    if (value.enabled != null) 'nested_replies_enabled': value.enabled,
+    'nested_replies_enabled': ?value.enabled,
     'nested_replies_default': value.defaultEnabled,
     'nested_replies_hot_sort_enabled': value.hotEnabled,
     'nested_replies_default_sort': value.defaultSort.wireValue,
@@ -141,16 +140,16 @@ final class NestedTopicData
     hasNewReplies: json.containsKey('has_new_replies') || authoritativeActivity
         ? json['has_new_replies'] == true
         : null,
-    hasActivityLog: json['has_activity_log'] is bool
-        ? json['has_activity_log'] as bool
-        : null,
-    pinnedPostIds: json['pinned_post_ids'] is List
-        ? List.unmodifiable(
-            (json['pinned_post_ids'] as List).whereType<int>().where(
-              (id) => id > 0,
-            ),
-          )
-        : null,
+    hasActivityLog: switch (json['has_activity_log']) {
+      final bool value => value,
+      _ => null,
+    },
+    pinnedPostIds: switch (json['pinned_post_ids']) {
+      final List<Object?> ids => List.unmodifiable(
+        ids.whereType<int>().where((id) => id > 0),
+      ),
+      _ => null,
+    },
   );
 
   factory NestedTopicData.fromContext(

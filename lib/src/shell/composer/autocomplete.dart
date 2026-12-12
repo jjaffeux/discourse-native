@@ -140,11 +140,9 @@ class ComposerAutocomplete extends ChangeNotifier {
     if (_disposed) return;
 
     _sourceValue = value;
-    if (_mentionSearch case final mention?) {
-      if (mention.source != value) {
-        dismiss();
-        return;
-      }
+    if (_mentionSearch case final mention? when mention.source != value) {
+      dismiss();
+      return;
     }
 
     final next = composerTriggerAt(value);
@@ -176,13 +174,17 @@ class ComposerAutocomplete extends ChangeNotifier {
     _scheduleSearch(open);
   }
 
-  void _scheduleSearch(ComposerTrigger next) {
-    final previousKind = _trigger?.kind;
+  int _cancelPendingSearch() {
     _timer?.cancel();
     _timer = null;
     _queuedRemoteSearch = null;
+    return ++_epoch;
+  }
+
+  void _scheduleSearch(ComposerTrigger next) {
+    final previousKind = _trigger?.kind;
+    final epoch = _cancelPendingSearch();
     _trigger = next;
-    final epoch = ++_epoch;
     final request = (kind: next.kind, query: query, epoch: epoch);
     _selected = 0;
     _loading = true;
@@ -239,8 +241,7 @@ class ComposerAutocomplete extends ChangeNotifier {
     ({ComposerTriggerKind kind, String query, int epoch}) request,
   ) async {
     if (_disposed || request.epoch != _epoch) return;
-    final asked = request;
-    final find = switch (asked.kind) {
+    final find = switch (request.kind) {
       ComposerTriggerKind.mention => search?.users,
       ComposerTriggerKind.hashtag => search?.hashtags,
       ComposerTriggerKind.emoji => search?.emojis,
@@ -253,7 +254,7 @@ class ComposerAutocomplete extends ChangeNotifier {
 
     List<ComposerSuggestion> found;
     try {
-      found = await find(asked.query);
+      found = await find(request.query);
     } catch (_) {
       if (_disposed || request.epoch != _epoch) return;
       _suggestions = const [];
@@ -270,7 +271,7 @@ class ComposerAutocomplete extends ChangeNotifier {
     if (_disposed || request.epoch != _epoch) return;
 
     _suggestions = List.unmodifiable(found.take(maxSuggestions));
-    _suggestionsQuery = (asked.kind, asked.query);
+    _suggestionsQuery = (request.kind, request.query);
     _selected = 0;
     _loading = false;
     notifyListeners();
@@ -278,30 +279,19 @@ class ComposerAutocomplete extends ChangeNotifier {
 
   void refresh() {
     final open = _trigger;
-    if (_disposed || open == null) return;
-
-    switch (open.kind) {
-      case ComposerTriggerKind.emoji:
-        _timer?.cancel();
-        _timer = null;
-        _queuedRemoteSearch = null;
-        final epoch = ++_epoch;
-        _selected = 0;
-        notifyListeners();
-        _enqueueSearch((kind: open.kind, query: open.query, epoch: epoch));
-        return;
-      // Both of these asked the site, and the site's answer does not go stale
-      // because a *different* list arrived.
-      case ComposerTriggerKind.mention:
-      case ComposerTriggerKind.hashtag:
-        return;
+    // A new emoji list leaves remote mention and hashtag results intact.
+    if (_disposed || open == null || open.kind != ComposerTriggerKind.emoji) {
+      return;
     }
+    final epoch = _cancelPendingSearch();
+    _selected = 0;
+    notifyListeners();
+    _enqueueSearch((kind: open.kind, query: open.query, epoch: epoch));
   }
 
   bool moveSelection(int delta) {
-    if (_disposed || !isOpen || _suggestions.isEmpty) return false;
+    if (!isOpen || _suggestions.isEmpty) return false;
     _selected = (_selected + delta) % _suggestions.length;
-    if (_selected < 0) _selected += _suggestions.length;
     notifyListeners();
     return true;
   }
@@ -326,10 +316,7 @@ class ComposerAutocomplete extends ChangeNotifier {
   }
 
   void _clear() {
-    _timer?.cancel();
-    _timer = null;
-    _queuedRemoteSearch = null;
-    _epoch++;
+    _cancelPendingSearch();
     _mentionSearch = null;
     _suggestionsQuery = null;
     if (_trigger == null && _suggestions.isEmpty) return;
@@ -344,10 +331,7 @@ class ComposerAutocomplete extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _timer?.cancel();
-    _timer = null;
-    _queuedRemoteSearch = null;
-    _epoch++;
+    _cancelPendingSearch();
     super.dispose();
   }
 }

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 import '../../foundation/icons/d_icons.dart';
+import '../../foundation/palette_contrast.dart';
 import '../../theme/d_icon.dart';
 import '../../theme/discourse_typography.dart';
 import '../../theme/tokens.dart';
@@ -1239,22 +1240,15 @@ class DDropdownMenuGroup extends StatelessWidget {
 // into the surface. Resolve during build so open menus follow theme changes.
 Color _dropdownGuideColor(BuildContext context) {
   final tokens = DTokens.of(context);
-  final surfaceLuminance = tokens.surface.computeLuminance() + 0.05;
-  double contrast(Color color) {
-    final luminance =
-        Color.alphaBlend(color, tokens.surface).computeLuminance() + 0.05;
-    return luminance > surfaceLuminance
-        ? luminance / surfaceLuminance
-        : surfaceLuminance / luminance;
+  if (paintedContrast(tokens.border, tokens.surface) >= 1.25) {
+    return tokens.border;
   }
-
-  if (contrast(tokens.border) >= 1.25) return tokens.border;
   for (final alpha in const [.10, .12, .14, .16, .20, .24, .30]) {
     final candidate = Color.alphaBlend(
       tokens.foreground.withValues(alpha: alpha),
       tokens.surface,
     );
-    if (contrast(candidate) >= 1.25) return candidate;
+    if (paintedContrast(candidate, tokens.surface) >= 1.25) return candidate;
   }
   return tokens.foreground;
 }
@@ -1314,18 +1308,10 @@ class DDropdownMenuSeparator extends StatelessWidget {
       tokens.foreground.withValues(alpha: tokens.foreground.a * 0.10),
       tokens.surface,
     );
-    final surfaceLuminance = tokens.surface.computeLuminance() + 0.05;
-    double contrast(Color color) {
-      final luminance =
-          Color.alphaBlend(color, tokens.surface).computeLuminance() + 0.05;
-      return luminance > surfaceLuminance
-          ? luminance / surfaceLuminance
-          : surfaceLuminance / luminance;
-    }
-
     final color =
         this.color ??
-        (contrast(tokens.border) >= contrast(fallback)
+        (paintedContrast(tokens.border, tokens.surface) >=
+                paintedContrast(fallback, tokens.surface)
             ? tokens.border
             : fallback);
     return ExcludeSemantics(

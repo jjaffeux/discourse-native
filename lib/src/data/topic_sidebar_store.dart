@@ -84,7 +84,7 @@ final class TopicSidebarStore {
       if (!identical(_siteOwners[siteUrl], owner)) return false;
       final collapsed = await _persistence.readCollapsed(siteUrl: siteUrl);
       return collapsed ?? false;
-    } catch (error) {
+    } catch (_) {
       return false;
     }
   }
@@ -107,13 +107,7 @@ final class TopicSidebarStore {
     required bool collapsed,
   }) async {
     try {
-      final saved = await _persistence.writeCollapsed(
-        siteUrl: siteUrl,
-        collapsed: collapsed,
-      );
-      if (!saved) {
-        throw StateError('Could not persist topic sidebar state.');
-      }
+      await _persistence.writeCollapsed(siteUrl: siteUrl, collapsed: collapsed);
     } catch (_) {}
   }
 }

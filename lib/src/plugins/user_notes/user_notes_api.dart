@@ -43,10 +43,8 @@ final class UserNotesApiClient implements UserNotesApi {
       clientId: credentials.clientId,
     );
     final rows = body['user_notes'], extras = body['extras'];
-    if (rows is! List ||
-        extras is! Map ||
-        extras['username'] is! String ||
-        (extras['username'] as String).isEmpty) {
+    final username = extras is Map ? extras['username'] : null;
+    if (rows is! List || username is! String || username.isEmpty) {
       throw const FormatException('Invalid user notes response');
     }
     final notes = <UserNote>[], ids = <String>{};
@@ -58,7 +56,7 @@ final class UserNotesApiClient implements UserNotesApi {
       if (!ids.add(note.id)) throw const FormatException('Duplicate user note');
       notes.add(note);
     }
-    return UserNotesList(username: extras['username'] as String, notes: notes);
+    return UserNotesList(username: username, notes: notes);
   }
 
   @override

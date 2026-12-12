@@ -76,6 +76,23 @@ final class UserDirectoryState {
   final bool loaded;
   final String? error;
   final bool pageError;
+
+  UserDirectoryState _requestState({required bool more, String? error}) =>
+      UserDirectoryState._(
+        items: items,
+        columns: columns,
+        availableColumns: availableColumns,
+        canManageColumns: canManageColumns,
+        totalRows: totalRows,
+        nextPage: nextPage,
+        lastUpdatedAt: lastUpdatedAt,
+        hasMore: hasMore,
+        loading: error == null && !more,
+        loadingMore: error == null && more,
+        loaded: loaded || error != null,
+        error: error,
+        pageError: more && error != null,
+      );
 }
 
 final class _DirectoryProjection {
@@ -313,19 +330,7 @@ final class UserDirectoryController extends FrameSafeNotifier
     final lease = account.lease;
     account.requests[query] = token;
     account.states[query] = _DirectoryProjection(
-      UserDirectoryState(
-        items: held.items,
-        columns: held.columns,
-        availableColumns: held.availableColumns,
-        canManageColumns: held.canManageColumns,
-        totalRows: held.totalRows,
-        nextPage: held.nextPage,
-        lastUpdatedAt: held.lastUpdatedAt,
-        hasMore: held.hasMore,
-        loading: !more,
-        loadingMore: more,
-        loaded: held.loaded,
-      ),
+      held._requestState(more: more),
       account.metadataGeneration,
       rowsGeneration: rowsGeneration,
     );
@@ -411,20 +416,11 @@ final class UserDirectoryController extends FrameSafeNotifier
             if (!_isCurrent(instance.url, account, query, token)) return;
             if (!identical(account.metadataGeneration, generation)) return;
             account.states[query] = _DirectoryProjection(
-              UserDirectoryState(
-                items: held.items,
-                columns: held.columns,
-                availableColumns: held.availableColumns,
-                canManageColumns: held.canManageColumns,
-                totalRows: held.totalRows,
-                nextPage: held.nextPage,
-                lastUpdatedAt: held.lastUpdatedAt,
-                hasMore: held.hasMore,
-                loaded: true,
+              held._requestState(
+                more: append,
                 error: append
                     ? appL10n.couldnTLoadMoreUsers
                     : appL10n.couldnTLoadTheUserDirectory,
-                pageError: append,
               ),
               generation,
               rowsGeneration: rowsGeneration,
@@ -466,13 +462,11 @@ final class UserDirectoryController extends FrameSafeNotifier
       ).credentials(credentials);
       final apiKey = auth.apiKey;
       if (!isCurrent() || apiKey == null) return false;
-      final clientId = auth.clientId;
-      if (!isCurrent()) return false;
       await auth.run(
         () => api.updateColumns(
           siteUrl: instance.url,
           apiKey: apiKey,
-          clientId: clientId,
+          clientId: auth.clientId,
           columns: columns,
         ),
       );
@@ -483,7 +477,7 @@ final class UserDirectoryController extends FrameSafeNotifier
       if (!isCurrent()) return false;
       await load(instance, query: query, refresh: true);
       return isCurrent();
-    } catch (error) {
+    } catch (_) {
       return false;
     } finally {
       if (isCurrent()) {

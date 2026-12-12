@@ -152,9 +152,7 @@ final class BoardsController extends FrameSafeNotifier
     if (account == null) return const [];
     final key = (site, topicId);
     if (_eligibleReads[key] case final read?) return read;
-    if (!force) {
-      if (_eligibleBoards[key] case final boards?) return boards;
-    }
+    if (_eligibleBoards[key] case final boards? when !force) return boards;
     final lease = account.lease;
     final revision = accountRevision(site);
     final future = () async {
@@ -853,6 +851,22 @@ final class BoardHandle extends ChangeNotifier {
     }
   }
 
+  Future<BoardWriteResult> _saveCard(
+    Map<String, Object?> Function() fields, {
+    int? cardId,
+    int? refreshTopicId,
+    BoardRepair? repair,
+  }) => _write(
+    (credentials) => owner.api.write(
+      site,
+      cardId == null ? 'boards/$id/cards' : 'boards/$id/cards/$cardId',
+      credentials,
+      method: cardId == null ? 'POST' : 'PUT',
+      body: {'card': fields(), 'constraint_fix': ?repair?.json},
+    ),
+    topicIds: [?refreshTopicId],
+  );
+
   Future<BoardWriteResult> attachCreatedTopic(
     int columnId, {
     int? cardId,
@@ -874,20 +888,10 @@ final class BoardHandle extends ChangeNotifier {
             snapshot?.card(cardId)?.kind != BoardCardKind.standalone) {
       return const BoardWriteResult(BoardWriteState.refused);
     }
-    final result = await _write(
-      (credentials) => owner.api.write(
-        site,
-        'boards/$id/cards${cardId == null ? '' : '/$cardId'}',
-        credentials,
-        method: cardId == null ? 'POST' : 'PUT',
-        body: {
-          'card': {
-            'topic_id': topicId,
-            if (cardId == null) 'column_id': columnId,
-          },
-        },
-      ),
-      topicIds: [topicId],
+    final result = await _saveCard(
+      () => {'topic_id': topicId, if (cardId == null) 'column_id': columnId},
+      cardId: cardId,
+      refreshTopicId: topicId,
     );
     if (result.saved) owner._createdTopics.remove(key);
     _changed();
@@ -913,11 +917,10 @@ final class BoardHandle extends ChangeNotifier {
             target.order == BoardColumnOrder.recency)) {
       return const BoardWriteResult(BoardWriteState.refused);
     }
-    if (placement case PlaceAfter(:final cardId)) {
-      if (target.cards.every((card) => card.id != cardId) ||
-          cardId == card.id) {
-        return const BoardWriteResult(BoardWriteState.refused);
-      }
+    if (placement case PlaceAfter(cardId: final afterId)
+        when afterId == card.id ||
+            !target.cards.any((other) => other.id == afterId)) {
+      return const BoardWriteResult(BoardWriteState.refused);
     }
     final lease = owner.requests.capture(site);
     final generation = _generation;
@@ -954,21 +957,14 @@ final class BoardHandle extends ChangeNotifier {
         failureText(failure, fallback: appL10n.boardsRefused),
       );
     }
-    return _write(
-      (credentials) => owner.api.write(
-        site,
-        'boards/$id/cards/$cardId',
-        credentials,
-        method: 'PUT',
-        body: {
-          'card': {
-            'column_id': columnId,
-            ...boardPlacement(board, card, target, placement),
-          },
-          if (repair != null) 'constraint_fix': repair.json,
-        },
-      ),
-      topicIds: [?card.topicId],
+    return _saveCard(
+      () => {
+        'column_id': columnId,
+        ...boardPlacement(board, card, target, placement),
+      },
+      cardId: cardId,
+      refreshTopicId: card.topicId,
+      repair: repair,
     );
   }
 
@@ -985,21 +981,14 @@ final class BoardHandle extends ChangeNotifier {
             snapshot?.card(cardId)?.kind != BoardCardKind.standalone) {
       return Future.value(const BoardWriteResult(BoardWriteState.refused));
     }
-    return _write(
-      (credentials) => owner.api.write(
-        site,
-        'boards/$id/cards${cardId == null ? '' : '/$cardId'}',
-        credentials,
-        method: cardId == null ? 'POST' : 'PUT',
-        body: {
-          'card': {
-            if (cardId == null) 'column_id': columnId,
-            'title': title.trim(),
-            'notes': notes,
-            'tag_names': tags,
-          },
-        },
-      ),
+    return _saveCard(
+      () => {
+        if (cardId == null) 'column_id': columnId,
+        'title': title.trim(),
+        'notes': notes,
+        'tag_names': tags,
+      },
+      cardId: cardId,
     );
   }
 
@@ -1050,18 +1039,10 @@ final class BoardHandle extends ChangeNotifier {
         failureText(failure, fallback: appL10n.boardsRefused),
       );
     }
-    return _write(
-      (credentials) => owner.api.write(
-        site,
-        'boards/$id/cards',
-        credentials,
-        method: 'POST',
-        body: {
-          'card': {'column_id': columnId, 'topic_id': topicId},
-          if (repair != null) 'constraint_fix': repair.json,
-        },
-      ),
-      topicIds: [topicId],
+    return _saveCard(
+      () => {'column_id': columnId, 'topic_id': topicId},
+      refreshTopicId: topicId,
+      repair: repair,
     );
   }
 }

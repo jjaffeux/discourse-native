@@ -348,55 +348,43 @@ final class AppSettingsStore {
   );
 
   Future<AppSettings> _read() async {
-    var limitContentSize = AppSettings.defaults.limitContentSize;
-    var disableGifAnimations = false;
-    bool? reduceMotion;
-    var rawMarkdownComposers = false;
-    var textScale = AppTextScale.percent100;
-    var themeMode = AppThemeMode.system;
-    var topicListMode = TopicListDisplayMode.card;
-    try {
-      limitContentSize =
-          await _persistence.readLimitContentSize() ??
-          AppSettings.defaults.limitContentSize;
-    } catch (_) {}
-    try {
-      disableGifAnimations =
-          await _persistence.readDisableGifAnimations() ?? false;
-    } catch (_) {}
-    try {
-      reduceMotion = await _persistence.readReduceMotion();
-    } catch (_) {}
-    try {
-      rawMarkdownComposers =
-          await _persistence.readRawMarkdownComposers() ?? false;
-    } catch (_) {}
-    try {
-      final stored = await _persistence.readTextScale();
-      textScale = _appTextScaleByName(stored);
-    } catch (_) {}
-    try {
-      final stored = await _persistence.readThemeMode();
-      themeMode = AppThemeMode.values.firstWhere(
-        (mode) => mode.name == stored,
-        orElse: () => AppThemeMode.system,
-      );
-    } catch (_) {}
-    try {
-      final stored = await _persistence.readTopicListMode();
-      topicListMode = TopicListDisplayMode.values.firstWhere(
-        (mode) => mode.name == stored,
-        orElse: () => TopicListDisplayMode.card,
-      );
-    } catch (_) {}
-    return AppSettings(
-      limitContentSize: limitContentSize,
-      disableGifAnimations: disableGifAnimations,
-      reduceMotion: reduceMotion,
-      rawMarkdownComposers: rawMarkdownComposers,
-      textScale: textScale,
-      themeMode: themeMode,
-      topicListMode: topicListMode,
+    // A failed read should only reset the affected field to its default.
+    Future<T?> readField<T>(Future<T?> Function() load) async {
+      try {
+        return await load();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    T? byName<T extends Enum>(List<T> values, String? name) {
+      for (final value in values) {
+        if (value.name == name) return value;
+      }
+      return null;
+    }
+
+    return AppSettings.defaults.copyWith(
+      limitContentSize: await readField(_persistence.readLimitContentSize),
+      disableGifAnimations: await readField(
+        _persistence.readDisableGifAnimations,
+      ),
+      reduceMotion: await readField(_persistence.readReduceMotion),
+      rawMarkdownComposers: await readField(
+        _persistence.readRawMarkdownComposers,
+      ),
+      textScale: byName(
+        AppTextScale.values,
+        await readField(_persistence.readTextScale),
+      ),
+      themeMode: byName(
+        AppThemeMode.values,
+        await readField(_persistence.readThemeMode),
+      ),
+      topicListMode: byName(
+        TopicListDisplayMode.values,
+        await readField(_persistence.readTopicListMode),
+      ),
     );
   }
 
@@ -516,11 +504,4 @@ final class AppSettingsStore {
     }
     return AppSettingsWriteResult(saved: saved, failures: failures);
   }
-}
-
-AppTextScale _appTextScaleByName(String? name) {
-  for (final scale in AppTextScale.values) {
-    if (scale.name == name) return scale;
-  }
-  return AppTextScale.percent100;
 }

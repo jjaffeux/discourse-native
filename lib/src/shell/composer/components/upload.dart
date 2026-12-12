@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../plugin_api/composer_syntax.dart';
+import '../component_edit_range.dart';
 
 /// Where one registered upload token occurs in a document.
 typedef ComposerUploadSlot = ({int id, int start, String token});
@@ -204,39 +205,22 @@ final class _UploadInputFormatter extends TextInputFormatter {
             oldValue.text.replaceRange(caret, caret + removedLength, '');
     // Adjacent tokens share a prefix. Use the native deletion range when it
     // is unambiguous, so a removed token is not mistaken for a partial edit.
-    var start = isDeletion ? caret : 0;
-    var end = isDeletion ? caret + removedLength : oldValue.text.length;
-    var newEnd = isDeletion ? caret : newValue.text.length;
-    if (!isDeletion) {
-      while (start < oldValue.text.length &&
-          start < newValue.text.length &&
-          oldValue.text[start] == newValue.text[start]) {
-        start++;
-      }
-      while (end > start &&
-          newEnd > start &&
-          oldValue.text[end - 1] == newValue.text[newEnd - 1]) {
-        end--;
-        newEnd--;
-      }
-    }
+    final edit = isDeletion
+        ? TextRange(start: caret, end: caret + removedLength)
+        : composerChangedTextRange(oldValue.text, newValue.text);
     for (final block in blocks) {
-      if (start == end) {
-        if (start > block.start && start < block.end) return oldValue;
-      } else if (start < block.end &&
-          end > block.start &&
-          (start > block.start || end < block.end)) {
-        return oldValue;
-      }
+      if (splitsComposerBlock(edit, block.start, block.end)) return oldValue;
     }
     // A slot owns its following line break, just as when canceled through its
     // attachment action. Consume it before the token disappears from source.
     if (isDeletion &&
-        oldValue.text.startsWith('\n', end) &&
-        blocks.any((block) => start <= block.start && end == block.end)) {
+        oldValue.text.startsWith('\n', edit.end) &&
+        blocks.any(
+          (block) => edit.start <= block.start && edit.end == block.end,
+        )) {
       return TextEditingValue(
-        text: oldValue.text.replaceRange(start, end + 1, ''),
-        selection: TextSelection.collapsed(offset: start),
+        text: oldValue.text.replaceRange(edit.start, edit.end + 1, ''),
+        selection: TextSelection.collapsed(offset: edit.start),
       );
     }
     return newValue;

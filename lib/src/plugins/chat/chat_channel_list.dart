@@ -21,23 +21,19 @@ List<ChatChannel> projectChatChannelList(
     channel,
     () => (unreadCountFor ?? _unread)(channel),
   );
-  int priority(ChatChannel channel) => channel.membership.muted
-      ? 2
-      : _urgent(channel) > 0
-      ? 0
-      : unread(channel) > 0
-      ? 1
-      : 2;
+  int priority(ChatChannel channel) {
+    if (channel.membership.muted) return 2;
+    if (_urgent(channel) > 0) return 0;
+    return unread(channel) > 0 ? 1 : 2;
+  }
+
   final cutoff = now.subtract(const Duration(days: 30));
   var result = channels.where((channel) {
     if (channel.id == activeChannelId) return true;
     return switch (filter) {
       ChatChannelListFilter.all => true,
       ChatChannelListFilter.active =>
-        channel.lastMessageId != null &&
-            channel.lastMessageId != 0 &&
-            channel.lastMessageAt != null &&
-            !channel.lastMessageAt!.isBefore(cutoff),
+        _activityAt(channel)?.isBefore(cutoff) == false,
       ChatChannelListFilter.unread =>
         !channel.membership.muted && unread(channel) > 0,
       ChatChannelListFilter.mentions =>
@@ -48,12 +44,7 @@ List<ChatChannel> projectChatChannelList(
     final ranked =
         [
           for (final channel in result)
-            (
-              channel: channel,
-              name:
-                  (channel.isDirectMessage ? channel.title : channel.slug ?? '')
-                      .toLowerCase(),
-            ),
+            (channel: channel, name: _sortName(channel)),
         ]..sort((a, b) {
           if (section == ChatChannelListSection.starred &&
               a.channel.isDirectMessage != b.channel.isDirectMessage) {
@@ -67,7 +58,7 @@ List<ChatChannel> projectChatChannelList(
     result = [for (final entry in ranked) entry.channel];
   } else if (sort == ChatChannelListSort.recentActivity) {
     result.sort((a, b) {
-      final recent = _recency(a, b);
+      final recent = _recency(_activityAt(a), _activityAt(b));
       return recent != 0 ? recent : _alphabetical(a, b);
     });
   } else if (result.length > 1) {
@@ -79,20 +70,12 @@ List<ChatChannel> projectChatChannelList(
               channel: channel,
               priority: priority(channel),
               activity: byActivity ? _activityAt(channel) : null,
-              name:
-                  (channel.isDirectMessage ? channel.title : channel.slug ?? '')
-                      .toLowerCase(),
+              name: _sortName(channel),
             ),
         ]..sort((a, b) {
           final compared = a.priority.compareTo(b.priority);
           if (compared != 0) return compared;
-          final aTime = a.activity;
-          final bTime = b.activity;
-          final recent = aTime == null
-              ? (bTime == null ? 0 : 1)
-              : bTime == null
-              ? -1
-              : bTime.compareTo(aTime);
+          final recent = _recency(a.activity, b.activity);
           if (recent != 0) return recent;
           final name = a.name.compareTo(b.name);
           return name != 0 ? name : a.channel.id.compareTo(b.channel.id);
@@ -119,23 +102,19 @@ int _unread(ChatChannel channel) =>
     _urgent(channel) +
     (channel.threadingEnabled ? channel.unreadThreadsCountSinceLastViewed : 0);
 
+String _sortName(ChatChannel channel) =>
+    (channel.isDirectMessage ? channel.title : channel.slug ?? '')
+        .toLowerCase();
+
 int _alphabetical(ChatChannel a, ChatChannel b) {
-  String name(ChatChannel channel) =>
-      (channel.isDirectMessage ? channel.title : channel.slug ?? '')
-          .toLowerCase();
-  final compared = name(a).compareTo(name(b));
+  final compared = _sortName(a).compareTo(_sortName(b));
   return compared != 0 ? compared : a.id.compareTo(b.id);
 }
 
-int _recency(ChatChannel a, ChatChannel b) {
-  bool hasActivity(ChatChannel channel) =>
-      channel.lastMessageId != null &&
-      channel.lastMessageId != 0 &&
-      channel.lastMessageAt != null;
-  final aHasActivity = hasActivity(a);
-  final bHasActivity = hasActivity(b);
-  if (aHasActivity != bHasActivity) return aHasActivity ? -1 : 1;
-  return aHasActivity ? b.lastMessageAt!.compareTo(a.lastMessageAt!) : 0;
+int _recency(DateTime? a, DateTime? b) {
+  if (a == null) return b == null ? 0 : 1;
+  if (b == null) return -1;
+  return b.compareTo(a);
 }
 
 DateTime? _activityAt(ChatChannel channel) =>

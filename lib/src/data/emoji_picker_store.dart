@@ -222,13 +222,10 @@ final class EmojiPickerStore implements EmojiPreferenceStore {
     _EmojiPickerPreferences preferences,
   ) async {
     try {
-      final saved = await _persistence.writePreferences(
+      await _persistence.writePreferences(
         siteUrl: siteUrl,
         encoded: preferences.encoded,
       );
-      if (!saved) {
-        throw StateError('Could not persist emoji picker preferences.');
-      }
     } catch (_) {}
   }
 

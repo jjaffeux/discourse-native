@@ -76,3 +76,91 @@ class DInputGroupControlScope extends InheritedWidget {
       editorStyle != oldWidget.editorStyle ||
       _boundary != oldWidget._boundary;
 }
+
+/// A standalone input reserves the border width. A group handles its own insets.
+class DInputSurfaceDecoration extends Decoration {
+  const DInputSurfaceDecoration({
+    required this.padding,
+    required this.backgroundColor,
+    required this.borderColor,
+    required this.borderRadius,
+    required this.joinedAxis,
+    required this.omitLeadingBorder,
+  });
+
+  final Color backgroundColor;
+  final Color borderColor;
+  final BorderRadius borderRadius;
+  final Axis? joinedAxis;
+  final bool omitLeadingBorder;
+
+  @override
+  final EdgeInsets padding;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _InputSurfacePainter(this);
+
+  @override
+  Decoration? lerpFrom(Decoration? a, double t) => a is DInputSurfaceDecoration
+      ? DInputSurfaceDecoration(
+          padding: padding,
+          backgroundColor: Color.lerp(a.backgroundColor, backgroundColor, t)!,
+          borderColor: Color.lerp(a.borderColor, borderColor, t)!,
+          borderRadius: BorderRadius.lerp(a.borderRadius, borderRadius, t)!,
+          joinedAxis: t < .5 ? a.joinedAxis : joinedAxis,
+          omitLeadingBorder: t < .5 ? a.omitLeadingBorder : omitLeadingBorder,
+        )
+      : super.lerpFrom(a, t);
+
+  @override
+  Decoration? lerpTo(Decoration? b, double t) =>
+      b is DInputSurfaceDecoration ? b.lerpFrom(this, t) : super.lerpTo(b, t);
+}
+
+class _InputSurfacePainter extends BoxPainter {
+  const _InputSurfacePainter(this.decoration);
+  final DInputSurfaceDecoration decoration;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final rect = offset & configuration.size!;
+    final rrect = decoration.borderRadius.toRRect(rect);
+    canvas.drawRRect(rrect, Paint()..color = decoration.backgroundColor);
+    final outline = rrect.deflate(.5);
+    final borderPaint = Paint()
+      ..color = decoration.borderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    if (!decoration.omitLeadingBorder || decoration.joinedAxis == null) {
+      canvas.drawRRect(outline, borderPaint);
+      return;
+    }
+    final direction = configuration.textDirection ?? TextDirection.ltr;
+    final clip = switch (decoration.joinedAxis!) {
+      Axis.vertical => Rect.fromLTRB(
+        rect.left - 1,
+        rect.top + 1.01,
+        rect.right + 1,
+        rect.bottom + 1,
+      ),
+      Axis.horizontal when direction == TextDirection.rtl => Rect.fromLTRB(
+        rect.left - 1,
+        rect.top - 1,
+        rect.right - 1.01,
+        rect.bottom + 1,
+      ),
+      Axis.horizontal => Rect.fromLTRB(
+        rect.left + 1.01,
+        rect.top - 1,
+        rect.right + 1,
+        rect.bottom + 1,
+      ),
+    };
+    canvas
+      ..save()
+      ..clipRect(clip)
+      ..drawRRect(outline, borderPaint)
+      ..restore();
+  }
+}

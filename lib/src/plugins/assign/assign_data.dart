@@ -117,29 +117,20 @@ final class AssignCurrentUserPersistenceCodec
   PluginDataKey<AssignCurrentUser> get key => assignCurrentUserDataKey;
 
   @override
-  AssignCurrentUser? decode(Object? value) {
-    final json = jsonObjectFields(value);
-    if (json == null) return null;
-    final canAssign = json['canAssign'];
-    final canAssignGlobally = json['canAssignGlobally'];
-    if (canAssign is! bool && canAssignGlobally is! bool) return null;
-    return AssignCurrentUser(
-      canAssign: canAssign is bool ? canAssign : null,
-      canAssignGlobally: canAssignGlobally is bool ? canAssignGlobally : null,
-    );
-  }
+  AssignCurrentUser? decode(Object? value) => _read(jsonObjectFields(value));
 
   @override
   Object encode(AssignCurrentUser value) => <String, Object?>{
-    if (value.canAssign != null) 'canAssign': value.canAssign,
-    if (value.canAssignGlobally != null)
-      'canAssignGlobally': value.canAssignGlobally,
+    'canAssign': ?value.canAssign,
+    'canAssignGlobally': ?value.canAssignGlobally,
   };
 
   @override
-  AssignCurrentUser? decodeLegacy(Map<String, dynamic> json) {
-    final canAssign = json['canAssign'];
-    final canAssignGlobally = json['canAssignGlobally'];
+  AssignCurrentUser? decodeLegacy(Map<String, dynamic> json) => _read(json);
+
+  static AssignCurrentUser? _read(Map<String, Object?>? json) {
+    final canAssign = json?['canAssign'];
+    final canAssignGlobally = json?['canAssignGlobally'];
     if (canAssign is! bool && canAssignGlobally is! bool) return null;
     return AssignCurrentUser(
       canAssign: canAssign is bool ? canAssign : null,

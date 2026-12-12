@@ -86,6 +86,8 @@ class VoiceParticipant {
 
   factory VoiceParticipant.fromJson(Map<String, dynamic> json) {
     final idle = jsonText(json['idle_state']);
+    final canPublishVideo = json['can_publish_video'];
+    final canScreenShare = json['can_screen_share'];
     return VoiceParticipant(
       id: jsonInt(json['id']),
       username: jsonText(json['username']) ?? '',
@@ -94,12 +96,8 @@ class VoiceParticipant {
       role: VoiceRole.parse(json['role']),
       externalAgent: json['external_agent'] == true,
       livekitIdentity: jsonText(json['livekit_identity']),
-      canPublishVideo: json['can_publish_video'] is bool
-          ? json['can_publish_video'] as bool
-          : null,
-      canScreenShare: json['can_screen_share'] is bool
-          ? json['can_screen_share'] as bool
-          : null,
+      canPublishVideo: canPublishVideo is bool ? canPublishVideo : null,
+      canScreenShare: canScreenShare is bool ? canScreenShare : null,
       muted: json['is_muted'] == true,
       deafened: json['is_deafened'] == true,
       videoOn: json['is_video_on'] == true,
@@ -894,10 +892,7 @@ sealed class VoiceRoomEvent {
               VoiceParticipant.fromJson(participant),
           ]),
           resumingIds: {
-            for (final value
-                in (json['resuming_ids'] is List
-                    ? json['resuming_ids'] as List
-                    : const []))
+            for (final value in jsonArray(json['resuming_ids']))
               if (jsonIntOrNull(value) case final id? when id > 0) id,
           },
         ),

@@ -56,21 +56,15 @@ final class DiscourseAccountApi {
         clientId: clientId,
       );
     } on SiteLookupException catch (error) {
-      // `session#current` answers a missing account with a 404 and never
-      // refuses on its own, so `invalid_access` here can only come from the
-      // user API key lookup that runs before it. Anything else — an HTML page
-      // from a proxy, a 401, a 5xx — says nothing about the key.
+      // Missing accounts return 404. Only the API key lookup before
+      // `session#current` can return 403 with `invalid_access`.
       if (error.statusCode == 403 && error.errorType == 'invalid_access') {
         throw ApiKeyRejectedException(siteUrl);
       }
       rethrow;
     }
-    final user = switch (body['current_user']) {
-      final Map<String, dynamic> user => user,
-      _ => null,
-    };
-    final username = jsonText(user?['username']);
-    if (user == null || username == null) {
+    final user = _requireUser(body['current_user'], siteUrl);
+    if (jsonText(user['username']) == null) {
       throw SiteLookupException(SiteLookupFailure.notDiscourse, siteUrl);
     }
     return _models.currentUser(user, siteUrl);
@@ -537,13 +531,7 @@ final class DiscourseAccountApi {
       clientId: clientId,
     );
 
-    final user = switch (body['user']) {
-      final Map<String, dynamic> user => user,
-      _ => null,
-    };
-    if (user == null) {
-      throw SiteLookupException(SiteLookupFailure.notDiscourse, siteUrl);
-    }
+    final user = _requireUser(body['user'], siteUrl);
     return _models.userCard(user, siteUrl, payload: body);
   }
 
@@ -560,13 +548,7 @@ final class DiscourseAccountApi {
       clientId: clientId,
     );
 
-    final user = switch (body['user']) {
-      final Map<String, dynamic> user => user,
-      _ => null,
-    };
-    if (user == null) {
-      throw SiteLookupException(SiteLookupFailure.notDiscourse, siteUrl);
-    }
+    final user = _requireUser(body['user'], siteUrl);
     return UserProfile.fromJson(
       user,
       siteUrl,
@@ -930,6 +912,11 @@ final class DiscourseAccountApi {
         errors: [appL10n.bookmarkRemindersCannotBeMoreThan10YearsAway],
       );
     }
+  }
+
+  static Map<String, dynamic> _requireUser(Object? value, String siteUrl) {
+    if (value is Map<String, dynamic>) return value;
+    throw SiteLookupException(SiteLookupFailure.notDiscourse, siteUrl);
   }
 
   static void _requirePositiveId(int value, String name) {

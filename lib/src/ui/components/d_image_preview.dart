@@ -5,6 +5,7 @@ import '../../foundation/icons/d_native_icons.dart';
 import '../../theme/d_icon.dart';
 import '../../theme/discourse_typography.dart';
 import '../../theme/tokens.dart';
+import '../foundation/control_style.dart';
 import '../foundation/focus_highlight.dart';
 
 /// An image trigger with Discourse's fading metadata bar.
@@ -48,12 +49,7 @@ class _DImagePreviewState extends State<DImagePreview> {
     final enabled = widget.onPressed != null;
     final focused = enabled && _focused && DFocusHighlight.visibleOf(context);
     final active = enabled && (_hovered || focused);
-    final touch = switch (Theme.of(context).platform) {
-      TargetPlatform.android ||
-      TargetPlatform.iOS ||
-      TargetPlatform.fuchsia => true,
-      _ => false,
-    };
+    final touch = DControlStyle.isTouch(context);
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final radius = tokens.borderRadius;
     _barMounted |= active || (enabled && touch);

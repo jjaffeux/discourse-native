@@ -21,10 +21,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/fakes.dart';
 import 'support/shell_test_harness.dart';
 import 'support/theme_settings.dart';
+import 'support/view_capture.dart';
+
+final _captureDirectory = Platform.environment['OFFLINE_FONTS_RENDER_DIR'];
 
 void main() {
   setUpAll(() async {
-    if (Platform.environment['OFFLINE_FONTS_RENDER_DIR'] == null) return;
+    if (_captureDirectory == null) return;
     final manifest =
         jsonDecode(await rootBundle.loadString('FontManifest.json'))
             as List<dynamic>;
@@ -122,7 +125,7 @@ void main() {
       tester.view.viewPadding = const FakeViewPadding(top: 44, bottom: 34);
       final shell = controller();
       addTearDown(shell.dispose);
-      if (Platform.environment['OFFLINE_FONTS_RENDER_DIR'] != null) {
+      if (_captureDirectory != null) {
         await shell.forumSettings.setShared(
           shell.forumSettings.shared.copyWith(interfaceFont: ForumFont.lato),
         );
@@ -710,22 +713,5 @@ Future<void> _openSection(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _captureFonts(WidgetTester tester, String name) async {
-  final path = Platform.environment['OFFLINE_FONTS_RENDER_DIR'];
-  if (path == null) return;
-  await tester.runAsync(() async {
-    final view = tester.binding.renderViews.first;
-    final builder = ui.SceneBuilder();
-    view.debugLayer!.addToScene(builder);
-    final scene = builder.build();
-    final image = await scene.toImage(
-      view.size.width.round(),
-      view.size.height.round(),
-    );
-    scene.dispose();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    await Directory(path).create(recursive: true);
-    await File('$path/$name.png').writeAsBytes(bytes!.buffer.asUint8List());
-    image.dispose();
-  });
-}
+Future<void> _captureFonts(WidgetTester tester, String name) =>
+    captureTestView(tester, name, directory: _captureDirectory);

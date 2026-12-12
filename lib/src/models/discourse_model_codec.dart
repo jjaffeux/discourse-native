@@ -233,16 +233,22 @@ final class DiscourseModelCodec {
 
   DiscourseUser currentUser(Map<String, dynamic> json, String siteUrl) {
     final userOption = jsonObject(json['user_option']);
+    final hidePresence = userOption['hide_presence'];
+    final avatarTemplate = jsonText(json['avatar_template']);
+    final groups = <String>[];
+    final messageGroupNames = <String>[];
+    for (final group in jsonObjects(json['groups'])) {
+      final name = jsonText(group['name']);
+      if (name == null) continue;
+      groups.add(name);
+      if (group['has_messages'] == true) messageGroupNames.add(name);
+    }
     return DiscourseUser(
       username: jsonText(json['username'])!,
       id: jsonIntOrNull(json['id']),
       name: jsonText(json['name']),
-      avatarUrl: resolveAvatarUrl(
-        jsonText(json['avatar_template']),
-        siteUrl,
-        size: 120,
-      ),
-      avatarTemplate: jsonText(json['avatar_template']),
+      avatarUrl: resolveAvatarUrl(avatarTemplate, siteUrl, size: 120),
+      avatarTemplate: avatarTemplate,
       status: UserStatus.fromJson(json['status']),
       draftCount: jsonInt(json['draft_count']),
       canCreateTopic: json['can_create_topic'] == true,
@@ -259,18 +265,9 @@ final class DiscourseModelCodec {
       canInviteToForum: json['can_invite_to_forum'] == true,
       canReview: json['can_review'] == true,
       canUseDsaAccountEmail: json['can_use_dsa_account_email'] == true,
-      groups: List.unmodifiable([
-        for (final group in jsonObjects(json['groups']))
-          ?jsonText(group['name']),
-      ]),
-      messageGroupNames: List.unmodifiable([
-        for (final group in jsonObjects(json['groups']))
-          if (group['has_messages'] == true) ?jsonText(group['name']),
-      ]),
-      sidebarCategoryIds: List.unmodifiable([
-        for (final value in jsonArray(json['sidebar_category_ids']))
-          ?jsonIntOrNull(value),
-      ]),
+      groups: List.unmodifiable(groups),
+      messageGroupNames: List.unmodifiable(messageGroupNames),
+      sidebarCategoryIds: _categoryIds(json['sidebar_category_ids']),
       sidebarTags: List.unmodifiable([
         for (final value in jsonArray(json['sidebar_tags']))
           ?SidebarTag.fromJson(value),
@@ -291,13 +288,11 @@ final class DiscourseModelCodec {
         json['indirectly_muted_category_ids'],
       ),
       mutedTagIds: List.unmodifiable([
-        for (final tag in jsonArray(json['muted_tags']))
-          ?jsonIntOrNull(jsonObject(tag)['id']),
+        for (final tag in jsonObjects(json['muted_tags']))
+          ?jsonIntOrNull(tag['id']),
       ]),
       timezone: jsonText(userOption['timezone']),
-      hidePresence: userOption['hide_presence'] is bool
-          ? userOption['hide_presence'] as bool
-          : null,
+      hidePresence: hidePresence is bool ? hidePresence : null,
       bookmarkAutoDeletePreference: BookmarkAutoDeletePreference.read(
         userOption['bookmark_auto_delete_preference'],
       ),

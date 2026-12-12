@@ -349,13 +349,12 @@ class DiscourseInstance {
   }
 
   List<SidebarSection> get sections {
-    final base = user?.staff == true
-        ? _staffSections
-        : isConnected
+    final staff = user?.staff == true;
+    final base = !staff && isConnected
         ? _connectedSections
-        : _anonymousSections;
+        : _communitySections(staff: staff);
     final hidden = <String>{
-      if (!config.groupDirectoryEnabled && user?.staff != true) 'groups',
+      if (!config.groupDirectoryEnabled && !staff) 'groups',
       if (!config.userDirectoryOpenTo(signedIn: isConnected)) 'users',
       if (!config.badgesEnabled) 'badges',
     };
@@ -499,53 +498,16 @@ class DiscourseInstance {
       ),
   ]);
 
-  static final _anonymousSectionsByLocale = <String, List<SidebarSection>>{};
-  static List<SidebarSection> get _anonymousSections =>
-      _anonymousSectionsByLocale.putIfAbsent(
-        appL10n.localeName,
-        () => [
-          SidebarSection(
-            id: 'community',
-            title: appL10n.community,
-            showHeader: false,
-            collapsible: false,
-            destinations: [
-              SidebarDestination(
-                id: 'latest',
-                label: appL10n.topics,
-                icon: DIcons.layerGroup,
-              ),
-              SidebarDestination(
-                id: 'users',
-                label: appL10n.users,
-                icon: DIcons.users,
-              ),
-            ],
-            moreDestinations: [
-              SidebarDestination(
-                id: 'groups',
-                label: appL10n.groups,
-                icon: DIcons.userGroup,
-              ),
-              SidebarDestination(
-                id: 'badges',
-                label: appL10n.badges,
-                icon: DIcons.certificate,
-              ),
-            ],
-          ),
-        ],
-      );
-
   static final List<SidebarSection> _connectedSections = _withoutDestinations(
-    _staffSections,
+    _communitySections(staff: true),
     {'admin'},
   );
 
-  static final _staffSectionsByLocale = <String, List<SidebarSection>>{};
-  static List<SidebarSection> get _staffSections =>
-      _staffSectionsByLocale.putIfAbsent(
-        appL10n.localeName,
+  static final _sectionsByLocale = <(String, bool), List<SidebarSection>>{};
+
+  static List<SidebarSection> _communitySections({required bool staff}) =>
+      _sectionsByLocale.putIfAbsent(
+        (appL10n.localeName, staff),
         () => [
           SidebarSection(
             id: 'community',
@@ -558,16 +520,18 @@ class DiscourseInstance {
                 label: appL10n.topics,
                 icon: DIcons.layerGroup,
               ),
-              SidebarDestination(
-                id: 'messages',
-                label: appL10n.messages,
-                icon: DIcons.envelope,
-              ),
-              SidebarDestination(
-                id: 'drafts',
-                label: appL10n.drafts,
-                icon: DIcons.pencil,
-              ),
+              if (staff) ...[
+                SidebarDestination(
+                  id: 'messages',
+                  label: appL10n.messages,
+                  icon: DIcons.envelope,
+                ),
+                SidebarDestination(
+                  id: 'drafts',
+                  label: appL10n.drafts,
+                  icon: DIcons.pencil,
+                ),
+              ],
               SidebarDestination(
                 id: 'users',
                 label: appL10n.users,
@@ -585,11 +549,12 @@ class DiscourseInstance {
                 label: appL10n.badges,
                 icon: DIcons.certificate,
               ),
-              SidebarDestination(
-                id: 'admin',
-                label: appL10n.admin,
-                icon: DIcons.wrench,
-              ),
+              if (staff)
+                SidebarDestination(
+                  id: 'admin',
+                  label: appL10n.admin,
+                  icon: DIcons.wrench,
+                ),
             ],
           ),
         ],

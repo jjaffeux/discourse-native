@@ -23,14 +23,12 @@ class PostCreation {
     String siteUrl, {
     PluginDataDecoder extensions = const EmptyPluginDataDecoder(),
   }) {
-    // `nested_post` asks for the envelope, which is the only shape that carries
-    // `action`. A site that answers with the bare post instead has published
-    // it — the envelope is only ever dropped when there is nothing to report.
-    final nested = switch (json['post']) {
+    // Only the envelope carries an action. A bare post was published.
+    final post = switch (json['post']) {
       final Map<String, dynamic> post => post,
+      _ when json.containsKey('id') => json,
       _ => null,
     };
-    final post = nested ?? (json.containsKey('id') ? json : null);
 
     return PostCreation(
       outcome: json['action'] == 'enqueued'
@@ -39,9 +37,8 @@ class PostCreation {
       post: post == null
           ? null
           : Post.fromJson(post, siteUrl, extensions: extensions),
-      // Hung off the post rather than off the envelope. Creating a post has
-      // already bumped the sequence and deleted the draft, so a client that
-      // keeps the one it had gets a 409 on its next draft save.
+      // Creation bumps the draft sequence on the post. Reusing the old
+      // sequence would make the next draft save fail with a 409.
       draftSequence: jsonIntOrNull(post?['draft_sequence']),
       message: jsonText(json['message']),
       topicId:

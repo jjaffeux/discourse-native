@@ -8,6 +8,8 @@ import 'package:discourse_native/src/models/topic_feed.dart';
 import 'package:discourse_native/src/shell/unread_topic_feed.dart';
 import 'package:flutter/foundation.dart';
 
+import 'feed_path_benchmark.dart';
+
 void main() {
   final window = AccountFeedWindow(
     packets: [
@@ -37,7 +39,7 @@ void main() {
   ];
 
   final values = {
-    'account_feed_append_with_overlap': _measure(
+    'account_feed_append_with_overlap': measureFeedPath(
       2400,
       (_) => window.withPage(
         incoming: incoming,
@@ -55,7 +57,7 @@ void main() {
           identical(actual.packets.first, window.packets.first) &&
           listEquals(actual.items, expected),
     ),
-    'unread_queue_no_hidden_topics': _measure(
+    'unread_queue_no_hidden_topics': measureFeedPath(
       24000,
       (i) => projection.project(
         source,
@@ -64,7 +66,7 @@ void main() {
       ),
       (_, actual) => identical(actual, source),
     ),
-    'grouped_notification_badge_totals': _measure(
+    'grouped_notification_badge_totals': measureFeedPath(
       40000,
       (i) => counts.totalExcluding(i.isEven ? const [] : excluded),
       (i, actual) => actual == (i.isEven ? 1035 : 1031),
@@ -72,28 +74,4 @@ void main() {
   };
   stdout.writeln(jsonEncode(values));
   exit(0);
-}
-
-double _measure<T>(
-  int iterations,
-  T Function(int) run,
-  bool Function(int, T) validate,
-) {
-  final results = List<T?>.filled(iterations, null);
-  final samples = <double>[];
-  for (var batch = 0; batch < 10; batch++) {
-    final stopwatch = Stopwatch()..start();
-    for (var i = 0; i < iterations; i++) {
-      results[i] = run(i);
-    }
-    stopwatch.stop();
-    for (var i = 0; i < iterations; i++) {
-      if (!validate(i, results[i] as T)) throw StateError('Incorrect result');
-    }
-    if (batch >= 3) {
-      samples.add(stopwatch.elapsedMicroseconds / iterations);
-    }
-  }
-  samples.sort();
-  return samples[samples.length ~/ 2];
 }

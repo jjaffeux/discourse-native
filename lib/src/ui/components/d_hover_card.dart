@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show ViewFocusEvent, ViewFocusState;
+import 'dart:ui' show ViewFocusEvent, ViewFocusState, clampDouble;
 
 import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/gestures.dart';
@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 
 import '../../theme/discourse_typography.dart';
 import '../../theme/tokens.dart';
+import '../foundation/control_hit_test.dart';
 import '../foundation/overlay_observers.dart';
 import '../foundation/surface_depth.dart';
 import 'd_popover.dart';
@@ -599,38 +600,15 @@ class _DHoverCardState extends State<DHoverCard>
     }
   }
 
-  Rect? _globalRect(BuildContext? target) {
-    if (!_active) return null;
-    final box = target?.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return MatrixUtils.transformRect(
-      box.getTransformTo(null),
-      Offset.zero & box.size,
-    );
-  }
-
-  bool _inBridge(Offset? point) {
-    if (!_open || point == null) return false;
-    final anchor = _globalRect(context);
-    final popup = _globalRect(_surfaceKey.currentContext);
-    if (anchor == null || popup == null) return false;
-    if (anchor.contains(point) || popup.contains(point)) return true;
-    final a = anchor.inflate(2);
-    final b = popup.inflate(2);
-    final List<Offset> corners;
-    if (b.bottom <= a.top) {
-      corners = [a.topLeft, a.topRight, b.bottomRight, b.bottomLeft];
-    } else if (b.top >= a.bottom) {
-      corners = [a.bottomLeft, a.bottomRight, b.topRight, b.topLeft];
-    } else if (b.right <= a.left) {
-      corners = [a.topLeft, a.bottomLeft, b.bottomRight, b.topRight];
-    } else if (b.left >= a.right) {
-      corners = [a.topRight, a.bottomRight, b.bottomLeft, b.topLeft];
-    } else {
-      return false;
-    }
-    return (Path()..addPolygon(corners, true)).contains(point);
-  }
+  bool _inBridge(Offset? point) =>
+      _active &&
+      _open &&
+      point != null &&
+      inHoverBridge(
+        point,
+        globalControlRect(context),
+        globalControlRect(_surfaceKey.currentContext),
+      );
 
   void _triggerEnter(PointerEnterEvent event) {
     if (event.kind != PointerDeviceKind.mouse) return;
@@ -675,7 +653,7 @@ class _DHoverCardState extends State<DHoverCard>
       return;
     }
     final point = event.position;
-    if (_globalRect(context)?.contains(point) ?? false) {
+    if (globalControlRect(context)?.contains(point) ?? false) {
       _cancelTimers();
       if (_open && _DHoverCardLayers.isTopmost(this)) {
         _request(false, DHoverCardChangeReason.triggerPress, immediate: true);
@@ -683,7 +661,8 @@ class _DHoverCardState extends State<DHoverCard>
       return;
     }
     if (!_open || !_DHoverCardLayers.isTopmost(this)) return;
-    if (_globalRect(_surfaceKey.currentContext)?.contains(point) ?? false) {
+    if (globalControlRect(_surfaceKey.currentContext)?.contains(point) ??
+        false) {
       return;
     }
     _cancelTimers();
@@ -1039,7 +1018,7 @@ class _RenderHoverCard extends RenderShiftedBox {
   _RenderHoverCard(this._configuration) : super(null);
 
   _HoverCardPositioner _configuration;
-  DPopoverSide _side = DPopoverSide.bottom;
+  bool _above = false;
   Offset _transformOrigin = Offset.zero;
 
   set configuration(_HoverCardPositioner value) {
@@ -1063,166 +1042,54 @@ class _RenderHoverCard extends RenderShiftedBox {
     super.detach();
   }
 
-  DPopoverSide _physical(DPopoverSide side) => switch (side) {
-    DPopoverSide.inlineStart =>
-      _configuration.direction == TextDirection.ltr
-          ? DPopoverSide.left
-          : DPopoverSide.right,
-    DPopoverSide.inlineEnd =>
-      _configuration.direction == TextDirection.ltr
-          ? DPopoverSide.right
-          : DPopoverSide.left,
-    _ => side,
-  };
-
-  DPopoverSide _opposite(DPopoverSide side) => switch (side) {
-    DPopoverSide.top => DPopoverSide.bottom,
-    DPopoverSide.bottom => DPopoverSide.top,
-    DPopoverSide.left => DPopoverSide.right,
-    _ => DPopoverSide.left,
-  };
-
   @override
   void performLayout() {
     size = constraints.biggest;
     final c = _configuration;
-    final config = c.content;
+    final target = c.target;
     final boundary = c.boundary.deflate(5);
-    _side = _physical(DPopoverSide.bottom);
+    final width = math.max(0.0, boundary.width);
     child!.layout(
       BoxConstraints(
-        maxWidth: math.max(0, boundary.width),
-        maxHeight: math.max(0, boundary.height),
+        maxWidth: width,
+        maxHeight: math.max(0.0, boundary.height),
       ),
       parentUsesSize: true,
     );
-    var childSize = child!.size;
-    final vertical = _side == DPopoverSide.top || _side == DPopoverSide.bottom;
-    double room(DPopoverSide side) => switch (side) {
-      DPopoverSide.top => c.target.top - boundary.top - 4,
-      DPopoverSide.bottom => boundary.bottom - c.target.bottom - 4,
-      DPopoverSide.left => c.target.left - boundary.left - 4,
-      _ => boundary.right - c.target.right - 4,
-    };
-    {
-      final opposite = _opposite(_side);
-      final extent = vertical ? childSize.height : childSize.width;
-      // A centred trigger leaves equal room on both sides up to rounding
-      // noise; only genuinely more room justifies leaving the requested side.
-      if (extent > room(_side) &&
-          room(opposite) - room(_side) > precisionErrorTolerance) {
-        _side = opposite;
-      }
-    }
-    final placedVertical =
-        _side == DPopoverSide.top || _side == DPopoverSide.bottom;
-    {
-      child!.layout(
-        BoxConstraints(
-          maxWidth: math.max(0, placedVertical ? boundary.width : room(_side)),
-          maxHeight: math.max(
-            0,
-            placedVertical ? room(_side) : boundary.height,
-          ),
-        ),
-        parentUsesSize: true,
-      );
-      childSize = child!.size;
-    }
-    var align = config.align;
-    if (placedVertical && c.direction == TextDirection.rtl) {
-      align = switch (align) {
-        DPopoverAlign.start => DPopoverAlign.end,
-        DPopoverAlign.end => DPopoverAlign.start,
-        _ => align,
-      };
-    }
-    double aligned(
-      DPopoverAlign placement,
-      double start,
-      double center,
-      double end,
-      double extent,
-    ) => switch (placement) {
-      DPopoverAlign.start => start,
-      DPopoverAlign.center => center - extent / 2,
-      DPopoverAlign.end => end - extent,
-    };
-    final logicalOffset =
-        4 * (placedVertical && c.direction == TextDirection.rtl ? -1 : 1);
-    Offset place(DPopoverAlign placement) => switch (_side) {
-      DPopoverSide.top => Offset(
-        aligned(
-              placement,
-              c.target.left,
-              c.target.center.dx,
-              c.target.right,
-              childSize.width,
-            ) +
-            logicalOffset,
-        c.target.top - 4 - childSize.height,
-      ),
-      DPopoverSide.bottom => Offset(
-        aligned(
-              placement,
-              c.target.left,
-              c.target.center.dx,
-              c.target.right,
-              childSize.width,
-            ) +
-            logicalOffset,
-        c.target.bottom + 4,
-      ),
-      DPopoverSide.left => Offset(
-        c.target.left - 4 - childSize.width,
-        aligned(
-              placement,
-              c.target.top,
-              c.target.center.dy,
-              c.target.bottom,
-              childSize.height,
-            ) +
-            4,
-      ),
-      _ => Offset(
-        c.target.right + 4,
-        aligned(
-              placement,
-              c.target.top,
-              c.target.center.dy,
-              c.target.bottom,
-              childSize.height,
-            ) +
-            4,
-      ),
-    };
-    var offset = place(align);
 
-    var dx = offset.dx;
-    var dy = offset.dy;
+    final above = target.top - boundary.top - 4;
+    final below = boundary.bottom - target.bottom - 4;
+    // Keep the preferred side when the available space differs only by rounding.
+    _above =
+        child!.size.height > below && above - below > precisionErrorTolerance;
+    child!.layout(
+      BoxConstraints(
+        maxWidth: width,
+        maxHeight: math.max(0.0, _above ? above : below),
+      ),
+      parentUsesSize: true,
+    );
 
-    {
-      if (placedVertical) {
-        dx = dx.clamp(
-          boundary.left,
-          math.max(boundary.left, boundary.right - childSize.width),
-        );
-      } else {
-        dy = dy.clamp(
-          boundary.top,
-          math.max(boundary.top, boundary.bottom - childSize.height),
-        );
-      }
-    }
-    offset = Offset(dx, dy);
-    (child!.parentData! as BoxParentData).offset = offset;
-    final anchor = c.target.center - offset;
-    _transformOrigin = switch (_side) {
-      DPopoverSide.top => Offset(anchor.dx, childSize.height + 4),
-      DPopoverSide.bottom => Offset(anchor.dx, -4),
-      DPopoverSide.left => Offset(childSize.width + 4, anchor.dy),
-      _ => Offset(-4, anchor.dy),
+    final childSize = child!.size;
+    final rtl = c.direction == TextDirection.rtl;
+    final left = target.left;
+    final right = target.right - childSize.width;
+    final aligned = switch (c.content.align) {
+      DPopoverAlign.start => rtl ? right : left,
+      DPopoverAlign.center => target.center.dx - childSize.width / 2,
+      DPopoverAlign.end => rtl ? left : right,
     };
+    final x = clampDouble(
+      aligned + (rtl ? -4 : 4),
+      boundary.left,
+      math.max(boundary.left, boundary.right - childSize.width),
+    );
+    final y = _above ? target.top - 4 - childSize.height : target.bottom + 4;
+    (child!.parentData! as BoxParentData).offset = Offset(x, y);
+    _transformOrigin = Offset(
+      target.center.dx - x,
+      _above ? childSize.height + 4 : -4,
+    );
   }
 
   @override
@@ -1232,12 +1099,7 @@ class _RenderHoverCard extends RenderShiftedBox {
     final origin = (child!.parentData! as BoxParentData).offset;
     context.pushOpacity(offset, (255 * value).round(), (context, offset) {
       final slide = (1 - value) * 8;
-      final delta = switch (_side) {
-        DPopoverSide.top => Offset(0, slide),
-        DPopoverSide.bottom => Offset(0, -slide),
-        DPopoverSide.left => Offset(slide, 0),
-        _ => Offset(-slide, 0),
-      };
+      final delta = Offset(0, _above ? slide : -slide);
       final scale = 0.95 + value * 0.05;
       final pivot = origin + _transformOrigin;
       final transform = Matrix4.identity()

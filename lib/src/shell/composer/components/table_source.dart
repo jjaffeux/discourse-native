@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../component_edit_range.dart';
 import '../html_comments.dart';
 import '../markdown_highlight.dart';
 import 'image_source.dart';
@@ -280,63 +281,16 @@ class ComposerTableInputFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     if (oldValue.text == newValue.text) return newValue;
-    var start = 0;
-    var end = oldValue.text.length;
-    var newEnd = newValue.text.length;
-    final selection = oldValue.selection;
-    if (selection.isValid &&
-        !selection.isCollapsed &&
-        newValue.text.startsWith(oldValue.text.substring(0, selection.start)) &&
-        newValue.text.endsWith(oldValue.text.substring(selection.end))) {
-      start = selection.start;
-      end = selection.end;
-    } else {
-      while (start < end &&
-          start < newEnd &&
-          oldValue.text[start] == newValue.text[start]) {
-        start++;
-      }
-      while (end > start &&
-          newEnd > start &&
-          oldValue.text[end - 1] == newValue.text[newEnd - 1]) {
-        end--;
-        newEnd--;
-      }
-    }
-    for (final table in parseComposerTables(oldValue.text)) {
-      if (oldValue.isComposingRangeValid &&
-          !oldValue.composing.isCollapsed &&
-          oldValue.composing.start < table.end &&
-          oldValue.composing.end > table.start) {
-        continue;
-      }
-      if (start == end) {
-        if (start > table.start && start < table.end) return oldValue;
-      } else if (start < table.end &&
-          end > table.start &&
-          (start > table.start || end < table.end)) {
-        // EditableText replays its recorded history through input formatters.
-        // A complete table revision with a caret outside the block is valid;
-        // a platform edit into hidden source or a broken table is not.
-        final delta = newValue.text.length - oldValue.text.length;
-        final replacement = parseComposerTables(newValue.text)
-            .where(
-              (next) =>
-                  next.start == table.start && next.end == table.end + delta,
-            )
-            .firstOrNull;
-        bool outside(TextEditingValue value, int start, int end) =>
-            value.selection.isValid &&
-            value.selection.isCollapsed &&
-            (value.selection.extentOffset <= start ||
-                value.selection.extentOffset >= end);
-        if (replacement != null &&
-            outside(oldValue, table.start, table.end) &&
-            outside(newValue, replacement.start, replacement.end)) {
-          continue;
-        }
-        return oldValue;
-      }
+    late final edit = ComposerBlockEdit(oldValue, newValue);
+    for (final block in parseComposerTables(oldValue.text)) {
+      final allowed = edit.allows(block.start, block.end, (newEnd) {
+        // Even a well-formed table cannot accept an insertion into hidden source.
+        if (edit.range.isCollapsed) return false;
+        return parseComposerTables(
+          newValue.text,
+        ).any((next) => next.start == block.start && next.end == newEnd);
+      });
+      if (!allowed) return oldValue;
     }
     return newValue;
   }

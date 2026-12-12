@@ -551,6 +551,13 @@ final class _ComposerIdentityResolution {
     },
   );
 
+  static Iterable<List<String>> _lookupBatches(List<String> values) sync* {
+    const limit = maximumDiscourseHashtagsPerRequest;
+    for (var offset = 0; offset < values.length; offset += limit) {
+      yield values.skip(offset).take(limit).toList(growable: false);
+    }
+  }
+
   Future<void> _resolveHashtags(Set<String> refs) async {
     if (!isCurrent) return;
     final ask = [
@@ -560,16 +567,8 @@ final class _ComposerIdentityResolution {
     if (ask.isEmpty) return;
     final requested = ask.toSet();
     try {
-      for (
-        var offset = 0;
-        offset < ask.length;
-        offset += maximumDiscourseHashtagsPerRequest
-      ) {
+      for (final batch in _lookupBatches(ask)) {
         if (!isCurrent) return;
-        final batch = ask
-            .skip(offset)
-            .take(maximumDiscourseHashtagsPerRequest)
-            .toList(growable: false);
         try {
           final found = await _run(
             (credential) => _lookups.lookupHashtags(
@@ -608,16 +607,8 @@ final class _ComposerIdentityResolution {
     ];
     if (ask.isEmpty) return;
     try {
-      for (
-        var offset = 0;
-        offset < ask.length;
-        offset += maximumDiscourseHashtagsPerRequest
-      ) {
+      for (final batch in _lookupBatches(ask)) {
         if (!isCurrent) return;
-        final batch = ask
-            .skip(offset)
-            .take(maximumDiscourseHashtagsPerRequest)
-            .toList(growable: false);
         try {
           final real = await _run(
             (credential) => _lookups.checkMentions(

@@ -21,28 +21,22 @@ class DEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const radius = DRadius.panel;
     final resolvedPadding =
         _usesDefaultPadding && MediaQuery.sizeOf(context).width >= 768
         ? const EdgeInsets.all(48)
         : padding;
-    return CustomPaint(
-      foregroundPainter: null,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: null,
-          gradient: null,
-          borderRadius: BorderRadius.circular(radius),
-        ),
-        child: Padding(
-          padding: resolvedPadding.add(const EdgeInsets.all(0)),
-          child: SizedBox(
-            width: double.infinity,
-            child: DefaultTextStyle.merge(
-              textAlign: TextAlign.center,
-              style: _textStyle(context),
-              child: _Stack(spacing: 24, children: children),
-            ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(DRadius.panel),
+      ),
+      child: Padding(
+        padding: resolvedPadding,
+        child: SizedBox(
+          width: double.infinity,
+          child: DefaultTextStyle.merge(
+            textAlign: TextAlign.center,
+            style: _textStyle(context),
+            child: _Stack(spacing: 24, children: children),
           ),
         ),
       ),

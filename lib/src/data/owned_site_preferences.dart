@@ -246,33 +246,48 @@ Object _preferenceOwner(String site) =>
 bool _ownsPreference(String site, Object owner) =>
     identical(_ownedPreferenceOwners[site], owner);
 
-String _encodeOwnedPreference(String id, SitePreferenceIdentity identity) =>
-    '$_ownedPreferencePrefix${base64Url.encode(utf8.encode(jsonEncode([id, identity.scope.name, identity.siteUrl, identity.account ?? identity.itemName]))).replaceAll('=', '')}';
+String _encodeOwnedPreference(String id, SitePreferenceIdentity identity) {
+  final tuple = jsonEncode([
+    id,
+    identity.scope.name,
+    identity.siteUrl,
+    identity.account ?? identity.itemName,
+  ]);
+  final encoded = base64Url.encode(utf8.encode(tuple)).replaceAll('=', '');
+  return '$_ownedPreferencePrefix$encoded';
+}
 
 SitePreferenceIdentity? _ownedPreferenceIdentity(String key) {
   if (!key.startsWith(_ownedPreferencePrefix)) return null;
+
+  SitePreferenceIdentity? canonical(
+    String id,
+    SitePreferenceIdentity identity,
+  ) => _encodeOwnedPreference(id, identity) == key ? identity : null;
+
   try {
     final encoded = key.substring(_ownedPreferencePrefix.length);
     final tuple = jsonDecode(
       utf8.decode(base64Url.decode(base64Url.normalize(encoded))),
     );
-    if (tuple is! List || tuple.length != 4) return null;
-    if (tuple case [String id, 'site', String site, null]) {
-      final identity = SitePreferenceIdentity.site(site);
-      return _encodeOwnedPreference(id, identity) == key ? identity : null;
-    }
-    if (tuple case [String id, 'account', String site, String account]) {
-      final identity = SitePreferenceIdentity.account(site, account);
-      return _encodeOwnedPreference(id, identity) == key ? identity : null;
-    }
-    if (tuple case [String id, 'namedItem', String site, String itemName]) {
-      final identity = SitePreferenceIdentity.namedItem(site, itemName);
-      return _encodeOwnedPreference(id, identity) == key ? identity : null;
-    }
+    return switch (tuple) {
+      [String id, 'site', String site, null] => canonical(
+        id,
+        SitePreferenceIdentity.site(site),
+      ),
+      [String id, 'account', String site, String account] => canonical(
+        id,
+        SitePreferenceIdentity.account(site, account),
+      ),
+      [String id, 'namedItem', String site, String name] => canonical(
+        id,
+        SitePreferenceIdentity.namedItem(site, name),
+      ),
+      _ => null,
+    };
   } on FormatException {
     return null;
   }
-  return null;
 }
 
 @PreferenceStorage.adapter(

@@ -8,28 +8,17 @@ import 'package:shared_preferences_platform_interface/types.dart';
 
 import '../foundation/private_file_document.dart';
 
-/// The name `shared_preferences_linux` gave the preferences file inside the
-/// application support directory. Keeping it carries earlier builds' data over.
+/// Keep the filename used by `shared_preferences_linux` for existing installs.
 File linuxPreferencesFile(Directory support) =>
     File('${support.path}/shared_preferences.json');
 
-/// Keeps `SharedPreferences` on Linux in the file and format
-/// `shared_preferences_linux` used — one JSON object of `flutter.`-prefixed
-/// keys — but commits every change the way private documents are committed.
+/// Keeps the plugin's JSON format and `flutter.` key prefix. Every mutation
+/// rereads the file under a cross-process lock, then atomically replaces it
+/// with an owner-only file. This protects other processes' edits and leaves
+/// the previous document intact if a save is interrupted.
 ///
-/// The plugin rewrote the whole file in place from its own cache on each save.
-/// A save cut short by a full disk, a kill, or a power cut left a truncated
-/// document it could never decode again, so every later launch failed to load
-/// the saved sites, and a zero-length one read as no preferences at all. A
-/// second process also wrote its stale cache over the first one's keys. Here
-/// each set, remove, and clear is a read-modify-write of the document on disk,
-/// staged to an owner-only file and renamed over it under the cross-process
-/// lock: an interrupted save leaves the previous document, and a process only
-/// changes the keys it writes.
-///
-/// A document that still cannot be decoded, such as one the plugin tore, is set
-/// aside beside the file, reported once, and read as empty, so the app starts
-/// instead of refusing to on every launch.
+/// A damaged document is set aside, reported once and read as empty so the
+/// app can still start.
 final class LinuxPreferencesStore extends SharedPreferencesStorePlatform {
   LinuxPreferencesStore({required this._file});
 
@@ -45,11 +34,8 @@ final class LinuxPreferencesStore extends SharedPreferencesStorePlatform {
   final PrivateFileResolver _file;
   Future<File>? _location;
 
-  /// The last document text this store decoded or encoded, with the
-  /// preferences it holds. Every save reads the file again under the lock and
-  /// encodes it before and after its change; tab anchors alone save twice a
-  /// second while a list scrolls. A text or preferences equal to these are
-  /// answered from here, which leaves one encoding per save, as the plugin had.
+  /// Cache the last document in both forms. Frequent tab anchor saves can
+  /// reuse the unchanged input when comparing it to the updated document.
   ({String text, Map<String, Object> preferences})? _known;
 
   late final PrivateFileDocument<Map<String, Object>> _document =
@@ -113,8 +99,7 @@ final class LinuxPreferencesStore extends SharedPreferencesStorePlatform {
             : Set.unmodifiable(filter.allowList!),
       );
 
-  /// Answers false rather than throwing, as the plugin did: callers already
-  /// turn a refused save into their own report.
+  /// Callers expect the plugin's `false` result for refused saves.
   Future<bool> _commit(
     void Function(Map<String, Object> preferences) change,
   ) async {
@@ -152,8 +137,7 @@ final class LinuxPreferencesStore extends SharedPreferencesStorePlatform {
       key.startsWith(filter.prefix) &&
       (filter.allowList?.contains(key) ?? true);
 
-  /// A value `SharedPreferences` cannot hold is dropped rather than handed to
-  /// a getter that would throw on it; nothing this API writes produces one.
+  /// Discard unsupported values before a typed preferences getter sees them.
   Map<String, Object> _decode(String text) {
     final known = _known;
     if (known != null && known.text == text) return Map.of(known.preferences);
@@ -180,8 +164,7 @@ final class LinuxPreferencesStore extends SharedPreferencesStorePlatform {
     return text;
   }
 
-  /// Identity, not equality: `1 == 1.0`, yet the two are saved differently.
-  /// Copies of one decoded document share their values, so they still match.
+  /// Identity distinguishes `1` from `1.0` while matching shared list values.
   static bool _holdSameValues(Map<String, Object> a, Map<String, Object> b) =>
       a.length == b.length &&
       a.entries.every((entry) => identical(b[entry.key], entry.value));

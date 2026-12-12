@@ -6,6 +6,7 @@ import 'package:csslib/visitor.dart';
 import 'package:flutter/foundation.dart';
 import 'package:html/parser.dart' as html;
 
+import '../models/json.dart';
 import '../models/site_appearance.dart';
 
 /// Finds the selected parent theme's common stylesheet in a Discourse page.
@@ -90,12 +91,12 @@ SiteAppearanceSelection? resolveSiteAppearanceSelection({
   required Object? site,
   Object? user,
 }) {
-  final siteMap = _stringMap(site);
+  final siteMap = jsonObjectFields(site);
   if (siteMap == null) return null;
 
   final themes = <_ThemeChoice>[];
-  for (final value in _objectList(siteMap['user_themes'])) {
-    final json = _stringMap(value);
+  for (final value in jsonArray(siteMap['user_themes'])) {
+    final json = jsonObjectFields(value);
     final id = _jsonInt(json?['theme_id']);
     if (json == null || id == null) continue;
     themes.add(
@@ -111,7 +112,7 @@ SiteAppearanceSelection? resolveSiteAppearanceSelection({
   if (themes.isEmpty) return null;
 
   final userOptions = _userOptions(user);
-  final requestedThemeId = _objectList(
+  final requestedThemeId = jsonArray(
     userOptions?['theme_ids'],
   ).map(_jsonInt).whereType<int>().firstOrNull;
   final defaultTheme = themes.where((theme) => theme.isDefault).firstOrNull;
@@ -121,8 +122,8 @@ SiteAppearanceSelection? resolveSiteAppearanceSelection({
       themes.first;
 
   final schemes = <int, _SchemeChoice>{};
-  for (final value in _objectList(siteMap['user_color_schemes'])) {
-    final json = _stringMap(value);
+  for (final value in jsonArray(siteMap['user_color_schemes'])) {
+    final json = jsonObjectFields(value);
     final id = _jsonInt(json?['id']);
     if (json == null || id == null) continue;
     schemes[id] = _SchemeChoice(themeId: _jsonInt(json['theme_id']));
@@ -174,23 +175,11 @@ SiteAppearanceSelection? resolveSiteAppearanceSelection({
 }
 
 Map<String, Object?>? _userOptions(Object? value) {
-  final root = _stringMap(value);
+  final root = jsonObjectFields(value);
   if (root == null) return null;
-  final nestedUser = _stringMap(root['user']);
-  return _stringMap(nestedUser?['user_option'] ?? root['user_option']);
+  final nestedUser = jsonObjectFields(root['user']);
+  return jsonObjectFields(nestedUser?['user_option'] ?? root['user_option']);
 }
-
-Map<String, Object?>? _stringMap(Object? value) {
-  if (value is! Map) return null;
-  try {
-    return Map<String, Object?>.from(value);
-  } on Object {
-    return null;
-  }
-}
-
-List<Object?> _objectList(Object? value) =>
-    value is List ? List<Object?>.from(value) : const [];
 
 int? _jsonInt(Object? value) => switch (value) {
   int() => value,
@@ -483,11 +472,13 @@ int? _avatarSelectorSpecificity(Selector selector) {
   return 100 + (hasImageElement ? 1 : 0);
 }
 
+final _cssComment = RegExp(r'/\*.*?\*/', dotAll: true);
+
+String _normalizedCssValue(String source) =>
+    source.replaceAll(_cssComment, '').trim().toLowerCase();
+
 AvatarBorderRadius? _parseAvatarBorderRadius(String source) {
-  final value = source
-      .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '')
-      .trim()
-      .toLowerCase();
+  final value = _normalizedCssValue(source);
   if (value.length > 512) return null;
   final percent = RegExp(r'^\+?(?:\d+(?:\.\d*)?|\.\d+)%$').firstMatch(value);
   if (percent != null) {
@@ -851,10 +842,7 @@ int? _topLevelComma(String source) {
 }
 
 Color? _parseColor(String source) {
-  final value = source
-      .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '')
-      .trim()
-      .toLowerCase();
+  final value = _normalizedCssValue(source);
   final named = _namedColors[value];
   if (named != null) return named;
 
@@ -882,10 +870,7 @@ Color? _parseColor(String source) {
 }
 
 double? _parseCssLength(String source) {
-  final value = source
-      .replaceAll(RegExp(r'/\*.*?\*/', dotAll: true), '')
-      .trim()
-      .toLowerCase();
+  final value = _normalizedCssValue(source);
   if (value.length > 512) return null;
   final result = _CssLengthParser(value).parse();
   if (result == null ||
@@ -1008,30 +993,20 @@ final class _CssLengthParser {
     if (_consume('+')) return _factor(depth + 1);
     if (_consume('-')) return _factor(depth + 1)?.negate();
 
-    if (_consume('calc')) {
-      _skipWhitespace();
-      if (!_consume('(')) return null;
-      final result = _sum(depth + 1);
-      _skipWhitespace();
-      return result != null && _consume(')') ? result : null;
-    }
-    if (_consume('(')) {
-      final result = _sum(depth + 1);
-      _skipWhitespace();
-      return result != null && _consume(')') ? result : null;
-    }
-    return _number();
+    final calc = _consume('calc');
+    if (calc) _skipWhitespace();
+    if (!_consume('(')) return calc ? null : _number();
+    final result = _sum(depth + 1);
+    _skipWhitespace();
+    return result != null && _consume(')') ? result : null;
   }
 
-  /// Advances over a run of digits and answers whether there was one.
   bool _consumeDigits() {
-    var sawDigit = false;
-    while (true) {
-      final character = _peek();
-      if (character == null || !_isDigit(character)) return sawDigit;
-      sawDigit = true;
+    final start = _index;
+    while (_index < source.length && _isDigit(source[_index])) {
       _index++;
     }
+    return _index > start;
   }
 
   _CssNumeric? _number() {
@@ -1049,14 +1024,8 @@ final class _CssLengthParser {
     final amount = double.tryParse(source.substring(start, _index));
     if (amount == null || !amount.isFinite) return null;
     final unitStart = _index;
-    while (true) {
-      final character = _peek();
-      if (character == null) break;
-      if (_isAsciiLetter(character)) {
-        _index++;
-      } else {
-        break;
-      }
+    while (_index < source.length && _isAsciiLetter(source[_index])) {
+      _index++;
     }
     final unit = source.substring(unitStart, _index);
     return switch (unit) {
@@ -1078,14 +1047,8 @@ final class _CssLengthParser {
   String? _peek() => _index < source.length ? source[_index] : null;
 
   void _skipWhitespace() {
-    while (true) {
-      final character = _peek();
-      if (character == null) return;
-      if (character.trim().isEmpty) {
-        _index++;
-      } else {
-        return;
-      }
+    while (_index < source.length && source[_index].trim().isEmpty) {
+      _index++;
     }
   }
 
@@ -1123,40 +1086,16 @@ const Map<String, Color> _namedColors = {
 };
 
 Color? _hexColor(String value) {
-  int? pair(String digits) => int.tryParse(digits, radix: 16);
-  return switch (value.length) {
-    3 => switch ((pair(value[0] * 2), pair(value[1] * 2), pair(value[2] * 2))) {
-      (final r?, final g?, final b?) => Color.fromARGB(255, r, g, b),
-      _ => null,
-    },
-    4 => switch ((
-      pair(value[0] * 2),
-      pair(value[1] * 2),
-      pair(value[2] * 2),
-      pair(value[3] * 2),
-    )) {
-      (final r?, final g?, final b?, final a?) => Color.fromARGB(a, r, g, b),
-      _ => null,
-    },
-    6 => switch ((
-      pair(value.substring(0, 2)),
-      pair(value.substring(2, 4)),
-      pair(value.substring(4, 6)),
-    )) {
-      (final r?, final g?, final b?) => Color.fromARGB(255, r, g, b),
-      _ => null,
-    },
-    8 => switch ((
-      pair(value.substring(0, 2)),
-      pair(value.substring(2, 4)),
-      pair(value.substring(4, 6)),
-      pair(value.substring(6, 8)),
-    )) {
-      (final r?, final g?, final b?, final a?) => Color.fromARGB(a, r, g, b),
-      _ => null,
-    },
-    _ => null,
-  };
+  if (value.length == 3 || value.length == 4) {
+    value = value.split('').map((digit) => digit * 2).join();
+  }
+  if (value.length != 6 && value.length != 8) return null;
+  // CSS puts alpha last, Flutter puts it first.
+  final rgb = int.parse(value.substring(0, 6), radix: 16);
+  final alpha = value.length == 8
+      ? int.parse(value.substring(6), radix: 16)
+      : 255;
+  return Color((alpha << 24) | rgb);
 }
 
 Color? _rgbColor(String source) {

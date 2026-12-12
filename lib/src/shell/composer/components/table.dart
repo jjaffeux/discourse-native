@@ -127,18 +127,12 @@ final class _TableProjection
 
   @override
   void remove(BuildContext context, ComposerEditorHost editor) {
-    if (!editor.isCurrent || !editor.isEditing) return;
-    final current = editor.value;
-    if (end > current.text.length ||
-        current.text.substring(start, end) != source) {
-      return;
-    }
-    editor.commitText(
-      expectedText: current.text,
-      value: TextEditingValue(
-        text: current.text.replaceRange(start, end, ''),
-        selection: TextSelection.collapsed(offset: start),
-      ),
+    replaceComponentSource(
+      editor,
+      start: start,
+      end: end,
+      expectedSource: source,
+      replacement: '',
     );
   }
 }

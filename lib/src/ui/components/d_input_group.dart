@@ -17,7 +17,6 @@ import 'd_composer_dock.dart';
 import 'd_input.dart';
 import 'd_kbd.dart';
 import 'd_scroll_area.dart';
-import 'd_textarea.dart';
 
 /// Search uses a recessed capsule; quiet matches the editable sidebar pill.
 /// Composer supplies a one-line editor and tools. Sheet composer aligns both
@@ -459,7 +458,8 @@ class _DInputGroupState extends State<DInputGroup> {
                         )
                       : search && !widget.borderless
                       ? _SearchInputSurfaceDecoration(dark: dark)
-                      : _InputGroupSurfaceDecoration(
+                      : DInputSurfaceDecoration(
+                          padding: EdgeInsets.zero,
                           backgroundColor: widget.borderless
                               ? Colors.transparent
                               : tokens.buttonTheme.outline.background,
@@ -928,91 +928,6 @@ class _DInputGroupControlState extends State<DInputGroupControl> {
         ),
       ),
     );
-  }
-}
-
-class _InputGroupSurfaceDecoration extends Decoration {
-  const _InputGroupSurfaceDecoration({
-    required this.backgroundColor,
-    required this.borderColor,
-    required this.borderRadius,
-    required this.joinedAxis,
-    required this.omitLeadingBorder,
-  });
-
-  final Color backgroundColor;
-  final Color borderColor;
-  final BorderRadius borderRadius;
-  final Axis? joinedAxis;
-  final bool omitLeadingBorder;
-
-  @override
-  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
-      _InputGroupSurfacePainter(this);
-
-  @override
-  Decoration? lerpFrom(Decoration? a, double t) =>
-      a is _InputGroupSurfaceDecoration
-      ? _InputGroupSurfaceDecoration(
-          backgroundColor: Color.lerp(a.backgroundColor, backgroundColor, t)!,
-          borderColor: Color.lerp(a.borderColor, borderColor, t)!,
-          borderRadius: BorderRadius.lerp(a.borderRadius, borderRadius, t)!,
-          joinedAxis: t < .5 ? a.joinedAxis : joinedAxis,
-          omitLeadingBorder: t < .5 ? a.omitLeadingBorder : omitLeadingBorder,
-        )
-      : super.lerpFrom(a, t);
-
-  @override
-  Decoration? lerpTo(Decoration? b, double t) =>
-      b is _InputGroupSurfaceDecoration
-      ? b.lerpFrom(this, t)
-      : super.lerpTo(b, t);
-}
-
-class _InputGroupSurfacePainter extends BoxPainter {
-  const _InputGroupSurfacePainter(this.decoration);
-  final _InputGroupSurfaceDecoration decoration;
-
-  @override
-  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
-    final rect = offset & configuration.size!;
-    final rrect = decoration.borderRadius.toRRect(rect);
-    canvas.drawRRect(rrect, Paint()..color = decoration.backgroundColor);
-    final outline = rrect.deflate(.5);
-    final borderPaint = Paint()
-      ..color = decoration.borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    if (!decoration.omitLeadingBorder || decoration.joinedAxis == null) {
-      canvas.drawRRect(outline, borderPaint);
-      return;
-    }
-    final direction = configuration.textDirection ?? TextDirection.ltr;
-    final clip = switch (decoration.joinedAxis!) {
-      Axis.vertical => Rect.fromLTRB(
-        rect.left - 1,
-        rect.top + 1.01,
-        rect.right + 1,
-        rect.bottom + 1,
-      ),
-      Axis.horizontal when direction == TextDirection.rtl => Rect.fromLTRB(
-        rect.left - 1,
-        rect.top - 1,
-        rect.right - 1.01,
-        rect.bottom + 1,
-      ),
-      Axis.horizontal => Rect.fromLTRB(
-        rect.left + 1.01,
-        rect.top - 1,
-        rect.right + 1,
-        rect.bottom + 1,
-      ),
-    };
-    canvas
-      ..save()
-      ..clipRect(clip)
-      ..drawRRect(outline, borderPaint)
-      ..restore();
   }
 }
 

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,7 +12,6 @@ import 'preference_storage_scope.dart';
 import 'scalar_preference_repository.dart';
 import 'serial_operation_queue.dart';
 import 'site_preference_keys.dart';
-
 import 'stored_forum_base.dart';
 
 final class ForumSettingsStore {
@@ -52,12 +50,8 @@ final class ForumSettingsStore {
 
   void _trackThemeLibrary() => themesKeys.track(
     this,
-    (store, sites) => store._retireThemeLibrary(sites),
+    (store, sites) => store.forgetThemes(sites).ignore(),
   );
-
-  void _retireThemeLibrary(ForgottenSites sites) {
-    unawaited(forgetThemes(sites).catchError((Object _, StackTrace _) {}));
-  }
 
   static String themeModeKey(String siteUrl) =>
       themeModeKeys.of(requireStoredForumBase(siteUrl));
@@ -67,11 +61,8 @@ final class ForumSettingsStore {
 
   static const appearanceKey = 'discourse_native.appearance';
 
-  /// The font and effects every forum shares. Before anything is stored they
-  /// come from what [sites] chose when both were per forum: the first site,
-  /// in order, with a font of its own gives the font, and the first showing a
-  /// saved theme with effects gives the effects. That is stored at once, so
-  /// the forums' own documents are consulted only this one time.
+  /// On first load, migrate the first custom font and first active theme
+  /// effects in [sites] order. They may come from different forums.
   Future<SharedAppearance> loadAppearance({
     Iterable<String> sites = const [],
   }) => _operations.run(
@@ -85,16 +76,15 @@ final class ForumSettingsStore {
             jsonDecode(raw) as Map<String, dynamic>,
           );
         }
-      } catch (error) {
-        // Unreadable is not absent: adopting would replace a stored choice.
-
+      } catch (_) {
+        // Avoid overwriting a stored choice when the read failed.
         return SharedAppearance.defaults;
       }
       final adopted = await _adoptAppearance(sites);
       try {
         await _writeAppearance(adopted);
       } catch (_) {
-        // Reported by the write; the adopted values still apply this session.
+        // Keep the adopted values for this session and retry on the next load.
       }
       return adopted;
     },
@@ -107,15 +97,8 @@ final class ForumSettingsStore {
   );
 
   Future<void> _writeAppearance(SharedAppearance value) async {
-    try {
-      if (!await _persistence.write(
-        appearanceKey,
-        jsonEncode(value.toJson()),
-      )) {
-        throw StateError('Could not save the appearance.');
-      }
-    } catch (error) {
-      rethrow;
+    if (!await _persistence.write(appearanceKey, jsonEncode(value.toJson()))) {
+      throw StateError('Could not save the appearance.');
     }
   }
 
@@ -133,7 +116,7 @@ final class ForumSettingsStore {
         );
         if (raw == null) continue;
         json = jsonDecode(raw) as Map<String, dynamic>;
-      } catch (error) {
+      } catch (_) {
         continue;
       }
       final own = ForumFont.fromName(json['font']);
@@ -147,7 +130,7 @@ final class ForumSettingsStore {
             ?.toAccentTint()
             .copyWith(strength: 0);
         if (background != null && !background.isPlain) effects ??= background;
-      } on FormatException catch (_) {
+      } on FormatException {
         // A damaged document still gave its font.
       }
     }
@@ -213,7 +196,7 @@ final class ForumSettingsStore {
         while (library == null) {
           try {
             library = await _readThemeLibrary();
-          } catch (error) {
+          } catch (_) {
             if (--attempts == 0) return _themeLibrary;
           }
         }
@@ -228,7 +211,7 @@ final class ForumSettingsStore {
           // Keep the legacy document until the whole migration is durable.
           try {
             await _writeThemeLibrary(migrated);
-          } catch (error) {
+          } catch (_) {
             // Keep showing the legacy choice and retry migration next load.
             _themeLibrary = migrated;
           }
@@ -254,18 +237,14 @@ final class ForumSettingsStore {
     key: themeLibraryKey,
     operation: () async {
       final site = requireStoredForumBase(siteUrl);
-      try {
-        final library = await _migrateThemes(await _readThemeLibrary(), site);
-        await _writeThemeLibrary(
-          library.update(
-            site,
-            value,
-            previous: previous ?? library.forSite(site),
-          ),
-        );
-      } catch (error) {
-        rethrow;
-      }
+      final library = await _migrateThemes(await _readThemeLibrary(), site);
+      await _writeThemeLibrary(
+        library.update(
+          site,
+          value,
+          previous: previous ?? library.forSite(site),
+        ),
+      );
     },
   );
 
@@ -317,7 +296,7 @@ final class ForumSettingsStore {
             (mode) => mode.name == stored,
             orElse: () => AppThemeMode.system,
           );
-        } catch (error) {
+        } catch (_) {
           return initialMode;
         }
       },
@@ -345,9 +324,7 @@ final class ForumSettingsStore {
 
   Future<void> _persist(String key, AppThemeMode mode) async {
     try {
-      if (!await _persistence.write(key, mode.name)) {
-        throw StateError('Could not persist the forum theme mode.');
-      }
+      await _persistence.write(key, mode.name);
     } catch (_) {}
   }
 }

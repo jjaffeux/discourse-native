@@ -294,12 +294,7 @@ final class _VoiceCallSession {
         localUserId: userId,
         sendSignal: (recipientId, event) async {
           if (!mediaIsCurrent()) return;
-
-          try {
-            await signalBatcher.send(recipientId, event);
-          } catch (error) {
-            rethrow;
-          }
+          await signalBatcher.send(recipientId, event);
         },
         refreshLiveKitCredentials: () async {
           final fallback = response.livekit;
@@ -600,7 +595,7 @@ final class _VoiceCallSession {
         (room) => room.withParticipants([
           for (final participant in room.participants)
             participant.id == userId
-                ? VoiceController._participantWithIdleState(participant, state)
+                ? participant._withState(idleState: state)
                 : participant,
         ]),
       );

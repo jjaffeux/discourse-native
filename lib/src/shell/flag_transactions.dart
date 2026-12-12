@@ -19,6 +19,18 @@ final class FlagSiteContext {
   final bool connected;
   final SitePostActionCatalog catalog;
   final int minimumMessageLength;
+
+  String? _messageError(String? message) {
+    if (message == null) return null;
+    if (message.length >= minimumMessageLength &&
+        message.length <= PostFlagType.maximumMessageLength) {
+      return null;
+    }
+    return appL10n.yourMessageMustBeBetweenAndCharacters(
+      minimumMessageLength.toString(),
+      PostFlagType.maximumMessageLength.toString(),
+    );
+  }
 }
 
 final class FlagTransactions implements SiteScopedState {
@@ -120,13 +132,9 @@ final class FlagTransactions implements SiteScopedState {
     if (_disposed) return _obsolete;
     final context = siteContextFor(siteUrl);
     final held = store.read<Post>(siteUrl, post.id);
-    PostFlagType? currentType;
-    for (final type in context.catalog.postFlags) {
-      if (type.id == flagType.id) {
-        currentType = type;
-        break;
-      }
-    }
+    final currentType = context.catalog.postFlags
+        .where((type) => type.id == flagType.id)
+        .firstOrNull;
     if (!context.connected) {
       return const WriteException(WriteFailure.forbidden).message;
     }
@@ -142,15 +150,7 @@ final class FlagTransactions implements SiteScopedState {
     }
 
     final submittedMessage = currentType.requireMessage ? message ?? '' : null;
-    final length = submittedMessage?.length ?? 0;
-    final minimum = context.minimumMessageLength;
-    if (currentType.requireMessage &&
-        (length < minimum || length > PostFlagType.maximumMessageLength)) {
-      return appL10n.yourMessageMustBeBetweenAndCharacters(
-        (minimum).toString(),
-        (PostFlagType.maximumMessageLength).toString(),
-      );
-    }
+    if (context._messageError(submittedMessage) case final error?) return error;
 
     final account = _session(siteUrl);
     final lease = account.lease;
@@ -166,13 +166,13 @@ final class FlagTransactions implements SiteScopedState {
       if (credential.failure case final failure?) return failure.message;
 
       try {
-        final flagActionTypeId = currentType.id;
-        final fresh = await credential.request!.run(
+        final request = credential.request!;
+        final fresh = await request.run(
           () => createPostFlag(
             siteUrl: siteUrl,
-            apiKey: credential.request!.apiKey!,
+            apiKey: request.apiKey!,
             postId: held.id,
-            postActionTypeId: flagActionTypeId,
+            postActionTypeId: currentType.id,
             message: submittedMessage,
           ),
         );
@@ -225,15 +225,7 @@ final class FlagTransactions implements SiteScopedState {
     }
 
     final submittedMessage = currentType.requireMessage ? message ?? '' : null;
-    final length = submittedMessage?.length ?? 0;
-    final minimum = context.minimumMessageLength;
-    if (currentType.requireMessage &&
-        (length < minimum || length > PostFlagType.maximumMessageLength)) {
-      return appL10n.yourMessageMustBeBetweenAndCharacters(
-        (minimum).toString(),
-        (PostFlagType.maximumMessageLength).toString(),
-      );
-    }
+    if (context._messageError(submittedMessage) case final error?) return error;
 
     final account = _session(siteUrl);
     final key = held.id;
@@ -252,10 +244,11 @@ final class FlagTransactions implements SiteScopedState {
       if (credential.failure case final failure?) return failure.message;
 
       try {
-        await credential.request!.run(
+        final request = credential.request!;
+        await request.run(
           () => createTopicFlag(
             siteUrl: siteUrl,
-            apiKey: credential.request!.apiKey!,
+            apiKey: request.apiKey!,
             topicId: held.id,
             postActionTypeId: currentType.id,
             message: submittedMessage,

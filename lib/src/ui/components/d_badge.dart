@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme/d_icon.dart';
@@ -121,15 +120,8 @@ class DBadge extends StatefulWidget {
 
        onPressed = null;
 
-  /// What is unread in a place, as one chip wherever a place is counted: a
-  /// place's count in a phone's bar, notifications' among them, and chat's on
-  /// the sidebar's switch. A pill of the success colour struck into the
-  /// ground, a quarter of it, with a label of the success colour struck
-  /// halfway into the text: at least 17 wide, 16 tall, 4 inside each end, in
-  /// 11/700 tabular figures on a 16 line; on a phone the size of the list's
-  /// counts, at least 20 wide, 20 tall, 7 inside, 12.5/600 on a 20 line.
-  /// Past 99 it says `99+`. The chip keeps the reference text scale as the
-  /// list's counts do; the caller owns visibility and semantics.
+  /// An unread count capped at 99+, with larger type and insets on phones.
+  /// The caller controls visibility and the semantic label.
   DBadge.unreadChip({super.key, required int count, this.semanticLabel})
     : child = Text(
         count > 99 ? '99+' : '$count',
@@ -245,12 +237,11 @@ class DBadge extends StatefulWidget {
 }
 
 class _DBadgeState extends State<DBadge> {
-  final FocusNode _ownedFocusNode = FocusNode(debugLabel: 'DBadge');
-  FocusNode get _focusNode => (_ownedFocusNode);
+  final FocusNode _focusNode = FocusNode(debugLabel: 'DBadge');
 
   @override
   void dispose() {
-    _ownedFocusNode.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -307,7 +298,6 @@ class _DBadgeState extends State<DBadge> {
 
     final compact = widget.size == DBadgeSize.compact;
     final featured = widget.size == DBadgeSize.featured;
-
     final unread = widget.size == DBadgeSize.unread;
     final count =
         widget.size == DBadgeSize.count || widget.size == DBadgeSize.menuCount;
@@ -318,35 +308,31 @@ class _DBadgeState extends State<DBadge> {
     final headerCount = widget.size == DBadgeSize.headerCount;
     final overlay = widget._overlay;
     final control = widget.size == DBadgeSize.control;
-    final fontSize = inline != null
-        ? (inline.baseStyle?.fontSize ?? DiscourseTypography.base) * .93
-        : control
-        ? DControlStyle.fontSize(DControlSize.filter, context: context)
-        : overlay
-        ? 10.0
-        : count
-        ? (touchCount ? 12.5 : 11.5)
-        : chip
-        ? (touchChip ? 12.5 : DiscourseTypography.micro)
-        : unread || headerCount
-        ? DiscourseTypography.micro
-        : DiscourseTypography.xs;
-    final lineHeight = inline != null
-        ? 1.0
-        : control
-        ? DControlStyle.lineHeight(DControlSize.filter, context: context) /
-              fontSize
-        : overlay
-        ? 1.2
-        : count
-        ? (touchCount ? 18 : 16) / fontSize
-        : chip
-        ? (touchChip ? 20 : 16) / fontSize
-        : headerCount
-        ? 17 / fontSize
-        : compact
-        ? 14 / DiscourseTypography.xs
-        : DiscourseTypography.lineHeightCaption;
+    final numeric = overlay || count || chip || headerCount;
+
+    (double, double) typography() {
+      if (inline != null) {
+        final size = inline.baseStyle?.fontSize ?? DiscourseTypography.base;
+        return (size * .93, 1);
+      }
+      if (control) {
+        const size = DControlSize.filter;
+        final font = DControlStyle.fontSize(size, context: context);
+        return (font, DControlStyle.lineHeight(size, context: context) / font);
+      }
+      if (overlay) return (10, 1.2);
+      if (touchCount) return (12.5, 18 / 12.5);
+      if (count) return (11.5, 16 / 11.5);
+      if (touchChip) return (12.5, 20 / 12.5);
+      const micro = DiscourseTypography.micro;
+      const xs = DiscourseTypography.xs;
+      if (chip) return (micro, 16 / micro);
+      if (headerCount) return (micro, 17 / micro);
+      if (compact) return (xs, 14 / xs);
+      return (unread ? micro : xs, DiscourseTypography.lineHeightCaption);
+    }
+
+    final (fontSize, lineHeight) = typography();
     final artworkSize = inline != null
         ? fontSize *
               switch (inline.leadingArtwork) {
@@ -426,7 +412,7 @@ class _DBadgeState extends State<DBadge> {
         ? Color.alphaBlend(tokens.foreground.withValues(alpha: .08), fill)
         : fill;
     final focus = _focused && _enabled;
-    final destructiveRing = (widget.variant == DBadgeVariant.destructive);
+    final destructiveRing = widget.variant == DBadgeVariant.destructive;
     final ringColor = destructiveRing ? tokens.destructive : tokens.focusRing;
     final radius = BorderRadius.circular(
       unread
@@ -435,16 +421,72 @@ class _DBadgeState extends State<DBadge> {
           ? tokens.controlRadius
           : DRadius.pill,
     );
-    final border = (focus
-        ? tokens.focusRing
-        : widget.borderColor ??
-              (control &&
-                      (widget.variant == DBadgeVariant.secondary ||
-                          widget.variant == DBadgeVariant.outline)
-                  ? tokens.buttonTheme.outline.border
-                  : widget.variant == DBadgeVariant.outline
-                  ? tokens.border
-                  : Colors.transparent));
+    Color borderColor() {
+      if (focus) return tokens.focusRing;
+      if (widget.borderColor case final color?) return color;
+      final outline = widget.variant == DBadgeVariant.outline;
+      if (control && (outline || widget.variant == DBadgeVariant.secondary)) {
+        return tokens.buttonTheme.outline.border;
+      }
+      return outline ? tokens.border : Colors.transparent;
+    }
+
+    BoxConstraints constraints() {
+      if (inline != null) return const BoxConstraints();
+      if (overlay) return const BoxConstraints(minWidth: 14, minHeight: 14);
+      if (count || touchChip) return const BoxConstraints(minWidth: 20);
+      if (chip || headerCount) return const BoxConstraints(minWidth: 17);
+      if (unread) return const BoxConstraints(minWidth: 18);
+      if (featured) {
+        final growth = MediaQuery.textScalerOf(context).scale(12) - 12;
+        return BoxConstraints(minHeight: 26 + growth * 1.5);
+      }
+      if (control) {
+        return BoxConstraints(
+          minHeight: DControlStyle.scaledHeight(
+            DControlSize.filter,
+            MediaQuery.textScalerOf(context),
+            context: context,
+          ),
+        );
+      }
+      return BoxConstraints(minHeight: compact ? 16 : 20);
+    }
+
+    EdgeInsetsGeometry padding() {
+      if (inline != null) {
+        return EdgeInsets.symmetric(
+          horizontal: fontSize * .34,
+          vertical: fontSize * .2,
+        );
+      }
+      if (overlay) {
+        return const EdgeInsets.symmetric(horizontal: 3, vertical: 1);
+      }
+      if (count) {
+        return const EdgeInsets.symmetric(horizontal: 7, vertical: 1);
+      }
+      if (chip) return EdgeInsets.symmetric(horizontal: touchChip ? 7 : 4);
+      if (headerCount || compact) {
+        return const EdgeInsets.symmetric(horizontal: 4);
+      }
+      if (unread) {
+        return const EdgeInsets.symmetric(horizontal: 6, vertical: 1);
+      }
+      if (featured) {
+        return const EdgeInsets.symmetric(horizontal: 10, vertical: 1);
+      }
+      if (control) {
+        return const EdgeInsets.symmetric(horizontal: 11, vertical: 1);
+      }
+      return EdgeInsetsDirectional.fromSTEB(
+        widget.leading == null ? 8 : 6,
+        1,
+        widget.trailing == null ? 8 : 6,
+        1,
+      );
+    }
+
     Widget visual = _BadgeHoverTransition(
       hovered: _hovered || (inline?.hovered ?? false),
       builder: (hoverChanged) => AnimatedContainer(
@@ -453,41 +495,12 @@ class _DBadgeState extends State<DBadge> {
             : DMotion.duration(context, const Duration(milliseconds: 150)),
         curve: _transitionCurve,
         clipBehavior: Clip.antiAlias,
-        constraints: BoxConstraints(
-          minWidth: count
-              ? 20
-              : chip
-              ? (touchChip ? 20 : 17)
-              : headerCount
-              ? 17
-              : (overlay ? 14 : (unread ? 18 : 0)),
-          minHeight: inline != null || chip || headerCount
-              ? 0
-              : featured
-              ? 26 + (MediaQuery.textScalerOf(context).scale(12) - 12) * 1.5
-              : control
-              ? DControlStyle.scaledHeight(
-                  DControlSize.filter,
-                  MediaQuery.textScalerOf(context),
-                  context: context,
-                )
-              : overlay
-              ? 14
-              : count
-              ? 0
-              : ((unread) ? 0 : (compact ? 16 : 20)),
-        ),
+        constraints: constraints(),
         decoration: BoxDecoration(
           color: background,
-          border:
-              overlay ||
-                  unread ||
-                  count ||
-                  chip ||
-                  headerCount ||
-                  inline != null
+          border: numeric || unread || inline != null
               ? null
-              : Border.all(color: border),
+              : Border.all(color: borderColor()),
           borderRadius: radius,
         ),
         foregroundDecoration: inline != null
@@ -506,40 +519,7 @@ class _DBadgeState extends State<DBadge> {
                         alpha: destructiveRing ? (dark ? .4 : .2) : .5,
                       ),
               ),
-        // Compact counts keep 12px type with 14px leading inside a 1px border.
-        padding: inline != null
-            ? EdgeInsets.symmetric(
-                horizontal: fontSize * .34,
-                vertical: fontSize * .2,
-              )
-            : overlay
-            ? const EdgeInsets.symmetric(horizontal: 3, vertical: 1)
-            : count
-            ? const EdgeInsets.symmetric(horizontal: 7, vertical: 1)
-            : chip
-            ? EdgeInsets.symmetric(horizontal: touchChip ? 7 : 4)
-            : headerCount
-            ? const EdgeInsets.symmetric(horizontal: 4)
-            : (unread
-                  ? const EdgeInsets.symmetric(horizontal: 6, vertical: 1)
-                  : EdgeInsetsDirectional.fromSTEB(
-                      featured
-                          ? 10
-                          : control
-                          ? 11
-                          : compact
-                          ? 4
-                          : (widget.leading == null ? 8 : 6),
-                      compact ? 0 : 1,
-                      featured
-                          ? 10
-                          : control
-                          ? 11
-                          : compact
-                          ? 4
-                          : (widget.trailing == null ? 8 : 6),
-                      compact ? 0 : 1,
-                    )),
+        padding: padding(),
         child: IconTheme.merge(
           data: IconThemeData(
             size: artworkSize,
@@ -568,7 +548,7 @@ class _DBadgeState extends State<DBadge> {
                           : unread || chip || headerCount
                           ? FontWeight.w700
                           : (control ? FontWeight.w400 : FontWeight.w500),
-                      fontFeatures: overlay || count || chip || headerCount
+                      fontFeatures: numeric
                           ? const [FontFeature.tabularFigures()]
                           : null,
                       letterSpacing: inline == null
@@ -585,7 +565,7 @@ class _DBadgeState extends State<DBadge> {
                     ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: overlay || count || chip || headerCount
+              mainAxisAlignment: numeric
                   ? MainAxisAlignment.center
                   : MainAxisAlignment.start,
               children: [
@@ -624,7 +604,6 @@ class _DBadgeState extends State<DBadge> {
       container: _interactive,
       button: widget._interaction == _BadgeInteraction.action,
       link: widget._interaction == _BadgeInteraction.link,
-      linkUrl: null,
       enabled: _interactive ? _enabled : null,
       focusable: _interactive ? _enabled : null,
       focused: _interactive ? _focusNode.hasFocus : null,
@@ -635,9 +614,7 @@ class _DBadgeState extends State<DBadge> {
           ? _focusNode.requestFocus
           : null,
       label: widget.semanticLabel,
-      value: null,
       liveRegion: false,
-      validationResult: SemanticsValidationResult.none,
       excludeSemantics: widget.semanticLabel != null,
       onTap: _interactive && _enabled ? activate : null,
       child: overlay ? IgnorePointer(child: visual) : visual,
@@ -659,7 +636,6 @@ class _DBadgeState extends State<DBadge> {
         onExit: (_) => setState(() => _hovered = false),
         child: FocusableActionDetector(
           focusNode: _focusNode,
-          autofocus: false,
           enabled: _enabled,
           includeFocusSemantics: false,
           mouseCursor: _enabled

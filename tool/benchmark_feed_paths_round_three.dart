@@ -12,6 +12,8 @@ import 'package:discourse_native/src/plugins/chat/chat_channel_list.dart';
 import 'package:discourse_native/src/plugins/chat/chat_channel_list_preferences.dart';
 import 'package:flutter/foundation.dart';
 
+import 'feed_path_benchmark.dart';
+
 void main() {
   final packets = [
     for (var page = 0; page < 2; page++)
@@ -97,23 +99,23 @@ void main() {
       if (i % 3 != 0) i,
   ];
   final results = {
-    'account_feed_first_page_rows': _measure(
+    'account_feed_first_page_rows': measureFeedPath(
       50000,
       (i) => windows[i % 2].items,
       (i, result) => listEquals(result, packets[i % 2].items),
     ),
-    'filter_muted_tags_on_live_arrival': _measure(35000, (i) {
+    'filter_muted_tags_on_live_arrival': measureFeedPath(35000, (i) {
       final (config, message, _) = cases[i % cases.length];
       return filter.accepts(message, user: user, config: config);
     }, (i, result) => result == cases[i % cases.length].$3),
-    'category_tree_preorder': _measure(
+    'category_tree_preorder': measureFeedPath(
       2500,
       (_) => orderedSidebarCategories(categories, fixedCategoryPositions: true),
       (_, result) => listEquals([
         for (final category in result) category.id,
       ], expectedCategories),
     ),
-    'chat_channel_priority_order': _measure(
+    'chat_channel_priority_order': measureFeedPath(
       2800,
       (_) => projectChatChannelList(
         channels,
@@ -129,28 +131,4 @@ void main() {
   };
   stdout.writeln(jsonEncode(results));
   exit(0);
-}
-
-double _measure<T>(
-  int iterations,
-  T Function(int) run,
-  bool Function(int, T) validate,
-) {
-  final results = List<T?>.filled(iterations, null);
-  final samples = <double>[];
-  for (var batch = 0; batch < 10; batch++) {
-    final stopwatch = Stopwatch()..start();
-    for (var i = 0; i < iterations; i++) {
-      results[i] = run(i);
-    }
-    stopwatch.stop();
-    for (var i = 0; i < iterations; i++) {
-      if (!validate(i, results[i] as T)) throw StateError('Incorrect result');
-    }
-    if (batch >= 3) {
-      samples.add(stopwatch.elapsedMicroseconds / iterations);
-    }
-  }
-  samples.sort();
-  return samples[samples.length ~/ 2];
 }

@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/models/content_route.dart';
@@ -20,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fakes.dart';
+import 'support/view_capture.dart';
 
 const _site = 'https://meta.discourse.org';
 const _config = SiteConfig(taggingEnabled: true, maxCategoryNesting: 4);
@@ -56,27 +56,11 @@ const _titles = [
   'What should we improve next?',
 ];
 
-Future<void> _capture(WidgetTester tester, String name) async {
-  final directory = Platform.environment['RESPONSIVE_FILTER_REVIEW_DIR'];
-  if (directory == null) return;
-  await tester.runAsync(() async {
-    final view = tester.binding.renderViews.first;
-    final builder = ui.SceneBuilder();
-    view.debugLayer!.addToScene(builder);
-    final scene = builder.build();
-    final image = await scene.toImage(
-      view.size.width.round(),
-      view.size.height.round(),
-    );
-    scene.dispose();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    await Directory(directory).create(recursive: true);
-    await File(
-      '$directory/$name.png',
-    ).writeAsBytes(bytes!.buffer.asUint8List());
-    image.dispose();
-  });
-}
+Future<void> _capture(WidgetTester tester, String name) => captureTestView(
+  tester,
+  name,
+  directory: Platform.environment['RESPONSIVE_FILTER_REVIEW_DIR'],
+);
 
 Future<ShellController> _pump(
   WidgetTester tester, {

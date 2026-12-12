@@ -23,6 +23,10 @@ final class ComposerListPolicy implements ComposerSyntaxPolicy {
   final bool embeddedInList;
   final Widget Function(ComposerSyntaxRenderContext, ComposerListItem) render;
   final ComposerComponentEditingHost composer;
+
+  static ComposerListItem itemFor(ComposerSyntaxProjection projection) =>
+      (projection as _ListProjection).item;
+
   @override
   ComposerSyntaxKind get kind => composerListSyntaxKind;
   @override

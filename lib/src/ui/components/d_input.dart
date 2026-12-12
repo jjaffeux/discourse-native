@@ -20,6 +20,8 @@ import '../foundation/touch_target.dart';
 import 'd_button.dart';
 import 'd_label.dart';
 
+part 'd_textarea.dart';
+
 /// A shadcn input with Flutter editing and Form ownership.
 ///
 /// Supply [controller] for full selection/composing control, [value] for a
@@ -38,7 +40,7 @@ import 'd_label.dart';
 /// press there focuses the editor. Multiline form fields use Textarea. Use
 /// [DFileInput] for file selection. [borderless] supports titles and rich
 /// document editing in place, with [style] and [maxLines] controlling wrapping.
-class DInput extends FormField<String> {
+class DInput extends FormField<String> implements _TextInput {
   DInput({
     super.key,
     this.borderless = false,
@@ -78,20 +80,14 @@ class DInput extends FormField<String> {
     this.autofocus = false,
     this.readOnly = false,
     this.obscureText = false,
-
     this.autocorrect = true,
     this.enableSuggestions = true,
-
     this.inputFormatters,
-
     this.maxLength,
     this.maxLengthEnforcement,
-
     this.textDirection,
-
     this.contextMenuBuilder = _contextMenu,
     super.enabled = true,
-
     super.validator,
   }) : assert(maxLines == null || maxLines > 0),
        assert(borderless || maxLines == 1),
@@ -131,8 +127,10 @@ class DInput extends FormField<String> {
   final MouseCursor? mouseCursor;
   final bool onTapAlwaysCalled;
 
+  @override
   final TextEditingController? controller;
   final String? value;
+  @override
   final FocusNode? focusNode;
   final String? labelText, semanticLabel, hintText, helperText, errorText;
   final bool invalid;
@@ -140,7 +138,9 @@ class DInput extends FormField<String> {
   /// Exposes required semantics; the caller supplies the validation rule.
   final bool isRequired;
   final Widget? prefix, suffix;
-  final ValueChanged<String>? onChanged, onSubmitted;
+  @override
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   final VoidCallback? onEditingComplete, onTap;
   final TapRegionCallback? onTapOutside;
 
@@ -176,17 +176,22 @@ class DInput extends FormField<String> {
   FormFieldState<String> createState() => _DInputState();
 }
 
-class _DInputState extends FormFieldState<String> {
+abstract interface class _TextInput implements FormField<String> {
+  TextEditingController? get controller;
+  FocusNode? get focusNode;
+  ValueChanged<String>? get onChanged;
+}
+
+abstract class _TextInputState<T extends _TextInput>
+    extends FormFieldState<String> {
   TextEditingController? _ownedController;
   FocusNode? _ownedFocus;
   DInputGroupControlScope? _group;
-  InputHandwriting? _handwriting;
   late final String _resetValue;
   bool _syncing = false;
-  late final _emptyController = EmptyInputController()
-    ..addListener(_emptyChanged);
-  bool _usingEmptyController = false;
-  DInput get input => widget as DInput;
+
+  T get input => widget as T;
+  String? get _controlledValue => null;
   TextEditingController get _controller =>
       input.controller ?? _ownedController!;
   FocusNode get _focus => input.focusNode ?? _ownedFocus!;
@@ -200,18 +205,10 @@ class _DInputState extends FormFieldState<String> {
     }
     if (input.focusNode == null) _ownedFocus = FocusNode();
     _controller.addListener(_changed);
-    _focus.addListener(_focusChanged);
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-      _handwriting = inputHandwriting..addListener(_handwritingChanged);
-      unawaited(_handwriting!.ensureLoaded());
-    }
+    _focus.addListener(_refresh);
   }
 
-  void _handwritingChanged() {
-    if (mounted) setState(() {});
-  }
-
-  void _focusChanged() {
+  void _refresh() {
     if (mounted) setState(() {});
   }
 
@@ -229,6 +226,97 @@ class _DInputState extends FormFieldState<String> {
     if (!_syncing && _controller.text != value) {
       // Selection and IME-only updates must never write back into the controller.
       super.didChange(_controller.text);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant T oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != input.controller) {
+      final previous = oldWidget.controller ?? _ownedController!;
+      final editingValue = previous.value;
+      previous.removeListener(_changed);
+      if (input.controller == null) {
+        _ownedController = TextEditingController.fromValue(editingValue);
+      } else {
+        _ownedController?.dispose();
+        _ownedController = null;
+      }
+      _controller.addListener(_changed);
+      setValue(_controller.text);
+    }
+
+    final text = _controlledValue;
+    if (text != null && text != _controller.text) {
+      _replace(text);
+      setValue(text);
+    }
+    if (oldWidget.focusNode != input.focusNode) {
+      final previous = oldWidget.focusNode ?? _ownedFocus!;
+      _group?.remove(previous);
+      previous.removeListener(_refresh);
+      _ownedFocus?.dispose();
+      _ownedFocus = input.focusNode == null ? FocusNode() : null;
+      _focus.addListener(_refresh);
+    }
+    if (!input.enabled && oldWidget.enabled && _focus.hasFocus) {
+      _focus.unfocus();
+    }
+  }
+
+  void _replace(String text) {
+    _syncing = true;
+    try {
+      _controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  @override
+  void didChange(String? value) {
+    super.didChange(value);
+    final text = value ?? '';
+    if (_controller.text != text) _replace(text);
+  }
+
+  @override
+  void reset() {
+    _replace(_resetValue);
+    super.reset();
+    setValue(_resetValue);
+    input.onChanged?.call(_resetValue);
+  }
+
+  @override
+  void dispose() {
+    _group?.remove(_focus);
+    _controller.removeListener(_changed);
+    _focus.removeListener(_refresh);
+    _ownedController?.dispose();
+    _ownedFocus?.dispose();
+    super.dispose();
+  }
+}
+
+class _DInputState extends _TextInputState<DInput> {
+  InputHandwriting? _handwriting;
+  late final _emptyController = EmptyInputController()
+    ..addListener(_emptyChanged);
+  bool _usingEmptyController = false;
+
+  @override
+  String? get _controlledValue => input.value;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      _handwriting = inputHandwriting..addListener(_refresh);
+      unawaited(_handwriting!.ensureLoaded());
     }
   }
 
@@ -258,69 +346,9 @@ class _DInputState extends FormFieldState<String> {
   }
 
   @override
-  void didUpdateWidget(covariant DInput oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != input.controller) {
-      final previous = oldWidget.controller ?? _ownedController!;
-      final editingValue = previous.value;
-      previous.removeListener(_changed);
-      if (input.controller == null) {
-        _ownedController = TextEditingController.fromValue(editingValue);
-      } else {
-        _ownedController?.dispose();
-        _ownedController = null;
-      }
-      _controller.addListener(_changed);
-      setValue(_controller.text);
-    }
-    if (input.value != null && input.value != _controller.text) {
-      _replace(input.value!);
-      setValue(input.value);
-    }
-    if (oldWidget.focusNode != input.focusNode) {
-      _group?.remove(oldWidget.focusNode ?? _ownedFocus!);
-      (oldWidget.focusNode ?? _ownedFocus!).removeListener(_focusChanged);
-      _ownedFocus?.dispose();
-      _ownedFocus = input.focusNode == null ? FocusNode() : null;
-      _focus.addListener(_focusChanged);
-    }
-    if (!input.enabled && oldWidget.enabled && _focus.hasFocus) {
-      _focus.unfocus();
-    }
-  }
-
-  void _replace(String text) {
-    _syncing = true;
-    _controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-    _syncing = false;
-  }
-
-  @override
-  void didChange(String? value) {
-    super.didChange(value);
-    if (_controller.text != (value ?? '')) _replace(value ?? '');
-  }
-
-  @override
-  void reset() {
-    _replace(_resetValue);
-    super.reset();
-    setValue(_resetValue);
-    input.onChanged?.call(_resetValue);
-  }
-
-  @override
   void dispose() {
-    _group?.remove(_focus);
-    _handwriting?.removeListener(_handwritingChanged);
-    _controller.removeListener(_changed);
-    _focus.removeListener(_focusChanged);
-    _ownedController?.dispose();
+    _handwriting?.removeListener(_refresh);
     _emptyController.dispose();
-    _ownedFocus?.dispose();
     super.dispose();
   }
 
@@ -333,7 +361,6 @@ class _DInputState extends FormFieldState<String> {
     }
     final direction = input.textDirection ?? Directionality.of(context);
     final start = direction == TextDirection.ltr ? -1.0 : 1.0;
-    final horizontal = (start);
     return Stack(
       children: [
         if (_usingEmptyController && input.hintText != null)
@@ -341,7 +368,7 @@ class _DInputState extends FormFieldState<String> {
             child: IgnorePointer(
               child: ExcludeSemantics(
                 child: Align(
-                  alignment: Alignment(horizontal, input.borderless ? -1 : 0),
+                  alignment: Alignment(start, input.borderless ? -1 : 0),
                   child: Text(
                     input.hintText!,
                     style: hintStyle,
@@ -488,7 +515,6 @@ class _DInputState extends FormFieldState<String> {
                   textInputAction: input.textInputAction,
                   textCapitalization: input.textCapitalization,
                   obscureText: input.obscureText,
-                  obscuringCharacter: '•',
                   autocorrect: input.autocorrect,
                   enableSuggestions: input.enableSuggestions,
                   enableInteractiveSelection: true,
@@ -501,7 +527,6 @@ class _DInputState extends FormFieldState<String> {
                   maxLengthEnforcement: input.maxLengthEnforcement,
                   textAlign: TextAlign.start,
                   textDirection: input.textDirection,
-                  undoController: null,
                   contextMenuBuilder: input.contextMenuBuilder,
                   onChanged: _usingEmptyController
                       ? (_) => input.onChanged?.call(_controller.text)
@@ -654,6 +679,7 @@ class _InputSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = DTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final radius = borderRadius ?? BorderRadius.circular(t.buttonTheme.radius);
     final border = invalid
         ? t.destructive.withValues(alpha: t.destructive.a * (dark ? .5 : 1))
         : focused && DFocusHighlight.visibleOf(context)
@@ -673,12 +699,7 @@ class _InputSurface extends StatelessWidget {
         child: CustomPaint(
           foregroundPainter: ring == null
               ? null
-              : _InputRing(
-                  color: ring,
-                  radius:
-                      borderRadius ??
-                      BorderRadius.circular(t.buttonTheme.radius),
-                ),
+              : _InputRing(color: ring, radius: radius),
           child: AnimatedContainer(
             duration: DMotion.duration(
               context,
@@ -702,12 +723,12 @@ class _InputSurface extends StatelessWidget {
                   ? math.max(0, DControlStyle.horizontalInset(size) - 1)
                   : 10,
             ),
-            decoration: _InputSurfaceDecoration(
+            decoration: DInputSurfaceDecoration(
+              padding: const EdgeInsets.all(1),
               backgroundColor: filled
                   ? t.buttonTheme.outline.hover
                   : t.buttonTheme.outline.background,
-              borderRadius:
-                  borderRadius ?? BorderRadius.circular(t.buttonTheme.radius),
+              borderRadius: radius,
               borderColor: border,
               joinedAxis: joinedAxis,
               omitLeadingBorder: omitLeadingBorder,
@@ -727,91 +748,6 @@ class _InputSurface extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _InputSurfaceDecoration extends Decoration {
-  const _InputSurfaceDecoration({
-    required this.backgroundColor,
-    required this.borderColor,
-    required this.borderRadius,
-    required this.joinedAxis,
-    required this.omitLeadingBorder,
-  });
-
-  final Color backgroundColor;
-  final Color borderColor;
-  final BorderRadius borderRadius;
-  final Axis? joinedAxis;
-  final bool omitLeadingBorder;
-
-  @override
-  EdgeInsetsGeometry get padding => const EdgeInsets.all(1);
-
-  @override
-  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
-      _InputSurfacePainter(this);
-
-  @override
-  Decoration? lerpFrom(Decoration? a, double t) => a is _InputSurfaceDecoration
-      ? _InputSurfaceDecoration(
-          backgroundColor: Color.lerp(a.backgroundColor, backgroundColor, t)!,
-          borderColor: Color.lerp(a.borderColor, borderColor, t)!,
-          borderRadius: BorderRadius.lerp(a.borderRadius, borderRadius, t)!,
-          joinedAxis: t < .5 ? a.joinedAxis : joinedAxis,
-          omitLeadingBorder: t < .5 ? a.omitLeadingBorder : omitLeadingBorder,
-        )
-      : super.lerpFrom(a, t);
-
-  @override
-  Decoration? lerpTo(Decoration? b, double t) =>
-      b is _InputSurfaceDecoration ? b.lerpFrom(this, t) : super.lerpTo(b, t);
-}
-
-class _InputSurfacePainter extends BoxPainter {
-  const _InputSurfacePainter(this.decoration);
-  final _InputSurfaceDecoration decoration;
-
-  @override
-  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
-    final rect = offset & configuration.size!;
-    final rrect = decoration.borderRadius.toRRect(rect);
-    canvas.drawRRect(rrect, Paint()..color = decoration.backgroundColor);
-    final outline = rrect.deflate(.5);
-    final borderPaint = Paint()
-      ..color = decoration.borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    if (!decoration.omitLeadingBorder || decoration.joinedAxis == null) {
-      canvas.drawRRect(outline, borderPaint);
-      return;
-    }
-    final direction = configuration.textDirection ?? TextDirection.ltr;
-    final clip = switch (decoration.joinedAxis!) {
-      Axis.vertical => Rect.fromLTRB(
-        rect.left - 1,
-        rect.top + 1.01,
-        rect.right + 1,
-        rect.bottom + 1,
-      ),
-      Axis.horizontal when direction == TextDirection.rtl => Rect.fromLTRB(
-        rect.left - 1,
-        rect.top - 1,
-        rect.right - 1.01,
-        rect.bottom + 1,
-      ),
-      Axis.horizontal => Rect.fromLTRB(
-        rect.left + 1.01,
-        rect.top - 1,
-        rect.right + 1,
-        rect.bottom + 1,
-      ),
-    };
-    canvas
-      ..save()
-      ..clipRect(clip)
-      ..drawRRect(outline, borderPaint)
-      ..restore();
   }
 }
 

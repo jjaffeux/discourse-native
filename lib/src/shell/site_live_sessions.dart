@@ -342,9 +342,7 @@ final class _SiteLiveSession {
       // An anonymous bus sends no client id, and a signed-out forum must not
       // raise the platform's notification prompt by reading one.
       clientId = apiKey == null ? null : requestCredentials.clientId;
-    } catch (error) {
-      if (!isCurrent) return;
-
+    } catch (_) {
       return;
     }
 
@@ -385,14 +383,7 @@ final class _SiteLiveSession {
 
     lease.commit(() {
       final current = _owner._currentUsers.instanceAt(siteUrl);
-      if (!isCurrent || current == null) {
-        if (bootstrapTicket != null) {
-          bootstrapTrackingOwner?.cancelBootstrap(bootstrapTicket);
-        }
-        return;
-      }
-
-      if (!demand.shouldPoll) {
+      if (!isCurrent || current == null || !demand.shouldPoll) {
         if (bootstrapTicket != null) {
           bootstrapTrackingOwner?.cancelBootstrap(bootstrapTicket);
         }
@@ -413,6 +404,10 @@ final class _SiteLiveSession {
       void commit(SiteMutation mutation) {
         if (ownsTracker()) lease.commit(mutation);
       }
+
+      void dispatch(SiteLiveMessage kind, Object? data) => commit(
+        () => _owner._composition.acceptMessage(siteUrl, lease, kind, data),
+      );
 
       final account = _owner._topicTracking.capture(siteUrl, lease: lease);
       if (account == null) return;
@@ -460,10 +455,7 @@ final class _SiteLiveSession {
       final loadTicket = trackingUsername == null || tracking.hasSnapshot
           ? null
           : tracking.beginSnapshot();
-      final shouldLoadTopicTracking = loadTicket != null;
-      if (shouldLoadTopicTracking) {
-        clearRetry();
-      }
+      if (loadTicket != null) clearRetry();
 
       if (!isCurrent || !account.isCurrent) return;
       final SiteTracker tracker;
@@ -482,26 +474,13 @@ final class _SiteLiveSession {
           // in, the filter its successor now owns at the same URL.
           admitIncoming: (data) =>
               ownsTracker() && account.admitsIncoming(data),
-          onNotifications: (data) => commit(
-            () => _owner._composition.acceptMessage(
-              siteUrl,
-              lease,
-              SiteLiveMessage.notifications,
-              data,
-            ),
-          ),
-          onReviewableCounts: (data) => commit(
-            () => _owner._composition.acceptMessage(
-              siteUrl,
-              lease,
-              SiteLiveMessage.reviewableCounts,
-              data,
-            ),
-          ),
+          onNotifications: (data) =>
+              dispatch(SiteLiveMessage.notifications, data),
+          onReviewableCounts: (data) =>
+              dispatch(SiteLiveMessage.reviewableCounts, data),
         );
-      } catch (error) {
+      } catch (_) {
         if (loadTicket != null) tracking.cancelSnapshot(loadTicket);
-
         return;
       }
       if (!isCurrent || !account.isCurrent) {
@@ -523,7 +502,7 @@ final class _SiteLiveSession {
             );
           } catch (_) {}
         }
-        if (shouldLoadTopicTracking) {
+        if (loadTicket != null) {
           unawaited(
             loadTracking(
               username: trackingUsername!,
@@ -537,16 +516,9 @@ final class _SiteLiveSession {
         try {
           tracker.watchPluginChannel(
             '/user-status',
-            (data) => commit(
-              () => _owner._composition.acceptMessage(
-                siteUrl,
-                lease,
-                SiteLiveMessage.userStatus,
-                data,
-              ),
-            ),
+            (data) => dispatch(SiteLiveMessage.userStatus, data),
             lastId:
-                bootstrap?.currentUser?.status?.messageBusLastId ??
+                bootstrapUser?.status?.messageBusLastId ??
                 _owner._currentUsers
                     .instanceAt(siteUrl)
                     ?.user
@@ -557,44 +529,23 @@ final class _SiteLiveSession {
         try {
           tracker.watchPluginChannel(
             '/refresh-sidebar-sections',
-            (_) => commit(
-              () => _owner._composition.acceptMessage(
-                siteUrl,
-                lease,
-                SiteLiveMessage.refreshSidebar,
-                null,
-              ),
-            ),
+            (_) => dispatch(SiteLiveMessage.refreshSidebar, null),
           );
         } catch (_) {}
         if (userId != null) {
           try {
             tracker.watchPluginChannel(
               '/user-drafts/$userId',
-              (data) => commit(
-                () => _owner._composition.acceptMessage(
-                  siteUrl,
-                  lease,
-                  SiteLiveMessage.userDrafts,
-                  data,
-                ),
-              ),
+              (data) => dispatch(SiteLiveMessage.userDrafts, data),
             );
           } catch (_) {}
           try {
             final user = _owner._currentUsers.instanceAt(siteUrl)?.user;
             tracker.watchPluginChannel(
               '/do-not-disturb/$userId',
-              (data) => commit(
-                () => _owner._composition.acceptMessage(
-                  siteUrl,
-                  lease,
-                  SiteLiveMessage.doNotDisturb,
-                  data,
-                ),
-              ),
+              (data) => dispatch(SiteLiveMessage.doNotDisturb, data),
               lastId:
-                  bootstrap?.currentUser?.doNotDisturbChannelPosition ??
+                  bootstrapUser?.doNotDisturbChannelPosition ??
                   user?.doNotDisturbChannelPosition,
             );
           } catch (_) {}

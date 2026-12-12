@@ -522,15 +522,7 @@ final class ChatApiClient implements ChatApi {
     String? clientId,
   }) async {
     _requirePositiveId(channelId, 'channelId');
-    if (messageIds.isEmpty ||
-        messageIds.length > 200 ||
-        messageIds.any((id) => id <= 0)) {
-      throw ArgumentError.value(
-        messageIds,
-        'messageIds',
-        'must contain between 1 and 200 positive ids',
-      );
-    }
+    _requireMessageIds(messageIds, maximum: 200);
     await _write(
       Uri.parse('$siteUrl/chat/api/channels/$channelId/messages.json'),
       siteUrl: siteUrl,
@@ -559,13 +551,7 @@ final class ChatApiClient implements ChatApi {
         'must differ from channelId',
       );
     }
-    if (messageIds.isEmpty || messageIds.any((id) => id <= 0)) {
-      throw ArgumentError.value(
-        messageIds,
-        'messageIds',
-        'must contain positive ids',
-      );
-    }
+    _requireMessageIds(messageIds);
     final body = await _write(
       Uri.parse('$siteUrl/chat/api/channels/$channelId/messages/moves.json'),
       siteUrl: siteUrl,
@@ -641,13 +627,7 @@ final class ChatApiClient implements ChatApi {
     String? clientId,
   }) async {
     _requirePositiveId(channelId, 'channelId');
-    if (messageIds.isEmpty || messageIds.any((id) => id <= 0)) {
-      throw ArgumentError.value(
-        messageIds,
-        'messageIds',
-        'must contain positive ids',
-      );
-    }
+    _requireMessageIds(messageIds);
     final body = await _write(
       Uri.parse('$siteUrl/chat/$channelId/quote.json'),
       siteUrl: siteUrl,
@@ -811,24 +791,13 @@ final class ChatApiClient implements ChatApi {
     String? clientId,
   }) async {
     _requirePositiveId(channelId, 'channelId');
-    if (pageSize < 1 || pageSize > 50) {
-      throw RangeError.range(pageSize, 1, 50, 'pageSize');
-    }
-    _validateChatPageDirection(
+    final query = _chatPageQuery(
+      pageSize: pageSize,
       before: before,
       after: after,
       targetMessageId: targetMessageId,
       fromLastRead: fromLastRead,
     );
-
-    // Empty target params resolve to newest and make pagination repeat forever.
-    final query = [
-      'page_size=$pageSize',
-      if (fromLastRead) 'fetch_from_last_read=true',
-      if (targetMessageId != null) 'target_message_id=$targetMessageId',
-      if (before != null) ...['direction=past', 'target_message_id=$before'],
-      if (after != null) ...['direction=future', 'target_message_id=$after'],
-    ].join('&');
 
     final body = await _getObject(
       Uri.parse('$siteUrl/chat/api/channels/$channelId/messages.json?$query'),
@@ -889,20 +858,12 @@ final class ChatApiClient implements ChatApi {
   }) async {
     _requirePositiveId(channelId, 'channelId');
     _requirePositiveId(threadId, 'threadId');
-    if (pageSize < 1 || pageSize > 50) {
-      throw RangeError.range(pageSize, 1, 50, 'pageSize');
-    }
-    _validateChatPageDirection(
+    final query = _chatPageQuery(
+      pageSize: pageSize,
       before: before,
       after: after,
       targetMessageId: targetMessageId,
     );
-    final query = [
-      'page_size=$pageSize',
-      if (targetMessageId != null) 'target_message_id=$targetMessageId',
-      if (before != null) ...['direction=past', 'target_message_id=$before'],
-      if (after != null) ...['direction=future', 'target_message_id=$after'],
-    ].join('&');
     final body = await _getObject(
       Uri.parse(
         '$siteUrl/chat/api/channels/$channelId/threads/$threadId/messages.json?'
@@ -1064,12 +1025,16 @@ final class ChatApiClient implements ChatApi {
     return membership;
   }
 
-  static void _validateChatPageDirection({
+  static String _chatPageQuery({
+    required int pageSize,
     int? before,
     int? after,
     int? targetMessageId,
     bool fromLastRead = false,
   }) {
+    if (pageSize < 1 || pageSize > 50) {
+      throw RangeError.range(pageSize, 1, 50, 'pageSize');
+    }
     if (before != null) _requirePositiveId(before, 'before');
     if (after != null) _requirePositiveId(after, 'after');
     if (targetMessageId != null) {
@@ -1083,6 +1048,29 @@ final class ChatApiClient implements ChatApi {
     ];
     if (shapes.where((selected) => selected).length > 1) {
       throw ArgumentError('Only one pagination target may be selected.');
+    }
+
+    // Empty target params resolve to newest and make pagination repeat forever.
+    return [
+      'page_size=$pageSize',
+      if (fromLastRead) 'fetch_from_last_read=true',
+      if (targetMessageId != null) 'target_message_id=$targetMessageId',
+      if (before != null) ...['direction=past', 'target_message_id=$before'],
+      if (after != null) ...['direction=future', 'target_message_id=$after'],
+    ].join('&');
+  }
+
+  static void _requireMessageIds(List<int> messageIds, {int? maximum}) {
+    if (messageIds.isEmpty ||
+        (maximum != null && messageIds.length > maximum) ||
+        messageIds.any((id) => id <= 0)) {
+      throw ArgumentError.value(
+        messageIds,
+        'messageIds',
+        maximum == null
+            ? 'must contain positive ids'
+            : 'must contain between 1 and $maximum positive ids',
+      );
     }
   }
 

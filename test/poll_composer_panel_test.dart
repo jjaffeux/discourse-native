@@ -20,6 +20,7 @@ import 'package:discourse_native/src/plugins/poll/poll_composer_editing.dart';
 import 'package:discourse_native/src/plugins/poll/poll_composer_editor.dart';
 import 'package:discourse_native/src/plugins/poll/poll_composer_pill.dart';
 import 'package:discourse_native/src/plugins/poll/poll_data.dart';
+import 'package:discourse_native/src/shell/composer/controller.dart';
 import 'package:discourse_native/src/shell/composer/panel.dart';
 import 'package:discourse_native/src/shell/composer/projected_component_input.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
@@ -170,6 +171,31 @@ BoxDecoration _pollPillDecoration(WidgetTester tester) =>
             )
             .decoration!
         as BoxDecoration;
+
+Future<(ShellController, ComposerController)> _pumpComposer(
+  WidgetTester tester,
+  String source,
+) async {
+  final shell = await _openComposer();
+  addTearDown(shell.dispose);
+  final composer = shell.visibleComposer!;
+  composer.text.value = TextEditingValue(
+    text: source,
+    selection: TextSelection.collapsed(offset: source.length),
+  );
+
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.dark,
+      home: ShellScope(
+        controller: shell,
+        child: Scaffold(body: ComposerPanel(composer: composer, height: 500)),
+      ),
+    ),
+  );
+  await tester.pump();
+  return (shell, composer);
+}
 
 Future<void> _closeComposerDuringProjectedEdit(
   WidgetTester tester, {
@@ -614,26 +640,7 @@ void main() {
     testWidgets('tap opens the editor without exposing projected source', (
       tester,
     ) async {
-      final shell = await _openComposer();
-      addTearDown(shell.dispose);
-      final composer = shell.visibleComposer!;
-      composer.text.value = const TextEditingValue(
-        text: _source,
-        selection: TextSelection.collapsed(offset: _source.length),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: ComposerPanel(composer: composer, height: 500),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
+      final (shell, composer) = await _pumpComposer(tester, _source);
 
       final pill = find.byType(PollComposerPill);
       expect(pill, findsOneWidget);
@@ -664,26 +671,7 @@ void main() {
     testWidgets('arrow-key traversal and Enter preserve atomic selection', (
       tester,
     ) async {
-      final shell = await _openComposer();
-      addTearDown(shell.dispose);
-      final composer = shell.visibleComposer!;
-      composer.text.value = const TextEditingValue(
-        text: _source,
-        selection: TextSelection.collapsed(offset: _source.length),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: ComposerPanel(composer: composer, height: 500),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
+      final (shell, composer) = await _pumpComposer(tester, _source);
 
       final pill = find.byType(PollComposerPill);
       final block = composer.text.pollBlocks.single;
@@ -828,26 +816,7 @@ void main() {
     testWidgets('vertical arrows leave a selected projected component', (
       tester,
     ) async {
-      final shell = await _openComposer();
-      addTearDown(shell.dispose);
-      final composer = shell.visibleComposer!;
-      composer.text.value = const TextEditingValue(
-        text: _source,
-        selection: TextSelection.collapsed(offset: _source.length),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: ComposerPanel(composer: composer, height: 500),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
+      final (shell, composer) = await _pumpComposer(tester, _source);
 
       final block = composer.text.pollBlocks.single;
       final occurrence = composer.text.syntaxBlocks.singleWhere(
@@ -942,26 +911,7 @@ void main() {
     testWidgets('tapping immediately after the pill moves to the next line', (
       tester,
     ) async {
-      final shell = await _openComposer();
-      addTearDown(shell.dispose);
-      final composer = shell.visibleComposer!;
-      composer.text.value = const TextEditingValue(
-        text: _source,
-        selection: TextSelection.collapsed(offset: _source.length),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: ComposerPanel(composer: composer, height: 500),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
+      final (shell, composer) = await _pumpComposer(tester, _source);
 
       final pill = find.byType(PollComposerPill);
       final pillRect = tester.getRect(pill);
@@ -1057,26 +1007,7 @@ void main() {
             '* Salad',
             '[/poll]',
           ].join(lineEnding.value);
-          final shell = await _openComposer();
-          addTearDown(shell.dispose);
-          final composer = shell.visibleComposer!;
-          composer.text.value = TextEditingValue(
-            text: poll,
-            selection: TextSelection.collapsed(offset: poll.length),
-          );
-
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: AppTheme.dark,
-              home: ShellScope(
-                controller: shell,
-                child: Scaffold(
-                  body: ComposerPanel(composer: composer, height: 500),
-                ),
-              ),
-            ),
-          );
-          await tester.pump();
+          final (shell, composer) = await _pumpComposer(tester, poll);
 
           final pillRect = tester.getRect(find.byType(PollComposerPill));
           final position = Offset(pillRect.right + 1, pillRect.center.dy);
@@ -1124,26 +1055,7 @@ void main() {
             '* Salad',
             '[/poll]',
           ].join(lineEnding.value);
-          final shell = await _openComposer();
-          addTearDown(shell.dispose);
-          final composer = shell.visibleComposer!;
-          composer.text.value = TextEditingValue(
-            text: poll,
-            selection: TextSelection.collapsed(offset: poll.length),
-          );
-
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: AppTheme.dark,
-              home: ShellScope(
-                controller: shell,
-                child: Scaffold(
-                  body: ComposerPanel(composer: composer, height: 500),
-                ),
-              ),
-            ),
-          );
-          await tester.pump();
+          final (shell, composer) = await _pumpComposer(tester, poll);
 
           final pill = find.byType(PollComposerPill);
           final pillRect = tester.getRect(pill);
@@ -1268,26 +1180,7 @@ void main() {
     testWidgets('hovering the pill changes its fill without opening a menu', (
       tester,
     ) async {
-      final shell = await _openComposer();
-      addTearDown(shell.dispose);
-      final composer = shell.visibleComposer!;
-      composer.text.value = const TextEditingValue(
-        text: _source,
-        selection: TextSelection.collapsed(offset: _source.length),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: ComposerPanel(composer: composer, height: 500),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
+      final (shell, composer) = await _pumpComposer(tester, _source);
 
       final theme = Theme.of(tester.element(find.byType(PollComposerPill)));
       final expectedHover = Color.alphaBlend(
@@ -1851,26 +1744,7 @@ void main() {
     testWidgets('backspace on a selected poll removes the whole poll', (
       tester,
     ) async {
-      final shell = await _openComposer();
-      addTearDown(shell.dispose);
-      final composer = shell.visibleComposer!;
-      composer.text.value = const TextEditingValue(
-        text: _source,
-        selection: TextSelection.collapsed(offset: _source.length),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: ComposerPanel(composer: composer, height: 500),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
+      final (shell, composer) = await _pumpComposer(tester, _source);
 
       final poll = composer.text.pollBlocks.single;
       composer.text.selection = TextSelection.collapsed(offset: poll.end);
@@ -1951,26 +1825,7 @@ void main() {
     ) async {
       const date = '[date=2026-08-11 time=09:00:00 timezone=UTC calendar=off]';
       const source = 'Before $date after';
-      final shell = await _openComposer();
-      addTearDown(shell.dispose);
-      final composer = shell.visibleComposer!;
-      composer.text.value = const TextEditingValue(
-        text: source,
-        selection: TextSelection.collapsed(offset: source.length),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: ComposerPanel(composer: composer, height: 500),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
+      final (shell, composer) = await _pumpComposer(tester, source);
 
       final pill = find.byType(LocalDateComposerPill);
       final gesture = await tester.startGesture(tester.getCenter(pill));
@@ -2001,26 +1856,7 @@ void main() {
     ) async {
       const date = '[date=2026-08-11 time=09:00:00 timezone=UTC calendar=off]';
       const source = 'Before $date after';
-      final shell = await _openComposer();
-      addTearDown(shell.dispose);
-      final composer = shell.visibleComposer!;
-      composer.text.value = const TextEditingValue(
-        text: source,
-        selection: TextSelection.collapsed(offset: source.length),
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: ComposerPanel(composer: composer, height: 500),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
+      final (shell, composer) = await _pumpComposer(tester, source);
 
       final block = composer.text.localDateBlocks.single;
       composer.text.selection = TextSelection.collapsed(offset: block.start);

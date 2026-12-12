@@ -101,18 +101,16 @@ final class UserNoteAuthor {
   final String username;
   final String? avatarTemplate;
   static UserNoteAuthor? read(Object? value) {
-    if (value is! Map ||
-        value['id'] is! int ||
-        value['username'] is! String ||
-        (value['username'] as String).isEmpty) {
+    if (value is! Map) return null;
+    final id = value['id'], username = value['username'];
+    if (id is! int || username is! String || username.isEmpty) {
       return null;
     }
+    final avatar = value['avatar_template'];
     return UserNoteAuthor(
-      id: value['id'] as int,
-      username: value['username'] as String,
-      avatarTemplate: value['avatar_template'] is String
-          ? value['avatar_template'] as String
-          : null,
+      id: id,
+      username: username,
+      avatarTemplate: avatar is String ? avatar : null,
     );
   }
 }
@@ -155,6 +153,7 @@ final class UserNote {
       throw const FormatException('Invalid user note record');
     }
     final postId = userNotePositiveId(json['post_id']), url = json['post_url'];
+    final title = json['post_title'];
     return UserNote(
       id: id,
       userId: userId,
@@ -166,9 +165,7 @@ final class UserNote {
           ? UserNotePost(
               id: postId,
               url: url,
-              title: json['post_title'] is String
-                  ? json['post_title'] as String
-                  : null,
+              title: title is String ? title : null,
             )
           : null,
       reviewableId: userNotePositiveId(json['reviewable_id']),

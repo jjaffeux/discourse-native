@@ -3,20 +3,11 @@ import 'dart:io';
 import '../foundation/private_file_permissions.dart';
 import 'linux_preferences_store.dart';
 
-/// Makes the Linux application support and cache directories owner-only, along
-/// with the preferences file that already sits in support.
+/// Restricts both Linux data directories and any existing preferences file to
+/// the owner. Older builds used the default umask, which could expose usernames
+/// and private message titles to other local users.
 ///
-/// `path_provider_linux` creates both directories, and earlier builds'
-/// `shared_preferences_linux` the preferences file, with process-default
-/// permissions: under the usual umask that lets any local user who can
-/// traverse the home directory read forum URLs, usernames, and the titles of
-/// private messages and chat channels kept for recent destinations and open
-/// tabs. [LinuxPreferencesStore] replaces that file with an owner-only one on
-/// every write, and any file it creates sits behind the private directory.
-///
-/// Each directory is restricted independently; the first failure is rethrown
-/// once both have been attempted. Apple platforms already confine these
-/// directories to the app's container, so only Linux changes anything.
+/// Attempt both directories before reporting the first failure.
 Future<void> restrictLinuxApplicationDirectories({
   bool? isLinux,
   required Future<Directory> Function() supportDirectory,

@@ -55,7 +55,7 @@ final class GamificationApi {
     final params = <String, String>{
       if (target == null) 'format': 'json',
       'page': '$page',
-      if (query.period != null) 'period': query.period!.wire,
+      'period': ?query.period?.wire,
       if (previewUserLimit != null) 'user_limit': '$previewUserLimit',
     };
     final j = await _get(
@@ -63,10 +63,10 @@ final class GamificationApi {
       auth,
       Uri(path: path, queryParameters: params).toString(),
     );
-    if (j['reason'] is String) {
+    if (j['reason'] case final String reason) {
       final raw = j['leaderboard'];
       return LeaderboardPreparing(
-        reason: j['reason'] as String,
+        reason: reason,
         board: raw == null ? null : GamificationLeaderboard.decode(raw),
       );
     }

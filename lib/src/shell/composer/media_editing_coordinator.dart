@@ -175,7 +175,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
   }) {
     if (isDisposed) return;
     dismissGallery(requestFocus: false);
-    _clearSelectedImageState(clearKeyboardSelection: true);
+    _clearSelectedImageState();
     final text = _composer.text;
     if (moveCaretToEnd) {
       text.selection = TextSelection.collapsed(offset: image.end);
@@ -209,7 +209,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
     final image = _state.selectedImage;
     if (image == null || isDisposed) return;
     _composer.text.releaseImagePointerEdit(image);
-    _clearSelectedImageState(clearKeyboardSelection: true);
+    _clearSelectedImageState();
     _composer.setImageAlt(image, imageAlt.text);
     _composer.focus.requestFocus();
   }
@@ -231,7 +231,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
     final image = _state.selectedImage;
     if (image == null || isDisposed) return;
     _composer.text.releaseImagePointerEdit(image);
-    _clearSelectedImageState(clearKeyboardSelection: true);
+    _clearSelectedImageState();
     update(image);
     final resized = _composer.text.imageBlocks
         .where((candidate) => candidate.start == image.start)
@@ -247,7 +247,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
     final image = _state.selectedImage;
     if (image == null || isDisposed) return;
     _composer.text.releaseImagePointerEdit(image);
-    _clearSelectedImageState(clearKeyboardSelection: true);
+    _clearSelectedImageState();
     if (requestFocus) _composer.focus.requestFocus();
   }
 
@@ -255,7 +255,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
     final image = _state.selectedImage;
     if (image == null || isDisposed) return;
     _composer.text.releaseImagePointerEdit(image);
-    _clearSelectedImageState(clearKeyboardSelection: true);
+    _clearSelectedImageState();
     _composer.removeImage(image);
     if (requestFocus) _composer.focus.requestFocus();
   }
@@ -263,7 +263,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
   void moveImageToOffset(ComposerImageBlock image, int offset) {
     if (isDisposed) return;
     _composer.text.releaseImagePointerEdit(image);
-    _clearSelectedImageState(clearKeyboardSelection: true);
+    _clearSelectedImageState();
     dismissGallery(requestFocus: false);
     _composer.moveImageToOffset(image, offset);
     _composer.focus.requestFocus();
@@ -275,7 +275,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
     int newIndex,
   ) {
     if (isDisposed) return;
-    _clearSelectedImageState(clearKeyboardSelection: true);
+    _clearSelectedImageState();
     if (_composer.galleryForImage(image) == null) {
       _composer.addExistingImagesToGallery(gallery, [
         image,
@@ -288,10 +288,10 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
 
   void clearKeyboardImageSelection() {
     if (isDisposed || _composer.text.keyboardSelectedImage == null) return;
-    _clearSelectedImageState(clearKeyboardSelection: true);
+    _clearSelectedImageState();
   }
 
-  void _clearSelectedImageState({required bool clearKeyboardSelection}) {
+  void _clearSelectedImageState() {
     final image = _state.selectedImage;
     final hadState = image != null || _state.selectedImageGallery != null;
     final wasReconciling = _reconciling;
@@ -308,8 +308,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
         );
       }
       if (image != null) _composer.text.releaseImagePointerEdit(image);
-      if (clearKeyboardSelection &&
-          _composer.text.keyboardSelectedImage != null) {
+      if (_composer.text.keyboardSelectedImage != null) {
         _composer.text.clearKeyboardPillSelection();
       }
     } finally {
@@ -319,7 +318,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
 
   void selectGallery(ComposerImageGalleryBlock gallery) {
     if (isDisposed) return;
-    _clearSelectedImageState(clearKeyboardSelection: true);
+    _clearSelectedImageState();
     final selected = _state.selectedGallery;
     if (selected != null && !_sameGallery(selected, gallery)) {
       _composer.text.releaseGalleryPointerEdit(selected);
@@ -344,6 +343,11 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
     if (current != null && !_sameGallery(current, selected)) {
       _composer.text.releaseGalleryPointerEdit(current);
     }
+    _clearSelectedGalleryState();
+    if (requestFocus) _composer.focus.requestFocus();
+  }
+
+  void _clearSelectedGalleryState() {
     _setState(
       selectedImage: _state.selectedImage,
       selectedImageGallery: _state.selectedImageGallery,
@@ -352,7 +356,6 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
       dragging: _state.dragging,
       pickingGalleryImages: _state.pickingGalleryImages,
     );
-    if (requestFocus) _composer.focus.requestFocus();
   }
 
   void setSelectedGalleryMode(ComposerGalleryMode mode) {
@@ -367,14 +370,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
     final gallery = _state.selectedGallery;
     if (gallery == null || isDisposed) return;
     _composer.text.releaseGalleryPointerEdit(gallery);
-    _setState(
-      selectedImage: _state.selectedImage,
-      selectedImageGallery: _state.selectedImageGallery,
-      selectedGallery: null,
-      dropGallery: _state.dropGallery,
-      dragging: _state.dragging,
-      pickingGalleryImages: _state.pickingGalleryImages,
-    );
+    _clearSelectedGalleryState();
     _composer.unwrapGallery(gallery);
     _composer.focus.requestFocus();
   }
@@ -383,14 +379,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
     final gallery = _state.selectedGallery;
     if (gallery == null || isDisposed) return;
     _composer.text.releaseGalleryPointerEdit(gallery);
-    _setState(
-      selectedImage: _state.selectedImage,
-      selectedImageGallery: _state.selectedImageGallery,
-      selectedGallery: null,
-      dropGallery: _state.dropGallery,
-      dragging: _state.dragging,
-      pickingGalleryImages: _state.pickingGalleryImages,
-    );
+    _clearSelectedGalleryState();
     _composer.removeGallery(gallery);
     _composer.focus.requestFocus();
   }
@@ -553,19 +542,30 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
   }) {
     if (isDisposed) return null;
     _reconcileMediaIdentity();
+    final key = event.logicalKey;
+    final isPress = event is KeyDownEvent || event is KeyRepeatEvent;
+    final isDeletion =
+        key == LogicalKeyboardKey.backspace || key == LogicalKeyboardKey.delete;
+    final movesBefore =
+        key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.arrowUp;
+    final movesAfter =
+        key == LogicalKeyboardKey.arrowRight ||
+        key == LogicalKeyboardKey.arrowDown;
+    final plainArrow = isPress && !hasModifier && (movesBefore || movesAfter);
+    final selectionFallback =
+        key == LogicalKeyboardKey.escape ||
+            key == LogicalKeyboardKey.tab ||
+            (hasCommandModifier && !isDeletion)
+        ? KeyEventResult.ignored
+        : KeyEventResult.handled;
+
     if (_state.selectedGallery case final gallery?) {
-      final isKeyPress = event is KeyDownEvent || event is KeyRepeatEvent;
-      if (isKeyPress && !hasModifier) {
-        if (event.logicalKey == LogicalKeyboardKey.escape) {
+      if (isPress && !hasModifier) {
+        if (key == LogicalKeyboardKey.escape) {
           dismissGallery();
           return KeyEventResult.handled;
         }
-        final movesBefore =
-            event.logicalKey == LogicalKeyboardKey.arrowLeft ||
-            event.logicalKey == LogicalKeyboardKey.arrowUp;
-        final movesAfter =
-            event.logicalKey == LogicalKeyboardKey.arrowRight ||
-            event.logicalKey == LogicalKeyboardKey.arrowDown;
         if (movesBefore || movesAfter) {
           dismissGallery(requestFocus: false);
           _composer.text.selection = TextSelection.collapsed(
@@ -575,45 +575,17 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
           );
           return KeyEventResult.handled;
         }
-        if (event.logicalKey == LogicalKeyboardKey.backspace ||
-            event.logicalKey == LogicalKeyboardKey.delete) {
+        if (isDeletion) {
           removeSelectedGallery();
           return KeyEventResult.handled;
         }
       }
-      final isDeletion =
-          event.logicalKey == LogicalKeyboardKey.backspace ||
-          event.logicalKey == LogicalKeyboardKey.delete;
-      if (event.logicalKey == LogicalKeyboardKey.escape ||
-          event.logicalKey == LogicalKeyboardKey.tab) {
-        return KeyEventResult.ignored;
-      }
-      if (hasCommandModifier && !isDeletion) return KeyEventResult.ignored;
-      return KeyEventResult.handled;
+      return selectionFallback;
     }
 
     final selectedImage = _composer.text.keyboardSelectedImage;
     if (selectedImage != null) {
-      final isPlainEscape =
-          event is KeyDownEvent &&
-          !hasModifier &&
-          event.logicalKey == LogicalKeyboardKey.escape;
-      if (isPlainEscape) {
-        clearKeyboardImageSelection();
-        return KeyEventResult.handled;
-      }
-      final isArrowPress = event is KeyDownEvent || event is KeyRepeatEvent;
-      final movesBefore =
-          isArrowPress &&
-          !hasModifier &&
-          (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
-              event.logicalKey == LogicalKeyboardKey.arrowUp);
-      final movesAfter =
-          isArrowPress &&
-          !hasModifier &&
-          (event.logicalKey == LogicalKeyboardKey.arrowRight ||
-              event.logicalKey == LogicalKeyboardKey.arrowDown);
-      if (movesBefore || movesAfter) {
+      if (plainArrow) {
         clearKeyboardImageSelection();
         _composer.text.selection = TextSelection.collapsed(
           offset: movesBefore
@@ -622,35 +594,26 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
         );
         return KeyEventResult.handled;
       }
-      final isPlainEnter =
-          event is KeyDownEvent &&
-          (event.logicalKey == LogicalKeyboardKey.enter ||
-              event.logicalKey == LogicalKeyboardKey.numpadEnter) &&
-          !hasModifier;
-      if (isPlainEnter) {
-        showImageMenu(selectedImage);
-        return KeyEventResult.handled;
+      if (event is KeyDownEvent && !hasModifier) {
+        if (key == LogicalKeyboardKey.escape) {
+          clearKeyboardImageSelection();
+          return KeyEventResult.handled;
+        }
+        if (key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.numpadEnter) {
+          showImageMenu(selectedImage);
+          return KeyEventResult.handled;
+        }
+        if (isDeletion) {
+          clearKeyboardImageSelection();
+          _composer.removeImage(selectedImage);
+          return KeyEventResult.handled;
+        }
       }
-      if (event is KeyDownEvent &&
-          (event.logicalKey == LogicalKeyboardKey.backspace ||
-              event.logicalKey == LogicalKeyboardKey.delete) &&
-          !hasModifier) {
-        clearKeyboardImageSelection();
-        _composer.removeImage(selectedImage);
-        return KeyEventResult.handled;
-      }
-      final isDeletion =
-          event.logicalKey == LogicalKeyboardKey.backspace ||
-          event.logicalKey == LogicalKeyboardKey.delete;
-      if (event.logicalKey == LogicalKeyboardKey.escape ||
-          event.logicalKey == LogicalKeyboardKey.tab) {
-        return KeyEventResult.ignored;
-      }
-      if (hasCommandModifier && !isDeletion) return KeyEventResult.ignored;
-      return KeyEventResult.handled;
+      return selectionFallback;
     }
 
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return null;
+    if (!isPress) return null;
     final value = _composer.text.value;
     final selection = value.selection;
     if (!selection.isValid || !selection.isCollapsed) return null;
@@ -659,20 +622,13 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
     }
 
     final caret = selection.extentOffset;
-    final entersGalleryFromEnd =
-        event.logicalKey == LogicalKeyboardKey.arrowLeft ||
-        event.logicalKey == LogicalKeyboardKey.arrowUp;
-    final entersGalleryFromStart =
-        event.logicalKey == LogicalKeyboardKey.arrowRight ||
-        event.logicalKey == LogicalKeyboardKey.arrowDown;
-    if (!hasModifier && (entersGalleryFromEnd || entersGalleryFromStart)) {
+    if (plainArrow || (event is KeyDownEvent && isDeletion)) {
+      final fromEnd = movesBefore || key == LogicalKeyboardKey.backspace;
       final gallery = _composer.text.galleryBlocks
           .where(
             (candidate) =>
                 _composer.text.isGalleryCollapsed(candidate) &&
-                (entersGalleryFromEnd
-                    ? candidate.end == caret
-                    : candidate.start == caret),
+                (fromEnd ? candidate.end == caret : candidate.start == caret),
           )
           .firstOrNull;
       if (gallery != null) {
@@ -680,7 +636,7 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
         return KeyEventResult.handled;
       }
     }
-    if (!hasModifier && event.logicalKey == LogicalKeyboardKey.arrowUp) {
+    if (!hasModifier && key == LogicalKeyboardKey.arrowUp) {
       final source = _composer.text.text;
       final separatorLength = caret > 0 && source[caret - 1] == '\n'
           ? (caret > 1 && source[caret - 2] == '\r' ? 2 : 1)
@@ -693,10 +649,10 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
     }
     final isPlainHorizontalArrow =
         !hasModifier &&
-        (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
-            event.logicalKey == LogicalKeyboardKey.arrowRight);
+        (key == LogicalKeyboardKey.arrowLeft ||
+            key == LogicalKeyboardKey.arrowRight);
     if (isPlainHorizontalArrow) {
-      final image = event.logicalKey == LogicalKeyboardKey.arrowLeft
+      final image = key == LogicalKeyboardKey.arrowLeft
           ? _collapsedImageEndingAt(caret)
           : _collapsedImageStartingAt(caret);
       if (image != null) {
@@ -704,26 +660,9 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
         return KeyEventResult.handled;
       }
     }
-    if (event is! KeyDownEvent) return null;
-    final deletes =
-        event.logicalKey == LogicalKeyboardKey.backspace ||
-        event.logicalKey == LogicalKeyboardKey.delete;
-    if (deletes) {
-      final gallery = _composer.text.galleryBlocks
-          .where(
-            (candidate) =>
-                _composer.text.isGalleryCollapsed(candidate) &&
-                (event.logicalKey == LogicalKeyboardKey.backspace
-                    ? candidate.end == caret
-                    : candidate.start == caret),
-          )
-          .firstOrNull;
-      if (gallery != null) {
-        selectGallery(gallery);
-        return KeyEventResult.handled;
-      }
+    if (event is! KeyDownEvent || key != LogicalKeyboardKey.backspace) {
+      return null;
     }
-    if (event.logicalKey != LogicalKeyboardKey.backspace) return null;
     final image = _collapsedImageEndingAt(caret);
     if (image == null) return null;
     _composer.removeImage(image);

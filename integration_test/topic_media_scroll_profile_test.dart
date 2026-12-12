@@ -29,6 +29,7 @@ import '../test/support/bundled_plugins.dart';
 import '../test/support/fakes.dart';
 import '../test/support/media_pipeline.dart';
 import '../test/support/topic_post_list.dart';
+import 'scroll_profile.dart';
 import 'topic_media_fixtures.dart';
 
 const _host = 'scroll.example';
@@ -277,9 +278,9 @@ void main() {
             'legs': legs,
             'seconds': (endUs - startUs) / 1e6,
             'frames': frames.length,
-            'build': _summary(frames.map((f) => f.buildDuration)),
-            'raster': _summary(frames.map((f) => f.rasterDuration)),
-            'total': _summary(frames.map((f) => f.totalSpan)),
+            'build': frameSummary(frames.map((f) => f.buildDuration)),
+            'raster': frameSummary(frames.map((f) => f.rasterDuration)),
+            'total': frameSummary(frames.map((f) => f.totalSpan)),
           };
           binding.reportData!['frameTimings.$name'] = [
             for (final f in frames)
@@ -297,7 +298,7 @@ void main() {
             endUs - startUs,
           );
           (phases[name]! as Map)['cpuSamples'] = samples.sampleCount;
-          binding.reportData!['cpuFolded.$name'] = _folded(samples);
+          binding.reportData!['cpuFolded.$name'] = foldedStacks(samples);
           // Frames that used more than half the 120 Hz budget to build, each
           // folded under its own root so the tail can be read frame by frame.
           final slow = [
@@ -308,7 +309,7 @@ void main() {
                   end: f.timestampInMicroseconds(ui.FramePhase.buildFinish),
                 ),
           ];
-          binding.reportData!['cpuFolded.$name.slow'] = _folded(
+          binding.reportData!['cpuFolded.$name.slow'] = foldedStacks(
             samples,
             frames: slow,
           );
@@ -358,88 +359,6 @@ Future<vm.VmService> _connect() async {
   final info = await developer.Service.getInfo();
   final uri = info.serverUri!;
   return vmServiceConnectUri('ws://localhost:${uri.port}${uri.path}ws');
-}
-
-Map<String, Object> _summary(Iterable<Duration> durations) {
-  final values = [for (final d in durations) d.inMicroseconds / 1000]..sort();
-  double at(double q) =>
-      values[math.min(values.length - 1, (values.length * q).floor())];
-  return {
-    'meanMs': values.reduce((a, b) => a + b) / values.length,
-    'p50Ms': at(.5),
-    'p90Ms': at(.9),
-    'p99Ms': at(.99),
-    'maxMs': values.last,
-    'over8ms': values.where((v) => v > 8.333).length,
-    'over16ms': values.where((v) => v > 16.667).length,
-  };
-}
-
-/// Folds each sample's stack, root first, into Brendan Gregg's collapsed
-/// format, which flame graph tools read directly.
-///
-/// With [frames], keeps only the samples taken while one of them was being
-/// built, under a root naming that frame and its build time.
-String _folded(vm.CpuSamples samples, {List<({int start, int end})>? frames}) {
-  final functions = samples.functions ?? const <vm.ProfileFunction>[];
-  final names = [for (final f in functions) _functionName(f)];
-  final counts = <String, int>{};
-  for (final sample in samples.samples ?? const <vm.CpuSample>[]) {
-    final stack = sample.stack;
-    if (stack == null || stack.isEmpty) continue;
-    String? root;
-    if (frames != null) {
-      final at = sample.timestamp ?? 0;
-      final index = frames.indexWhere((f) => f.start <= at && at <= f.end);
-      if (index < 0) continue;
-      final frame = frames[index];
-      final ms = ((frame.end - frame.start) / 1000).toStringAsFixed(1);
-      root = 'frame_${index.toString().padLeft(3, '0')}_${ms}ms';
-    }
-    final key = [
-      ?root,
-      for (final index in stack.reversed)
-        index < names.length ? names[index] : '?',
-    ].join(';');
-    counts.update(key, (n) => n + 1, ifAbsent: () => 1);
-  }
-  return [
-    for (final MapEntry(:key, :value) in counts.entries) '$key $value',
-  ].join('\n');
-}
-
-String _functionName(vm.ProfileFunction profile) {
-  final name = switch (profile.function) {
-    vm.FuncRef(:final name, owner: vm.ClassRef(name: final owner)) ||
-    vm.FuncRef(
-      :final name,
-      owner: vm.FuncRef(name: final owner),
-    ) => '$owner.$name',
-    vm.FuncRef(:final name) => '$name',
-    vm.NativeFunction(:final name) => '$name',
-    _ => profile.kind ?? '?',
-  };
-  final library = _library(profile.resolvedUrl ?? '');
-  return '${name.replaceAll(';', ':').replaceAll(' ', '_')} [$library]';
-}
-
-final _packageLibrary = RegExp(
-  r'/(?:pub\.dev/([a-z0-9_]+)-[^/]+|packages/([a-z0-9_]+))/lib/',
-);
-
-/// The package a profiled function belongs to: `flutter`, `dart`, a pub or
-/// vendored package by name, or `app` for this application's own library.
-String _library(String url) {
-  if (url.startsWith('dart:') ||
-      url.startsWith('org-dartlang-sdk:') ||
-      url.contains('/sdk/lib/')) {
-    return 'dart';
-  }
-  if (url.startsWith('package:')) return url.substring(8).split('/').first;
-  if (_packageLibrary.firstMatch(url) case final match?) {
-    return match[1] ?? match[2]!;
-  }
-  return url.contains('/lib/') ? 'app' : 'Native';
 }
 
 Map<String, dynamic> _postJson(int n) {

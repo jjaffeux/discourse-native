@@ -200,6 +200,18 @@ sealed class _AdmittedBookmarkTarget {
     refreshFeeds(instance);
   }
 
+  BookmarkWriteResult reconcileFailure(
+    DiscourseInstance instance,
+    Object error,
+    String Function() unconfirmedMessage,
+  ) {
+    if (error is WriteException && error.failure != WriteFailure.unreachable) {
+      return BookmarkWriteResult.refused(error.message);
+    }
+    reconcile(instance);
+    return BookmarkWriteResult.reconciled(unconfirmedMessage());
+  }
+
   /// After a write the forum confirmed, once its result is projected.
   void reconcileSaved(DiscourseInstance instance) => reconcile(instance);
 
@@ -546,12 +558,10 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
     return _pluginBookmarkWritesInFlight.contains((targetType, targetId));
   }
 
-  bool _postBookmarkWriteInFlight(int postId) {
-    final key = postId;
-    return _postBookmarkWritesInFlight.containsKey(key) ||
-        ((_topicData?.postWriting(postId) ?? false) &&
-            !_owner.checklistWriting(siteUrl, key));
-  }
+  bool _postBookmarkWriteInFlight(int postId) =>
+      _postBookmarkWritesInFlight.containsKey(postId) ||
+      ((_topicData?.postWriting(postId) ?? false) &&
+          !_owner.checklistWriting(siteUrl, postId));
 
   PluginBookmarkTargetStrategy? _pluginBookmarkStrategy(
     BookmarkTargetType type,
@@ -599,14 +609,9 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
     );
     if (admission.refusal case final refusal?) return refusal;
     final target = admission.target!;
-    final refreshTarget = target.type.refreshLabel;
     try {
       final credential = await _credentialForWrite();
-      if (!isCurrent) {
-        return BookmarkWriteResult.reconciled(
-          appL10n.theForumChangedBeforeTheBookmarkFinished,
-        );
-      }
+      if (!isCurrent) return _retiredResult();
       if (credential.failure case final failure?) {
         return BookmarkWriteResult.refused(failure.message);
       }
@@ -627,23 +632,12 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
             autoDeletePreference: preference,
           ),
         );
-      } on WriteException catch (error) {
-        if (error.failure == WriteFailure.unreachable) {
-          target.reconcile(instance);
-          return BookmarkWriteResult.reconciled(
-            appL10n.couldnTConfirmWhetherTheBookmarkWasCreatedTheIsBeing(
-              (refreshTarget).toString(),
-            ),
-          );
-        }
-        return BookmarkWriteResult.refused(error.message);
       } catch (error) {
-        if (isCurrent) {
-          target.reconcile(instance);
-        }
-        return BookmarkWriteResult.reconciled(
-          appL10n.couldnTConfirmWhetherTheBookmarkWasCreatedTheIsBeing(
-            (refreshTarget).toString(),
+        return target.reconcileFailure(
+          instance,
+          error,
+          () => appL10n.couldnTConfirmWhetherTheBookmarkWasCreatedTheIsBeing(
+            target.type.refreshLabel,
           ),
         );
       }
@@ -717,14 +711,9 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
     );
     if (admission.refusal case final refusal?) return refusal;
     final target = admission.target!;
-    final refreshTarget = target.type.refreshLabel;
     try {
       final credential = await _credentialForWrite();
-      if (!isCurrent) {
-        return BookmarkWriteResult.reconciled(
-          appL10n.theForumChangedBeforeTheBookmarkFinished,
-        );
-      }
+      if (!isCurrent) return _retiredResult();
       if (credential.failure case final failure?) {
         return BookmarkWriteResult.refused(failure.message);
       }
@@ -740,23 +729,12 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
             autoDeletePreference: autoDeletePreference,
           ),
         );
-      } on WriteException catch (error) {
-        if (error.failure == WriteFailure.unreachable) {
-          target.reconcile(instance);
-          return BookmarkWriteResult.reconciled(
-            appL10n.couldnTConfirmTheBookmarkChangesTheIsBeingRefreshed(
-              (refreshTarget).toString(),
-            ),
-          );
-        }
-        return BookmarkWriteResult.refused(error.message);
       } catch (error) {
-        if (isCurrent) {
-          target.reconcile(instance);
-        }
-        return BookmarkWriteResult.reconciled(
-          appL10n.couldnTConfirmTheBookmarkChangesTheIsBeingRefreshed(
-            (refreshTarget).toString(),
+        return target.reconcileFailure(
+          instance,
+          error,
+          () => appL10n.couldnTConfirmTheBookmarkChangesTheIsBeingRefreshed(
+            target.type.refreshLabel,
           ),
         );
       }
@@ -820,14 +798,9 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
     );
     if (admission.refusal case final refusal?) return refusal;
     final target = admission.target!;
-    final refreshTarget = target.type.refreshLabel;
     try {
       final credential = await _credentialForWrite();
-      if (!isCurrent) {
-        return BookmarkWriteResult.reconciled(
-          appL10n.theForumChangedBeforeTheBookmarkFinished,
-        );
-      }
+      if (!isCurrent) return _retiredResult();
       if (credential.failure case final failure?) {
         return BookmarkWriteResult.refused(failure.message);
       }
@@ -844,23 +817,12 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
         if (target.type.updatesTopicBookmarkState && topicBookmarked == null) {
           throw const WriteException(WriteFailure.unreachable);
         }
-      } on WriteException catch (error) {
-        if (error.failure == WriteFailure.unreachable) {
-          target.reconcile(instance);
-          return BookmarkWriteResult.reconciled(
-            appL10n.couldnTConfirmTheDeletionTheIsBeingRefreshed(
-              (refreshTarget).toString(),
-            ),
-          );
-        }
-        return BookmarkWriteResult.refused(error.message);
       } catch (error) {
-        if (isCurrent) {
-          target.reconcile(instance);
-        }
-        return BookmarkWriteResult.reconciled(
-          appL10n.couldnTConfirmTheDeletionTheIsBeingRefreshed(
-            (refreshTarget).toString(),
+        return target.reconcileFailure(
+          instance,
+          error,
+          () => appL10n.couldnTConfirmTheDeletionTheIsBeingRefreshed(
+            target.type.refreshLabel,
           ),
         );
       }
@@ -889,7 +851,6 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
         appL10n.reconnectToThisForumToDeleteItsBookmarks,
       );
     }
-    final key = topicId;
     final detail = _store.read<TopicDetail>(siteUrl, topicId);
     final postIds =
         detail?.postBookmarks
@@ -897,17 +858,17 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
             .whereType<int>()
             .toSet() ??
         const <int>{};
-    if (_topicBookmarkWritesInFlight.contains(key) ||
+    if (_topicBookmarkWritesInFlight.contains(topicId) ||
         _postBookmarkWritesInFlight.containsValue(topicId) ||
-        postIds.any((id) => _postBookmarkWriteInFlight(id))) {
+        postIds.any(_postBookmarkWriteInFlight)) {
       return BookmarkWriteResult.refused(
         appL10n.anotherBookmarkActionIsStillFinishing,
       );
     }
     final data = _topicData;
     if (!isCurrent || data == null) return _retiredResult();
-    _topicBookmarkWritesInFlight.add(key);
-    _topicBookmarkClearsInFlight.add(key);
+    _topicBookmarkWritesInFlight.add(topicId);
+    _topicBookmarkClearsInFlight.add(topicId);
     _postBookmarkWritesInFlight.addEntries(
       postIds.map((id) => MapEntry(id, topicId)),
     );
@@ -920,8 +881,8 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
       topicId,
       topicId,
       () {
-        _topicBookmarkWritesInFlight.remove(key);
-        _topicBookmarkClearsInFlight.remove(key);
+        _topicBookmarkWritesInFlight.remove(topicId);
+        _topicBookmarkClearsInFlight.remove(topicId);
         for (final postId in postIds) {
           _postBookmarkWritesInFlight.remove(postId);
         }
@@ -950,20 +911,11 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
             topicId: topicId,
           ),
         );
-      } on WriteException catch (error) {
-        if (error.failure == WriteFailure.unreachable) {
-          target.reconcile(instance);
-          return BookmarkWriteResult.reconciled(
-            appL10n.couldnTConfirmTheDeletionTheTopicIsBeingRefreshed,
-          );
-        }
-        return BookmarkWriteResult.refused(error.message);
       } catch (error) {
-        if (isCurrent) {
-          target.reconcile(instance);
-        }
-        return BookmarkWriteResult.reconciled(
-          appL10n.couldnTConfirmTheDeletionTheTopicIsBeingRefreshed,
+        return target.reconcileFailure(
+          instance,
+          error,
+          () => appL10n.couldnTConfirmTheDeletionTheTopicIsBeingRefreshed,
         );
       }
       lease.commit(() => _clearBookmarks(topicId));

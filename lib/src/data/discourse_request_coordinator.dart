@@ -70,26 +70,16 @@ final class DiscourseGetRequestKey {
   );
 }
 
-/// Bounds requests per origin and turns a site-wide 429 into a shared origin
-/// cooldown.
+/// Isolate long transfers from ordinary requests so uploads cannot block
+/// topic reads or draft saves. Each lane owns its backlog and slots. A
+/// site-wide 429 applies to both.
 ///
-/// Long transfers such as uploads run in their own lane. A photo on a slow
-/// uplink holds its connection for minutes, and in the ordinary lane a few of
-/// them would take every slot and queue topic opens, feed refreshes and draft
-/// saves behind whole files. Each lane has its own slots and its own backlog,
-/// so neither waits for the other's capacity; a site therefore sees at most
-/// [maxConcurrentPerOrigin] plus [maxConcurrentTransfersPerOrigin] connections
-/// from this coordinator. The lanes share only the server's request-wide
-/// cooldown. They stay independent only while the HTTP client opens a
-/// connection per admitted request: dart:io's `maxConnectionsPerHost` is left
-/// unset, and a per-host cap there would queue both lanes together again.
+/// An origin can receive [maxConcurrentPerOrigin] ordinary requests plus
+/// [maxConcurrentTransfersPerOrigin] transfers. Leave `maxConnectionsPerHost`
+/// unset so the HTTP client cannot queue both lanes together.
 ///
-/// A queued operation is sent once when capacity and the server's cooldown
-/// allow it, and an operation that already received a response remains the
-/// caller's result. The one exception is a shared GET whose connection
-/// provably never opened: nothing reached the site, so it is admitted a second
-/// time after a short jittered wait. Writes, transfers, and any failure that
-/// could follow a delivered request are never sent again.
+/// Only shared GETs whose connection provably never opened are retried, once
+/// after a short jittered delay. Never retry writes or transfers here.
 final class DiscourseRequestCoordinator {
   DiscourseRequestCoordinator({
     this.maxConcurrentPerOrigin = 4,
@@ -159,11 +149,8 @@ final class DiscourseRequestCoordinator {
   final Map<DiscourseGetRequestKey, _SharedGet> _gets = {};
   final Set<void Function(String origin)> _successObservers = {};
 
-  /// Tells [observer] each time an origin answers a request with success,
-  /// until the returned callback is called. That answer is the only evidence
-  /// this layer has that a site is reachable again, so work held back by a
-  /// failure may be offered once more. Observers run inside the request and
-  /// must not throw or do work there.
+  /// Notify [observer] on every 2xx response until the returned callback runs.
+  /// Observers run inside the request and should defer expensive work.
   void Function() onOriginSuccess(void Function(String origin) observer) {
     void registration(String origin) => observer(origin);
     _successObservers.add(registration);
@@ -350,14 +337,9 @@ final class DiscourseRequestCoordinator {
 
   static const Duration maximumRetryAfter = Duration(hours: 1);
 
-  /// Discourse names its request-wide limiters (per IP, per user API key) in
-  /// `Discourse-Rate-Limit-Error-Code`; those mean the whole site should be
-  /// left alone. A refusal of one action — a daily like allowance, a new
-  /// user's first-day replies, search's per-minute budget — carries no such
-  /// code, and pausing the origin for it would hold every read of the forum
-  /// for up to [maximumRetryAfter]. Its caller still receives the 429 and its
-  /// delay. A 429 the site did not recognisably render (a proxy, a CDN, an
-  /// empty or plain-text body) keeps pausing the origin.
+  /// A named IP or API key limit pauses the whole origin, as does an
+  /// unrecognized 429 from a proxy or CDN. A known action limit, such as a
+  /// daily like quota, applies only to its caller.
   static bool _pausesOrigin(http.Response response) {
     if (response.headers.containsKey('discourse-rate-limit-error-code')) {
       return true;

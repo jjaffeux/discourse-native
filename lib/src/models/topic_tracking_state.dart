@@ -92,18 +92,11 @@ final class TopicTrackingState {
   /// that long may have left new and unread topics out.
   static const maxReportTopics = 5000;
 
-  /// Carries into this report what [previous] knew of the topics it omits.
-  /// Core reports only new and unread topics, so a settled row is kept as it
-  /// was: dropping it would bring a topic read elsewhere back into an unread
-  /// list loaded before that (see [_maxSettledTopics]). A [complete] report
-  /// names every new and unread topic, so an omitted one is neither: like
-  /// core's `_correctMissingState` for a complete list, an unread row is read
-  /// through its highest post and a new one marked seen. A reply published
-  /// later still moves past either.
+  /// Carry settled rows forward so older lists cannot show them as unread
+  /// again. A [complete] report also settles any omitted new or unread topics,
+  /// up to their last known post.
   ///
-  /// Call it once the messages buffered while the report loaded have been
-  /// replayed onto it: any topic they touched is in the report by then, with
-  /// state newer than what [previous] held.
+  /// Replay buffered events first so their newer state takes precedence.
   void keepOmitted(TopicTrackingState previous, {required bool complete}) {
     final kept = [
       for (final topicId in previous._settled)
@@ -543,38 +536,37 @@ final class TrackedTopicState {
     required TrackedTopicState? previous,
     required bool unread,
   }) {
-    final highest = jsonIntOrNull(payload['highest_post_number']);
-    final lastReadPresent = payload.containsKey('last_read_post_number');
-    final notificationPresent = payload.containsKey('notification_level');
-    final tagsPresent = payload.containsKey('tags');
-    final resolvedHighest = _nonNegative(
-      highest ?? previous?.highestPostNumber ?? 0,
+    // Missing keys retain prior state. Explicit nulls clear it.
+    int? number(String key, int? fallback) =>
+        payload.containsKey(key) ? jsonIntOrNull(payload[key]) : fallback;
+    bool flag(String key, bool? fallback) =>
+        payload.containsKey(key) ? payload[key] == true : fallback ?? false;
+
+    final highest = _nonNegative(
+      jsonIntOrNull(payload['highest_post_number']) ??
+          previous?.highestPostNumber ??
+          0,
     );
     return TrackedTopicState(
       topicId: topicId,
-      highestPostNumber: resolvedHighest,
-      lastReadPostNumber: lastReadPresent
-          ? jsonIntOrNull(payload['last_read_post_number'])
-          : unread
-          ? (previous?.lastReadPostNumber ??
-                (resolvedHighest > 0 ? resolvedHighest - 1 : 0))
-          : previous?.lastReadPostNumber,
+      highestPostNumber: highest,
+      lastReadPostNumber: number(
+        'last_read_post_number',
+        previous?.lastReadPostNumber ??
+            (unread ? _nonNegative(highest - 1) : null),
+      ),
       categoryId: jsonIntOrNull(payload['category_id']) ?? previous?.categoryId,
-      isCategoryTopic: payload.containsKey('is_category_topic')
-          ? payload['is_category_topic'] == true
-          : (previous?.isCategoryTopic ?? false),
-      notificationLevel: notificationPresent
-          ? jsonIntOrNull(payload['notification_level'])
-          : unread
-          ? (previous?.notificationLevel ?? 2)
-          : previous?.notificationLevel,
-      createdInNewPeriod: payload.containsKey('created_in_new_period')
-          ? payload['created_in_new_period'] == true
-          : (previous?.createdInNewPeriod ?? false),
-      isSeen: payload.containsKey('is_seen')
-          ? payload['is_seen'] == true
-          : (previous?.isSeen ?? false),
-      tagIds: tagsPresent
+      isCategoryTopic: flag('is_category_topic', previous?.isCategoryTopic),
+      notificationLevel: number(
+        'notification_level',
+        previous?.notificationLevel ?? (unread ? 2 : null),
+      ),
+      createdInNewPeriod: flag(
+        'created_in_new_period',
+        previous?.createdInNewPeriod,
+      ),
+      isSeen: flag('is_seen', previous?.isSeen),
+      tagIds: payload.containsKey('tags')
           ? _tagIds(payload['tags'])
           : (previous?.tagIds ?? const {}),
       deleted: previous?.deleted ?? false,

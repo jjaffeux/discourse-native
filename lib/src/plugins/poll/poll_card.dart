@@ -183,11 +183,13 @@ class _PollCardState extends State<PollCard> {
       !_submitting &&
       !widget.pending;
 
-  Future<void> _chooseSingle(String optionId) async {
+  Future<void> _submit({String? singleOptionId}) async {
     if (!_canVote) return;
 
-    final previous = _draft;
-    final next = _draft.chooseSingle(optionId);
+    final previousSelection = singleOptionId == null ? null : _draft.selection;
+    final next = singleOptionId == null
+        ? _draft
+        : _draft.chooseSingle(singleOptionId);
     final submission = next.submission;
     if (submission == null) return;
     setState(() {
@@ -201,7 +203,7 @@ class _PollCardState extends State<PollCard> {
           final remove = widget.onRemoveVote;
           if (remove == null) {
             setState(() {
-              _draft = PollBallotDraft(_poll, selection: previous.selection);
+              _draft = PollBallotDraft(_poll, selection: previousSelection);
             });
             return;
           }
@@ -223,32 +225,6 @@ class _PollCardState extends State<PollCard> {
     setState(() => _draft = _draft.toggleMultiple(optionId));
   }
 
-  Future<void> _castMultiple() async {
-    if (!_canVote) return;
-    final submission = _draft.submission;
-    if (submission == null) return;
-
-    setState(() => _submitting = true);
-    try {
-      switch (submission) {
-        case PollBallotWithdrawal():
-          final remove = widget.onRemoveVote;
-          if (remove == null) {
-            if (mounted) setState(() => _draft = PollBallotDraft(_poll));
-            return;
-          }
-          await Future<void>.sync(() => remove(_poll));
-        case PollBallotCast(:final optionIds):
-          await Future<void>.sync(() => widget.onVote!(_poll, optionIds));
-      }
-    } catch (error) {
-      if (mounted) setState(() => _draft = PollBallotDraft(_poll));
-      widget.onVoteError?.call(error);
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
   Widget _selectionGroup({required Widget child}) => _isMultiple
       ? child
       : DRadioGroup<String>.controlled(
@@ -256,7 +232,7 @@ class _PollCardState extends State<PollCard> {
           enabled: _canVote,
           onChanged: (value) {
             final next = value ?? _draft.selection.firstOrNull;
-            if (next != null) unawaited(_chooseSingle(next));
+            if (next != null) unawaited(_submit(singleOptionId: next));
           },
           child: child,
         );
@@ -349,8 +325,8 @@ class _PollCardState extends State<PollCard> {
                                     ? () => _toggleMultiple(
                                         _poll.options[index].id,
                                       )
-                                    : () => _chooseSingle(
-                                        _poll.options[index].id,
+                                    : () => _submit(
+                                        singleOptionId: _poll.options[index].id,
                                       ),
                               ),
                           ],
@@ -379,7 +355,7 @@ class _PollCardState extends State<PollCard> {
                           size: DButtonSize.post,
                           key: ValueKey<String>('poll-${_poll.name}-cast'),
                           onPressed: _canVote && submission != null
-                              ? _castMultiple
+                              ? _submit
                               : null,
                           label: Text(
                             submission is PollBallotWithdrawal

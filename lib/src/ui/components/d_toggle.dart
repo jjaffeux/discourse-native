@@ -656,7 +656,6 @@ class _DToggleState extends State<DToggle> {
             ))),
       decoration: BoxDecoration(
         color: surfaceColor,
-        gradient: null,
         borderRadius: radius,
         border: border,
       ),
@@ -676,20 +675,6 @@ class _DToggleState extends State<DToggle> {
         child: content,
       ),
     );
-    final surface = splitView
-        ? TweenAnimationBuilder<double>(
-            tween: Tween(end: interacting ? 1.0 : 0.0),
-            duration: reducedMotion
-                ? Duration.zero
-                : const Duration(milliseconds: 150),
-            curve: Curves.ease,
-            child: artwork,
-            builder: (context, opacity, child) =>
-                CustomPaint(foregroundPainter: null, child: child),
-          )
-        : postReaction || chatReaction
-        ? artwork
-        : artwork;
 
     final control = MergeSemantics(
       child: Semantics(
@@ -758,7 +743,7 @@ class _DToggleState extends State<DToggle> {
                         _toggle();
                       }
                     : null,
-                child: Opacity(opacity: _enabled ? 1 : .6, child: surface),
+                child: Opacity(opacity: _enabled ? 1 : .6, child: artwork),
               ),
             ),
           ),

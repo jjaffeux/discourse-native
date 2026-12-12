@@ -248,13 +248,13 @@ class GlobalSearchController extends ChangeNotifier {
   List<GlobalSearchSection> get sections {
     final ordered = _execution.sections.toList();
     final preferred = _resolvedPreferredScope;
-    int rank(GlobalSearchSection section) => section.topicId != null
-        ? -3
-        : section.scope == GlobalSearchScope.forum
-        ? -2
-        : section.scope == preferred
-        ? -1
-        : scopes.indexOf(section.scope);
+    int rank(GlobalSearchSection section) {
+      if (section.topicId != null) return -3;
+      if (section.scope == GlobalSearchScope.forum) return -2;
+      if (section.scope == preferred) return -1;
+      return scopes.indexOf(section.scope);
+    }
+
     ordered.sort((a, b) => rank(a).compareTo(rank(b)));
     return List.unmodifiable(ordered);
   }
@@ -446,13 +446,16 @@ class GlobalSearchController extends ChangeNotifier {
     unawaited(_loadCapabilities(site, lease, _configuration, _capabilities));
   }
 
+  bool Function() _configurationCheck(SiteLease lease, int epoch) =>
+      () => !_disposed && lease.isCurrent && epoch == _configuration;
+
   Future<void> _loadCapabilities(
     String site,
     SiteLease lease,
     int epoch,
     GlobalSearchCapabilities base,
   ) async {
-    bool current() => !_disposed && lease.isCurrent && epoch == _configuration;
+    final current = _configurationCheck(lease, epoch);
     try {
       final auth = await AccountRequestSession(
         site,
@@ -461,7 +464,6 @@ class GlobalSearchController extends ChangeNotifier {
       final key = auth.apiKey;
       if (!current()) return;
       final client = key == null ? null : auth.clientId;
-      if (!current()) return;
       final GlobalSearchCapabilities loaded;
       try {
         loaded = await auth.run(
@@ -875,7 +877,7 @@ class GlobalSearchController extends ChangeNotifier {
     final logSearchQueries = capabilities.logSearchQueries;
     _remember();
     if (site == null || lease == null || !logSearchQueries) return;
-    bool current() => !_disposed && lease.isCurrent && epoch == _configuration;
+    final current = _configurationCheck(lease, epoch);
     if (!current()) return;
     try {
       final auth = await AccountRequestSession(
@@ -884,13 +886,11 @@ class GlobalSearchController extends ChangeNotifier {
       ).credentials(credentials);
       final key = auth.apiKey;
       if (key == null || !current()) return;
-      final client = auth.clientId;
-      if (!current()) return;
       await auth.run(
         () => api.logClick(
           siteUrl: site,
           apiKey: key,
-          clientId: client,
+          clientId: auth.clientId,
           result: result,
         ),
       );
@@ -924,7 +924,7 @@ class GlobalSearchController extends ChangeNotifier {
     }
     final abort = Completer<void>();
     _lookupAborts.add(abort);
-    bool current() => !_disposed && lease.isCurrent && epoch == _configuration;
+    final current = _configurationCheck(lease, epoch);
     try {
       final auth = await AccountRequestSession(
         site,
@@ -933,7 +933,6 @@ class GlobalSearchController extends ChangeNotifier {
       final key = auth.apiKey;
       if (!current()) return const [];
       final client = key == null ? null : auth.clientId;
-      if (!current()) return const [];
       final values = await auth.run(
         () => api.lookupChoices(
           capabilities: capabilities,
@@ -982,11 +981,14 @@ class GlobalSearchController extends ChangeNotifier {
   Future<GlobalSearchCategoryPage> lookupCategoryChoices(
     String term, {
     int page = 1,
-  }) => _categoryLookups.run((
-    capabilities,
-    term.trim(),
-    page,
-  ), () => _lookupCategoryChoices(term.trim(), page: page));
+  }) {
+    final query = term.trim();
+    return _categoryLookups.run((
+      capabilities,
+      query,
+      page,
+    ), () => _lookupCategoryChoices(query, page: page));
+  }
 
   Future<GlobalSearchCategoryPage> _lookupCategoryChoices(
     String term, {
@@ -996,7 +998,7 @@ class GlobalSearchController extends ChangeNotifier {
     if (_disposed || site == null || lease == null) {
       return const GlobalSearchCategoryPage();
     }
-    bool current() => !_disposed && lease.isCurrent && epoch == _configuration;
+    final current = _configurationCheck(lease, epoch);
     try {
       final auth = await AccountRequestSession(
         site,
@@ -1005,7 +1007,6 @@ class GlobalSearchController extends ChangeNotifier {
       final key = auth.apiKey;
       if (!current()) return const GlobalSearchCategoryPage();
       final client = key == null ? null : auth.clientId;
-      if (!current()) return const GlobalSearchCategoryPage();
       final result = await auth.run(
         () => api.lookupCategoryChoices(
           siteUrl: site,

@@ -1,17 +1,34 @@
 import vm from 'node:vm';
 
-// Explicit named imports let the bundler reject absent exports. Callable checks
-// also run during VM startup, before any request can select a module.
+// Named imports catch absent exports at build time. The VM checks that each
+// implementation is callable before any request can select it.
 export function assembleModules(modules) {
-  const capability = m => m.stage === 'syntax' ? 'setup' : 'transform';
-  return modules.map((m,i) => `import { ${capability(m)} as implementation${i} } from '${m.importPath || './modules/'+m.source}';`).join('\n') + '\n' +
-    modules.map((m,i) => `if(typeof implementation${i} !== 'function') throw Error(${JSON.stringify('Invalid module implementation: '+m.id)});`).join('\n') +
-    '\nexport const bundledModules = {' + modules.map((m,i) => `${JSON.stringify(m.id)}:{...${JSON.stringify(m)},implementation:{${capability(m)}:implementation${i}}}`).join(',') + '};\n';
+  const imports = [];
+  const checks = [];
+  const entries = [];
+  for (const [index, module] of modules.entries()) {
+    const capability = module.stage === 'syntax' ? 'setup' : 'transform';
+    const implementation = `implementation${index}`;
+    const path = module.importPath || `./modules/${module.source}`;
+    const error = JSON.stringify(`Invalid module implementation: ${module.id}`);
+
+    imports.push(`import { ${capability} as ${implementation} } from '${path}';`);
+    checks.push(`if(typeof ${implementation} !== 'function') throw Error(${error});`);
+    entries.push(
+      `${JSON.stringify(module.id)}:{...${JSON.stringify(module)},implementation:{${capability}:${implementation}}}`
+    );
+  }
+  return [
+    imports.join('\n'),
+    checks.join('\n'),
+    `export const bundledModules = {${entries.join(',')}};\n`,
+  ].join('\n');
 }
 
 export function validateBundle(bundle) {
-  // This is a build-time check for trusted bundled code, not an execution path
-  // for user data. No IO, imports, timers, or native host capabilities supplied.
-  const result = vm.runInNewContext(bundle, Object.create(null), { timeout:1000, contextCodeGeneration:{strings:false,wasm:false} });
-  if(result !== 'ready') throw Error('Bundle did not initialize');
+  const result = vm.runInNewContext(bundle, Object.create(null), {
+    timeout: 1000,
+    contextCodeGeneration: { strings: false, wasm: false },
+  });
+  if (result !== 'ready') throw Error('Bundle did not initialize');
 }

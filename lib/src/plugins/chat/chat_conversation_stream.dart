@@ -386,6 +386,41 @@ final class _ChatConversationStream {
     return longest;
   }
 
+  Future<ChatMessagePage> _requestPage(
+    PluginRequestCredentials credentials, {
+    int? before,
+    int? after,
+    int? targetMessageId,
+    bool fromLastRead = false,
+  }) {
+    final threadId = target.threadId;
+    return credentials.run(
+      () => threadId == null
+          ? _controller.api.chatMessages(
+              siteUrl: siteUrl,
+              channelId: target.channelId,
+              before: before,
+              after: after,
+              targetMessageId: targetMessageId,
+              fromLastRead: fromLastRead,
+              pageSize: ChatController.pageSize,
+              apiKey: credentials.apiKey,
+              clientId: credentials.clientId,
+            )
+          : _controller.api.chatThreadMessages(
+              siteUrl: siteUrl,
+              channelId: target.channelId,
+              threadId: threadId,
+              before: before,
+              after: after,
+              targetMessageId: targetMessageId,
+              pageSize: ChatController.pageSize,
+              apiKey: credentials.apiKey,
+              clientId: credentials.clientId,
+            ),
+    );
+  }
+
   Future<_ChatWindowFetchResult> fetchWindow({
     required bool fromLastRead,
     int? targetMessageId,
@@ -419,40 +454,17 @@ final class _ChatConversationStream {
       final requestCredentials = await _controller._requests.credentialsFor(
         siteUrl,
       );
-      final apiKey = requestCredentials.apiKey;
-      if (!_controller._requestIsCurrent(lease, ownsRequest)) {
-        return _ChatWindowFetchResult.cancelled;
-      }
-      final clientId = requestCredentials.clientId;
       if (!_controller._requestIsCurrent(lease, ownsRequest)) {
         return _ChatWindowFetchResult.cancelled;
       }
 
       final bookmarkVersion = _controller._bookmarkVersion(siteUrl);
       read = _controller._messageWritesFor(siteUrl).beginRead(target.channelId);
-      final responseRequest = target.threadId == null
-          ? requestCredentials.run(
-              () => _controller.api.chatMessages(
-                siteUrl: siteUrl,
-                channelId: target.channelId,
-                targetMessageId: targetMessageId,
-                fromLastRead: fromLastRead,
-                pageSize: ChatController.pageSize,
-                apiKey: apiKey,
-                clientId: clientId,
-              ),
-            )
-          : requestCredentials.run(
-              () => _controller.api.chatThreadMessages(
-                siteUrl: siteUrl,
-                channelId: target.channelId,
-                threadId: target.threadId!,
-                targetMessageId: targetMessageId,
-                pageSize: ChatController.pageSize,
-                apiKey: apiKey,
-                clientId: clientId,
-              ),
-            );
+      final responseRequest = _requestPage(
+        requestCredentials,
+        targetMessageId: targetMessageId,
+        fromLastRead: fromLastRead,
+      );
       responseRequest.ignore();
       if (threadDetail != null && await threadDetail == null) {
         return _ChatWindowFetchResult.cancelled;
@@ -642,35 +654,11 @@ final class _ChatConversationStream {
       final requestCredentials = await _controller._requests.credentialsFor(
         siteUrl,
       );
-      final apiKey = requestCredentials.apiKey;
-      if (!_controller._requestIsCurrent(lease, ownsRequest)) return;
-      final clientId = requestCredentials.clientId;
       if (!_controller._requestIsCurrent(lease, ownsRequest)) return;
 
       final bookmarkVersion = _controller._bookmarkVersion(siteUrl);
       read = _controller._messageWritesFor(siteUrl).beginRead(target.channelId);
-      final response = target.threadId == null
-          ? await requestCredentials.run(
-              () => _controller.api.chatMessages(
-                siteUrl: siteUrl,
-                channelId: target.channelId,
-                before: before,
-                pageSize: ChatController.pageSize,
-                apiKey: apiKey,
-                clientId: clientId,
-              ),
-            )
-          : await requestCredentials.run(
-              () => _controller.api.chatThreadMessages(
-                siteUrl: siteUrl,
-                channelId: target.channelId,
-                threadId: target.threadId!,
-                before: before,
-                pageSize: ChatController.pageSize,
-                apiKey: apiKey,
-                clientId: clientId,
-              ),
-            );
+      final response = await _requestPage(requestCredentials, before: before);
       if (!_controller._requestIsCurrent(lease, ownsRequest)) return;
       final page = read.projectPage(
         _projectSourceMoves(response, request.sourceMoves),
@@ -762,35 +750,11 @@ final class _ChatConversationStream {
       final requestCredentials = await _controller._requests.credentialsFor(
         siteUrl,
       );
-      final apiKey = requestCredentials.apiKey;
-      if (!_controller._requestIsCurrent(lease, ownsRequest)) return;
-      final clientId = requestCredentials.clientId;
       if (!_controller._requestIsCurrent(lease, ownsRequest)) return;
 
       final bookmarkVersion = _controller._bookmarkVersion(siteUrl);
       read = _controller._messageWritesFor(siteUrl).beginRead(target.channelId);
-      final response = target.threadId == null
-          ? await requestCredentials.run(
-              () => _controller.api.chatMessages(
-                siteUrl: siteUrl,
-                channelId: target.channelId,
-                after: after,
-                pageSize: ChatController.pageSize,
-                apiKey: apiKey,
-                clientId: clientId,
-              ),
-            )
-          : await requestCredentials.run(
-              () => _controller.api.chatThreadMessages(
-                siteUrl: siteUrl,
-                channelId: target.channelId,
-                threadId: target.threadId!,
-                after: after,
-                pageSize: ChatController.pageSize,
-                apiKey: apiKey,
-                clientId: clientId,
-              ),
-            );
+      final response = await _requestPage(requestCredentials, after: after);
       if (!_controller._requestIsCurrent(lease, ownsRequest)) return;
       final page = read.projectPage(
         _projectSourceMoves(response, request.sourceMoves),

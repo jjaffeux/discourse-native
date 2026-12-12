@@ -118,15 +118,8 @@ final class PluginData {
     return _from(next, _preservedNamespaces);
   }
 
-  PluginData withValueFor(PluginDataKey<Object> key, Object? value) {
-    final next = Map<PluginDataKey<Object>, Object>.of(_values);
-    if (value == null) {
-      next.remove(key);
-    } else {
-      next[key] = value;
-    }
-    return _from(next, _preservedNamespaces);
-  }
+  PluginData withValueFor(PluginDataKey<Object> key, Object? value) =>
+      withValue(key, value);
 
   /// Marks one installed namespace as consumed before retaining its typed
   /// value. A malformed value is consumed too: an installed codec owns its

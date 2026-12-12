@@ -98,7 +98,7 @@ final class TopicRecommendationsTabStore {
       }
       return _sourceIdFromStoredValue(stored, sourceMigrations) ??
           coreSuggestedTopicRecommendationSourceId;
-    } catch (error) {
+    } catch (_) {
       return coreSuggestedTopicRecommendationSourceId;
     }
   }
@@ -123,13 +123,7 @@ final class TopicRecommendationsTabStore {
     required TopicRecommendationSourceId sourceId,
   }) async {
     try {
-      final saved = await _persistence.writeTab(
-        siteUrl: siteUrl,
-        sourceId: sourceId,
-      );
-      if (!saved) {
-        throw StateError('Could not persist the more topics tab.');
-      }
+      await _persistence.writeTab(siteUrl: siteUrl, sourceId: sourceId);
     } catch (_) {}
   }
 }

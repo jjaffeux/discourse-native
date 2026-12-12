@@ -26,10 +26,10 @@ final class UserAuthToken {
     if (id == null) return null;
     return UserAuthToken(
       id: id,
-      browser: jsonText(value['browser'])?.trim() ?? '',
-      device: jsonText(value['device'])?.trim() ?? '',
-      os: jsonText(value['os'])?.trim() ?? '',
-      location: jsonText(value['location'])?.trim() ?? '',
+      browser: jsonText(value['browser']) ?? '',
+      device: jsonText(value['device']) ?? '',
+      os: jsonText(value['os']) ?? '',
+      location: jsonText(value['location']) ?? '',
       seenAt: jsonDate(value['seen_at']),
       isActive: value['is_active'] == true,
     );

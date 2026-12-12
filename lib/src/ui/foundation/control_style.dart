@@ -65,7 +65,7 @@ abstract final class DControlStyle {
   static const smallHeight = 24.0;
   static const regularHeight = 30.0;
   static const largeHeight = 40.0;
-  static const touchFilterHeight = 48.0;
+  static const touchFilterHeight = kDTouchFilterHeight;
   static const touchFilterInset = 16.0;
 
   static const duration = Duration(milliseconds: 150);
@@ -108,14 +108,7 @@ abstract final class DControlStyle {
     return inset - (line.ceilToDouble() - line) / 2;
   }
 
-  static bool isTouch(BuildContext? context) =>
-      context != null &&
-      switch (Theme.of(context).platform) {
-        TargetPlatform.iOS ||
-        TargetPlatform.android ||
-        TargetPlatform.fuchsia => true,
-        _ => false,
-      };
+  static bool isTouch(BuildContext? context) => isTouchPlatform(context);
 
   static bool isApplicationSize(DControlSize size) => switch (size) {
     DControlSize.small || DControlSize.large || DControlSize.command => false,

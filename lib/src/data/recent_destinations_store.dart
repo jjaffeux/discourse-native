@@ -198,9 +198,7 @@ class RecentDestinationsStore {
       'entries': [for (final entry in entries) entry.toJson()],
     });
     try {
-      if (!await _persistence.write(encoded)) {
-        throw StateError('Could not persist recent destinations.');
-      }
+      await _persistence.write(encoded);
     } catch (_) {}
   }
 }

@@ -30,20 +30,20 @@ final class GamificationPlugin
   GamificationSettings? readSiteSettings(
     Map<String, dynamic> json,
     String siteUrl,
-  ) => json['discourse_gamification_enabled'] is bool
-      ? GamificationSettings(
-          enabled: json['discourse_gamification_enabled'] as bool,
-        )
-      : null;
+  ) => switch (json['discourse_gamification_enabled']) {
+    final bool enabled => GamificationSettings(enabled: enabled),
+    _ => null,
+  };
   @override
   PluginDataKey<GamificationUserScore> get record => gamificationUserScoreKey;
   @override
   GamificationUserScore? readUserCard(
     Map<String, dynamic> json,
     String siteUrl,
-  ) => json['gamification_score'] is int
-      ? GamificationUserScore(json['gamification_score'] as int)
-      : null;
+  ) => switch (json['gamification_score']) {
+    final int score => GamificationUserScore(score),
+    _ => null,
+  };
   @override
   Listenable? communitySidebarListenable(BuildContext context) =>
       PluginUiScope.require(context, gamificationControllerKey);

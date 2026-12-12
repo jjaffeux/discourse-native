@@ -235,17 +235,13 @@ void main() {
     expect(controller.state.canScrollEnd, isFalse);
   });
 
-  testWidgets('borrowed controllers and focus nodes remain caller-owned', (
-    tester,
-  ) async {
+  testWidgets('borrowed controllers remain caller-owned', (tester) async {
     final controller = DMessageScrollerController();
     final scroll = ScrollController();
     final list = ListController();
-    final focus = FocusNode();
     addTearDown(controller.dispose);
     addTearDown(scroll.dispose);
     addTearDown(list.dispose);
-    addTearDown(focus.dispose);
 
     await tester.pumpWidget(
       host(
@@ -256,7 +252,6 @@ void main() {
               DMessageScrollerViewport(
                 scrollController: scroll,
                 listController: list,
-
                 content: DMessageScrollerContent(children: rows(['1', '2'])),
               ),
             ],
@@ -273,8 +268,6 @@ void main() {
     scroll.removeListener(listener);
     expect(() => list.addListener(listener), returnsNormally);
     list.removeListener(listener);
-    expect(() => focus.addListener(listener), returnsNormally);
-    focus.removeListener(listener);
   });
 
   testWidgets('retains a mounted child across transcript rebuilds', (

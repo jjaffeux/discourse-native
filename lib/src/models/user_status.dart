@@ -13,14 +13,9 @@ final class UserStatus {
 
   static UserStatus? fromJson(Object? value) {
     if (value is! Map<String, dynamic>) return null;
-    final description = jsonText(value['description'])?.trim();
-    final emoji = jsonText(value['emoji'])?.trim();
-    if (description == null ||
-        description.isEmpty ||
-        emoji == null ||
-        emoji.isEmpty) {
-      return null;
-    }
+    final description = jsonText(value['description']);
+    final emoji = jsonText(value['emoji']);
+    if (description == null || emoji == null) return null;
     final rawExpiry = value['ends_at'];
     final endsAt = jsonDate(rawExpiry);
     if (rawExpiry != null && endsAt == null) return null;

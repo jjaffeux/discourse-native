@@ -253,45 +253,25 @@ final class CustomSidebarSections with AccountScopedState {
     required SidebarSection section,
     required int oldIndex,
     required int newIndex,
-  }) async {
-    bool allowed() => _canReorder(siteUrl, section, oldIndex, newIndex);
-    if (!allowed()) return;
-    final account = _account(siteUrl);
-    final sections = {section.remoteId!};
-    if (account == null || !_reserve(account, sections)) return;
-    final liveVersion = account.liveVersion;
-    try {
-      final credential = await AccountRequestSession(
-        siteUrl,
-        account.lease,
-      ).credentials(_credentials);
-      if (!_current(account) ||
-          account.liveVersion != liveVersion ||
-          !allowed()) {
-        return;
-      }
-      if (credential.apiKey == null) {
-        throw const WriteException(WriteFailure.forbidden);
-      }
+  }) => _edit(
+    siteUrl: siteUrl,
+    sections: [section],
+    allowed: () => _canReorder(siteUrl, section, oldIndex, newIndex),
+    write: (apiKey, clientId) async {
       final ids = section.destinations.map((link) => link.linkId!).toList();
       final moved = ids.removeAt(oldIndex);
       ids.insert(newIndex > oldIndex ? newIndex - 1 : newIndex, moved);
-      final updated = await credential.run(
-        () => _api.reorderSidebarLinks(
+      return [
+        await _api.reorderSidebarLinks(
           siteUrl: siteUrl,
-          apiKey: credential.apiKey!,
-          clientId: credential.clientId,
+          apiKey: apiKey,
+          clientId: clientId,
           sectionId: section.remoteId!,
           linksOrder: ids,
         ),
-      );
-      _publishEdit(account, liveVersion, [updated]);
-    } on AccountRequestRetiredException {
-      return;
-    } finally {
-      _release(account, sections);
-    }
-  }
+      ];
+    },
+  );
 
   Future<void> move({
     required String siteUrl,
@@ -299,18 +279,41 @@ final class CustomSidebarSections with AccountScopedState {
     required SidebarSection target,
     required int oldIndex,
     required int newIndex,
-  }) async {
-    bool allowed() => canMove(
+  }) => _edit(
+    siteUrl: siteUrl,
+    sections: [source, target],
+    allowed: () => canMove(
       siteUrl: siteUrl,
       source: source,
       target: target,
       oldIndex: oldIndex,
       newIndex: newIndex,
-    );
+    ),
+    write: (apiKey, clientId) => _api.moveSidebarLink(
+      siteUrl: siteUrl,
+      apiKey: apiKey,
+      clientId: clientId,
+      sourceSectionId: source.remoteId!,
+      targetSectionId: target.remoteId!,
+      linkId: source.destinations[oldIndex].linkId!,
+      position: newIndex,
+    ),
+  );
+
+  Future<void> _edit({
+    required String siteUrl,
+    required List<SidebarSection> sections,
+    required bool Function() allowed,
+    required Future<List<SidebarSection>> Function(
+      String apiKey,
+      String clientId,
+    )
+    write,
+  }) async {
     if (!allowed()) return;
     final account = _account(siteUrl);
-    final sections = {source.remoteId!, target.remoteId!};
-    if (account == null || !_reserve(account, sections)) return;
+    final ids = {for (final section in sections) section.remoteId!};
+    if (account == null || !_reserve(account, ids)) return;
     final liveVersion = account.liveVersion;
     try {
       final credential = await AccountRequestSession(
@@ -322,25 +325,18 @@ final class CustomSidebarSections with AccountScopedState {
           !allowed()) {
         return;
       }
-      if (credential.apiKey == null) {
+      final apiKey = credential.apiKey;
+      if (apiKey == null) {
         throw const WriteException(WriteFailure.forbidden);
       }
       final updated = await credential.run(
-        () => _api.moveSidebarLink(
-          siteUrl: siteUrl,
-          apiKey: credential.apiKey!,
-          clientId: credential.clientId,
-          sourceSectionId: source.remoteId!,
-          targetSectionId: target.remoteId!,
-          linkId: source.destinations[oldIndex].linkId!,
-          position: newIndex,
-        ),
+        () => write(apiKey, credential.clientId),
       );
       _publishEdit(account, liveVersion, updated);
     } on AccountRequestRetiredException {
       return;
     } finally {
-      _release(account, sections);
+      _release(account, ids);
     }
   }
 

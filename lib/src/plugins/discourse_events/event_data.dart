@@ -25,15 +25,15 @@ const eventUserKey = PluginDataKey<EventUserPermissions>(
 Map<String, Object?>? eventObject(Object? value) => value is Map
     ? Map.unmodifiable({
         for (final entry in value.entries)
-          if (entry.key is String) entry.key as String: _freeze(entry.value),
+          if (entry.key case final String key) key: _freeze(entry.value),
       })
     : null;
 
-Object? _freeze(Object? value) => value is Map
-    ? eventObject(value)
-    : value is List
-    ? List<Object?>.unmodifiable(value.map(_freeze))
-    : value;
+Object? _freeze(Object? value) {
+  if (value is Map) return eventObject(value);
+  if (value is List) return List<Object?>.unmodifiable(value.map(_freeze));
+  return value;
+}
 
 String? eventText(Object? value) =>
     value is String && value.isNotEmpty ? value : null;
@@ -53,10 +53,10 @@ final class PostEvent {
     final fields = eventObject(value);
     final id = _positive(fields?['id']);
     if (fields == null || id == null) return null;
-    final post = eventObject(fields['post']);
-    if (post?['id'] != null && post!['id'] != id) return null;
-    final topic = eventObject(post?['topic']);
-    return PostEvent._(id, _positive(topic?['id']) ?? topicId, fields);
+    final post = jsonObject(fields['post']);
+    if (post['id'] != null && post['id'] != id) return null;
+    final topic = jsonObject(post['topic']);
+    return PostEvent._(id, _positive(topic['id']) ?? topicId, fields);
   }
 
   /// Event IDs are post IDs; the topic is a separate identifier.
@@ -64,11 +64,12 @@ final class PostEvent {
   final int? topicId;
   final Map<String, Object?> fields;
 
+  Map<String, Object?> get _post => jsonObject(fields['post']);
   String? text(String key) => eventText(fields[key]);
   bool flag(String key) => fields[key] == true;
   String get title =>
       text('name') ??
-      eventText(eventObject(eventObject(fields['post'])?['topic'])?['title']) ??
+      eventText(jsonObject(_post['topic'])['title']) ??
       appL10n.event;
   String? get startsAt => text('starts_at');
   String? get endsAt => text('ends_at');
@@ -94,8 +95,7 @@ final class PostEvent {
   EventPerson? get creator => EventPerson.decode(fields['creator']);
   List<EventInvitee> get sampleInvitees => _invitees(fields['sample_invitees']);
   String get topicPath =>
-      eventText(eventObject(fields['post'])?['url']) ??
-      (topicId == null ? '/p/$id' : '/t/$topicId/1');
+      eventText(_post['url']) ?? (topicId == null ? '/p/$id' : '/t/$topicId/1');
   bool canChoose(String status) =>
       canRespond &&
       (status != 'going' ||

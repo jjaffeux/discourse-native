@@ -4,7 +4,7 @@
   "bundleSha256": "91214e9328ee1fcab4e17d93ff6c45e9758e9028634fc60f2354c613a7033b24",
   "vendorManifestSha256": "efbed997bbd0ee043615df2ca03e4eb0afe04f25547e60a5d9a157aed6e370f8",
   "npmLockSha256": "f588aa0d8c0eae4190f9cecaf3cde3bb127349d5fbc1cd5bc12c264c1add8db2",
-  "moduleAssemblySha256": "06755409c319dc990567bd644f032908d0df6ed1930ffa24cb1ee4d45edd9348",
+  "moduleAssemblySha256": "80d75c585f86ec1695084332315ef061d84561c7f87182dfd5ec04d1d5f43e69",
   "moduleSourceResolverSha256": "46b235e3aa1a2ab3486098aa0c0033ad4b25bb1175ead3045e1b4ae5376fd7c8",
   "pluginSourceManifests": {
     "lib/src/plugins/policy/tool/cooking/module.json": "c6c6dc90e1d955b96a9b853e8160fd49149e7f1f760e2538cb2c63f321ec58b4",

@@ -96,17 +96,16 @@ class ChatMessageAuthor {
     if (value is! Map<String, dynamic>) {
       return const ChatMessageAuthor(id: 0, username: '');
     }
+    final id = value['id'];
+    final username = jsonString(value['username']);
     return ChatMessageAuthor(
-      id: jsonInt(value['id']),
-      username: jsonString(value['username']),
+      id: jsonInt(id),
+      username: username,
       name: jsonText(value['name']),
       avatarUrl: resolveAvatarUrl(jsonText(value['avatar_template']), siteUrl),
       status: UserStatus.fromJson(value['status']),
       flair: UserFlair.fromJson(value, siteUrl),
-      isBot:
-          value['id'] is int &&
-          (value['id'] as int) <= 0 &&
-          jsonString(value['username']).isNotEmpty,
+      isBot: id is int && id <= 0 && username.isNotEmpty,
       // Discourse serializes `staff` alongside the two constituent roles.
       isStaff:
           value['admin'] == true ||
@@ -911,44 +910,7 @@ class ChatMessage with Storable<ChatMessage> {
   /// must first verify the cook's source, revision, account and context identity.
   ChatMessage withProvisionalCooked(String html) {
     if (canonicalReceived || provisionalCooked == html) return this;
-    return ChatMessage(
-      id: id,
-      channelId: channelId,
-      cooked: cooked,
-      author: author,
-      mentionedUserStatuses: mentionedUserStatuses,
-      blocks: blocks,
-      plugins: plugins,
-      raw: raw,
-      createdAt: createdAt,
-      deletedAt: deletedAt,
-      deletedById: deletedById,
-      pinned: pinned,
-      availableFlags: availableFlags,
-      userFlagStatus: userFlagStatus,
-      reviewableId: reviewableId,
-      edited: edited,
-      isWebhook: isWebhook,
-      isAction: isAction,
-      firstOfResults: firstOfResults,
-      replyTo: replyTo,
-      threadId: threadId,
-      thread: thread,
-      bookmark: bookmark,
-      reactions: reactions,
-      uploads: uploads,
-      optimisticRaw: optimisticRaw,
-      preview: preview,
-      provisionalCooked: html,
-      stagedId: stagedId,
-      serverId: serverId,
-      canonicalReceived: canonicalReceived,
-      delivery: delivery,
-      sendError: sendError,
-      sendFailure: sendFailure,
-      retryWaiting: retryWaiting,
-      deliveryUncertain: deliveryUncertain,
-    );
+    return _copyWith(provisionalCooked: html);
   }
 
   /// Projects the write because Discourse returns no updated message; naming
@@ -957,7 +919,7 @@ class ChatMessage with Storable<ChatMessage> {
     final index = reactions.indexWhere((reaction) => reaction.emoji == emoji);
     if (index < 0) {
       if (!reacted) return this;
-      return _withReactions([
+      return withReactions([
         ...reactions,
         ChatReaction(
           emoji: emoji,
@@ -977,10 +939,17 @@ class ChatMessage with Storable<ChatMessage> {
     } else {
       next[index] = updated;
     }
-    return _withReactions(next);
+    return withReactions(next);
   }
 
-  ChatMessage _withReactions(List<ChatReaction> reactions) => ChatMessage(
+  ChatMessage _copyWith({
+    List<ChatReaction>? reactions,
+    bool? pinned,
+    bool? firstOfResults,
+    int? userFlagStatus,
+    int? reviewableId,
+    String? provisionalCooked,
+  }) => ChatMessage(
     id: id,
     channelId: channelId,
     cooked: cooked,
@@ -992,23 +961,23 @@ class ChatMessage with Storable<ChatMessage> {
     createdAt: createdAt,
     deletedAt: deletedAt,
     deletedById: deletedById,
-    pinned: pinned,
+    pinned: pinned ?? this.pinned,
     availableFlags: availableFlags,
-    userFlagStatus: userFlagStatus,
-    reviewableId: reviewableId,
+    userFlagStatus: userFlagStatus ?? this.userFlagStatus,
+    reviewableId: reviewableId ?? this.reviewableId,
     edited: edited,
     isWebhook: isWebhook,
     isAction: isAction,
-    firstOfResults: firstOfResults,
+    firstOfResults: firstOfResults ?? this.firstOfResults,
     replyTo: replyTo,
     threadId: threadId,
     thread: thread,
     bookmark: bookmark,
-    reactions: List.unmodifiable(reactions),
+    reactions: reactions ?? this.reactions,
     uploads: uploads,
     optimisticRaw: optimisticRaw,
     preview: preview,
-    provisionalCooked: provisionalCooked,
+    provisionalCooked: provisionalCooked ?? this.provisionalCooked,
     stagedId: stagedId,
     serverId: serverId,
     canonicalReceived: canonicalReceived,
@@ -1139,44 +1108,8 @@ class ChatMessage with Storable<ChatMessage> {
     deliveryUncertain: deliveryUncertain,
   );
 
-  ChatMessage withReactions(List<ChatReaction> reactions) => ChatMessage(
-    id: id,
-    channelId: channelId,
-    cooked: cooked,
-    author: author,
-    mentionedUserStatuses: mentionedUserStatuses,
-    blocks: blocks,
-    plugins: plugins,
-    raw: raw,
-    createdAt: createdAt,
-    deletedAt: deletedAt,
-    deletedById: deletedById,
-    pinned: pinned,
-    availableFlags: availableFlags,
-    userFlagStatus: userFlagStatus,
-    reviewableId: reviewableId,
-    edited: edited,
-    isWebhook: isWebhook,
-    isAction: isAction,
-    firstOfResults: firstOfResults,
-    replyTo: replyTo,
-    threadId: threadId,
-    thread: thread,
-    bookmark: bookmark,
-    reactions: List.unmodifiable(reactions),
-    uploads: uploads,
-    optimisticRaw: optimisticRaw,
-    preview: preview,
-    provisionalCooked: provisionalCooked,
-    stagedId: stagedId,
-    serverId: serverId,
-    canonicalReceived: canonicalReceived,
-    delivery: delivery,
-    sendError: sendError,
-    sendFailure: sendFailure,
-    retryWaiting: retryWaiting,
-    deliveryUncertain: deliveryUncertain,
-  );
+  ChatMessage withReactions(List<ChatReaction> reactions) =>
+      _copyWith(reactions: List.unmodifiable(reactions));
 
   ChatMessage withDeletedAt(
     DateTime? deletedAt, {
@@ -1346,161 +1279,16 @@ class ChatMessage with Storable<ChatMessage> {
 
   ChatMessage withBookmarkOf(ChatMessage other) => withBookmark(other.bookmark);
 
-  ChatMessage withPinned(bool pinned) => ChatMessage(
-    id: id,
-    channelId: channelId,
-    cooked: cooked,
-    author: author,
-    mentionedUserStatuses: mentionedUserStatuses,
-    blocks: blocks,
-    plugins: plugins,
-    raw: raw,
-    createdAt: createdAt,
-    deletedAt: deletedAt,
-    deletedById: deletedById,
-    pinned: pinned,
-    availableFlags: availableFlags,
-    userFlagStatus: userFlagStatus,
-    reviewableId: reviewableId,
-    edited: edited,
-    isWebhook: isWebhook,
-    isAction: isAction,
-    firstOfResults: firstOfResults,
-    replyTo: replyTo,
-    threadId: threadId,
-    thread: thread,
-    bookmark: bookmark,
-    reactions: reactions,
-    uploads: uploads,
-    optimisticRaw: optimisticRaw,
-    preview: preview,
-    provisionalCooked: provisionalCooked,
-    stagedId: stagedId,
-    serverId: serverId,
-    canonicalReceived: canonicalReceived,
-    delivery: delivery,
-    sendError: sendError,
-    sendFailure: sendFailure,
-    retryWaiting: retryWaiting,
-    deliveryUncertain: deliveryUncertain,
-  );
+  ChatMessage withPinned(bool pinned) => _copyWith(pinned: pinned);
 
-  ChatMessage withFirstOfResults(bool firstOfResults) => ChatMessage(
-    id: id,
-    channelId: channelId,
-    cooked: cooked,
-    author: author,
-    mentionedUserStatuses: mentionedUserStatuses,
-    blocks: blocks,
-    plugins: plugins,
-    raw: raw,
-    createdAt: createdAt,
-    deletedAt: deletedAt,
-    deletedById: deletedById,
-    pinned: pinned,
-    availableFlags: availableFlags,
-    userFlagStatus: userFlagStatus,
-    reviewableId: reviewableId,
-    edited: edited,
-    isWebhook: isWebhook,
-    isAction: isAction,
-    firstOfResults: firstOfResults,
-    replyTo: replyTo,
-    threadId: threadId,
-    thread: thread,
-    bookmark: bookmark,
-    reactions: reactions,
-    uploads: uploads,
-    optimisticRaw: optimisticRaw,
-    preview: preview,
-    provisionalCooked: provisionalCooked,
-    stagedId: stagedId,
-    serverId: serverId,
-    canonicalReceived: canonicalReceived,
-    delivery: delivery,
-    sendError: sendError,
-    sendFailure: sendFailure,
-    retryWaiting: retryWaiting,
-    deliveryUncertain: deliveryUncertain,
-  );
+  ChatMessage withFirstOfResults(bool firstOfResults) =>
+      _copyWith(firstOfResults: firstOfResults);
 
-  ChatMessage withUserFlagStatus(int status) => ChatMessage(
-    id: id,
-    channelId: channelId,
-    cooked: cooked,
-    author: author,
-    mentionedUserStatuses: mentionedUserStatuses,
-    blocks: blocks,
-    plugins: plugins,
-    raw: raw,
-    createdAt: createdAt,
-    deletedAt: deletedAt,
-    deletedById: deletedById,
-    pinned: pinned,
-    availableFlags: availableFlags,
-    userFlagStatus: status,
-    reviewableId: reviewableId,
-    edited: edited,
-    isWebhook: isWebhook,
-    isAction: isAction,
-    firstOfResults: firstOfResults,
-    replyTo: replyTo,
-    threadId: threadId,
-    thread: thread,
-    bookmark: bookmark,
-    reactions: reactions,
-    uploads: uploads,
-    optimisticRaw: optimisticRaw,
-    preview: preview,
-    provisionalCooked: provisionalCooked,
-    stagedId: stagedId,
-    serverId: serverId,
-    canonicalReceived: canonicalReceived,
-    delivery: delivery,
-    sendError: sendError,
-    sendFailure: sendFailure,
-    retryWaiting: retryWaiting,
-    deliveryUncertain: deliveryUncertain,
-  );
+  ChatMessage withUserFlagStatus(int status) =>
+      _copyWith(userFlagStatus: status);
 
-  ChatMessage withReviewableId(int reviewableId) => ChatMessage(
-    id: id,
-    channelId: channelId,
-    cooked: cooked,
-    author: author,
-    mentionedUserStatuses: mentionedUserStatuses,
-    blocks: blocks,
-    plugins: plugins,
-    raw: raw,
-    createdAt: createdAt,
-    deletedAt: deletedAt,
-    deletedById: deletedById,
-    pinned: pinned,
-    availableFlags: availableFlags,
-    userFlagStatus: userFlagStatus,
-    reviewableId: reviewableId,
-    edited: edited,
-    isWebhook: isWebhook,
-    isAction: isAction,
-    firstOfResults: firstOfResults,
-    replyTo: replyTo,
-    threadId: threadId,
-    thread: thread,
-    bookmark: bookmark,
-    reactions: reactions,
-    uploads: uploads,
-    optimisticRaw: optimisticRaw,
-    preview: preview,
-    provisionalCooked: provisionalCooked,
-    stagedId: stagedId,
-    serverId: serverId,
-    canonicalReceived: canonicalReceived,
-    delivery: delivery,
-    sendError: sendError,
-    sendFailure: sendFailure,
-    retryWaiting: retryWaiting,
-    deliveryUncertain: deliveryUncertain,
-  );
+  ChatMessage withReviewableId(int reviewableId) =>
+      _copyWith(reviewableId: reviewableId);
 
   /// Restores state deliberately absent from anonymous live serializers.
   ChatMessage withPersonalizedStateOf(

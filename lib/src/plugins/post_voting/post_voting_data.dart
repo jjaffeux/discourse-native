@@ -53,9 +53,7 @@ final class PostVotingSettings {
 
   factory PostVotingSettings.fromJson(Map<String, dynamic> json) =>
       PostVotingSettings(
-        enabled: json['post_voting_enabled'] is bool
-            ? json['post_voting_enabled'] as bool
-            : null,
+        enabled: _boolean(json['post_voting_enabled']),
         commentsEnabled: json['post_voting_comment_enabled'] != false,
         commentLimitPerPost:
             _positive(json['post_voting_comment_limit_per_post']) ?? 10,
@@ -130,18 +128,12 @@ final class PostVotingCategoryData {
     this.requiredOn = false,
   });
   factory PostVotingCategoryData.fromJson(Map<String, dynamic> json) {
-    final fields = json['custom_fields'] is Map
-        ? json['custom_fields'] as Map
-        : const <Object?, Object?>{};
+    final fields = json['custom_fields'];
+    bool enabled(String key) =>
+        (json[key] ?? (fields is Map ? fields[key] : null)) == true;
     return PostVotingCategoryData(
-      defaultOn:
-          (json['create_as_post_voting_default'] ??
-              fields['create_as_post_voting_default']) ==
-          true,
-      requiredOn:
-          (json['only_post_voting_in_this_category'] ??
-              fields['only_post_voting_in_this_category']) ==
-          true,
+      defaultOn: enabled('create_as_post_voting_default'),
+      requiredOn: enabled('only_post_voting_in_this_category'),
     );
   }
   final bool defaultOn;
@@ -177,10 +169,10 @@ final class PostVotingUserScore {
       receivedNetScore == other.receivedNetScore;
   @override
   int get hashCode => receivedNetScore.hashCode;
-  static PostVotingUserScore? fromJson(Map<String, dynamic> json) =>
-      json['vote_count'] is int
-      ? PostVotingUserScore(json['vote_count'] as int)
-      : null;
+  static PostVotingUserScore? fromJson(Map<String, dynamic> json) {
+    final count = json['vote_count'];
+    return count is int ? PostVotingUserScore(count) : null;
+  }
 }
 
 final class PostVotingUser {
@@ -380,19 +372,17 @@ final class PostVotingPostData {
     final directionKnown = json.containsKey('post_voting_user_voted_direction')
         ? json['post_voting_user_voted_direction'] == null || direction != null
         : authoritativeVote && json.containsKey('post_voting_vote_count');
+    final score = json['post_voting_vote_count'];
+    final comments = json['comments'];
     return PostVotingPostData(
-      score: json['post_voting_vote_count'] is int
-          ? json['post_voting_vote_count'] as int
-          : null,
-      hasVotes: json['post_voting_has_votes'] is bool
-          ? json['post_voting_has_votes'] as bool
-          : null,
+      score: score is int ? score : null,
+      hasVotes: _boolean(json['post_voting_has_votes']),
       myVote: direction,
       myVoteKnown: directionKnown,
       commentsCount: _nonnegative(json['comments_count']),
-      initialComments: postId != null && json['comments'] is List
+      initialComments: postId != null && comments is List
           ? [
-              for (final value in json['comments'] as List)
+              for (final value in comments)
                 PostVotingComment.fromJson(
                   _object(value),
                   parentPostId: postId,
@@ -532,14 +522,9 @@ final class PostVotingComment {
       raw: raw,
       cooked: cooked,
       score: score,
-      myUpvote: json['user_voted'] is bool
-          ? json['user_voted'] as bool
-          : authoritativeVote
-          ? false
-          : null,
-      availableFlags: json['available_flags'] is List
-          ? (json['available_flags'] as List).whereType<String>()
-          : const [],
+      myUpvote:
+          _boolean(json['user_voted']) ?? (authoritativeVote ? false : null),
+      availableFlags: jsonArray(json['available_flags']).whereType<String>(),
       reviewableId: _positive(json['reviewable_id']),
       url: url,
     );
@@ -689,6 +674,7 @@ final class PostVotingFlagCommand {
 
 int? _positive(Object? value) => value is int && value > 0 ? value : null;
 int? _nonnegative(Object? value) => value is int && value >= 0 ? value : null;
+bool? _boolean(Object? value) => value is bool ? value : null;
 String? _text(Object? value) => value is String ? value : null;
 DateTime? _date(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;

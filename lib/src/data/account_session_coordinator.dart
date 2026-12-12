@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:discourse_native/l10n/strings.dart';
+
 import '../models/discourse_instance.dart';
 import 'account_request_session.dart';
 import 'account_session_api.dart';
@@ -201,7 +202,6 @@ final class AccountSessionCoordinator {
         await _revokeBestEffort(
           siteUrl,
           previousKey,
-
           ifCurrent: () => _isCurrent(siteUrl, operation, pendingLease),
         );
       }
@@ -232,8 +232,12 @@ final class AccountSessionCoordinator {
         credentials.key,
         push: authenticator.pushAuthorization(credentials),
       );
-    } on UserApiAuthException catch (error) {
-      if (credentials != null) {
+    } catch (error) {
+      if (credentials != null &&
+          (pendingPublished ||
+              error is UserApiAuthException ||
+              error is SiteLookupException)) {
+        // Recovery still owns the operation until the finally block retires it.
         final recovered = await _recoverConnection(
           siteUrl: siteUrl,
           operation: operation,
@@ -246,68 +250,31 @@ final class AccountSessionCoordinator {
         );
         return recovered;
       }
+      if (credentials != null) {
+        await _revokeIssued(siteUrl, credentials.key);
+      }
       if (!_isCurrent(siteUrl, operation)) {
         return const AccountConnectionStale();
       }
-      if (error.failure == UserApiAuthFailure.cancelled) {
+      if (error is UserApiAuthException &&
+          error.failure == UserApiAuthFailure.cancelled) {
         return const AccountConnectionCancelled();
       }
-
       return AccountConnectionFailed(
-        error.message,
+        _connectionFailureMessage(error, initial),
         refreshSignedOutPresentation: false,
       );
-    } on SiteLookupException catch (error) {
-      if (credentials == null) {
-        if (!_isCurrent(siteUrl, operation)) {
-          return const AccountConnectionStale();
-        }
-
-        return AccountConnectionFailed(
-          error.message,
-          refreshSignedOutPresentation: false,
-        );
-      }
-      final recovered = await _recoverConnection(
-        siteUrl: siteUrl,
-        operation: operation,
-        initial: initial,
-        credentials: credentials,
-        previousKey: previousKey,
-        credentialWriteStarted: credentialWriteStarted,
-        credentialsPersisted: credentialsPersisted,
-        error: error,
-      );
-      return recovered;
-    } catch (error) {
-      if (credentials == null || !pendingPublished) {
-        if (credentials != null) {
-          await _revokeIssued(siteUrl, credentials.key);
-        }
-        if (!_isCurrent(siteUrl, operation)) {
-          return const AccountConnectionStale();
-        }
-
-        return AccountConnectionFailed(
-          appL10n.couldNotConnectTo((initial.host).toString()),
-          refreshSignedOutPresentation: false,
-        );
-      }
-      final recovered = await _recoverConnection(
-        siteUrl: siteUrl,
-        operation: operation,
-        initial: initial,
-        credentials: credentials,
-        previousKey: previousKey,
-        credentialWriteStarted: credentialWriteStarted,
-        credentialsPersisted: credentialsPersisted,
-        error: error,
-      );
-      return recovered;
     } finally {
       _finish(siteUrl, operation);
     }
   }
+
+  String _connectionFailureMessage(Object error, DiscourseInstance initial) =>
+      switch (error) {
+        UserApiAuthException(:final message) => message,
+        SiteLookupException(:final message) => message,
+        _ => appL10n.couldNotConnectTo(initial.host),
+      };
 
   Future<AccountConnectionResult> _recoverConnection({
     required String siteUrl,
@@ -337,20 +304,13 @@ final class AccountSessionCoordinator {
       return const AccountConnectionStale();
     }
 
-    var refreshSignedOutPresentation = false;
+    final recoveryLease = _rotate(siteUrl, operation);
+    if (recoveryLease == null) {
+      return const AccountConnectionStale();
+    }
     if (canRestore) {
-      final recoveryLease = _rotate(siteUrl, operation);
-      if (recoveryLease == null) {
-        return const AccountConnectionStale();
-      }
       host.applyAccountSessionInstance(initial, AccountSessionPhase.restored);
-      await _repairSnapshot(siteUrl, operation, recoveryLease);
-      await _revokeIssued(siteUrl, credentials.key);
     } else {
-      final recoveryLease = _rotate(siteUrl, operation);
-      if (recoveryLease == null) {
-        return const AccountConnectionStale();
-      }
       final held = host.accountSessionInstance(siteUrl);
       if (held != null) {
         host.applyAccountSessionInstance(
@@ -363,26 +323,23 @@ final class AccountSessionCoordinator {
           AccountSessionPhase.rolledBack,
         );
       }
-      await _repairSnapshot(siteUrl, operation, recoveryLease);
-      await _revokeIssued(siteUrl, credentials.key);
-      if (_isCurrent(siteUrl, operation, recoveryLease)) {
-        try {
-          await authenticator.disconnect(siteUrl);
-          refreshSignedOutPresentation = initial.loginRequired == false;
-        } catch (_) {}
-      }
+    }
+    await _saveSnapshot(siteUrl, operation, recoveryLease);
+    await _revokeIssued(siteUrl, credentials.key);
+
+    var refreshSignedOutPresentation = false;
+    if (!canRestore && _isCurrent(siteUrl, operation, recoveryLease)) {
+      try {
+        await authenticator.disconnect(siteUrl);
+        refreshSignedOutPresentation = initial.loginRequired == false;
+      } catch (_) {}
     }
 
     if (!_isCurrent(siteUrl, operation)) {
       return const AccountConnectionStale();
     }
-    final message = switch (error) {
-      UserApiAuthException(:final message) => message,
-      SiteLookupException(:final message) => message,
-      _ => appL10n.couldNotConnectTo((initial.host).toString()),
-    };
     return AccountConnectionFailed(
-      message,
+      _connectionFailureMessage(error, initial),
       refreshSignedOutPresentation: refreshSignedOutPresentation,
     );
   }
@@ -437,7 +394,6 @@ final class AccountSessionCoordinator {
         final revocation = _revokeBestEffort(
           siteUrl,
           apiKey,
-
           ifCurrent: () => _isCurrent(siteUrl, operation, lease),
         );
         if (waitForRemoteRevocation) {
@@ -556,7 +512,7 @@ final class AccountSessionCoordinator {
     if (!_isCurrent(siteUrl, operation, lease)) {
       return AccountDisconnectionStale(lease);
     }
-    if (!await _persistSignedOut(siteUrl, operation, lease)) {
+    if (!await _saveSnapshot(siteUrl, operation, lease)) {
       return _restoreFailedDisconnect(siteUrl, operation, lease, initial);
     }
     if (!_isCurrent(siteUrl, operation, lease)) {
@@ -617,13 +573,13 @@ final class AccountSessionCoordinator {
         null) {
       return const AccountDisconnectionMissing();
     }
-    await _repairSnapshot(siteUrl, operation, restoredLease);
+    await _saveSnapshot(siteUrl, operation, restoredLease);
     return _isCurrent(siteUrl, operation, restoredLease)
         ? const AccountDisconnectionFailed()
         : AccountDisconnectionStale(restoredLease);
   }
 
-  Future<bool> _persistSignedOut(
+  Future<bool> _saveSnapshot(
     String siteUrl,
     Object operation,
     SiteLease lease,
@@ -636,20 +592,6 @@ final class AccountSessionCoordinator {
       } catch (_) {}
     }
     return false;
-  }
-
-  Future<void> _repairSnapshot(
-    String siteUrl,
-    Object operation,
-    SiteLease lease,
-  ) async {
-    for (var attempt = 0; attempt < 2; attempt++) {
-      if (!_isCurrent(siteUrl, operation, lease)) return;
-      try {
-        await instances.save(List.of(host.accountSessionInstances));
-        return;
-      } catch (_) {}
-    }
   }
 
   Future<void> _revokeIssued(String siteUrl, String apiKey) async {

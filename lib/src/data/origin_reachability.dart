@@ -4,21 +4,12 @@ import 'dart:math';
 import '../foundation/frame_safe_notifier.dart';
 import 'connection_never_opened.dart';
 
-/// Whether each origin can currently be connected to, as its own requests
-/// report it.
+/// A failed connection attempt marks an origin unreachable only when the
+/// connection never opened. Any HTTP response restores it. Timeouts, resets
+/// and TLS failures alone are inconclusive.
 ///
-/// A failure that provably never opened a connection marks its origin
-/// unreachable; any response, whatever its status, marks it reachable again.
-/// Timeouts, resets and TLS failures decide nothing: each can happen on a
-/// working network.
-///
-/// Outcomes are ordered by when their request was dispatched, not by when it
-/// settled, so a lookup that fails slowly cannot overrule a response from a
-/// request sent after it.
-///
-/// Listeners hear every change of any origin's state. [onRecovered] is the
-/// narrower signal for work that waits on a site: it fires once per
-/// unreachable-to-reachable transition, after the state has changed.
+/// Dispatch order prevents a late failure from overriding a newer response.
+/// Listeners see every state change. [onRecovered] fires once per recovery.
 final class OriginReachability extends FrameSafeNotifier {
   OriginReachability({
     Random? random,
@@ -34,15 +25,11 @@ final class OriginReachability extends FrameSafeNotifier {
   final Duration firstProbeDelay;
   final Duration maximumProbeDelay;
 
-  /// An origin that stays silent this long is one nobody may be waiting for:
-  /// a mistyped address, a lapsed domain, a site since removed. It is left
-  /// alone until [probeNow] or another of its own requests failing.
+  /// Limit automatic probes while unreachable. [probeNow] restarts the count.
   final int maximumProbes;
 
-  /// Requests report their outcomes from inside their own zones, which carry
-  /// an account scope and a scheduling intent. Timers, probes and recovery
-  /// listeners must not inherit those from whichever request happened to
-  /// report, so each runs in a zone captured away from any request.
+  /// Timers and probes must not inherit the reporting request's account or
+  /// scheduling priority.
   final Zone _zone = Zone.current;
 
   final Map<String, _Unreachable> _unreachable = {};
@@ -93,21 +80,16 @@ final class OriginReachability extends FrameSafeNotifier {
     return true;
   }
 
-  /// Calls [listener] after an unreachable origin answers again. The returned
-  /// callback removes it.
-  ///
-  /// The listener runs in the zone that registered it, and an error it throws
-  /// is reported there: recovery is announced from inside the request that
-  /// proved it, and that request's result is not the listener's to fail.
+  /// Notify [listener] in its registration zone when an origin recovers.
+  /// Guarding the callback keeps its errors out of the successful request.
+  /// The returned callback removes the listener.
   void Function() onRecovered(void Function(String origin) listener) {
     final bound = Zone.current.bindUnaryCallbackGuarded(listener);
     _recovered.add(bound);
     return () => _recovered.remove(bound);
   }
 
-  /// A hint that the network may have changed: the app returned to the
-  /// foreground, or the platform reported a new route. Unreachable origins are
-  /// probed now rather than when their backoff next allows.
+  /// Skip backoff after a possible network change or return to the foreground.
   void probeNow() {
     if (isDisposed) return;
     for (final held in _unreachable.values.toList()) {

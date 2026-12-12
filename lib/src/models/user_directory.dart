@@ -36,7 +36,7 @@ final class UserDirectoryQuery {
 
   UserDirectoryQuery normalized() => copyWith(
     search: search.trim(),
-    group: group?.trim().isEmpty == true ? null : group?.trim(),
+    group: jsonText(group),
     order: order.trim(),
   );
 
@@ -105,6 +105,7 @@ final class UserDirectoryColumn {
     if (name == null) {
       throw FormatException(appL10n.directoryColumnIsMissingItsName);
     }
+    final enabled = json['enabled'];
     return UserDirectoryColumn(
       id: jsonInt(json['id']),
       name: name,
@@ -112,7 +113,7 @@ final class UserDirectoryColumn {
       position: jsonInt(json['position']),
       icon: jsonText(json['icon']),
       userFieldId: jsonIntOrNull(json['user_field_id']),
-      enabled: json['enabled'] is bool ? json['enabled'] as bool : true,
+      enabled: enabled is bool ? enabled : true,
     );
   }
 
@@ -184,12 +185,10 @@ final class UserDirectoryUser {
     final rawFields = jsonObject(json['user_fields']);
     for (final entry in rawFields.entries) {
       final id = int.tryParse(entry.key);
-      if (id == null || entry.value is! Map<String, dynamic>) continue;
+      final field = entry.value;
+      if (id == null || field is! Map<String, dynamic>) continue;
       final values = <String>[
-        for (final value in jsonArray(
-          (entry.value as Map<String, dynamic>)['value'],
-        ))
-          ?jsonText(value),
+        for (final value in jsonArray(field['value'])) ?jsonText(value),
       ];
       if (values.isNotEmpty) fields[id] = List.unmodifiable(values);
     }
@@ -343,8 +342,6 @@ final class UserDirectoryMetadata {
 /// The directory's group filter choices: distinct, trimmed and alphabetical.
 List<String> normalizedDirectoryGroupNames(Iterable<String> names) =>
     List.unmodifiable(
-      <String>{
-        for (final name in names)
-          if (name.trim().isNotEmpty) name.trim(),
-      }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())),
+      <String>{for (final name in names) ?jsonText(name)}.toList()
+        ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())),
     );

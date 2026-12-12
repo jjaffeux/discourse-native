@@ -24,6 +24,8 @@ import 'd_page_reading_lane.dart';
 import 'd_scroll_behavior.dart';
 import 'd_scroll_chrome.dart';
 
+export '../foundation/header_motion.dart' show DPageHeaderGeometry;
+
 /// A bounded page with a shared border, fixed tabs and footer, and a retracting
 /// header. The width policy aligns the header, body content, and footer while
 /// leaving the scrolling viewport at the pane edge. DPageReadingLane constrains
@@ -295,22 +297,7 @@ class DPageSurface extends StatefulWidget {
   static DPageHeaderGeometry? headerGeometryOf(
     BuildContext context, {
     bool insideViewport = false,
-  }) {
-    final scope = context.getInheritedWidgetOfExactType<_PageGeometryScope>();
-    if (scope == null) return null;
-    var parent = Scrollable.maybeOf(context, axis: Axis.vertical);
-    if (insideViewport && parent != null) {
-      parent = Scrollable.maybeOf(parent.context, axis: Axis.vertical);
-    }
-    if (parent != null &&
-        identical(
-          parent.context.getInheritedWidgetOfExactType<_PageGeometryScope>(),
-          scope,
-        )) {
-      return null;
-    }
-    return scope.geometry;
-  }
+  }) => PageGeometryScope.maybeOf(context, insideViewport: insideViewport);
 
   @override
   State<DPageSurface> createState() => _DPageSurfaceState();
@@ -321,7 +308,7 @@ class _DPageSurfaceState extends State<DPageSurface>
   final _headerFocus = FocusNode(canRequestFocus: false);
   final _headerKey = GlobalKey();
   double? _measuredCompactHeight;
-  final _headerGeometry = DPageHeaderGeometry._();
+  final _headerGeometry = _MeasuredPageHeader();
   late final _pageHeader = DPageHeader(scrollToTop: _scrollToTop);
   ScrollableState? _pageScrollable;
   Widget? _builtBody;
@@ -1191,7 +1178,7 @@ class _DPageSurfaceState extends State<DPageSurface>
                               )
                             : 0,
                       ),
-                      child: _PageGeometryScope(
+                      child: PageGeometryScope(
                         geometry: _headerGeometry,
                         child: body,
                       ),
@@ -1470,7 +1457,7 @@ class _ScrollHeaderExtent extends MultiChildRenderObjectWidget {
   final bool enabled;
   final bool floating;
   final bool releaseSpace;
-  final DPageHeaderGeometry geometry;
+  final _MeasuredPageHeader geometry;
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderScrollHeaderExtent(
@@ -1513,7 +1500,7 @@ class _RenderScrollHeaderExtent extends RenderBox
   bool _enabled;
   bool _floating;
   bool _releaseSpace;
-  final DPageHeaderGeometry geometry;
+  final _MeasuredPageHeader geometry;
   double get _hiddenFraction => _enabled ? _progress.value : 0;
   double _hiddenHeight(double title, double total) =>
       title * _hiddenFraction +
@@ -1654,16 +1641,10 @@ class _RenderScrollHeaderExtent extends RenderBox
       defaultHitTestChildren(result, position: position);
 }
 
-/// Measured header space for a page with an overlaid header.
-/// Extents update during layout, before the body is laid out. Listeners may
-/// invalidate render geometry or schedule work after the frame, but must not
-/// rebuild widgets synchronously.
-class DPageHeaderGeometry extends ChangeNotifier {
-  DPageHeaderGeometry._();
-
+class _MeasuredPageHeader extends DPageHeaderGeometry {
   double _footerExtent = 0;
 
-  /// Bottom space occupied by a floating footer, measured before body layout.
+  @override
   double get footerExtent => _footerExtent;
 
   void _updateFooter(double extent) {
@@ -1676,8 +1657,10 @@ class DPageHeaderGeometry extends ChangeNotifier {
   double _visibleExtent = 0;
   double _maxExtent = double.infinity;
   bool _retainNaturalExtent = false;
+  @override
   double get naturalExtent => _naturalExtent;
   double Function()? _visibleOverride;
+  @override
   double get visibleExtent => _visibleOverride?.call() ?? _visibleExtent;
   double _readVisibleExtent() => visibleExtent;
   void _readerMoved() => notifyListeners();
@@ -1694,30 +1677,15 @@ class DPageHeaderGeometry extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Stable leading space inside the scroll content.
-  Widget get spacer => inset(const SizedBox.shrink(), fullExtent: true);
-
-  /// Keeps an overlay above the floating footer as its height changes, and
-  /// rising with a phone's bar as it lifts.
+  @override
   Widget footerInset(Widget child) => _FooterInset(
     geometry: this,
     child: DMobileDockLift(child: child),
   );
 
-  /// Places an overlay below the visible header, or reserves the full header
-  /// for a loading body. Floating insets move during paint; full insets reserve
-  /// stable layout space without rebuilding [child].
+  @override
   Widget inset(Widget child, {bool fullExtent = false}) =>
       _HeaderInset(geometry: this, fullExtent: fullExtent, child: child);
-}
-
-class _PageGeometryScope extends InheritedWidget {
-  const _PageGeometryScope({required this.geometry, required super.child});
-  final DPageHeaderGeometry geometry;
-
-  @override
-  bool updateShouldNotify(_PageGeometryScope oldWidget) =>
-      geometry != oldWidget.geometry;
 }
 
 class _HeaderInset extends SingleChildRenderObjectWidget {
@@ -1895,7 +1863,7 @@ class _PageOverlay extends MultiChildRenderObjectWidget {
        hasFooter = footer != null,
        super(children: [body, ?header, ?footer]);
 
-  final DPageHeaderGeometry geometry;
+  final _MeasuredPageHeader geometry;
   final ValueGetter<(double, double)> extents;
   final bool hasHeader;
   final bool hasFooter;
@@ -1927,7 +1895,7 @@ class _RenderPageOverlay extends RenderBox
     this.hasHeader,
     this.hasFooter,
   );
-  final DPageHeaderGeometry geometry;
+  final _MeasuredPageHeader geometry;
   ValueGetter<(double, double)> extents;
   bool hasHeader;
   bool hasFooter;

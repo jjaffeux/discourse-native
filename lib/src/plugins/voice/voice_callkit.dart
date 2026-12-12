@@ -260,11 +260,8 @@ final class NativeVoiceSystemCall implements VoiceSystemCall {
       await _awaitReady();
       if (!_ownsNativeCall) return;
       await _channel.invokeMethod<void>(method, arguments);
-      if (!_ownsNativeCall) return;
-    } catch (error, stackTrace) {
-      if (!_ownsNativeCall) return;
-
-      Error.throwWithStackTrace(error, stackTrace);
+    } catch (_) {
+      if (_ownsNativeCall) rethrow;
     }
   }
 
@@ -301,13 +298,9 @@ final class NativeVoiceSystemCall implements VoiceSystemCall {
         'reportIncomingCall',
         {'callerName': callerName, 'roomName': roomName, 'handle': handle},
       );
-      if (!_ownsNativeCall) return false;
-
-      return presented == true;
-    } catch (error) {
-      if (!_ownsNativeCall) return false;
-      // Not presenting is a fallback, not a failure: the app rings itself.
-
+      return _ownsNativeCall && presented == true;
+    } catch (_) {
+      // The app rings itself when native presentation fails.
       return false;
     }
   }

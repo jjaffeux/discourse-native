@@ -152,10 +152,9 @@ class ForumTabStore {
 
   Future<void> _persistSnapshot(ForumTabSnapshot snapshot) async {
     try {
-      final saved = await _persistence.write(
+      await _persistence.write(
         encode(snapshot.workspaces, selectedSiteUrl: snapshot.selectedSiteUrl),
       );
-      if (!saved) throw StateError('Could not persist forum tabs.');
     } catch (_) {}
   }
 }

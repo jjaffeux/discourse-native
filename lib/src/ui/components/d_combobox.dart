@@ -1838,7 +1838,7 @@ class DComboboxItem<T> extends StatelessWidget {
             child: child,
           )
         : child;
-    Widget item = MouseRegion(
+    return MouseRegion(
       cursor: itemEnabled ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) {
         if ((itemEnabled)) {
@@ -1921,7 +1921,6 @@ class DComboboxItem<T> extends StatelessWidget {
         ),
       ),
     );
-    return item;
   }
 }
 

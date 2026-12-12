@@ -34,6 +34,27 @@ final class DiscourseEventApi implements EventApi {
     return event;
   }
 
+  Future<List<dynamic>> _events(
+    String site,
+    PluginRequestCredentials credentials,
+    Map<String, String> query,
+  ) async {
+    final json = await _transport.pluginGetJson(
+      siteUrl: site,
+      path: Uri(
+        path: '/discourse-post-event/events.json',
+        queryParameters: query,
+      ).toString(),
+      apiKey: credentials.apiKey,
+      clientId: credentials.clientId,
+    );
+    final rows = json['events'];
+    if (rows is! List) {
+      throw FormatException(appL10n.invalidEventList);
+    }
+    return rows;
+  }
+
   @override
   Future<PostEvent?> byTopic(
     String site,
@@ -41,25 +62,12 @@ final class DiscourseEventApi implements EventApi {
     PluginRequestCredentials credentials,
   ) async {
     if (topicId <= 0) throw ArgumentError.value(topicId, 'topicId');
-    final path = Uri(
-      path: '/discourse-post-event/events.json',
-      queryParameters: {
-        'topic_id': '$topicId',
-        'include_details': 'true',
-        'include_closed': 'true',
-        'limit': '1',
-      },
-    ).toString();
-    final json = await _transport.pluginGetJson(
-      siteUrl: site,
-      path: path,
-      apiKey: credentials.apiKey,
-      clientId: credentials.clientId,
-    );
-    if (json['events'] is! List) {
-      throw FormatException(appL10n.invalidEventList);
-    }
-    final rows = json['events'] as List;
+    final rows = await _events(site, credentials, {
+      'topic_id': '$topicId',
+      'include_details': 'true',
+      'include_closed': 'true',
+      'limit': '1',
+    });
     if (rows.isEmpty) return null;
     final event = PostEvent.decode(rows.first);
     if (event == null || event.topicId != topicId) {
@@ -83,33 +91,19 @@ final class DiscourseEventApi implements EventApi {
     DateTime? before,
   }) async {
     final startsAfter = after ?? (upcoming ? clock() : null);
-    final path = Uri(
-      path: '/discourse-post-event/events.json',
-      queryParameters: {
-        if (includeDetails) 'include_details': 'true',
-        'include_ongoing': 'true',
-        'order': 'asc',
-        'limit': '200',
-        'attending_user': ?attendingUser,
-        if (attendingUser != null && includeInterested)
-          'include_interested': 'true',
-        'search': ?search,
-        'after': ?startsAfter?.toUtc().toIso8601String(),
-        'before': ?before?.toUtc().toIso8601String(),
-      },
-    ).toString();
-    final json = await _transport.pluginGetJson(
-      siteUrl: site,
-      path: path,
-      apiKey: credentials.apiKey,
-      clientId: credentials.clientId,
-    );
-    if (json['events'] is! List) {
-      throw FormatException(appL10n.invalidEventList);
-    }
-    return List.unmodifiable([
-      for (final raw in json['events'] as List) ?PostEvent.decode(raw),
-    ]);
+    final rows = await _events(site, credentials, {
+      if (includeDetails) 'include_details': 'true',
+      'include_ongoing': 'true',
+      'order': 'asc',
+      'limit': '200',
+      'attending_user': ?attendingUser,
+      if (attendingUser != null && includeInterested)
+        'include_interested': 'true',
+      'search': ?search,
+      'after': ?startsAfter?.toUtc().toIso8601String(),
+      'before': ?before?.toUtc().toIso8601String(),
+    });
+    return List.unmodifiable([for (final raw in rows) ?PostEvent.decode(raw)]);
   }
 
   @override
@@ -130,11 +124,12 @@ final class DiscourseEventApi implements EventApi {
       apiKey: credentials.apiKey,
       clientId: credentials.clientId,
     );
-    if (json['invitees'] is! List) {
+    final invitees = json['invitees'];
+    if (invitees is! List) {
       throw FormatException(appL10n.invalidParticipantList);
     }
     return List.unmodifiable([
-      for (final raw in json['invitees'] as List) ?EventInvitee.decode(raw),
+      for (final raw in invitees) ?EventInvitee.decode(raw),
     ]);
   }
 

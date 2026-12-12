@@ -33,7 +33,6 @@ import bisect
 import collections
 import importlib.util
 import json
-import os
 from pathlib import Path
 import queue
 import re
@@ -293,20 +292,22 @@ def native_tables(trace_path, phases, output, top):
     for wall, thread, core, frames in native_samples(trace_path):
         for name, (start, end) in phases.items():
             if start <= wall <= end:
-                per_phase[name][thread_key(thread)][";".join(frames)] += 1
-                cores[name][thread_key(thread)][core] += 1
+                key = thread_key(thread)
+                per_phase[name][key][";".join(frames)] += 1
+                cores[name][key][core] += 1
     for name in phases:
         threads = per_phase.get(name, {})
         seconds = (phases[name][1] - phases[name][0]) / 1e6
         lines += ["", f"--- {name} ({seconds:.1f}s): samples per thread, share by core tier ---"]
-        for thread, stacks in sorted(threads.items(), key=lambda kv: -sum(kv[1].values())):
+        ranked = sorted(threads.items(), key=lambda kv: -sum(kv[1].values()))
+        for thread, stacks in ranked:
             total = sum(stacks.values())
             tiers = "  ".join(
                 f"{tier} {count / total:4.0%}"
                 for tier, count in cores[name][thread].most_common()
             )
             lines.append(f"  {total:7d}  {thread:32} {tiers}")
-        for thread, stacks in sorted(threads.items(), key=lambda kv: -sum(kv[1].values()))[:3]:
+        for thread, stacks in ranked[:3]:
             parsed = [(s.split(";"), c) for s, c in stacks.items()]
             prefix = f"{output}.{name}.native.{thread}"
             with open(prefix + ".folded", "w") as f:
@@ -325,7 +326,7 @@ def table_rows(trace_path, schema):
         stdout=subprocess.PIPE,
     )
     columns, values = [], {}
-    for event, element in ET.iterparse(export.stdout, events=("end",)):
+    for _, element in ET.iterparse(export.stdout, events=("end",)):
         if element.tag == "mnemonic":
             columns.append(element.text)
         elif element.tag == "row":

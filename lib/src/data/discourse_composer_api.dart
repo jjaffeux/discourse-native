@@ -50,7 +50,7 @@ final class DiscourseComposerApi {
     int limit = SiteConfig.defaultMaxTagSearchResults,
     String? clientId,
   }) async {
-    _validateAutocompleteRequest(term: term, limit: limit);
+    validateAutocompleteRequest(term, limit, maximumAutocompleteResults);
     if (categoryId != null) _requirePositiveId(categoryId, 'categoryId');
     final body = await _transport.getObject(
       Uri.parse('$siteUrl/tags/filter/search.json').replace(
@@ -469,20 +469,5 @@ final class DiscourseComposerApi {
       throw ArgumentError.value(value, 'targetRecipients');
     }
     return recipients.join(',');
-  }
-
-  static void _validateAutocompleteRequest({
-    required String term,
-    required int limit,
-  }) {
-    if (term.length > maximumSearchTermLength) {
-      throw ArgumentError(
-        'Autocomplete terms must be at most '
-        '$maximumSearchTermLength characters.',
-      );
-    }
-    if (limit < 1 || limit > maximumAutocompleteResults) {
-      throw RangeError.range(limit, 1, maximumAutocompleteResults, 'limit');
-    }
   }
 }

@@ -1703,13 +1703,11 @@ class ChatController extends FrameSafeNotifier {
       final requestCredentials = await _requests.credentialsFor(siteUrl);
       final apiKey = requestCredentials.apiKey;
       if (isDisposed || !lease.isCurrent || apiKey == null) return;
-      final clientId = requestCredentials.clientId;
-      if (isDisposed || !lease.isCurrent) return;
       await requestCredentials.run(
         () => api.markChatPinsRead(
           siteUrl: siteUrl,
           apiKey: apiKey,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
           channelId: channelId,
         ),
       );
@@ -2078,13 +2076,11 @@ class ChatController extends FrameSafeNotifier {
       final apiKey = requestCredentials.apiKey;
       if (!ownsRequest()) return (markdown: null, error: null);
       if (apiKey == null) throw const WriteException(WriteFailure.forbidden);
-      final clientId = requestCredentials.clientId;
-      if (!ownsRequest()) return (markdown: null, error: null);
       final markdown = await requestCredentials.run(
         () => api.generateChatQuote(
           siteUrl: siteUrl,
           apiKey: apiKey,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
           channelId: channelId,
           messageIds: ids,
         ),
@@ -2517,20 +2513,20 @@ class ChatController extends FrameSafeNotifier {
   }) {
     if (message.canonicalReceived) _cancelMessageCooking(siteUrl, message.id);
     final replaced = _store.read<ChatMessage>(siteUrl, message.id);
-    var effective = replaced == null
-        ? message
-        : preservePersonalizedState
-        ? message.withPersonalizedStateOf(
-            replaced,
-            currentUserId: _currentUserFor(siteUrl)?.id,
-          )
-        : replaced.bookmark != null && message.bookmark == null
-        ? message.withBookmarkOf(replaced)
-        : message;
-    // This is client pagination metadata, absent from live and pin payloads.
-    if (replaced != null &&
-        effective.firstOfResults != replaced.firstOfResults) {
-      effective = effective.withFirstOfResults(replaced.firstOfResults);
+    var effective = message;
+    if (replaced != null) {
+      if (preservePersonalizedState) {
+        effective = message.withPersonalizedStateOf(
+          replaced,
+          currentUserId: _currentUserFor(siteUrl)?.id,
+        );
+      } else if (replaced.bookmark != null && message.bookmark == null) {
+        effective = message.withBookmarkOf(replaced);
+      }
+      // This is client pagination metadata, absent from live and pin payloads.
+      if (effective.firstOfResults != replaced.firstOfResults) {
+        effective = effective.withFirstOfResults(replaced.firstOfResults);
+      }
     }
     _store.put(siteUrl, effective);
     if (!fromRead) {
@@ -2972,24 +2968,27 @@ class ChatController extends FrameSafeNotifier {
 
   bool _canEvictRetainedTarget(String key) {
     final identity = _conversations[key];
-    if (identity == null) return false;
-    final pinsKey = _retainedPinsKey(key);
-    final target = identity.target;
-    final metadataBusy =
-        target is ChatThreadTarget &&
-        _threadMetadata.preventsEviction(identity.siteUrl, target);
-    if (identity.isViewing ||
-        (identity._ref?.hasListeners ?? false) ||
-        identity.preventsEviction ||
-        (pinsKey != null && (_pinLists[pinsKey]?.ref.hasListeners ?? false)) ||
-        (_composerDraftRefs[key]?.hasListeners ?? false) ||
-        _composerDraftRefs[key]?.value != null ||
-        metadataBusy ||
-        (identity.target is ChatChannelTarget &&
-            _directory(identity.siteUrl).hasWrite(identity.target.channelId))) {
+    if (identity == null ||
+        identity.isViewing ||
+        identity._ref?.hasListeners == true ||
+        identity.preventsEviction) {
       return false;
     }
-    return true;
+    final pinsKey = _retainedPinsKey(key);
+    if (pinsKey != null && _pinLists[pinsKey]?.ref.hasListeners == true) {
+      return false;
+    }
+    final draft = _composerDraftRefs[key];
+    if (draft?.hasListeners == true || draft?.value != null) return false;
+    return switch (identity.target) {
+      final ChatThreadTarget target => !_threadMetadata.preventsEviction(
+        identity.siteUrl,
+        target,
+      ),
+      ChatChannelTarget(:final channelId) => !_directory(
+        identity.siteUrl,
+      ).hasWrite(channelId),
+    };
   }
 
   void _evictRetainedTarget(String key) {

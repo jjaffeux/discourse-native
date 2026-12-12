@@ -15,6 +15,7 @@ import '../../foundation/frame_safe_notifier.dart';
 import '../../theme/discourse_typography.dart';
 import '../../theme/tokens.dart';
 import '../foundation/app_text_scaler.dart';
+import '../foundation/control_hit_test.dart';
 import '../foundation/control_style.dart';
 import '../foundation/joined_control.dart';
 import '../foundation/overlay_observers.dart';
@@ -505,12 +506,7 @@ class _DPopoverState extends State<DPopover>
   void _syncPresentation() {
     final sheet =
         (widget.sheetOnMobile || widget.fullScreenOnMobile) &&
-        switch (Theme.of(context).platform) {
-          TargetPlatform.iOS ||
-          TargetPlatform.android ||
-          TargetPlatform.fuchsia => true,
-          _ => false,
-        };
+        DControlStyle.isTouch(context);
     if (sheet == _sheet) return;
     if (!_hasOpenLayer) {
       _sheet = sheet;
@@ -812,15 +808,6 @@ class _DPopoverState extends State<DPopover>
     }
   }
 
-  Rect? _globalRect(BuildContext? target) {
-    final box = target?.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return MatrixUtils.transformRect(
-      box.getTransformTo(null),
-      Offset.zero & box.size,
-    );
-  }
-
   void _globalPointer(PointerEvent event) {
     if (_sheet ||
         !_hasOpenLayer ||
@@ -830,11 +817,12 @@ class _DPopoverState extends State<DPopover>
     }
     final point = event.position;
     if (_open &&
-        (_globalRect(_surfaceKey.currentContext)?.contains(point) ?? false)) {
+        (globalControlRect(_surfaceKey.currentContext)?.contains(point) ??
+            false)) {
       if (_hoverPreview) _pinPreview(_interactionFor(event.kind));
       return;
     }
-    if (_globalRect(_below?.surfaceKey.currentContext)?.contains(point) ??
+    if (globalControlRect(_below?.surfaceKey.currentContext)?.contains(point) ??
         false) {
       if (_open && _openDescendantMenus().isEmpty) {
         _request(
@@ -847,8 +835,8 @@ class _DPopoverState extends State<DPopover>
     }
     if (_openDescendantMenus().isNotEmpty) return;
     _closeBelow(restoreFocus: false);
-    if (_globalRect(_triggerContext)?.contains(point) ?? false) return;
-    if (_globalRect(_anchorContext)?.contains(point) ?? false) return;
+    if (globalControlRect(_triggerContext)?.contains(point) ?? false) return;
+    if (globalControlRect(_anchorContext)?.contains(point) ?? false) return;
     _request(
       false,
       DPopoverChangeReason.outsidePress,

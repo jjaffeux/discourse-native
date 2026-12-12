@@ -230,14 +230,14 @@ final class PolicyUserSummary {
         username.isEmpty ||
         avatar is! String ||
         avatar.isEmpty ||
-        (name != null && name is! String)) {
+        name is! String?) {
       return null;
     }
     return PolicyUserSummary(
       id: id,
       username: username,
       avatarTemplate: avatar,
-      name: name as String?,
+      name: name,
     );
   }
 

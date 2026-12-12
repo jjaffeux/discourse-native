@@ -403,20 +403,20 @@ class DMessageScrollerViewport extends StatefulWidget {
       _DMessageScrollerViewportState();
 }
 
-enum _ScrollerMode { free, followingEnd, anchored, settling }
+enum _ScrollerMode { free, anchored, settling }
 
 class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
     implements _DMessageScrollerBinding {
+  static const _anchorMargin = 64.0;
+
   final ScrollController _ownedScroll = ScrollController();
   final ListController _ownedList = ListController();
-  final FocusNode _ownedFocus = FocusNode(debugLabel: 'Message transcript');
+  final FocusNode _focus = FocusNode(debugLabel: 'Message transcript');
   final GlobalKey _viewportKey = GlobalKey();
   final Map<String, GlobalKey> _rowKeys = {};
-  final Map<int, GlobalKey> _indexedRowKeys = {};
 
   ScrollController get _scroll => widget.scrollController ?? _ownedScroll;
   ListController get _list => widget.listController ?? _ownedList;
-  FocusNode get _focus => (_ownedFocus);
 
   DPageHeaderGeometry? _pageGeometry;
   _DMessageScrollerScope? _scope;
@@ -428,7 +428,6 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
   bool _contentChangeScheduled = false;
   bool _readerCaptureScheduled = false;
   bool _restoring = false;
-  bool _focusVisible = false;
   int _programmaticGeneration = 0;
   int _programmaticDepth = 0;
   double _spacerExtent = 0;
@@ -508,7 +507,7 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
       if (newAnchor != null &&
           !_wasExistingAnchor(newAnchor, previousIds, previousAnchors)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _anchorNewTurn(newAnchor, appendedAt: appendedAt);
+          if (mounted) _anchorNewTurn(newAnchor);
         });
       }
     }
@@ -522,7 +521,7 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
     _list.removeListener(_handleExtentsChanged);
     _ownedScroll.dispose();
     _ownedList.dispose();
-    _ownedFocus.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -540,16 +539,11 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
     _ids = List.unmodifiable(ids);
     _indexes = indexes;
     _anchors = List.unmodifiable(anchors);
-    {
-      _indexedRowKeys.clear();
-      _rowKeys.removeWhere((id, _) => !indexes.containsKey(id));
-      for (final id in ids) {
-        _rowKeys.putIfAbsent(id, GlobalKey.new);
-      }
+    _rowKeys.removeWhere((id, _) => !indexes.containsKey(id));
+    for (final id in ids) {
+      _rowKeys.putIfAbsent(id, GlobalKey.new);
     }
   }
-
-  GlobalKey? _rowKey(String id) => (_rowKeys[id]);
 
   int _prependedCount(List<String> oldIds, List<String> newIds) {
     if (oldIds.isEmpty || newIds.length <= oldIds.length) return 0;
@@ -715,9 +709,7 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
 
   void _applyInitialPosition() {
     _initialApplied = true;
-    {
-      scrollToEnd();
-    }
+    scrollToEnd();
     _publishState();
     _scheduleReaderHoldCapture();
   }
@@ -741,12 +733,6 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
       }
     }
     return extent;
-  }
-
-  void _anchorNewTurn(String id, {required int appendedAt}) {
-    if (!_initialApplied || !_scroll.hasClients || !_list.isAttached) return;
-
-    _scrollToMessage(id);
   }
 
   bool _restoreHold(({String id, double top}) hold) {
@@ -788,7 +774,7 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
       _anchoredTop = null;
       return false;
     }
-    _setTargetSpacer(index, 0, top);
+    _setTargetSpacer(index, top);
     return _restoreHold((id: id, top: top));
   }
 
@@ -817,14 +803,13 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
     _anchoredTop = null;
     _pendingRestore = null;
     _readerHold = null;
-    const nextMode = _ScrollerMode.free;
     if (_spacerExtent > 0) {
       final generation = ++_programmaticGeneration;
       _mode = _ScrollerMode.settling;
       _setSpacer(0);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || generation != _programmaticGeneration) return;
-        _mode = nextMode;
+        _mode = _ScrollerMode.free;
         _moveToEdge(
           direction,
           behavior,
@@ -835,7 +820,7 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
       });
       return true;
     }
-    _mode = nextMode;
+    _mode = _ScrollerMode.free;
     final moved = _moveToEdge(
       direction,
       behavior,
@@ -845,36 +830,29 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
     return moved;
   }
 
-  bool _scrollToMessage(String messageId) {
+  void _anchorNewTurn(String messageId) {
+    if (!_initialApplied || !_scroll.hasClients || !_list.isAttached) return;
     final index = _indexOf(messageId);
     if (index == null) {
       if (_ids.isEmpty) {
         _pendingTarget = messageId;
-        _initialApplied = true;
         _pendingInitial = false;
-        return true;
       }
-      return false;
-    }
-    if (!_list.isAttached || !_scroll.hasClients) {
-      _pendingTarget = messageId;
-      return true;
+      return;
     }
     _mode = _ScrollerMode.anchored;
     _anchoredId = messageId;
-    return _scrollToIndex(index, extraMargin: 64);
+    _scrollToIndex(index, margin: _anchorMargin);
   }
 
-  bool _scrollToIndex(int index, {double extraMargin = 0}) {
+  void _scrollToIndex(int index, {double margin = 0}) {
     final messageId = _ids[index];
     final generation = ++_programmaticGeneration;
     final keepAnchored = _mode == _ScrollerMode.anchored;
     if (!keepAnchored) _mode = _ScrollerMode.settling;
     _pendingRestore = null;
     _readerHold = null;
-    final margin = 0 + extraMargin;
-    const alignment = 0.0;
-    _setTargetSpacer(index, alignment, margin);
+    _setTargetSpacer(index, margin);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
           !_scroll.hasClients ||
@@ -888,25 +866,20 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
         _scheduleStateSync();
         return;
       }
-      {
-        _list.jumpToItem(
-          index: currentIndex,
-          scrollController: _scroll,
-          alignment: widget.reverse ? 1 - alignment : alignment,
-        );
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || generation != _programmaticGeneration) return;
-          _correctItemMargin(messageId, alignment, margin);
-          _finishItemScroll(keepAnchored: keepAnchored);
-        });
-        WidgetsBinding.instance.scheduleFrame();
-      }
-      if (keepAnchored) {
-        _anchoredTop = margin;
-      }
+      _list.jumpToItem(
+        index: currentIndex,
+        scrollController: _scroll,
+        alignment: widget.reverse ? 1 : 0,
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || generation != _programmaticGeneration) return;
+        _correctItemMargin(messageId, margin);
+        _finishItemScroll(keepAnchored: keepAnchored);
+      });
+      WidgetsBinding.instance.scheduleFrame();
+      if (keepAnchored) _anchoredTop = margin;
     });
     WidgetsBinding.instance.scheduleFrame();
-    return true;
   }
 
   void _finishItemScroll({required bool keepAnchored}) {
@@ -920,26 +893,15 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
     _publishState();
   }
 
-  void _correctItemMargin(String id, double alignment, double margin) {
+  void _correctItemMargin(String id, double margin) {
     if (!_scroll.hasClients || _indexOf(id) == null) return;
     final top = _rowTop(id);
-    final rowBox =
-        _rowKey(id)?.currentContext?.findRenderObject() as RenderBox?;
-    if (top == null || rowBox == null) return;
-    final desired = _targetTop(alignment, rowBox.size.height, margin);
-    _jumpTo(_scroll.offset + (widget.reverse ? desired - top : top - desired));
+    if (top == null) return;
+    _jumpTo(_scroll.offset + (widget.reverse ? margin - top : top - margin));
     _scheduleStateSync();
   }
 
-  double _targetTop(double alignment, double extent, double margin) =>
-      switch (alignment) {
-        0 => margin,
-        1 => _scroll.position.viewportDimension - extent - margin,
-        _ => (_scroll.position.viewportDimension - extent) / 2 + margin,
-      };
-
-  void _setTargetSpacer(int index, double alignment, double margin) {
-    final top = _targetTop(alignment, _list.extentForIndex(index).$1, margin);
+  void _setTargetSpacer(int index, double top) {
     _setSpacer(
       (_scroll.position.viewportDimension -
               top -
@@ -950,7 +912,7 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
 
   double? _rowTop(String id) {
     final rowBox =
-        _rowKey(id)?.currentContext?.findRenderObject() as RenderBox?;
+        _rowKeys[id]?.currentContext?.findRenderObject() as RenderBox?;
     final viewportBox =
         _viewportKey.currentContext?.findRenderObject() as RenderBox?;
     if (rowBox == null || viewportBox == null || !rowBox.attached) return null;
@@ -996,11 +958,10 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
     );
     final generation = ++_programmaticGeneration;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final settles = _mode != _ScrollerMode.followingEnd;
-    if (settles) _mode = _ScrollerMode.settling;
+    _mode = _ScrollerMode.settling;
     if (behavior == DMessageScrollerScrollBehavior.instant || reduceMotion) {
       _jumpTo(clamped);
-      if (settles) _mode = _ScrollerMode.free;
+      _mode = _ScrollerMode.free;
       _scheduleReaderHoldCapture();
       _scheduleStateSync();
       return;
@@ -1021,7 +982,7 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
               _publishState();
               return;
             }
-            if (settles) _mode = _ScrollerMode.free;
+            _mode = _ScrollerMode.free;
             _readerHold = _captureReaderHold();
             _publishState();
           }),
@@ -1082,8 +1043,7 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
       _scheduleReaderHoldCapture();
     }
     _scheduleStateSync();
-    final handled = widget.onScrollNotification?.call(notification) ?? false;
-    return handled;
+    return widget.onScrollNotification?.call(notification) ?? false;
   }
 
   void _scheduleStateSync() {
@@ -1115,10 +1075,9 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
     controller._setState(
       DMessageScrollerState(
         canScrollStart: canStart,
-        canScrollEnd: _mode == _ScrollerMode.followingEnd ? false : canEnd,
+        canScrollEnd: canEnd,
         autoScrolling: autoScrolling ?? _programmaticDepth > 0,
         pendingInitialScroll: _pendingInitial,
-        followingLiveEdge: _mode == _ScrollerMode.followingEnd,
         currentAnchorId: visibility.$1,
         visibleMessageIds: visibility.$2,
       ),
@@ -1136,7 +1095,8 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
       if (footerExtent == 0) return true;
       final id = _ids[index];
       final top = _rowTop(id);
-      final row = _rowKey(id)?.currentContext?.findRenderObject() as RenderBox?;
+      final row =
+          _rowKeys[id]?.currentContext?.findRenderObject() as RenderBox?;
       return top != null &&
           row != null &&
           top + row.size.height > 0 &&
@@ -1155,13 +1115,11 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
 
     String? currentAnchor;
     if (!widget.reverse) {
-      final readingLine = _scroll.offset + 0 + 64 + .5;
+      const readingLine = _anchorMargin + .5;
       for (var index = 0; index < _anchors.length; index++) {
         if (!_anchors[index]) continue;
         final top = _rowTop(_ids[index]);
-        if (top == null
-            ? index <= first
-            : top <= readingLine - _scroll.offset) {
+        if (top == null ? index <= first : top <= readingLine) {
           currentAnchor = _ids[index];
         } else {
           break;
@@ -1178,16 +1136,8 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
     return (currentAnchor, List.unmodifiable(visible));
   }
 
-  Key? _findIndexKey(Key key) {
-    if (key is! _DMessageScrollerRowKey) return null;
-    return key;
-  }
-
-  int? _findChildIndex(Key key) {
-    final rowKey = _findIndexKey(key) as _DMessageScrollerRowKey?;
-    if (rowKey == null) return null;
-    return _indexOf(rowKey.id);
-  }
+  int? _findChildIndex(Key key) =>
+      key is _DMessageScrollerRowKey ? _indexOf(key.id) : null;
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
     if (!_focus.hasPrimaryFocus || event is KeyUpEvent || !_scroll.hasClients) {
@@ -1252,20 +1202,19 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
       controller: _scroll,
       listController: _list,
       reverse: widget.reverse,
-      physics: null,
-      restorationId: null,
       cacheExtent: widget.cacheExtent,
       padding: physicalPadding,
       itemCount: widget.itemCount,
-      findChildIndexCallback: (_findChildIndex),
+      findChildIndexCallback: _findChildIndex,
       itemBuilder: (context, index) {
+        final id = widget.itemId(index);
         final gap = index + 1 < widget.itemCount ? widget.resolvedGap : 0.0;
         return KeyedSubtree(
-          key: (_DMessageScrollerRowKey(widget.itemId(index))),
+          key: _DMessageScrollerRowKey(id),
           child: Semantics(
             container: true,
             child: SizedBox(
-              key: _rowKey(widget.itemId(index)),
+              key: _rowKeys[id],
               child: Padding(
                 padding: EdgeInsets.only(bottom: gap),
                 child: widget.buildItem(context, index),
@@ -1280,13 +1229,11 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
       viewport = builder(context, _scroll, viewport);
     }
 
-    {
-      viewport = DScrollBar(
-        controller: _scroll,
-        thumbVisibility: (!state.autoScrolling),
-        child: viewport,
-      );
-    }
+    viewport = DScrollBar(
+      controller: _scroll,
+      thumbVisibility: !state.autoScrolling,
+      child: viewport,
+    );
     viewport = NotificationListener<ScrollMetricsNotification>(
       onNotification: (_) {
         _scheduleContentChange();
@@ -1318,13 +1265,7 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
         ),
       ),
     );
-    viewport = FocusableActionDetector(
-      focusNode: _focus,
-      onShowFocusHighlight: (value) {
-        if (value != _focusVisible) setState(() => _focusVisible = value);
-      },
-      child: CustomPaint(foregroundPainter: null, child: viewport),
-    );
+    viewport = FocusableActionDetector(focusNode: _focus, child: viewport);
     viewport = Focus(
       canRequestFocus: false,
       onKeyEvent: _handleKey,
@@ -1350,8 +1291,6 @@ class _PageMessageListView extends SuperListView {
     super.controller,
     super.listController,
     super.reverse,
-    super.physics,
-    super.restorationId,
     super.cacheExtent,
     super.padding,
     required super.itemCount,

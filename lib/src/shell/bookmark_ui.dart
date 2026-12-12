@@ -522,16 +522,7 @@ class _BookmarkQuickSheetState extends State<_BookmarkQuickSheet> {
       reminderAt: reminder,
       autoDeletePreference: bookmark.autoDeletePreference,
     );
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (!_canUseSession) return;
-    if (result.saved) {
-      DDialogClose.close<void>(context);
-      return;
-    }
-    setState(() {
-      _error = result.message;
-    });
+    _finishAction(result);
   }
 
   Future<void> _clearReminder() async {
@@ -543,16 +534,7 @@ class _BookmarkQuickSheetState extends State<_BookmarkQuickSheet> {
       siteUrl: widget.siteUrl,
       bookmark: bookmark,
     );
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (!_canUseSession) return;
-    if (result.saved) {
-      DDialogClose.close<void>(context);
-      return;
-    }
-    setState(() {
-      _error = result.message;
-    });
+    _finishAction(result);
   }
 
   Future<void> _delete() async {
@@ -574,6 +556,10 @@ class _BookmarkQuickSheetState extends State<_BookmarkQuickSheet> {
       siteUrl: widget.siteUrl,
       bookmark: bookmark,
     );
+    _finishAction(result);
+  }
+
+  void _finishAction(BookmarkWriteResult result) {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!_canUseSession) return;
@@ -1006,7 +992,7 @@ class _BookmarkEditorState extends State<_BookmarkEditor> {
           ),
           const SizedBox(height: 4),
           Text(
-            context.l10n.timesUse((zoneName).toString()),
+            context.l10n.timesUse(zoneName),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 10),

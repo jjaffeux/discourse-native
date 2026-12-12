@@ -249,7 +249,7 @@ class _DBreadcrumbLinkState extends State<DBreadcrumbLink>
             alpha: tokens.mutedForeground.a * .5,
           );
 
-    Widget result = Semantics(
+    return Semantics(
       button: false,
       link: true,
       enabled: enabled,
@@ -347,8 +347,6 @@ class _DBreadcrumbLinkState extends State<DBreadcrumbLink>
         ),
       ),
     );
-
-    return result;
   }
 }
 

@@ -59,7 +59,7 @@ final class PlaceholderStore implements PlaceholderPersistence {
         }
         return PrivateFileResult(result);
       });
-    } catch (error) {
+    } catch (_) {
       return {};
     }
   }
@@ -112,18 +112,19 @@ final class PlaceholderStore implements PlaceholderPersistence {
     if (json['version'] != 1) {
       throw UnsupportedError('Unsupported placeholder document version.');
     }
-    if (json['values'] is! Map) {
+    final values = json['values'];
+    if (values is! Map) {
       throw const FormatException('Invalid placeholder values.');
     }
     final result = <String, _SavedValue>{};
-    for (final entry in (json['values'] as Map).entries) {
+    for (final entry in values.entries) {
       final key = entry.key;
-      final value = entry.value;
-      if (key is! String || _identity(key) == null || value is! Map) continue;
-      if (value['value'] case final String text) {
-        if (value['expiresAt'] case final int expiry) {
-          result[key] = _SavedValue(text, expiry);
-        }
+      if (key is! String || _identity(key) == null) continue;
+      if (entry.value case {
+        'value': final String text,
+        'expiresAt': final int expiry,
+      }) {
+        result[key] = _SavedValue(text, expiry);
       }
     }
     return result;

@@ -75,9 +75,7 @@ final class PolicyDefinition {
           : const PolicyNoRenewal(),
       reminder:
           PolicyReminder.values
-              .where(
-                (v) => v != PolicyReminder.none && v.name == attrs['reminder'],
-              )
+              .where((v) => v.name == attrs['reminder'])
               .firstOrNull ??
           PolicyReminder.none,
       privateStatistics: attrs['private'] == 'true',
@@ -88,11 +86,11 @@ final class PolicyDefinition {
     );
   }
 
-  factory PolicyDefinition.fromCookedAttributes(Map<String, String> attrs) =>
+  factory PolicyDefinition.fromCookedAttributes(Map<Object, String> attrs) =>
       PolicyDefinition.fromAttributes({
         for (final entry in attrs.entries)
-          if (entry.key.startsWith('data-'))
-            entry.key.substring(5): entry.value,
+          if (entry.key case final String key when key.startsWith('data-'))
+            key.substring(5): entry.value,
       });
 
   Map<String, String> get attributes => {

@@ -9,6 +9,57 @@ import '../../foundation/d_header_tuning.dart';
 
 export '../../foundation/d_header_tuning.dart';
 
+/// A page measures its header and footer before laying out its body.
+/// Listeners can invalidate render geometry or schedule a later rebuild.
+abstract class DPageHeaderGeometry extends ChangeNotifier {
+  double get naturalExtent;
+  double get visibleExtent;
+  double get footerExtent;
+
+  /// Reserves the full header height inside scrollable content.
+  Widget get spacer => inset(const SizedBox.shrink(), fullExtent: true);
+
+  /// Keeps an overlay above the floating footer as the dock lifts.
+  Widget footerInset(Widget child);
+
+  /// Follows the visible header during paint or reserves its full height
+  /// during layout.
+  Widget inset(Widget child, {bool fullExtent = false});
+}
+
+class PageGeometryScope extends InheritedWidget {
+  const PageGeometryScope({
+    super.key,
+    required this.geometry,
+    required super.child,
+  });
+  final DPageHeaderGeometry geometry;
+
+  static DPageHeaderGeometry? maybeOf(
+    BuildContext context, {
+    bool insideViewport = false,
+  }) {
+    final scope = context.getInheritedWidgetOfExactType<PageGeometryScope>();
+    if (scope == null) return null;
+    var parent = Scrollable.maybeOf(context, axis: Axis.vertical);
+    if (insideViewport && parent != null) {
+      parent = Scrollable.maybeOf(parent.context, axis: Axis.vertical);
+    }
+    if (parent != null &&
+        identical(
+          parent.context.getInheritedWidgetOfExactType<PageGeometryScope>(),
+          scope,
+        )) {
+      return null;
+    }
+    return scope.geometry;
+  }
+
+  @override
+  bool updateShouldNotify(PageGeometryScope oldWidget) =>
+      geometry != oldWidget.geometry;
+}
+
 class DHeaderMotionSettings extends InheritedWidget {
   const DHeaderMotionSettings({
     super.key,

@@ -8,6 +8,7 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:discourse_native/src/shell/composer/blocks.dart';
 import 'package:discourse_native/src/shell/composer/components/core_artwork.dart';
+import 'package:discourse_native/src/shell/composer/components/list_policy.dart';
 import 'package:discourse_native/src/shell/composer/components/list_source.dart';
 import 'package:discourse_native/src/shell/composer/controller.dart';
 import 'package:discourse_native/src/shell/composer/markdown_highlight.dart';
@@ -684,10 +685,7 @@ Map<String, Object?> _structureOutput(ComposerController composer) {
     'listProjections': [
       for (final block in text.syntaxBlocks)
         if (block.kind.id == 'core/list-item')
-          _listPayload(
-            (block.projection as dynamic).item as ComposerListItem,
-            text.text,
-          ),
+          _listPayload(ComposerListPolicy.itemFor(block.projection), text.text),
     ],
     'images': [
       for (final b in text.imageBlocks)

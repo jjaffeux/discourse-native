@@ -93,20 +93,27 @@ final class UserMenuNotifications implements PluginNotificationFeedHost {
     String siteUrl,
   ) => _activity.pluginNotificationsFor(id, siteUrl);
 
+  PluginNotificationFeedSource _requireInstalled(
+    PluginNotificationFeedSource source,
+  ) {
+    final registered = _registry.notificationFeed(source.id);
+    if (registered == null || registered != source) {
+      throw StateError(
+        'Notification feed ${source.id.id} is not installed in this build.',
+      );
+    }
+    return registered;
+  }
+
   @override
   Future<void> loadPluginNotificationFeed(
     String siteUrl,
     PluginNotificationFeedSource source,
   ) async {
-    final registered = _registry.notificationFeed(source.id);
-    if (registered != source) {
-      throw StateError(
-        'Notification feed ${source.id.id} is not installed in this build.',
-      );
-    }
+    final registered = _requireInstalled(source);
     final instance = _instanceFor(siteUrl);
     if (instance != null) {
-      await _activity.loadPluginNotifications(instance, registered!);
+      await _activity.loadPluginNotifications(instance, registered);
     }
   }
 
@@ -115,13 +122,8 @@ final class UserMenuNotifications implements PluginNotificationFeedHost {
     String siteUrl,
     PluginNotificationFeedSource source,
   ) async {
-    final registered = _registry.notificationFeed(source.id);
-    if (registered != source) {
-      throw StateError(
-        'Notification feed ${source.id.id} is not installed in this build.',
-      );
-    }
-    if (registered!.dismissal == null) {
+    final registered = _requireInstalled(source);
+    if (registered.dismissal == null) {
       throw StateError(
         'Notification feed ${source.id.id} does not support dismissal.',
       );
@@ -217,11 +219,7 @@ final class _ScopedPluginNotificationFeedHost
         ? appL10n.didNotRegisterNotificationFeed
         : appL10n.cannotAccessNotificationFeed;
     throw PluginInstallationException(
-      appL10n.plugin(
-        (_consumer).toString(),
-        (reason).toString(),
-        (id.id).toString(),
-      ),
+      appL10n.plugin(_consumer.toString(), reason, id.id),
     );
   }
 
@@ -240,42 +238,38 @@ final class _ScopedPluginNotificationFeedHost
     return _host.notificationFeedFor(id, siteUrl);
   }
 
-  @override
-  Future<void> loadPluginNotificationFeed(
-    String siteUrl,
+  PluginNotificationFeedSource _requireRegistered(
     PluginNotificationFeedSource source,
   ) {
     final registered = _requireDeclared(source.id);
     if (registered != source) {
       throw PluginInstallationException(
         appL10n.pluginMustUseItsRegisteredNotificationFeed(
-          (_consumer).toString(),
-          (source.id.id).toString(),
+          _consumer.toString(),
+          source.id.id,
         ),
       );
     }
-    return _host.loadPluginNotificationFeed(siteUrl, registered);
+    return registered;
   }
+
+  @override
+  Future<void> loadPluginNotificationFeed(
+    String siteUrl,
+    PluginNotificationFeedSource source,
+  ) => _host.loadPluginNotificationFeed(siteUrl, _requireRegistered(source));
 
   @override
   Future<void> dismissPluginNotifications(
     String siteUrl,
     PluginNotificationFeedSource source,
   ) {
-    final registered = _requireDeclared(source.id);
-    if (registered != source) {
-      throw PluginInstallationException(
-        appL10n.pluginMustUseItsRegisteredNotificationFeed(
-          (_consumer).toString(),
-          (source.id.id).toString(),
-        ),
-      );
-    }
+    final registered = _requireRegistered(source);
     if (registered.dismissal == null) {
       throw PluginInstallationException(
         appL10n.pluginDidNotRegisterDismissalForNotificationFeed(
-          (_consumer).toString(),
-          (source.id.id).toString(),
+          _consumer.toString(),
+          source.id.id,
         ),
       );
     }

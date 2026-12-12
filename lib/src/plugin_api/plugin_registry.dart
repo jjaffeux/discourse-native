@@ -79,41 +79,48 @@ final class _TopicRecordDecoderPlugin
 
   @override
   Object? readPost(Map<String, dynamic> json, String siteUrl) =>
-      _source is PostRecordPlugin<Object>
-      ? (_source as PostRecordPlugin<Object>).readPost(json, siteUrl)
-      : null;
+      switch (_source) {
+        PostRecordPlugin<Object> plugin => plugin.readPost(json, siteUrl),
+        _ => null,
+      };
 
   @override
   Object? readCategory(
     Map<String, dynamic> json,
     String siteUrl, {
     TopicRecordDecodeContext context = const TopicRecordDecodeContext.partial(),
-  }) => _source is CategoryRecordPlugin<Object>
-      ? (_source as CategoryRecordPlugin<Object>).readCategory(
-          json,
-          siteUrl,
-          context: context,
-        )
-      : null;
+  }) => switch (_source) {
+    CategoryRecordPlugin<Object> plugin => plugin.readCategory(
+      json,
+      siteUrl,
+      context: context,
+    ),
+    _ => null,
+  };
 
   @override
   Object? readTopic(
     Map<String, dynamic> json,
     String siteUrl, {
     TopicRecordDecodeContext context = const TopicRecordDecodeContext.partial(),
-  }) => _source is TopicRecordPlugin<Object>
-      ? (_source as TopicRecordPlugin<Object>).readTopic(
-          json,
-          siteUrl,
-          context: context,
-        )
-      : null;
+  }) => switch (_source) {
+    TopicRecordPlugin<Object> plugin => plugin.readTopic(
+      json,
+      siteUrl,
+      context: context,
+    ),
+    _ => null,
+  };
 
   @override
   Object? mergeAfterPostEdit(Object? held, Object? incoming) =>
-      _source is PostRecordPlugin<Object>
-      ? (_source as PostRecordPlugin<Object>).mergeAfterPostEdit(held, incoming)
-      : incoming;
+      switch (_source) {
+        PostRecordPlugin<Object> plugin => plugin.mergeAfterPostEdit(
+          held,
+          incoming,
+        ),
+        _ => incoming,
+      };
 }
 
 final class _TopicRecommendationDecoderPlugin
@@ -1321,17 +1328,25 @@ final class PluginRegistry
     owners[key] = owner;
   }
 
-  @override
-  PluginData readGroup(Map<String, dynamic> json, String siteUrl) {
-    var values = PluginData.none;
-    for (final plugin in plugins.whereType<GroupRecordPlugin<Object>>()) {
-      final value = plugin.readGroup(json, siteUrl);
-      if (value != null) {
-        values = values.withValueFor(_groupRecordKeyFor(plugin), value);
-      }
+  PluginData _readRecords<P extends Object>(
+    Object? Function(P) read,
+    PluginDataKey<Object> Function(P) keyFor, {
+    PluginData initial = PluginData.none,
+  }) {
+    var values = initial;
+    for (final plugin in plugins.whereType<P>()) {
+      final value = read(plugin);
+      if (value != null) values = values.withValueFor(keyFor(plugin), value);
     }
     return values;
   }
+
+  @override
+  PluginData readGroup(Map<String, dynamic> json, String siteUrl) =>
+      _readRecords<GroupRecordPlugin<Object>>(
+        (plugin) => plugin.readGroup(json, siteUrl),
+        _groupRecordKeyFor,
+      );
 
   List<ComposerMetadataBinding> get composerMetadataBindings {
     final fields = <String>{...composerCoreCreateFields};
@@ -1379,95 +1394,60 @@ final class PluginRegistry
     Map<String, dynamic> json,
     String siteUrl, {
     TopicRecordDecodeContext context = const TopicRecordDecodeContext.partial(),
-  }) {
-    var values = PluginData.preserveNamespaces(json['plugins']);
-    for (final plugin in plugins.whereType<CategoryRecordPlugin<Object>>()) {
-      final value = plugin.readCategory(json, siteUrl, context: context);
-      if (value != null) {
-        values = values.withValueFor(_recordKeyFor(plugin), value);
-      }
-    }
-    return values;
-  }
+  }) => _readRecords<CategoryRecordPlugin<Object>>(
+    (plugin) => plugin.readCategory(json, siteUrl, context: context),
+    _recordKeyFor,
+    initial: PluginData.preserveNamespaces(json['plugins']),
+  );
 
   @override
-  PluginData readPost(Map<String, dynamic> json, String siteUrl) {
-    var values = PluginData.none;
-    for (final plugin in plugins.whereType<PostRecordPlugin<Object>>()) {
-      final value = plugin.readPost(json, siteUrl);
-      if (value != null) {
-        values = values.withValueFor(_recordKeyFor(plugin), value);
-      }
-    }
-    return values;
-  }
+  PluginData readPost(Map<String, dynamic> json, String siteUrl) =>
+      _readRecords<PostRecordPlugin<Object>>(
+        (plugin) => plugin.readPost(json, siteUrl),
+        _recordKeyFor,
+      );
 
   @override
   PluginData readTopic(
     Map<String, dynamic> json,
     String siteUrl, {
     TopicRecordDecodeContext context = const TopicRecordDecodeContext.partial(),
-  }) {
-    var values = PluginData.none;
-    for (final plugin in plugins.whereType<TopicRecordPlugin<Object>>()) {
-      final value = plugin.readTopic(json, siteUrl, context: context);
-      if (value != null) {
-        values = values.withValueFor(_recordKeyFor(plugin), value);
-      }
-    }
-    return values;
-  }
+  }) => _readRecords<TopicRecordPlugin<Object>>(
+    (plugin) => plugin.readTopic(json, siteUrl, context: context),
+    _recordKeyFor,
+  );
 
   @override
-  PluginData readUserCard(Map<String, dynamic> json, String siteUrl) {
-    var values = PluginData.none;
-    for (final plugin in plugins.whereType<UserCardRecordPlugin<Object>>()) {
-      final value = plugin.readUserCard(json, siteUrl);
-      if (value != null) {
-        values = values.withValueFor(_recordKeyFor(plugin), value);
-      }
-    }
-    return values;
-  }
+  PluginData readUserCard(Map<String, dynamic> json, String siteUrl) =>
+      _readRecords<UserCardRecordPlugin<Object>>(
+        (plugin) => plugin.readUserCard(json, siteUrl),
+        _recordKeyFor,
+      );
 
   @override
-  PluginData readCurrentUser(Map<String, dynamic> json, String siteUrl) {
-    var values = PluginData.none;
-    for (final plugin in plugins.whereType<CurrentUserPlugin<Object>>()) {
-      final value = plugin.readCurrentUser(json, siteUrl);
-      if (value != null) {
-        values = values.withValueFor(_currentUserCodecFor(plugin).key, value);
-      }
-    }
-    return values;
-  }
+  PluginData readCurrentUser(Map<String, dynamic> json, String siteUrl) =>
+      _readRecords<CurrentUserPlugin<Object>>(
+        (plugin) => plugin.readCurrentUser(json, siteUrl),
+        (plugin) => _currentUserCodecFor(plugin).key,
+      );
 
   @override
-  PluginData readSiteSettings(Map<String, dynamic> json, String siteUrl) {
-    var values = PluginData.none;
-    for (final plugin in plugins.whereType<SiteSettingsPlugin<Object>>()) {
-      final value = plugin.readSiteSettings(json, siteUrl);
-      if (value != null) {
-        values = values.withValueFor(_siteSettingsCodecFor(plugin).key, value);
-      }
-    }
-    return values;
-  }
+  PluginData readSiteSettings(Map<String, dynamic> json, String siteUrl) =>
+      _readRecords<SiteSettingsPlugin<Object>>(
+        (plugin) => plugin.readSiteSettings(json, siteUrl),
+        (plugin) => _siteSettingsCodecFor(plugin).key,
+      );
 
   @override
   PluginData readStoredCurrentUser(Map<String, dynamic> json) => _readStored(
     json,
-    plugins.whereType<CurrentUserPlugin<Object>>().map(
-      (plugin) => _currentUserCodecFor(plugin),
-    ),
+    plugins.whereType<CurrentUserPlugin<Object>>().map(_currentUserCodecFor),
   );
 
   @override
   PluginData readStoredSiteSettings(Map<String, dynamic> json) => _readStored(
     json,
-    plugins.whereType<SiteSettingsPlugin<Object>>().map(
-      (plugin) => _siteSettingsCodecFor(plugin),
-    ),
+    plugins.whereType<SiteSettingsPlugin<Object>>().map(_siteSettingsCodecFor),
   );
 
   static PluginData _readStored(
@@ -1497,17 +1477,13 @@ final class PluginRegistry
   @override
   Map<String, Object?> writeStoredCurrentUser(PluginData data) => _writeStored(
     data,
-    plugins.whereType<CurrentUserPlugin<Object>>().map(
-      (plugin) => _currentUserCodecFor(plugin),
-    ),
+    plugins.whereType<CurrentUserPlugin<Object>>().map(_currentUserCodecFor),
   );
 
   @override
   Map<String, Object?> writeStoredSiteSettings(PluginData data) => _writeStored(
     data,
-    plugins.whereType<SiteSettingsPlugin<Object>>().map(
-      (plugin) => _siteSettingsCodecFor(plugin),
-    ),
+    plugins.whereType<SiteSettingsPlugin<Object>>().map(_siteSettingsCodecFor),
   );
 
   static Map<String, Object?> _writeStored(
@@ -1553,11 +1529,9 @@ final class PluginRegistry
   }) {
     var merged = incoming;
     for (final plugin in plugins.whereType<PostRecordPlugin<Object>>()) {
-      final value = plugin.mergeAfterPostEdit(
-        held.get(_recordKeyFor(plugin)),
-        merged.get(_recordKeyFor(plugin)),
-      );
-      merged = merged.withValueFor(_recordKeyFor(plugin), value);
+      final key = _recordKeyFor(plugin);
+      final value = plugin.mergeAfterPostEdit(held.get(key), merged.get(key));
+      merged = merged.withValueFor(key, value);
     }
     return merged;
   }

@@ -1,4 +1,3 @@
-import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/foundation.dart';
 
 import 'composer_upload.dart';
@@ -59,7 +58,7 @@ class SiteConfig {
     this.defaultNavigationMenuTagNames = const [],
     this.defaultHomepage = '',
     this.homepageOptions,
-    this.topMenu = const ['latest', 'new', 'unread', 'hot', 'categories'],
+    this.topMenu = _defaultTopMenu,
     this.topPageDefaultPeriod = defaultTopPagePeriod,
     this.badgesEnabled = true,
     this.allowUsernameInShareLinks = true,
@@ -136,6 +135,13 @@ class SiteConfig {
   static const int defaultShowTimeGapDays = 7;
   static const int maximumShowTimeGapDays = 36500;
   static const int defaultMinPersonalMessagePostLength = 10;
+  static const _defaultTopMenu = [
+    'latest',
+    'new',
+    'unread',
+    'hot',
+    'categories',
+  ];
   static const String defaultTopPagePeriod = 'yearly';
   static const Set<String> topPagePeriods = {
     'all',
@@ -235,18 +241,12 @@ class SiteConfig {
         json['default_navigation_menu_tags'],
         const [],
       ),
-      defaultHomepage: jsonText(json['default_homepage'])?.trim() ?? '',
+      defaultHomepage: jsonText(json['default_homepage']) ?? '',
       homepageOptions: HomepageOption.read(
         json['homepage_options'],
         present: json.containsKey('homepage_options'),
       ),
-      topMenu: _stringList(json['top_menu'], const [
-        'latest',
-        'new',
-        'unread',
-        'hot',
-        'categories',
-      ]),
+      topMenu: _stringList(json['top_menu'], _defaultTopMenu),
       topPageDefaultPeriod: _topPagePeriod(json['top_page_default_timeframe']),
       badgesEnabled: json['enable_badges'] != false,
       allowUsernameInShareLinks: json['allow_username_in_share_links'] != false,
@@ -261,8 +261,8 @@ class SiteConfig {
       allowAllUsersToFlagIllegalContent:
           json['allow_all_users_to_flag_illegal_content'] == true,
       dsaReportingEnabled: json['dsa_reporting_enabled'] == true,
-      contactEmail: _nonemptyText(json['contact_email']),
-      illegalContentReportEmail: _nonemptyText(
+      contactEmail: jsonText(json['contact_email']),
+      illegalContentReportEmail: jsonText(
         json['email_address_to_report_illegal_content'],
       ),
       suggestWeekendsInDatePickers:
@@ -363,13 +363,7 @@ class SiteConfig {
       json['homepageOptions'],
       present: json.containsKey('homepageOptions'),
     ),
-    topMenu: _stringList(json['topMenu'], const [
-      'latest',
-      'new',
-      'unread',
-      'hot',
-      'categories',
-    ]),
+    topMenu: _stringList(json['topMenu'], _defaultTopMenu),
     topPageDefaultPeriod: _topPagePeriod(json['topPageDefaultPeriod']),
     badgesEnabled: json['badgesEnabled'] != false,
     allowUsernameInShareLinks: json['allowUsernameInShareLinks'] != false,
@@ -383,8 +377,8 @@ class SiteConfig {
     ),
     allowAllUsersToFlagIllegalContent:
         json['allowAllUsersToFlagIllegalContent'] == true,
-    contactEmail: _nonemptyText(json['contactEmail']),
-    illegalContentReportEmail: _nonemptyText(json['illegalContentReportEmail']),
+    contactEmail: jsonText(json['contactEmail']),
+    illegalContentReportEmail: jsonText(json['illegalContentReportEmail']),
     dsaReportingEnabled: json['dsaReportingEnabled'] == true,
     suggestWeekendsInDatePickers: json['suggestWeekendsInDatePickers'] != false,
     fastEditEnabled: json['fastEditEnabled'] != false,
@@ -929,50 +923,45 @@ class SiteConfig {
     plugins,
   ]);
 
+  static bool _isBool(Object? value) => value is bool;
+  static bool _isString(Object? value) => value is String;
+  static bool _isStringList(Object? value) =>
+      value is String || (value is List && value.every(_isString));
+
   static Set<String> _knownCookingSettings(
     Map<String, dynamic> json, {
     required bool wire,
   }) {
-    final types = <String, String>{
-      'enable_emoji_shortcuts': 'bool',
-      'enable_inline_emoji_translation': 'bool',
-      'unicode_usernames': 'bool',
-      'traditional_markdown_linebreaks': 'bool',
-      'enable_markdown_typographer': 'bool',
-      'markdown_typographer_quotation_marks': appL10n.string,
-      'default_code_lang': appL10n.string,
-      'secure_uploads': 'bool',
-      'block_hotlinked_media_exceptions': appL10n.string,
-      'block_hotlinked_media': 'bool',
-      'exclude_rel_nofollow_domains': appL10n.string,
-      'add_rel_nofollow_to_user_content': 'bool',
-      'enable_emoji': 'bool',
-      'enable_mentions': 'bool',
-      'emoji_set': appL10n.string,
-      'external_emoji_url': appL10n.string,
-      'enable_markdown_linkify': 'bool',
-      'markdown_linkify_tlds': 'list',
+    const validators = {
+      'enable_emoji_shortcuts': _isBool,
+      'enable_inline_emoji_translation': _isBool,
+      'unicode_usernames': _isBool,
+      'traditional_markdown_linebreaks': _isBool,
+      'enable_markdown_typographer': _isBool,
+      'markdown_typographer_quotation_marks': _isString,
+      'default_code_lang': _isString,
+      'secure_uploads': _isBool,
+      'block_hotlinked_media_exceptions': _isString,
+      'block_hotlinked_media': _isBool,
+      'exclude_rel_nofollow_domains': _isString,
+      'add_rel_nofollow_to_user_content': _isBool,
+      'enable_emoji': _isBool,
+      'enable_mentions': _isBool,
+      'emoji_set': _isString,
+      'external_emoji_url': _isString,
+      'enable_markdown_linkify': _isBool,
+      'markdown_linkify_tlds': _isStringList,
     };
     if (!wire) {
-      final raw = json['cookingKnownSettings'];
       return Set.unmodifiable(
-        raw is List
-            ? raw.whereType<String>().where(types.containsKey)
-            : const <String>[],
+        jsonArray(
+          json['cookingKnownSettings'],
+        ).whereType<String>().where(validators.containsKey),
       );
     }
     return Set.unmodifiable([
-      for (final entry in types.entries)
-        if (switch (entry.value) {
-          'bool' => json[entry.key] is bool,
-          'String' => json[entry.key] is String,
-          'list' =>
-            json[entry.key] is String ||
-                (json[entry.key] is List &&
-                    (json[entry.key] as List).every((v) => v is String)),
-          _ => false,
-        })
-          entry.key,
+      for (final entry in validators.entries)
+        if (entry.value(json[entry.key])) entry.key,
     ]);
   }
 
@@ -981,45 +970,32 @@ class SiteConfig {
     return topPagePeriods.contains(value) ? value! : defaultTopPagePeriod;
   }
 
-  static List<String> _extensionList(Object? raw, List<String> fallback) {
+  static Iterable<String> _listValues(Object? raw, List<String> fallback) {
     final values = switch (raw) {
       final String value => value.split('|'),
-      final List<dynamic> value => value.map(jsonText).whereType<String>(),
+      final List<dynamic> value => value.whereType<String>(),
       _ => fallback,
     };
-    return List.unmodifiable(
-      values
-          .map(
-            (value) =>
-                value.trim().toLowerCase().replaceFirst(RegExp(r'^\.'), ''),
-          )
-          .where((value) => value.isNotEmpty),
-    );
+    return values.map((value) => value.trim().toLowerCase());
   }
 
-  static List<String> _stringList(Object? raw, List<String> fallback) {
-    final values = switch (raw) {
-      final String value => value.split('|'),
-      final List<dynamic> value => value.map(jsonText).whereType<String>(),
-      _ => fallback,
-    };
-    return List.unmodifiable(
-      values
-          .map((value) => value.trim().toLowerCase())
-          .where((value) => value.isNotEmpty),
-    );
-  }
+  static List<String> _extensionList(Object? raw, List<String> fallback) =>
+      List.unmodifiable(
+        _listValues(raw, fallback)
+            .map((value) => value.startsWith('.') ? value.substring(1) : value)
+            .where((value) => value.isNotEmpty),
+      );
+
+  static List<String> _stringList(Object? raw, List<String> fallback) =>
+      List.unmodifiable(
+        _listValues(raw, fallback).where((value) => value.isNotEmpty),
+      );
 
   static int _positiveInt(Object? raw, int fallback) =>
       switch (jsonIntOrNull(raw)) {
         final value? when value > 0 => value,
         _ => fallback,
       };
-
-  static String? _nonemptyText(Object? raw) {
-    final value = jsonText(raw)?.trim();
-    return value == null || value.isEmpty ? null : value;
-  }
 
   static int _simultaneousUploads(Object? raw) => switch (jsonIntOrNull(raw)) {
     0 => maximumSimultaneousUploads,

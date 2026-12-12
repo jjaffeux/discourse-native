@@ -1,8 +1,8 @@
 part of 'content_route.dart';
 
 final class ContentRouteCodec {
-  static ContentDestination _typedDestination(
-    Object type,
+  static ContentDestination _storedDestination(
+    Object? type,
     Map<String, dynamic> json, {
     required String id,
     int? topicId,
@@ -21,6 +21,7 @@ final class ContentRouteCodec {
         groupRoute != null ||
         badgeRoute != null;
     switch (type) {
+      case null when topicId != null:
       case 'topic'
           when topicId != null &&
               messageGroupName == null &&
@@ -57,12 +58,14 @@ final class ContentRouteCodec {
           sourcePath: feedPath,
           legacyKey: id,
         );
+      case null when groupRoute != null:
       case 'group'
           when !hasTopic &&
               messageGroupName == null &&
               groupRoute != null &&
               badgeRoute == null:
         return GroupDestination(groupRoute, sourcePath: feedPath);
+      case null when badgeRoute != null:
       case 'badge'
           when !hasTopic &&
               messageGroupName == null &&
@@ -100,6 +103,12 @@ final class ContentRouteCodec {
         }
       case 'extension' when !hasOther:
         return ExtensionDestination(id, sourcePath: feedPath);
+      case null:
+        return _legacyDestination(
+          id: id,
+          feedPath: feedPath,
+          messageGroupName: messageGroupName,
+        );
     }
     throw FormatException(appL10n.invalidContentRoute);
   }
@@ -131,45 +140,31 @@ final class ContentRouteCodec {
     };
   }
 
+  static MessageListMode? _legacyMessageMode(String id, String? groupName) {
+    final key = id.split('?').first;
+    for (final mode in MessageListMode.values) {
+      if ((groupName == null || mode.supportsGroup) &&
+          key == ContentRoute._messageRouteId(groupName, mode)) {
+        return mode;
+      }
+    }
+    return null;
+  }
+
   static ContentDestination _legacyDestination({
     required String id,
-    int? topicId,
-    String? slug,
-    int? postNumber,
-    String? topicQuery,
     String? feedPath,
     String? messageGroupName,
-    GroupRoute? groupRoute,
-    BadgeRoute? badgeRoute,
   }) {
-    if (topicId != null) {
-      return TopicDestination(
-        topicId: topicId,
-        slug: slug,
-        postNumber: postNumber,
-        query: topicQuery,
-        retainedFeedPath: feedPath,
+    if (id == 'groups') return const GroupDestination(GroupRoute.directory());
+    if (id == 'badges') return const BadgeDestination(BadgeRoute.directory());
+    if (_legacyMessageMode(id, messageGroupName) case final mode?) {
+      return MessagesDestination(
+        mode: mode,
+        groupName: messageGroupName,
+        sourcePath: feedPath,
         legacyKey: id,
       );
-    }
-    if (groupRoute != null) {
-      return GroupDestination(groupRoute, sourcePath: feedPath);
-    }
-    if (id == 'groups') return const GroupDestination(GroupRoute.directory());
-    if (badgeRoute != null || id == 'badges') {
-      return BadgeDestination(badgeRoute ?? const BadgeRoute.directory());
-    }
-    for (final mode in MessageListMode.values) {
-      if ((messageGroupName == null || mode.supportsGroup) &&
-          id.split('?').first ==
-              ContentRoute._messageRouteId(messageGroupName, mode)) {
-        return MessagesDestination(
-          mode: mode,
-          groupName: messageGroupName,
-          sourcePath: feedPath,
-          legacyKey: id,
-        );
-      }
     }
     if (id == 'new-tab') {
       return ContentRoute.topicList(TopicListMode.latest).destination;
@@ -223,32 +218,26 @@ final class ContentRouteCodec {
       'message_mode': mode.name,
     if (route.destination case PageDestination(
       :final page,
-      username: final username?,
+      :final username,
+      :final reviewableId,
     )) ...{
-      'page': page.key,
-      'activity_username': username,
-    },
-    if (route.destination case PageDestination(
-      :final page,
-      reviewableId: final reviewableId?,
-    )) ...{
-      'page': page.key,
-      'reviewable_id': reviewableId,
+      if (username != null || reviewableId != null) 'page': page.key,
+      'activity_username': ?username,
+      'reviewable_id': ?reviewableId,
     },
     'id': route.id,
     'title': route.title,
     'icon': route.icon.name,
-    if (route.subtitle != null) 'subtitle': route.subtitle,
-    if (route.color != null) 'color': route.color!.toARGB32(),
-    if (route.topicId != null) 'topic_id': route.topicId,
-    if (route.slug != null) 'slug': route.slug,
-    if (route.postNumber != null) 'post_number': route.postNumber,
-    if (route.topicQuery != null) 'topic_query': route.topicQuery,
-    if (route.feedPath != null) 'feed_path': route.feedPath,
-    if (route.messageGroupName != null)
-      'message_group_name': route.messageGroupName,
-    if (route.groupRoute != null) 'group_route': route.groupRoute!.toJson(),
-    if (route.badgeRoute != null) 'badge_route': route.badgeRoute!.toJson(),
+    'subtitle': ?route.subtitle,
+    'color': ?route.color?.toARGB32(),
+    'topic_id': ?route.topicId,
+    'slug': ?route.slug,
+    'post_number': ?route.postNumber,
+    'topic_query': ?route.topicQuery,
+    'feed_path': ?route.feedPath,
+    'message_group_name': ?route.messageGroupName,
+    'group_route': ?route.groupRoute?.toJson(),
+    'badge_route': ?route.badgeRoute?.toJson(),
   };
 
   static ContentRoute decode(Map<String, dynamic> json) {
@@ -287,31 +276,26 @@ final class ContentRouteCodec {
             topicQuery.contains(RegExp(r'[\x00-\x1f\x7f#]')))) {
       throw FormatException(appL10n.invalidContentRoute);
     }
-    if (feedPath != null && !_isSafeFeedPath(feedPath)) {
+    if (feedPath != null && !FeedPathPolicy.accepts(feedPath)) {
       throw FormatException(appL10n.invalidContentRouteFeedPath);
     }
-    if (messageGroupName != null &&
-        (messageGroupName is! String ||
-            messageGroupName.trim().isEmpty ||
-            messageGroupName != messageGroupName.trim() ||
-            messageGroupName.length >
-                ContentRoute.maximumMessageGroupNameLength ||
-            topicId != null ||
-            !(type == 'messages'
-                ? MessageListMode.values.any(
-                    (mode) =>
-                        mode.name == json['message_mode'] && mode.supportsGroup,
-                  )
-                : MessageListMode.values.any(
-                    (mode) =>
-                        mode.supportsGroup &&
-                        id.split('?').first ==
-                            ContentRoute._messageRouteId(
-                              messageGroupName,
-                              mode,
-                            ),
-                  )))) {
-      throw FormatException(appL10n.invalidContentRouteMessageGroup);
+    if (messageGroupName != null) {
+      if (messageGroupName is! String ||
+          messageGroupName.isEmpty ||
+          messageGroupName != messageGroupName.trim() ||
+          messageGroupName.length >
+              ContentRoute.maximumMessageGroupNameLength ||
+          topicId != null) {
+        throw FormatException(appL10n.invalidContentRouteMessageGroup);
+      }
+      final supportsGroup = type == 'messages'
+          ? MessageListMode.values.any(
+              (mode) => mode.name == json['message_mode'] && mode.supportsGroup,
+            )
+          : _legacyMessageMode(id, messageGroupName) != null;
+      if (!supportsGroup) {
+        throw FormatException(appL10n.invalidContentRouteMessageGroup);
+      }
     }
     final GroupRoute? groupRoute;
     if (rawGroupRoute == null) {
@@ -342,59 +326,47 @@ final class ContentRouteCodec {
     } else {
       throw FormatException(appL10n.invalidContentBadgeRoute);
     }
-    final destination = type == null
-        ? _legacyDestination(
-            id: id,
-            topicId: topicId as int?,
-            slug: json['slug'] is String ? json['slug'] as String : null,
-            postNumber: postNumber as int?,
-            topicQuery: topicQuery as String?,
-            feedPath: feedPath as String?,
-            messageGroupName: messageGroupName as String?,
-            groupRoute: groupRoute,
-            badgeRoute: badgeRoute,
-          )
-        : _typedDestination(
-            type as Object,
-            json,
-            id: id,
-            topicId: topicId as int?,
-            slug: json['slug'] is String ? json['slug'] as String : null,
-            postNumber: postNumber as int?,
-            topicQuery: topicQuery as String?,
-            feedPath: feedPath as String?,
-            messageGroupName: messageGroupName as String?,
-            groupRoute: groupRoute,
-            badgeRoute: badgeRoute,
-          );
+    final slug = json['slug'];
+    final destination = _storedDestination(
+      type,
+      json,
+      id: id,
+      topicId: topicId as int?,
+      slug: slug is String ? slug : null,
+      postNumber: postNumber as int?,
+      topicQuery: topicQuery as String?,
+      feedPath: feedPath as String?,
+      messageGroupName: messageGroupName as String?,
+      groupRoute: groupRoute,
+      badgeRoute: badgeRoute,
+    );
     if (id == 'new-tab' &&
         (type == null || type == 'page') &&
         destination is FeedDestination) {
       return ContentRoute.topicList(TopicListMode.latest);
     }
-    final page = switch (destination) {
-      PageDestination(:final page) => page,
-      _ => null,
+    // Upgrade legacy default glyphs while preserving other saved artwork.
+    final icon = switch (destination) {
+      PageDestination(page: CorePage.users) when iconName == DIcons.user.name =>
+        DIcons.users,
+      GroupDestination()
+          when groupRoute != null && iconName == DIcons.users.name =>
+        DIcons.userGroup,
+      PageDestination(page: CorePage.activity)
+          when iconName == DIcons.list.name =>
+        DIcons.barsStaggered,
+      _ =>
+        DNativeIcons.byName[iconName] ??
+            (topicId != null && iconName == DIcons.comments.name
+                ? DNativeIcons.topic
+                : DIcons.byName[iconName] ?? DIcons.comments),
     };
+    final subtitle = json['subtitle'];
     final route = ContentRoute(
       destination: destination,
       title: title,
-      // Upgrade legacy default glyphs while preserving other saved artwork.
-      icon:
-          (page == CorePage.users && iconName == DIcons.user.name
-              ? DIcons.users
-              : null) ??
-          (groupRoute != null && iconName == DIcons.users.name
-              ? DIcons.userGroup
-              : null) ??
-          (page == CorePage.activity && iconName == DIcons.list.name
-              ? DIcons.barsStaggered
-              : null) ??
-          DNativeIcons.byName[iconName] ??
-          (topicId != null && iconName == DIcons.comments.name
-              ? DNativeIcons.topic
-              : DIcons.byName[iconName] ?? DIcons.comments),
-      subtitle: json['subtitle'] is String ? json['subtitle'] as String : null,
+      icon: icon,
+      subtitle: subtitle is String ? subtitle : null,
       color: colorValue is int ? Color(colorValue) : null,
     );
     if (type == null && id == 'filter') {
@@ -406,8 +378,6 @@ final class ContentRouteCodec {
     }
     return route;
   }
-
-  static bool _isSafeFeedPath(Object? value) => FeedPathPolicy.accepts(value);
 
   static ContentRoute? fromUrl(
     String url, {

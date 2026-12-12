@@ -75,6 +75,15 @@ final class TopicActionTransactions implements SiteScopedState {
   bool topicPinWriteInFlight(String siteUrl, int topicId) =>
       _topicPinWrites.contains('$siteUrl#$topicId');
 
+  Future<WriteCredential> _credentialForWrite(
+    String siteUrl,
+    SiteLease lease,
+  ) => readWriteCredential(
+    AccountRequestSession(siteUrl, lease),
+    credentials,
+    withClientId: true,
+  );
+
   Future<String?> updateTopicPinPreference(
     String siteUrl,
     int topicId,
@@ -106,25 +115,20 @@ final class TopicActionTransactions implements SiteScopedState {
     data.projectPinPreference(topicId, pinned);
     if (lease.isCurrent) changed();
     try {
-      final credential = await readWriteCredential(
-        AccountRequestSession(siteUrl, lease),
-        credentials,
-        withClientId: true,
-      );
+      final credential = await _credentialForWrite(siteUrl, lease);
       if (!lease.isCurrent || _disposed) return null;
       if (credential.failure case final failure?) {
         rollback();
         return failure.message;
       }
-      final clientId = credential.request!.clientId;
-      if (!lease.isCurrent || _disposed) return null;
-      await credential.request!.run(
+      final request = credential.request!;
+      await request.run(
         () => topics.updateTopicPinForUser(
           siteUrl: siteUrl,
           apiKey: credential.apiKey!,
           topicId: topicId,
           pinned: pinned,
-          clientId: clientId,
+          clientId: request.clientId,
         ),
       );
       if (lease.isCurrent && !_disposed) data.settlePinPreference(topicId);
@@ -133,9 +137,7 @@ final class TopicActionTransactions implements SiteScopedState {
       if (lease.isCurrent && !_disposed) rollback();
       return error.message;
     } catch (error) {
-      if (lease.isCurrent && !_disposed) {
-        rollback();
-      }
+      if (lease.isCurrent && !_disposed) rollback();
       return const WriteException(WriteFailure.unreachable).message;
     } finally {
       lease.commit(() {
@@ -170,23 +172,18 @@ final class TopicActionTransactions implements SiteScopedState {
     final lease = lifecycle.capture(siteUrl);
     changed();
     try {
-      final credential = await readWriteCredential(
-        AccountRequestSession(siteUrl, lease),
-        credentials,
-        withClientId: true,
-      );
+      final credential = await _credentialForWrite(siteUrl, lease);
       if (!lease.isCurrent || _disposed) return null;
       if (credential.failure case final failure?) return failure.message;
-      final clientId = credential.request!.clientId;
-      if (!lease.isCurrent || _disposed) return null;
-      await credential.request!.run(
+      final request = credential.request!;
+      await request.run(
         () => topics.updateTopicStatus(
           siteUrl: siteUrl,
           apiKey: credential.apiKey!,
           topicId: topicId,
           status: status,
           enabled: enabled,
-          clientId: clientId,
+          clientId: request.clientId,
         ),
       );
       if (!lease.isCurrent || _disposed) return null;
@@ -242,34 +239,19 @@ final class TopicActionTransactions implements SiteScopedState {
     final lease = lifecycle.capture(siteUrl);
     changed();
     try {
-      final credential = await readWriteCredential(
-        AccountRequestSession(siteUrl, lease),
-        credentials,
-        withClientId: true,
-      );
+      final credential = await _credentialForWrite(siteUrl, lease);
       if (!lease.isCurrent || _disposed) return null;
       if (credential.failure case final failure?) return failure.message;
-      final clientId = credential.request!.clientId;
-      if (!lease.isCurrent || _disposed) return null;
-      if (deleted) {
-        await credential.request!.run(
-          () => topics.deleteTopic(
-            siteUrl: siteUrl,
-            apiKey: credential.apiKey!,
-            topicId: topicId,
-            clientId: clientId,
-          ),
-        );
-      } else {
-        await credential.request!.run(
-          () => topics.recoverTopic(
-            siteUrl: siteUrl,
-            apiKey: credential.apiKey!,
-            topicId: topicId,
-            clientId: clientId,
-          ),
-        );
-      }
+      final request = credential.request!;
+      final update = deleted ? topics.deleteTopic : topics.recoverTopic;
+      await request.run(
+        () => update(
+          siteUrl: siteUrl,
+          apiKey: credential.apiKey!,
+          topicId: topicId,
+          clientId: request.clientId,
+        ),
+      );
       if (!lease.isCurrent || _disposed) return null;
       lease.commit(() {
         applyTopicDeletion(siteUrl, topicId, deleted, lease);
@@ -377,26 +359,23 @@ final class TopicActionTransactions implements SiteScopedState {
       if (permanentPostDeletionBlock(target) case final refusal?) {
         return refusal;
       }
-      final credential = await readWriteCredential(
-        AccountRequestSession(siteUrl, lease),
-        credentials,
-        withClientId: true,
-      );
+      final credential = await _credentialForWrite(siteUrl, lease);
       if (permanentPostDeletionBlock(target) case final refusal?) {
         return refusal;
       }
       if (credential.failure case final failure?) {
         return PostMutationNotSent(mutationProblem(failure));
       }
+      final request = credential.request!;
       var sent = false;
       try {
-        await credential.request!.run(() {
+        await request.run(() {
           sent = true;
           return topics.permanentlyDeleteTopic(
             siteUrl: siteUrl,
             apiKey: credential.apiKey!,
             topicId: topicId,
-            clientId: credential.request!.clientId,
+            clientId: request.clientId,
           );
         });
       } catch (error, stackTrace) {

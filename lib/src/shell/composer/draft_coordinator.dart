@@ -1441,7 +1441,7 @@ final class ComposerDraftCoordinator {
     state.localSite = session._localSite;
     final current = state.latestGeneration;
     if (current == null || generation > current) {
-      _stateFor(key).latestGeneration = generation;
+      state.latestGeneration = generation;
     }
     return generation;
   }
@@ -1456,21 +1456,14 @@ final class ComposerDraftCoordinator {
     // A retiring controller waits behind older controllers, but not behind
     // the retirement task which is itself waiting for this save. A new
     // controller waits for the complete chain.
-    var cursor = latest;
-    while (!identical(cursor.owner, session._owner)) {
-      final previous = cursor.previous;
-      if (previous == null) {
-        try {
-          await latest.task;
-        } catch (_) {}
-        return;
-      }
-      cursor = previous;
+    _RetiredDraftSaves? cursor = latest;
+    while (cursor != null && !identical(cursor.owner, session._owner)) {
+      cursor = cursor.previous;
     }
-    final previous = cursor.previous;
-    if (previous != null) {
+    final pending = cursor == null ? latest : cursor.previous;
+    if (pending != null) {
       try {
-        await previous.task;
+        await pending.task;
       } catch (_) {}
     }
   }

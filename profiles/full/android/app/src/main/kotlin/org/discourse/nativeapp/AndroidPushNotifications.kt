@@ -64,7 +64,8 @@ class AndroidPushNotifications(private val activity: Activity) :
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         if (call.method == "currentRegistrationToken") {
-            currentToken(result)
+            // A launch or resume check must never prompt for permission.
+            if (needsPermission()) result.success(null) else readToken(result::success)
             return
         }
         if (call.method != "registrationToken") {
@@ -74,59 +75,41 @@ class AndroidPushNotifications(private val activity: Activity) :
         pendingRegistrations.add(result)
         if (pendingRegistrations.size > 1) return
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
+        if (needsPermission()) {
             activity.requestPermissions(
                 arrayOf(Manifest.permission.POST_NOTIFICATIONS), PERMISSION_REQUEST,
             )
         } else {
-            registrationToken()
+            readToken(::completeRegistration)
         }
     }
 
     fun onRequestPermissionsResult(requestCode: Int, grantResults: IntArray) {
         if (requestCode != PERMISSION_REQUEST || pendingRegistrations.isEmpty()) return
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            registrationToken()
+            readToken(::completeRegistration)
         } else {
             completeRegistration(null)
         }
     }
 
-    // Answers only what is already allowed: a launch or resume check must
-    // never raise the permission dialog.
-    private fun currentToken(result: MethodChannel.Result) {
-        val notifications = activity.getSystemService(NotificationManager::class.java)
-        val denied = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+    private fun needsPermission() =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        if (denied || !notifications.areNotificationsEnabled()) {
-            result.success(null)
-            return
-        }
-        try {
-            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-                result.success(if (task.isSuccessful) task.result else null)
-            }
-        } catch (_: IllegalStateException) {
-            result.success(null)
-        }
-    }
+                PackageManager.PERMISSION_GRANTED
 
-    private fun registrationToken() {
+    private fun readToken(complete: (String?) -> Unit) {
         val notifications = activity.getSystemService(NotificationManager::class.java)
         if (!notifications.areNotificationsEnabled()) {
-            completeRegistration(null)
+            complete(null)
             return
         }
         try {
             FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-                completeRegistration(if (task.isSuccessful) task.result else null)
+                complete(if (task.isSuccessful) task.result else null)
             }
         } catch (_: IllegalStateException) {
-            completeRegistration(null)
+            complete(null)
         }
     }
 

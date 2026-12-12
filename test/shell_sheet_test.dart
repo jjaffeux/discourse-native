@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/shell/sheet_search.dart';
@@ -9,11 +8,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/view_capture.dart';
+
 const _title = 'Sheet title';
+
+final _captureDirectory =
+    Platform.environment['PRESENTATION_POLISH_RENDER_DIR'];
 
 void main() {
   setUpAll(() async {
-    if (Platform.environment['PRESENTATION_POLISH_RENDER_DIR'] == null) return;
+    if (_captureDirectory == null) return;
     for (final (family, asset) in [
       ('Lato', 'Lato-Regular.ttf'),
       ('Open Sans', 'OpenSans.ttf'),
@@ -832,10 +836,7 @@ Future<FocusNode> _pumpSurface(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.forBrightness(
         Brightness.light,
-        fontFamily:
-            Platform.environment['PRESENTATION_POLISH_RENDER_DIR'] == null
-            ? null
-            : 'Lato',
+        fontFamily: _captureDirectory == null ? null : 'Lato',
       ).copyWith(platform: platform),
       builder: (context, child) => keyboard == null
           ? MediaQuery(
@@ -882,22 +883,5 @@ Future<FocusNode> _pumpSurface(
   return trigger;
 }
 
-Future<void> _capturePolish(WidgetTester tester, String name) async {
-  final path = Platform.environment['PRESENTATION_POLISH_RENDER_DIR'];
-  if (path == null) return;
-  await tester.runAsync(() async {
-    final view = tester.binding.renderViews.first;
-    final builder = ui.SceneBuilder();
-    view.debugLayer!.addToScene(builder);
-    final scene = builder.build();
-    final image = await scene.toImage(
-      view.size.width.round(),
-      view.size.height.round(),
-    );
-    scene.dispose();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    await Directory(path).create(recursive: true);
-    await File('$path/$name.png').writeAsBytes(bytes!.buffer.asUint8List());
-    image.dispose();
-  });
-}
+Future<void> _capturePolish(WidgetTester tester, String name) =>
+    captureTestView(tester, name, directory: _captureDirectory);

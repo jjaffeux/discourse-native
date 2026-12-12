@@ -58,13 +58,15 @@ final class VoiceShellService
   List<ContentRoute> mobileBackPath(ContentRoute route) =>
       voiceRoomIdIn(route.id) == null ? const [] : [chatInboxRoute()];
 
-  Listenable? get navigationChanges => _host is PluginRoutePresentationHost
-      ? _host as PluginRoutePresentationHost
-      : null;
+  PluginRoutePresentationHost? get _presentation => switch (_host) {
+    final PluginRoutePresentationHost host => host,
+    _ => null,
+  };
+
+  Listenable? get navigationChanges => _presentation;
 
   bool get usesMobileNavigation =>
-      _host is PluginRoutePresentationHost &&
-      (_host as PluginRoutePresentationHost).mobileNavigationEnabled;
+      _presentation?.mobileNavigationEnabled ?? false;
 
   bool get activeRoomVisible {
     final call = controller.call;
@@ -72,8 +74,7 @@ final class VoiceShellService
         currentInstance?.url == call.siteUrl &&
         currentContent?.destination is ExtensionDestination &&
         currentContent?.id == voiceRoomRouteId(call.room.id) &&
-        (_host is! PluginRoutePresentationHost ||
-            (_host as PluginRoutePresentationHost).currentContentVisible);
+        (_presentation?.currentContentVisible ?? true);
   }
 
   int? currentUserIdFor(String siteUrl) => controller.currentUserIdFor(siteUrl);

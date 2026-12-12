@@ -4,6 +4,7 @@ import 'package:discourse_native/src/models/forum_workspace.dart';
 import 'package:discourse_native/src/plugin_api/global_search_models.dart';
 import 'package:discourse_native/src/shell/forum_search.dart';
 import 'package:discourse_native/src/shell/global_search_panel.dart';
+import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -12,32 +13,40 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/global_search_fixtures.dart';
 
+Future<ShellController> _openSearch(
+  WidgetTester tester, {
+  GlobalSearchFixtureApi? api,
+}) async {
+  final shell = createGlobalSearchFixtureController(api: api);
+  addTearDown(shell.dispose);
+  await shell.load();
+  shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
+  await tester.pumpWidget(
+    ShellScope(
+      controller: shell,
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(
+          body: SizedBox(
+            width: 600,
+            child: ForumSearch(showNavigationControls: false),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ForumSearch.inputKey));
+  await tester.pumpAndSettle();
+  return shell;
+}
+
 void main() {
   testWidgets(
     'Topics & Posts is selected and switching to Users reuses the query',
     (tester) async {
       final api = GlobalSearchFixtureApi();
-      final shell = createGlobalSearchFixtureController(api: api);
-      addTearDown(shell.dispose);
-      await shell.load();
-      shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
-      await tester.pumpWidget(
-        ShellScope(
-          controller: shell,
-          child: MaterialApp(
-            theme: AppTheme.light,
-            home: const Scaffold(
-              body: SizedBox(
-                width: 600,
-                child: ForumSearch(showNavigationControls: false),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(ForumSearch.inputKey));
-      await tester.pumpAndSettle();
+      final shell = await _openSearch(tester, api: api);
 
       final forum = find.byKey(const ValueKey('global-search-scope-forum'));
       final users = find.byKey(const ValueKey('global-search-scope-users'));
@@ -94,27 +103,7 @@ void main() {
       'section',
       'stale section',
     ]) {
-      final shell = createGlobalSearchFixtureController();
-      addTearDown(shell.dispose);
-      await shell.load();
-      shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
-      await tester.pumpWidget(
-        ShellScope(
-          controller: shell,
-          child: MaterialApp(
-            theme: AppTheme.light,
-            home: const Scaffold(
-              body: SizedBox(
-                width: 600,
-                child: ForumSearch(showNavigationControls: false),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(ForumSearch.inputKey));
-      await tester.pumpAndSettle();
+      final shell = await _openSearch(tester);
       final opensUsers = action == 'section' || action == 'stale section';
       if (opensUsers) shell.globalSearch.setScope(GlobalSearchScope.users);
       await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
@@ -166,27 +155,7 @@ void main() {
   testWidgets('directory loading publication preserves successor search', (
     tester,
   ) async {
-    final shell = createGlobalSearchFixtureController();
-    addTearDown(shell.dispose);
-    await shell.load();
-    shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
-    await tester.pumpWidget(
-      ShellScope(
-        controller: shell,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const Scaffold(
-            body: SizedBox(
-              width: 600,
-              child: ForumSearch(showNavigationControls: false),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ForumSearch.inputKey));
-    await tester.pumpAndSettle();
+    final shell = await _openSearch(tester);
     shell.globalSearch.setScope(GlobalSearchScope.users);
     await tester.enterText(find.byKey(ForumSearch.inputKey), 'keyboard');
     await tester.pump(const Duration(milliseconds: 450));
@@ -222,27 +191,7 @@ void main() {
     testWidgets('same-account history query change retains admitted $action', (
       tester,
     ) async {
-      final shell = createGlobalSearchFixtureController();
-      addTearDown(shell.dispose);
-      await shell.load();
-      shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
-      await tester.pumpWidget(
-        ShellScope(
-          controller: shell,
-          child: MaterialApp(
-            theme: AppTheme.light,
-            home: const Scaffold(
-              body: SizedBox(
-                width: 600,
-                child: ForumSearch(showNavigationControls: false),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(ForumSearch.inputKey));
-      await tester.pumpAndSettle();
+      final shell = await _openSearch(tester);
       if (action == 'section') {
         shell.globalSearch.setScope(GlobalSearchScope.users);
       }
@@ -452,27 +401,7 @@ void main() {
       '${scope.name} applies short and long literals with unselected Enter',
       (tester) async {
         for (final term in ['l', 'l r f t club']) {
-          final shell = createGlobalSearchFixtureController();
-          addTearDown(shell.dispose);
-          await shell.load();
-          shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
-          await tester.pumpWidget(
-            ShellScope(
-              controller: shell,
-              child: MaterialApp(
-                theme: AppTheme.light,
-                home: const Scaffold(
-                  body: SizedBox(
-                    width: 600,
-                    child: ForumSearch(showNavigationControls: false),
-                  ),
-                ),
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          await tester.tap(find.byKey(ForumSearch.inputKey));
-          await tester.pumpAndSettle();
+          final shell = await _openSearch(tester);
           shell.globalSearch.setScope(scope);
           await tester.enterText(find.byKey(ForumSearch.inputKey), term);
           await tester.pump(const Duration(milliseconds: 450));
@@ -503,27 +432,7 @@ void main() {
   testWidgets(
     'ordering is staged in the same sheet, applies remotely, and clears words independently',
     (tester) async {
-      final shell = createGlobalSearchFixtureController();
-      addTearDown(shell.dispose);
-      await shell.load();
-      shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
-      await tester.pumpWidget(
-        ShellScope(
-          controller: shell,
-          child: MaterialApp(
-            theme: AppTheme.light,
-            home: const Scaffold(
-              body: SizedBox(
-                width: 600,
-                child: ForumSearch(showNavigationControls: false),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(ForumSearch.inputKey));
-      await tester.pumpAndSettle();
+      final shell = await _openSearch(tester);
       await tester.enterText(
         find.byKey(ForumSearch.inputKey),
         'keyboard order:latest',
@@ -558,27 +467,7 @@ void main() {
     tester,
   ) async {
     final api = GlobalSearchFixtureApi();
-    final shell = createGlobalSearchFixtureController(api: api);
-    addTearDown(shell.dispose);
-    await shell.load();
-    shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
-    await tester.pumpWidget(
-      ShellScope(
-        controller: shell,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const Scaffold(
-            body: SizedBox(
-              width: 600,
-              child: ForumSearch(showNavigationControls: false),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ForumSearch.inputKey));
-    await tester.pumpAndSettle();
+    final shell = await _openSearch(tester, api: api);
     int searches() => api.requests
         .where(
           (request) => const {
@@ -645,27 +534,7 @@ void main() {
   testWidgets('arrow keys select a result before Enter opens its topic', (
     tester,
   ) async {
-    final shell = createGlobalSearchFixtureController();
-    addTearDown(shell.dispose);
-    await shell.load();
-    shell.pushContent(ContentRoute.topicList(TopicListMode.latest));
-    await tester.pumpWidget(
-      ShellScope(
-        controller: shell,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          home: const Scaffold(
-            body: SizedBox(
-              width: 600,
-              child: ForumSearch(showNavigationControls: false),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ForumSearch.inputKey));
-    await tester.pumpAndSettle();
+    final shell = await _openSearch(tester);
     await tester.enterText(
       find.byKey(ForumSearch.inputKey),
       'keyboard order:latest',

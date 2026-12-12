@@ -30,7 +30,7 @@ final class _CoreBookmarkTargetHost implements BookmarkTargetHost {
       _owner._bookmarkTargetFor(bookmark) == _targetType;
 
   BookmarkWriteResult _foreignBookmark() => BookmarkWriteResult.refused(
-    appL10n.thisBookmarkDoesNotBelongTo((_targetType.refreshLabel).toString()),
+    appL10n.thisBookmarkDoesNotBelongTo(_targetType.refreshLabel),
   );
 
   @override
@@ -163,7 +163,7 @@ final class _PluginBookmarkTargetHost implements PluginBookmarkHost {
       _owner._bookmarkTargetFor(bookmark) == _targetType;
 
   BookmarkWriteResult _foreignBookmark() => BookmarkWriteResult.refused(
-    appL10n.thisBookmarkDoesNotBelongTo((_targetType.refreshLabel).toString()),
+    appL10n.thisBookmarkDoesNotBelongTo(_targetType.refreshLabel),
   );
 
   @override

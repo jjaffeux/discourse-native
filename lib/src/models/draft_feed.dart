@@ -93,18 +93,17 @@ class DraftFeed {
     final more = prepend
         ? hasMore || updated.end < nextOffset
         : page.rawItemCount >= limit;
+    final retainedCount = retainedAll ? rows.length : null;
+    final useReportedCount =
+        (more || !retainedAll) &&
+        reportedCount != null &&
+        reportedCount >= rows.length;
     return DraftFeed(
       drafts: rows,
       loaded: true,
       hasMore: more,
       nextOffset: updated.end,
-      totalCount: !more && retainedAll
-          ? rows.length
-          : reportedCount != null && reportedCount >= rows.length
-          ? reportedCount
-          : retainedAll
-          ? rows.length
-          : null,
+      totalCount: useReportedCount ? reportedCount : retainedCount,
       requiresRefresh: requiresRefresh,
       retainedAllRows: retainedAll,
       window: updated,
@@ -124,6 +123,7 @@ class DraftFeed {
     final contained = drafts.any((draft) => draft.key == key);
     final updated = _heldWindow.without(key, (draft) => draft.key);
     final decrement = contained || knownToExist;
+    final count = totalCount;
     return DraftFeed(
       drafts: identical(updated, window) ? drafts : updated.items,
       loading: loading,
@@ -131,11 +131,9 @@ class DraftFeed {
       loaded: loaded,
       hasMore: hasMore,
       nextOffset: contained ? updated.end : nextOffset,
-      totalCount: totalCount == null
-          ? null
-          : !decrement
-          ? totalCount
-          : (totalCount! - 1).clamp(0, totalCount!),
+      totalCount: decrement && count != null
+          ? (count - 1).clamp(0, count)
+          : count,
       requiresRefresh:
           requiresRefresh || (knownToExist && !contained && hasPrevious),
       retainedAllRows: retainedAllRows,

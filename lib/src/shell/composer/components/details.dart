@@ -149,18 +149,10 @@ bool replaceComposerDetails(
   ComposerEditorHost editor,
   ComposerDetailsBlock block,
   String source,
-) {
-  if (!editor.isCurrent || !editor.isEditing) return false;
-  final current = editor.value;
-  if (block.end > current.text.length ||
-      current.text.substring(block.start, block.end) != block.source) {
-    return false;
-  }
-  return editor.commitText(
-    expectedText: current.text,
-    value: TextEditingValue(
-      text: current.text.replaceRange(block.start, block.end, source),
-      selection: TextSelection.collapsed(offset: block.start + source.length),
-    ),
-  );
-}
+) => replaceComponentSource(
+  editor,
+  start: block.start,
+  end: block.end,
+  expectedSource: block.source,
+  replacement: source,
+);

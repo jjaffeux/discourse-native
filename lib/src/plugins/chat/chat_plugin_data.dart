@@ -278,18 +278,9 @@ final class ChatCurrentUser {
   factory ChatCurrentUser.fromStored(Map<String, dynamic> json) =>
       ChatCurrentUser(
         sendShortcut: ChatSendShortcut.read(json['sendShortcut']),
-        hasChatEnabled: switch (json['hasChatEnabled']) {
-          final bool value => value,
-          _ => null,
-        },
-        canChat: switch (json['canChat']) {
-          final bool value => value,
-          _ => null,
-        },
-        canDirectMessage: switch (json['canDirectMessage']) {
-          final bool value => value,
-          _ => null,
-        },
+        hasChatEnabled: _storedBool(json['hasChatEnabled']),
+        canChat: _storedBool(json['canChat']),
+        canDirectMessage: _storedBool(json['canDirectMessage']),
         headerIndicatorPreference: ChatHeaderIndicatorPreference.read(
           json['headerIndicatorPreference'],
         ),
@@ -331,8 +322,8 @@ final class ChatCurrentUser {
   Map<String, Object?> toStored() => {
     'sendShortcut': sendShortcut.wireValue,
     'hasChatEnabled': hasChatEnabled,
-    if (canChat != null) 'canChat': canChat,
-    if (canDirectMessage != null) 'canDirectMessage': canDirectMessage,
+    'canChat': ?canChat,
+    'canDirectMessage': ?canDirectMessage,
     'headerIndicatorPreference': headerIndicatorPreference.wireName,
     'separateSidebarMode': separateSidebarMode.wireName,
     'lastChannelId': lastChannelId,
@@ -386,7 +377,7 @@ final class ChatSettingsPersistenceCodec
 
   @override
   ChatSettings? decodeLegacy(Map<String, dynamic> json) =>
-      _containsAny(json, _legacyChatSettingsKeys)
+      _legacyChatSettingsKeys.any(json.containsKey)
       ? ChatSettings(
           uploadsEnabled: json['chatUploadsEnabled'] != false,
           searchEnabled: json['chatSearchEnabled'] == true,
@@ -457,20 +448,11 @@ final class ChatCurrentUserPersistenceCodec
 
   @override
   ChatCurrentUser? decodeLegacy(Map<String, dynamic> json) =>
-      _containsAny(json, _legacyChatCurrentUserKeys)
+      _legacyChatCurrentUserKeys.any(json.containsKey)
       ? ChatCurrentUser(
-          hasChatEnabled: switch (json['hasChatEnabled']) {
-            final bool value => value,
-            _ => null,
-          },
-          canChat: switch (json['canChat']) {
-            final bool value => value,
-            _ => null,
-          },
-          canDirectMessage: switch (json['canDirectMessage']) {
-            final bool value => value,
-            _ => null,
-          },
+          hasChatEnabled: _storedBool(json['hasChatEnabled']),
+          canChat: _storedBool(json['canChat']),
+          canDirectMessage: _storedBool(json['canDirectMessage']),
           headerIndicatorPreference: ChatHeaderIndicatorPreference.read(
             json['chatHeaderIndicatorPreference'],
           ),
@@ -563,9 +545,4 @@ int _maximumDirectMessageUsers(Object? raw) =>
 List<String> _usernames(Object? raw) =>
     List.unmodifiable(jsonArray(raw).map(jsonText).whereType<String>());
 
-bool _containsAny(Map<String, dynamic> json, Set<String> keys) {
-  for (final key in keys) {
-    if (json.containsKey(key)) return true;
-  }
-  return false;
-}
+bool? _storedBool(Object? value) => value is bool ? value : null;

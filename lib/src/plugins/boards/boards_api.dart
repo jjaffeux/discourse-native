@@ -30,11 +30,12 @@ final class BoardsApi {
       null => 'boards.json',
     };
     final json = await _get(site, path, credentials);
-    if (json['boards'] is! List) {
+    final boards = json['boards'];
+    if (boards is! List) {
       throw const FormatException('Invalid board directory');
     }
     return List.unmodifiable([
-      for (final raw in json['boards'] as List) ?BoardSnapshot.decode(raw),
+      for (final raw in boards) ?BoardSnapshot.decode(raw),
     ]);
   }
 

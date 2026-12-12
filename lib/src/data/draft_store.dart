@@ -178,7 +178,7 @@ Future<_DraftFileState> _decodeDraftFileState(String contents) {
                 decoded = jsonDecode(contents);
               } on FormatException catch (error) {
                 throw FormatException(
-                  appL10n.invalidDraftStorage((error.message).toString()),
+                  appL10n.invalidDraftStorage(error.message),
                 );
               }
               return _DraftFileState.decode(decoded);
@@ -196,12 +196,8 @@ Future<String> _encodeDraftFileState(_DraftFileState state) {
 }
 
 abstract final class _DraftFileCodecs {
-  /// The largest document, in UTF-16 units, which a codec may handle on the
-  /// calling isolate. Autosave reaches this every few seconds of typing with a
-  /// document of a few hundred characters, where spawning costs more than the
-  /// codec. Here the worst measured shape, a draft of quoted code, takes
-  /// 227 microseconds in a release build on an Apple M5 Pro: under 3% of a
-  /// 120 Hz frame. A 32,000 character post still leaves the UI isolate.
+  /// Inline small autosaves to avoid spawning an isolate every few seconds.
+  /// At this UTF-16 limit a quoted-code draft took 227 µs in release on M5 Pro.
   static const int _inlineLimit = 16 * 1024;
 
   static Future<void> _tail = Future<void>.value();
@@ -397,20 +393,14 @@ class DraftStore {
     final DraftPersistenceRead stored;
     try {
       stored = await _persistence.read(key);
-    } catch (error) {
-      // A failed read means durable key/site blockers are also unknown. Fail
-      // closed: a preference value could belong to an account that was cleared
-      // while this backend was healthy. Leave it untouched for a later retry.
+    } catch (_) {
+      // Unknown blockers mean the legacy draft could belong to a cleared account.
       return (value: null, succeeded: false);
     }
 
-    if (stored.value case final value?) {
+    if (stored.value != null || !stored.allowPreferenceFallback) {
       await _removeLegacy(key);
-      return (value: value, succeeded: true);
-    }
-    if (!stored.allowPreferenceFallback) {
-      await _removeLegacy(key);
-      return (value: null, succeeded: true);
+      return (value: stored.value, succeeded: true);
     }
 
     final preferences = await _preferencesChecked();
@@ -421,9 +411,8 @@ class DraftStore {
     final String? legacy;
     try {
       legacy = prefs?.getString(key);
-    } catch (error) {
-      // An unreadable legacy value is an unknown draft, not an empty one.
-      // Leave it untouched so a later read can retry.
+    } catch (_) {
+      // Leave an unreadable legacy draft intact for a later retry.
       return (value: null, succeeded: false);
     }
     if (legacy == null) return (value: null, succeeded: true);
@@ -495,12 +484,12 @@ class DraftStore {
     var succeeded = preferences.succeeded;
     try {
       await _persistence.delete(key);
-    } catch (error) {
+    } catch (_) {
       succeeded = false;
     }
     try {
       await _removeIfPresent(prefs, key);
-    } catch (error) {
+    } catch (_) {
       succeeded = false;
     }
     return succeeded;
@@ -537,20 +526,16 @@ class DraftStore {
     }
 
     final persistence = _persistence;
-    try {
-      if (persistence is ApplicationSupportDraftPersistence) {
-        await persistence._deletePrefixes(prefixes, ifCurrent: ifCurrent);
+    // Let failures propagate. Reconnecting without a durable blocker could
+    // expose text from the previous account.
+    if (persistence is ApplicationSupportDraftPersistence) {
+      await persistence._deletePrefixes(prefixes, ifCurrent: ifCurrent);
+      if (ifCurrent?.call() == false) return;
+    } else {
+      for (final prefix in prefixes) {
         if (ifCurrent?.call() == false) return;
-      } else {
-        for (final prefix in prefixes) {
-          if (ifCurrent?.call() == false) return;
-          await persistence.deletePrefix(prefix);
-        }
+        await persistence.deletePrefix(prefix);
       }
-    } catch (error, stackTrace) {
-      // This is an account boundary. Continuing without a durable site blocker
-      // could expose the previous account's text after reconnecting.
-      Error.throwWithStackTrace(error, stackTrace);
     }
     if (prefs != null) {
       try {
@@ -570,7 +555,7 @@ class DraftStore {
   _preferencesChecked() async {
     try {
       return (value: await SharedPreferences.getInstance(), succeeded: true);
-    } catch (error) {
+    } catch (_) {
       return (value: null, succeeded: false);
     }
   }

@@ -675,29 +675,6 @@ final class VoiceController extends ChangeNotifier {
             : incoming.recording,
       );
 
-  static VoiceParticipant _participantWithIdleState(
-    VoiceParticipant participant,
-    VoiceIdleState idleState,
-  ) => VoiceParticipant(
-    id: participant.id,
-    username: participant.username,
-    externalAgent: participant.externalAgent,
-    livekitIdentity: participant.livekitIdentity,
-    canPublishVideo: participant.canPublishVideo,
-    canScreenShare: participant.canScreenShare,
-    role: participant.role,
-    name: participant.name,
-    avatarTemplate: participant.avatarTemplate,
-    muted: participant.muted,
-    deafened: participant.deafened,
-    videoOn: participant.videoOn,
-    screenSharing: participant.screenSharing,
-    recordingLocally: participant.recordingLocally,
-    watchingVideo: participant.watchingVideo,
-    idleState: idleState,
-    handRaisedAt: participant.handRaisedAt,
-  );
-
   void _removeLocalParticipant(String siteUrl, int roomId) {
     final userId = _userIdFor(siteUrl);
     if (userId == null) return;

@@ -38,7 +38,7 @@ void main() {
     TargetPlatform platform = TargetPlatform.macOS,
     Brightness brightness = Brightness.light,
     EventCalendarPage? page,
-    _Routes? routes,
+    EventTestRoutes? routes,
     bool settle = true,
   }) async {
     await tester.pumpWidget(
@@ -51,7 +51,7 @@ void main() {
             page: page,
             controller: ports.controller,
             navigation: EventNavigation(
-              host: routes ?? _Routes(),
+              host: routes ?? EventTestRoutes(),
               editor: PluginPostEditorHost(
                 open: (_, _, {focusText, editReason}) => false,
               ),
@@ -411,7 +411,7 @@ void main() {
     transport.respond = (_) => {
       'events': [current],
     };
-    final routes = _Routes()
+    final routes = EventTestRoutes()
       ..currentContent = _calendarRoute('events-upcoming/month/2026/9/8');
     await pump(
       tester,
@@ -445,7 +445,7 @@ void main() {
     tester,
   ) async {
     transport.respond = (_) => {'events': <Object?>[]};
-    final routes = _Routes()
+    final routes = EventTestRoutes()
       ..currentContent = _calendarRoute('events-upcoming/month/2026/9/8');
     // The shell rebuilds the directory from whatever route id it holds.
     Future<void> pumpRoute() => pump(
@@ -539,46 +539,3 @@ ContentRoute _calendarRoute(String id) => ContentRoute(
   title: 'Upcoming events',
   icon: EventIcons.calendar,
 );
-
-final class _Routes implements PluginRouteNavigationHost {
-  @override
-  String? get activeTabId => null;
-
-  @override
-  final sites = const [
-    PluginRouteSite(url: eventSite, title: 'Forum', isConnected: true),
-  ];
-  @override
-  PluginRouteSite get currentSite => sites.single;
-  @override
-  ContentRoute? currentContent;
-  @override
-  void selectInstance(int index) {}
-  @override
-  bool pushContent(
-    ContentRoute route, {
-    String? siteUrl,
-    PluginLinkOrigin origin = PluginLinkOrigin.direct,
-    void Function()? onNavigated,
-    void Function(String tabId)? onOpened,
-  }) {
-    if (siteUrl != null && currentSite.url != siteUrl) {
-      final index = sites.indexWhere((site) => site.url == siteUrl);
-      if (index < 0) return false;
-      selectInstance(index);
-    }
-    currentContent = route;
-    if (currentContent?.sameDestinationAs(route) == true) onNavigated?.call();
-    return true;
-  }
-
-  @override
-  void replaceCurrentContent(ContentRoute route) => currentContent = route;
-  @override
-  void openTopicPost({
-    required String siteUrl,
-    required int topicId,
-    required int postNumber,
-    bool highlight = false,
-  }) {}
-}

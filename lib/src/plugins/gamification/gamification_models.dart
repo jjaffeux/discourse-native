@@ -66,10 +66,10 @@ final class GamificationSettingsCodec
   @override
   PluginDataKey<GamificationSettings> get key => gamificationSettingsKey;
   @override
-  GamificationSettings? decode(Object? value) =>
-      value is Map && value['enabled'] is bool
-      ? GamificationSettings(enabled: value['enabled'] as bool)
-      : null;
+  GamificationSettings? decode(Object? value) => switch (value) {
+    {'enabled': final bool enabled} => GamificationSettings(enabled: enabled),
+    _ => null,
+  };
   @override
   Object encode(GamificationSettings value) => {'enabled': value.enabled};
 }
@@ -324,9 +324,11 @@ final class GamificationAdminBoard {
     final overrides = gameObject(j['score_overrides'] ?? {});
     final decoded = <GamificationRule, int>{};
     for (final e in overrides.entries) {
-      final matches = GamificationRule.values.where((r) => r.wire == e.key);
-      if (matches.isEmpty) throw const GamificationUnsupportedResponse();
-      decoded[matches.single] = gameInt(e.value, minimum: 0);
+      final rule = GamificationRule.values.firstWhere(
+        (r) => r.wire == e.key,
+        orElse: () => throw const GamificationUnsupportedResponse(),
+      );
+      decoded[rule] = gameInt(e.value, minimum: 0);
     }
     draft = GamificationBoardDraft(
       name: board.name,

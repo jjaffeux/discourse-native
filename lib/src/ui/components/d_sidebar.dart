@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../foundation/palette_contrast.dart';
 import '../../theme/frost.dart';
 import '../../theme/tokens.dart';
 import '../foundation/control_style.dart';
@@ -35,18 +36,6 @@ Color _sidebarSheetBorder(BuildContext context) => Color.alphaBlend(
   DTokens.of(context).panelBackground,
 );
 
-double _contrastRatio(Color first, Color second) {
-  final firstLuminance = first.computeLuminance();
-  final secondLuminance = second.computeLuminance();
-  final lighter = firstLuminance > secondLuminance
-      ? firstLuminance
-      : secondLuminance;
-  final darker = firstLuminance > secondLuminance
-      ? secondLuminance
-      : firstLuminance;
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
 Color _sidebarGuideColor(BuildContext context) {
   final tokens = DTokens.of(context);
   // A translucent panel shows the page beneath it, so measure the guide
@@ -55,8 +44,7 @@ Color _sidebarGuideColor(BuildContext context) {
     _PanelScope.backgroundOf(context) ?? tokens.surface,
     tokens.background,
   );
-  final paintedBorder = Color.alphaBlend(tokens.border, background);
-  if (_contrastRatio(paintedBorder, background) >=
+  if (paintedContrast(tokens.border, background) >=
       _minimumSidebarGuideContrast) {
     return tokens.border;
   }
@@ -69,7 +57,7 @@ Color _sidebarGuideColor(BuildContext context) {
       tokens.foreground.withValues(alpha: alpha),
       background,
     );
-    if (_contrastRatio(candidate, background) >= _minimumSidebarGuideContrast) {
+    if (contrastRatio(candidate, background) >= _minimumSidebarGuideContrast) {
       return candidate;
     }
   }
@@ -378,7 +366,7 @@ class _DSidebarState extends State<DSidebar> {
     final width = hidden
         ? 0.0
         : icon
-        ? 48.0 + 0
+        ? 48.0
         : widget.width;
     // An infinite [DSidebar.width] fills the parent at whatever width it has.
     final pinned = hidden ? widget.width : width;
@@ -388,10 +376,10 @@ class _DSidebarState extends State<DSidebar> {
       width: width,
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
-        border: (!static)
+        border: !static
             ? Border(
                 left: BorderSide.none,
-                right: (BorderSide(color: DTokens.of(context).border)),
+                right: BorderSide(color: DTokens.of(context).border),
               )
             : null,
       ),
@@ -1595,14 +1583,14 @@ class _DSidebarMenuButtonState extends State<DSidebarMenuButton> {
               widget.iconSize >= DControlStyle.height(widget.size)
         ? 8.0
         : 1.0;
-    Widget result = Semantics(
+    return Semantics(
       container: true,
       header: widget._groupLabel,
       button: true,
       enabled: enabled,
       selected: widget.isActive,
       expanded: widget.expanded,
-      label: widget.semanticLabel ?? (iconOnly ? null : null),
+      label: widget.semanticLabel,
       child: MouseRegion(
         onEnter: (_) => _setHover(enabled),
         onExit: (_) => _setHover(false),
@@ -1755,8 +1743,6 @@ class _DSidebarMenuButtonState extends State<DSidebarMenuButton> {
         ),
       ),
     );
-
-    return result;
   }
 }
 

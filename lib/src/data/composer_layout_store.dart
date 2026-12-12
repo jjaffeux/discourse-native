@@ -106,7 +106,7 @@ final class ComposerLayoutStore {
           ? const ComposerLayoutPreference()
           : ComposerLayoutPreference.fromJson(jsonDecode(encoded)) ??
                 const ComposerLayoutPreference();
-    } catch (error) {
+    } catch (_) {
       return const ComposerLayoutPreference();
     }
   }
@@ -115,9 +115,7 @@ final class ComposerLayoutStore {
 
   Future<void> _write(ComposerLayoutPreference value) async {
     try {
-      if (!await _persistence.writeLayout(jsonEncode(value.toJson()))) {
-        throw StateError('Could not save composer layout.');
-      }
+      await _persistence.writeLayout(jsonEncode(value.toJson()));
     } catch (_) {}
   }
 }

@@ -377,20 +377,8 @@ void main() {
   );
 
   test('same-account permission refresh retains an active composer', () async {
-    late BoardsFixture fixture;
     OpenNewTopicComposerRequest? request;
-    final composer = PluginComposerHost(
-      buildComposer: (_) => null,
-      openNewTopic: (value) async {
-        request = value;
-        return OpenComposerResult.opened;
-      },
-      isActive: (_) => true,
-      siteConfigFor: (_) => fixture.config,
-      siteConfigListenableFor: (_) => fixture.settings,
-    );
-    fixture = BoardsFixture(composer: composer);
-    addTearDown(fixture.dispose);
+    final fixture = _fixtureWithComposer((value) => request = value);
     final handle = fixture.controller.acquire(boardsSite, 1);
     addTearDown(handle.release);
     await handle.refresh();
@@ -414,22 +402,12 @@ void main() {
   test(
     'same-account user refresh preserves failed attachment recovery',
     () async {
-      late BoardsFixture fixture;
       OpenNewTopicComposerRequest? request;
       var opens = 0;
-      final composer = PluginComposerHost(
-        buildComposer: (_) => null,
-        openNewTopic: (value) async {
-          opens++;
-          request = value;
-          return OpenComposerResult.opened;
-        },
-        isActive: (_) => true,
-        siteConfigFor: (_) => fixture.config,
-        siteConfigListenableFor: (_) => fixture.settings,
-      );
-      fixture = BoardsFixture(composer: composer);
-      addTearDown(fixture.dispose);
+      final fixture = _fixtureWithComposer((value) {
+        opens++;
+        request = value;
+      });
       final handle = fixture.controller.acquire(boardsSite, 1);
       addTearDown(handle.release);
       await handle.refresh();
@@ -517,20 +495,8 @@ void main() {
   test(
     'promotion adopts a replacement card identity from authoritative refresh',
     () async {
-      late BoardsFixture fixture;
       OpenNewTopicComposerRequest? request;
-      final composer = PluginComposerHost(
-        buildComposer: (_) => null,
-        openNewTopic: (value) async {
-          request = value;
-          return OpenComposerResult.opened;
-        },
-        isActive: (_) => true,
-        siteConfigFor: (_) => fixture.config,
-        siteConfigListenableFor: (_) => fixture.settings,
-      );
-      fixture = BoardsFixture(composer: composer);
-      addTearDown(fixture.dispose);
+      final fixture = _fixtureWithComposer((value) => request = value);
       final handle = fixture.controller.acquire(boardsSite, 1);
       addTearDown(handle.release);
       await handle.refresh();
@@ -789,20 +755,8 @@ void main() {
   test(
     'promotion binds exact composer result and seeds title, body, category and tags',
     () async {
-      late BoardsFixture fixture;
       OpenNewTopicComposerRequest? request;
-      final composer = PluginComposerHost(
-        buildComposer: (_) => null,
-        openNewTopic: (value) async {
-          request = value;
-          return OpenComposerResult.opened;
-        },
-        isActive: (_) => true,
-        siteConfigFor: (_) => fixture.config,
-        siteConfigListenableFor: (_) => fixture.settings,
-      );
-      fixture = BoardsFixture(composer: composer);
-      addTearDown(fixture.dispose);
+      final fixture = _fixtureWithComposer((value) => request = value);
       final handle = fixture.controller.acquire(boardsSite, 1);
       addTearDown(handle.release);
       await handle.refresh();
@@ -833,20 +787,8 @@ void main() {
     },
   );
   test('queued or cancelled composer does not attach a floater', () async {
-    late BoardsFixture fixture;
     OpenNewTopicComposerRequest? request;
-    final composer = PluginComposerHost(
-      buildComposer: (_) => null,
-      openNewTopic: (value) async {
-        request = value;
-        return OpenComposerResult.opened;
-      },
-      isActive: (_) => true,
-      siteConfigFor: (_) => fixture.config,
-      siteConfigListenableFor: (_) => fixture.settings,
-    );
-    fixture = BoardsFixture(composer: composer);
-    addTearDown(fixture.dispose);
+    final fixture = _fixtureWithComposer((value) => request = value);
     final handle = fixture.controller.acquire(boardsSite, 1);
     addTearDown(handle.release);
     await handle.refresh();
@@ -863,22 +805,12 @@ void main() {
   test(
     'failed promotion attachment retains topic ID for retry without another creation',
     () async {
-      late BoardsFixture fixture;
       OpenNewTopicComposerRequest? request;
       var opens = 0;
-      final composer = PluginComposerHost(
-        buildComposer: (_) => null,
-        openNewTopic: (value) async {
-          opens++;
-          request = value;
-          return OpenComposerResult.opened;
-        },
-        isActive: (_) => true,
-        siteConfigFor: (_) => fixture.config,
-        siteConfigListenableFor: (_) => fixture.settings,
-      );
-      fixture = BoardsFixture(composer: composer);
-      addTearDown(fixture.dispose);
+      final fixture = _fixtureWithComposer((value) {
+        opens++;
+        request = value;
+      });
       final handle = fixture.controller.acquire(boardsSite, 1);
       addTearDown(handle.release);
       await handle.refresh();
@@ -903,20 +835,8 @@ void main() {
   test(
     'late composer completion after account retirement cannot attach',
     () async {
-      late BoardsFixture fixture;
       OpenNewTopicComposerRequest? request;
-      final composer = PluginComposerHost(
-        buildComposer: (_) => null,
-        openNewTopic: (value) async {
-          request = value;
-          return OpenComposerResult.opened;
-        },
-        isActive: (_) => true,
-        siteConfigFor: (_) => fixture.config,
-        siteConfigListenableFor: (_) => fixture.settings,
-      );
-      fixture = BoardsFixture(composer: composer);
-      addTearDown(fixture.dispose);
+      final fixture = _fixtureWithComposer((value) => request = value);
       final handle = fixture.controller.acquire(boardsSite, 1);
       addTearDown(handle.release);
       await handle.refresh();
@@ -1458,20 +1378,8 @@ void main() {
   test(
     'setting disable cycle retires composer slots and attachment receipts',
     () async {
-      late BoardsFixture fixture;
       OpenNewTopicComposerRequest? request;
-      final composer = PluginComposerHost(
-        buildComposer: (_) => null,
-        openNewTopic: (value) async {
-          request = value;
-          return OpenComposerResult.opened;
-        },
-        isActive: (_) => true,
-        siteConfigFor: (_) => fixture.config,
-        siteConfigListenableFor: (_) => fixture.settings,
-      );
-      fixture = BoardsFixture(composer: composer);
-      addTearDown(fixture.dispose);
+      final fixture = _fixtureWithComposer((value) => request = value);
       final handle = fixture.controller.acquire(boardsSite, 1);
       addTearDown(handle.release);
       await handle.refresh();
@@ -1507,20 +1415,8 @@ void main() {
     },
   );
   test('only standalone cards that still exist can be promoted', () async {
-    late BoardsFixture fixture;
     OpenNewTopicComposerRequest? request;
-    final composer = PluginComposerHost(
-      buildComposer: (_) => null,
-      openNewTopic: (value) async {
-        request = value;
-        return OpenComposerResult.opened;
-      },
-      isActive: (_) => true,
-      siteConfigFor: (_) => fixture.config,
-      siteConfigListenableFor: (_) => fixture.settings,
-    );
-    fixture = BoardsFixture(composer: composer);
-    addTearDown(fixture.dispose);
+    final fixture = _fixtureWithComposer((value) => request = value);
     final handle = fixture.controller.acquire(boardsSite, 1);
     addTearDown(handle.release);
     await handle.refresh();
@@ -1538,20 +1434,8 @@ void main() {
     expect(request!.sourceStillCurrent!(), isFalse);
   });
   test('receipt retry waits for an in-flight board read', () async {
-    late BoardsFixture fixture;
     OpenNewTopicComposerRequest? request;
-    final composer = PluginComposerHost(
-      buildComposer: (_) => null,
-      openNewTopic: (value) async {
-        request = value;
-        return OpenComposerResult.opened;
-      },
-      isActive: (_) => true,
-      siteConfigFor: (_) => fixture.config,
-      siteConfigListenableFor: (_) => fixture.settings,
-    );
-    fixture = BoardsFixture(composer: composer);
-    addTearDown(fixture.dispose);
+    final fixture = _fixtureWithComposer((value) => request = value);
     final handle = fixture.controller.acquire(boardsSite, 1);
     addTearDown(handle.release);
     await handle.refresh();
@@ -1817,6 +1701,25 @@ void main() {
       '/boards/api/boards/1/check-constraint-mismatches',
     ]);
   });
+}
+
+BoardsFixture _fixtureWithComposer(
+  void Function(OpenNewTopicComposerRequest) onOpen,
+) {
+  late BoardsFixture fixture;
+  final composer = PluginComposerHost(
+    buildComposer: (_) => null,
+    openNewTopic: (value) async {
+      onOpen(value);
+      return OpenComposerResult.opened;
+    },
+    isActive: (_) => true,
+    siteConfigFor: (_) => fixture.config,
+    siteConfigListenableFor: (_) => fixture.settings,
+  );
+  fixture = BoardsFixture(composer: composer);
+  addTearDown(fixture.dispose);
+  return fixture;
 }
 
 SiteConfig _boardsConfig({required bool enabled}) => SiteConfig(

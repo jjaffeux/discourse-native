@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../component_edit_range.dart';
 import '../html_comments.dart';
 
 /// A complete fenced block, retaining its original delimiters and line endings.
@@ -144,58 +145,15 @@ class ComposerCodeInputFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     if (oldValue.text == newValue.text) return newValue;
-    var start = 0;
-    var end = oldValue.text.length;
-    var newEnd = newValue.text.length;
-    final selection = oldValue.selection;
-    if (selection.isValid &&
-        !selection.isCollapsed &&
-        newValue.text.startsWith(oldValue.text.substring(0, selection.start)) &&
-        newValue.text.endsWith(oldValue.text.substring(selection.end))) {
-      start = selection.start;
-      end = selection.end;
-    } else {
-      while (start < end &&
-          start < newEnd &&
-          oldValue.text[start] == newValue.text[start]) {
-        start++;
-      }
-      while (end > start &&
-          newEnd > start &&
-          oldValue.text[end - 1] == newValue.text[newEnd - 1]) {
-        end--;
-        newEnd--;
-      }
-    }
+    late final edit = ComposerBlockEdit(oldValue, newValue);
     for (final block in parseComposerCodeBlocks(oldValue.text)) {
       if (block.language.toLowerCase() == 'mermaid') continue;
-      if (oldValue.isComposingRangeValid &&
-          !oldValue.composing.isCollapsed &&
-          oldValue.composing.start < block.end &&
-          oldValue.composing.end > block.start) {
-        continue;
-      }
-      if (start == end
-          ? start > block.start && start < block.end
-          : start < block.end &&
-                end > block.start &&
-                (start > block.start || end < block.end)) {
-        final delta = newValue.text.length - oldValue.text.length;
-        bool outside(TextEditingValue value, int end) =>
-            value.selection.isValid &&
-            value.selection.isCollapsed &&
-            (value.selection.extentOffset <= block.start ||
-                value.selection.extentOffset >= end);
-        if (outside(oldValue, block.end) &&
-            outside(newValue, block.end + delta) &&
-            parseComposerCodeBlocks(newValue.text).any(
-              (next) =>
-                  next.start == block.start && next.end == block.end + delta,
-            )) {
-          continue;
-        }
-        return oldValue;
-      }
+      final allowed = edit.allows(block.start, block.end, (newEnd) {
+        return parseComposerCodeBlocks(
+          newValue.text,
+        ).any((next) => next.start == block.start && next.end == newEnd);
+      });
+      if (!allowed) return oldValue;
     }
     return newValue;
   }

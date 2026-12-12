@@ -2,7 +2,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'preference_storage_scope.dart';
 import 'serial_operation_queue.dart';
-
 import 'updater.dart';
 
 abstract interface class UpdatePersistence {
@@ -53,32 +52,25 @@ class UpdateStore {
 
   Future<UpdateChannel?> readChannel() async {
     try {
-      // byName rather than values.byName: a channel this build no longer has
-      // must read as "no preference" instead of throwing on launch.
       final name = await _operations.readShared<String?>(
         owner: _persistence,
         key: SharedPreferencesUpdatePersistence._channelKey,
         operation: _persistence.readChannelName,
       );
       return UpdateChannel.byName(name);
-    } catch (error) {
+    } catch (_) {
       return null;
     }
   }
 
   Future<void> writeChannel(UpdateChannel channel) async {
     try {
-      final saved = await _operations.run<bool>(
+      await _operations.run<bool>(
         owner: _persistence,
         key: SharedPreferencesUpdatePersistence._channelKey,
         operation: () => _persistence.writeChannelName(channel.name),
       );
-      if (!saved) {
-        throw StateError('Could not persist the update channel.');
-      }
-    } catch (error) {
-      return;
-    }
+    } catch (_) {}
   }
 
   Future<DateTime?> readLastChecked() async {
@@ -91,24 +83,19 @@ class UpdateStore {
       return millis == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(millis);
-    } catch (error) {
+    } catch (_) {
       return null;
     }
   }
 
   Future<void> writeLastChecked(DateTime at) async {
     try {
-      final saved = await _operations.run<bool>(
+      await _operations.run<bool>(
         owner: _persistence,
         key: SharedPreferencesUpdatePersistence._lastCheckedKey,
         operation: () =>
             _persistence.writeLastCheckedMillis(at.millisecondsSinceEpoch),
       );
-      if (!saved) {
-        throw StateError('Could not persist the last update check.');
-      }
-    } catch (error) {
-      return;
-    }
+    } catch (_) {}
   }
 }

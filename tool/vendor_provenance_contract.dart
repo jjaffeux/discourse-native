@@ -7,6 +7,8 @@ import 'dart:typed_data';
 
 import 'package:pointycastle/digests/sha256.dart';
 
+import 'contract_paths.dart';
+
 const int vendorContractSchemaVersion = 1;
 const List<String> _vendorOwnerRoots = ['lib/src/plugins', 'packages'];
 const int _tarBlockSize = 512;
@@ -127,17 +129,17 @@ Future<VendorProvenanceContract> _readVendorContract(
       package is! String ||
       !_safePackageName(package) ||
       version is! String ||
-      !_safeVersion(version) ||
+      !isPathSegment(version) ||
       vendorPath is! String ||
-      !_safeRepositoryPath(vendorPath) ||
+      !isRelativePath(vendorPath) ||
       patchManifest is! String ||
-      !_safeRepositoryPath(patchManifest)) {
+      !isRelativePath(patchManifest)) {
     throw FormatException('invalid vendor contract fields', catalog.path);
   }
   final vendor = Directory.fromUri(repository.uri.resolve(vendorPath));
   final patches = File.fromUri(repository.uri.resolve(patchManifest));
-  if (!await _within(repository, vendor) ||
-      !await _within(repository, patches)) {
+  if (!await isWithinRepository(repository, vendor) ||
+      !await isWithinRepository(repository, patches)) {
     throw FormatException(
       'vendor contract escaped the repository',
       catalog.path,
@@ -149,71 +151,11 @@ Future<VendorProvenanceContract> _readVendorContract(
     version: version,
     vendorPath: vendor.path,
     patchManifest: patches.path,
-    catalog: _relativePath(repository, catalog),
+    catalog: relativePath(repository, catalog),
   );
 }
 
 bool _safePackageName(String value) => RegExp(r'^[a-z0-9_]+$').hasMatch(value);
-
-bool _safeVersion(String value) =>
-    value.isNotEmpty && !value.contains('/') && !value.contains('\\');
-
-bool _safeRepositoryPath(String value) =>
-    value.isNotEmpty &&
-    !value.startsWith('/') &&
-    !value.contains('\\') &&
-    !value.contains('%') &&
-    !value.contains('?') &&
-    !value.contains('#') &&
-    !value.contains(':') &&
-    !value
-        .split('/')
-        .any((part) => part.isEmpty || part == '.' || part == '..');
-
-Future<bool> _within(Directory root, FileSystemEntity entity) async {
-  try {
-    final resolvedRoot = await root.resolveSymbolicLinks();
-    var candidate = entity.absolute.path;
-    while (true) {
-      final type = await FileSystemEntity.type(candidate, followLinks: false);
-      if (type != FileSystemEntityType.notFound) {
-        final resolved = switch (type) {
-          FileSystemEntityType.directory => await Directory(
-            candidate,
-          ).resolveSymbolicLinks(),
-          FileSystemEntityType.file => await File(
-            candidate,
-          ).resolveSymbolicLinks(),
-          FileSystemEntityType.link => await Link(
-            candidate,
-          ).resolveSymbolicLinks(),
-          _ => candidate,
-        };
-        return _pathWithin(resolvedRoot, resolved);
-      }
-      final parent = File(candidate).parent.path;
-      if (parent == candidate) return false;
-      candidate = parent;
-    }
-  } on FileSystemException {
-    return false;
-  }
-}
-
-bool _pathWithin(String root, String candidate) {
-  if (candidate == root) return true;
-  final prefix = root.endsWith(Platform.pathSeparator)
-      ? root
-      : '$root${Platform.pathSeparator}';
-  return candidate.startsWith(prefix);
-}
-
-String _relativePath(Directory root, FileSystemEntity entity) {
-  final rootPath = root.absolute.path.endsWith(Platform.pathSeparator)
-      ? root.absolute.path
-      : '${root.absolute.path}${Platform.pathSeparator}';
-  return entity.absolute.path.substring(rootPath.length);
-}
 
 Future<int> runVendorProvenanceContracts() async {
   try {

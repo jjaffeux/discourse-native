@@ -230,11 +230,10 @@ class PollSelection {
 
     return PollSelection(
       rankedChoices: List.unmodifiable([
-        for (final choice in value)
-          if (choice is Map<String, dynamic>)
-            if (jsonText(choice['digest']) case final digest?)
-              if (jsonIntOrNull(choice['rank']) case final rank?)
-                RankedPollSelection(digest: digest, rank: rank),
+        for (final choice in jsonObjects(value))
+          if (jsonText(choice['digest']) case final digest?)
+            if (jsonIntOrNull(choice['rank']) case final rank?)
+              RankedPollSelection(digest: digest, rank: rank),
       ]),
     );
   }
@@ -455,6 +454,7 @@ class Poll {
     if (name == null) return null;
 
     final type = PollType.fromValue(value['type']);
+    final title = value['title'];
     return Poll(
       id: jsonIntOrNull(value['id']),
       name: name,
@@ -487,7 +487,7 @@ class Poll {
             .map((group) => group.trim())
             .where((group) => group.isNotEmpty),
       ),
-      title: value['title'] is String ? value['title'] as String : null,
+      title: title is String ? title : null,
       rankedChoiceOutcome: RankedChoiceOutcome.fromJson(
         value['ranked_choice_outcome'],
       ),
@@ -611,13 +611,11 @@ class Polls {
   /// Null means the plugin did not attach a `polls` key. An empty [Polls]
   /// means it did attach one but none of its entries were usable.
   static Polls? fromJson(Map<String, dynamic> json, String siteUrl) {
-    if (json['polls'] is! List) return null;
-    final votes = json['polls_votes'] is Map<String, dynamic>
-        ? json['polls_votes'] as Map<String, dynamic>
-        : const <String, dynamic>{};
+    final polls = json['polls'];
+    if (polls is! List) return null;
+    final votes = jsonObject(json['polls_votes']);
     final parsed = <String, Poll>{};
-    for (final value in json['polls'] as List) {
-      if (value is! Map<String, dynamic>) continue;
+    for (final value in jsonObjects(polls)) {
       final name = jsonText(value['name']);
       if (name == null || parsed.containsKey(name)) continue;
       final poll = Poll.fromJson(value, siteUrl, selection: votes[name]);
@@ -654,7 +652,7 @@ class PollVoteResponse {
 Object? _freezeJson(Object? value) => switch (value) {
   final Map<Object?, Object?> map => Map<String, Object?>.unmodifiable({
     for (final entry in map.entries)
-      if (entry.key is String) entry.key as String: _freezeJson(entry.value),
+      if (entry.key case final String key) key: _freezeJson(entry.value),
   }),
   final List<Object?> list => List<Object?>.unmodifiable(list.map(_freezeJson)),
   final String value => value,

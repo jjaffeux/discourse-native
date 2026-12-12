@@ -20,7 +20,6 @@ const boardsMembershipKey = PluginDataKey<BoardMemberships>(
 Map<String, dynamic> boardObject(Object? value) =>
     value is Map ? Map<String, dynamic>.from(value) : const {};
 int? boardInt(Object? value) => value is int && value > 0 ? value : null;
-String boardText(Object? value) => value is String ? value : '';
 Color? boardColumnColor(String value) {
   final hex = value.startsWith('#') ? value.substring(1) : value;
   final rgb = hex.length == 6 ? int.tryParse(hex, radix: 16) : null;
@@ -93,58 +92,48 @@ final class BoardCard {
       'floater' => BoardCardKind.standalone,
       _ => BoardCardKind.unsupported,
     };
+    final isTopic = kind == BoardCardKind.topic;
     final topic = boardObject(json['topic']);
-    if (kind == BoardCardKind.topic &&
-        (boardInt(topic['id']) == null ||
-            boardInt(topic['id']) != boardInt(json['topic_id']))) {
+    final topicId = boardInt(json['topic_id']);
+    if (isTopic && (topicId == null || boardInt(topic['id']) != topicId)) {
       return null;
     }
+    final source = isTopic ? topic : json;
     final assignment = boardObject(
-      kind == BoardCardKind.topic
+      isTopic
           ? topic['assigned_to_user'] ?? topic['assigned_to_group']
           : json['assigned_to'],
     );
+    final assignedUsers = isTopic
+        ? jsonArray(topic['all_assigned_users'])
+        : const <Object?>[];
+    final position = json['position'];
+    final recencyAt = boardDate(json['recency_at']);
     return BoardCard._(
       id,
       column,
       kind,
-      boardText(
-        kind == BoardCardKind.topic
-            ? topic['unicode_title'] ?? topic['title']
-            : json['unicode_title'] ?? json['title'],
-      ),
-      boardText(json['notes']),
-      boardText(json['cooked_notes']),
-      boardInt(json['topic_id']),
+      jsonString(source['unicode_title'] ?? source['title']),
+      jsonString(json['notes']),
+      jsonString(json['cooked_notes']),
+      topicId,
       boardInt(topic['category_id']),
-      kind == BoardCardKind.topic
+      isTopic
           ? boardTexts(topic['tags'])
           : List.unmodifiable(
-              (json['tags'] is List ? json['tags'] as List : const <Object?>[])
-                  .map((tag) => boardText(boardObject(tag)['name']))
+              jsonArray(json['tags'])
+                  .map((tag) => jsonString(boardObject(tag)['name']))
                   .where((tag) => tag.isNotEmpty),
             ),
-      json['position'] is int ? json['position'] as int : 0,
-      boardText(assignment['username'] ?? assignment['name']),
+      position is int ? position : 0,
+      jsonString(assignment['username'] ?? assignment['name']),
       topic['closed'] == true,
-      boardText(topic['image_url']),
-      boardDate(json['recency_at']),
-      boardDate(json['recency_at']) ??
-          boardDate(
-            kind == BoardCardKind.topic
-                ? topic['bumped_at']
-                : json['created_at'],
-          ),
-      BoardCreator.decode(
-        kind == BoardCardKind.topic ? topic['last_poster'] : json['created_by'],
-      ),
+      jsonString(topic['image_url']),
+      recencyAt,
+      recencyAt ?? boardDate(isTopic ? topic['bumped_at'] : json['created_at']),
+      BoardCreator.decode(isTopic ? topic['last_poster'] : json['created_by']),
       List.unmodifiable([
-        for (final raw
-            in kind == BoardCardKind.topic &&
-                    topic['all_assigned_users'] is List &&
-                    (topic['all_assigned_users'] as List).isNotEmpty
-                ? topic['all_assigned_users'] as List
-                : [assignment])
+        for (final raw in assignedUsers.isEmpty ? [assignment] : assignedUsers)
           ?BoardCreator.decode(raw),
       ]),
     );
@@ -182,26 +171,24 @@ final class BoardColumn {
     if (id == null) return null;
     return BoardColumn._(
       id,
-      boardText(json['unicode_title'] ?? json['title']),
+      jsonString(json['unicode_title'] ?? json['title']),
       switch (json['default_sort']) {
         'priority' || null => BoardColumnOrder.priority,
         'recency' => BoardColumnOrder.recency,
         _ => BoardColumnOrder.unsupported,
       },
       List.unmodifiable([
-        for (final card
-            in json['cards'] is List
-                ? json['cards'] as List
-                : const <Object?>[])
-          if (BoardCard.decode(card) case final value?)
-            if (value.columnId == id) value,
+        for (final card in jsonArray(json['cards']))
+          if (BoardCard.decode(card) case final value?
+              when value.columnId == id)
+            value,
       ]),
-      boardText(json['tag_name']),
+      jsonString(json['tag_name']),
       boardInt(json['move_to_category_id']),
-      boardText(json['move_to_assigned']),
-      boardText(json['move_to_status']),
-      boardText(json['icon']),
-      boardText(json['color']),
+      jsonString(json['move_to_assigned']),
+      jsonString(json['move_to_status']),
+      jsonString(json['icon']),
+      jsonString(json['color']),
     );
   }
 
@@ -218,11 +205,11 @@ final class BoardCreator {
 
   static BoardCreator? decode(Object? value) {
     final json = boardObject(value);
-    final username = boardText(json['username']);
+    final username = jsonString(json['username']);
     if (username.isEmpty) return null;
     return BoardCreator(
       username: username,
-      avatarTemplate: boardText(json['avatar_template']),
+      avatarTemplate: jsonString(json['avatar_template']),
     );
   }
 
@@ -253,20 +240,20 @@ final class BoardSnapshot {
     final json = boardObject(value);
     final id = boardInt(json['id']);
     if (id == null) return null;
-    final rawColumns = columns ?? json['columns'];
+    final rawColumns = jsonArray(columns ?? json['columns']);
+    final anonymousCanRead = json['anonymous_can_read'];
     return BoardSnapshot._(
       id,
-      boardText(json['unicode_name'] ?? json['name']),
-      boardText(json['slug']),
-      boardText(json['description_excerpt']),
-      boardText(json['description_cooked']),
+      jsonString(json['unicode_name'] ?? json['name']),
+      jsonString(json['slug']),
+      jsonString(json['description_excerpt']),
+      jsonString(json['description_cooked']),
       json['archived'] == true,
       json['can_write'] == true && json['archived'] != true,
       json['can_manage'] == true && json['archived'] != true,
       json['require_confirmation'] == true,
       List.unmodifiable([
-        for (final raw in rawColumns is List ? rawColumns : const [])
-          ?BoardColumn.decode(raw),
+        for (final raw in rawColumns) ?BoardColumn.decode(raw),
       ]),
       boardIds(json['category_ids']),
       boardTexts(json['tag_names']),
@@ -274,9 +261,7 @@ final class BoardSnapshot {
       json['show_topic_thumbnail'] == true,
       json['card_style'] != 'simple',
       BoardCreator.decode(json['created_by']),
-      json['anonymous_can_read'] is bool
-          ? json['anonymous_can_read'] as bool
-          : null,
+      anonymousCanRead is bool ? anonymousCanRead : null,
     );
   }
 
@@ -402,15 +387,9 @@ final class BoardMemberships {
   final List<BoardMembership> values;
   static BoardMemberships decode(Object? value) => BoardMemberships(
     List.unmodifiable([
-      for (final raw in value is List ? value : const [])
-        for (final card
-            in boardObject(raw)['cards'] is List
-                ? boardObject(raw)['cards'] as List
-                : const <Object?>[])
-          ?BoardMembership.decode({
-            ...boardObject(raw),
-            'cards': [card],
-          }),
+      for (final board in jsonArray(value).map(boardObject))
+        for (final card in jsonArray(board['cards']))
+          ?BoardMembership._decodeCard(board, card),
     ]),
   );
 
@@ -438,19 +417,20 @@ final class BoardMembership {
   final int? cardId;
   static BoardMembership? decode(Object? value) {
     final json = boardObject(value);
+    return _decodeCard(json, jsonArray(json['cards']).firstOrNull);
+  }
+
+  static BoardMembership? _decodeCard(Map<String, dynamic> json, Object? card) {
     final id = boardInt(json['board_id']);
     if (id == null) return null;
-    final cards = json['cards'] is List
-        ? json['cards'] as List
-        : const <Object?>[];
-    final first = boardObject(cards.firstOrNull);
+    final fields = boardObject(card);
     return BoardMembership(
       id,
-      boardText(json['unicode_board_name'] ?? json['board_name']),
-      boardText(json['board_slug']),
-      boardInt(first['card_id']),
-      boardText(first['unicode_column_title'] ?? first['column_title']),
-      columnColor: boardText(first['column_color']),
+      jsonString(json['unicode_board_name'] ?? json['board_name']),
+      jsonString(json['board_slug']),
+      boardInt(fields['card_id']),
+      jsonString(fields['unicode_column_title'] ?? fields['column_title']),
+      columnColor: jsonString(fields['column_color']),
     );
   }
 

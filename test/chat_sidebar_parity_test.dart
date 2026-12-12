@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/foundation/icons/d_icons.dart';
@@ -20,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'sidebar_panel_tabs_test.dart' as panels;
+import 'support/view_capture.dart';
 
 void main() {
   setUp(() {
@@ -285,27 +285,11 @@ void main() {
   }
 }
 
-Future<void> capture(WidgetTester tester, String name) async {
-  final directory = Platform.environment['SIDEBAR_FILTER_REVIEW_DIR'];
-  if (directory == null) return;
-  await tester.runAsync(() async {
-    final view = tester.binding.renderViews.first;
-    final builder = ui.SceneBuilder();
-    view.debugLayer!.addToScene(builder);
-    final scene = builder.build();
-    final image = await scene.toImage(
-      view.size.width.round(),
-      view.size.height.round(),
-    );
-    scene.dispose();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    await Directory(directory).create(recursive: true);
-    await File(
-      '$directory/$name.png',
-    ).writeAsBytes(bytes!.buffer.asUint8List());
-    image.dispose();
-  });
-}
+Future<void> capture(WidgetTester tester, String name) => captureTestView(
+  tester,
+  name,
+  directory: Platform.environment['SIDEBAR_FILTER_REVIEW_DIR'],
+);
 
 /// A directory's own destination, apart from the ways chat's list holds to
 /// the same pages.

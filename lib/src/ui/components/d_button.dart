@@ -55,8 +55,6 @@ enum DButtonVariant {
   tool,
   ghost,
 
-  /// Clear at rest, with a subdued foreground and a neutral interaction fill.
-
   /// Transparent text action with no horizontal inset, for inline metadata.
   /// Retains the shared control height, keyboard focus and touch target.
   inline,
@@ -255,7 +253,6 @@ class DButton extends StatelessWidget {
     this.autofocus = false,
     this.alignment = Alignment.center,
     this.shape = DButtonShape.rounded,
-
     this.borderRadius,
     this.backgroundColor,
     this.foregroundColor,
@@ -281,7 +278,6 @@ class DButton extends StatelessWidget {
     this.autofocus = false,
     this.alignment = Alignment.center,
     this.shape = DButtonShape.rounded,
-
     this.borderRadius,
     this.backgroundColor,
     this.foregroundColor,
@@ -426,35 +422,31 @@ class DButton extends StatelessWidget {
       Color hover,
       Color foreground, {
       Color? border,
-      Color? expanded,
-    }) => DButtonVariantStyle(
-      enabled: state(background, foreground, border),
-      interactive: state(hover, foreground, border),
-      focused: state(background, foreground, border),
-      expanded: state(expanded ?? background, foreground, border),
-    );
-    final outline = DButtonVariantStyle(
-      enabled: state(
-        buttons.outline.background,
-        buttons.outline.foreground,
-        buttons.outline.border,
-      ),
-      interactive: state(
-        buttons.outline.hover,
-        buttons.outline.foreground,
-        buttons.outline.hoverBorder,
-      ),
-      focused: state(
-        buttons.outline.background,
-        buttons.outline.foreground,
-        buttons.outline.border,
-      ),
-      expanded: state(
-        buttons.outline.hover,
-        buttons.outline.foreground,
-        buttons.outline.hoverBorder,
-      ),
-    );
+      Color? hoverBorder,
+      bool hoverWhenExpanded = false,
+    }) {
+      final rest = state(background, foreground, border);
+      final active = state(hover, foreground, hoverBorder ?? border);
+      return DButtonVariantStyle(
+        enabled: rest,
+        interactive: active,
+        focused: rest,
+        expanded: hoverWhenExpanded ? active : rest,
+      );
+    }
+
+    DButtonVariantStyle quietStyle() {
+      final surface = tokens.quietControlSurface(
+        selected: variant == DButtonVariant.quietSelected,
+      );
+      return pair(
+        surface.background,
+        surface.hover,
+        surface.foreground,
+        hoverWhenExpanded: true,
+      );
+    }
+
     return switch (variant) {
       DButtonVariant.recessed => pair(
         Colors.black.withValues(alpha: dark ? .16 : .045),
@@ -463,7 +455,6 @@ class DButton extends StatelessWidget {
         ),
         buttons.outline.foreground,
       ),
-      // A parked draft is a pill of the bar's own stock.
       DButtonVariant.resume => pair(
         tokens.wellFill,
         tokens.wellFill,
@@ -474,37 +465,20 @@ class DButton extends StatelessWidget {
         buttons.primary.background,
         buttons.primary.hover,
         buttons.primary.foreground,
-        expanded: buttons.primary.hover,
+        hoverWhenExpanded: true,
       ),
-      DButtonVariant.outline => outline,
-      DButtonVariant.secondary || DButtonVariant.tool => pair(
-        tokens.quietControlSurface().background,
-        tokens.quietControlSurface().hover,
-        tokens.quietControlSurface().foreground,
-        expanded: tokens.quietControlSurface().hover,
+      DButtonVariant.outline => pair(
+        buttons.outline.background,
+        buttons.outline.hover,
+        buttons.outline.foreground,
+        border: buttons.outline.border,
+        hoverBorder: buttons.outline.hoverBorder,
+        hoverWhenExpanded: true,
       ),
-      DButtonVariant.quiet || DButtonVariant.quietSelected => pair(
-        tokens
-            .quietControlSurface(
-              selected: variant == DButtonVariant.quietSelected,
-            )
-            .background,
-        tokens
-            .quietControlSurface(
-              selected: variant == DButtonVariant.quietSelected,
-            )
-            .hover,
-        tokens
-            .quietControlSurface(
-              selected: variant == DButtonVariant.quietSelected,
-            )
-            .foreground,
-        expanded: tokens
-            .quietControlSurface(
-              selected: variant == DButtonVariant.quietSelected,
-            )
-            .hover,
-      ),
+      DButtonVariant.secondary ||
+      DButtonVariant.tool ||
+      DButtonVariant.quiet ||
+      DButtonVariant.quietSelected => quietStyle(),
       DButtonVariant.dashedTile => DButtonVariantStyle(
         enabled: state(
           Colors.transparent,
@@ -587,7 +561,7 @@ class DButton extends StatelessWidget {
         !DControlStyle.isTouch(context) &&
         MediaQuery.sizeOf(context).width >= 713;
     final menuAction = density == DButtonDensity.menuAction;
-    final sheetMenuAction = menuAction && DPhoneSheet.contains(context);
+    final sheetMenuAction = menuAction && sheet;
     final variantStyle = _referenceStyle(tokens, dark);
     final quiet =
         variant == DButtonVariant.secondary ||
@@ -598,6 +572,7 @@ class DButton extends StatelessWidget {
     final mobileDock = density == DButtonDensity.mobileDock || mobileDockTile;
     final mobileDockAction = density == DButtonDensity.mobileDockAction;
     final mobileDockCollapsed = density == DButtonDensity.mobileDockCollapsed;
+    final dock = mobileDock || mobileDockAction || mobileDockCollapsed;
     final dockRound = density == DButtonDensity.dockRound;
 
     final chatMessageAction = density == DButtonDensity.chatMessageAction;
@@ -617,175 +592,109 @@ class DButton extends StatelessWidget {
         (size == DControlSize.chip || size == DControlSize.chrome) &&
         density == DButtonDensity.standard;
     final composerBlock = _iconOnly && density == DButtonDensity.composerBlock;
-    final effectiveSize = filterPill
+    final effectiveSize = filterPill || avatar || dock || composerBlock
         ? DButtonSize.regular
         : postReaction || postAction
         ? DButtonSize.post
         : backLink
         ? DButtonSize.toolbar
-        : ((avatar) ||
-                  mobileDock ||
-                  mobileDockAction ||
-                  mobileDockCollapsed ||
-                  composerBlock
-              ? DButtonSize.regular
-              : size);
-    final fontSize = floatingCall
-        ? 11.5
-        : dockRound
-        ? 15.0
-        : timelineEnd
-        ? (sheet ? 16.5 : 12.5)
-        : postReaction
-        ? DPostReactionStyle.fontSize
-        : sheetFooterAction
-        ? 17.0
-        : sheetComposerAction
-        ? 16.0
-        : filterPill && sheet
-        ? 14.0
-        : sheetMenuAction
-        ? 16.5
-        : header || menuAction
-        ? 12.5
-        : chrome && !_iconOnly
-        ? 12.5
-        : inlineMetadata
-        ? DControlStyle.menuMetadataSizeOf(context)
-        : dashedTile
-        ? DControlStyle.fontSize(DButtonSize.large, context: context)
-        : DControlStyle.fontSize(effectiveSize, context: context);
-    // Both dock densities scale artwork with the 11px destination labels.
-    final spacingUnit = quietSearchClear
-        ? 11.0
-        : postReaction
-        ? DPostReactionStyle.iconSize
-        : timelineEnd
-        ? (sheet ? 14.5 : 11.0)
-        : header || rail
-        ? 16.0
-        : overMedia
-        ? (size == DButtonSize.large ? 16.0 : 14.0)
-        : chrome
-        ? 15.0
-        : backLink
-        ? 11.0
-        : mobileDock || mobileDockAction || mobileDockCollapsed
-        ? 20.0 + DReferenceTextScale.scalerOf(context).scale(11) - 11
-        : (chatMessageAction
-              ? 16.0
-              : (DControlStyle.iconDimension(effectiveSize, context: context)));
-    final gap = timelineEnd
-        ? (sheet ? 8.0 : 6.0)
-        : postReaction
-        ? DPostReactionStyle.gap
-        : header
-        ? (headerCount ? 5.0 : 8.0)
-        : dashedTile
-        ? 12.0
-        : chrome
-        ? 8.0
-        : sheetComposerAction
-        ? 6.0
-        : effectiveSize == DControlSize.filter &&
-              DControlStyle.usesTouchGeometry(context)
-        ? 7.0
-        : DControlStyle.contentGap(effectiveSize);
-    final standardDimension =
-        DControlStyle.scaledHeight(
-          effectiveSize,
-          MediaQuery.textScalerOf(context),
-          context: (context),
-        ).clamp(
-          mobileDock
-              ? 46.0
-              : (mobileDockAction)
-              ? 44.0
-              : 0.0,
-          double.infinity,
-        );
-    final visualDimension =
-        mobileDock || mobileDockAction || mobileDockCollapsed
-        ? (mobileDockCollapsed
-                  ? 40.0
-                  : mobileDockTile
-                  ? 56.0
-                  : 50.0) +
-              math.max(0, MediaQuery.textScalerOf(context).scale(11) - 11)
-        : timeline
-        ? (floatingCall
-                  ? 26
-                  : sheet
-                  ? 44.5
-                  : 34) +
-              (MediaQuery.textScalerOf(context).scale(fontSize) - fontSize) *
-                  1.5
-        : postReaction
-        ? DPostReactionStyle.height(MediaQuery.textScalerOf(context))
-        : dockRound
-        ? DMobileDockGeometry.circleOf(context)
-        : header
-        ? (wideHeader ? 36 : 28) +
-              (MediaQuery.textScalerOf(context).scale(fontSize) - fontSize) *
-                  1.5
-        : menuAction
-        ? MediaQuery.textScalerOf(context).scale(fontSize) * 1.5 +
-              (sheetMenuAction ? 10 : 8)
-        : resume
-        ? resumeHeight(context)
-        : chrome
-        ? 28 +
-              math.max(
-                    0,
-                    MediaQuery.textScalerOf(
-                          context,
-                        ).scale(DControlStyle.labelFontSize) -
-                        DControlStyle.labelFontSize,
-                  ) *
-                  DiscourseTypography.lineHeightSmall
-        : rail
-        ? 32.0 + math.max(0, MediaQuery.textScalerOf(context).scale(14) - 14)
-        : overMedia
-        ? (size == DButtonSize.large ? 44.0 : 36.0) +
-              math.max(0, MediaQuery.textScalerOf(context).scale(14) - 14)
-        : searchClear
-        ? MediaQuery.textScalerOf(context).scale(quietSearchClear ? 22 : 12)
-        : avatar
-        ? 36.0 *
-              (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(
-                1,
-                double.infinity,
-              )
-        : inlineMetadata
-        ? MediaQuery.textScalerOf(context).scale(fontSize) * 1.5
-        : backLink
-        ? MediaQuery.textScalerOf(context).scale(fontSize) * 1.5
-        : dashedTile
-        ? 50 +
-              (MediaQuery.textScalerOf(context).scale(fontSize) - fontSize) *
-                  1.5
-        : chatMessageAction
-        ? 26 +
-              (MediaQuery.textScalerOf(context).scale(fontSize) - fontSize) *
-                  1.5
-        : sheetFooterAction
-        ? 43.5 +
-              math.max(0, MediaQuery.textScalerOf(context).scale(17) - 17) * 1.5
-        : sheetComposerAction
-        ? 48 +
-              math.max(
-                    0,
-                    MediaQuery.textScalerOf(context).scale(fontSize) - fontSize,
-                  ) *
-                  1.5
-        : filterPill && sheet
-        ? 36.0 +
-              math.max(0, MediaQuery.textScalerOf(context).scale(14) - 14) * 1.5
-        : standardDimension;
+        : size;
+
+    double resolveFontSize() {
+      if (floatingCall) return 11.5;
+      if (dockRound) return 15;
+      if (timelineEnd || menuAction) return sheet ? 16.5 : 12.5;
+      if (postReaction) return DPostReactionStyle.fontSize;
+      if (sheetFooterAction) return 17;
+      if (sheetComposerAction) return 16;
+      if (filterPill && sheet) return 14;
+      if (header || (chrome && !_iconOnly)) return 12.5;
+      if (inlineMetadata) return DControlStyle.menuMetadataSizeOf(context);
+      return DControlStyle.fontSize(
+        dashedTile ? DButtonSize.large : effectiveSize,
+        context: context,
+      );
+    }
+
+    double resolveIconSize() {
+      if (quietSearchClear || backLink) return 11;
+      if (postReaction) return DPostReactionStyle.iconSize;
+      if (timelineEnd) return sheet ? 14.5 : 11;
+      if (header || rail || chatMessageAction) return 16;
+      if (overMedia) return size == DButtonSize.large ? 16 : 14;
+      if (chrome) return 15;
+      if (dock) {
+        // Dock artwork scales with the 11px destination labels.
+        return 20.0 + DReferenceTextScale.scalerOf(context).scale(11) - 11;
+      }
+      return DControlStyle.iconDimension(effectiveSize, context: context);
+    }
+
+    double resolveGap() {
+      if (timelineEnd) return sheet ? 8 : 6;
+      if (postReaction) return DPostReactionStyle.gap;
+      if (header) return headerCount ? 5 : 8;
+      if (dashedTile) return 12;
+      if (chrome) return 8;
+      if (sheetComposerAction) return 6;
+      if (effectiveSize == DControlSize.filter &&
+          DControlStyle.usesTouchGeometry(context)) {
+        return 7;
+      }
+      return DControlStyle.contentGap(effectiveSize);
+    }
+
+    final fontSize = resolveFontSize();
+    final scaler = MediaQuery.textScalerOf(context);
+    double growth(double size) => math.max(0, scaler.scale(size) - size);
+    double scaledHeight(double base) =>
+        base + (scaler.scale(fontSize) - fontSize) * 1.5;
+
+    double resolveHeight() {
+      if (dock) {
+        final height = mobileDockCollapsed
+            ? 40.0
+            : mobileDockTile
+            ? 56.0
+            : 50.0;
+        return height + growth(11);
+      }
+      if (floatingCall) return scaledHeight(26);
+      if (timelineEnd) return scaledHeight(sheet ? 44.5 : 34);
+      if (postReaction) return DPostReactionStyle.height(scaler);
+      if (dockRound) return DMobileDockGeometry.circleOf(context);
+      if (header) return scaledHeight(wideHeader ? 36 : 28);
+      if (menuAction) return scaler.scale(fontSize) * 1.5 + (sheet ? 10 : 8);
+      if (resume) return resumeHeight(context);
+      if (chrome) {
+        return 28 +
+            growth(DControlStyle.labelFontSize) *
+                DiscourseTypography.lineHeightSmall;
+      }
+      if (rail) return 32 + growth(14);
+      if (overMedia) return (size == DButtonSize.large ? 44 : 36) + growth(14);
+      if (searchClear) return scaler.scale(quietSearchClear ? 22 : 12);
+      if (avatar) return 36 * math.max(1.0, scaler.scale(14) / 14);
+      if (inlineMetadata || backLink) return scaler.scale(fontSize) * 1.5;
+      if (dashedTile) return scaledHeight(50);
+      if (chatMessageAction) return scaledHeight(26);
+      if (sheetFooterAction) return 43.5 + growth(17) * 1.5;
+      if (sheetComposerAction) return 48 + growth(fontSize) * 1.5;
+      if (filterPill && sheet) return 36 + growth(14) * 1.5;
+      return DControlStyle.scaledHeight(
+        effectiveSize,
+        scaler,
+        context: context,
+      );
+    }
+
+    final gap = resolveGap();
+    final visualDimension = resolveHeight();
     final enabled = onPressed != null && !loading;
     // The mockup's `:active` scales: `.glass` for what has a fill of its own,
     // `.glass-bare` for what has none, and nothing for text or the dock's tiles.
-    final pressDepth = density == DButtonDensity.mobileDockTile
+    final joined = DJoinedControlScope.maybeOf(context);
+    final pressDepth = mobileDockTile
         ? DPressDepth.still
         : switch (variant) {
             DButtonVariant.inline || DButtonVariant.link => DPressDepth.still,
@@ -800,9 +709,7 @@ class DButton extends StatelessWidget {
             DButtonVariant.quiet ||
             DButtonVariant.ghost => DPressDepth.bare,
             DButtonVariant.tool =>
-              DJoinedControlScope.maybeOf(context) == null
-                  ? DPressDepth.filled
-                  : DPressDepth.bare,
+              joined == null ? DPressDepth.filled : DPressDepth.bare,
           };
     final baseRadius =
         borderRadius ??
@@ -812,8 +719,7 @@ class DButton extends StatelessWidget {
               ? 16
               : postAction
               ? 8
-              : floatingCall ||
-                    timelineEnd ||
+              : timeline ||
                     postReaction ||
                     header ||
                     chrome ||
@@ -825,7 +731,7 @@ class DButton extends StatelessWidget {
                     variant == DButtonVariant.tool ||
                     variant == DButtonVariant.primary
               ? DRadius.pill
-              : timelineEnd || menuAction
+              : menuAction
               ? 7
               : chatMessageAction
               ? 6
@@ -836,7 +742,6 @@ class DButton extends StatelessWidget {
               : DRadius.control,
         );
     final direction = Directionality.of(context);
-    final joined = DJoinedControlScope.maybeOf(context);
     final surfaceWidth = wideHeader
         ? visualDimension
         : header || chrome
@@ -846,8 +751,7 @@ class DButton extends StatelessWidget {
         : (effectiveSize == DControlSize.chip)
         ? visualDimension + 8
         : visualDimension;
-    final surfaceHeight = visualDimension;
-    final iconOnlySurfaceSize = Size(surfaceWidth, surfaceHeight);
+    final iconOnlySurfaceSize = Size(surfaceWidth, visualDimension);
     // A part of a floating tool pill is as wide as what it holds, and no
     // narrower than it is tall, with its glyph from its leading inset. The
     // pill's ends curve in on what is at them, so those stand further in.
@@ -900,104 +804,80 @@ class DButton extends StatelessWidget {
     }
 
     DButtonStateStyle resolveState(Set<WidgetState> states) {
+      final hoveredOrPressed =
+          states.contains(WidgetState.hovered) ||
+          states.contains(WidgetState.pressed);
       if (menuAction) {
-        final interactive =
-            enabled &&
-            (states.contains(WidgetState.hovered) ||
-                states.contains(WidgetState.pressed));
         return DButtonStateStyle(
           foregroundColor: tokens.primary,
           iconColor: tokens.primary,
-          backgroundColor: interactive
+          backgroundColor: enabled && hoveredOrPressed
               ? DControlStyle.rowHover(tokens)
               : Colors.transparent,
           border: BorderSide.none,
         );
       }
-      if (variant == DButtonVariant.tool && joined?.quiet == true) {
-        final interactive =
-            enabled &&
-            (states.contains(WidgetState.hovered) ||
-                states.contains(WidgetState.pressed) ||
-                expanded);
-        final surface = tokens.quietControlSurface();
+      if (joined?.quiet == true && (variant == DButtonVariant.tool || quiet)) {
+        final tool = variant == DButtonVariant.tool;
+        final surface = tokens.quietControlSurface(
+          selected: !tool && joined!.quietSelected,
+        );
+        final hover = tool
+            ? surface.hover
+            : (dark ? Colors.white : Colors.black).withValues(
+                alpha: dark ? .06 : .05,
+              );
         return DButtonStateStyle(
           foregroundColor: surface.foreground,
           iconColor: surface.foreground,
-          backgroundColor: interactive ? surface.hover : Colors.transparent,
-          border: BorderSide.none,
-        );
-      }
-      if (quiet && joined?.quiet == true) {
-        final interactive =
-            enabled &&
-            (states.contains(WidgetState.hovered) ||
-                states.contains(WidgetState.pressed) ||
-                expanded);
-        final foreground = tokens
-            .quietControlSurface(selected: joined!.quietSelected)
-            .foreground;
-        return DButtonStateStyle(
-          foregroundColor: foreground,
-          iconColor: foreground,
-          backgroundColor: interactive
-              ? (dark ? Colors.white : Colors.black).withValues(
-                  alpha: dark ? .06 : .05,
-                )
+          backgroundColor: enabled && (hoveredOrPressed || expanded)
+              ? hover
               : Colors.transparent,
           border: BorderSide.none,
         );
       }
+      final disabled = states.contains(WidgetState.disabled);
+      final interactive = !disabled && hoveredOrPressed;
       if (postAction) {
-        final interacting =
-            !states.contains(WidgetState.disabled) &&
-            (states.contains(WidgetState.hovered) ||
-                states.contains(WidgetState.pressed));
         final restingShare = tokens.postActionForegroundShare;
         final foreground = Color.lerp(
           tokens.background,
           tokens.foreground,
-          interacting || states.contains(WidgetState.focused)
+          interactive || states.contains(WidgetState.focused)
               ? math.max(.62, restingShare)
               : restingShare,
         )!;
         return DButtonStateStyle(
           foregroundColor: foreground,
           iconColor: foreground,
-          backgroundColor: interacting
+          backgroundColor: interactive
               ? tokens.foreground.withValues(alpha: .08)
               : Colors.transparent,
           border: BorderSide.none,
         );
       }
       if (timeline) {
-        final interactive =
-            !states.contains(WidgetState.disabled) &&
-            (states.contains(WidgetState.hovered) ||
-                states.contains(WidgetState.pressed));
         final foreground =
             foregroundColor ??
-            (timelineEnd
-                ? Color.lerp(
-                    tokens.background,
-                    tokens.foreground,
-                    states.contains(WidgetState.disabled) ? .35 : .90,
-                  )!
-                : Color.lerp(tokens.background, tokens.foreground, .50)!);
+            Color.lerp(
+              tokens.background,
+              tokens.foreground,
+              floatingCall
+                  ? .50
+                  : disabled
+                  ? .35
+                  : .90,
+            )!;
         return DButtonStateStyle(
           foregroundColor: foreground,
           iconColor: foreground,
-          // A floating call is solid, on the menus' own ground, since what
-          // it floats over (bubbles, cards) is not.
           backgroundColor: floatingCall
               ? tokens.panelBackground
-              : timelineEnd
-              ? Color.lerp(
+              : Color.lerp(
                   tokens.background,
                   tokens.foreground,
                   interactive ? .14 : .10,
-                )!
-              : Colors.transparent,
+                )!,
           border: floatingCall
               ? BorderSide(
                   color: Color.lerp(tokens.background, tokens.foreground, .22)!,
@@ -1006,10 +886,6 @@ class DButton extends StatelessWidget {
         );
       }
       if (postReaction) {
-        final interactive =
-            !states.contains(WidgetState.disabled) &&
-            (states.contains(WidgetState.hovered) ||
-                states.contains(WidgetState.pressed));
         final foreground = DPostReactionStyle.foreground(tokens);
         return DButtonStateStyle(
           foregroundColor: foreground,
@@ -1022,10 +898,6 @@ class DButton extends StatelessWidget {
         );
       }
       if (chrome) {
-        final interactive =
-            !states.contains(WidgetState.disabled) &&
-            (states.contains(WidgetState.hovered) ||
-                states.contains(WidgetState.pressed));
         final foreground =
             foregroundColor ??
             (primaryChrome
@@ -1047,20 +919,17 @@ class DButton extends StatelessWidget {
       }
       if (mobileDock) {
         final foreground = foregroundColor ?? tokens.mutedForeground;
-        final interactive =
-            states.contains(WidgetState.hovered) ||
-            states.contains(WidgetState.pressed);
         return DButtonStateStyle(
           foregroundColor: foreground,
           iconColor: foreground,
           backgroundColor:
-              (interactive ? interactiveBackgroundColor : null) ??
+              (hoveredOrPressed ? interactiveBackgroundColor : null) ??
               backgroundColor ??
               Colors.transparent,
           border: BorderSide.none,
         );
       }
-      if (states.contains(WidgetState.disabled)) {
+      if (disabled) {
         final base = withBackground(variantStyle.enabled);
         return variant == DButtonVariant.primary ||
                 variant == DButtonVariant.destructive ||
@@ -1074,9 +943,6 @@ class DButton extends StatelessWidget {
                 border: base.border,
               );
       }
-      final interactive =
-          states.contains(WidgetState.hovered) ||
-          states.contains(WidgetState.pressed);
       if (expanded && (!interactive || variant == DButtonVariant.secondary)) {
         return withBackground(variantStyle.expanded);
       }
@@ -1089,17 +955,115 @@ class DButton extends StatelessWidget {
       return withBackground(variantStyle.enabled);
     }
 
+    double quietInset() {
+      if (effectiveSize == DControlSize.large &&
+          DControlStyle.usesTouchGeometry(context)) {
+        return 16;
+      }
+      if (effectiveSize == DControlSize.filter &&
+          DControlStyle.usesTouchGeometry(context)) {
+        if (DControlStyle.usesPageFilterGeometry(context)) {
+          return DControlStyle.touchFilterInset;
+        }
+        return DFitRow.closedUpOf(context) ? 10 : 12;
+      }
+      return joined?.quiet == true ? 8 : 11;
+    }
+
+    EdgeInsetsGeometry contentPadding() {
+      if (pillPart) {
+        return EdgeInsetsDirectional.only(
+          start: joined!.first ? 15 : 12,
+          end: joined.last ? 15 : 12,
+        );
+      }
+      if (filterPill) return const EdgeInsets.symmetric(horizontal: 9);
+      if (dockRound) return const EdgeInsets.symmetric(horizontal: 18);
+      if (timeline) {
+        return _iconOnly
+            ? EdgeInsets.zero
+            : EdgeInsets.symmetric(horizontal: floatingCall ? 11 : 7);
+      }
+      if (sheetFooterAction) {
+        final lineHeight = (scaler.scale(17) * 1.5).ceilToDouble();
+        return EdgeInsets.symmetric(
+          horizontal: variant == DButtonVariant.primary ? 21 : 18.5,
+          vertical: math.max(0, (visualDimension - lineHeight) / 2),
+        );
+      }
+      if (sheetMenuAction) {
+        return const EdgeInsets.symmetric(horizontal: 10.5, vertical: 5);
+      }
+      if (menuAction) {
+        return const EdgeInsets.symmetric(horizontal: 8, vertical: 4);
+      }
+      if (header) {
+        return _iconOnly
+            ? EdgeInsets.zero
+            : EdgeInsets.symmetric(
+                horizontal: headerCount ? 9 : 10,
+                vertical: 1,
+              );
+      }
+      if (postReaction) {
+        return _iconOnly
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: 10);
+      }
+      if (resume) return const EdgeInsets.all(8);
+      if (avatar) return const EdgeInsets.all(2);
+      if (density == DButtonDensity.chromeDropdown) {
+        return const EdgeInsetsDirectional.only(end: 3);
+      }
+      if (_iconOnly && !intrinsicIcon) return EdgeInsets.zero;
+      if (sheetComposerAction) {
+        return const EdgeInsets.symmetric(horizontal: 20);
+      }
+      if (chrome) {
+        return EdgeInsets.symmetric(
+          horizontal: variant == DButtonVariant.primary ? 11 : 10,
+        );
+      }
+      if (mobileDock || backLink || inlineMetadata) return EdgeInsets.zero;
+      if (dashedTile) return const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8);
+      if (variant == DButtonVariant.inline) {
+        return const EdgeInsets.symmetric(vertical: 1);
+      }
+      if (quiet) {
+        return EdgeInsets.symmetric(horizontal: quietInset(), vertical: 1);
+      }
+      if (DControlStyle.isApplicationSize(effectiveSize)) {
+        return EdgeInsets.symmetric(
+          horizontal: DControlStyle.horizontalInset(
+            effectiveSize,
+            context: context,
+          ),
+          vertical: 1,
+        );
+      }
+      final hasIcon = icon != null || (loading && loadingLabel != null);
+      final small = effectiveSize == DButtonSize.small;
+      final iconInset = small ? 6.0 : 8.0;
+      final labelInset = small ? 8.0 : 12.0;
+      return EdgeInsetsDirectional.only(
+        start: hasIcon && iconPosition == DButtonIconPosition.start
+            ? iconInset
+            : labelInset,
+        end: hasIcon && iconPosition == DButtonIconPosition.end
+            ? iconInset
+            : labelInset,
+        top: 1,
+        bottom: 1,
+      );
+    }
+
     final style = ButtonStyle(
       minimumSize: WidgetStatePropertyAll(
         squareIcon
             ? iconOnlySurfaceSize
             : Size(
-                pillPart
-                    ? surfaceHeight
-                    : postReaction
-                    ? visualDimension
-                    : 0,
-                surfaceHeight,
+                pillPart || postReaction ? visualDimension : 0,
+                visualDimension,
               ),
       ),
       fixedSize: squareIcon
@@ -1108,107 +1072,7 @@ class DButton extends StatelessWidget {
       maximumSize: squareIcon
           ? WidgetStatePropertyAll(iconOnlySurfaceSize)
           : const WidgetStatePropertyAll(Size.infinite),
-      padding: WidgetStatePropertyAll(
-        (pillPart
-            ? EdgeInsetsDirectional.only(
-                start: joined!.first ? 15 : 12,
-                end: joined.last ? 15 : 12,
-              )
-            : filterPill
-            ? const EdgeInsets.symmetric(horizontal: 9)
-            : dockRound
-            ? const EdgeInsets.symmetric(horizontal: 18)
-            : timeline
-            ? (_iconOnly
-                  ? EdgeInsets.zero
-                  : EdgeInsets.symmetric(horizontal: floatingCall ? 11 : 7))
-            : sheetFooterAction
-            ? EdgeInsets.symmetric(
-                horizontal: variant == DButtonVariant.primary ? 21 : 18.5,
-                vertical: math.max(
-                  0,
-                  (visualDimension -
-                          (MediaQuery.textScalerOf(context).scale(17) * 1.5)
-                              .ceilToDouble()) /
-                      2,
-                ),
-              )
-            : sheetMenuAction
-            ? const EdgeInsets.symmetric(horizontal: 10.5, vertical: 5)
-            : menuAction
-            ? const EdgeInsets.symmetric(horizontal: 8, vertical: 4)
-            : header
-            ? (_iconOnly
-                  ? EdgeInsets.zero
-                  : EdgeInsets.symmetric(
-                      horizontal: headerCount ? 9 : 10,
-                      vertical: 1,
-                    ))
-            : postReaction
-            ? (_iconOnly
-                  ? EdgeInsets.zero
-                  : const EdgeInsets.symmetric(horizontal: 10))
-            : resume
-            ? const EdgeInsets.all(8)
-            : avatar
-            ? const EdgeInsets.all(2)
-            : density == DButtonDensity.chromeDropdown
-            ? const EdgeInsetsDirectional.only(end: 3)
-            : _iconOnly && !intrinsicIcon
-            ? EdgeInsets.zero
-            : sheetComposerAction
-            ? const EdgeInsets.symmetric(horizontal: 20)
-            : chrome
-            ? EdgeInsets.symmetric(
-                horizontal: variant == DButtonVariant.primary ? 11 : 10,
-              )
-            : mobileDock || backLink || inlineMetadata
-            ? EdgeInsets.zero
-            : dashedTile
-            ? const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8)
-            : variant == DButtonVariant.inline
-            ? const EdgeInsets.symmetric(vertical: 1)
-            : quiet
-            ? EdgeInsets.symmetric(
-                horizontal:
-                    effectiveSize == DControlSize.large &&
-                        DControlStyle.usesTouchGeometry(context)
-                    ? 16
-                    : effectiveSize == DControlSize.filter &&
-                          DControlStyle.usesTouchGeometry(context)
-                    ? DControlStyle.usesPageFilterGeometry(context)
-                          ? DControlStyle.touchFilterInset
-                          : DFitRow.closedUpOf(context)
-                          ? 10
-                          : 12
-                    : joined?.quiet == true
-                    ? 8
-                    : 11,
-                vertical: 1,
-              )
-            : DControlStyle.isApplicationSize(effectiveSize)
-            ? EdgeInsets.symmetric(
-                horizontal: DControlStyle.horizontalInset(
-                  effectiveSize,
-                  context: context,
-                ),
-                vertical: 1,
-              )
-            : EdgeInsetsDirectional.only(
-                start:
-                    (icon != null || (loading && loadingLabel != null)) &&
-                        iconPosition == DButtonIconPosition.start
-                    ? (effectiveSize == DButtonSize.small ? 6 : 8)
-                    : (effectiveSize == DButtonSize.small ? 8 : 12),
-                end:
-                    (icon != null || (loading && loadingLabel != null)) &&
-                        iconPosition == DButtonIconPosition.end
-                    ? (effectiveSize == DButtonSize.small ? 6 : 8)
-                    : (effectiveSize == DButtonSize.small ? 8 : 12),
-                top: 1,
-                bottom: 1,
-              )),
-      ),
+      padding: WidgetStatePropertyAll(contentPadding()),
       textStyle: WidgetStateProperty.resolveWith(
         (states) => theme.textTheme.labelLarge!.copyWith(
           fontSize: mobileDock ? 11 : fontSize,
@@ -1229,15 +1093,9 @@ class DButton extends StatelessWidget {
                     fontSize
               : DControlStyle.lineHeight(effectiveSize, context: context) /
                     fontSize,
-          fontWeight: floatingCall
+          fontWeight: floatingCall || header || menuAction
               ? FontWeight.w600
-              : timelineEnd
-              ? FontWeight.w500
-              : postReaction
-              ? FontWeight.w500
-              : header || menuAction
-              ? FontWeight.w600
-              : mobileDock || backLink || quiet
+              : timelineEnd || postReaction || mobileDock || backLink || quiet
               ? FontWeight.w500
               : variant == DButtonVariant.primary || dashedTile
               ? FontWeight.w600
@@ -1250,7 +1108,7 @@ class DButton extends StatelessWidget {
               : TextDecoration.none,
         ),
       ),
-      iconSize: WidgetStatePropertyAll(spacingUnit),
+      iconSize: WidgetStatePropertyAll(resolveIconSize()),
       foregroundColor: WidgetStateProperty.resolveWith(
         (states) => resolveState(states).foregroundColor,
       ),
@@ -1352,53 +1210,56 @@ class DButton extends StatelessWidget {
             ),
           )
         : icon;
-    Widget child = resume && !_iconOnly
-        ? ExcludeSemantics(
-            excluding: semanticLabel != null,
-            child: _ResumeContent(
-              icon: icon,
-              label: label,
-              description: description,
-              trailing: trailing,
-            ),
-          )
-        : _iconOnly
-        ? ExcludeSemantics(child: icon!)
-        : DefaultTextStyle.merge(
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-            child: leadingIcon == null
-                ? inlineMetadata
-                      ? label
-                      : ExcludeSemantics(
-                          excluding: semanticLabel != null,
-                          child: label,
-                        )
-                : Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (iconPosition == DButtonIconPosition.start) ...[
-                        ExcludeSemantics(child: leadingIcon),
-                        SizedBox(width: gap),
-                      ],
-                      Flexible(
-                        child: ExcludeSemantics(
-                          excluding: semanticLabel != null,
-                          child: label,
-                        ),
-                      ),
-                      if (iconPosition == DButtonIconPosition.end) ...[
-                        SizedBox(width: gap),
-                        ExcludeSemantics(child: leadingIcon),
-                      ],
-                    ],
-                  ),
-          );
+    Widget labeled(Widget text, Widget? glyph) {
+      final content = inlineMetadata && glyph == null
+          ? text
+          : ExcludeSemantics(excluding: semanticLabel != null, child: text);
+      return DefaultTextStyle.merge(
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        child: glyph == null
+            ? content
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (iconPosition == DButtonIconPosition.start) ...[
+                    glyph,
+                    SizedBox(width: gap),
+                  ],
+                  Flexible(child: content),
+                  if (iconPosition == DButtonIconPosition.end) ...[
+                    SizedBox(width: gap),
+                    glyph,
+                  ],
+                ],
+              ),
+      );
+    }
+
+    Widget child;
+    if (_iconOnly) {
+      child = ExcludeSemantics(child: icon!);
+    } else if (resume) {
+      child = ExcludeSemantics(
+        excluding: semanticLabel != null,
+        child: _ResumeContent(
+          icon: icon,
+          label: label,
+          description: description,
+          trailing: trailing,
+        ),
+      );
+    } else {
+      child = labeled(
+        label,
+        leadingIcon == null ? null : ExcludeSemantics(child: leadingIcon),
+      );
+    }
     if (avatar && _iconOnly) {
       child = SizedBox.expand(child: child);
     }
-    if (mobileDock || mobileDockAction || mobileDockCollapsed) {
+    if (dock) {
       child = DIconGlyphTheme.mobileChrome(child: child);
     } else if (header ||
         chrome ||
@@ -1412,30 +1273,7 @@ class DButton extends StatelessWidget {
       const indicator = DSpinner(semanticLabel: null);
       child = loadingLabel == null
           ? indicator
-          : DefaultTextStyle.merge(
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (iconPosition == DButtonIconPosition.start) ...[
-                    indicator,
-                    SizedBox(width: gap),
-                  ],
-                  Flexible(
-                    child: ExcludeSemantics(
-                      excluding: semanticLabel != null,
-                      child: loadingLabel!,
-                    ),
-                  ),
-                  if (iconPosition == DButtonIconPosition.end) ...[
-                    SizedBox(width: gap),
-                    indicator,
-                  ],
-                ],
-              ),
-            );
+          : labeled(loadingLabel!, indicator);
       if (!_iconOnly && semanticLabel == null) {
         child = Stack(
           alignment: Alignment.center,

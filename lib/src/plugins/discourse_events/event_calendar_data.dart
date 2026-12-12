@@ -171,16 +171,17 @@ final class EventCalendarEntry extends kalender.KalenderEvent {
             start.timeZoneOffset) {
       title += appL10n.localTime;
     }
+    final post = jsonObject(event.fields['post']);
     return EventCalendarEntry._(
       id: '${event.id}:${event.startsAt}',
       event: event,
       location: location,
       title: title,
-      color: _color(event, settings) ?? categoryColor,
+      color: _color(post, settings) ?? categoryColor,
       categoryName:
           categoryName ??
-          eventText(eventObject(event.fields['post'])?['category_name']) ??
-          eventText(eventObject(event.fields['post'])?['category_slug']),
+          eventText(post['category_name']) ??
+          eventText(post['category_slug']),
       start: start,
       end: end,
       isAllDay: allDay,
@@ -208,7 +209,7 @@ final class EventCalendarEntry extends kalender.KalenderEvent {
   String scheduleMetadata(DateTime day) => [
     ?categoryName,
     ?event.creator?.username ??
-        eventText(eventObject(event.fields['post'])?['username']),
+        eventText(jsonObject(event.fields['post'])['username']),
     if (spansDays)
       appL10n.dayOf(
         (day.difference(firstDay).inDays + 1).toString(),
@@ -279,31 +280,24 @@ bool _midnight(String? value) =>
       r'^\d{4}-\d{2}-\d{2}(?:$|T00:00(?::00(?:\.0+)?)?(?:Z|[+-]\d{2}:?\d{2})?$)',
     ).hasMatch(value);
 
-Color? _color(PostEvent event, EventSettings settings) {
-  final post = eventObject(event.fields['post']);
-  final topic = eventObject(post?['topic']);
-  final tags = topic?['tags'];
-  if (tags is List) {
-    for (final tag in tags) {
-      final fields = eventObject(tag);
-      for (final rule in settings.calendarColors) {
-        if (rule['type'] == 'tag' &&
-            eventText(rule['slug']) != null &&
-            (rule['slug'] == (fields?['name'] ?? tag) ||
-                rule['slug'] == fields?['slug'])) {
-          if (_hexColor(rule['color']) case final color?) return color;
-        }
-      }
-    }
-  }
-  for (final rule in settings.calendarColors) {
-    if (rule['type'] == 'category' &&
-        eventText(rule['slug']) != null &&
-        rule['slug'] == post?['category_slug']) {
+Color? _color(Map<String, Object?> post, EventSettings settings) {
+  Color? match(String type, Object? slug, [Object? name]) {
+    for (final rule in settings.calendarColors) {
+      if (rule['type'] != type) continue;
+      final candidate = eventText(rule['slug']);
+      if (candidate == null || candidate != slug && candidate != name) continue;
       if (_hexColor(rule['color']) case final color?) return color;
     }
+    return null;
   }
-  return null;
+
+  final topic = jsonObject(post['topic']);
+  for (final tag in jsonArray(topic['tags'])) {
+    final fields = jsonObject(tag);
+    final color = match('tag', fields['slug'], fields['name'] ?? tag);
+    if (color != null) return color;
+  }
+  return match('category', post['category_slug']);
 }
 
 Color? _hexColor(Object? value) {

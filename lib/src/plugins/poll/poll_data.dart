@@ -119,13 +119,7 @@ final class PollCurrentUserPersistenceCodec
   PluginDataKey<PollCurrentUser> get key => pollCurrentUserDataKey;
 
   @override
-  PollCurrentUser? decode(Object? value) {
-    final json = jsonObjectFields(value);
-    final canCreatePoll = json?['canCreatePoll'];
-    return canCreatePoll is bool
-        ? PollCurrentUser(canCreatePoll: canCreatePoll)
-        : null;
-  }
+  PollCurrentUser? decode(Object? value) => _read(jsonObjectFields(value));
 
   @override
   Object encode(PollCurrentUser value) => <String, Object?>{
@@ -133,8 +127,10 @@ final class PollCurrentUserPersistenceCodec
   };
 
   @override
-  PollCurrentUser? decodeLegacy(Map<String, dynamic> json) {
-    final canCreatePoll = json['canCreatePoll'];
+  PollCurrentUser? decodeLegacy(Map<String, dynamic> json) => _read(json);
+
+  static PollCurrentUser? _read(Map<String, Object?>? json) {
+    final canCreatePoll = json?['canCreatePoll'];
     return canCreatePoll is bool
         ? PollCurrentUser(canCreatePoll: canCreatePoll)
         : null;

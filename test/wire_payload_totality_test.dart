@@ -3254,8 +3254,6 @@ void main() {
       // UI questionnaire drafts serialize local answers, not site payloads.
       'DQuestionnaireAnswer',
       'DQuestionnaireSavedState',
-      // The diagram renderer's own reply, posted by the page this app loads.
-      '_MermaidImage',
       // Math renderer menu entries are replies from the bundled local renderer.
       '_MathMenuEntry',
     };

@@ -142,9 +142,9 @@ final class DraftListController extends FrameSafeNotifier
     final held = account.feed;
     refresh = refresh || held.requiresRefresh;
     loadPrevious = loadPrevious && !refresh;
-    if (!refresh && loadPrevious && !held.hasPrevious) return;
-    if (!refresh && !loadPrevious && held.loaded && !held.hasMore) return;
     final loadingNext = held.loaded && !refresh && !loadPrevious;
+    if (loadPrevious && !held.hasPrevious) return;
+    if (loadingNext && !held.hasMore) return;
 
     final request = Object();
     account.request = request;
@@ -164,7 +164,7 @@ final class DraftListController extends FrameSafeNotifier
       if (apiKey == null) {
         _commit(account, request, () {
           account.feed = account.feed.withError(
-            appL10n.reconnectToToSeeYourDrafts((instance.host).toString()),
+            appL10n.reconnectToToSeeYourDrafts(instance.host),
             retryNext: loadingNext,
           );
         });
@@ -224,15 +224,13 @@ final class DraftListController extends FrameSafeNotifier
           deletedCount: deletedFromPage.length,
         );
       });
-    } catch (error) {
-      if (!_isCurrentLoad(account, request)) return;
-
+    } catch (_) {
       _commit(account, request, () {
         final current = account.feed;
         account.feed = current.withError(
           refresh || current.drafts.isEmpty
-              ? appL10n.couldnTLoadDraftsFrom((instance.host).toString())
-              : appL10n.couldnTLoadMoreDraftsFrom((instance.host).toString()),
+              ? appL10n.couldnTLoadDraftsFrom(instance.host)
+              : appL10n.couldnTLoadMoreDraftsFrom(instance.host),
           retryNext: loadingNext,
         );
       });
@@ -285,7 +283,7 @@ final class DraftListController extends FrameSafeNotifier
       if (!_isCurrentDeletion(account, identity, request)) return false;
       recordDeleted(instance.url, draft.key, knownToExist: true);
       return true;
-    } catch (error) {
+    } catch (_) {
       if (_isCurrentDeletion(account, identity, request)) {
         account.feed = account.feed.withError(
           appL10n.couldnTRemoveThatDraftTryAgain,
@@ -294,8 +292,7 @@ final class DraftListController extends FrameSafeNotifier
       }
       return false;
     } finally {
-      if (account.isCurrent &&
-          identical(account.deletions[identity], request)) {
+      if (_isCurrentDeletion(account, identity, request)) {
         account.deletions.remove(identity);
         notifySafely();
       }

@@ -31,7 +31,9 @@ final class NestedRepliesApi {
       posts: decoder.posts.values,
       page: _responsePage(json, page),
       hasMore: _requiredBool(json, 'has_more_roots'),
-      topicMetadata: _topic(json['topic'], topicId, required: page == 0),
+      topicMetadata: page != 0 && json['topic'] == null
+          ? null
+          : _topic(json['topic'], topicId),
       op: op,
       requestedSort: NestedRepliesSort.parse(json['sort']),
       effectiveSort: NestedRepliesSort.parse(json['effective_sort']),
@@ -153,7 +155,7 @@ final class NestedRepliesApi {
       siblings[parent] = decoder.nodes(entry.value);
     }
     return NestedContextPage(
-      topicMetadata: _topic(json['topic'], topicId, required: true)!,
+      topicMetadata: _topic(json['topic'], topicId),
       op: op,
       target: target,
       ancestors: ancestors,
@@ -179,11 +181,12 @@ final class NestedRepliesApi {
       credentials,
       {'page': _page(page).toString()},
     );
-    if (json['small_actions'] is! List) {
+    final actions = json['small_actions'];
+    if (actions is! List) {
       throw const FormatException('Invalid activity response');
     }
     final entries = <NestedActivityEntry>[];
-    for (final value in json['small_actions'] as List) {
+    for (final value in actions) {
       final entry = nestedObject(value);
       final synthetic = entry['synthetic'] == true;
       final code = entry['action_code'];
@@ -196,18 +199,15 @@ final class NestedRepliesApi {
               entry['topic_id'] != topicId)) {
         throw const FormatException('Invalid activity post');
       }
+      final username = entry['username'], avatar = entry['avatar_template'];
       entries.add(
         NestedActivityEntry(
           synthetic: synthetic,
           actionCode: code,
           createdAt: DateTime.tryParse('${entry['created_at'] ?? ''}'),
           post: synthetic ? null : _models.post(entry, siteUrl),
-          username: entry['username'] is String
-              ? entry['username'] as String
-              : null,
-          avatarTemplate: entry['avatar_template'] is String
-              ? entry['avatar_template'] as String
-              : null,
+          username: username is String ? username : null,
+          avatarTemplate: avatar is String ? avatar : null,
         ),
       );
     }
@@ -384,8 +384,9 @@ final class NestedRepliesApi {
   }
 
   static bool _requiredBool(Map<String, dynamic> json, String field) {
-    if (json[field] is! bool) throw FormatException('Invalid $field');
-    return json[field] as bool;
+    final value = json[field];
+    if (value is! bool) throw FormatException('Invalid $field');
+    return value;
   }
 
   static int? _cursor(Object? value) =>
@@ -395,12 +396,7 @@ final class NestedRepliesApi {
       ? List.unmodifiable(value.whereType<int>().where((id) => id > 0).toSet())
       : const [];
 
-  static Map<String, dynamic>? _topic(
-    Object? value,
-    int topicId, {
-    required bool required,
-  }) {
-    if (value == null && !required) return null;
+  static Map<String, dynamic> _topic(Object? value, int topicId) {
     final json = nestedObject(value);
     if (json['id'] != topicId) {
       throw const FormatException('Invalid topic metadata');
@@ -424,8 +420,11 @@ final class NestedRepliesApi {
 
   static Map<String, dynamic> _frozenMap(Map<String, dynamic> value) {
     final frozen = freezeJson(value);
-    if (!frozen.valid) throw const FormatException('Invalid JSON value');
-    return Map<String, dynamic>.unmodifiable(frozen.value as Map);
+    final result = frozen.value;
+    if (!frozen.valid || result is! Map<String, dynamic>) {
+      throw const FormatException('Invalid JSON value');
+    }
+    return result;
   }
 }
 

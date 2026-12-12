@@ -1273,8 +1273,8 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
           });
         },
         item: item,
-        index: indices.current,
-        focusNode: _optionFocus[indices.current],
+        index: index,
+        focusNode: _optionFocus[index],
         selected: _selected(item),
         enabled: widget.enabled,
         readOnly: widget.readOnly,

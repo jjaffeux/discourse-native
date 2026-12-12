@@ -58,9 +58,6 @@ final class _ChatChannelDirectory {
   int _attempts = 0;
   String? _error;
 
-  bool _requestIsCurrent(PluginSiteLease lease, bool Function() ownsRequest) =>
-      isCurrent && lease.isCurrent && ownsRequest();
-
   bool isListed(int channelId) =>
       (_publicIds?.contains(channelId) ?? false) ||
       (_directIds?.contains(channelId) ?? false);
@@ -213,13 +210,10 @@ final class _ChatChannelDirectory {
       return appL10n.anotherChannelChangeIsStillFinishing;
     }
     final token = Object();
-    final lease = this.lease;
     _entry(key).starWrite = token;
 
     bool isCurrentRequest() =>
-        identical(_channels[key]?.starWrite, token) &&
-        lease.isCurrent &&
-        isCurrent;
+        identical(_channels[key]?.starWrite, token) && isCurrent;
 
     void projectStarred(bool starred) {
       lease.commit(() {
@@ -238,15 +232,13 @@ final class _ChatChannelDirectory {
         projectStarred(held.membership.starred);
         return appL10n.reconnectThisSiteToChangeTheChannel;
       }
-      final clientId = requestCredentials.clientId;
-      if (!isCurrentRequest()) return null;
       await requestCredentials.run(
         () => api.updateChatChannelStarred(
           siteUrl: siteUrl,
           apiKey: apiKey,
           channelId: channelId,
           starred: starred,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
         ),
       );
       return null;
@@ -298,23 +290,14 @@ final class _ChatChannelDirectory {
       return appL10n.anotherNotificationChangeIsStillFinishing;
     }
     final token = Object();
-    final lease = this.lease;
     _entry(key).notificationWrite = token;
 
     bool isCurrentRequest() =>
-        identical(_channels[key]?.notificationWrite, token) &&
-        lease.isCurrent &&
-        isCurrent;
+        identical(_channels[key]?.notificationWrite, token) && isCurrent;
 
-    // This write owns only muting and the push level. A read, star, or pin
-    // view that lands while the request is in flight stays on the live
-    // membership: the server's answer carries cursors older than a read that
-    // happened locally meanwhile, and the rollback must not undo a
-    // concurrent optimistic star. Muting changes how the channel counts, so
-    // the projection, the server's answer and a rollback each publish their
-    // own counter change. Each also moves the channel's new-messages stream
-    // with its muting; restarting it needs fresh cursors, so that waits for a
-    // [settled] membership, the server's answer or a rollback to its state.
+    // Apply only notification fields so a stale response or rollback cannot
+    // undo a concurrent read, star or pin view. Resume messages only after
+    // the write settles, when we can fetch fresh stream cursors.
     final changesMuting = held.membership.muted || projectedMembership.muted;
     void project(ChatMembership source, {bool settled = true}) {
       lease.commit(() {
@@ -339,8 +322,6 @@ final class _ChatChannelDirectory {
         project(held.membership);
         return appL10n.reconnectThisSiteToChangeChannelNotifications;
       }
-      final clientId = requestCredentials.clientId;
-      if (!isCurrentRequest()) return null;
       final membership = await requestCredentials.run(
         () => api.updateChatChannelNotifications(
           siteUrl: siteUrl,
@@ -349,7 +330,7 @@ final class _ChatChannelDirectory {
           muted: muted,
           mutedUntil: mutedUntil,
           notificationLevel: notificationLevel,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
         ),
       );
       if (isCurrentRequest()) {
@@ -434,24 +415,19 @@ final class _ChatChannelDirectory {
     final key = channelId;
     final run = Object();
     _entry(key).messageResume = run;
-    final lease = this.lease;
-    bool isCurrentRequest() => _requestIsCurrent(
-      lease,
-      () => identical(_channels[key]?.messageResume, run),
-    );
+    bool isCurrentRequest() =>
+        isCurrent && identical(_channels[key]?.messageResume, run);
 
     Future<void> resume() async {
       try {
         final requestCredentials = await requests.credentialsFor(siteUrl);
         final apiKey = requestCredentials.apiKey;
         if (!isCurrentRequest() || apiKey == null) return;
-        final clientId = requestCredentials.clientId;
-        if (!isCurrentRequest()) return;
         final fresh = await requestCredentials.run(
           () => api.chatChannel(
             siteUrl: siteUrl,
             apiKey: apiKey,
-            clientId: clientId,
+            clientId: requestCredentials.clientId,
             channelId: channelId,
           ),
         );
@@ -488,20 +464,16 @@ final class _ChatChannelDirectory {
     if (held == null || !held.membership.following) {
       return (page: null, error: appL10n.onlyFollowedChannelsShowTheirMembers);
     }
-    final lease = this.lease;
-    bool isCurrentRequest() => isCurrent && lease.isCurrent;
     try {
       final requestCredentials = await requests.credentialsFor(siteUrl);
       final apiKey = requestCredentials.apiKey;
-      if (!isCurrentRequest()) return (page: null, error: null);
+      if (!isCurrent) return (page: null, error: null);
       if (apiKey == null) {
         return (
           page: null,
           error: appL10n.reconnectThisSiteToSeeChannelMembers,
         );
       }
-      final clientId = requestCredentials.clientId;
-      if (!isCurrentRequest()) return (page: null, error: null);
       final page = await requestCredentials.run(
         () => api.chatChannelMembers(
           siteUrl: siteUrl,
@@ -510,12 +482,10 @@ final class _ChatChannelDirectory {
           username: username,
           offset: offset,
           limit: limit,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
         ),
       );
-      return isCurrentRequest()
-          ? (page: page, error: null)
-          : (page: null, error: null);
+      return isCurrent ? (page: page, error: null) : (page: null, error: null);
     } on SiteLookupException catch (error) {
       return (page: null, error: error.message);
     } catch (error) {
@@ -535,20 +505,16 @@ final class _ChatChannelDirectory {
         error: appL10n.theChannelDirectoryIsNoLongerAvailable,
       );
     }
-    final lease = this.lease;
-    bool isCurrentRequest() => isCurrent && lease.isCurrent;
     try {
       final requestCredentials = await requests.credentialsFor(siteUrl);
       final apiKey = requestCredentials.apiKey;
-      if (!isCurrentRequest()) return (page: null, error: null);
+      if (!isCurrent) return (page: null, error: null);
       if (apiKey == null) {
         return (
           page: null,
           error: appL10n.reconnectThisSiteToBrowseChatChannels,
         );
       }
-      final clientId = requestCredentials.clientId;
-      if (!isCurrentRequest()) return (page: null, error: null);
       final page = await requestCredentials.run(
         () => api.browseChatChannels(
           siteUrl: siteUrl,
@@ -557,12 +523,10 @@ final class _ChatChannelDirectory {
           status: status,
           offset: offset,
           limit: limit,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
         ),
       );
-      return isCurrentRequest()
-          ? (page: page, error: null)
-          : (page: null, error: null);
+      return isCurrent ? (page: page, error: null) : (page: null, error: null);
     } on SiteLookupException catch (error) {
       return (page: null, error: error.message);
     } catch (error) {
@@ -627,12 +591,9 @@ final class _ChatChannelDirectory {
       return appL10n.anotherChannelChangeIsStillFinishing;
     }
     final token = _ChannelSettingsWrite();
-    final lease = this.lease;
     _entry(key).settingsWrite = token;
     bool isCurrentRequest() =>
-        identical(_channels[key]?.settingsWrite, token) &&
-        lease.isCurrent &&
-        isCurrent;
+        identical(_channels[key]?.settingsWrite, token) && isCurrent;
     if (threadingChanged) {
       _putChannel(held.withThreadingEnabled(threadingEnabled));
     }
@@ -657,8 +618,6 @@ final class _ChatChannelDirectory {
         restoreThreading();
         return appL10n.reconnectThisSiteToEditTheChannel;
       }
-      final clientId = requestCredentials.clientId;
-      if (!isCurrentRequest()) return null;
       token.receivedMetadata = false;
       final fresh = await requestCredentials.run(
         () => api.updateChatChannel(
@@ -669,7 +628,7 @@ final class _ChatChannelDirectory {
           slug: nextSlug,
           description: description,
           threadingEnabled: threadingEnabled,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
         ),
       );
       if (!isCurrentRequest()) return null;
@@ -758,12 +717,9 @@ final class _ChatChannelDirectory {
       return appL10n.anotherChannelChangeIsStillFinishing;
     }
     final token = _ChannelSettingsWrite();
-    final lease = this.lease;
     _entry(key).settingsWrite = token;
     bool isCurrentRequest() =>
-        identical(_channels[key]?.settingsWrite, token) &&
-        lease.isCurrent &&
-        isCurrent;
+        identical(_channels[key]?.settingsWrite, token) && isCurrent;
     onChanged();
 
     try {
@@ -771,8 +727,6 @@ final class _ChatChannelDirectory {
       final apiKey = requestCredentials.apiKey;
       if (!isCurrentRequest()) return null;
       if (apiKey == null) return appL10n.reconnectThisSiteToChangeTheChannel;
-      final clientId = requestCredentials.clientId;
-      if (!isCurrentRequest()) return null;
       token.receivedStatus = false;
       final fresh = await requestCredentials.run(
         () => api.updateChatChannelStatus(
@@ -780,7 +734,7 @@ final class _ChatChannelDirectory {
           apiKey: apiKey,
           channelId: channelId,
           status: target,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
         ),
       );
       if (!isCurrentRequest()) return null;
@@ -830,13 +784,10 @@ final class _ChatChannelDirectory {
       return appL10n.anotherChannelChangeIsStillFinishing;
     }
     final token = Object();
-    final lease = this.lease;
     _entry(key).followWrite = token;
 
     bool isCurrentRequest() =>
-        identical(_channels[key]?.followWrite, token) &&
-        lease.isCurrent &&
-        isCurrent;
+        identical(_channels[key]?.followWrite, token) && isCurrent;
 
     try {
       final requestCredentials = await requests.credentialsFor(siteUrl);
@@ -845,15 +796,13 @@ final class _ChatChannelDirectory {
       if (apiKey == null) {
         return appL10n.reconnectThisSiteToChangeTheChannel;
       }
-      final clientId = requestCredentials.clientId;
-      if (!isCurrentRequest()) return null;
       final membership = following
           ? await requestCredentials.run(
               () => api.followChatChannel(
                 siteUrl: siteUrl,
                 apiKey: apiKey,
                 channelId: held.id,
-                clientId: clientId,
+                clientId: requestCredentials.clientId,
               ),
             )
           : await requestCredentials.run(
@@ -861,7 +810,7 @@ final class _ChatChannelDirectory {
                 siteUrl: siteUrl,
                 apiKey: apiKey,
                 channelId: held.id,
-                clientId: clientId,
+                clientId: requestCredentials.clientId,
               ),
             );
       if (!isCurrentRequest()) return null;
@@ -938,65 +887,58 @@ final class _ChatChannelDirectory {
       _ => null,
     };
     if (isDisposed || targets.isEmpty && targetGroups.isEmpty) return null;
-    final lease = this.lease;
 
-    try {
-      final requestCredentials = await requests.credentialsFor(siteUrl);
-      final apiKey = requestCredentials.apiKey;
-      if (isDisposed || !lease.isCurrent) return null;
-      if (apiKey == null) {
-        throw const WriteException(WriteFailure.forbidden);
-      }
-      final clientId = requestCredentials.clientId;
-      if (isDisposed || !lease.isCurrent) return null;
-      var channel = await requestCredentials.run(
-        () => api.createChatDirectMessageChannel(
+    final requestCredentials = await requests.credentialsFor(siteUrl);
+    final apiKey = requestCredentials.apiKey;
+    if (isDisposed) return null;
+    if (apiKey == null) {
+      throw const WriteException(WriteFailure.forbidden);
+    }
+    var channel = await requestCredentials.run(
+      () => api.createChatDirectMessageChannel(
+        siteUrl: siteUrl,
+        apiKey: apiKey,
+        clientId: requestCredentials.clientId,
+        usernames: targets,
+        groups: targetGroups,
+        name: channelName,
+        upsert: upsert,
+      ),
+    );
+    if (isDisposed || channel.id <= 0) return null;
+
+    // Creation omits current_user_membership, including when upserting an
+    // existing DM. Following returns the membership required for reactions.
+    if (!channel.membership.following) {
+      final membership = await requestCredentials.run(
+        () => api.followChatChannel(
           siteUrl: siteUrl,
           apiKey: apiKey,
-          clientId: clientId,
-          usernames: targets,
-          groups: targetGroups,
-          name: channelName,
-          upsert: upsert,
+          clientId: requestCredentials.clientId,
+          channelId: channel.id,
         ),
       );
-      if (isDisposed || !lease.isCurrent || channel.id <= 0) return null;
-
-      // Creation omits current_user_membership, including when upserting an
-      // existing DM. Following returns the membership required for reactions.
-      if (!channel.membership.following) {
-        final membership = await requestCredentials.run(
-          () => api.followChatChannel(
-            siteUrl: siteUrl,
-            apiKey: apiKey,
-            clientId: clientId,
-            channelId: channel.id,
-          ),
-        );
-        if (isDisposed || !lease.isCurrent) return null;
-        channel = channel.withMembership(membership);
-      }
-
-      lease.commit(() {
-        channel =
-            this.channel(channel.id)?.withServerSettings(channel) ?? channel;
-        _publishListedNotificationChange(() {
-          onPinCountAccepted(channel.id);
-          _putChannel(channel);
-          final direct = _directIds ?? const <int>[];
-          _directIds = [
-            channel.id,
-            for (final id in direct)
-              if (id != channel.id) id,
-          ];
-        });
-        liveSync.adoptChannel(siteUrl, channel, includeActivity: true);
-        onChanged();
-      });
-      return channel;
-    } catch (error) {
-      rethrow;
+      if (isDisposed) return null;
+      channel = channel.withMembership(membership);
     }
+
+    lease.commit(() {
+      channel =
+          this.channel(channel.id)?.withServerSettings(channel) ?? channel;
+      _publishListedNotificationChange(() {
+        onPinCountAccepted(channel.id);
+        _putChannel(channel);
+        final direct = _directIds ?? const <int>[];
+        _directIds = [
+          channel.id,
+          for (final id in direct)
+            if (id != channel.id) id,
+        ];
+      });
+      liveSync.adoptChannel(siteUrl, channel, includeActivity: true);
+      onChanged();
+    });
+    return channel;
   }
 
   Future<ChatDirectMessageSearchResults> searchDirectMessages(
@@ -1009,10 +951,9 @@ final class _ChatChannelDirectory {
     if (isDisposed || query.isEmpty) {
       return ChatDirectMessageSearchResults(const []);
     }
-    final lease = this.lease;
     final requestCredentials = await requests.credentialsFor(siteUrl);
     final apiKey = requestCredentials.apiKey;
-    if (isDisposed || !lease.isCurrent) {
+    if (isDisposed) {
       return ChatDirectMessageSearchResults(const []);
     }
     if (apiKey == null) throw const WriteException(WriteFailure.forbidden);
@@ -1027,7 +968,7 @@ final class _ChatChannelDirectory {
         includeCategoryChannels: includeCategoryChannels,
       ),
     );
-    if (isDisposed || !lease.isCurrent) {
+    if (isDisposed) {
       return ChatDirectMessageSearchResults(const []);
     }
 
@@ -1387,19 +1328,18 @@ final class _ChatChannelDirectory {
     if (held != null && !_partialChannelIds.contains(channelId)) {
       return Future.value(held);
     }
-    final key = channelId;
-    final active = _channels[key]?.detailRequest;
+    final active = _channels[channelId]?.detailRequest;
     if (active != null) return active;
 
     final completion = Completer<ChatChannel?>();
     final request = completion.future;
-    final entry = _entry(key);
+    final entry = _entry(channelId);
     entry.detailRequest = request;
     completion.complete(
-      _ensureChannel(channelId, key, request).whenComplete(() {
-        if (!identical(_channels[key]?.detailRequest, request)) return;
+      _ensureChannel(channelId, request).whenComplete(() {
+        if (!identical(_channels[channelId]?.detailRequest, request)) return;
         entry.detailRequest = null;
-        _releaseIdleEntry(key);
+        _releaseIdleEntry(channelId);
       }),
     );
     return request;
@@ -1407,39 +1347,32 @@ final class _ChatChannelDirectory {
 
   Future<ChatChannel?> _ensureChannel(
     int channelId,
-    int key,
     Future<ChatChannel?> request,
   ) async {
-    final lease = this.lease;
-    bool ownsRequest() => identical(_channels[key]?.detailRequest, request);
-    try {
-      final requestCredentials = await requests.credentialsFor(siteUrl);
-      final apiKey = requestCredentials.apiKey;
-      if (!_requestIsCurrent(lease, ownsRequest) || apiKey == null) return null;
-      final clientId = requestCredentials.clientId;
-      if (!_requestIsCurrent(lease, ownsRequest)) return null;
-      final fetched = await requestCredentials.run(
-        () => api.chatChannel(
-          siteUrl: siteUrl,
-          apiKey: apiKey,
-          clientId: clientId,
-          channelId: channelId,
-        ),
-      );
-      if (!_requestIsCurrent(lease, ownsRequest) || fetched.id != channelId) {
-        return null;
-      }
-      return lease.commit(() {
-            _partialChannelIds.remove(channelId);
-            onPinCountAccepted(channelId);
-            store.put(siteUrl, fetched);
-            liveSync.adoptChannel(siteUrl, fetched, includeActivity: false);
-          })
-          ? channel(channelId)
-          : null;
-    } catch (error) {
-      rethrow;
+    bool isCurrentRequest() =>
+        isCurrent && identical(_channels[channelId]?.detailRequest, request);
+    final requestCredentials = await requests.credentialsFor(siteUrl);
+    final apiKey = requestCredentials.apiKey;
+    if (!isCurrentRequest() || apiKey == null) return null;
+    final fetched = await requestCredentials.run(
+      () => api.chatChannel(
+        siteUrl: siteUrl,
+        apiKey: apiKey,
+        clientId: requestCredentials.clientId,
+        channelId: channelId,
+      ),
+    );
+    if (!isCurrentRequest() || fetched.id != channelId) {
+      return null;
     }
+    return lease.commit(() {
+          _partialChannelIds.remove(channelId);
+          onPinCountAccepted(channelId);
+          store.put(siteUrl, fetched);
+          liveSync.adoptChannel(siteUrl, fetched, includeActivity: false);
+        })
+        ? channel(channelId)
+        : null;
   }
 
   String? channelsError() => _error;
@@ -1489,18 +1422,15 @@ final class _ChatChannelDirectory {
     if (_loading) return;
     _loading = true;
 
-    final lease = this.lease;
     ChatChannelRefresh? refresh;
-    bool ownsRequest() => identical(_loadRun, run);
+    bool isCurrentRequest() => isCurrent && identical(_loadRun, run);
     _attempts++;
 
     try {
       // Unsigned macOS keychain reads may throw; keep them inside cleanup guards.
       final requestCredentials = await requests.credentialsFor(siteUrl);
       final apiKey = requestCredentials.apiKey;
-      if (!_requestIsCurrent(lease, ownsRequest)) return;
-      final clientId = requestCredentials.clientId;
-      if (!_requestIsCurrent(lease, ownsRequest)) return;
+      if (!isCurrentRequest()) return;
 
       refresh = ChatChannelRefresh(
         publicIds: _publicIds ?? const [],
@@ -1512,10 +1442,10 @@ final class _ChatChannelDirectory {
         () => api.chatChannels(
           siteUrl: siteUrl,
           apiKey: apiKey,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
         ),
       );
-      if (!_requestIsCurrent(lease, ownsRequest)) return;
+      if (!isCurrentRequest()) return;
       lease.commit(() {
         final channels = refresh!.reconcile(
           snapshot,
@@ -1558,7 +1488,7 @@ final class _ChatChannelDirectory {
         _attempts = 0;
       });
     } catch (error) {
-      if (!_requestIsCurrent(lease, ownsRequest)) return;
+      if (!isCurrentRequest()) return;
 
       if (_revalidating) return;
       lease.commit(() {
@@ -1568,7 +1498,7 @@ final class _ChatChannelDirectory {
       if (identical(_refresh, refresh)) {
         _refresh = null;
       }
-      if (_requestIsCurrent(lease, ownsRequest)) {
+      if (isCurrentRequest()) {
         lease.commit(() {
           _loading = false;
           onChanged();

@@ -3,6 +3,8 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'contract_paths.dart';
+
 final class MarkupContract {
   const MarkupContract({
     required this.name,
@@ -133,17 +135,17 @@ Future<List<MarkupContract>> _readCatalog(
     final snapshot = entry['snapshot']! as String;
     final readers = entry['readers']! as String;
     final watched = entry['watched']! as List<Object?>;
-    if (!_safeSegment(name) ||
-        !_safeRelativePath(snapshot) ||
+    if (!isPathSegment(name) ||
+        !isRelativePath(snapshot) ||
         readers.trim().isEmpty ||
         watched.isEmpty ||
-        watched.any((path) => path is! String || !_safeRelativePath(path))) {
+        watched.any((path) => path is! String || !isRelativePath(path))) {
       throw FormatException('unsafe markup contract entry', catalog.path);
     }
     final snapshotDirectory = Directory.fromUri(
       catalog.parent.uri.resolve('$snapshot/'),
     );
-    if (!await _within(repository, snapshotDirectory)) {
+    if (!await isWithinRepository(repository, snapshotDirectory)) {
       throw FormatException(
         'snapshot must stay inside the repository',
         catalog.path,
@@ -155,71 +157,11 @@ Future<List<MarkupContract>> _readCatalog(
         snapshot: snapshotDirectory.path,
         readers: readers,
         watched: List.unmodifiable(watched.cast<String>()),
-        catalog: _relativePath(repository, catalog),
+        catalog: relativePath(repository, catalog),
       ),
     );
   }
   return result;
-}
-
-bool _safeSegment(String value) =>
-    value.isNotEmpty && !value.contains('/') && !value.contains('\\');
-
-bool _safeRelativePath(String value) =>
-    value.isNotEmpty &&
-    !value.startsWith('/') &&
-    !value.contains('\\') &&
-    !value.contains('%') &&
-    !value.contains('?') &&
-    !value.contains('#') &&
-    !value.contains(':') &&
-    !value
-        .split('/')
-        .any((part) => part.isEmpty || part == '.' || part == '..');
-
-Future<bool> _within(Directory root, FileSystemEntity entity) async {
-  try {
-    final resolvedRoot = await root.resolveSymbolicLinks();
-    var candidate = entity.absolute.path;
-    while (true) {
-      final type = await FileSystemEntity.type(candidate, followLinks: false);
-      if (type != FileSystemEntityType.notFound) {
-        final resolved = switch (type) {
-          FileSystemEntityType.directory => await Directory(
-            candidate,
-          ).resolveSymbolicLinks(),
-          FileSystemEntityType.file => await File(
-            candidate,
-          ).resolveSymbolicLinks(),
-          FileSystemEntityType.link => await Link(
-            candidate,
-          ).resolveSymbolicLinks(),
-          _ => candidate,
-        };
-        return _pathWithin(resolvedRoot, resolved);
-      }
-      final parent = File(candidate).parent.path;
-      if (parent == candidate) return false;
-      candidate = parent;
-    }
-  } on FileSystemException {
-    return false;
-  }
-}
-
-bool _pathWithin(String root, String candidate) {
-  if (candidate == root) return true;
-  final prefix = root.endsWith(Platform.pathSeparator)
-      ? root
-      : '$root${Platform.pathSeparator}';
-  return candidate.startsWith(prefix);
-}
-
-String _relativePath(Directory root, FileSystemEntity entity) {
-  final rootPath = root.absolute.path.endsWith(Platform.pathSeparator)
-      ? root.absolute.path
-      : '${root.absolute.path}${Platform.pathSeparator}';
-  return entity.absolute.path.substring(rootPath.length);
 }
 
 const String branch = 'main';

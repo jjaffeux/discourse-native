@@ -202,23 +202,19 @@ final class NotificationPreferenceTransactions with AccountScopedState {
         write.complete(false);
         return;
       }
-      if (credential.apiKey == null) {
+      final apiKey = credential.apiKey;
+      if (apiKey == null) {
         _rollbackTopicNotification(queue, write);
-        write.complete(false);
-        return;
-      }
-      final clientId = credential.clientId;
-      if (!isLatest()) {
         write.complete(false);
         return;
       }
       await credential.run(
         () => topics.updateTopicNotificationLevel(
           siteUrl: queue.siteUrl,
-          apiKey: credential.apiKey!,
+          apiKey: apiKey,
           topicId: queue.topicId,
           notificationLevel: write.level,
-          clientId: clientId,
+          clientId: credential.clientId,
         ),
       );
       if (!queue.isCurrent || _disposed) {
@@ -234,9 +230,7 @@ final class NotificationPreferenceTransactions with AccountScopedState {
       }
       write.complete(true);
     } catch (error) {
-      if (queue.isCurrent && !_disposed) {
-        if (isLatest()) _rollbackTopicNotification(queue, write);
-      }
+      if (isLatest()) _rollbackTopicNotification(queue, write);
       write.complete(false);
     }
   }
@@ -363,12 +357,11 @@ final class NotificationPreferenceTransactions with AccountScopedState {
       return;
     }
 
-    late final String apiKey;
-    late final String clientId;
-    late final AccountRequestCredentials requestCredentials;
+    final AccountRequestCredentials credential;
+    final String apiKey;
     final List<int>? indirectlyMuted;
     try {
-      final credential = await AccountRequestSession(
+      credential = await AccountRequestSession(
         queue.account.siteUrl,
         queue.account.lease,
       ).credentials(credentials);
@@ -382,25 +375,17 @@ final class NotificationPreferenceTransactions with AccountScopedState {
         return;
       }
       apiKey = credential.apiKey!;
-      clientId = credential.clientId;
-      requestCredentials = credential;
-      if (!isLatest()) {
-        write.complete(false);
-        return;
-      }
       indirectlyMuted = await credential.run(
         () => categories.updateCategoryNotificationLevel(
           siteUrl: queue.account.siteUrl,
           apiKey: apiKey,
           categoryId: queue.key,
           notificationLevel: write.level,
-          clientId: clientId,
+          clientId: credential.clientId,
         ),
       );
     } catch (error) {
-      if (queue.account.isCurrent && !_disposed) {
-        if (isLatest()) _rollbackCategoryNotification(queue, write);
-      }
+      if (isLatest()) _rollbackCategoryNotification(queue, write);
       write.complete(false);
       return;
     }
@@ -452,17 +437,17 @@ final class NotificationPreferenceTransactions with AccountScopedState {
       _projectCategoryNotificationLevel(queue, write, write.level);
       final refreshing = _refreshTracking(
         queue.account,
-        requestCredentials,
+        credential,
         refreshCategoryPreferences:
             indirectlyMuted == null ||
                 user?.followedCategoryIds == null ||
                 user?.mutedCategoryIds == null
             ? () async {
-                final response = await requestCredentials.run(
+                final response = await credential.run(
                   () => site.currentUser(
                     siteUrl: queue.account.siteUrl,
                     apiKey: apiKey,
-                    clientId: clientId,
+                    clientId: credential.clientId,
                   ),
                 );
                 if (!queue.account.isCurrent || _disposed) return;
@@ -643,10 +628,10 @@ final class NotificationPreferenceTransactions with AccountScopedState {
     }
 
     final account = queue.account;
-    late final AccountRequestCredentials requestCredentials;
+    final AccountRequestCredentials credential;
     final List<int>? mutedTagIds;
     try {
-      final credential = await AccountRequestSession(
+      credential = await AccountRequestSession(
         account.siteUrl,
         account.lease,
       ).credentials(credentials);
@@ -660,7 +645,6 @@ final class NotificationPreferenceTransactions with AccountScopedState {
         write.complete(false);
         return;
       }
-      requestCredentials = credential;
       mutedTagIds = await credential.run(
         () => tags.updateTagNotificationLevel(
           siteUrl: account.siteUrl,
@@ -671,9 +655,7 @@ final class NotificationPreferenceTransactions with AccountScopedState {
         ),
       );
     } catch (error) {
-      if (account.isCurrent && !_disposed && isLatest()) {
-        _rollbackTagNotification(queue, write);
-      }
+      if (isLatest()) _rollbackTagNotification(queue, write);
       write.complete(false);
       return;
     }
@@ -693,7 +675,7 @@ final class NotificationPreferenceTransactions with AccountScopedState {
           user.withMutedTagIds(mutedTagIds),
         );
       }
-      _refreshTracking(account, requestCredentials);
+      _refreshTracking(account, credential);
     } catch (_) {
     } finally {
       write.complete(true);

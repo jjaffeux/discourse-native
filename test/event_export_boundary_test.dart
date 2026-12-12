@@ -48,7 +48,7 @@ void main() {
 
     Future<void> pump(WidgetTester tester) async {
       final navigation = EventNavigation(
-        host: _Routes(),
+        host: EventTestRoutes(),
         editor: PluginPostEditorHost(
           open: (_, _, {focusText, editReason}) => false,
         ),
@@ -371,49 +371,6 @@ Map<String, dynamic> _event(int id) => eventJson(
     },
   },
 );
-
-final class _Routes implements PluginRouteNavigationHost {
-  @override
-  String? get activeTabId => null;
-
-  @override
-  final sites = const [
-    PluginRouteSite(url: eventSite, title: 'Forum', isConnected: true),
-  ];
-  @override
-  PluginRouteSite get currentSite => sites.single;
-  @override
-  ContentRoute? currentContent;
-  @override
-  void selectInstance(int index) {}
-  @override
-  bool pushContent(
-    ContentRoute route, {
-    String? siteUrl,
-    PluginLinkOrigin origin = PluginLinkOrigin.direct,
-    void Function()? onNavigated,
-    void Function(String tabId)? onOpened,
-  }) {
-    if (siteUrl != null && currentSite.url != siteUrl) {
-      final index = sites.indexWhere((site) => site.url == siteUrl);
-      if (index < 0) return false;
-      selectInstance(index);
-    }
-    currentContent = route;
-    if (currentContent?.sameDestinationAs(route) == true) onNavigated?.call();
-    return true;
-  }
-
-  @override
-  void replaceCurrentContent(ContentRoute route) => currentContent = route;
-  @override
-  void openTopicPost({
-    required String siteUrl,
-    required int topicId,
-    required int postNumber,
-    bool highlight = false,
-  }) {}
-}
 
 void _testDesktopWidgets(
   String description,

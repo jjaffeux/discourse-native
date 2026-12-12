@@ -201,17 +201,14 @@ final class ChatThreadMetadataOwner {
       run.originalDeletions.clear();
       try {
         final requestCredentials = await _requests.credentialsFor(siteUrl);
-        final apiKey = requestCredentials.apiKey;
-        if (!_requestIsCurrent(lease, ownsRequest)) return null;
-        final clientId = requestCredentials.clientId;
         if (!_requestIsCurrent(lease, ownsRequest)) return null;
         final detail = await requestCredentials.run(
           () => api.chatThread(
             siteUrl: siteUrl,
             channelId: target.channelId,
             threadId: target.threadId,
-            apiKey: apiKey,
-            clientId: clientId,
+            apiKey: requestCredentials.apiKey,
+            clientId: requestCredentials.clientId,
           ),
         );
         if (!_requestIsCurrent(lease, ownsRequest)) return null;
@@ -293,17 +290,14 @@ final class ChatThreadMetadataOwner {
       final requestCredentials = await _requests.credentialsFor(siteUrl);
       final apiKey = requestCredentials.apiKey;
       if (!lease.isCurrent || _disposed || apiKey == null) return null;
-      final clientId = requestCredentials.clientId;
-      if (!lease.isCurrent || !_canCreateThread(siteUrl, channelId)) {
-        return null;
-      }
+      if (!_canCreateThread(siteUrl, channelId)) return null;
       final created = await requestCredentials.run(
         () => api.createChatThread(
           siteUrl: siteUrl,
           apiKey: apiKey,
           channelId: channelId,
           originalMessageId: originalMessageId,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
         ),
       );
       if (!lease.isCurrent || !_canCreateThread(siteUrl, channelId)) {
@@ -314,7 +308,7 @@ final class ChatThreadMetadataOwner {
         _events.threadCreated(siteUrl, created, originalMessageId);
       });
       return created;
-    } catch (error) {
+    } catch (_) {
       return null;
     }
   }
@@ -364,9 +358,7 @@ final class ChatThreadMetadataOwner {
       final requestCredentials = await _requests.credentialsFor(siteUrl);
       final apiKey = requestCredentials.apiKey;
       if (!isCurrent() || apiKey == null) return false;
-      final clientId = requestCredentials.clientId;
-      if (!isCurrent() ||
-          !canEditThreadTitle(siteUrl, _thread(siteUrl, target.threadId))) {
+      if (!canEditThreadTitle(siteUrl, _thread(siteUrl, target.threadId))) {
         return false;
       }
       await requestCredentials.run(
@@ -376,7 +368,7 @@ final class ChatThreadMetadataOwner {
           channelId: target.channelId,
           threadId: target.threadId,
           title: title,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
         ),
       );
       if (!isCurrent()) return false;
@@ -390,7 +382,7 @@ final class ChatThreadMetadataOwner {
         _events.threadTitleStored(siteUrl, target.threadId);
       });
       return true;
-    } catch (error) {
+    } catch (_) {
       return false;
     } finally {
       if (identical(metadata.titleWrite, token)) {
@@ -482,11 +474,6 @@ final class ChatThreadMetadataOwner {
         write.complete(false);
         return;
       }
-      final clientId = requestCredentials.clientId;
-      if (!isLatest()) {
-        write.complete(false);
-        return;
-      }
       final membership = await requestCredentials.run(
         () => api.updateChatThreadNotificationLevel(
           siteUrl: write.siteUrl,
@@ -494,7 +481,7 @@ final class ChatThreadMetadataOwner {
           channelId: write.target.channelId,
           threadId: write.target.threadId,
           notificationLevel: write.level,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
         ),
       );
       if (!isCurrent()) {
@@ -527,10 +514,8 @@ final class ChatThreadMetadataOwner {
         });
       }
       write.complete(true);
-    } catch (error) {
-      if (isCurrent()) {
-        if (isLatest()) _rollbackThreadNotification(queue, write);
-      }
+    } catch (_) {
+      if (isLatest()) _rollbackThreadNotification(queue, write);
       write.complete(false);
     }
   }

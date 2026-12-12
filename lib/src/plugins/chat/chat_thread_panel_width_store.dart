@@ -58,9 +58,7 @@ final class ChatThreadPanelWidthStore {
       key: storageKey,
       operation: () async {
         try {
-          if (!await _persistence.writeWidth(width)) {
-            throw StateError('Could not persist the thread panel width.');
-          }
+          await _persistence.writeWidth(width);
         } catch (_) {}
       },
     );

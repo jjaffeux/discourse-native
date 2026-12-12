@@ -20,12 +20,7 @@ const int maximumJsonIntegerCodeUnits = 20;
 /// multi-megabyte strings before `DateTime.tryParse` scans them.
 const int maximumJsonDateCodeUnits = 64;
 
-int jsonInt(Object? value) => switch (value) {
-  final num n when n.isFinite => n.toInt(),
-  final String s when s.length <= maximumJsonIntegerCodeUnits =>
-    int.tryParse(s) ?? 0,
-  _ => 0,
-};
+int jsonInt(Object? value) => jsonIntOrNull(value) ?? 0;
 
 int? jsonIntOrNull(Object? value) => switch (value) {
   final num n when n.isFinite => n.toInt(),
@@ -41,17 +36,15 @@ String jsonString(Object? value, {String fallback = ''}) =>
 Map<String, dynamic> jsonObject(Object? value) =>
     value is Map<String, dynamic> ? value : const {};
 
-/// Plugin codecs read values back from this app's own storage, where a map
-/// may have been decoded with untyped keys. A codec answers null for a value
-/// that is not an object or carries a non-string key, because a value it
-/// cannot read is one it must not claim to hold; [jsonObject]'s empty
-/// fallback would turn that into a default record.
+/// Stored plugin data can have untyped keys. Reject malformed records so
+/// codecs can distinguish them from valid empty objects.
 Map<String, Object?>? jsonObjectFields(Object? value) {
   if (value is! Map) return null;
   final result = <String, Object?>{};
   for (final entry in value.entries) {
-    if (entry.key is! String) return null;
-    result[entry.key as String] = entry.value;
+    final key = entry.key;
+    if (key is! String) return null;
+    result[key] = entry.value;
   }
   return result;
 }
@@ -71,18 +64,18 @@ String? jsonText(Object? value) {
   return trimmed.isEmpty ? null : trimmed;
 }
 
-/// An emoji image stands as its shortcode, which is what core's own plain
-/// excerpt writes in its place. Cooked HTML and `keep_emoji_images` excerpts
-/// (PostItemExcerpt) carry the `<img>` instead, and an image has no text:
-/// dropping it would split a sentence around a double space and leave an
-/// emoji-only post blank.
+bool _needsHtmlParsing(String source) =>
+    source.contains('<') ||
+    source.contains('&') ||
+    source.contains('\r') ||
+    source.contains('\u0000');
+
+/// Keep emoji shortcodes in cooked HTML and `keep_emoji_images` excerpts
+/// so emoji-only posts still have text.
 String? jsonHtmlText(Object? value) {
   final source = jsonText(value);
   if (source == null) return null;
-  if (!source.contains('<') &&
-      !source.contains('&') &&
-      !source.contains('\r') &&
-      !source.contains('\u0000')) {
+  if (!_needsHtmlParsing(source)) {
     return jsonText(source.replaceAll(_htmlWhitespace, ' '));
   }
   final fragment = html.parseFragment(source);
@@ -141,11 +134,7 @@ DateTime? jsonDate(Object? value) => switch (value) {
   _ => null,
 };
 
-/// [plain] is preferred: it is the same text as unicode, which is what a
-/// native Text widget wants. [fancy] is HTML — smart quotes as entities,
-/// ampersands escaped — and only means anything once unescaped, which is why
-/// it is the fallback, unless [localized] says it is a translation (see
-/// [jsonLocalizedTitle]).
+/// Prefer the plain title unless [fancy] contains a translation.
 String jsonTitle(Object? plain, Object? fancy, {Object? localized}) {
   if (jsonLocalizedTitle(fancy, localized) case final translation?) {
     return translation;
@@ -154,11 +143,7 @@ String jsonTitle(Object? plain, Object? fancy, {Object? localized}) {
   return _fancyTitleText(fancy) ?? '';
 }
 
-/// With content localization on, core translates only `fancy_title` into the
-/// viewer's language and flags it with `fancy_title_localized`; `title` stays
-/// in the language the topic was written in. Upstream's topic-title-token
-/// shows the translation then, but editing and every write's `original_title`
-/// work on `title`, which is why a record that is written back keeps both.
+/// Core translates only `fancy_title`. Edits still need the original `title`.
 String? jsonLocalizedTitle(Object? fancy, Object? localized) {
   if (localized != true) return null;
   final text = _fancyTitleText(fancy);
@@ -166,17 +151,10 @@ String? jsonLocalizedTitle(Object? fancy, Object? localized) {
 }
 
 String? _fancyTitleText(Object? fancy) {
-  if (fancy case final String fancy when fancy.isNotEmpty) {
-    final source = _boundedFancyTitleSource(fancy);
-    if (!source.contains('<') &&
-        !source.contains('&') &&
-        !source.contains('\r') &&
-        !source.contains('\u0000')) {
-      return source;
-    }
-    return html.parseFragment(source).text ?? source;
-  }
-  return null;
+  if (fancy is! String || fancy.isEmpty) return null;
+  final source = _boundedFancyTitleSource(fancy);
+  if (!_needsHtmlParsing(source)) return source;
+  return html.parseFragment(source).text ?? source;
 }
 
 String _boundedFancyTitleSource(String source) {

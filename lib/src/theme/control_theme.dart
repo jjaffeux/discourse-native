@@ -2,6 +2,8 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 
+import '../foundation/palette_contrast.dart';
+
 /// A control surface whose emphasis is independent of the forum's link color.
 @immutable
 class DControlSurface {
@@ -53,12 +55,6 @@ class DControlTheme {
         Color.lerp(background, color, amount)!;
     final edge = dark ? Colors.white : Colors.black;
     final border = edge.withValues(alpha: dark ? .167 : .14);
-    double contrast(Color foreground, Color background) {
-      final first = foreground.computeLuminance() + .05;
-      final second = background.computeLuminance() + .05;
-      return first > second ? first / second : second / first;
-    }
-
     var primaryHover = Color.lerp(
       colors.primary,
       dark ? Colors.white : Colors.black,
@@ -66,7 +62,7 @@ class DControlTheme {
     )!;
     // A custom forum accent can be near the text contrast threshold. Move
     // away from the label instead when Linear's lighter hover would cross it.
-    if (contrast(colors.onPrimary, primaryHover) < 4.5) {
+    if (contrastRatio(colors.onPrimary, primaryHover) < textContrast) {
       primaryHover = Color.lerp(
         colors.primary,
         colors.onPrimary.computeLuminance() > .5 ? Colors.black : Colors.white,

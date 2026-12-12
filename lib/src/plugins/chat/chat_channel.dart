@@ -866,8 +866,7 @@ class ChatChannel with Storable<ChatChannel> {
       isDirectMessage && users.length == 1 ? users.first : null;
   bool get isCategoryChannel => kind == ChatChannelKind.category;
 
-  String? get avatarUrl =>
-      isDirectMessage && users.length == 1 ? users.first.avatarUrl : null;
+  String? get avatarUrl => directUser?.avatarUrl;
 
   /// Core counts mentions and watched replies, plus all unread DM messages.
   int get urgentCount =>
@@ -904,40 +903,8 @@ class ChatChannel with Storable<ChatChannel> {
 
   /// Advances channel view time without clearing the thread overview shared by
   /// the thread list.
-  ChatChannel withLastViewedAt(DateTime viewedAt) => ChatChannel(
-    id: id,
-    title: title,
-    kind: kind,
-    chatableId: chatableId,
-    slug: slug,
-    emoji: emoji,
-    description: description,
-    categoryName: categoryName,
-    categoryColor: categoryColor,
-    readRestricted: readRestricted,
-    status: status,
-    userSilenced: userSilenced,
-    canModerate: canModerate,
-    canDeleteSelf: canDeleteSelf,
-    canDeleteOthers: canDeleteOthers,
-    canManagePins: canManagePins,
-    canFlag: canFlag,
-    pinnedMessagesCount: pinnedMessagesCount,
-    membershipsCount: membershipsCount,
-    canJoin: canJoin,
-    isGroup: isGroup,
-    users: users,
-    membership: membership.withLastViewedAt(viewedAt),
-    tracking: tracking,
-    unreadThreadOverview: unreadThreadOverview,
-    threadingEnabled: threadingEnabled,
-    lastMessageId: lastMessageId,
-    lastMessageAt: lastMessageAt,
-    lastMessagePreview: lastMessagePreview,
-    lastMessageUserId: lastMessageUserId,
-    lastMessageUsername: lastMessageUsername,
-    messageBus: messageBus,
-  );
+  ChatChannel withLastViewedAt(DateTime viewedAt) =>
+      withMembership(membership.withLastViewedAt(viewedAt));
 
   ChatChannel withLastMessagePreview(
     String? preview, {
@@ -1060,110 +1027,14 @@ class ChatChannel with Storable<ChatChannel> {
     messageBus: messageBus,
   );
 
-  ChatChannel withMembershipsCount(int count) => ChatChannel(
-    id: id,
-    title: title,
-    kind: kind,
-    chatableId: chatableId,
-    slug: slug,
-    emoji: emoji,
-    description: description,
-    categoryName: categoryName,
-    categoryColor: categoryColor,
-    readRestricted: readRestricted,
-    status: status,
-    userSilenced: userSilenced,
-    canModerate: canModerate,
-    canDeleteSelf: canDeleteSelf,
-    canDeleteOthers: canDeleteOthers,
-    canManagePins: canManagePins,
-    canFlag: canFlag,
-    pinnedMessagesCount: pinnedMessagesCount,
-    membershipsCount: count < 0 ? 0 : count,
-    canJoin: canJoin,
-    isGroup: isGroup,
-    users: users,
-    membership: membership,
-    tracking: tracking,
-    unreadThreadOverview: unreadThreadOverview,
-    threadingEnabled: threadingEnabled,
-    lastMessageId: lastMessageId,
-    lastMessageAt: lastMessageAt,
-    lastMessagePreview: lastMessagePreview,
-    lastMessageUserId: lastMessageUserId,
-    lastMessageUsername: lastMessageUsername,
-    messageBus: messageBus,
-  );
+  ChatChannel withMembershipsCount(int count) =>
+      withMembership(membership, membershipsCount: count < 0 ? 0 : count);
 
-  ChatChannel withLastReadAfterDelete(int? messageId) => ChatChannel(
-    id: id,
-    title: title,
-    kind: kind,
-    chatableId: chatableId,
-    slug: slug,
-    emoji: emoji,
-    description: description,
-    categoryName: categoryName,
-    categoryColor: categoryColor,
-    readRestricted: readRestricted,
-    status: status,
-    userSilenced: userSilenced,
-    canModerate: canModerate,
-    canDeleteSelf: canDeleteSelf,
-    canDeleteOthers: canDeleteOthers,
-    canManagePins: canManagePins,
-    canFlag: canFlag,
-    pinnedMessagesCount: pinnedMessagesCount,
-    membershipsCount: membershipsCount,
-    canJoin: canJoin,
-    isGroup: isGroup,
-    users: users,
-    membership: membership.withLastReadAfterDelete(messageId),
-    tracking: tracking,
-    unreadThreadOverview: unreadThreadOverview,
-    threadingEnabled: threadingEnabled,
-    lastMessageId: lastMessageId,
-    lastMessageAt: lastMessageAt,
-    lastMessagePreview: lastMessagePreview,
-    lastMessageUserId: lastMessageUserId,
-    lastMessageUsername: lastMessageUsername,
-    messageBus: messageBus,
-  );
+  ChatChannel withLastReadAfterDelete(int? messageId) =>
+      withMembership(membership.withLastReadAfterDelete(messageId));
 
-  ChatChannel withStarred(bool starred) => ChatChannel(
-    id: id,
-    title: title,
-    kind: kind,
-    chatableId: chatableId,
-    slug: slug,
-    emoji: emoji,
-    description: description,
-    categoryName: categoryName,
-    categoryColor: categoryColor,
-    readRestricted: readRestricted,
-    status: status,
-    userSilenced: userSilenced,
-    canModerate: canModerate,
-    canDeleteSelf: canDeleteSelf,
-    canDeleteOthers: canDeleteOthers,
-    canManagePins: canManagePins,
-    canFlag: canFlag,
-    pinnedMessagesCount: pinnedMessagesCount,
-    membershipsCount: membershipsCount,
-    canJoin: canJoin,
-    isGroup: isGroup,
-    users: users,
-    membership: membership.withStarred(starred),
-    tracking: tracking,
-    unreadThreadOverview: unreadThreadOverview,
-    threadingEnabled: threadingEnabled,
-    lastMessageId: lastMessageId,
-    lastMessageAt: lastMessageAt,
-    lastMessagePreview: lastMessagePreview,
-    lastMessageUserId: lastMessageUserId,
-    lastMessageUsername: lastMessageUsername,
-    messageBus: messageBus,
-  );
+  ChatChannel withStarred(bool starred) =>
+      withMembership(membership.withStarred(starred));
 
   ChatChannel withThreadingEnabled(bool enabled) => ChatChannel(
     id: id,
@@ -1240,77 +1111,15 @@ class ChatChannel with Storable<ChatChannel> {
   );
 
   ChatChannel withPinnedMessagesCount(int count, {bool? hasUnseenPins}) =>
-      ChatChannel(
-        id: id,
-        title: title,
-        kind: kind,
-        chatableId: chatableId,
-        slug: slug,
-        emoji: emoji,
-        description: description,
-        categoryName: categoryName,
-        categoryColor: categoryColor,
-        readRestricted: readRestricted,
-        status: status,
-        userSilenced: userSilenced,
-        canModerate: canModerate,
-        canDeleteSelf: canDeleteSelf,
-        canDeleteOthers: canDeleteOthers,
-        canManagePins: canManagePins,
-        canFlag: canFlag,
-        pinnedMessagesCount: count < 0 ? 0 : count,
-        membershipsCount: membershipsCount,
-        canJoin: canJoin,
-        isGroup: isGroup,
-        users: users,
+      withPinSnapshot(
+        count: count,
         membership: hasUnseenPins == null
-            ? membership
+            ? null
             : membership.withUnseenPins(hasUnseenPins),
-        tracking: tracking,
-        unreadThreadOverview: unreadThreadOverview,
-        threadingEnabled: threadingEnabled,
-        lastMessageId: lastMessageId,
-        lastMessageAt: lastMessageAt,
-        lastMessagePreview: lastMessagePreview,
-        lastMessageUserId: lastMessageUserId,
-        lastMessageUsername: lastMessageUsername,
-        messageBus: messageBus,
       );
 
-  ChatChannel withPinsViewed(DateTime viewedAt) => ChatChannel(
-    id: id,
-    title: title,
-    kind: kind,
-    chatableId: chatableId,
-    slug: slug,
-    emoji: emoji,
-    description: description,
-    categoryName: categoryName,
-    categoryColor: categoryColor,
-    readRestricted: readRestricted,
-    status: status,
-    userSilenced: userSilenced,
-    canModerate: canModerate,
-    canDeleteSelf: canDeleteSelf,
-    canDeleteOthers: canDeleteOthers,
-    canManagePins: canManagePins,
-    canFlag: canFlag,
-    pinnedMessagesCount: pinnedMessagesCount,
-    membershipsCount: membershipsCount,
-    canJoin: canJoin,
-    isGroup: isGroup,
-    users: users,
-    membership: membership.withPinsViewed(viewedAt),
-    tracking: tracking,
-    unreadThreadOverview: unreadThreadOverview,
-    threadingEnabled: threadingEnabled,
-    lastMessageId: lastMessageId,
-    lastMessageAt: lastMessageAt,
-    lastMessagePreview: lastMessagePreview,
-    lastMessageUserId: lastMessageUserId,
-    lastMessageUsername: lastMessageUsername,
-    messageBus: messageBus,
-  );
+  ChatChannel withPinsViewed(DateTime viewedAt) =>
+      withMembership(membership.withPinsViewed(viewedAt));
 
   ChatChannel withPinSnapshot({
     required int count,

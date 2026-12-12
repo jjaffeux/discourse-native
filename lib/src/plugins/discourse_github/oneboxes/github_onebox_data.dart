@@ -4,9 +4,12 @@ import 'package:html/dom.dart' as dom;
 
 import '../../local_dates/local_dates_contract.dart';
 
-int? githubLineCount(dom.Element? lines, String className) => lines == null
+dom.Element? _byClass(dom.Element? parent, String className) => parent == null
     ? null
-    : digitsIn(descendantWhere(lines, (e) => e.classes.contains(className)));
+    : descendantWhere(parent, (e) => e.classes.contains(className));
+
+int? githubLineCount(dom.Element? lines, String className) =>
+    digitsIn(_byClass(lines, className));
 
 // Path data copied from the upstream GitHub onebox templates.
 
@@ -106,10 +109,7 @@ String? githubDateVerb(dom.Element dateEl) {
 }
 
 String? githubBody(dom.Element article) {
-  final p = descendantWhere(
-    article,
-    (e) => e.classes.contains('github-body-container'),
-  );
+  final p = _byClass(article, 'github-body-container');
   if (p == null) return null;
 
   final buffer = StringBuffer();
@@ -140,6 +140,41 @@ String? githubBody(dom.Element article) {
 
   final text = buffer.toString().trim();
   return text.isEmpty ? null : text;
+}
+
+final class _GithubRow {
+  _GithubRow(dom.Element aside)
+    : article = _byClass(aside, 'onebox-body') ?? aside;
+
+  final dom.Element article;
+  late final element =
+      childWhere(article, (e) => e.classes.contains('github-row')) ?? article;
+  late final _heading = descendantWhere(element, (e) => e.localName == 'h4');
+  late final _titleLink = _heading == null
+      ? null
+      : childWhere(_heading, (e) => e.localName == 'a');
+  late final info = _byClass(element, 'github-info');
+  late final _user = _byClass(info, 'user');
+  late final _userLink = _user == null
+      ? null
+      : descendantWhere(_user, (e) => e.localName == 'a');
+  late final _date = _byClass(info, 'date');
+  late final _lines = _byClass(info, 'lines');
+
+  String get title => (_titleLink?.text ?? element.text).trim();
+  String? get titleUrl => _titleLink?.attributes['href'];
+  String? get userLogin => _userLink?.text.trim();
+  String? get userUrl => _userLink?.attributes['href'];
+  String? get userAvatarUrl =>
+      _byClass(_userLink, 'onebox-avatar-inline')?.attributes['src'];
+  String? get dateVerb => _date == null ? null : githubDateVerb(_date);
+  DateTime? date(CookedTimeParser? parser) =>
+      _date == null ? null : parser?.parseDescendant(_date);
+  int? get additions => githubLineCount(_lines, 'added');
+  int? get deletions => githubLineCount(_lines, 'removed');
+  String? get infoText => _date == null && _user == null && _lines == null
+      ? oneLineText(info)
+      : null;
 }
 
 class GithubIssueData {
@@ -177,30 +212,11 @@ class GithubIssueData {
     dom.Element aside, {
     required CookedTimeParser? cookedTimeParser,
   }) {
-    final article =
-        descendantWhere(aside, (e) => e.classes.contains('onebox-body')) ??
-        aside;
-    final row = childWhere(article, (e) => e.classes.contains('github-row'));
-    final scope = row ?? article;
-
-    final titleHeading = descendantWhere(scope, (e) => e.localName == 'h4');
-    final titleLink = titleHeading == null
-        ? null
-        : childWhere(titleHeading, (e) => e.localName == 'a');
-
-    final info = descendantWhere(
-      scope,
-      (e) => e.classes.contains('github-info'),
-    );
+    final row = _GithubRow(aside);
+    final info = row.info;
     final dates = info == null
         ? <dom.Element>[]
         : descendantsWhere(info, (e) => e.classes.contains('date'));
-    final userEl = info == null
-        ? null
-        : descendantWhere(info, (e) => e.classes.contains('user'));
-    final userLink = userEl == null
-        ? null
-        : descendantWhere(userEl, (e) => e.localName == 'a');
     final openedTime = dates.isEmpty
         ? null
         : cookedTimeParser?.parseDescendant(dates[0]);
@@ -208,10 +224,7 @@ class GithubIssueData {
         ? null
         : cookedTimeParser?.parseDescendant(dates[1]);
 
-    final labelsEl = descendantWhere(
-      scope,
-      (e) => e.classes.contains('labels'),
-    );
+    final labelsEl = _byClass(row.element, 'labels');
     final labels = labelsEl == null
         ? <String>[]
         : childrenWhere(
@@ -220,22 +233,17 @@ class GithubIssueData {
           ).map((e) => e.text.trim()).where((text) => text.isNotEmpty).toList();
 
     return GithubIssueData(
-      title: (titleLink?.text ?? scope.text).trim(),
-      titleUrl: titleLink?.attributes['href'],
+      title: row.title,
+      titleUrl: row.titleUrl,
       openedVerb: dates.isNotEmpty ? githubDateVerb(dates[0]) : null,
       openedAt: openedTime,
       closedVerb: dates.length > 1 ? githubDateVerb(dates[1]) : null,
       closedAt: closedTime,
-      userLogin: userLink?.text.trim(),
-      userAvatarUrl: userLink == null
-          ? null
-          : descendantWhere(
-              userLink,
-              (e) => e.classes.contains('onebox-avatar-inline'),
-            )?.attributes['src'],
-      userUrl: userLink?.attributes['href'],
+      userLogin: row.userLogin,
+      userAvatarUrl: row.userAvatarUrl,
+      userUrl: row.userUrl,
       labels: labels,
-      body: githubBody(article),
+      body: githubBody(row.article),
     );
   }
 }
@@ -273,53 +281,18 @@ class GithubCommitData {
     dom.Element aside, {
     required CookedTimeParser? cookedTimeParser,
   }) {
-    final article =
-        descendantWhere(aside, (e) => e.classes.contains('onebox-body')) ??
-        aside;
-    final row = childWhere(article, (e) => e.classes.contains('github-row'));
-    final scope = row ?? article;
-
-    final titleHeading = descendantWhere(scope, (e) => e.localName == 'h4');
-    final titleLink = titleHeading == null
-        ? null
-        : childWhere(titleHeading, (e) => e.localName == 'a');
-
-    final info = descendantWhere(
-      scope,
-      (e) => e.classes.contains('github-info'),
-    );
-    final dateEl = info == null
-        ? null
-        : descendantWhere(info, (e) => e.classes.contains('date'));
-    final userEl = info == null
-        ? null
-        : descendantWhere(info, (e) => e.classes.contains('user'));
-    final userLink = userEl == null
-        ? null
-        : descendantWhere(userEl, (e) => e.localName == 'a');
-    final linesEl = info == null
-        ? null
-        : descendantWhere(info, (e) => e.classes.contains('lines'));
-    final cookedTime = dateEl == null
-        ? null
-        : cookedTimeParser?.parseDescendant(dateEl);
-
+    final row = _GithubRow(aside);
     return GithubCommitData(
-      title: (titleLink?.text ?? scope.text).trim(),
-      titleUrl: titleLink?.attributes['href'],
-      committedVerb: dateEl == null ? null : githubDateVerb(dateEl),
-      committedAt: cookedTime,
-      authorLogin: userLink?.text.trim(),
-      authorAvatarUrl: userLink == null
-          ? null
-          : descendantWhere(
-              userLink,
-              (e) => e.classes.contains('onebox-avatar-inline'),
-            )?.attributes['src'],
-      authorUrl: userLink?.attributes['href'],
-      additions: githubLineCount(linesEl, 'added'),
-      deletions: githubLineCount(linesEl, 'removed'),
-      body: githubBody(article),
+      title: row.title,
+      titleUrl: row.titleUrl,
+      committedVerb: row.dateVerb,
+      committedAt: row.date(cookedTimeParser),
+      authorLogin: row.userLogin,
+      authorAvatarUrl: row.userAvatarUrl,
+      authorUrl: row.userUrl,
+      additions: row.additions,
+      deletions: row.deletions,
+      body: githubBody(row.article),
     );
   }
 }
@@ -382,70 +355,29 @@ class GithubPullRequestData {
     dom.Element aside, {
     required CookedTimeParser? cookedTimeParser,
   }) {
-    final article =
-        descendantWhere(aside, (e) => e.classes.contains('onebox-body')) ??
-        aside;
-    final row =
-        childWhere(article, (e) => e.classes.contains('github-row')) ?? article;
-
-    final titleHeading = descendantWhere(row, (e) => e.localName == 'h4');
-    final titleLink = titleHeading == null
-        ? null
-        : childWhere(titleHeading, (e) => e.localName == 'a');
-
-    final iconContainer = descendantWhere(
-      row,
-      (e) => e.classes.contains('github-icon-container'),
-    );
-    final branches = descendantWhere(
-      row,
-      (e) => e.classes.contains('branches'),
-    );
+    final row = _GithubRow(aside);
+    final iconContainer = _byClass(row.element, 'github-icon-container');
+    final branches = _byClass(row.element, 'branches');
     final codes = branches == null
         ? <dom.Element>[]
         : childrenWhere(branches, (e) => e.localName == 'code');
 
-    final info = descendantWhere(row, (e) => e.classes.contains('github-info'));
-    final dateEl = info == null
-        ? null
-        : descendantWhere(info, (e) => e.classes.contains('date'));
-    final userEl = info == null
-        ? null
-        : descendantWhere(info, (e) => e.classes.contains('user'));
-    final userLink = userEl == null
-        ? null
-        : descendantWhere(userEl, (e) => e.localName == 'a');
-    final linesEl = info == null
-        ? null
-        : descendantWhere(info, (e) => e.classes.contains('lines'));
-    final cookedTime = dateEl == null
-        ? null
-        : cookedTimeParser?.parseDescendant(dateEl);
-
-    final hasCells = dateEl != null || userEl != null || linesEl != null;
-    final infoText = info != null && !hasCells ? oneLineText(info) : null;
-
     return GithubPullRequestData(
-      title: (titleLink?.text ?? row.text).trim(),
-      titleUrl: titleLink?.attributes['href'],
-      status: GithubPrStatus.fromClasses(row.classes),
+      title: row.title,
+      titleUrl: row.titleUrl,
+      status: GithubPrStatus.fromClasses(row.element.classes),
       iconVariant: iconContainer?.attributes['title'],
       baseLabel: codes.isNotEmpty ? codes[0].text.trim() : null,
       headLabel: codes.length > 1 ? codes[1].text.trim() : null,
-      dateVerb: dateEl == null ? null : githubDateVerb(dateEl),
-      date: cookedTime,
-      userLogin: userLink?.text.trim(),
-      userAvatarUrl: userLink == null
-          ? null
-          : descendantWhere(
-              userLink,
-              (e) => e.classes.contains('onebox-avatar-inline'),
-            )?.attributes['src'],
-      userUrl: userLink?.attributes['href'],
-      additions: githubLineCount(linesEl, 'added'),
-      deletions: githubLineCount(linesEl, 'removed'),
-      infoText: infoText,
-      body: githubBody(article),
+      dateVerb: row.dateVerb,
+      date: row.date(cookedTimeParser),
+      userLogin: row.userLogin,
+      userAvatarUrl: row.userAvatarUrl,
+      userUrl: row.userUrl,
+      additions: row.additions,
+      deletions: row.deletions,
+      infoText: row.infoText,
+      body: githubBody(row.article),
     );
   }
 }

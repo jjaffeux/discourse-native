@@ -110,14 +110,14 @@ final class DiscourseTopicApi {
     String? apiKey,
     String? clientId,
   }) async {
-    if (Uri.parse(path).path != '/search.json') {
+    final uri = Uri.parse(path);
+    if (uri.path != '/search.json') {
       return _getTopicModel(
         Uri.parse('$siteUrl$path'),
         siteUrl: siteUrl,
         apiKey: apiKey,
         clientId: clientId,
-        project: _models.topicList,
-        workerProjection: _topicListProjection,
+        parse: _parseTopicList,
         wireOwner: (list) => list,
       );
     }
@@ -128,44 +128,40 @@ final class DiscourseTopicApi {
       clientId: clientId,
     );
 
-    if (Uri.parse(path).path == '/search.json') {
-      final parsed = SearchResults.fromJson(body, siteUrl);
-      if (parsed.error != null) throw FormatException(parsed.error!);
-      final excerpts = <int, String>{};
-      for (final hit in parsed.hits) {
-        excerpts.putIfAbsent(
-          hit.topicId,
-          () => const HtmlEscape().convert(hit.excerpt.plainText),
-        );
-      }
-      final uri = Uri.parse(path);
-      final page = int.tryParse(uri.queryParameters['page'] ?? '') ?? 1;
-      final more =
-          jsonObject(body['grouped_search_result'])['more_full_page_results'] ==
-              true &&
-          page < 10;
-      return _models.topicList({
-        ...body,
-        'topic_list': {
-          'topics': [
-            for (final topic in jsonObjects(body['topics']))
-              if (excerpts.containsKey(jsonInt(topic['id'])))
-                {...topic, 'excerpt': ?excerpts[jsonInt(topic['id'])]},
-          ],
-          if (more)
-            'more_topics_url': uri
-                .replace(
-                  path: '${Uri.parse(siteUrl).path}${uri.path}',
-                  queryParameters: {
-                    ...uri.queryParameters,
-                    'page': '${page + 1}',
-                  },
-                )
-                .toString(),
-        },
-      }, siteUrl);
+    final parsed = SearchResults.fromJson(body, siteUrl);
+    if (parsed.error case final error?) throw FormatException(error);
+    final excerpts = <int, String>{};
+    for (final hit in parsed.hits) {
+      excerpts.putIfAbsent(
+        hit.topicId,
+        () => const HtmlEscape().convert(hit.excerpt.plainText),
+      );
     }
-    return _models.topicList(body, siteUrl);
+    final page = int.tryParse(uri.queryParameters['page'] ?? '') ?? 1;
+    final more =
+        jsonObject(body['grouped_search_result'])['more_full_page_results'] ==
+            true &&
+        page < 10;
+    return _models.topicList({
+      ...body,
+      'topic_list': {
+        'topics': [
+          for (final topic in jsonObjects(body['topics']))
+            if (excerpts[jsonInt(topic['id'])] case final excerpt?)
+              {...topic, 'excerpt': excerpt},
+        ],
+        if (more)
+          'more_topics_url': uri
+              .replace(
+                path: '${Uri.parse(siteUrl).path}${uri.path}',
+                queryParameters: {
+                  ...uri.queryParameters,
+                  'page': '${page + 1}',
+                },
+              )
+              .toString(),
+      },
+    }, siteUrl);
   }
 
   Future<Topic> topicSummary({
@@ -207,12 +203,8 @@ final class DiscourseTopicApi {
       if (summary) 'filter': 'summary',
     };
     return _getTopicModel(
-      // Topic ids are stable; slugs are presentation metadata and can become
-      // stale after a title change. Discourse redirects `/t/{old-slug}/{id}`
-      // to the current slug, while the authenticated transport deliberately
-      // refuses automatic redirects. Its id-only JSON route skips that
-      // canonicalization, and `post_number` keeps the numbered form
-      // unambiguous with `/t/{slug}/{id}`.
+      // A stale slug triggers a redirect that authenticated requests refuse.
+      // Use the stable ID and pass the post number separately.
       Uri.parse(
         '$siteUrl/t/$id.json',
       ).replace(queryParameters: query.isEmpty ? null : query),
@@ -220,8 +212,7 @@ final class DiscourseTopicApi {
       apiKey: apiKey,
       abortTrigger: abortTrigger,
       clientId: clientId,
-      project: _models.topic,
-      workerProjection: _topicProjection,
+      parse: _parseTopic,
       wireOwner: (payload) => payload.detail,
     );
   }
@@ -1007,15 +998,8 @@ final class DiscourseTopicApi {
   Future<T> _getTopicModel<T>(
     Uri url, {
     required String siteUrl,
-    required T Function(Map<String, dynamic>, String) project,
-    required _TopicModelProjection<T> Function(
-      TopicModelCodecRecipe,
-      String,
-      String,
-      String,
-    )
-    workerProjection,
-    Object Function(T value)? wireOwner,
+    required _TopicModelParser<T> parse,
+    required Object Function(T value) wireOwner,
     String? apiKey,
     String? clientId,
     Future<void>? abortTrigger,
@@ -1028,9 +1012,7 @@ final class DiscourseTopicApi {
       abortTrigger: abortTrigger,
     );
     T retained(T value) {
-      if (wireOwner != null) {
-        WireBody.attach(wireOwner(value), WireBody.of(response));
-      }
+      WireBody.attach(wireOwner(value), WireBody.of(response));
       return value;
     }
 
@@ -1052,18 +1034,13 @@ final class DiscourseTopicApi {
           causeStackTrace: stackTrace,
         );
       }
-      return retained(project(body, siteUrl));
+      return retained(parse(_models, body, siteUrl));
     }
     final _TopicModelResult<T> result;
     try {
       result = await decodeAndProjectJsonHttpResponse(
         response,
-        project: workerProjection(
-          recipe,
-          siteUrl,
-          Intl.getCurrentLocale(),
-          invalidRootMessage,
-        ),
+        project: _workerProjection(recipe, siteUrl, invalidRootMessage, parse),
       );
     } catch (error, stackTrace) {
       throw SiteLookupException(
@@ -1073,11 +1050,7 @@ final class DiscourseTopicApi {
         causeStackTrace: stackTrace,
       );
     }
-    return switch (result) {
-      _ProjectedTopicModel<T>(:final value) => retained(value),
-      _FailedTopicModel<T>(:final error, :final stackTrace) =>
-        Error.throwWithStackTrace(error, stackTrace),
-    };
+    return retained(result.unwrap());
   }
 
   static void _requirePositiveId(int value, String name) {
@@ -1112,73 +1085,52 @@ final class DiscourseTopicApi {
   }
 }
 
-/// Reads back a topic list a snapshot kept, through the parser that read it
-/// from the network.
 Future<TopicList> decodeTopicListWire(
   DiscourseModelCodec models,
   String wire,
   String siteUrl,
-) => _decodeTopicModelWire(
-  models,
-  wire,
-  siteUrl,
-  project: models.topicList,
-  workerProjection: _topicListProjection,
-);
+) => _decodeTopicModelWire(models, wire, siteUrl, _parseTopicList);
 
 Future<TopicPayload> decodeTopicWire(
   DiscourseModelCodec models,
   String wire,
   String siteUrl,
-) => _decodeTopicModelWire(
-  models,
-  wire,
-  siteUrl,
-  project: models.topic,
-  workerProjection: _topicProjection,
-);
+) => _decodeTopicModelWire(models, wire, siteUrl, _parseTopic);
 
 Future<T> _decodeTopicModelWire<T>(
   DiscourseModelCodec models,
   String wire,
-  String siteUrl, {
-  required T Function(Map<String, dynamic>, String) project,
-  required _TopicModelProjection<T> Function(
-    TopicModelCodecRecipe,
-    String,
-    String,
-    String,
-  )
-  workerProjection,
-}) async {
+  String siteUrl,
+  _TopicModelParser<T> parse,
+) async {
   final recipe = models.topicModelRecipe;
   final invalidRootMessage = appL10n.expectedAJSONObject;
   if (recipe == null) {
     return decodeAndProjectJsonText(
       wire,
-      project: (decoded) =>
-          project(_topicResponseObject(decoded, invalidRootMessage), siteUrl),
+      project: (decoded) => parse(
+        models,
+        _topicResponseObject(decoded, invalidRootMessage),
+        siteUrl,
+      ),
       backgroundThreshold: wire.length + 1,
     );
   }
   final result = await decodeAndProjectJsonText(
     wire,
-    project: workerProjection(
-      recipe,
-      siteUrl,
-      Intl.getCurrentLocale(),
-      invalidRootMessage,
-    ),
+    project: _workerProjection(recipe, siteUrl, invalidRootMessage, parse),
   );
-  return switch (result) {
-    _ProjectedTopicModel<T>(:final value) => value,
-    _FailedTopicModel<T>(:final error, :final stackTrace) =>
-      Error.throwWithStackTrace(error, stackTrace),
-  };
+  return result.unwrap();
 }
 
 sealed class _TopicModelResult<T> {
   const _TopicModelResult();
+
+  T unwrap() => switch (this) {
+    _ProjectedTopicModel<T>(:final value) => value,
+    _FailedTopicModel<T>(:final error, :final stackTrace) =>
+      Error.throwWithStackTrace(error, stackTrace),
+  };
 }
 
 final class _ProjectedTopicModel<T> extends _TopicModelResult<T> {
@@ -1194,7 +1146,25 @@ final class _FailedTopicModel<T> extends _TopicModelResult<T> {
   final StackTrace stackTrace;
 }
 
-typedef _TopicModelProjection<T> = _TopicModelResult<T> Function(Object?);
+// Top-level parsers can cross isolate boundaries without carrying the live codec.
+typedef _TopicModelParser<T> =
+    T Function(
+      DiscourseModelCodec models,
+      Map<String, dynamic> body,
+      String siteUrl,
+    );
+
+TopicPayload _parseTopic(
+  DiscourseModelCodec models,
+  Map<String, dynamic> body,
+  String siteUrl,
+) => models.topic(body, siteUrl);
+
+TopicList _parseTopicList(
+  DiscourseModelCodec models,
+  Map<String, dynamic> body,
+  String siteUrl,
+) => models.topicList(body, siteUrl);
 
 Map<String, dynamic> _topicResponseObject(
   Object? decoded,
@@ -1204,39 +1174,26 @@ Map<String, dynamic> _topicResponseObject(
   throw FormatException(invalidRootMessage);
 }
 
-_TopicModelProjection<TopicPayload> _topicProjection(
+_TopicModelResult<T> Function(Object?) _workerProjection<T>(
   TopicModelCodecRecipe recipe,
   String siteUrl,
-  String locale,
   String invalidRootMessage,
-) => (decoded) {
-  final body = _topicResponseObject(decoded, invalidRootMessage);
-  try {
-    return _ProjectedTopicModel(
-      Intl.withLocale(locale, () => recipe.createCodec().topic(body, siteUrl))
-          as TopicPayload,
-    );
-  } catch (error, stackTrace) {
-    return _FailedTopicModel(error, stackTrace);
-  }
-};
-
-_TopicModelProjection<TopicList> _topicListProjection(
-  TopicModelCodecRecipe recipe,
-  String siteUrl,
-  String locale,
-  String invalidRootMessage,
-) => (decoded) {
-  final body = _topicResponseObject(decoded, invalidRootMessage);
-  try {
-    return _ProjectedTopicModel(
-      Intl.withLocale(
-            locale,
-            () => recipe.createCodec().topicList(body, siteUrl),
-          )
-          as TopicList,
-    );
-  } catch (error, stackTrace) {
-    return _FailedTopicModel(error, stackTrace);
-  }
-};
+  _TopicModelParser<T> parse,
+) {
+  final locale = Intl.getCurrentLocale();
+  return (decoded) {
+    // Malformed roots are lookup failures. Parser errors keep their own type.
+    final body = _topicResponseObject(decoded, invalidRootMessage);
+    try {
+      return _ProjectedTopicModel(
+        Intl.withLocale(
+              locale,
+              () => parse(recipe.createCodec(), body, siteUrl),
+            )
+            as T,
+      );
+    } catch (error, stackTrace) {
+      return _FailedTopicModel(error, stackTrace);
+    }
+  };
+}

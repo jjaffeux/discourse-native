@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import '../../theme/scroll_thumb.dart';
 import '../../theme/tokens.dart';
 import '../foundation/control_style.dart';
-import 'd_page_surface.dart';
+import '../foundation/header_motion.dart';
 import 'd_scroll_behavior.dart';
 
 /// Axes enabled by [DScrollArea]. Each axis has one native scroll position.
@@ -55,7 +55,7 @@ class DScrollBar extends StatelessWidget {
       // Keep the viewport subtree mounted when the scrollbar is hidden.
       child: _NaturalScrollbar(
         pageHeader: axis == Axis.vertical
-            ? DPageSurface.headerGeometryOf(context)
+            ? PageGeometryScope.maybeOf(context)
             : null,
         controller: controller,
         thumbVisibility: enabled && thumbVisibility,

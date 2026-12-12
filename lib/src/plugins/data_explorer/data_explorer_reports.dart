@@ -15,16 +15,15 @@ final class DataExplorerReports implements DashboardReportSource {
   @override
   DashboardReportResult decode(Map<String, dynamic> json) {
     final data = jsonObject(json['data']);
-    if (data['columns'] is! List || data['rows'] is! List) {
+    final rawColumns = data['columns'], rawRows = data['rows'];
+    if (rawColumns is! List || rawRows is! List) {
       return DashboardReportResult(
         error: json['error'] == true || data['error'] != null,
         unsupported: true,
       );
     }
-    final columns = (data['columns'] as List)
-        .map((value) => value.toString())
-        .toList();
-    final rows = (data['rows'] as List).whereType<List<dynamic>>().toList();
+    final columns = rawColumns.map((value) => value.toString()).toList();
+    final rows = rawRows.whereType<List<dynamic>>().toList();
     final render = jsonObject(data['colrender']);
     final relations = jsonObject(data['relations']);
     String cell(int column, Object? value) {
@@ -40,30 +39,19 @@ final class DataExplorerReports implements DashboardReportSource {
       );
     }
 
-    num? number(Object? value) =>
-        _number(value) ??
-        (value is String ? _number(num.tryParse(value)) : null);
     final chartable =
         columns.length == 2 &&
         rows.isNotEmpty &&
         rows.every(
           (row) =>
-              row.length == 2 && (row[1] == null || number(row[1]) != null),
+              row.length == 2 && (row[1] == null || _number(row[1]) != null),
         );
     return DashboardReportResult(
       error:
           json['error'] == true ||
           data['success'] == false ||
           data['error'] != null && data['error'] != false,
-      headings: columns.map(
-        (name) =>
-            (name.contains(r'$')
-                    ? name.split(r'$').last
-                    : name.endsWith('_id')
-                    ? name.substring(0, name.length - 3)
-                    : name)
-                .replaceAll('_', ' '),
-      ),
+      headings: columns.map(_heading),
       rows: rows.map(
         (row) => [
           for (var i = 0; i < columns.length; i++)
@@ -71,15 +59,27 @@ final class DataExplorerReports implements DashboardReportSource {
         ],
       ),
       points: chartable
-          ? rows.map((row) => DashboardPoint(cell(0, row[0]), number(row[1])))
+          ? rows.map((row) => DashboardPoint(cell(0, row[0]), _number(row[1])))
           : const [],
     );
   }
 
-  static num? _number(Object? value) =>
-      value is num && value.isFinite ? value : null;
+  static String _heading(String name) {
+    final separator = name.lastIndexOf(r'$');
+    if (separator >= 0) {
+      name = name.substring(separator + 1);
+    } else if (name.endsWith('_id')) {
+      name = name.substring(0, name.length - 3);
+    }
+    return name.replaceAll('_', ' ');
+  }
+
+  static num? _number(Object? value) {
+    final number = value is String ? num.tryParse(value) : value;
+    return number is num && number.isFinite ? number : null;
+  }
+
   static String _reportCell(Object? value) => switch (value) {
-    null => '—',
     String() || num() || bool() => value.toString(),
     _ => '—',
   };

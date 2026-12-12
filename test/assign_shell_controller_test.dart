@@ -263,30 +263,7 @@ void main() {
       const target = AssignmentTarget.post(12, topicId: 7);
 
       expect(_assignments(shell).canAssign(_site, target), isTrue);
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => DToaster(child: child!),
-          theme: AppTheme.light,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: Builder(
-                builder: (context) => Column(
-                  children: [
-                    for (final section
-                        in PluginScope.of(context).registry.topicProperties(
-                          context,
-                          _site,
-                          shell.currentTopic!,
-                        ))
-                      ...section.values,
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
+      await _pumpTopicProperties(tester, shell);
 
       expect(find.byKey(const Key('assign-post-12-change')), findsOneWidget);
       expect(find.byKey(const Key('assign-post-12-remove')), findsOneWidget);
@@ -545,30 +522,7 @@ void main() {
       final shell = (await tester.runAsync(() => _loadShell(api)))!;
       addTearDown(shell.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => DToaster(child: child!),
-          theme: AppTheme.light,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: Builder(
-                builder: (context) => Column(
-                  children: [
-                    for (final section
-                        in PluginScope.of(context).registry.topicProperties(
-                          context,
-                          _site,
-                          shell.currentTopic!,
-                        ))
-                      ...section.values,
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
+      await _pumpTopicProperties(tester, shell);
 
       final postTarget = find.byKey(const Key('assign-post-12-target'));
       expect(tester.getSize(postTarget).height, greaterThanOrEqualTo(40));
@@ -626,30 +580,7 @@ void main() {
         final shell = (await tester.runAsync(() => _loadShell(api)))!;
         addTearDown(shell.dispose);
 
-        await tester.pumpWidget(
-          MaterialApp(
-            builder: (context, child) => DToaster(child: child!),
-            theme: AppTheme.light,
-            home: ShellScope(
-              controller: shell,
-              child: Scaffold(
-                body: Builder(
-                  builder: (context) => Column(
-                    children: [
-                      for (final section
-                          in PluginScope.of(context).registry.topicProperties(
-                            context,
-                            _site,
-                            shell.currentTopic!,
-                          ))
-                        ...section.values,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
+        await _pumpTopicProperties(tester, shell);
 
         final picker = find.byKey(const ValueKey('person-picker-search'));
         await tester.tap(find.byKey(const Key('assign-topic-change')));
@@ -706,30 +637,7 @@ void main() {
         final shell = (await tester.runAsync(() => _loadShell(api)))!;
         addTearDown(shell.dispose);
 
-        await tester.pumpWidget(
-          MaterialApp(
-            builder: (context, child) => DToaster(child: child!),
-            theme: AppTheme.light,
-            home: ShellScope(
-              controller: shell,
-              child: Scaffold(
-                body: Builder(
-                  builder: (context) => Column(
-                    children: [
-                      for (final section
-                          in PluginScope.of(context).registry.topicProperties(
-                            context,
-                            _site,
-                            shell.currentTopic!,
-                          ))
-                        ...section.values,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
+        await _pumpTopicProperties(tester, shell);
 
         await tester.tap(find.byKey(const Key('assign-topic-change')));
         await tester.pumpAndSettle();
@@ -789,30 +697,7 @@ void main() {
       final shell = (await tester.runAsync(() => _loadShell(api)))!;
       addTearDown(shell.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => DToaster(child: child!),
-          theme: AppTheme.light,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: Builder(
-                builder: (context) => Column(
-                  children: [
-                    for (final section
-                        in PluginScope.of(context).registry.topicProperties(
-                          context,
-                          _site,
-                          shell.currentTopic!,
-                        ))
-                      ...section.values,
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
+      await _pumpTopicProperties(tester, shell);
 
       await tester.tap(find.byKey(const Key('assign-topic-remove')));
       await tester.pumpAndSettle();
@@ -868,30 +753,7 @@ void main() {
       final shell = (await tester.runAsync(() => _loadShell(api)))!;
       addTearDown(shell.dispose);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: (context, child) => DToaster(child: child!),
-          theme: AppTheme.light,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: Builder(
-                builder: (context) => Column(
-                  children: [
-                    for (final section
-                        in PluginScope.of(context).registry.topicProperties(
-                          context,
-                          _site,
-                          shell.currentTopic!,
-                        ))
-                      ...section.values,
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
+      await _pumpTopicProperties(tester, shell);
 
       await tester.tap(find.byKey(const Key('assign-topic-remove')));
       await tester.pumpAndSettle();
@@ -1401,6 +1263,33 @@ void main() {
 
 AssignmentController _assignments(ShellController shell) =>
     shell.pluginSession.require(assignmentControllerService);
+
+Future<void> _pumpTopicProperties(
+  WidgetTester tester,
+  ShellController shell,
+) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      builder: (context, child) => DToaster(child: child!),
+      theme: AppTheme.light,
+      home: ShellScope(
+        controller: shell,
+        child: Scaffold(
+          body: Builder(
+            builder: (context) => Column(
+              children: [
+                for (final section in PluginScope.of(
+                  context,
+                ).registry.topicProperties(context, _site, shell.currentTopic!))
+                  ...section.values,
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 Future<ShellController> _loadListShell(
   FakeDiscourseApi api, {

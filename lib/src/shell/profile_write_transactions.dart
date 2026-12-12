@@ -4,6 +4,7 @@ import '../data/account_request_session.dart';
 import '../data/api_credentials.dart';
 import '../data/current_user_reconciler.dart';
 import '../data/site_lifecycle.dart';
+import '../data/write_credential.dart';
 import '../data/write_failure.dart';
 import '../foundation/retry_wait.dart';
 import '../foundation/site_scoped_state.dart';
@@ -154,26 +155,14 @@ final class ProfileWriteTransactions implements SiteScopedState {
   final DateTime Function() _clock;
   bool _disposed = false;
 
-  Future<({AccountRequestCredentials? request, WriteException? failure})>
-  _credentialForWrite(_ProfileAccount account, bool Function() owns) async {
-    try {
-      final request = await AccountRequestSession(
-        account.siteUrl,
-        account.lease,
-      ).credentials(_ProfileCredentials(credentials, owns));
-      return request.apiKey == null
-          ? (
-              request: null,
-              failure: const WriteException(WriteFailure.forbidden),
-            )
-          : (request: request, failure: null);
-    } catch (error) {
-      return (
-        request: null,
-        failure: const WriteException(WriteFailure.unreachable),
-      );
-    }
-  }
+  Future<WriteCredential> _credentialForWrite(
+    _ProfileAccount account,
+    bool Function() owns,
+  ) => readWriteCredential(
+    AccountRequestSession(account.siteUrl, account.lease),
+    _ProfileCredentials(credentials, owns),
+    withClientId: true,
+  );
 
   Future<String?> setStatus(
     String siteUrl, {
@@ -319,13 +308,14 @@ final class ProfileWriteTransactions implements SiteScopedState {
         _settlePresence(write, error: _presenceError(failure));
         return;
       }
-      await credential.request!.run(
+      final request = credential.request!;
+      await request.run(
         () => _updateHidePresence(
           siteUrl: siteUrl,
-          apiKey: credential.request!.apiKey!,
+          apiKey: credential.apiKey!,
           username: write.username,
           hidePresence: write.desired,
-          clientId: credential.request!.clientId,
+          clientId: request.clientId,
         ),
       );
       _settlePresence(write, confirmed: write.desired);
@@ -420,27 +410,27 @@ final class ProfileWriteTransactions implements SiteScopedState {
       if (credential.failure case final failure?) {
         return _ProfileStatusUnconfirmed(failure.message);
       }
-      final clientId = credential.request!.clientId;
-      if (intent case _SetProfileStatus(:final endsAt?)) {
-        if (!endsAt.isAfter(_clock())) {
-          return _ProfileStatusUnconfirmed(appL10n.chooseATimeInTheFuture);
-        }
+      if (intent case _SetProfileStatus(
+        :final endsAt?,
+      ) when !endsAt.isAfter(_clock())) {
+        return _ProfileStatusUnconfirmed(appL10n.chooseATimeInTheFuture);
       }
       if (!_ownsStatus(write)) return const _ProfileStatusUnconfirmed(null);
-      await credential.request!.run(
+      final request = credential.request!;
+      await request.run(
         () => switch (intent) {
           _SetProfileStatus() => _setUserStatus(
             siteUrl: siteUrl,
-            apiKey: credential.request!.apiKey!,
+            apiKey: credential.apiKey!,
             description: intent.description,
             emoji: intent.emoji,
             endsAt: intent.endsAt,
-            clientId: clientId,
+            clientId: request.clientId,
           ),
           _ClearProfileStatus() => _clearUserStatus(
             siteUrl: siteUrl,
-            apiKey: credential.request!.apiKey!,
-            clientId: clientId,
+            apiKey: credential.apiKey!,
+            clientId: request.clientId,
           ),
         },
       );

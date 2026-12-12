@@ -48,10 +48,10 @@ final class CakedaySettings {
   );
   static List<String> _emoji(Object? value, String fallback) =>
       List.unmodifiable(
-        (value is String ? value : fallback)
-            .split('|')
-            .map((v) => v.trim())
-            .where((v) => v.isNotEmpty),
+        jsonString(
+          value,
+          fallback: fallback,
+        ).split('|').map((v) => v.trim()).where((v) => v.isNotEmpty),
       );
 }
 
@@ -81,9 +81,12 @@ final class CakedayDate {
     final match = RegExp(
       r'^(\d{4})-(\d{1,2})-(\d{1,2})(.*)$',
     ).firstMatch(value);
-    if (match == null || (!timestamp && match[4]!.isNotEmpty)) return null;
-    if (match[4]!.isNotEmpty &&
-        (!match[4]!.startsWith('T') || DateTime.tryParse(value) == null)) {
+    if (match == null) return null;
+    final suffix = match[4]!;
+    if (suffix.isNotEmpty &&
+        (!timestamp ||
+            !suffix.startsWith('T') ||
+            DateTime.tryParse(value) == null)) {
       return null;
     }
     final y = int.parse(match[1]!),
@@ -255,14 +258,18 @@ final class CakedayMember {
     if (birthday == null && joined == null) {
       throw const FormatException('Invalid celebration date');
     }
+
+    String? optionalString(String key) {
+      final field = value[key];
+      return field is String ? field : null;
+    }
+
     return CakedayMember(
       id: id,
       username: username,
-      name: value['name'] is String ? value['name'] as String : null,
-      title: value['title'] is String ? value['title'] as String : null,
-      avatarTemplate: value['avatar_template'] is String
-          ? value['avatar_template'] as String
-          : null,
+      name: optionalString('name'),
+      title: optionalString('title'),
+      avatarTemplate: optionalString('avatar_template'),
       birthday: birthday,
       joined: joined,
     );

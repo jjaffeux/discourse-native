@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../../models/composer_upload.dart';
+import '../component_edit_range.dart';
 import '../controller.dart';
 import 'document_body_range.dart';
 import 'gallery_source.dart';
@@ -291,20 +292,11 @@ class ComposerDocumentBodyController extends ComposerController {
 }
 
 TextEditingValue _replaceBodyValue(TextEditingValue before, String after) {
-  var start = 0;
-  var oldEnd = before.text.length;
-  var newEnd = after.length;
-  while (start < oldEnd &&
-      start < newEnd &&
-      before.text[start] == after[start]) {
-    start++;
-  }
-  while (oldEnd > start &&
-      newEnd > start &&
-      before.text[oldEnd - 1] == after[newEnd - 1]) {
-    oldEnd--;
-    newEnd--;
-  }
+  final TextRange(:start, end: oldEnd) = composerChangedTextRange(
+    before.text,
+    after,
+  );
+  final newEnd = oldEnd + after.length - before.text.length;
   int move(int offset) => offset < start
       ? offset
       : offset <= oldEnd

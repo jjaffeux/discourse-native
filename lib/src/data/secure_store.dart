@@ -227,13 +227,8 @@ class SecureStore {
     }
   }
 
-  /// Reads a site's key once per storage owner and coalesces the initial lookup.
-  ///
-  /// API calls ask for credentials independently, often several at launch.
-  /// Persistent storage is an I/O boundary, not an in-memory map, so keeping the
-  /// stable result here avoids paying for the same platform round trip before
-  /// every request. Replacement stores share this state, so their writes and
-  /// deletes invalidate cached or pending reads synchronously too.
+  /// Stores with the same owner share cached and pending reads. A write or
+  /// deletion in any of them invalidates both synchronously.
   Future<String?> readApiKey(String siteUrl) async {
     if (_apiKeys.containsKey(siteUrl)) return _apiKeys[siteUrl];
 
@@ -249,11 +244,11 @@ class SecureStore {
       final String? key;
       try {
         key = await pending;
-      } catch (error, stackTrace) {
+      } catch (_) {
         if (!identical(_apiKeyVersions[siteUrl], version)) {
           return _readApiKeyAfterCurrentMutation(siteUrl);
         }
-        Error.throwWithStackTrace(error, stackTrace);
+        rethrow;
       }
       if (!identical(_apiKeyVersions[siteUrl], version)) {
         return _readApiKeyAfterCurrentMutation(siteUrl);
@@ -264,21 +259,18 @@ class SecureStore {
     final version = _apiKeyVersions.putIfAbsent(siteUrl, Object.new);
     final request = _storage.read(_apiKeyEntry(siteUrl));
     _apiKeyRequests[siteUrl] = request;
+    bool current() =>
+        identical(_apiKeyVersions[siteUrl], version) &&
+        identical(_apiKeyRequests[siteUrl], request);
     try {
       final String? key;
       try {
         key = await request;
-      } catch (error, stackTrace) {
-        if (!identical(_apiKeyVersions[siteUrl], version) ||
-            !identical(_apiKeyRequests[siteUrl], request)) {
-          return await _readApiKeyAfterCurrentMutation(siteUrl);
-        }
-        Error.throwWithStackTrace(error, stackTrace);
+      } catch (_) {
+        if (!current()) return await _readApiKeyAfterCurrentMutation(siteUrl);
+        rethrow;
       }
-      if (!identical(_apiKeyVersions[siteUrl], version) ||
-          !identical(_apiKeyRequests[siteUrl], request)) {
-        return await _readApiKeyAfterCurrentMutation(siteUrl);
-      }
+      if (!current()) return await _readApiKeyAfterCurrentMutation(siteUrl);
       _apiKeys[siteUrl] = key;
       return key;
     } finally {
@@ -294,53 +286,28 @@ class SecureStore {
     return readApiKey(siteUrl);
   }
 
-  /// A read that joins a mutation waits for it to settle, whatever its
-  /// outcome. The mutation's own caller is told of its failure; a read
-  /// answers from what storage holds once it is over.
-  static Future<void> _settled(Future<void> mutation) async {
+  /// Only the mutation's caller receives its failure. Later reads check
+  /// storage and later writes can still repair it.
+  static Future<void> _settled(Future<void>? mutation) async {
+    if (mutation == null) return;
     try {
       await mutation;
     } catch (_) {}
   }
 
-  Future<void> writeApiKey(String siteUrl, String key) async {
-    final version = Object();
-    _apiKeyVersions[siteUrl] = version;
-    _apiKeys.remove(siteUrl);
-    final _ = _apiKeyRequests.remove(siteUrl);
-    final previous = _apiKeyMutations[siteUrl];
-    final mutation = _writeApiKeyAfter(previous, siteUrl, key, version);
-    _apiKeyMutations[siteUrl] = mutation;
-    try {
-      await mutation;
-    } finally {
-      if (identical(_apiKeyMutations[siteUrl], mutation)) {
-        final _ = _apiKeyMutations.remove(siteUrl);
-      }
-    }
-  }
-
-  Future<void> _writeApiKeyAfter(
-    Future<void>? previous,
-    String siteUrl,
-    String key,
-    Object version,
-  ) async {
-    await _ignorePreviousFailure(previous);
-    await _storage.write(_apiKeyEntry(siteUrl), key);
-    if (identical(_apiKeyVersions[siteUrl], version)) {
-      _apiKeys[siteUrl] = key;
-    }
-  }
+  Future<void> writeApiKey(String siteUrl, String key) =>
+      _mutateApiKey(siteUrl, key);
 
   /// Distributed Apple builds also persist a migration tombstone.
-  Future<void> deleteApiKey(String siteUrl) async {
+  Future<void> deleteApiKey(String siteUrl) => _mutateApiKey(siteUrl, null);
+
+  Future<void> _mutateApiKey(String siteUrl, String? key) async {
     final version = Object();
     _apiKeyVersions[siteUrl] = version;
     _apiKeys.remove(siteUrl);
     final _ = _apiKeyRequests.remove(siteUrl);
     final previous = _apiKeyMutations[siteUrl];
-    final mutation = _deleteApiKeyAfter(previous, siteUrl, version);
+    final mutation = _persistApiKeyAfter(previous, siteUrl, key, version);
     _apiKeyMutations[siteUrl] = mutation;
     try {
       await mutation;
@@ -351,24 +318,20 @@ class SecureStore {
     }
   }
 
-  Future<void> _deleteApiKeyAfter(
+  Future<void> _persistApiKeyAfter(
     Future<void>? previous,
     String siteUrl,
+    String? key,
     Object version,
   ) async {
-    await _ignorePreviousFailure(previous);
-    await _storage.delete(_apiKeyEntry(siteUrl));
-    if (identical(_apiKeyVersions[siteUrl], version)) {
-      _apiKeys[siteUrl] = null;
+    await _settled(previous);
+    if (key == null) {
+      await _storage.delete(_apiKeyEntry(siteUrl));
+    } else {
+      await _storage.write(_apiKeyEntry(siteUrl), key);
     }
-  }
-
-  static Future<void> _ignorePreviousFailure(Future<void>? previous) async {
-    if (previous == null) return;
-    try {
-      await previous;
-    } catch (_) {
-      // A newer credential operation must still get a chance to repair state.
+    if (identical(_apiKeyVersions[siteUrl], version)) {
+      _apiKeys[siteUrl] = key;
     }
   }
 

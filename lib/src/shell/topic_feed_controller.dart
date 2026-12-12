@@ -1070,26 +1070,9 @@ final class TopicFeedController extends FrameSafeNotifier
           );
         }
       });
-    } on SiteLookupException catch (error) {
-      if (publishAfter != null) await publishAfter;
-      // The failure is drawn over whatever the last launch kept, so that
-      // answer has to land first.
-      if (hydration != null) await hydration;
-      if (!requestIsCurrent()) return;
-
-      _commit(lease, () {
-        if (!requestIsCurrent()) return;
-        incoming?.restore(destinationId, announced);
-        final held = session.feed ?? existing ?? const TopicFeed();
-        session.feed = held.withError(
-          error.failure == SiteLookupFailure.notDiscourse
-              ? appL10n.notAllowedTryReconnectingTo((instance.host).toString())
-              : appL10n.couldnTReach((instance.host).toString()),
-        );
-        notifySafely();
-      });
     } catch (error) {
       if (publishAfter != null) await publishAfter;
+      // Show the error over any rows restored from the previous launch.
       if (hydration != null) await hydration;
       if (!requestIsCurrent()) return;
 
@@ -1097,9 +1080,13 @@ final class TopicFeedController extends FrameSafeNotifier
         if (!requestIsCurrent()) return;
         incoming?.restore(destinationId, announced);
         final held = session.feed ?? existing ?? const TopicFeed();
-        session.feed = held.withError(
-          appL10n.couldnTLoadTopicfeedcontroller((instance.host).toString()),
-        );
+        final host = instance.host;
+        session.feed = held.withError(switch (error) {
+          SiteLookupException(failure: SiteLookupFailure.notDiscourse) =>
+            appL10n.notAllowedTryReconnectingTo(host),
+          SiteLookupException() => appL10n.couldnTReach(host),
+          _ => appL10n.couldnTLoadTopicfeedcontroller(host),
+        });
         notifySafely();
       });
     }

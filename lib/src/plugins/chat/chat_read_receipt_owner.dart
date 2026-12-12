@@ -260,8 +260,6 @@ final class ChatReadReceiptOwner {
           _retries._failed(siteUrl, target, receipt);
           continue;
         }
-        final clientId = credentials.clientId;
-        if (!receipt.lease.isCurrent || !ownsRequest()) continue;
         if (target.threadId == null) {
           await credentials.run(
             () => _api.markChatChannelRead(
@@ -269,7 +267,7 @@ final class ChatReadReceiptOwner {
               apiKey: apiKey,
               channelId: target.channelId,
               messageId: receipt.messageId,
-              clientId: clientId,
+              clientId: credentials.clientId,
             ),
           );
         } else {
@@ -280,7 +278,7 @@ final class ChatReadReceiptOwner {
               channelId: target.channelId,
               threadId: target.threadId!,
               messageId: receipt.messageId,
-              clientId: clientId,
+              clientId: credentials.clientId,
             ),
           );
         }

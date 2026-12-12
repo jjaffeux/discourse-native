@@ -6,6 +6,18 @@ const int maximumDiscourseSearchTermLength = 2048;
 const int maximumDiscourseHashtagsPerRequest = 20;
 const List<String> defaultDiscourseHashtagOrder = ['category', 'tag'];
 
+void validateAutocompleteRequest(String term, int limit, int maximumResults) {
+  if (term.length > maximumDiscourseSearchTermLength) {
+    throw ArgumentError(
+      'Autocomplete terms must be at most '
+      '$maximumDiscourseSearchTermLength characters.',
+    );
+  }
+  if (limit < 1 || limit > maximumResults) {
+    throw RangeError.range(limit, 1, maximumResults, 'limit');
+  }
+}
+
 abstract interface class ShellSearchApi {
   Future<SearchResults> searchPosts({
     required String siteUrl,

@@ -36,17 +36,21 @@ final class SiteLifecycle {
     for (final lease in leases) {
       lease._retired = true;
     }
-    (Object, StackTrace)? firstFailure;
-    for (final lease in leases) {
-      try {
-        lease._retire();
-      } catch (error, stackTrace) {
-        firstFailure ??= (error, stackTrace);
-      }
+    _retireEach(leases, (lease) => lease._retire());
+  }
+}
+
+void _retireEach<T>(Iterable<T> items, void Function(T) retire) {
+  (Object, StackTrace)? firstFailure;
+  for (final item in items) {
+    try {
+      retire(item);
+    } catch (error, stackTrace) {
+      firstFailure ??= (error, stackTrace);
     }
-    if (firstFailure case final failure?) {
-      Error.throwWithStackTrace(failure.$1, failure.$2);
-    }
+  }
+  if (firstFailure case (final error, final stackTrace)) {
+    Error.throwWithStackTrace(error, stackTrace);
   }
 }
 
@@ -59,19 +63,9 @@ final class SiteLease {
 
   void _retire() {
     _retired = true;
-    final observers = _observers.toList();
-    (Object, StackTrace)? firstFailure;
-    for (final observer in observers) {
-      if (!_observers.remove(observer)) continue;
-      try {
-        observer();
-      } catch (error, stackTrace) {
-        firstFailure ??= (error, stackTrace);
-      }
-    }
-    if (firstFailure case final failure?) {
-      Error.throwWithStackTrace(failure.$1, failure.$2);
-    }
+    _retireEach(_observers.toList(), (observer) {
+      if (_observers.remove(observer)) observer();
+    });
   }
 
   bool get isCurrent => !_retired;

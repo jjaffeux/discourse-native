@@ -19,6 +19,10 @@ double contrastRatio(Color a, Color b) {
   return (math.max(x, y) + .05) / (math.min(x, y) + .05);
 }
 
+/// Contrast after compositing a possibly translucent foreground.
+double paintedContrast(Color foreground, Color background) =>
+    contrastRatio(Color.alphaBlend(foreground, background), background);
+
 /// [share] of [color] mixed into [base].
 Color mixInto(Color base, Color color, double share) =>
     Color.lerp(base, color, share)!;

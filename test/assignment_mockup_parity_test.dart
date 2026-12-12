@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/models/content_route.dart';
@@ -20,13 +19,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/bundled_plugins.dart';
 import 'support/fakes.dart';
+import 'support/view_capture.dart';
 
-const _renderDir = 'ASSIGNMENT_RENDER_DIR';
+final _captureDirectory = Platform.environment['ASSIGNMENT_RENDER_DIR'];
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(() async {
-    if (Platform.environment[_renderDir] == null) return;
+    if (_captureDirectory == null) return;
     final fonts =
         jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
     for (final entry in fonts.cast<Map<String, dynamic>>()) {
@@ -212,22 +212,5 @@ Future<void> _pumpTopic(
   await tester.pumpAndSettle();
 }
 
-Future<void> _capture(WidgetTester tester, String name) async {
-  final path = Platform.environment[_renderDir];
-  if (path == null) return;
-  await tester.runAsync(() async {
-    final view = tester.binding.renderViews.first;
-    final builder = ui.SceneBuilder();
-    view.debugLayer!.addToScene(builder);
-    final scene = builder.build();
-    final image = await scene.toImage(
-      view.size.width.round(),
-      view.size.height.round(),
-    );
-    scene.dispose();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    await Directory(path).create(recursive: true);
-    await File('$path/$name.png').writeAsBytes(bytes!.buffer.asUint8List());
-    image.dispose();
-  });
-}
+Future<void> _capture(WidgetTester tester, String name) =>
+    captureTestView(tester, name, directory: _captureDirectory);

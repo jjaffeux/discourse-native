@@ -2227,8 +2227,7 @@ class ComposerController extends ChangeNotifier
   }
 
   Future<void> finishDraftSaves() async {
-    final shouldFlush =
-        (_draftTimer?.isActive ?? false) || _queuedDraft != null;
+    final shouldFlush = draftPending;
     _draftTimer?.cancel();
     if (shouldFlush) {
       await _enqueueDraft();
@@ -2280,19 +2279,17 @@ class ComposerController extends ChangeNotifier
 
     _draftTimer?.cancel();
     _lastDraftSaveAt = _now();
-    _queuedDraft = _PendingDraft(
+    final pending = _PendingDraft(
       target: _target,
       draft: draft,
       revision: _draftRevision,
     );
+    _queuedDraft = pending;
 
     final running = _draftSaveTask;
     if (running != null) {
       final stage = onStageDraft;
-      final pending = _queuedDraft;
-      if (stage != null && pending != null) {
-        unawaited(_stageDraft(stage, pending));
-      }
+      if (stage != null) unawaited(_stageDraft(stage, pending));
       return running;
     }
 
@@ -2345,14 +2342,9 @@ class ComposerController extends ChangeNotifier
         });
       } catch (error) {
         _updateDraftOutcome(() {
-          if (!_disposed && request.isCurrent()) {
-            // DraftStore reports the original storage exception before
-            // wrapping it. Reporting that wrapper here would both duplicate
-            // the failure and risk retaining a nested cause supplied by
-            // another backend.
-
-            _localDraftFailed = error is DraftWriteException;
-          }
+          if (_disposed || !request.isCurrent()) return;
+          // DraftStore already reports the underlying storage failure.
+          _localDraftFailed = error is DraftWriteException;
         });
       }
       return;

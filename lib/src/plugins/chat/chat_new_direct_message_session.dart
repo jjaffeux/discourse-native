@@ -189,15 +189,15 @@ final class ChatNewDirectMessageSession extends ChangeNotifier {
       _addMember(item);
       return null;
     }
-    if (item case ChatDirectMessageGroup()) {
-      _startGroup(revision, initialGroup: item);
-      return null;
+    switch (item) {
+      case ChatDirectMessageGroup():
+        _startGroup(revision, initialGroup: item);
+        return null;
+      case ChatDirectMessageChannel(:final channel):
+        return ChatNewConversationDestination._(channel.id, _revision, null);
+      case ChatDirectMessageUser(:final username):
+        return _open(_OpeningAttempt(usernames: [username], upsert: true));
     }
-    if (item case ChatDirectMessageChannel(:final channel)) {
-      return ChatNewConversationDestination._(channel.id, _revision, null);
-    }
-    final user = item as ChatDirectMessageUser;
-    return _open(_OpeningAttempt(usernames: [user.username], upsert: true));
   }
 
   bool startGroup(int revision) => _startGroup(revision);

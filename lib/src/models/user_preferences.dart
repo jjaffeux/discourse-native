@@ -189,9 +189,9 @@ final class UserPreferences {
         _replyNotificationLevels,
         fallback.notificationLevelWhenReplying,
       ),
-      bookmarkAutoDeletePreference: _bookmarkPreference(
-        options,
-        fallback.bookmarkAutoDeletePreference,
+      bookmarkAutoDeletePreference: BookmarkAutoDeletePreference.read(
+        options['bookmark_auto_delete_preference'],
+        fallback: fallback.bookmarkAutoDeletePreference,
       ),
       pluginValues: Map.unmodifiable(pluginValues ?? fallback.pluginValues),
       canEdit: _boolean(json, 'can_edit', fallback.canEdit),
@@ -582,7 +582,7 @@ final class UserPreferences {
 }
 
 String _string(Map<String, dynamic> json, String key, String fallback) =>
-    json[key] is String ? jsonString(json[key]) : fallback;
+    jsonString(json[key], fallback: fallback);
 
 /// The names or addresses under [key], without blanks or repeats. An absent or
 /// malformed list keeps [fallback], as a write's answer may leave it out.
@@ -591,17 +591,17 @@ List<String> _names(
   String key,
   List<String> fallback,
 ) {
-  if (json[key] is! List) return fallback;
-  final seen = <String>{};
-  return List.unmodifiable([
-    for (final value in jsonArray(json[key]))
-      if (value is String && value.trim().isNotEmpty && seen.add(value.trim()))
-        value.trim(),
-  ]);
+  final names = json[key];
+  if (names is! List) return fallback;
+  return List.unmodifiable(<String>{
+    for (final value in names) ?jsonText(value),
+  });
 }
 
-bool _boolean(Map<String, dynamic> json, String key, bool fallback) =>
-    json[key] is bool ? json[key] as bool : fallback;
+bool _boolean(Map<String, dynamic> json, String key, bool fallback) {
+  final value = json[key];
+  return value is bool ? value : fallback;
+}
 
 int _allowedInt(
   Map<String, dynamic> json,
@@ -611,15 +611,4 @@ int _allowedInt(
 ) {
   final value = jsonIntOrNull(json[key]);
   return value != null && allowed.contains(value) ? value : fallback;
-}
-
-BookmarkAutoDeletePreference _bookmarkPreference(
-  Map<String, dynamic> options,
-  BookmarkAutoDeletePreference fallback,
-) {
-  final value = jsonIntOrNull(options['bookmark_auto_delete_preference']);
-  for (final preference in BookmarkAutoDeletePreference.values) {
-    if (preference.wireValue == value) return preference;
-  }
-  return fallback;
 }

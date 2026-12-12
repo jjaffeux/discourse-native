@@ -463,9 +463,12 @@ class _ActionsExample extends StatefulWidget {
 
 class _ActionsExampleState extends State<_ActionsExample> {
   var copied = false;
-  var liked = false;
-  var disliked = false;
+  bool? helpful;
   var delivery = DMessageDeliveryState.failed;
+
+  void _toggleFeedback(bool value) {
+    setState(() => helpful = helpful == value ? null : value);
+  }
 
   @override
   Widget build(BuildContext context) => _Conversation(
@@ -496,28 +499,16 @@ class _ActionsExampleState extends State<_ActionsExample> {
                     size: DButtonSize.small,
                   ),
                   DButton.iconOnly(
-                    icon: DIcon(
-                      liked ? DNativeIcons.thumbsUp : DNativeIcons.thumbsUp,
-                    ),
+                    icon: const DIcon(DNativeIcons.thumbsUp),
                     tooltip: 'Like',
-                    onPressed: () => setState(() {
-                      liked = !liked;
-                      if (liked) disliked = false;
-                    }),
+                    onPressed: () => _toggleFeedback(true),
                     variant: DButtonVariant.ghost,
                     size: DButtonSize.small,
                   ),
                   DButton.iconOnly(
-                    icon: DIcon(
-                      disliked
-                          ? DNativeIcons.thumbsDown
-                          : DNativeIcons.thumbsDown,
-                    ),
+                    icon: const DIcon(DNativeIcons.thumbsDown),
                     tooltip: 'Dislike',
-                    onPressed: () => setState(() {
-                      disliked = !disliked;
-                      if (disliked) liked = false;
-                    }),
+                    onPressed: () => _toggleFeedback(false),
                     variant: DButtonVariant.ghost,
                     size: DButtonSize.small,
                   ),
@@ -563,14 +554,11 @@ class _ActionsExampleState extends State<_ActionsExample> {
         copied ? 'Message copied' : 'Copy has not run',
         key: const ValueKey('message-action-result'),
       ),
-      Text(
-        liked
-            ? 'Helpful feedback selected'
-            : disliked
-            ? 'Not helpful feedback selected'
-            : 'No feedback selected',
-        key: const ValueKey('message-feedback-result'),
-      ),
+      Text(switch (helpful) {
+        true => 'Helpful feedback selected',
+        false => 'Not helpful feedback selected',
+        null => 'No feedback selected',
+      }, key: const ValueKey('message-feedback-result')),
     ],
   );
 }

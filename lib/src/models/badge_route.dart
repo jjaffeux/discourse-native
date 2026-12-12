@@ -33,9 +33,9 @@ final class BadgeRoute {
   ).toString();
 
   Map<String, Object?> toJson() => {
-    if (badgeId != null) 'badge_id': badgeId,
-    if (slug != null) 'slug': slug,
-    if (username != null) 'username': username,
+    'badge_id': ?badgeId,
+    'slug': ?slug,
+    'username': ?username,
   };
 
   factory BadgeRoute.fromJson(Map<String, dynamic> json) {
@@ -45,17 +45,11 @@ final class BadgeRoute {
     if (id == null && slug == null && username == null) {
       return const BadgeRoute.directory();
     }
-    if (id is! int ||
-        (slug != null && slug is! String) ||
-        (username != null && username is! String)) {
+    if (id is! int || slug is! String? || username is! String?) {
       throw FormatException(appL10n.invalidBadgeRoute);
     }
     try {
-      return BadgeRoute.detail(
-        id,
-        slug: slug as String?,
-        username: username as String?,
-      );
+      return BadgeRoute.detail(id, slug: slug, username: username);
     } on ArgumentError {
       throw FormatException(appL10n.invalidBadgeRoute);
     }

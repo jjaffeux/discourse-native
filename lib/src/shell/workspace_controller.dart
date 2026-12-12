@@ -335,6 +335,26 @@ final class _WorkspaceController {
     }
   }
 
+  List<ContentRoute> _stackFromSource(ForumTab source, ContentRoute route) => [
+    ...source.contentStack
+        .where(
+          (item) =>
+              !item.sameDestinationAs(route) &&
+              (!route.isTopic || !item.isTopic),
+        )
+        .take(ForumTab.maximumContentRoutes - 1),
+    route,
+  ];
+
+  int _panelInsertionIndex(List<ForumTab> tabs, ForumPanel panel, int? index) {
+    final panelTabs = tabs.where((tab) => tab.panel == panel).toList();
+    if (panelTabs.isEmpty) return tabs.length;
+    final offset = (index ?? panelTabs.length).clamp(0, panelTabs.length);
+    return offset == panelTabs.length
+        ? tabs.indexOf(panelTabs.last) + 1
+        : tabs.indexOf(panelTabs[offset]);
+  }
+
   TabOpenResult openContentInNewTab(
     ContentRoute route, {
     String? siteUrl,
@@ -354,46 +374,29 @@ final class _WorkspaceController {
     if (workspace.tabs.length >= ForumWorkspace.maximumTabs) {
       return TabOpenResult.limitReached;
     }
-    final root = _newDefaultTab();
+    final id = _nextTabId();
     final targetPanel = panel ?? workspace.activeTab.panel;
-    final tab =
-        (source != null
-                ? ForumTab(
-                    id: root.id,
-                    rootDestinationId: source.rootDestinationId,
-                    contentStack: [
-                      ...source.contentStack
-                          .where(
-                            (item) =>
-                                !item.sameDestinationAs(route) &&
-                                (!route.isTopic || !item.isTopic),
-                          )
-                          .take(ForumTab.maximumContentRoutes - 1),
-                      route,
-                    ],
-                    readsBesideSource: targetPanel != source.panel,
-                  )
-                : root.copyWith(
-                    rootDestinationId: rootDestinationId ?? route.id,
-                    contentStack: [route],
-                  ))
-            .copyWith(panel: targetPanel, rootDestinationId: rootDestinationId);
+    final tab = source == null
+        ? ForumTab(
+            id: id,
+            panel: targetPanel,
+            rootDestinationId: rootDestinationId ?? route.id,
+            contentStack: [route],
+          )
+        : ForumTab(
+            id: id,
+            panel: targetPanel,
+            rootDestinationId: source.rootDestinationId,
+            contentStack: _stackFromSource(source, route),
+            readsBesideSource: targetPanel != source.panel,
+          ).copyWith(rootDestinationId: rootDestinationId);
     final activate = select ?? _shell.desktopTopicTabs;
     _pendingHomepageTabs.remove(tab.id);
     final tabs = [...workspace.tabs];
     if (index == null) {
       tabs.add(tab);
     } else {
-      final destinationTabs = tabs
-          .where((item) => item.panel == tab.panel)
-          .toList();
-      final position = index.clamp(0, destinationTabs.length);
-      final insertion = position < destinationTabs.length
-          ? tabs.indexOf(destinationTabs[position])
-          : destinationTabs.isEmpty
-          ? tabs.length
-          : tabs.indexOf(destinationTabs.last) + 1;
-      tabs.insert(insertion, tab);
+      tabs.insert(_panelInsertionIndex(tabs, targetPanel, index), tab);
     }
     put(workspace.copyWith(tabs: tabs, activeTabId: activate ? tab.id : null));
     onOpened?.call(tab);
@@ -429,7 +432,6 @@ final class _WorkspaceController {
         source.id != _shell.activeTabId) {
       final anchors = Map<String, ForumTabAnchor>.of(source.anchors);
       if (resetScrollPosition) anchors.remove(route.id);
-      _pendingHomepageTabs.remove(source.id);
       navigateTab(
         instance.url,
         source.copyWith(anchors: anchors).push(route),
@@ -468,16 +470,7 @@ final class _WorkspaceController {
     final target = selected
         .navigate(
           rootDestinationId: source.rootDestinationId,
-          contentStack: [
-            ...source.contentStack
-                .where(
-                  (item) =>
-                      !item.sameDestinationAs(route) &&
-                      (!route.isTopic || !item.isTopic),
-                )
-                .take(ForumTab.maximumContentRoutes - 1),
-            route,
-          ],
+          contentStack: _stackFromSource(source, route),
         )
         .copyWith(readsBesideSource: true);
     final updated = resetScrollPosition
@@ -613,16 +606,7 @@ final class _WorkspaceController {
       return;
     }
     final tabs = [...workspace.tabs]..removeWhere((item) => item.id == id);
-    final destinationTabs = tabs.where((item) => item.panel == panel).toList();
-    final offset = (index ?? destinationTabs.length).clamp(
-      0,
-      destinationTabs.length,
-    );
-    final insertion = offset < destinationTabs.length
-        ? tabs.indexOf(destinationTabs[offset])
-        : destinationTabs.isEmpty
-        ? tabs.length
-        : tabs.indexOf(destinationTabs.last) + 1;
+    final insertion = _panelInsertionIndex(tabs, panel, index);
     tabs.insert(insertion, tab.copyWith(panel: panel));
     if (sourceWillBeEmpty) {
       tabs.add(_newDefaultTab().copyWith(panel: tab.panel));

@@ -557,15 +557,9 @@ final class DiscourseTransport {
     if (response.statusCode >= 200 && response.statusCode < 300) return decoded;
 
     final errors = [
-      for (final error in jsonArray(decoded['errors']))
-        if (error is String && error.trim().isNotEmpty) error.trim(),
-      // Some plugin controllers, including discourse-assign, return a single
-      // localized business-rule refusal under `error` rather than core's
-      // usual `errors` array. Preserve it at the shared boundary so callers
-      // can show what the site actually refused.
-      if (jsonText(decoded['error'])?.trim() case final error?
-          when error.isNotEmpty)
-        error,
+      for (final value in jsonArray(decoded['errors'])) ?jsonText(value),
+      // Some plugins return a single localized error.
+      ?jsonText(decoded['error']),
     ];
 
     throw WriteException(
@@ -601,7 +595,7 @@ final class DiscourseTransport {
   /// not another transport failure, so writes fall back to an empty object.
   static Map<String, dynamic> decodeObjectOrEmpty(String body) {
     try {
-      return jsonDecode(body) as Map<String, dynamic>;
+      return jsonObject(jsonDecode(body));
     } catch (_) {
       return const {};
     }

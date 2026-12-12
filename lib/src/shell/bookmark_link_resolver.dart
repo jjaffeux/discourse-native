@@ -35,17 +35,19 @@ final class BookmarkLinkResolver {
   final DiscourseInstance? Function(Uri) servingForum;
   final Iterable<PluginBookmarkLinkResolver> Function() pluginResolvers;
 
-  /// Builds a topic-list action without waiting for the topic request.
-  BookmarkLinkAction? cachedTopicBookmarkLink(String url) {
+  String? _connectedSiteUrl(String url) {
     final target = Uri.tryParse(url);
-    if (target == null || !{'http', 'https'}.contains(target.scheme)) {
+    if (target == null || !const {'http', 'https'}.contains(target.scheme)) {
       return null;
     }
     final instance = servingForum(target);
-    if (instance == null || !instance.isConnected || instance.user == null) {
-      return null;
-    }
-    final siteUrl = instance.url;
+    return instance != null && instance.isConnected ? instance.url : null;
+  }
+
+  /// Builds a topic-list action without waiting for the topic request.
+  BookmarkLinkAction? cachedTopicBookmarkLink(String url) {
+    final siteUrl = _connectedSiteUrl(url);
+    if (siteUrl == null) return null;
     final link = TopicLink.parse(url, siteUrl: siteUrl);
     if (link == null || link.postNumber != null) return null;
     final account = bookmarks.forSite(siteUrl);
@@ -122,15 +124,8 @@ final class BookmarkLinkResolver {
     String url, {
     Bookmark? targetBookmark,
   }) async {
-    final target = Uri.tryParse(url);
-    if (target == null || !{'http', 'https'}.contains(target.scheme)) {
-      return null;
-    }
-    final instance = servingForum(target);
-    if (instance == null || !instance.isConnected || instance.user == null) {
-      return null;
-    }
-    final siteUrl = instance.url;
+    final siteUrl = _connectedSiteUrl(url);
+    if (siteUrl == null) return null;
     try {
       final account = bookmarks.forSite(siteUrl);
       final lease = account.lease;
@@ -143,8 +138,9 @@ final class BookmarkLinkResolver {
         }
         return null;
       }
-      if (targetBookmark?.bookmarkableType != null &&
-          targetBookmark!.coreTargetType == null) {
+      if (targetBookmark != null &&
+          targetBookmark.bookmarkableType != null &&
+          targetBookmark.coreTargetType == null) {
         return null;
       }
       final bookmarkCurrent = account.guard(link.topicId);
@@ -179,32 +175,30 @@ final class BookmarkLinkResolver {
       final topicTarget =
           target?.coreTargetType == BookmarkTargetType.topic ||
           (target == null && link.postNumber == null);
-      final post = topicTarget
-          ? null
-          : payload.posts
-                .where(
-                  (post) => target?.bookmarkableId != null
-                      ? post.id == target!.bookmarkableId
-                      : link.postNumber == TopicLink.lastPostNumber
-                      ? post.id == payload.detail.stream.lastOrNull
-                      : post.postNumber == link.postNumber,
-                )
-                .firstOrNull;
-      if (!topicTarget && (post == null || post.isDeleted || post.hidden)) {
-        return null;
+      final bookmarkableId = target?.bookmarkableId;
+      final BookmarkTargetType type;
+      final int targetId;
+      final Bookmark? bookmark;
+      if (topicTarget) {
+        if (bookmarkableId != null && bookmarkableId != link.topicId) {
+          return null;
+        }
+        type = BookmarkTargetType.topic;
+        targetId = link.topicId;
+        bookmark = payload.detail.topicBookmark;
+      } else {
+        final post = payload.posts.where((post) {
+          if (bookmarkableId != null) return post.id == bookmarkableId;
+          if (link.postNumber == TopicLink.lastPostNumber) {
+            return post.id == payload.detail.stream.lastOrNull;
+          }
+          return post.postNumber == link.postNumber;
+        }).firstOrNull;
+        if (post == null || post.isDeleted || post.hidden) return null;
+        type = BookmarkTargetType.post;
+        targetId = post.id;
+        bookmark = post.bookmark;
       }
-      if (topicTarget &&
-          target?.bookmarkableId != null &&
-          target!.bookmarkableId != link.topicId) {
-        return null;
-      }
-      final type = topicTarget
-          ? BookmarkTargetType.topic
-          : BookmarkTargetType.post;
-      final targetId = topicTarget ? link.topicId : post!.id;
-      final bookmark = topicTarget
-          ? payload.detail.topicBookmark
-          : post!.bookmark;
       if (account.bookmarkWriteInFlight(
         topicId: link.topicId,
         targetType: type,

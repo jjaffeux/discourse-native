@@ -16,6 +16,24 @@ final class PostVotingWriteState {
     this.originalDirection,
     this.optimistic = false,
   });
+
+  factory PostVotingWriteState._failed(
+    Object error, {
+    required bool sent,
+    bool accepted = false,
+  }) {
+    final refused =
+        error is WriteException &&
+        (error.notSent || error.failure != WriteFailure.unreachable);
+    final uncertain = accepted || (sent && !refused);
+    return PostVotingWriteState(
+      phase: uncertain
+          ? PostVotingWritePhase.uncertain
+          : PostVotingWritePhase.idle,
+      error: error,
+    );
+  }
+
   final PostVotingWritePhase phase;
   final Object? error;
   final PostVoteDirection? desiredDirection;
@@ -121,6 +139,14 @@ final class PostVotingActions extends FrameSafeNotifier {
       lease.isCurrent &&
       identical(_runs[(target, comment)], run);
 
+  static PluginRequestCredentials _requireCredentials(
+    PluginWriteCredential write,
+  ) {
+    if (write.failure case final failure?) throw failure;
+    return write.credentials ??
+        (throw const WriteException(WriteFailure.forbidden));
+  }
+
   Future<bool> reconcilePost(PluginTopicReader reader, int postId) async {
     if (!available(reader)) return false;
     final number = reader.post(postId)?.postNumber;
@@ -199,22 +225,20 @@ final class PostVotingActions extends FrameSafeNotifier {
       if (!_current(reader, lease, target, run)) return null;
       final write = await requests.writeCredentialFor(target.site);
       if (!_current(reader, lease, target, run)) return null;
-      if (write.failure != null || write.credentials == null) {
-        throw write.failure ?? const WriteException(WriteFailure.forbidden);
-      }
+      final credentials = _requireCredentials(write);
       sent = true;
       if (desired == null) {
         await api.undoPostVote(
           siteUrl: target.site,
           postId: id,
-          credentials: write.credentials!,
+          credentials: credentials,
         );
       } else {
         await api.votePost(
           siteUrl: target.site,
           postId: id,
           direction: desired,
-          credentials: write.credentials!,
+          credentials: credentials,
         );
       }
       if (!_current(reader, lease, target, run)) return null;
@@ -232,28 +256,16 @@ final class PostVotingActions extends FrameSafeNotifier {
       return null;
     } catch (error) {
       if (!_current(reader, lease, target, run)) return null;
-      final uncertain =
-          sent &&
-          !(error is WriteException &&
-              (error.notSent || error.failure != WriteFailure.unreachable));
-      _set(
-        target,
-        PostVotingWriteState(
-          phase: uncertain
-              ? PostVotingWritePhase.uncertain
-              : PostVotingWritePhase.idle,
-          error: error,
-        ),
-      );
+      final failure = PostVotingWriteState._failed(error, sent: sent);
+      _set(target, failure);
       releaseLane();
-      if (!uncertain) {
-        try {
-          await reconcilePost(reader, id);
-        } catch (_) {
-          /* Keep the original refusal. */
-        }
+      if (failure.uncertain) return appL10n.postVotingUncertain;
+      try {
+        await reconcilePost(reader, id);
+      } catch (_) {
+        // Keep the original refusal.
       }
-      return uncertain ? appL10n.postVotingUncertain : postVotingError(error);
+      return postVotingError(error);
     } finally {
       if (lease.isCurrent && identical(_runs[(target, false)], run)) {
         _runs.remove((target, false));
@@ -425,11 +437,9 @@ final class PostVotingActions extends FrameSafeNotifier {
       if (!_current(reader, lease, target, run, comment: true)) {
         return const PostVotingCommentResult();
       }
-      if (write.failure != null || write.credentials == null) {
-        throw write.failure ?? const WriteException(WriteFailure.forbidden);
-      }
+      final credentials = _requireCredentials(write);
       sent = true;
-      final returned = await send(write.credentials!);
+      final returned = await send(credentials);
       accepted = true;
       if (!_current(reader, lease, target, run, comment: true)) {
         return const PostVotingCommentResult(accepted: true);
@@ -473,19 +483,9 @@ final class PostVotingActions extends FrameSafeNotifier {
       if (!_current(reader, lease, target, run, comment: true)) {
         return PostVotingCommentResult(accepted: accepted);
       }
-      final uncertain =
-          accepted ||
-          sent &&
-              !(error is WriteException &&
-                  (error.notSent || error.failure != WriteFailure.unreachable));
       _set(
         target,
-        PostVotingWriteState(
-          phase: uncertain
-              ? PostVotingWritePhase.uncertain
-              : PostVotingWritePhase.idle,
-          error: error,
-        ),
+        PostVotingWriteState._failed(error, sent: sent, accepted: accepted),
         comment: true,
       );
       return PostVotingCommentResult(accepted: accepted, error: error);

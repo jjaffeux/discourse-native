@@ -17,14 +17,10 @@ final class GamificationRoute {
     period: period,
   );
   String get id {
-    final path = admin
-        ? 'gamification/admin${create
-              ? '/new'
-              : boardId == null
-              ? ''
-              : '/$boardId'}'
-        : 'gamification${boardId == null ? '' : '/$boardId'}';
-    return '$path${period == null || admin ? '' : '?period=${period!.wire}'}';
+    final suffix = boardId == null ? '' : '/$boardId';
+    if (admin) return 'gamification/admin${create ? '/new' : suffix}';
+    final path = 'gamification$suffix';
+    return period == null ? path : '$path?period=${period!.wire}';
   }
 
   static GamificationRoute? parse(String id) {
@@ -33,28 +29,14 @@ final class GamificationRoute {
     final admin = RegExp(
       r'^gamification/admin(?:/(new|[1-9][0-9]*))?$',
     ).firstMatch(uri.path);
-    if (admin != null) {
-      final target = admin[1];
-      final create = target == 'new';
-      final boardId = int.tryParse(target ?? '');
-      if (target != null && !create && boardId == null) return null;
-      return GamificationRoute(admin: true, create: create, boardId: boardId);
-    }
+    if (admin != null) return _fromTarget(admin[1], admin: true);
     final match = RegExp(
       r'^gamification(?:/([1-9][0-9]*))?$',
     ).firstMatch(uri.path);
     if (match == null) return null;
-    final boardId = int.tryParse(match[1] ?? '');
-    if (match[1] != null && boardId == null) return null;
     try {
-      final period = uri.queryParameters['period'];
-      return GamificationRoute(
-        boardId: boardId,
-        period: period == null ? null : GamificationPeriod.decode(period),
-      );
+      return _fromTarget(match[1], period: uri.queryParameters['period']);
     } on FormatException {
-      return null;
-    } on GamificationUnsupportedResponse {
       return null;
     }
   }
@@ -63,13 +45,7 @@ final class GamificationRoute {
     final admin = RegExp(
       r'^/admin/plugins/discourse-gamification(?:/leaderboards(?:/(new|[1-9][0-9]*)(?:/edit)?)?)?(?:\.json)?/?$',
     ).firstMatch(path);
-    if (admin != null) {
-      final target = admin[1];
-      final create = target == 'new';
-      final boardId = int.tryParse(target ?? '');
-      if (target != null && !create && boardId == null) return null;
-      return GamificationRoute(admin: true, create: create, boardId: boardId);
-    }
+    if (admin != null) return _fromTarget(admin[1], admin: true);
     if (RegExp(r'^/admin/plugins/gamification(?:\.json)?/?$').hasMatch(path)) {
       return const GamificationRoute(admin: true);
     }
@@ -77,14 +53,24 @@ final class GamificationRoute {
       r'^/leaderboard(?:/([1-9][0-9]*))?(?:\.json)?/?$',
     ).firstMatch(path);
     if (match == null) return null;
-    final boardId = int.tryParse(match[1] ?? '');
-    if (match[1] != null && boardId == null) return null;
+    return _fromTarget(match[1], period: params['period']);
+  }
+
+  static GamificationRoute? _fromTarget(
+    String? target, {
+    bool admin = false,
+    String? period,
+  }) {
+    if (admin && target == 'new') {
+      return const GamificationRoute(admin: true, create: true);
+    }
+    final boardId = target == null ? null : int.tryParse(target);
+    if (target != null && boardId == null) return null;
     try {
       return GamificationRoute(
+        admin: admin,
         boardId: boardId,
-        period: params['period'] == null
-            ? null
-            : GamificationPeriod.decode(params['period']),
+        period: period == null ? null : GamificationPeriod.decode(period),
       );
     } on GamificationUnsupportedResponse {
       return null;

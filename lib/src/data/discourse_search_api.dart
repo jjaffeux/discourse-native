@@ -73,7 +73,7 @@ final class DiscourseSearchApi {
     String? apiKey,
     String? clientId,
   }) async {
-    _validateAutocompleteRequest(term: term, limit: limit);
+    validateAutocompleteRequest(term, limit, maximumAutocompleteResults);
     if (topicId != null) _requirePositiveId(topicId, 'topicId');
     final body = await _transport.getObject(
       Uri.parse('$siteUrl/u/search/users.json').replace(
@@ -107,7 +107,7 @@ final class DiscourseSearchApi {
     String? apiKey,
     String? clientId,
   }) async {
-    _validateAutocompleteRequest(term: term, limit: limit);
+    validateAutocompleteRequest(term, limit, maximumAutocompleteResults);
     final body = await _transport.getObject(
       Uri.parse('$siteUrl/u/search/users.json').replace(
         queryParameters: {
@@ -164,7 +164,7 @@ final class DiscourseSearchApi {
     String? apiKey,
     String? clientId,
   }) async {
-    _validateAutocompleteRequest(term: term, limit: limit);
+    validateAutocompleteRequest(term, limit, maximumAutocompleteResults);
     if (topicId != null) _requirePositiveId(topicId, 'topicId');
     final query = {
       if (term.isNotEmpty) 'term': term else 'last_seen_users': 'true',
@@ -204,7 +204,7 @@ final class DiscourseSearchApi {
     String? apiKey,
     String? clientId,
   }) async {
-    _validateAutocompleteRequest(term: term, limit: limit);
+    validateAutocompleteRequest(term, limit, maximumAutocompleteResults);
     final response = await _transport.get(
       Uri.parse('$siteUrl/tags/filter/search.json').replace(
         queryParameters: {
@@ -247,7 +247,7 @@ final class DiscourseSearchApi {
     String? apiKey,
     String? clientId,
   }) async {
-    _validateAutocompleteRequest(term: term, limit: limit);
+    validateAutocompleteRequest(term, limit, maximumAutocompleteResults);
     final response = await _transport.get(
       Uri.parse(
         '$siteUrl/tag_groups/filter/search.json',
@@ -291,7 +291,7 @@ final class DiscourseSearchApi {
     String? apiKey,
     String? clientId,
   }) async {
-    _validateAutocompleteRequest(term: term, limit: limit);
+    validateAutocompleteRequest(term, limit, maximumAutocompleteResults);
     final response = await _transport.get(
       Uri.parse('$siteUrl/groups/search.json').replace(
         queryParameters: {if (term.isNotEmpty) 'term': term, 'limit': '$limit'},
@@ -498,21 +498,6 @@ final class DiscourseSearchApi {
         'Composer lookup values must be ${allowEmpty ? appL10n.atMost : appL10n.between1And} '
         '$maximumSearchTermLength characters.',
       );
-    }
-  }
-
-  static void _validateAutocompleteRequest({
-    required String term,
-    required int limit,
-  }) {
-    if (term.length > maximumSearchTermLength) {
-      throw ArgumentError(
-        'Autocomplete terms must be at most '
-        '$maximumSearchTermLength characters.',
-      );
-    }
-    if (limit < 1 || limit > maximumAutocompleteResults) {
-      throw RangeError.range(limit, 1, maximumAutocompleteResults, 'limit');
     }
   }
 }

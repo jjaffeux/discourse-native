@@ -65,36 +65,33 @@ final class PollApi implements PollsApi {
     required bool requireVote,
   }) {
     final rawPoll = body['poll'];
+    final vote = requireVote ? body['vote'] : null;
     if (rawPoll is! Map<String, dynamic> ||
         rawPoll['name'] is! String ||
         rawPoll['type'] is! String ||
         rawPoll['status'] is! String ||
         rawPoll['results'] is! String ||
-        rawPoll['options'] is! List ||
         rawPoll['chart_type'] is! String ||
-        (requireVote && body['vote'] is! List)) {
+        (requireVote && vote is! List)) {
+      throw const WriteException(WriteFailure.unreachable);
+    }
+    final options = rawPoll['options'];
+    if (options is! List) {
       throw const WriteException(WriteFailure.unreachable);
     }
 
-    final withoutSelection = Poll.fromJson(rawPoll, siteUrl);
-    if (withoutSelection == null ||
-        withoutSelection.name != pollName ||
-        withoutSelection.options.length !=
-            (rawPoll['options'] as List).length) {
+    final poll = Poll.fromJson(rawPoll, siteUrl, selection: vote);
+    if (poll == null ||
+        poll.name != pollName ||
+        poll.options.length != options.length) {
       throw const WriteException(WriteFailure.unreachable);
     }
-    final selection = requireVote
-        ? PollSelection.fromJson(body['vote'], type: withoutSelection.type)
-        : PollSelection.none;
-    if (requireVote &&
-        withoutSelection.type != PollType.rankedChoice &&
-        selection.optionIds.length != (body['vote'] as List).length) {
+    if (vote is List &&
+        poll.type != PollType.rankedChoice &&
+        poll.selection.optionIds.length != vote.length) {
       throw const WriteException(WriteFailure.unreachable);
     }
-    return PollVoteResponse(
-      poll: withoutSelection.withSelection(selection),
-      selection: selection,
-    );
+    return PollVoteResponse(poll: poll, selection: poll.selection);
   }
 
   static void _requirePositiveId(int value) {

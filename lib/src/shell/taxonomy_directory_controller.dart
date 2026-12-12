@@ -60,6 +60,14 @@ final class _TaxonomySite {
   _TagSearchEntriesCache? tagSearchEntriesCache;
   _KnownTagIndex? knownTagIndex;
 
+  List<TopicCategory> canonicalCategories(Iterable<TopicCategory> results) {
+    final byId = {
+      for (final category in categories ?? const <TopicCategory>[])
+        category.id: category,
+    };
+    return [for (final category in results) byId[category.id] ?? category];
+  }
+
   Future<List<TopicCategory>> waitForCategories(
     Future<List<TopicCategory>> Function() load,
   ) async {
@@ -106,6 +114,11 @@ final class _TaxonomyDirectoryController
 
   final ShellController _shell;
   final Map<String, _TaxonomySite> _sites = {};
+
+  bool _ownsSite(String siteUrl, _TaxonomySite site) =>
+      !_shell.accountSessionDisposed &&
+      site.lease.isCurrent &&
+      identical(_sites[siteUrl], site);
 
   _TaxonomySite _site(String siteUrl) {
     final lease = _shell.lifecycle.capture(siteUrl);
@@ -416,18 +429,12 @@ final class _TaxonomyDirectoryController
     required String term,
   }) async {
     final site = _site(siteUrl);
-    final lease = site.lease;
     final notificationRead = _CategoryRead(site);
-    bool isCurrent() =>
-        lease.isCurrent &&
-        identical(_sites[siteUrl], site) &&
-        !_shell.accountSessionDisposed;
-    if (!isCurrent()) return const [];
+    if (!_ownsSite(siteUrl, site)) return const [];
     final categories = await site.waitForCategories(
       () => _shell.topicFilterLookups.run(
         siteUrl,
-
-        (apiKey, clientId) => apiKey == null || !isCurrent()
+        (apiKey, clientId) => apiKey == null || !_ownsSite(siteUrl, site)
             ? Future.value(const <TopicCategory>[])
             : _shell.api.categories.searchCategories(
                 siteUrl: siteUrl,
@@ -438,20 +445,14 @@ final class _TaxonomyDirectoryController
               ),
       ),
     );
-    if (!isCurrent()) return const [];
+    if (!_ownsSite(siteUrl, site)) return const [];
     if (categories.isNotEmpty) {
       final previous = categoriesFor(siteUrl);
       mergeCategories(siteUrl, categories, notificationRead: notificationRead);
       if (!listEquals(previous, categoriesFor(siteUrl))) _shell._notify();
     }
-    if (!isCurrent()) return const [];
-    final canonical = {
-      for (final category in site.categories ?? const <TopicCategory>[])
-        category.id: category,
-    };
-    return [
-      for (final category in categories) canonical[category.id] ?? category,
-    ];
+    if (!_ownsSite(siteUrl, site)) return const [];
+    return site.canonicalCategories(categories);
   }
 
   Future<List<TopicFilterLookupValue>> searchFilterTags({
@@ -462,9 +463,7 @@ final class _TaxonomyDirectoryController
     final site = _site(siteUrl);
     final retired = Completer<List<TopicFilterLookupValue>>();
     bool canSearch() =>
-        !_shell.accountSessionDisposed &&
-        site.lease.isCurrent &&
-        identical(_sites[siteUrl], site) &&
+        _ownsSite(siteUrl, site) &&
         !retired.isCompleted &&
         _shell.siteConfigFor(siteUrl).taggingEnabled;
     if (!canSearch()) return const [];
@@ -574,14 +573,10 @@ final class _TaxonomyDirectoryController
     final site = _site(siteUrl);
     final lease = site.lease;
     final notificationRead = _CategoryRead(site);
-    bool isCurrent() =>
-        lease.isCurrent &&
-        identical(_sites[siteUrl], site) &&
-        !_shell.accountSessionDisposed;
-    if (!isCurrent()) return const [];
+    if (!_ownsSite(siteUrl, site)) return const [];
     final categories = await site.waitForCategories(() async {
       final held = await _shell._credentialForWrite(siteUrl, lease: lease);
-      if (!isCurrent()) return const <TopicCategory>[];
+      if (!_ownsSite(siteUrl, site)) return const <TopicCategory>[];
       if (held.failure case final failure?) throw failure;
 
       return held.request!.run(
@@ -595,19 +590,13 @@ final class _TaxonomyDirectoryController
         ),
       );
     });
-    if (!isCurrent()) return const [];
+    if (!_ownsSite(siteUrl, site)) return const [];
     lease.commit(() {
       mergeCategories(siteUrl, categories, notificationRead: notificationRead);
       _shell._notify();
     });
-    if (!isCurrent()) return const [];
-    final canonical = {
-      for (final category in site.categories ?? const <TopicCategory>[])
-        category.id: category,
-    };
-    return [
-      for (final category in categories) canonical[category.id] ?? category,
-    ];
+    if (!_ownsSite(siteUrl, site)) return const [];
+    return site.canonicalCategories(categories);
   }
 
   Future<void> loadCategories(String siteUrl, {bool force = false}) async {
@@ -730,7 +719,7 @@ final class _TaxonomyDirectoryController
 
       lease.commit(() {
         site.tagDirectoryFeed = held.withError(
-          appL10n.couldnTLoadTagsFrom((instance.host).toString()),
+          appL10n.couldnTLoadTagsFrom(instance.host),
         );
         _shell._notify();
       });
@@ -752,10 +741,7 @@ final class _TaxonomyDirectoryController
     if (instance.loginRequired && !instance.isConnected) return;
     final lease = site.lease;
     bool requestIsCurrent() =>
-        !_shell.accountSessionDisposed &&
-        lease.isCurrent &&
-        identical(_sites[instance.url], site) &&
-        (isCurrent?.call() ?? true);
+        _ownsSite(instance.url, site) && (isCurrent?.call() ?? true);
     if (!requestIsCurrent()) return;
     try {
       final requestSession = AccountRequestSession(instance.url, lease);
@@ -901,7 +887,7 @@ final class _TaxonomyDirectoryController
       lease.commit(() {
         final held = site.categoryFeed;
         site.categoryFeed = held.withError(
-          appL10n.couldnTLoadCategoriesFrom((instance.host).toString()),
+          appL10n.couldnTLoadCategoriesFrom(instance.host),
         );
         _shell._notify();
       });
@@ -1051,7 +1037,7 @@ final class _TaxonomyDirectoryController
         site.replaceCategoryRootsOnRetry = replace;
         final held = site.categoryFeed;
         site.categoryFeed = held.withError(
-          appL10n.couldnTLoadCategoriesFrom((instance.host).toString()),
+          appL10n.couldnTLoadCategoriesFrom(instance.host),
         );
         _shell._notify();
       });
@@ -1077,9 +1063,7 @@ final class _TaxonomyDirectoryController
     }
     final site = _site(siteUrl);
     bool canMerge() =>
-        !_shell.accountSessionDisposed &&
-        site.lease.isCurrent &&
-        identical(_sites[siteUrl], site) &&
+        _ownsSite(siteUrl, site) &&
         (notificationRead == null || identical(notificationRead.site, site)) &&
         (isCurrent?.call() ?? true);
     if (!canMerge()) return false;
@@ -1195,7 +1179,7 @@ final class _TaxonomyDirectoryController
         site.categoryPageRequest = null;
         final held = site.categoryFeed;
         site.categoryFeed = held.withError(
-          appL10n.couldnTLoadMoreCategoriesFrom((instance.host).toString()),
+          appL10n.couldnTLoadMoreCategoriesFrom(instance.host),
           page: true,
         );
         _shell._notify();

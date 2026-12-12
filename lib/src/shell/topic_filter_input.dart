@@ -13,10 +13,10 @@ import '../theme/discourse_typography.dart';
 import 'category_icon.dart';
 import 'shell_controller.dart';
 import 'shell_scope.dart';
+import 'tag_search_skeleton.dart';
 import 'topic_filter_controller.dart';
 import 'topic_filter_scope.dart';
 import 'topic_scope_picker.dart';
-import 'tag_search_skeleton.dart';
 
 part 'topic_filter_sheet.dart';
 

@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import '../../theme/discourse_typography.dart';
 import '../../theme/tokens.dart';
 import '../../theme/tooltip_metrics.dart';
+import '../foundation/control_hit_test.dart';
 import '../foundation/control_style.dart';
 import '../foundation/focus_highlight.dart';
 import '../foundation/overlay_observers.dart';
@@ -454,7 +455,7 @@ class DTooltipState extends State<DTooltip>
 
   void _scheduleHide() {
     if (_focused || _hovered || _popupHovered || _longPressed) return;
-    if ((_inBridge(_pointer))) return;
+    if (_inBridge(_pointer)) return;
     // A pending close keeps its deadline; movement outside the pair does not
     // postpone it.
     if (_hideTimer?.isActive ?? false) return;
@@ -469,37 +470,14 @@ class DTooltipState extends State<DTooltip>
     }
   }
 
-  Rect? _globalRect(BuildContext? target) {
-    final box = target?.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return MatrixUtils.transformRect(
-      box.getTransformTo(null),
-      Offset.zero & box.size,
-    );
-  }
-
-  bool _inBridge(Offset? point) {
-    if (!_open || point == null) return false;
-    final anchor = _globalRect(context);
-    final popup = _globalRect(_surfaceKey.currentContext);
-    if (anchor == null || popup == null) return false;
-    if (anchor.contains(point) || popup.contains(point)) return true;
-    final a = anchor.inflate(2);
-    final b = popup.inflate(2);
-    final List<Offset> corners;
-    if (b.bottom <= a.top) {
-      corners = [a.topLeft, a.topRight, b.bottomRight, b.bottomLeft];
-    } else if (b.top >= a.bottom) {
-      corners = [a.bottomLeft, a.bottomRight, b.topRight, b.topLeft];
-    } else if (b.right <= a.left) {
-      corners = [a.topLeft, a.bottomLeft, b.bottomRight, b.topRight];
-    } else if (b.left >= a.right) {
-      corners = [a.topRight, a.bottomRight, b.bottomLeft, b.topLeft];
-    } else {
-      return false;
-    }
-    return (Path()..addPolygon(corners, true)).contains(point);
-  }
+  bool _inBridge(Offset? point) =>
+      _open &&
+      point != null &&
+      inHoverBridge(
+        point,
+        globalControlRect(context),
+        globalControlRect(_surfaceKey.currentContext),
+      );
 
   void _globalPointer(PointerEvent event) {
     if (!mounted) return;
@@ -521,11 +499,14 @@ class DTooltipState extends State<DTooltip>
     }
     if (event is PointerDownEvent) {
       if (!_open) return;
-      if (_globalRect(_surfaceKey.currentContext)?.contains(event.position) ??
+      if (globalControlRect(
+            _surfaceKey.currentContext,
+          )?.contains(event.position) ??
           false) {
         return;
       }
-      final onTrigger = _globalRect(context)?.contains(event.position) ?? false;
+      final onTrigger =
+          globalControlRect(context)?.contains(event.position) ?? false;
       if (onTrigger &&
           ((event.pointer == _longPress?.primaryPointer) ||
               event.pointer == _tapPointer)) {
@@ -575,8 +556,7 @@ class DTooltipState extends State<DTooltip>
     _focused =
         focused &&
         FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
-    if (focused &&
-        FocusManager.instance.highlightMode == FocusHighlightMode.traditional) {
+    if (_focused) {
       _request(true);
     } else if (!focused && !_hovered && !_popupHovered) {
       _request(false);
@@ -589,7 +569,7 @@ class DTooltipState extends State<DTooltip>
       _request(false);
       return KeyEventResult.handled;
     }
-    if ((_focused) &&
+    if (_focused &&
         (event.logicalKey == LogicalKeyboardKey.enter ||
             event.logicalKey == LogicalKeyboardKey.space)) {
       _request(false);
@@ -660,7 +640,6 @@ class DTooltipState extends State<DTooltip>
       }
       return const SizedBox.shrink();
     }
-    Offset? cursor;
 
     return Positioned.fill(
       child: ExcludeSemantics(
@@ -671,7 +650,6 @@ class DTooltipState extends State<DTooltip>
               boundary: boundary,
               tooltip: widget,
               direction: Directionality.of(context),
-              cursor: cursor,
               animation: _curve,
               color: DTokens.of(context).surface,
               borderColor: Color.lerp(
@@ -834,7 +812,6 @@ class _TooltipPositioner extends SingleChildRenderObjectWidget {
     required this.boundary,
     required this.tooltip,
     required this.direction,
-    required this.cursor,
     required this.animation,
     required this.color,
     required this.borderColor,
@@ -846,7 +823,6 @@ class _TooltipPositioner extends SingleChildRenderObjectWidget {
   final Rect boundary;
   final DTooltip tooltip;
   final TextDirection direction;
-  final Offset? cursor;
   final Animation<double> animation;
   final Color color;
   final Color borderColor;
@@ -908,14 +884,7 @@ class _RenderTooltip extends RenderShiftedBox {
     final c = _configuration;
     final t = c.tooltip;
     final b = c.boundary.deflate(5);
-    final tracksX = (c.cursor != null);
-    final tracksY = (c.cursor != null);
-    final anchor = Rect.fromLTRB(
-      tracksX ? c.cursor!.dx : c.target.left,
-      tracksY ? c.cursor!.dy : c.target.top,
-      tracksX ? c.cursor!.dx : c.target.right,
-      tracksY ? c.cursor!.dy : c.target.bottom,
-    );
+    final anchor = c.target;
     final spaces = {
       DTooltipSide.top: anchor.top - b.top - 4,
       DTooltipSide.bottom: b.bottom - anchor.bottom - 4,
@@ -938,21 +907,19 @@ class _RenderTooltip extends RenderShiftedBox {
       _ => DTooltipSide.left,
     };
     final extent = vertical ? child!.size.height : child!.size.width;
-    if ((extent > spaces[_side]!) && spaces[opposite]! > spaces[_side]!) {
+    if (extent > spaces[_side]! && spaces[opposite]! > spaces[_side]!) {
       _side = opposite;
     }
-    {
-      child!.layout(
-        BoxConstraints(
-          maxWidth: math.max(
-            0,
-            math.min(320, vertical ? b.width : spaces[_side]!),
-          ),
-          maxHeight: math.max(0.0, vertical ? spaces[_side]! : b.height),
+    child!.layout(
+      BoxConstraints(
+        maxWidth: math.max(
+          0,
+          math.min(320, vertical ? b.width : spaces[_side]!),
         ),
-        parentUsesSize: true,
-      );
-    }
+        maxHeight: math.max(0.0, vertical ? spaces[_side]! : b.height),
+      ),
+      parentUsesSize: true,
+    );
     final childSize = child!.size;
     var align = t.align;
     if (vertical && c.direction == TextDirection.rtl) {
@@ -962,46 +929,35 @@ class _RenderTooltip extends RenderShiftedBox {
         _ => align,
       };
     }
-    var center = anchor.center;
-    if (c.cursor case final cursor?) {
-      center = Offset(cursor.dx, cursor.dy);
-    }
+    final center = anchor.center;
     double aligned(double start, double middle, double end, double extent) =>
         switch (align) {
           DTooltipAlign.start => start,
           DTooltipAlign.center => middle - extent / 2,
           DTooltipAlign.end => end - extent,
         };
-    final crossOffset =
-        0 * (vertical && c.direction == TextDirection.rtl ? -1 : 1);
-    var offset = switch (_side) {
+    final desired = switch (_side) {
       DTooltipSide.top => Offset(
-        aligned(anchor.left, center.dx, anchor.right, childSize.width) +
-            crossOffset,
+        aligned(anchor.left, center.dx, anchor.right, childSize.width),
         anchor.top - 4 - childSize.height,
       ),
       DTooltipSide.bottom => Offset(
-        aligned(anchor.left, center.dx, anchor.right, childSize.width) +
-            crossOffset,
+        aligned(anchor.left, center.dx, anchor.right, childSize.width),
         anchor.bottom + 4,
       ),
       DTooltipSide.left => Offset(
         anchor.left - 4 - childSize.width,
-        aligned(anchor.top, center.dy, anchor.bottom, childSize.height) +
-            crossOffset,
+        aligned(anchor.top, center.dy, anchor.bottom, childSize.height),
       ),
       _ => Offset(
         anchor.right + 4,
-        aligned(anchor.top, center.dy, anchor.bottom, childSize.height) +
-            crossOffset,
+        aligned(anchor.top, center.dy, anchor.bottom, childSize.height),
       ),
     };
-    {
-      offset = Offset(
-        offset.dx.clamp(b.left, math.max(b.left, b.right - childSize.width)),
-        offset.dy.clamp(b.top, math.max(b.top, b.bottom - childSize.height)),
-      );
-    }
+    final offset = Offset(
+      desired.dx.clamp(b.left, math.max(b.left, b.right - childSize.width)),
+      desired.dy.clamp(b.top, math.max(b.top, b.bottom - childSize.height)),
+    );
     (child!.parentData! as BoxParentData).offset = offset;
     final arrowX = (center.dx - offset.dx).clamp(
       math.min(10.0, childSize.width / 2),

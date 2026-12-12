@@ -211,13 +211,7 @@ final class DefaultChatSendCoordinator implements ChatSendCoordinator {
       raw: message.raw,
       stagedId: stagedId,
       preview: preview,
-      author: ChatMessageAuthor(
-        id: user?.id ?? 0,
-        username: user?.username ?? '',
-        name: user?.name,
-        avatarUrl: user?.avatarUrl,
-        isStaff: user?.staff ?? false,
-      ),
+      author: _authorOf(user),
       createdAt: createdAt,
       uploads: [
         for (final upload in message.uploads)
@@ -375,13 +369,13 @@ final class DefaultChatSendCoordinator implements ChatSendCoordinator {
     );
   }
 
-  /// Answers whether any retry was let go.
   bool _cancelRetries(bool Function(_RetryChatSend) matches) {
     var cancelled = false;
     _retries.removeWhere((_, retry) {
       if (!matches(retry)) return false;
       retry.cooldown.cancel();
-      return cancelled = true;
+      cancelled = true;
+      return true;
     });
     return cancelled;
   }
@@ -390,6 +384,14 @@ final class DefaultChatSendCoordinator implements ChatSendCoordinator {
       user == null || user.username.isEmpty
       ? null
       : 'user:${user.username.toLowerCase()}';
+
+  static ChatMessageAuthor _authorOf(DiscourseUser? user) => ChatMessageAuthor(
+    id: user?.id ?? 0,
+    username: user?.username ?? '',
+    name: user?.name,
+    avatarUrl: user?.avatarUrl,
+    isStaff: user?.staff ?? false,
+  );
 
   /// Brings back what an earlier session left for this account, once per
   /// account session. A save issued before that has arrived would overwrite
@@ -448,13 +450,7 @@ final class DefaultChatSendCoordinator implements ChatSendCoordinator {
       raw: send.raw,
       stagedId: send.stagedId,
       preview: preview,
-      author: ChatMessageAuthor(
-        id: user?.id ?? 0,
-        username: user?.username ?? '',
-        name: user?.name,
-        avatarUrl: user?.avatarUrl,
-        isStaff: user?.staff ?? false,
-      ),
+      author: _authorOf(user),
       createdAt: send.createdAt,
       uploads: send.uploads,
     );
@@ -584,11 +580,6 @@ final class DefaultChatSendCoordinator implements ChatSendCoordinator {
       if (apiKey == null) {
         throw const WriteException(WriteFailure.forbidden);
       }
-      final clientId = requestCredentials.clientId;
-      if (!_requestIsCurrent(item.lease, queue, item)) {
-        item.complete(ChatSendResult.cancelled);
-        return;
-      }
       if (!_host.canSend(siteUrl, target)) {
         throw const WriteException(WriteFailure.forbidden);
       }
@@ -616,7 +607,7 @@ final class DefaultChatSendCoordinator implements ChatSendCoordinator {
         () => _api.sendChatMessage(
           siteUrl: siteUrl,
           apiKey: apiKey,
-          clientId: clientId,
+          clientId: requestCredentials.clientId,
           channelId: target.channelId,
           threadId: target.threadId,
           inReplyToId: local.replyTo?.id,
@@ -844,11 +835,7 @@ final class DefaultChatSendCoordinator implements ChatSendCoordinator {
     _cancelRetries((_) => true);
     _cancelQueues((_) => true);
     for (final subscription in _subscriptions.values) {
-      try {
-        subscription.cancel();
-      } catch (_) {
-        // Tracker teardown is best-effort; coordinator state must still clear.
-      }
+      _cancelSubscription(subscription);
     }
     _subscriptions.clear();
     _reconciliationTargets.clear();

@@ -129,6 +129,16 @@ class _GlobalSearchFilterPickerState extends State<_GlobalSearchFilterPicker> {
     return widget.controller.conditions[index];
   }
 
+  void _apply(GlobalSearchCondition value) {
+    final index = widget.conditionIndex;
+    if (index == null) {
+      widget.controller.addCondition(value);
+    } else {
+      widget.controller.updateCondition(index, value);
+    }
+    _popover.close();
+  }
+
   @override
   void dispose() {
     _popover.dispose();
@@ -145,6 +155,9 @@ class _GlobalSearchFilterPickerState extends State<_GlobalSearchFilterPicker> {
             widget.controller.capabilities,
           );
     final editor = _editing ?? definition;
+    final onBack = condition == null
+        ? () => setState(() => _editing = null)
+        : null;
     return DPopover(
       controller: _popover,
       // The content keeps painting through its exit animation, so a new
@@ -172,19 +185,9 @@ class _GlobalSearchFilterPickerState extends State<_GlobalSearchFilterPicker> {
                 )),
                 controller: widget.controller,
                 initial: condition,
-                onBack: condition == null
-                    ? () => setState(() => _editing = null)
-                    : null,
+                onBack: onBack,
                 onCancel: _popover.close,
-                onApply: (value) {
-                  final index = widget.conditionIndex;
-                  if (index == null) {
-                    widget.controller.addCondition(value);
-                  } else {
-                    widget.controller.updateCondition(index, value);
-                  }
-                  _popover.close();
-                },
+                onApply: _apply,
               )
             : _GlobalSearchConditionEditor(
                 key: ValueKey((
@@ -195,18 +198,8 @@ class _GlobalSearchFilterPickerState extends State<_GlobalSearchFilterPicker> {
                 controller: widget.controller,
                 filter: editor,
                 initial: condition,
-                onBack: condition == null
-                    ? () => setState(() => _editing = null)
-                    : null,
-                onApply: (value) {
-                  final index = widget.conditionIndex;
-                  if (index == null) {
-                    widget.controller.addCondition(value);
-                  } else {
-                    widget.controller.updateCondition(index, value);
-                  }
-                  _popover.close();
-                },
+                onBack: onBack,
+                onApply: _apply,
               ),
       ),
       child: DPopoverTrigger(

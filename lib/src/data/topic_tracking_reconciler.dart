@@ -36,13 +36,11 @@ final class TopicTrackingReconciler {
   bool get _current => !_retired && _isCurrent();
   bool get hasSnapshot => _hasSnapshot;
   int get revision => _revision;
-  TopicTrackingPhase get phase => _load != null
-      ? TopicTrackingPhase.loading
-      : _retrying
-      ? TopicTrackingPhase.retrying
-      : _hasSnapshot
-      ? TopicTrackingPhase.live
-      : TopicTrackingPhase.unseeded;
+  TopicTrackingPhase get phase {
+    if (_load != null) return TopicTrackingPhase.loading;
+    if (_retrying) return TopicTrackingPhase.retrying;
+    return _hasSnapshot ? TopicTrackingPhase.live : TopicTrackingPhase.unseeded;
+  }
 
   TrackedTopicState? topic(int id) => _state.topic(id);
   Iterable<TrackedTopicState> get topics => _state.topics;

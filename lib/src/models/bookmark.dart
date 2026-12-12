@@ -85,12 +85,15 @@ enum BookmarkAutoDeletePreference {
     clearReminder => appL10n.keepBookmarkAndClearReminder,
   };
 
-  static BookmarkAutoDeletePreference read(Object? value) {
+  static BookmarkAutoDeletePreference read(
+    Object? value, {
+    BookmarkAutoDeletePreference fallback = clearReminder,
+  }) {
     final wire = jsonIntOrNull(value);
     for (final preference in values) {
       if (preference.wireValue == wire) return preference;
     }
-    return clearReminder;
+    return fallback;
   }
 }
 

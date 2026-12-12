@@ -1,14 +1,24 @@
 import 'dart:math' as math;
 
+import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import 'control_hit_test.dart';
-import 'control_style.dart';
 
 /// A fingertip: on a phone, a control drawn smaller than this is pressed
 /// across an invisible area at least this wide and tall, centred on it.
 const double kDTouchTargetExtent = 44;
+const double kDTouchFilterHeight = 48.0;
+
+bool isTouchPlatform(BuildContext? context) =>
+    context != null &&
+    switch (Theme.of(context).platform) {
+      TargetPlatform.iOS ||
+      TargetPlatform.android ||
+      TargetPlatform.fuchsia => true,
+      _ => false,
+    };
 
 /// Where phone presses may reach past a control's drawn bounds.
 ///
@@ -24,7 +34,7 @@ class DTouchTargets extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      _TouchTargetScope(enabled: DControlStyle.isTouch(context), child: child);
+      _TouchTargetScope(enabled: isTouchPlatform(context), child: child);
 }
 
 /// Gives [child], one control, the phone's invisible [kDTouchTargetExtent]
@@ -237,28 +247,22 @@ mixin DTouchTargetBox on RenderProxyBox {
   }
 }
 
-/// Page controls such as the fields under a directory title. A phone draws
-/// these fields at the same height as its filter pills. An input's drawn box
-/// is also its entire touch target.
+/// Page fields use the phone filter height. Their painted bounds are also
+/// their touch targets.
 class DTouchFields extends InheritedWidget {
   const DTouchFields({super.key, required super.child}) : _grows = true;
 
-  /// A picker drawn as a field, such as a combobox. It keeps the height of
-  /// the pickers beside it, which the mockup draws as buttons.
+  /// Pickers match the height of adjacent buttons.
   const DTouchFields.picker({super.key, required super.child}) : _grows = false;
 
   final bool _grows;
 
-  /// Whether this control is in the page controls rather than in a picker.
   static bool contains(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<DTouchFields>()?._grows ??
       false;
 
-  /// The least height a field under [context] is drawn at.
   static double minHeightOf(BuildContext context) =>
-      DControlStyle.isTouch(context) && contains(context)
-      ? DControlStyle.touchFilterHeight
-      : 0;
+      isTouchPlatform(context) && contains(context) ? kDTouchFilterHeight : 0;
 
   @override
   bool updateShouldNotify(DTouchFields oldWidget) => _grows != oldWidget._grows;

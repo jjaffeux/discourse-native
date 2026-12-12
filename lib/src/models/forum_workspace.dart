@@ -515,29 +515,27 @@ final class ForumTab {
       location,
       ...oldForward.reversed,
     ], oldBack.length);
-    final backHistory = restored.locations.take(restored.index).toList();
+    final backHistory = restored.locations.sublist(0, restored.index);
     final forwardHistory = restored.locations
-        .skip(restored.index + 1)
-        .toList()
+        .sublist(restored.index + 1)
         .reversed
         .toList();
     final routeIds = {
-      for (final route in stack) route.id,
-      for (final entry in [...backHistory, ...forwardHistory])
+      for (final entry in restored.locations)
         for (final route in entry.contentStack) route.id,
     };
     final anchors = <String, ForumTabAnchor>{};
     final rawAnchors = json['anchors'];
     if (rawAnchors is Map) {
       for (final entry in rawAnchors.entries) {
-        if (entry.key is! String ||
-            !routeIds.contains(entry.key) ||
-            entry.value is! Map) {
+        final key = entry.key;
+        final anchor = entry.value;
+        if (key is! String || !routeIds.contains(key) || anchor is! Map) {
           continue;
         }
         try {
-          anchors[entry.key as String] = ForumTabAnchor.fromJson(
-            Map<String, dynamic>.from(entry.value as Map),
+          anchors[key] = ForumTabAnchor.fromJson(
+            Map<String, dynamic>.from(anchor),
           );
         } on FormatException {
           // One stale viewport must not cost the rest of the tab.
@@ -546,11 +544,9 @@ final class ForumTab {
     }
     return ForumTab(
       id: id,
-      panel: switch (json['panel']) {
-        'main' => ForumPanel.main,
-        'secondary' => ForumPanel.secondary,
-        _ => ForumPanel.main,
-      },
+      panel: json['panel'] == 'secondary'
+          ? ForumPanel.secondary
+          : ForumPanel.main,
       rootDestinationId: location.rootDestinationId,
       contentStack: stack,
       backHistory: backHistory,
@@ -568,13 +564,10 @@ final class ForumTab {
     final routes = <ContentRoute>[];
     if (value is! List) return routes;
     for (final rawRoute in value) {
+      if (rawRoute is! Map) continue;
       try {
-        if (rawRoute is Map) {
-          routes.add(
-            ContentRoute.fromJson(Map<String, dynamic>.from(rawRoute)),
-          );
-          if (routes.length > limit) routes.removeAt(preserveRoot ? 1 : 0);
-        }
+        routes.add(ContentRoute.fromJson(Map<String, dynamic>.from(rawRoute)));
+        if (routes.length > limit) routes.removeAt(preserveRoot ? 1 : 0);
       } on FormatException {
         // A broken route must not discard its usable neighbours.
       }
@@ -688,9 +681,7 @@ final class MobileNavigationState {
     }
     final visits = <ForumTabLocation?>[];
     for (final (position, raw) in rawVisits.indexed) {
-      final visit = raw == null && position == 0
-          ? null
-          : ForumTabLocation.tryFromJson(raw);
+      final visit = ForumTabLocation.tryFromJson(raw);
       if (visit == null && position > 0) return null;
       visits.add(visit);
     }
@@ -832,12 +823,14 @@ final class ForumWorkspace {
       return null;
     }
 
+    final requestedActive = json['active_tab_id'];
     final tabs = <ForumTab>[];
     final seen = <String>{};
     for (final rawTab in rawTabs) {
       final rawId = rawTab is Map ? rawTab['id'] : null;
-      final isPersistedActive = rawId == json['active_tab_id'];
-      if (tabs.length >= maximumWorkspaceTabs && !isPersistedActive) continue;
+      if (tabs.length >= maximumWorkspaceTabs && rawId != requestedActive) {
+        continue;
+      }
 
       final tab = ForumTab.tryFromJson(rawTab);
       if (tab == null || !seen.add(tab.id)) continue;
@@ -856,13 +849,15 @@ final class ForumWorkspace {
     // or corrupt single-panel snapshot still observes the ordinary tab cap.
     if (tabs.length > maximumTabs &&
         tabs.every((tab) => tab.panel == tabs.first.panel)) {
-      final index = tabs.lastIndexWhere(
-        (tab) => tab.id != json['active_tab_id'],
-      );
+      final index = tabs.lastIndexWhere((tab) => tab.id != requestedActive);
       seen.remove(tabs.removeAt(index).id);
     }
 
-    final requestedActive = json['active_tab_id'];
+    String? tabId(String key) {
+      final value = json[key];
+      return value is String ? value : null;
+    }
+
     final activeTabId =
         requestedActive is String && seen.contains(requestedActive)
         ? requestedActive
@@ -872,15 +867,9 @@ final class ForumWorkspace {
       accountIdentity: accountIdentity,
       tabs: tabs,
       activeTabId: activeTabId,
-      homeTabId: json['home_tab_id'] is String
-          ? json['home_tab_id'] as String
-          : null,
-      mainTabId: json['main_tab_id'] is String
-          ? json['main_tab_id'] as String
-          : null,
-      secondaryTabId: json['secondary_tab_id'] is String
-          ? json['secondary_tab_id'] as String
-          : null,
+      homeTabId: tabId('home_tab_id'),
+      mainTabId: tabId('main_tab_id'),
+      secondaryTabId: tabId('secondary_tab_id'),
       mobile: MobileNavigationState.tryFromJson(json['mobile']),
     );
   }
