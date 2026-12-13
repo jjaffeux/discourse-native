@@ -2989,22 +2989,32 @@ class DSheetContent extends StatelessWidget {
           ? tokens.menuGrabMark.withValues(alpha: .5)
           : null,
     );
+    final paddedMark = Padding(
+      padding: handlePadding,
+      child: motion == null
+          ? mark
+          : AnimatedBuilder(
+              animation: motion._dismissProgressChanges,
+              builder: (context, child) =>
+                  Opacity(opacity: 1 - motion._dismissProgress, child: child),
+              child: mark,
+            ),
+    );
+    final dragOnly = swipe != null && adaptive == null;
     final handle = Center(
       child: DTouchTarget(
         child: DSheetDragRegion(
-          child: Padding(
-            padding: handlePadding,
-            child: motion == null
-                ? mark
-                : AnimatedBuilder(
-                    animation: motion._dismissProgressChanges,
-                    builder: (context, child) => Opacity(
-                      opacity: 1 - motion._dismissProgress,
-                      child: child,
-                    ),
-                    child: mark,
+          // Keep the phone target inside the sheet. The translucent drag
+          // listener still lets taps reach controls under the handle.
+          child: dragOnly && DControlStyle.isTouch(context)
+              ? SizedBox.square(
+                  dimension: kDTouchTargetExtent,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: paddedMark,
                   ),
-          ),
+                )
+              : paddedMark,
         ),
       ),
     );

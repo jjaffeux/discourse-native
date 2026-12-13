@@ -867,6 +867,7 @@ void main() {
     ('above the indicator', -10.0),
     ('on the indicator', 0.0),
     ('below the indicator', 10.0),
+    ('near the bottom of the indicator target', 30.0),
   ]) {
     testWidgets('a finger drag $origin dismisses a scrolled topic', (
       tester,
@@ -901,6 +902,23 @@ void main() {
       expect(shell.currentContent?.id, 'latest');
     }, variant: _platforms);
   }
+
+  testWidgets('a drag just past the indicator target scrolls the topic', (
+    tester,
+  ) async {
+    final shell = await _openTopic(tester);
+    final scroll = topicPostList(tester).controller!;
+    scroll.jumpTo(600);
+    await tester.pumpAndSettle();
+    final before = scroll.offset;
+    await tester.dragFrom(
+      tester.getCenter(_handle).translate(0, 35),
+      const Offset(0, 200),
+    );
+    await tester.pumpAndSettle();
+    expect(shell.currentContent?.topicId, 7);
+    expect(scroll.offset, lessThan(before));
+  }, variant: _platforms);
 
   testWidgets('sliding dates keep a small clear gap below the sheet handle', (
     tester,
