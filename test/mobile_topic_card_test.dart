@@ -78,6 +78,54 @@ void main() {
   });
 
   for (final direction in TextDirection.values) {
+    testWidgets(
+      'a phone row with only a title and time fits its avatar in $direction',
+      (tester) async {
+        final topic = Topic(
+          id: 1,
+          title: 'Update',
+          slug: 'update',
+          lastPosterUsername: 'sam',
+          bumpedAt: DateTime.now().subtract(const Duration(days: 2)),
+        );
+        final shell = await _pump(
+          tester,
+          width: 320,
+          direction: direction,
+          topics: [topic],
+        );
+        final card = find.byKey(const ValueKey('topic-card-1'));
+        final time = find.byKey(const ValueKey('inbox-row-time-1'));
+        final title = find.byType(TopicTitle);
+        expect(tester.getSize(card).height, 16 + 36 + 16);
+        expect(
+          tester.getCenter(title).dy,
+          closeTo(tester.getCenter(card).dy, 1),
+        );
+        expect(
+          tester.getCenter(time).dy,
+          closeTo(tester.getCenter(title).dy, 1),
+        );
+        expect(find.text('2d'), findsOneWidget);
+        expect(
+          direction == TextDirection.ltr
+              ? tester.getRect(time).right
+              : tester.getRect(time).left,
+          direction == TextDirection.ltr ? 304 : 16,
+        );
+
+        final site = shell.currentInstance!.url;
+        shell.store.put(site, topic.copyWith(title: 'Update ' * 10));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(time).bottom,
+          lessThan(tester.getRect(title).bottom),
+        );
+        expect(tester.getRect(card).bottom - tester.getRect(title).bottom, 16);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     testWidgets('bold metadata fits after resizing in $direction', (
       tester,
     ) async {
@@ -546,6 +594,75 @@ void main() {
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'private conversation labels keep space beside tags on a narrow phone',
+    (tester) async {
+      await _pump(
+        tester,
+        width: 320,
+        scale: 1.75,
+        topics: [
+          Topic(
+            id: 8,
+            title: 'A conversation',
+            slug: 'pm',
+            lastPosterUsername: 'sam',
+            privateMessage: true,
+            bumpedAt: DateTime.now().subtract(const Duration(days: 8)),
+            tags: const [
+              TopicTag(name: 'network'),
+              TopicTag(name: 'engineering'),
+              TopicTag(name: 'security'),
+              TopicTag(name: 'news'),
+            ],
+          ),
+        ],
+      );
+      final label = find.text('Private conversation');
+      final time = find.byKey(const ValueKey('inbox-row-time-8'));
+      expect(tester.getCenter(label).dy, tester.getCenter(time).dy);
+      expect(tester.getSize(label).width, greaterThan(80));
+      expect(
+        find.byKey(const ValueKey('topic-row-tag-overflow')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'a desktop path gives a longer category the space its sibling leaves',
+    (tester) async {
+      const longName = 'Product announcements and feedback';
+      for (final (parent, child) in [(longName, 'QA'), ('QA', longName)]) {
+        await _pump(
+          tester,
+          width: 460,
+          platform: TargetPlatform.macOS,
+          topics: const [
+            Topic(id: 1, title: 'Update', slug: 'update', categoryId: 2),
+          ],
+          categories: [
+            TopicCategory(id: 1, name: parent, color: 'A787CB'),
+            TopicCategory(
+              id: 2,
+              name: child,
+              color: '0088CC',
+              parentCategoryId: 1,
+            ),
+          ],
+        );
+        final label = tester.renderObject<RenderBox>(find.text(longName));
+        expect(
+          label.size.width,
+          greaterThanOrEqualTo(label.getMaxIntrinsicWidth(double.infinity)),
+        );
+        expect(find.text('QA'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
     },
   );
 

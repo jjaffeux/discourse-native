@@ -43,10 +43,13 @@ final class _GatedApi extends FakeDiscourseApi {
                 replyCount: 241,
                 views: 19342,
                 lastPosterUsername: 'sam',
-                tags: const [
-                  TopicTag(name: 'design'),
-                  TopicTag(name: 'mobile'),
-                ],
+                bumpedAt: DateTime.now().subtract(const Duration(hours: 2)),
+                tags: id == 2
+                    ? const []
+                    : const [
+                        TopicTag(name: 'design'),
+                        TopicTag(name: 'mobile'),
+                      ],
               ),
           ],
         },
@@ -112,6 +115,27 @@ void main() {
         );
   });
 
+  testWidgets('a phone row releases space if the category is unavailable', (
+    tester,
+  ) async {
+    final api = _GatedApi();
+    await pumpShell(
+      tester,
+      const Size(390, 900),
+      instances: [instance('meta.discourse.org')],
+      api: api,
+    );
+    final row = find.byKey(const ValueKey('topic-card-2'));
+    final before = tester.getSize(row).height;
+    api.child.complete(const []);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(row).height, lessThan(before));
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('inbox-row-time-2'))).dy,
+      closeTo(tester.getCenter(find.text('Usable topic 2')).dy, 1),
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   for (final (platform, width, scale) in [
     (TargetPlatform.macOS, 1440.0, 1.0),
     (TargetPlatform.iOS, 390.0, 1.0),
@@ -149,6 +173,11 @@ void main() {
           [10],
         ]);
         final before = tester.getRect(first);
+        final untagged = find.descendant(
+          of: primaryMainContent,
+          matching: find.byKey(const ValueKey('topic-card-2')),
+        );
+        final untaggedBefore = tester.getRect(untagged);
         final time = tester.getRect(
           find.descendant(
             of: primaryMainContent,
@@ -160,6 +189,7 @@ void main() {
         api.child.complete(const [_child]);
         await tester.pumpAndSettle();
         expect(tester.getRect(first), before);
+        expect(tester.getRect(untagged), untaggedBefore);
         expect(
           tester
               .getRect(
@@ -182,6 +212,7 @@ void main() {
         api.parent.complete(const [_parent]);
         await tester.pumpAndSettle();
         expect(tester.getRect(first), before);
+        expect(tester.getRect(untagged), untaggedBefore);
         expect(
           tester
               .getRect(

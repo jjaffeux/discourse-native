@@ -1478,7 +1478,7 @@ class _TopicRowState extends State<_TopicRow> {
                   category: categoryPresentation.category,
                   categoryAncestors: categoryPresentation.ancestors,
                   showCategoryBreadcrumb: true,
-                  hiddenCategoryId: widget.hiddenCategoryId,
+                  categoryPending: categoryPresentation.pending,
                   siteUrl: siteUrl,
                   selected: state.selected,
                   closedRuleAbove:
@@ -1736,6 +1736,7 @@ class TopicListRow extends StatelessWidget {
             topic: current,
             category: categoryPresentation.category,
             categoryAncestors: categoryPresentation.ancestors,
+            categoryPending: categoryPresentation.pending,
             showCategoryBreadcrumb: showCategoryBreadcrumb,
             siteUrl: siteUrl,
             forum: owningForum,
@@ -1806,17 +1807,23 @@ class TopicListMetadata extends StatelessWidget {
 
 @immutable
 class _TopicCategoryPresentation {
-  const _TopicCategoryPresentation(this.category, this.ancestors);
+  const _TopicCategoryPresentation(
+    this.category,
+    this.ancestors, {
+    this.pending = false,
+  });
   final TopicCategory? category;
   final List<TopicCategory> ancestors;
+  final bool pending;
 
   @override
   bool operator ==(Object other) =>
       other is _TopicCategoryPresentation &&
+      other.pending == pending &&
       other.category == category &&
       listEquals(other.ancestors, ancestors);
   @override
-  int get hashCode => Object.hash(category, Object.hashAll(ancestors));
+  int get hashCode => Object.hash(category, Object.hashAll(ancestors), pending);
 }
 
 _TopicCategoryPresentation _topicCategoryPresentation(
@@ -1825,9 +1832,16 @@ _TopicCategoryPresentation _topicCategoryPresentation(
   String siteUrl, {
   int? hiddenCategoryId,
 }) {
-  final category = controller.categoryFor(categoryId, siteUrl: siteUrl);
-  if (category == null || category.id == hiddenCategoryId) {
+  if (categoryId == null || categoryId == hiddenCategoryId) {
     return const _TopicCategoryPresentation(null, []);
+  }
+  final category = controller.categoryFor(categoryId, siteUrl: siteUrl);
+  if (category == null) {
+    return _TopicCategoryPresentation(
+      null,
+      const [],
+      pending: controller.isCategoryPending(siteUrl, categoryId),
+    );
   }
   final ancestors = <TopicCategory>[];
   final seen = <int>{category.id};
@@ -1876,7 +1890,7 @@ class _TopicRowBody extends StatelessWidget {
     required this.siteUrl,
     required this.onTap,
     this.compact,
-    this.hiddenCategoryId,
+    this.categoryPending = false,
     this.forum,
     this.titleStyle,
     this.selected = false,
@@ -1901,7 +1915,7 @@ class _TopicRowBody extends StatelessWidget {
   final TopicCategory? category;
   final List<TopicCategory> categoryAncestors;
   final bool showCategoryBreadcrumb;
-  final int? hiddenCategoryId;
+  final bool categoryPending;
   final String siteUrl;
   final VoidCallback onTap;
   final DiscourseInstance? forum;
@@ -1912,6 +1926,10 @@ class _TopicRowBody extends StatelessWidget {
   final EdgeInsetsGeometry? contentPadding;
   final EdgeInsetsGeometry? outerPadding;
   final TopicRowMatch? match;
+
+  bool get hasCategoryLabel => topic.privateMessage || category != null;
+  bool get hasTaxonomy =>
+      hasCategoryLabel || categoryPending || topic.tags.isNotEmpty;
 
   @override
   Widget build(BuildContext context) => _buildBody(context);

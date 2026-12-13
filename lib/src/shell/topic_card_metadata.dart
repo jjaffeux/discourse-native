@@ -44,10 +44,9 @@ double _topicMinimumTaxonomyWidth(
   var width = 0.0;
   if (row.topic.privateMessage) {
     width = ellipsis;
-  } else if (row.topic.categoryId != null &&
-      row.topic.categoryId != row.hiddenCategoryId) {
+  } else if (row.category != null || row.categoryPending) {
     width = 30 + _topicTagGap + ellipsis;
-    if (showBreadcrumb) {
+    if (showBreadcrumb && row.categoryAncestors.isNotEmpty) {
       width += ellipsis + 7 + _topicTagGap * 2;
     }
   }
@@ -56,7 +55,7 @@ double _topicMinimumTaxonomyWidth(
         (width > 0 ? _topicTagGap : 0) +
         measure('+${row.topic.tags.length}').clamp(16.0, double.infinity);
   }
-  return width.clamp(45.0, double.infinity);
+  return width == 0 ? 0 : width.clamp(45.0, double.infinity);
 }
 
 String? _topicSortOrder(
@@ -300,6 +299,15 @@ class _TopicCardFooterState extends State<_TopicCardFooter> {
               ),
             ],
           );
+          if (phone && !row.hasTaxonomy) {
+            return Row(
+              spacing: _topicTailGap,
+              children: [
+                Expanded(child: site),
+                time,
+              ],
+            );
+          }
           final siteWidth = 20 + measure(forum.title);
           if (!wrap &&
               room - siteWidth - _topicTailGap >=
@@ -418,10 +426,10 @@ double _topicCountsWidth(
     0.0,
     (width, count) =>
         width +
+        (width > 0 || row.hasTaxonomy ? _topicTailGap : 0) +
         11 +
         4 +
         measure(shortNumber(count.$1, wholeThousands: true)) +
-        _topicTailGap +
         (order == count.$4 ? 18 : 0),
   );
 }
@@ -465,29 +473,33 @@ class _TopicCardTaxonomyState extends State<_TopicCardTaxonomy> {
 
   @override
   Widget build(BuildContext context) {
-    final strip = _strip();
+    final expandedTags = _allTags && row.topic.tags.isNotEmpty
+        ? Wrap(
+            spacing: _topicTagGap,
+            runSpacing: 5,
+            children: [for (final tag in row.topic.tags) _tag(context, tag)],
+          )
+        : null;
+    final tagsOnly = widget.phone && !row.hasCategoryLabel;
+    final strip = tagsOnly && expandedTags != null ? expandedTags : _strip();
     final trailing = widget.trailing;
     final metadata = trailing == null
         ? strip
         : Row(
             spacing: _topicTailGap,
+            crossAxisAlignment: tagsOnly
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
             children: [
               Expanded(child: strip),
               trailing,
             ],
           );
-    if (!_allTags || row.topic.tags.isEmpty) return metadata;
+    if (tagsOnly || expandedTags == null) return metadata;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 5,
-      children: [
-        metadata,
-        Wrap(
-          spacing: _topicTagGap,
-          runSpacing: 5,
-          children: [for (final tag in row.topic.tags) _tag(context, tag)],
-        ),
-      ],
+      children: [metadata, expandedTags],
     );
   }
 
@@ -506,8 +518,14 @@ class _TopicCardTaxonomyState extends State<_TopicCardTaxonomy> {
                 measure,
                 allowSort: widget.allowSort,
               ),
-        categories: path.map((c) => c.name).toList(),
-        categoryMarkWidths: path.map(_topicCategoryMarkWidth).toList(),
+        // The private conversation label takes the category's place,
+        // without a swatch. Account for it before fitting the tags.
+        categories: topic.privateMessage
+            ? [context.l10n.privateConversation]
+            : path.map((c) => c.name).toList(),
+        categoryMarkWidths: topic.privateMessage
+            ? const [0]
+            : path.map(_topicCategoryMarkWidth).toList(),
         tags: _allTags ? [] : topic.tags.map((t) => t.name).toList(),
         measure: measure,
       );
@@ -552,9 +570,7 @@ class _TopicCardTaxonomyState extends State<_TopicCardTaxonomy> {
           Padding(
             padding: EdgeInsetsDirectional.only(
               start:
-                  path.isNotEmpty ||
-                      topic.tags.isNotEmpty ||
-                      topic.privateMessage
+                  row.hasCategoryLabel || (!_allTags && topic.tags.isNotEmpty)
                   ? _topicTailGap - _topicTagGap
                   : 0,
             ),
@@ -597,17 +613,15 @@ class _TopicCardTaxonomyState extends State<_TopicCardTaxonomy> {
           Text('…', style: _topicMetadataStyle(context, row)),
           separator(),
         ],
-        for (var i = 0; i < path.length; i++) ...[
-          if (i > 0) separator(),
-          Flexible(
-            child: _category(
-              context,
-              path[i],
-              i == path.length - 1 ? layout.leaf : path[i].name,
-              parent: i < path.length - 1,
-            ),
-          ),
+        // The layout already measured each ancestor at its natural width.
+        // Equal flex shares would clip a long name beside a short one.
+        for (var i = 0; i < path.length - 1; i++) ...[
+          _category(context, path[i], path[i].name, parent: true),
+          separator(),
         ],
+        Flexible(
+          child: _category(context, path.last, layout.leaf, parent: false),
+        ),
       ],
     );
   }

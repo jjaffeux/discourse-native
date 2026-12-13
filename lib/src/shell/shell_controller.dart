@@ -3099,6 +3099,9 @@ class ShellController extends FrameSafeNotifier
     return store.read<TopicCategory>(sourceSite, categoryId);
   }
 
+  bool isCategoryPending(String siteUrl, int categoryId) =>
+      _taxonomy.isCategoryPending(siteUrl, categoryId);
+
   String topicCategoryPathLabel(TopicCategory category, {String? siteUrl}) {
     return category_path.topicCategoryPathLabel(
       category,

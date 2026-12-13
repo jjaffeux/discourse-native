@@ -78,5 +78,6 @@ void main() {
       expect(created['CurvedAnimation'], isNull);
       expect(tester.takeException(), isNull);
     },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
 }

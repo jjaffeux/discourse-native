@@ -978,7 +978,7 @@ void main() {
     expect(find.text('582'), findsOneWidget);
     expect(find.text('13800'), findsNothing);
     expect(tester.takeException(), isNull);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('narrow rows fold participants and activity into metadata', (
     tester,
@@ -1024,7 +1024,7 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     expect(tester.getSize(topicColumn).width, lessThanOrEqualTo(390));
     expect(tester.takeException(), isNull);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('zoomed desktop rows leave room for scaled activity text', (
     tester,

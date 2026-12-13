@@ -53,14 +53,20 @@ class TopicCardTaxonomyLayout {
     double pathWidth(List<String> path, List<double> marks, bool lead) {
       if (path.isEmpty) return 0;
       return path.fold(0.0, (sum, name) => sum + measure(name)) +
-          marks.fold(0.0, (sum, width) => sum + width) +
-          7 * (path.length - 1 + (lead ? 1 : 0)) +
-          (lead ? measure('…') : 0) +
-          gap * (1 + 3 * (path.length - 1) + (lead ? 2 : 0));
+          marks.fold(0.0, (sum, width) => sum + (width > 0 ? width + gap : 0)) +
+          (7 + 2 * gap) * (path.length - 1 + (lead ? 1 : 0)) +
+          (lead ? measure('…') : 0);
     }
 
     final runWidth = math.max(0.0, width - countsWidth);
-    final budget = runWidth * .55;
+    final allTagsWidth =
+        tags.fold(0.0, (sum, tag) => sum + measure('#$tag')) +
+        math.max(0, tags.length - 1) * gap;
+    // Keep the 55% share when space is tight, but let the path use any
+    // room the complete set of tags would leave empty.
+    final budget = tags.isEmpty
+        ? runWidth
+        : math.max(runWidth * .55, runWidth - gap - allTagsWidth);
     final abridged =
         categories.length > 1 && pathWidth(categories, marks, false) > budget;
     final path = abridged
@@ -75,37 +81,36 @@ class TopicCardTaxonomyLayout {
       0.0,
       math.min(
         math.max(82.0, budget - chrome),
-        runWidth - chrome - (tags.isEmpty ? 0 : gap + plus),
+        runWidth -
+            chrome -
+            (tags.isEmpty ? 0 : gap + math.min(plus, allTagsWidth)),
       ),
     );
     final clipped = _clip(leaf, clipTo, measure, middle: true);
     final pathRoom = path.isEmpty ? 0.0 : chrome + measure(clipped) + gap;
-    final available = runWidth - pathRoom;
-    double tagsWidth(int n) =>
-        tags.take(n).fold(0.0, (sum, tag) => sum + measure('#$tag')) +
-        math.max(0, n - 1) * gap;
-    var fits = 0;
-    if (tagsWidth(tags.length) <= available) {
-      fits = tags.length;
-    } else {
-      var used = 0.0;
+    var available = runWidth - pathRoom;
+    var fits = tags.length;
+    String? stub;
+    if (allTagsWidth > available) {
+      fits = 0;
       while (fits < tags.length) {
-        final next = used + measure('#${tags[fits]}') + (fits > 0 ? gap : 0);
-        if (next + gap + plus > available) break;
-        used = next;
+        final next = measure('#${tags[fits]}') + gap;
+        if (next + plus > available) break;
+        available -= next;
         fits++;
       }
+      // The final partial tag does not need a +N after it.
+      if (fits + 1 < tags.length) available -= gap + plus;
+      if (fits < tags.length && available >= 30) {
+        final label = _clip(
+          '#${tags[fits]}',
+          available,
+          measure,
+          middle: false,
+        );
+        if (label.isNotEmpty && label != '#…') stub = label;
+      }
     }
-    final spare =
-        runWidth -
-        pathRoom -
-        tagsWidth(fits) -
-        (fits > 0 ? gap : 0) -
-        gap -
-        plus;
-    final stub = tags.length > fits && spare >= 30
-        ? _clip('#${tags[fits]}', spare, measure, middle: false)
-        : null;
     return TopicCardTaxonomyLayout(
       abridged: abridged,
       leaf: clipped,

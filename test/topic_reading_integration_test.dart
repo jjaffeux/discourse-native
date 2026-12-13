@@ -1543,7 +1543,9 @@ void _registerTopicReadingTests() {
         '/c/discourse-native-application/5.json',
       );
 
-      expect(controller.handleBack(canReturnToSidebar: false), isTrue);
+      // Category links update the current list in place.
+      expect(controller.canPopContent, isFalse);
+      controller.selectTopicListCategory(null);
       await tester.pumpAndSettle();
       await tester.tap(categoryLink);
       await tester.pumpAndSettle();
@@ -1601,8 +1603,7 @@ void _registerTopicReadingTests() {
       expect(secondTag, findsOneWidget);
       expect(firstTagLink, findsOneWidget);
       expect(secondTagLink, findsOneWidget);
-      // The list lane is narrow, so tags use the compact card's inline pill
-      // geometry and share the metadata row's 5 px gap with the category.
+      // Inline tags share the metadata row's 5 px gap with the category.
       final categoryLink = _primaryContent(
         find.bySemanticsLabel('Category: Feature'),
       );
@@ -1639,7 +1640,8 @@ void _registerTopicReadingTests() {
       expect(controller.currentContent?.feedPath, '/c/feature/5.json');
       expect(api.topicsOpened, isEmpty);
 
-      expect(controller.handleBack(canReturnToSidebar: false), isTrue);
+      expect(controller.canPopContent, isFalse);
+      controller.selectTopicListCategory(null);
       await tester.pumpAndSettle();
       await tester.tap(firstTag);
       await tester.pumpAndSettle();
@@ -1964,8 +1966,7 @@ void _registerTopicReadingTests() {
       await tester.tap(find.byKey(const ValueKey('mobile-mode-topics')));
       await tester.pumpAndSettle();
 
-      // Phone cards list every tag as a compact pill and wrap them onto
-      // further lines rather than folding the rest into an overflow token.
+      // Expanding the overflow count reveals every tag as an inline link.
       await _revealTopicTags(tester);
       final card = tester.getRect(
         _primaryContent(find.byKey(const ValueKey('topic-card-3'))),
@@ -1982,17 +1983,12 @@ void _registerTopicReadingTests() {
         final link = _primaryContent(find.bySemanticsLabel('Tag: ${tag.name}'));
         expect(link, findsOneWidget);
         final rect = tester.getRect(link);
-        expect(rect.height, 22);
+        final label = _primaryContent(find.text('#${tag.name}'));
+        expect(rect.height, tester.getSize(label).height);
         expect(rect.left, greaterThanOrEqualTo(card.left));
         expect(rect.right, lessThanOrEqualTo(card.right));
         rows.add(rect.center.dy);
-        expect(
-          tester
-              .widget<Text>(_primaryContent(find.text('#${tag.name}')))
-              .style!
-              .fontSize,
-          12,
-        );
+        expect(tester.widget<Text>(label).style!.fontSize, 13);
       }
       expect(rows.length, greaterThan(1));
       expect(tester.takeException(), isNull);

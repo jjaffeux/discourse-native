@@ -154,13 +154,20 @@ class _ConversationTopicCardState extends State<_ConversationTopicCard> {
     final phone = context.isTouch;
     final leadPoster = phone ? _topicLeadPoster(topic) : null;
     final largeText = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final excerpt = match == null
+        ? (!phone || topic.pinned ? topic.excerpt : null)
+        : match.showExcerpt
+        ? searchSnippet(match.excerpt, match.query)
+        : null;
+    final hasExcerpt = excerpt != null && excerpt.isNotEmpty;
+    final hasFooter = !phone || row.forum != null || row.hasTaxonomy;
+    const avatarSize = 36.0;
     final content = DItemContent(
       spacing: 0,
       alignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
           children: [
             Expanded(
               child: Align(
@@ -176,19 +183,11 @@ class _ConversationTopicCardState extends State<_ConversationTopicCard> {
                 ),
               ),
             ),
-            _TopicCardStatus(
-              topic: topic,
-              titleStyle: _topicListTitleStyle(context, row),
-            ),
+            _TopicCardStatus(row: row, showTime: !hasFooter),
           ],
         ),
-        SizedBox(height: phone ? 6 : 5),
-        if ((match == null
-                ? (!phone || topic.pinned ? topic.excerpt : null)
-                : match.showExcerpt
-                ? searchSnippet(match.excerpt, match.query)
-                : null)
-            case final excerpt? when excerpt.isNotEmpty) ...[
+        if (hasExcerpt || hasFooter) SizedBox(height: phone ? 6 : 5),
+        if (hasExcerpt) ...[
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: ConstrainedBox(
@@ -214,16 +213,17 @@ class _ConversationTopicCardState extends State<_ConversationTopicCard> {
               ),
             ),
           ),
-          SizedBox(height: phone ? 12 : 7),
+          if (hasFooter) SizedBox(height: phone ? 12 : 7),
         ],
-        _TopicCardFooter(
-          row: row,
-          allowSort: !compact && !phone,
-          phone: phone,
-          measurements: context
-              .findAncestorStateOfType<_TopicListViewState>()
-              ?._textMeasurements,
-        ),
+        if (hasFooter)
+          _TopicCardFooter(
+            row: row,
+            allowSort: !compact && !phone,
+            phone: phone,
+            measurements: context
+                .findAncestorStateOfType<_TopicListViewState>()
+                ?._textMeasurements,
+          ),
         if (compactMetadata.isNotEmpty) ...[
           const SizedBox(height: 5),
           Wrap(
@@ -317,9 +317,19 @@ class _ConversationTopicCardState extends State<_ConversationTopicCard> {
                           key: ValueKey('topic-card-lead-poster-${topic.id}'),
                           poster: leadPoster,
                           siteUrl: siteUrl,
-                          dimension: 36,
+                          dimension: avatarSize,
                         ),
-                        Expanded(child: content),
+                        Expanded(
+                          child: hasFooter
+                              ? content
+                              : Container(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  constraints: const BoxConstraints(
+                                    minHeight: avatarSize,
+                                  ),
+                                  child: content,
+                                ),
+                        ),
                       ],
                     ),
                   ],
@@ -333,18 +343,14 @@ class _ConversationTopicCardState extends State<_ConversationTopicCard> {
 }
 
 class _TopicCardStatus extends StatelessWidget {
-  const _TopicCardStatus({required this.topic, this.titleStyle});
-  final Topic topic;
-  final TextStyle? titleStyle;
+  const _TopicCardStatus({required this.row, required this.showTime});
+  final _TopicRowBody row;
+  final bool showTime;
 
   @override
   Widget build(BuildContext context) {
-    final style = titleStyle ?? Theme.of(context).textTheme.titleSmall;
-    final lineHeight =
-        MediaQuery.textScalerOf(
-          context,
-        ).scale(style?.fontSize ?? DiscourseTypography.rowTitle) *
-        (style?.height ?? DiscourseTypography.lineHeightRowTitle);
+    final topic = row.topic;
+    final when = showTime ? topic.bumpedAt : null;
     final states = [
       if (topic.pinned) (DIcons.thumbtack, context.l10n.pinned),
       if (topic.archived) (DNativeIcons.boxArchive, context.l10n.archived),
@@ -353,33 +359,56 @@ class _TopicCardStatus extends StatelessWidget {
       if (topic.bookmarked) (DIcons.bookmark, context.l10n.bookmarked),
       if (topic.muted) (DNativeIcons.bellSlash, context.l10n.muted),
     ];
+    if (states.isEmpty && when == null) return const SizedBox.shrink();
+    final style = _topicListTitleStyle(context, row);
+    final lineHeight =
+        MediaQuery.textScalerOf(
+          context,
+        ).scale(style?.fontSize ?? DiscourseTypography.rowTitle) *
+        (style?.height ?? DiscourseTypography.lineHeightRowTitle);
     return Padding(
-      padding: EdgeInsets.only(
-        top: ((lineHeight - 11) / 2).clamp(0, double.infinity),
-      ),
-      child: KeyedSubtree(
-        key: ValueKey('topic-card-status-${topic.id}'),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 13),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.end,
-            spacing: 6,
-            children: [
-              for (final (icon, label) in states)
-                DTooltip(
-                  message: label,
-                  excludeFromSemantics: true,
-                  child: DIcon(
-                    icon,
-                    size: 11,
-                    color: DTokens.of(context).mutedForeground,
-                    semanticLabel: label,
-                  ),
-                ),
-            ],
-          ),
-        ),
+      padding: const EdgeInsetsDirectional.only(start: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (states.isNotEmpty)
+            Padding(
+              padding: EdgeInsets.only(
+                top: ((lineHeight - 11) / 2).clamp(0, double.infinity),
+              ),
+              child: Row(
+                key: ValueKey('topic-card-status-${topic.id}'),
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  for (final (icon, label) in states)
+                    DTooltip(
+                      message: label,
+                      excludeFromSemantics: true,
+                      child: DIcon(
+                        icon,
+                        size: 11,
+                        color: DTokens.of(context).mutedForeground,
+                        semanticLabel: label,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          if (when != null)
+            Container(
+              alignment: AlignmentDirectional.centerEnd,
+              constraints: BoxConstraints(
+                minHeight: states.isEmpty ? lineHeight : 0,
+              ),
+              child: RelativeTimeText(
+                when,
+                key: ValueKey('inbox-row-time-${topic.id}'),
+                style: _topicMetadataStyle(context, row),
+              ),
+            ),
+        ],
       ),
     );
   }

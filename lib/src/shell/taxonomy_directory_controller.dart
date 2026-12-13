@@ -153,6 +153,9 @@ final class _TaxonomyDirectoryController
 
   bool needsCategoryLoad(String siteUrl) =>
       !(_sites[siteUrl]?.categorised ?? false);
+  bool isCategoryPending(String siteUrl, int id) =>
+      _sites[siteUrl]?.categoryIdRequests.containsKey(id) ?? false;
+
   List<TopicCategory> categoriesFor(String siteUrl) =>
       _sites[siteUrl]?.categories ?? const [];
   bool isPrivateSidebarTag(String siteUrl, int tagId) {
@@ -846,6 +849,17 @@ final class _TaxonomyDirectoryController
                   if (identical(site.categoryIdRequests[id], request)) {
                     site.categoryIdRequests.remove(id);
                   }
+                }
+                // A missing category has no store update to release the
+                // space its label held while the lookup was pending.
+                if (requestIsCurrent() &&
+                    request.ids.any(
+                      (id) => !_shell.store.containsRecord<TopicCategory>(
+                        instance.url,
+                        id,
+                      ),
+                    )) {
+                  _shell._notify();
                 }
               }
             }

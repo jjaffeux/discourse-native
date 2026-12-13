@@ -83,6 +83,49 @@ void main() {
     }
   }
 
+  testWidgets(
+    'filtered phone rows keep time beside the title, subcategory or tags',
+    (tester) async {
+      final shell = await _setup(tester, width: 390, nestedCategories: true);
+      final api = shell.api.topicFeeds as FakeDiscourseApi;
+      final topics = api.feeds['/latest.json']!;
+      api.feeds['/c/native/1.json'] = [
+        topics[0].copyWith(title: 'Update', categoryId: 1, tags: const []),
+        topics[1].copyWith(title: 'New tools', tags: const []),
+        topics[2].copyWith(title: 'Tips', categoryId: 1),
+      ];
+      api.feeds['/c/native/features/2.json'] = [];
+      shell.openCategory(api.categoryList.first);
+      await tester.pumpAndSettle();
+
+      double timeY(int id) =>
+          tester.getCenter(find.byKey(ValueKey('inbox-row-time-$id'))).dy;
+      final title = tester.getRect(find.byType(TopicTitle).first);
+      final child = find.byKey(const ValueKey(('topic-row-category', 2)));
+      expect(
+        find.byKey(const ValueKey(('topic-row-category', 1))),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey(('topic-row-parent-category', 1))),
+        findsNothing,
+      );
+      expect(timeY(1), closeTo(title.center.dy, 2));
+      expect(
+        tester.getTopLeft(find.text('Assigned to')).dy - title.bottom,
+        lessThanOrEqualTo(12),
+      );
+      expect(timeY(2), closeTo(tester.getCenter(child).dy, .01));
+      expect(timeY(3), closeTo(tester.getCenter(find.text('#design')).dy, .01));
+
+      await tester.tap(child);
+      await tester.pumpAndSettle();
+      expect(shell.currentContent?.categoryId, 2);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets('topic metadata is visible by default', (tester) async {
     await _setup(tester, enableEvents: true);
     final row = find.byKey(const ValueKey('topic-card-1'));
@@ -103,12 +146,14 @@ void main() {
     );
   });
 
-  testWidgets('topic tags fit the available strip and expand', (tester) async {
+  testWidgets('tags without a category expand beside the timestamp', (
+    tester,
+  ) async {
     final shell = await _setup(tester, width: 320, enableAssignments: false);
     final site = shell.currentInstance!.url;
     final topic = shell.store.read<Topic>(site, 1)!;
     final tags = [for (var i = 1; i <= 23; i++) TopicTag(name: 'tag-$i')];
-    shell.store.put(site, topic.copyWith(tags: tags));
+    shell.store.put(site, topic.copyWith(clearCategory: true, tags: tags));
     await tester.pumpAndSettle();
     final row = find.byKey(const ValueKey('topic-card-1'));
     final overflow = find.descendant(
@@ -120,6 +165,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(overflow, findsNothing);
     expect(shell.currentContent?.topicId, isNull);
+    expect(
+      tester.getCenter(find.text('#tag-1')).dy,
+      closeTo(
+        tester.getCenter(find.byKey(const ValueKey('inbox-row-time-1'))).dy,
+        1,
+      ),
+    );
     for (final tag in tags) {
       expect(
         find.descendant(of: row, matching: find.text('#${tag.name}')),
@@ -780,6 +832,7 @@ Future<ShellController> _setup(
               TopicCategory(
                 id: 1,
                 name: 'Discourse Native App',
+                slug: 'native',
                 color: 'A787CB',
                 styleType: 'icon',
                 icon: 'folder',
@@ -789,6 +842,7 @@ Future<ShellController> _setup(
                 id: 2,
                 parentCategoryId: 1,
                 name: 'Features',
+                slug: 'features',
                 color: '53A7C5',
                 styleType: 'icon',
                 icon: 'lightbulb',

@@ -50,6 +50,19 @@ void main() {
     expect(layout(436).abridged, isTrue);
   });
 
+  test('the path can use space left over by missing or short tags', () {
+    // The full path needs 185px and the count strip needs 100px.
+    expect(layout(285, tags: []).abridged, isFalse);
+    expect(layout(284, tags: []).abridged, isTrue);
+    final withTag = layout(310, tags: ['a']);
+    expect(withTag.abridged, isFalse);
+    expect(withTag.visibleTags, 1);
+    expect(
+      layout(350, categories: ['translations-equipment'], tags: []).leaf,
+      'translations-equipment',
+    );
+  });
+
   test('a stub needs at least 30px after reserving the overflow count', () {
     // The measured +N is 20px in this font, exceeding the 16px minimum.
     expect(layout(346).stub, '#b…');
@@ -69,7 +82,7 @@ void main() {
       measure: measure,
     );
     expect(result.leaf, 'HubSpot');
-    expect(result.stub, '#in-pr…');
+    expect(result.stub, '#in-prog…');
     expect(result.remainingTags, 0);
   });
 
@@ -82,6 +95,18 @@ void main() {
     expect(result.visibleTags, 0);
     expect(result.stub, '#lon…');
     expect(result.remainingTags, 11);
+  });
+
+  test('a tag stays in the count when even its first letter cannot fit', () {
+    final result = TopicCardTaxonomyLayout.calculate(
+      width: 45,
+      countsWidth: 0,
+      categories: [],
+      tags: ['accessibility'],
+      measure: (text) => measure(text) * 2,
+    );
+    expect(result.stub, isNull);
+    expect(result.remainingTags, 1);
   });
 
   test('category clipping preserves its distinguishing suffix', () {
