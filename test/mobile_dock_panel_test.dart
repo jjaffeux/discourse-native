@@ -1,4 +1,6 @@
 import 'package:discourse_native/discourse_ui.dart';
+import 'package:discourse_native/src/models/badge_route.dart';
+import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/shell/mobile_navigation.dart';
 import 'package:discourse_native/src/shell/mobile_shell.dart';
@@ -279,19 +281,23 @@ void main() {
     tester,
   ) async {
     final shell = await fixture.pumpMobileShellFixture(tester);
-    await tester.tap(find.byKey(const ValueKey('topic-card-7')));
+    final home = shell.currentContent;
+    final badge = ContentRoute.badges(BadgeRoute.detail(1));
+    shell.pushContent(badge);
     await tester.pumpAndSettle();
-    expect(shell.currentContent?.isTopic, isTrue);
+    expect(shell.currentContent, badge);
+    expect(shell.canPopContent, isTrue);
     await openDockPanel(tester);
     expect(panel, findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(panel, findsNothing);
-    expect(shell.currentContent?.isTopic, isTrue);
+    expect(shell.currentContent, badge);
+    expect(shell.canPopContent, isTrue);
     // Closed, the back is the shell's again.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(shell.currentContent?.isTopic, isFalse);
+    expect(shell.currentContent, home);
     expect(tester.takeException(), isNull);
   });
 
