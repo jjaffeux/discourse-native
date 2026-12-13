@@ -927,7 +927,6 @@ class _MobileForumRootState extends State<MobileForumRoot> {
     // is no longer one to look up from.
     final panelScope = MobileDockPanelScope.of(context);
     final panelOut = panelScope?.out;
-    final chrome = DScrollChrome.maybeOf(context);
     // Notifications paused rings the you tile; what has arrived, and the
     // menu opening, count on the notifications place. Nothing else here.
     return ListenableBuilder(
@@ -939,6 +938,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         _notificationsMenu,
       ]),
       builder: (context, _) {
+        final chrome = DScrollChrome.maybeOf(context);
         final dark = Theme.of(context).brightness == Brightness.dark;
         final places = <String, DMobileDockPlace>{
           for (final item in destinations)
@@ -948,6 +948,10 @@ class _MobileForumRootState extends State<MobileForumRoot> {
               label: item.label,
               badge: item.badge,
               selected: selected == item.tab,
+              // A restored tab may be pinned in the account's custom order.
+              canFillRecentSlot: placeOrder?.loaded ?? true,
+              onBecameRecent: () =>
+                  unawaited(placeOrder?.remember(item.tab.name)),
               onPressed: () {
                 FocusManager.instance.primaryFocus?.unfocus();
                 if (readerOpen &&
@@ -1032,6 +1036,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
           child: DMobileDock(
             key: const ValueKey('mobile-bottom-bar'),
             geometry: geometry,
+            restoredRecentPlace: places[placeOrder?.recentPlace]?.key,
             collapsed: hideDestinations && pageAction == null,
             companion: companion,
             companionOverDock: directory != null,

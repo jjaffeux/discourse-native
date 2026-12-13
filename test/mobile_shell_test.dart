@@ -4498,6 +4498,59 @@ void main() {
     });
   }
 
+  _mobileTest('relaunching on Topics remembers the last available dock visit', (
+    tester,
+  ) async {
+    final forumTabs = FakeForumTabStore();
+    Future<void> launch({bool chat = true}) async {
+      await pumpMobileShellFixture(
+        tester,
+        forumTabs: forumTabs,
+        chat: chat,
+        key: UniqueKey(),
+      );
+      expect(_markedPlace(tester), 'Topics');
+    }
+
+    await launch();
+    expect(_dockLabels(tester), ['Topics', 'Categories']);
+    await _tapDockTab(tester, 'panel/chat');
+    await _tapDockTab(tester, 'topics');
+    await launch();
+    expect(_dockLabels(tester), ['Topics', 'Chat']);
+
+    await launch(chat: false);
+    expect(_dockLabels(tester), ['Topics', 'Categories']);
+    await launch();
+    expect(_dockLabels(tester), ['Topics', 'Chat']);
+
+    await _tapDockTab(tester, 'users');
+    await _tapDockTab(tester, 'topics');
+    await launch();
+    expect(_dockLabels(tester), ['Topics', 'Users']);
+  });
+
+  _mobileTest('relaunching on a pinned Chat keeps the other recent place', (
+    tester,
+  ) async {
+    final placed = MobilePlaceOrderController(_site, 'user:reader');
+    addTearDown(placed.dispose);
+    await placed.set(['panel/chat', 'topics']);
+    final forumTabs = FakeForumTabStore();
+    await pumpMobileShellFixture(tester, forumTabs: forumTabs);
+    await _tapDockTab(tester, 'users');
+    await _tapDockTab(tester, 'panel/chat');
+    expect(_dockLabels(tester), ['Chat', 'Users']);
+
+    await pumpMobileShellFixture(
+      tester,
+      forumTabs: forumTabs,
+      key: UniqueKey(),
+    );
+    expect(_markedPlace(tester), 'Chat');
+    expect(_dockLabels(tester), ['Chat', 'Users']);
+  });
+
   _mobileTest('a relaunch in a chat channel keeps Chat and its list behind', (
     tester,
   ) async {
@@ -4517,10 +4570,11 @@ void main() {
     );
     expect(relaunched.currentContent?.id, 'chat-c-10');
     expect(relaunched.mobileNavigation.tab, const MobileTab.panel('chat'));
-    expect(_markedPlace(tester), 'Chat');
+    expect(_bar, findsNothing);
 
     expect(relaunched.handleBack(), isTrue);
     await tester.pumpAndSettle();
+    expect(_markedPlace(tester), 'Chat');
     expect(find.byType(ChatMobileSidebar), findsOneWidget);
     expect(relaunched.mobileNavigation.panelOwner, 'chat');
     expect(tester.takeException(), isNull);
@@ -4554,6 +4608,8 @@ void main() {
   _mobileTest('a relaunch in a topic keeps its list behind it', (tester) async {
     final forumTabs = FakeForumTabStore();
     final shell = await pumpMobileShellFixture(tester, forumTabs: forumTabs);
+    await _tapDockTab(tester, 'panel/chat');
+    await _tapDockTab(tester, 'topics');
     await tester.tap(find.byKey(const ValueKey('topic-card-7')));
     await tester.pumpAndSettle();
     expect(shell.currentContent?.isTopic, isTrue);
@@ -4564,10 +4620,12 @@ void main() {
       key: UniqueKey(),
     );
     expect(relaunched.currentContent?.isTopic, isTrue);
-    expect(_markedPlace(tester), 'Topics');
+    expect(_bar, findsNothing);
     expect(relaunched.handleBack(), isTrue);
     await tester.pumpAndSettle();
     expect(relaunched.currentContent?.id, 'latest');
+    expect(_markedPlace(tester), 'Topics');
+    expect(_dockLabels(tester), ['Topics', 'Chat']);
     expect(tester.takeException(), isNull);
   });
 

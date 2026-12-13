@@ -40,6 +40,7 @@ class DMobileDockPlace {
     this.semanticLabel,
     this.selected = false,
     this.canFillRecentSlot = true,
+    this.onBecameRecent,
     this.canMove = true,
   });
 
@@ -54,6 +55,7 @@ class DMobileDockPlace {
        badge = null,
        selected = false,
        canFillRecentSlot = false,
+       onBecameRecent = null,
        canMove = false;
 
   /// The bar's item carries this key; the panel's tile carries
@@ -69,6 +71,9 @@ class DMobileDockPlace {
 
   /// Action-only places can be moved by the user but do not follow visits.
   final bool canFillRecentSlot;
+
+  /// Called when a visit makes this the recent place, never for a fallback.
+  final VoidCallback? onBecameRecent;
   final bool canMove;
   final VoidCallback onPressed;
 }
@@ -316,6 +321,7 @@ class DMobileDock extends StatefulWidget {
     this.destinationsHidden = false,
     this.covered = false,
     this.peek,
+    this.restoredRecentPlace,
     this.onPanelChanged,
     this.onFoldNavigation,
     this.onRevealNavigation,
@@ -330,6 +336,10 @@ class DMobileDock extends StatefulWidget {
   /// Every place in order. The bar shows as many as fit beside the fixed
   /// controls and the panel holds the rest.
   final List<DMobileDockPlace> places;
+
+  /// A previous session's choice until a visit takes the recent slot.
+  /// Ignored while the place is unavailable or pinned.
+  final Key? restoredRecentPlace;
 
   /// The place fixed last before the action, which the person does not
   /// order and which never moves into the panel: what arrives for them.
@@ -623,7 +633,13 @@ class _DMobileDockState extends State<DMobileDock>
         .skip(firstRecent)
         .where((place) => place.selected && place.canFillRecentSlot)
         .firstOrNull;
-    if (selected != null) _recentPlace = selected.key;
+    if (selected == null || selected.key == _recentPlace) return;
+    _recentPlace = selected.key;
+    if (selected.onBecameRecent case final remember?) {
+      scheduleMicrotask(() {
+        if (mounted && _recentPlace == selected.key) remember();
+      });
+    }
   }
 
   List<DMobileDockPlace> get _displayedPlaces {
@@ -633,8 +649,9 @@ class _DMobileDockState extends State<DMobileDock>
     final available = places
         .skip(pinned)
         .where((place) => place.canFillRecentSlot);
+    final key = _recentPlace ?? widget.restoredRecentPlace;
     final recent =
-        available.where((place) => place.key == _recentPlace).firstOrNull ??
+        available.where((place) => place.key == key).firstOrNull ??
         available.firstOrNull;
     if (recent == null || recent.key == places[pinned].key) return places;
     return [

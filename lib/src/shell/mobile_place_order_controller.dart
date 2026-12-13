@@ -23,17 +23,15 @@ final class MobilePlaceOrderPersistence
   ) => preferences.setStringList(key, value);
 }
 
-/// The order a person has put a phone's places in, as a list of the places'
-/// names. It belongs to the forum account, as the other local interaction
-/// settings do, and the places it does not name keep their default order
-/// after the ones it does.
+/// The phone dock's custom order and most recent unpinned destination,
+/// stored independently for each forum account.
 class MobilePlaceOrderController extends FrameSafeNotifier {
   MobilePlaceOrderController(
     String siteUrl,
     String accountIdentity, {
     ScalarPreferencePersistence<List<String>> persistence =
         const MobilePlaceOrderPersistence(),
-  }) : _siteUrl = siteUrl {
+  }) : _account = SitePreferenceIdentity.account(siteUrl, accountIdentity) {
     _store = ScalarPreferenceRepository(
       persistence: persistence,
       key: '${keys.of(siteUrl)}.${Uri.encodeComponent(accountIdentity)}',
@@ -46,11 +44,20 @@ class MobilePlaceOrderController extends FrameSafeNotifier {
     tail: SitePreferenceTail.name,
     retirement: SitePreferenceRetirement.tracked,
   );
-  final String _siteUrl;
+  static const _recent = OwnedSitePreferences(
+    id: 'mobile.recent_place',
+    scope: SitePreferenceScope.account,
+    value: SitePreferenceValue.string,
+  );
+  final SitePreferenceIdentity _account;
   late final ScalarPreferenceRepository<List<String>> _store;
   bool _retired = false;
   List<String> order = const [];
   bool _edited = false;
+  bool _loaded = false;
+  bool get loaded => _loaded;
+  String? _recentPlace;
+  String? get recentPlace => _recentPlace;
 
   /// [places] as [order] puts them: the ones it names first, in its sequence,
   /// then the rest in the order given. A name with no place among [places]
@@ -91,17 +98,27 @@ class MobilePlaceOrderController extends FrameSafeNotifier {
   Future<void> place(List<String> shown) => set(placed(order, shown));
 
   void forgetSites(ForgottenSites sites) {
-    if (!sites.includes(_siteUrl, keys)) return;
+    if (!sites.includes(_account.siteUrl, keys)) return;
     _retired = true;
     order = const [];
+    _recentPlace = null;
     notifySafely();
   }
 
   Future<void> load() async {
-    final stored = await _store.read();
-    if (isDisposed || _retired || _edited || stored == null) return;
-    order = List.unmodifiable(stored);
+    final (stored, recent) = await (_store.read(), _recent.read(_account)).wait;
+    if (isDisposed || _retired) return;
+    if (!_edited && stored != null) order = List.unmodifiable(stored);
+    // A visit made while loading takes precedence over the stored one.
+    _recentPlace ??= recent;
+    _loaded = true;
     notifySafely();
+  }
+
+  Future<void> remember(String name) {
+    if (isDisposed || _retired || name == _recentPlace) return Future.value();
+    _recentPlace = name;
+    return _recent.write(_account, name);
   }
 
   Future<void> set(List<String> value) {

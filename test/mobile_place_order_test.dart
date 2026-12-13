@@ -131,6 +131,7 @@ void main() {
     await controller.load();
     expect(controller.order, isEmpty);
     await controller.set(['users', 'topics']);
+    await controller.remember('panel/chat');
     final restored = _controller(persistence);
     final otherUser = _controller(persistence, account: 'user:other');
     final otherSite = _controller(persistence, site: 'https://b.example');
@@ -141,8 +142,28 @@ void main() {
     await otherUser.load();
     await otherSite.load();
     expect(restored.order, ['users', 'topics']);
+    expect(restored.recentPlace, 'panel/chat');
     expect(otherUser.order, isEmpty);
+    expect(otherUser.recentPlace, isNull);
     expect(otherSite.order, isEmpty);
+    expect(otherSite.recentPlace, isNull);
+  });
+
+  test('a visit during load wins without changing the saved order', () async {
+    final persistence = _Persistence();
+    final previous = _controller(persistence);
+    addTearDown(previous.dispose);
+    await previous.remember('panel/chat');
+    final controller = _controller(persistence);
+    addTearDown(controller.dispose);
+    persistence.readGate = Completer();
+    final loading = controller.load();
+    await controller.remember('users');
+    persistence.readGate!.complete(['topics', 'messages']);
+    await loading;
+    expect(controller.recentPlace, 'users');
+    expect(controller.order, ['topics', 'messages']);
+    expect(persistence.written, isEmpty);
   });
 
   test('of two quick moves, the second\'s write lands last and wins', () async {
