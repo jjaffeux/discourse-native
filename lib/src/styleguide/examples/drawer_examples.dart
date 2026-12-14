@@ -47,7 +47,7 @@ final drawerExamples = ComponentExamples(
     StyleguideExample(
       title: 'Custom sizes and styling',
       description:
-          'A half-height inset bottom drawer with a host-token bleed background.',
+          'A half-height bottom drawer with a host-token bleed background.',
       code: _customSizeCode,
       builder: (_) => const _BasicDrawer(
         title: 'Custom size',
@@ -141,7 +141,7 @@ const _deliveryCode = '''DDrawer<String>(
 )''';
 
 const _customSizeCode =
-    "DDrawer(\n  showSwipeHandle: true,\n  content: DDrawerContent(height: 300, \n    \n    children: [...]),\n)";
+    "DDrawer(\n  showSwipeHandle: true,\n  content: DDrawerContent(height: 300,\n    children: [...]),\n)";
 
 const _positionCode = '''for (final direction in DDrawerSwipeDirection.values)
   DDrawer(swipeDirection: direction, content: drawerContent)''';

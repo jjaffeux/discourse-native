@@ -144,7 +144,7 @@ final contextMenuExamples = ComponentExamples(
         'Inline end',
         'Collision',
       ],
-      code: "DContextMenuContent(\n  \n  children: actions,\n)",
+      code: "DContextMenuContent(\n  children: actions,\n)",
       builder: (_) => const _SidesContextMenus(),
     ),
     StyleguideExample(

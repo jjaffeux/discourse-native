@@ -78,7 +78,7 @@ final messageScrollerExamples = ComponentExamples(
     StyleguideExample(
       title: 'Accessibility and unstyled composition',
       description:
-          'A labelled transcript defers live additions while busy; styling and scrollbar chrome can be omitted.',
+          'A labelled transcript defers live additions while busy; styling can be omitted.',
       code: _accessibilityCode,
       states: const ['busy', 'live log', 'unstyled', 'reduced motion'],
       builder: (_) => const _AccessibilityExample(),
@@ -88,7 +88,7 @@ final messageScrollerExamples = ComponentExamples(
       description:
           'The canonical read-only chat card combines an empty transcript, reset action, queued prompt, composer tools, and send control.',
       code:
-          "DMessageScrollerProvider(\n  child: Column(children: [\n    DCard(\n      spacing: DSpacing.xl,\n      children: [\n        DCardHeader(\n          \n          title: DCardTitle(child: Text('New Chat')),\n          description: DCardDescription(\n            child: Text('How can I help you today?')),\n          action: DCardAction(child: resetButton),\n        ),\n        DCardContent(\n          \n          joinNext: true,\n          child: SizedBox(\n            height: 294,\n            child: messages.isEmpty\n              ? DEmpty(\n                  padding: EdgeInsets.all(DSpacing.xl),\n                  children: [\n                    DEmptyHeader(children: [\n                      DEmptyMedia(\n                        variant: DEmptyMediaVariant.icon,\n                        child: DIcon(DIcons.comment),\n                      ),\n                      DEmptyTitle('Morning, Alex!'),\n                      DEmptyDescription(\n                        'What are we working on today? Press send to start a new conversation'),\n                    ]),\n                  ],\n                )\n              : DMessageScroller(children: [\n                  DMessageScrollerViewport.builder(/* messages */),\n                  DMessageScrollerButton(),\n                ]),\n          ),\n        ),\n      ],\n      footer: DCardFooter(\n        \n        \n        child: messageComposer,\n      ),\n    ),\n    SizedBox(height: DSpacing.lg),\n    Text('Demo is read only. Press send to send messages.'),\n  ]),\n)",
+          "DMessageScrollerProvider(\n  child: Column(children: [\n    DCard(\n      spacing: DSpacing.xl,\n      children: [\n        DCardHeader(\n          title: DCardTitle(child: Text('New Chat')),\n          description: DCardDescription(\n            child: Text('How can I help you today?')),\n          action: DCardAction(child: resetButton),\n        ),\n        DCardContent(\n          joinNext: true,\n          child: SizedBox(\n            height: 294,\n            child: messages.isEmpty\n              ? DEmpty(\n                  padding: EdgeInsets.all(DSpacing.xl),\n                  children: [\n                    DEmptyHeader(children: [\n                      DEmptyMedia(\n                        variant: DEmptyMediaVariant.icon,\n                        child: DIcon(DIcons.comment),\n                      ),\n                      DEmptyTitle('Morning, Alex!'),\n                      DEmptyDescription(\n                        'What are we working on today? Press send to start a new conversation'),\n                    ]),\n                  ],\n                )\n              : DMessageScroller(children: [\n                  DMessageScrollerViewport.builder(/* messages */),\n                  DMessageScrollerButton(),\n                ]),\n          ),\n        ),\n      ],\n      footer: DCardFooter(\n        child: messageComposer,\n      ),\n    ),\n    SizedBox(height: DSpacing.lg),\n    Text('Demo is read only. Press send to send messages.'),\n  ]),\n)",
       states: const ['Empty', 'Messages', 'Reset', 'Composer', 'Read only'],
       builder: (_) => const _MessageScrollerReferenceDemo(),
     ),
@@ -924,7 +924,7 @@ class _MessageRow extends StatelessWidget {
 }
 
 const _streamingCode =
-    "DMessageScrollerProvider(\n  \n  child: DMessageScroller(children: [\n    DMessageScrollerViewport.builder(\n      itemCount: messages.length,\n      itemIdBuilder: (index) => messages[index].id,\n      \n      itemBuilder: (context, index) => MessageRow(messages[index]),\n    ),\n    DMessageScrollerButton(),\n  ]),\n)";
+    "DMessageScrollerProvider(\n  child: DMessageScroller(children: [\n    DMessageScrollerViewport.builder(\n      itemCount: messages.length,\n      itemIdBuilder: (index) => messages[index].id,\n      itemBuilder: (context, index) => MessageRow(messages[index]),\n    ),\n    DMessageScrollerButton(),\n  ]),\n)";
 
 const _anchoringCode = '''DMessageScrollerViewport.builder(
   itemIdBuilder: (index) => messages[index].id,
@@ -932,7 +932,7 @@ const _anchoringCode = '''DMessageScrollerViewport.builder(
   itemBuilder: (context, index) => DMessage(...),
 )''';
 
-const _openingCode = "DMessageScrollerProvider(\n  \n  child: transcript,\n)";
+const _openingCode = "DMessageScrollerProvider(\n  child: transcript,\n)";
 
 const _historyCode = '''DMessageScrollerViewport.builder(
   preserveScrollOnPrepend: true,
@@ -949,4 +949,4 @@ const _virtualizedCode = '''DMessageScrollerViewport.builder(
 )''';
 
 const _accessibilityCode =
-    "DMessageScrollerViewport.builder(\n  \n  busy: isLoading,\n  \n  \n  \n  ...\n)";
+    "DMessageScrollerViewport.builder(\n  busy: isLoading,\n  ...\n)";

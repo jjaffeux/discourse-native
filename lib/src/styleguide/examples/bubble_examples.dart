@@ -38,8 +38,8 @@ final bubbleExamples = ComponentExamples(
     StyleguideExample(
       title: 'Chat surfaces',
       description:
-          'Neutral and accent variants use 12px corners, 8px vertical padding and 13.5px conversation text.',
-      states: const ['Neutral', 'Accent'],
+          'Neutral and primary variants use 12px corners and 8px vertical padding; neutral uses 13.5px conversation text and primary uses 14px text.',
+      states: const ['Neutral', 'Primary'],
       code:
           '''DBubble(variant: DBubbleVariant.primary, children: [DBubbleContent(child: Text('A message'))])''',
       builder: (_) => const DBubbleGroup(
@@ -76,26 +76,16 @@ final bubbleExamples = ComponentExamples(
           'The frozen conversation demo combines end-aligned primary bubbles, a muted group and descriptive reactions.',
       states: const ['Primary', 'Muted', 'Group', 'Reactions'],
       code:
-          "DBubble(\n  \n  children: const [DBubbleContent(child: Text(\"Hey there! what's up?\"))],\n)\nDBubbleGroup(children: [\n  DBubble(variant: DBubbleVariant.muted, children: const [\n    DBubbleContent(child: Text('Hey! Want to see chat bubbles?')),\n  ]),\n])",
+          "DBubble(\n  children: const [DBubbleContent(child: Text(\"Hey there! what's up?\"))],\n)\nDBubbleGroup(children: [\n  DBubble(variant: DBubbleVariant.muted, children: const [\n    DBubbleContent(child: Text('Hey! Want to see chat bubbles?')),\n  ]),\n])",
       builder: (_) => const _ConversationDemo(),
     ),
     StyleguideExample(
       title: 'Variants',
       description:
-          'Bubble-owned treatments, including the accent and neutral chat surfaces. Child Button variants are intentionally not added to Bubble.',
-      states: const [
-        'Primary',
-        'Accent',
-        'Neutral',
-        'Secondary',
-        'Muted',
-        'Tinted',
-        'Outline',
-        'Ghost',
-        'Destructive',
-      ],
+          'Bubble-owned primary, muted and ghost treatments. Child Button variants are intentionally not added to Bubble.',
+      states: const ['Primary', 'Muted', 'Ghost'],
       code:
-          "DBubble(variant: DBubbleVariant.primary, \n  children: const [DBubbleContent(child: Text('A soft primary tint.'))])\nDBubble(variant: DBubbleVariant.ghost,\n  children: const [DBubbleContent(child: Text('Unframed rich content.'))])",
+          "DBubble(variant: DBubbleVariant.primary,\n  children: const [DBubbleContent(child: Text('A soft primary tint.'))])\nDBubble(variant: DBubbleVariant.ghost,\n  children: const [DBubbleContent(child: Text('Unframed rich content.'))])",
       builder: (_) => const _VariantsDemo(),
     ),
     StyleguideExample(
@@ -123,7 +113,7 @@ final bubbleExamples = ComponentExamples(
         'Error',
       ],
       code:
-          "DBubble(variant: DBubbleVariant.primary, \n  children: [DBubbleContent(\n    action: DBubbleContentAction.button,\n    onPressed: forgotPassword,\n    child: const Text('I forgot my password'),\n  )],\n)",
+          "DBubble(variant: DBubbleVariant.primary,\n  children: [DBubbleContent(\n    action: DBubbleContentAction.button,\n    onPressed: forgotPassword,\n    child: const Text('I forgot my password'),\n  )],\n)",
       builder: (_) => const _ActionsDemo(),
     ),
     StyleguideExample(
@@ -202,7 +192,7 @@ DBubbleReactions(interactive: true, children: [
           'Long rich content wraps at 80% on a narrow row; ghost content uses the full row. Preview at 200% and RTL.',
       states: const ['Long content', '80% width', 'Ghost', '200% text', 'RTL'],
       code:
-          "Directionality(textDirection: TextDirection.rtl, child: Column(children: [\n  DBubble( children: const [\n    DBubbleContent(child: Text('رسالة طويلة تلتف داخل المساحة المتاحة.')),\n  ]),\n  DBubble(variant: DBubbleVariant.ghost, children: const [\n    DBubbleContent(child: SelectableText('Rich assistant response')),\n  ]),\n]))",
+          "Directionality(textDirection: TextDirection.rtl, child: Column(children: [\n  DBubble(children: const [\n    DBubbleContent(child: Text('رسالة طويلة تلتف داخل المساحة المتاحة.')),\n  ]),\n  DBubble(variant: DBubbleVariant.ghost, children: const [\n    DBubbleContent(child: SelectableText('Rich assistant response')),\n  ]),\n]))",
       builder: (_) => const _EdgesDemo(),
     ),
   ],

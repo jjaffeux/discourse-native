@@ -538,7 +538,7 @@ const _codes = {
   DItemActions(children: [DButton(variant: DButtonVariant.outline, size: DButtonSize.small, onPressed: review, label: Text('Review'))]),
 ])""",
   'Avatar':
-      "DItem(variant: DItemVariant.outline, children: [\n  DItemMedia(variant: DItemMediaVariant.avatar, child: DAvatar(\n    size: DAvatarSize.lg, \n    fallback: DAvatarFallback(child: Text('ER')))),\n  DItemContent(children: [DItemTitle(child: Text('Evil Rabbit')),\n    DItemDescription(child: Text('Last seen 5 months ago'))]),\n  DItemActions(children: [DButton.iconOnly(variant: DButtonVariant.outline, size: DButtonSize.small,\n    borderRadius: BorderRadius.circular(9999), tooltip: 'Invite', icon: plusIcon, onPressed: invite)]),\n])",
+      "DItem(variant: DItemVariant.outline, children: [\n  DItemMedia(variant: DItemMediaVariant.avatar, child: DAvatar(\n    size: DAvatarSize.lg,\n    fallback: DAvatarFallback(child: Text('ER')))),\n  DItemContent(children: [DItemTitle(child: Text('Evil Rabbit')),\n    DItemDescription(child: Text('Last seen 5 months ago'))]),\n  DItemActions(children: [DButton.iconOnly(variant: DButtonVariant.outline, size: DButtonSize.small,\n    borderRadius: BorderRadius.circular(9999), tooltip: 'Invite', icon: plusIcon, onPressed: invite)]),\n])",
   'Image': """DItemGroup(children: songs.map((song) => DItem(
   variant: DItemVariant.outline, link: true, onPressed: () => play(song),
   children: [DItemMedia(variant: DItemMediaVariant.standard, child: song.artwork),
@@ -564,7 +564,7 @@ const _codes = {
   DItemActions(children: [chevronRightIcon]),
 ])""",
   'Dropdown':
-      "DDropdownMenu(\n  content: DDropdownMenuContent(width: 192, align: DPopoverAlign.end,\n    children: [DDropdownMenuGroup(children: [\n  DDropdownMenuItem(onPressed: selectPerson, child:\n    DItem(size: DItemSize.xs, padding: EdgeInsets.all(8), children: [\n      DItemMedia(child: avatar26),\n      DItemContent(spacing: 0, children: [DItemTitle(child: Text('alex')),\n        DItemDescription( child: Text('alex@example.com'))]),\n    ])),\n  )])]),\n  child: DDropdownMenuTrigger(builder: (context, state) => DButton(\n    variant: DButtonVariant.outline, hasPopup: true, expanded: state.open,\n    focusNode: state.focusNode, label: Text('Select'),\n    onPressed: state.toggle)))",
+      "DDropdownMenu(\n  content: DDropdownMenuContent(width: 192, align: DPopoverAlign.end,\n    children: [DDropdownMenuGroup(children: [\n  DDropdownMenuItem(onPressed: selectPerson, child:\n    DItem(size: DItemSize.xs, padding: EdgeInsets.all(8), children: [\n      DItemMedia(child: avatar26),\n      DItemContent(spacing: 0, children: [DItemTitle(child: Text('alex')),\n        DItemDescription(child: Text('alex@example.com'))]),\n    ])),\n  )])]),\n  child: DDropdownMenuTrigger(builder: (context, state) => DButton(\n    variant: DButtonVariant.outline, hasPopup: true, expanded: state.open,\n    focusNode: state.focusNode, label: Text('Select'),\n    onPressed: state.toggle)))",
   'RTL': """DDirection(textDirection: TextDirection.rtl, child: DItem(
   variant: DItemVariant.outline, children: [DItemContent(children: [
     DItemTitle(child: Text('عنصر أساسي')),

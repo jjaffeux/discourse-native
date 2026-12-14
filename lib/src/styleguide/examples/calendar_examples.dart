@@ -41,13 +41,13 @@ final calendarExamples = ComponentExamples(
     _example(
       'Month and Year Selector',
       'Compact Select controls change the visible month without changing selection.',
-      const ['Dropdown caption', 'Bounds', 'Controlled month'],
+      const ['Dropdown caption', 'Bounds'],
       (_) => const _DropdownCalendar(),
     ),
     _example(
       'Presets',
-      'Preset actions and a fixed six-week grid share controller ownership.',
-      const ['Card', 'Fixed weeks', 'Controller'],
+      'Preset actions select a date and show its month through a controller the calendar borrows.',
+      const ['Card', 'Controller'],
       (_) => const _PresetCalendar(),
     ),
     _example(
@@ -56,12 +56,10 @@ final calendarExamples = ComponentExamples(
       const ['Card', 'Field', 'Input Group', 'Time'],
       (_) => const _DateTimeCalendar(),
     ),
-    _example(
-      'Booked Dates',
-      'Booked days are disabled, announced, and struck through.',
-      const ['Booked', 'Disabled', 'Semantics'],
-      (_) => const _BookedCalendar(),
-    ),
+    _example('Booked Dates', 'Booked days are disabled.', const [
+      'Disabled',
+      'Semantics',
+    ], (_) => const _BookedCalendar()),
     _example(
       'Custom Cell Size',
       'Day cells adapt to the available width while preserving selection.',
@@ -70,14 +68,14 @@ final calendarExamples = ComponentExamples(
     ),
     _example(
       'Week Numbers',
-      'ISO week numbers add an accessible leading grid column.',
-      const ['Week numbers', 'First weekday'],
+      'A single-date calendar in a small card; DCalendar draws no week-number column.',
+      const ['Single', 'Card'],
       (_) => const _WeekNumberCalendar(),
     ),
     _example(
       'RTL',
       'Logical navigation and range geometry follow Arabic reading direction.',
-      const ['RTL', 'Arabic labels', 'Custom numerals'],
+      const ['RTL', 'Arabic labels'],
       (_) => const Directionality(
         textDirection: TextDirection.rtl,
         child: _RtlCalendar(),
@@ -92,10 +90,14 @@ final calendarExamples = ComponentExamples(
     StyleguideExample(
       title: 'Reference demo',
       description:
-          'The canonical bordered single-date calendar starts on the captured reference date.',
+          'The canonical single-date calendar starts on the captured reference date.',
       states: const ['Single', 'Selected', 'Controlled'],
-      code:
-          "DCalendar(\n  \n  selection: selection,\n  \n  onSelectionChanged: (next, reason) {\n    setState(() => selection = next);\n  },\n)",
+      code: '''DCalendar(
+  selection: selection,
+  onSelectionChanged: (next, reason) {
+    setState(() => selection = next);
+  },
+)''',
       builder: (_) => const _ReferenceCalendar(),
     ),
     StyleguideExample(

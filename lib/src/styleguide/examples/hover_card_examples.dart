@@ -81,11 +81,11 @@ final hoverCardExamples = ComponentExamples(
     StyleguideExample(
       title: 'Positioning',
       description:
-          'Top/start placement uses logical alignment and collision correction '
-          'inside the preview viewport.',
+          'Start alignment follows the ambient direction, and collision '
+          'correction keeps the card inside the preview viewport.',
       states: const ['Top', 'Start alignment', 'Collision'],
       code:
-          "const DHoverCardContent(\n  \n  align: DPopoverAlign.start,\n  child: Text('Top/start content'),\n)",
+          "const DHoverCardContent(\n  align: DPopoverAlign.start,\n  child: Text('Top/start content'),\n)",
       builder: (_) => const Padding(
         padding: EdgeInsets.only(top: 84),
         child: _SimpleHoverCard(
@@ -98,11 +98,11 @@ final hoverCardExamples = ComponentExamples(
     StyleguideExample(
       title: 'Sides',
       description:
-          'Each outline trigger requests the matching physical side. Cards '
-          'flip or shift only when the viewport cannot fit that request.',
+          'Each card opens below its trigger, flips above only when it does '
+          'not fit below, and shifts to stay inside the viewport.',
       states: const ['Left', 'Top', 'Bottom', 'Right'],
       code:
-          "for (final side in const [\n  DPopoverSide.left, DPopoverSide.top,\n  DPopoverSide.bottom, DPopoverSide.right,\n]) DHoverCard(content: DHoverCardContent( child: ...), trigger: ...)",
+          "for (final side in const [\n  DPopoverSide.left, DPopoverSide.top,\n  DPopoverSide.bottom, DPopoverSide.right,\n]) DHoverCard(content: DHoverCardContent(child: ...), trigger: ...)",
       builder: (_) => const Padding(
         padding: EdgeInsets.symmetric(vertical: 84),
         child: Wrap(
@@ -121,8 +121,8 @@ final hoverCardExamples = ComponentExamples(
     StyleguideExample(
       title: 'RTL',
       description:
-          'Arabic physical sides remain physical. Inline start/end resolve '
-          'from the ambient RTL direction, including alignment offsets.',
+          'Arabic labels under the ambient RTL direction. The card alignment '
+          'offset mirrors with that direction.',
       states: const [
         'Arabic',
         'RTL',
@@ -131,7 +131,7 @@ final hoverCardExamples = ComponentExamples(
         'Inline end',
       ],
       code:
-          "Directionality(\n  textDirection: TextDirection.rtl,\n  child: DHoverCard(\n    content: DHoverCardContent( child: ...),\n    trigger: DHoverCardTrigger(builder: buildArabicButton),\n  ),\n)",
+          "Directionality(\n  textDirection: TextDirection.rtl,\n  child: DHoverCard(\n    content: DHoverCardContent(child: ...),\n    trigger: DHoverCardTrigger(builder: buildArabicButton),\n  ),\n)",
       builder: (_) => const Directionality(
         textDirection: TextDirection.rtl,
         child: Padding(

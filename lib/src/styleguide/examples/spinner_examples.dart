@@ -11,7 +11,7 @@ final spinnerExamples = ComponentExamples(
       'Import package:discourse_native/discourse_ui.dart; no extra dependency. '
       'DSpinner uses the Lucide Loader2 arc on every platform: '
       'a 24-unit view box, round 2-unit stroke, 16px default box and linear '
-      'clockwise rotation once per second. A child supplies custom artwork. '
+      'clockwise rotation once per second. '
       'Size is in logical pixels; strokeWidth scales with the view box. '
       'Color inherits IconTheme, so Button, Badge, Item media, Input Group '
       'addons and Empty media tint it like the reference; explicit colors '
@@ -87,12 +87,11 @@ final spinnerExamples = ComponentExamples(
     StyleguideExample(
       title: 'Customization',
       description:
-          'The reference replaces the arc with Lucide LoaderIcon. Toggle the '
-          'custom artwork, accent color, size and motion; preview themes '
-          'update inherited colors live. Reduce motion freezes both artworks.',
-      states: const ['Loader icon', 'Accent color', 'Stationary'],
+          'Toggle the accent color, size and motion; preview themes update '
+          'inherited colors live. Reduce motion freezes the arc.',
+      states: const ['Accent color', 'Stationary'],
       code:
-          "// Custom artwork inherits size and color. The caller owns these values.\nDSpinner(\n  size: size,\n  color: useAccent ? DTokens.of(context).primary : null,\n  animating: animate,\n  semanticLabel: 'Processing sample',\n   // Any child, e.g. an SVG icon.\n)",
+          "// The caller owns size, color and motion.\nDSpinner(\n  size: size,\n  color: useAccent ? DTokens.of(context).primary : null,\n  animating: animate,\n  semanticLabel: 'Processing sample',\n)",
       builder: (_) => const _SpinnerAppearance(),
     ),
     StyleguideExample(
@@ -156,7 +155,7 @@ const DButton(
           'without animation or color.',
       states: const ['Default', 'Secondary', 'Outline', 'Inline end', 'RTL'],
       code:
-          "DBadge(\n  variant: DBadgeVariant.secondary,\n  leading: syncing ? const DSpinner(size: 12, semanticLabel: null) : null,\n  \n  child: Text(syncing ? 'Syncing' : 'Synced'),\n)",
+          "DBadge(\n  variant: DBadgeVariant.secondary,\n  leading: syncing ? const DSpinner(size: 12, semanticLabel: null) : null,\n  child: Text(syncing ? 'Syncing' : 'Synced'),\n)",
       builder: (_) => const _SpinnerBadges(),
     ),
     StyleguideExample(
@@ -169,7 +168,7 @@ const DButton(
           'validate again. No requests are made.',
       states: const ['Inline end', 'Block end', 'Disabled', 'Error', 'Success'],
       code:
-          "DInputGroup(children: [\n  DInputGroupInput(enabled: !validating, hintText: 'Send a message...',\n    semanticLabel: 'Subject'),\n  if (validating) const DInputGroupAddon(\n    alignment: DInputGroupAddonAlignment.inlineEnd,\n    child: DSpinner(semanticLabel: 'Validating subject')),\n])\nDInputGroup(invalid: error != null, children: [\n  DInputGroupTextarea(enabled: !validating, minLines: 3, maxLines: 4,\n    hintText: 'Send a message...', semanticLabel: 'Message'),\n  DInputGroupAddon(alignment: DInputGroupAddonAlignment.blockEnd,\n    child: Row(children: [\n      if (validating) ...[\n        const DSpinner(semanticLabel: null),\n        const SizedBox(width: DSpacing.sm),\n      ],\n      Expanded(child: Text(status)),\n      const SizedBox(width: DSpacing.sm),\n      DInputGroupButton.icon(\n        icon: const ButtonReferenceIcon(ButtonReferenceIcon.arrowUp),\n        tooltip: 'Send', \n        onPressed: validating ? null : send),\n    ])),\n])",
+          "DInputGroup(children: [\n  DInputGroupInput(enabled: !validating, hintText: 'Send a message...',\n    semanticLabel: 'Subject'),\n  if (validating) const DInputGroupAddon(\n    alignment: DInputGroupAddonAlignment.inlineEnd,\n    child: DSpinner(semanticLabel: 'Validating subject')),\n])\nDInputGroup(invalid: error != null, children: [\n  DInputGroupTextarea(enabled: !validating, minLines: 3, maxLines: 4,\n    hintText: 'Send a message...', semanticLabel: 'Message'),\n  DInputGroupAddon(alignment: DInputGroupAddonAlignment.blockEnd,\n    child: Row(children: [\n      if (validating) ...[\n        const DSpinner(semanticLabel: null),\n        const SizedBox(width: DSpacing.sm),\n      ],\n      Expanded(child: Text(status)),\n      const SizedBox(width: DSpacing.sm),\n      DInputGroupButton.icon(\n        icon: const ButtonReferenceIcon(ButtonReferenceIcon.arrowUp),\n        tooltip: 'Send',\n        onPressed: validating ? null : send),\n    ])),\n])",
       builder: (_) => const _SpinnerInputs(),
     ),
     StyleguideExample(

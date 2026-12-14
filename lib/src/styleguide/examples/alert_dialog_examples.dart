@@ -14,8 +14,7 @@ final alertDialogExamples = ComponentExamples(
       'The native route replaces Portal, Backdrop and Viewport while preserving their modal, focus-containment and live-environment responsibilities. '
       'Outside presses never dismiss; Escape is an explicit cancel path. There is intentionally no Dialog corner close. '
       'Default content grows from 320 to 384 logical pixels at 640px; small remains 320px. '
-      'Footer controls are real DButton owners and keep cancel first in keyboard order even where the narrow visual column is reversed. '
-      'Async work remains caller-owned: successful submit closes the same open session, double activation coalesces, and errors stay visible without dismissal.',
+      'Footer controls are real DButton owners and keep cancel first in keyboard order even where the narrow visual column is reversed.',
   examples: [
     StyleguideExample(
       title: 'Basic',
@@ -45,11 +44,10 @@ final alertDialogExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Destructive',
-      description:
-          'A destructive media/action palette with local loading, failure, retry, and success.',
+      description: 'A destructive media/action palette.',
       code: _destructiveCode,
       builder: (_) => const _AlertDialogExample(kind: _ExampleKind.destructive),
-      states: const ['destructive', 'loading', 'error', 'retry', 'disabled'],
+      states: const ['destructive'],
     ),
     StyleguideExample(
       title: 'RTL',
@@ -118,8 +116,10 @@ const _smallMediaCode =
   actions,
 ])''';
 
-const _destructiveCode =
-    "DAlertDialogAction<bool>(\n  \n  \n  \n  \n  variant: DButtonVariant.destructive,\n  label: const Text('Delete'),\n)";
+const _destructiveCode = '''DAlertDialogAction<bool>(
+  variant: DButtonVariant.destructive,
+  label: const Text('Delete'),
+)''';
 
 const _rtlCode = '''Directionality(textDirection: TextDirection.rtl, child:
   DAlertDialogContent(children: [

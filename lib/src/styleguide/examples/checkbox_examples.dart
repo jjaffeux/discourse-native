@@ -32,7 +32,7 @@ final checkboxExamples = ComponentExamples(
         'Mixed',
       ],
       code:
-          "DCheckbox.defaultValue(size: DCheckboxSize.large)\nDCheckbox.defaultValue(size: DCheckboxSize.large, )\nDCheckbox.defaultValue(size: DCheckboxSize.large, tristate: true, )",
+          "DCheckbox(value: false, onChanged: onChanged, size: DCheckboxSize.large)\nDCheckbox(value: true, onChanged: onChanged, size: DCheckboxSize.large)\nDCheckbox(value: null, onChanged: onChanged, size: DCheckboxSize.large, tristate: true)",
       builder: (_) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,7 +70,7 @@ final checkboxExamples = ComponentExamples(
           'Click the label or press Space while focused. Each checkbox keeps its own local state.',
       states: const ['Default', 'Checked', 'Description', 'Disabled'],
       code:
-          "DCheckbox.defaultValue(title: DLabel(child: Text('Accept terms and conditions')))\nDCheckbox.defaultValue(\n  \n  title: Text('Accept terms and conditions'),\n  subtitle: Text('By clicking this checkbox, you agree to the terms.'),\n)\nDCheckbox.defaultValue(enabled: false, title: Text('Enable notifications'))",
+          "DCheckbox.defaultValue(title: DLabel(child: Text('Accept terms and conditions')))\nDCheckbox.defaultValue(\n  title: Text('Accept terms and conditions'),\n  subtitle: Text('By clicking this checkbox, you agree to the terms.'),\n)\nDCheckbox.defaultValue(enabled: false, title: Text('Enable notifications'))",
       builder: (_) => const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -108,7 +108,7 @@ final checkboxExamples = ComponentExamples(
         'Focus',
       ],
       code:
-          "DCheckbox.defaultValue(tristate: true, \n  semanticLabel: 'Mixed selection')\nDCheckbox.defaultValue(invalid: true, title: Text('Accept terms'))",
+          "DCheckbox.defaultValue(tristate: true,\n  semanticLabel: 'Mixed selection')\nDCheckbox.defaultValue(invalid: true, title: Text('Accept terms'))",
       builder: (_) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -181,7 +181,7 @@ Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       description: 'Choose which local devices appear on the desktop.',
       states: const ['Group', 'Independent choices'],
       code:
-          "Column(children: [\n  DLabel(child: Text('Show these items on the desktop:')),\n  DCheckbox.defaultValue( title: Text('Hard disks')),\n  DCheckbox.defaultValue(title: Text('Connected servers')),\n])",
+          "Column(children: [\n  DLabel(child: Text('Show these items on the desktop:')),\n  DCheckbox.defaultValue(title: Text('Hard disks')),\n  DCheckbox.defaultValue(title: Text('Connected servers')),\n])",
       builder: (context) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

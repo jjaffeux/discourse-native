@@ -90,15 +90,15 @@ final progressExamples = ComponentExamples(
           'The value survives live theme, direction and text-size changes.',
       states: const ['Controlled', 'Keyboard', 'Clamping'],
       code:
-          "DProgress(value: value,\n  \n  )\n// Caller owns value; DButton updates it with setState.\n// Later compose the independently implemented Slider here.",
+          "DProgress(value: value,\n  track: const Column(children: [DProgressTrack(), DProgressValue()]))\n// Caller owns value; DButton updates it with setState.\n// Later compose the independently implemented Slider here.",
       builder: (_) => const _ReferenceFrame(child: _Controlled()),
     ),
     StyleguideExample(
       title: 'RTL',
-      description: 'Logical-start fill and localized Arabic percentage.',
-      states: const ['RTL', 'Localized'],
+      description: 'Logical-start fill in a right-to-left direction.',
+      states: const ['RTL'],
       code:
-          "Directionality(textDirection: TextDirection.rtl,\n  child: DProgress(value: 56,\n    \n    ))",
+          "Directionality(textDirection: TextDirection.rtl,\n  child: DProgress(value: 56))",
       builder: (_) => const _ReferenceFrame(
         child: Directionality(
           textDirection: TextDirection.rtl,
@@ -110,10 +110,10 @@ final progressExamples = ComponentExamples(
       title: 'Async and range edges',
       description:
           'Unknown, zero, complete and out-of-range data. Reduced motion '
-          'stops unknown-work animation. Long labels wrap at narrow widths.',
-      states: const ['Indeterminate', 'Reduced motion', 'Min/max', 'Narrow'],
+          'stops unknown-work animation.',
+      states: const ['Indeterminate', 'Reduced motion', 'Min/max'],
       code:
-          "const DProgress(value: null,\n  \n  )\nconst DProgress(value: 150,  max: 200,\n  \n  )",
+          "const DProgress(value: null)\nconst DProgress(value: 150, max: 200)",
       builder: (_) => const Column(
         children: [
           DProgress(),
@@ -132,7 +132,7 @@ final progressExamples = ComponentExamples(
           'The root can supply state and semantics to a caller-owned '
           'layout. Track and indicator colors remain live tokens by default.',
       states: const ['Track', 'Indicator', 'Custom composition'],
-      code: "const DProgress(value: 40, )",
+      code: "const DProgress(value: 40)",
       builder: (_) => const DProgress(value: 40),
     ),
   ],

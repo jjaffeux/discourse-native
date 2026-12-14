@@ -17,33 +17,32 @@ final sidebarExamples = ComponentExamples(
     StyleguideExample(
       title: 'Application sidebar',
       description:
-          'An application sidebar with team and account switchers, the Platform hierarchy, project action menus, icon collapse and rail. Each project’s three-dot menu offers View, Share and Delete with local feedback. Below 500px it uses the shared Sheet adaptation. Cmd/Ctrl+B toggles, Tab navigates, Enter/Space activates and Escape dismisses.',
+          'An application sidebar with team and account switchers, the Platform hierarchy, project action menus and icon collapse. Each project’s three-dot menu offers View, Share and Delete with local feedback. Below 500px it uses the shared Sheet adaptation. Cmd/Ctrl+B toggles, Tab navigates, Enter/Space activates and Escape dismisses.',
       code:
-          "DSidebarProvider(mobileBreakpoint: 500, child: Row(children: [\n  DSidebar(\n    collapsible: DSidebarCollapsible.icon,\n    header: DSidebarHeader(child: teamSwitcher),\n    footer: DSidebarFooter(child: accountMenu),\n    \n    child: DSidebarContent(children: [\n      DSidebarGroup(\n        \n        child: DSidebarMenu(children: platformItems),\n      ),\n      DSidebarGroup(\n        \n        child: DSidebarMenu(children: projectItems),\n      ),\n    ]),\n  ),\n  Expanded(child: Column(children: [DSidebarTrigger(), content])),\n]))",
+          "DSidebarProvider(mobileBreakpoint: 500, child: Row(children: [\n  DSidebar(\n    collapsible: DSidebarCollapsible.icon,\n    header: DSidebarHeader(child: teamSwitcher),\n    footer: DSidebarFooter(child: accountMenu),\n    child: DSidebarContent(children: [\n      DSidebarGroup(\n        child: DSidebarMenu(children: platformItems),\n      ),\n      DSidebarGroup(\n        child: DSidebarMenu(children: projectItems),\n      ),\n    ]),\n  ),\n  Expanded(child: Column(children: [DSidebarTrigger(), content])),\n]))",
       builder: (_) => const _ApplicationSidebarDemo(),
     ),
     StyleguideExample(
-      title: 'Icon, floating and inset',
-      description:
-          'Floating panel and icon collapse. Collapsed icons keep accessible names and Tooltip. The icon rail toggle remains pointer accessible.',
+      title: 'Icon collapse',
+      description: 'Collapsed icons keep their accessible names.',
       code:
-          "DSidebar(collapsible: DSidebarCollapsible.icon, \n  child: DSidebarContent(children: groups))",
+          "DSidebar(collapsible: DSidebarCollapsible.icon,\n  child: DSidebarContent(children: groups))",
       builder: (_) => const _SidebarDemo(mode: DSidebarCollapsible.icon),
     ),
     StyleguideExample(
-      title: 'Controlled inset',
+      title: 'Controlled open state',
       description:
-          'The parent owns open state. The inset main surface uses the live background and radius; the button reflects the requested state.',
+          'A non-null open fixes the desktop panel; the trigger leaves it unchanged.',
       code:
-          "DSidebarProvider(mobileBreakpoint: 500,\n  open: open, \n  child: Row(children: [DSidebar(\nchild: menu),\n    Expanded(child: DSidebarInset(child: content))]))",
+          "DSidebarProvider(mobileBreakpoint: 500,\n  open: open,\n  child: Row(children: [DSidebar(child: menu),\n    Expanded(child: content)]))",
       builder: (_) => const _SidebarDemo(controlled: true),
     ),
     StyleguideExample(
       title: 'Documentation',
       description:
-          'Same-background, static navigation with 30px minimum rows. Long labels grow at large text sizes. Search filters self-contained examples. This is the composition used by the styleguide shell.',
+          'Same-background, static navigation. Long labels grow at large text sizes. Search filters self-contained examples. This is the composition used by the styleguide shell.',
       code:
-          "DSidebarProvider(mobileBreakpoint: 900, child: DSidebar(\n  width: 240, collapsible: DSidebarCollapsible.none,\n  backgroundColor: DTokens.of(context).background,\n  child: DSidebarContent(children: [DSidebarGroup(\n    \n    child: DSidebarMenu(children: [DSidebarMenuButton(height: 30,\n      isActive: true, onPressed: select, child: Text('Sidebar'))]))])))",
+          "DSidebarProvider(mobileBreakpoint: 900, child: DSidebar(\n  width: 240, collapsible: DSidebarCollapsible.none,\n  backgroundColor: DTokens.of(context).background,\n  child: DSidebarContent(children: [DSidebarGroup(\n    child: DSidebarMenu(children: [DSidebarMenuButton(\n      isActive: true, onPressed: select, child: Text('Sidebar'))]))])))",
       builder: (_) => const _SidebarDemo(
         documentation: true,
         mode: DSidebarCollapsible.none,
@@ -52,9 +51,9 @@ final sidebarExamples = ComponentExamples(
     StyleguideExample(
       title: 'Right side and nested menus',
       description:
-          'Physical right placement works in either text direction. DCollapsible owns project disclosure and retains local selection. Small/default/large buttons, outline rows, submenus, disabled actions and action feedback are interactive.',
+          'Physical right placement works in either text direction. DCollapsible owns project disclosure and retains local selection. Small/default/large buttons, submenus, disabled actions and action feedback are interactive.',
       code:
-          "DCollapsible(open: expanded, onOpenChange: setExpanded, child:\n  DSidebarGroup(\n    \n    child: DCollapsibleContent(child: DSidebarMenuSub(children: [\n      DSidebarMenuSubButton(onPressed: select, child: Text('Design')),\n    ]))))",
+          "DCollapsible(open: expanded, onOpenChange: setExpanded, child:\n  DSidebarGroup(\n    child: DCollapsibleContent(child: DSidebarMenuSub(children: [\n      DSidebarMenuSubButton(onPressed: select, child: Text('Design')),\n    ]))))",
       builder: (_) => const _SidebarDemo(side: DSidebarSide.right),
     ),
     StyleguideExample(
@@ -86,7 +85,7 @@ final sidebarExamples = ComponentExamples(
       description:
           'Drag links within a section or onto another section’s rows or header. Empty sections accept header drops. Focus a row and use Alt+Up/Down to reorder it. On touch, long-press to drag; quick swipes scroll and taps open links.',
       code:
-          "DSidebarReorderScope(\n  child: DSidebarContent.slivers(slivers: [\n    for (final section in sections.entries)\n      DSidebarGroup.sliver(\n        \n        sliver: DSidebarReorderableMenu.sliverBuilder(\n          sectionId: section.key, onMove: moveLink,\n          itemCount: section.value.length,\n          itemBuilder: (context, index) => DSidebarMenuButton(\n            key: ValueKey(section.value[index]), onPressed: openLink,\n            child: Text(section.value[index])),\n          onReorder: reorderLinks),\n      ),\n  ]),\n)",
+          "DSidebarReorderScope(\n  child: DSidebarContent.slivers(slivers: [\n    for (final section in sections.entries)\n      DSidebarGroup.sliver(\n        sliver: DSidebarReorderableMenu.sliverBuilder(\n          sectionId: section.key, onMove: moveLink,\n          itemCount: section.value.length,\n          itemBuilder: (context, index) => DSidebarMenuButton(\n            key: ValueKey(section.value[index]), onPressed: openLink,\n            child: Text(section.value[index])),\n          onReorder: reorderLinks),\n      ),\n  ]),\n)",
       builder: (_) => const _ReorderableSidebarDemo(),
     ),
   ],

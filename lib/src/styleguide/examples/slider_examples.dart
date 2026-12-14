@@ -30,11 +30,11 @@ final sliderExamples = ComponentExamples(
       builder: (_) => const _AppearanceRamps(),
     ),
     StyleguideExample(
-      title: 'Filled strength',
+      title: 'Strength',
       description:
-          'A filled vertical capsule for effect strength, with the same pointer, keyboard and screen-reader behavior.',
+          'A standard slider for effect strength, with the same pointer, keyboard and screen-reader behavior.',
       code:
-          "DSlider(value: strength, variant: DSliderVariant.standard,  semanticLabel: \"Strength\", onChanged: updateStrength)",
+          'DSlider(value: strength, semanticLabel: "Strength", onChanged: updateStrength)',
       builder: (_) => const _FilledStrength(),
     ),
     for (final example in [
@@ -335,7 +335,7 @@ class _PlaybackDemoState extends State<_PlaybackDemo> {
 }
 
 const _verticalCode =
-    "// Two independent vertical sliders, 160px high; 36px between thumb centers.\nSizedBox(width: 84, height: 160, child: Stack(children: [\n  Positioned(left: 0, top: 0, bottom: 0, width: 48,\n    child: DSlider(value: first, \n      semanticLabel: 'First value', onChanged: (v) => setState(() => first = v))),\n  Positioned(left: 36, top: 0, bottom: 0, width: 48,\n    child: DSlider(value: second, \n      semanticLabel: 'Second value', onChanged: (v) => setState(() => second = v))),\n]))";
+    "// Two independent vertical sliders, 160px high; 36px between thumb centers.\nSizedBox(width: 84, height: 160, child: Stack(children: [\n  Positioned(left: 0, top: 0, bottom: 0, width: 48,\n    child: DSlider(value: first,\n      semanticLabel: 'First value', onChanged: (v) => setState(() => first = v))),\n  Positioned(left: 36, top: 0, bottom: 0, width: 48,\n    child: DSlider(value: second,\n      semanticLabel: 'Second value', onChanged: (v) => setState(() => second = v))),\n]))";
 
 class _CollisionDemo extends StatefulWidget {
   const _CollisionDemo({required this.policy});

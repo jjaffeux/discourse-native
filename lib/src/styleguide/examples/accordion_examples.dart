@@ -351,5 +351,11 @@ const _cardCode = '''DCard(children: [
 const _rtlCode = '''Directionality(textDirection: TextDirection.rtl,
   child: DAccordion<String>(defaultValues: {'password'}, children: translatedItems))''';
 
-const _controlledCode =
-    "Set<String> values = {'profile'};\nDAccordion<String>( \n  \n  keepMounted: true,  children: dynamicItems)";
+const _controlledCode = '''final controller = DAccordionController<String>(
+  initialValues: ['profile'],
+);
+DAccordion<String>(
+  controller: controller,
+  keepMounted: true,
+  children: dynamicItems,
+)''';

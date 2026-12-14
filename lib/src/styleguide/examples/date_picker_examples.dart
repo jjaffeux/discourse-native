@@ -94,8 +94,8 @@ final datePickerExamples = ComponentExamples(
     ),
     _example(
       'Natural Language Picker',
-      'Relative input parsed against an explicit deterministic clock.',
-      "DDatePickerInput.controlled(\n  label: 'Schedule Date',\n  \n  \n)",
+      'A controlled input whose date and text controller are owned by the caller.',
+      "DDatePickerInput.controlled(\n  label: 'Schedule Date',\n)",
       (_) => const _NaturalExample(),
     ),
     _example(

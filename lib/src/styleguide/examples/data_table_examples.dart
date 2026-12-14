@@ -592,10 +592,10 @@ DDataTable<Payment>(
 ''';
 
 const _interactiveCode =
-    "final controller = DDataTableController();\n\nDDataTableFilterField(\n  value: controller.value.filters['email'] ?? '',\n  onChanged: (value) => controller.setFilter('email', value),\n)\nDDataTable<Payment>(\n  data: payments,\n  columns: columns,\n  rowId: (payment) => payment.id,\n  \n  \n)\n";
+    "DDataTable<Payment>(\n  data: payments,\n  columns: columns,\n  rowId: (payment) => payment.id,\n)\n";
 
 const _dynamicCode =
-    "// Stable row IDs keep selection attached when immutable snapshots reorder.\nDDataTable<Payment>(\n  data: currentRows,\n  rowId: (payment) => payment.id,\n  columns: columns,\n  \n  \n)\n";
+    "// Stable row IDs keep selection attached when immutable snapshots reorder.\nDDataTable<Payment>(\n  data: currentRows,\n  rowId: (payment) => payment.id,\n  columns: columns,\n)\n";
 
 const _rtlCode = '''
 Directionality(

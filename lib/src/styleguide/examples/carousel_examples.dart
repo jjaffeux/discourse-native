@@ -10,12 +10,9 @@ final carouselExamples = ComponentExamples(
       'A carousel with motion, snapping, swipe and accessible controls.',
   notes:
       'The composition mirrors Carousel, Content, Item, Previous and Next. '
-      'DCarouselController is borrowed; plugins are borrowed through plugins or '
-      'disposed by the carousel through ownedPlugins. Extents are fractions of '
-      'the live viewport and can resolve responsively. Arrow keys follow the '
-      'axis and reading direction; touch and pointer drags use Flutter paging. '
-      'Autoplay pauses for focus and reduced motion and supports Embla-style '
-      'interaction stopping. The base-nova mapping is a 16px slide gap, 28px '
+      'DCarouselController is borrowed. Arrow keys follow the reading '
+      'direction; touch and pointer drags use Flutter paging. '
+      'The base-nova mapping is a 16px slide gap, 28px '
       'outline circular controls, 48px control offset, 16px chevrons, and host '
       'palette/font/radius tokens. The production cooked-post image carousel '
       'uses this track and DCarouselDot indicators. Dots use 10px artwork (22px when selected) with matching hit areas.',
