@@ -72,8 +72,9 @@ final comboboxExamples = ComponentExamples(
   description: 'Autocomplete input with a filterable list of suggestions.',
   notes:
       'Source-prepared against the frozen Base UI/base-nova Combobox. '
-      'The selection, query, highlight and open states have independent initial, '
-      'controlled, callback and controller ownership. The generic component does '
+      'Selection, query, highlight and open state can each be parent-controlled '
+      'and reported through callbacks; a borrowed DComboboxController moves the '
+      'highlight and reports whether the popup is open. The generic component does '
       'not debounce or fetch; replace options from an application adapter for async '
       'results. Arrow keys move the active option, Enter selects, Escape dismisses, '
       'and Backspace removes the last chip from an empty multiple input. Popup '
@@ -144,14 +145,6 @@ final comboboxExamples = ComponentExamples(
       builder: (_) => const _MultipleCombobox(),
     ),
     StyleguideExample(
-      title: 'Clear Button',
-      description:
-          'A clear action replaces the trigger whenever the field has a value.',
-      code:
-          "DCombobox<String>(\n  options: frameworks,\n  anchor: const DComboboxInput<String>(),\n  content: content,\n)",
-      builder: (_) => const _BasicCombobox(),
-    ),
-    StyleguideExample(
       title: 'Groups',
       description:
           'Timezone results are grouped and scroll inside a bounded popup.',
@@ -159,17 +152,8 @@ final comboboxExamples = ComponentExamples(
       builder: (_) => const _GroupsCombobox(),
     ),
     StyleguideExample(
-      title: 'Invalid',
-      description:
-          'Invalid is communicated semantically and with an exterior destructive ring.',
-      states: const ['Invalid', 'Focus ring'],
-      code:
-          "DCombobox<String>(\n  options: frameworks,\n  anchor: const DComboboxInput<String>(),\n  content: content,\n)",
-      builder: (_) => const _BasicCombobox(),
-    ),
-    StyleguideExample(
       title: 'Disabled',
-      description: 'Disabled fields do not focus, edit, open or clear.',
+      description: 'Disabled fields do not focus, edit or open.',
       code: '''DCombobox<String>(
   enabled: false,
   options: frameworks,

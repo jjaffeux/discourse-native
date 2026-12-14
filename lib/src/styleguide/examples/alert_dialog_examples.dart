@@ -72,7 +72,7 @@ final alertDialogExamples = ComponentExamples(
           'External state and a borrowed controller observe reasons and typed results without losing trigger focus.',
       code: _controlledCode,
       builder: (_) => const _ControlledAlertDialog(),
-      states: const ['controlled', 'typed result', 'Escape', 'programmatic'],
+      states: const ['controlled', 'typed result', 'Escape'],
     ),
   ],
 );
@@ -119,6 +119,7 @@ const _smallMediaCode =
 const _destructiveCode = '''DAlertDialogAction<bool>(
   variant: DButtonVariant.destructive,
   label: const Text('Delete'),
+  result: true,
 )''';
 
 const _rtlCode = '''Directionality(textDirection: TextDirection.rtl, child:
@@ -280,6 +281,7 @@ class _AlertDialogExampleState extends State<_AlertDialogExample> {
                     DAlertDialogAction<bool>(
                       variant: DButtonVariant.destructive,
                       label: Text(copy.$4),
+                      result: true,
                     )
                   else
                     DAlertDialogAction<bool>(

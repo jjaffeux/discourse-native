@@ -129,4 +129,27 @@ void main() {
       await tester.pumpAndSettle();
     }
   });
+
+  testWidgets('typed result example reports what each sheet returns', (
+    tester,
+  ) async {
+    final example = sheetExamples.examples.singleWhere(
+      (example) => example.title == 'Controlled and typed result',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: Builder(builder: example.builder)),
+      ),
+    );
+    await tester.tap(find.text('Controlled'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Return result'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('accepted'), findsOneWidget);
+    await tester.tap(find.text('Typed helper'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Return helper result'));
+    await tester.pumpAndSettle();
+    expect(find.text('helper result'), findsOneWidget);
+  });
 }

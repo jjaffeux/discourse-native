@@ -132,20 +132,13 @@ final contextMenuExamples = ComponentExamples(
       builder: (_) => _exampleMenu(children: _destructiveItems()),
     ),
     StyleguideExample(
-      title: 'Sides',
+      title: 'Placement and collision',
       description:
-          'Each pointer-relative popup prefers the documented physical side and '
+          'The popup opens to the right of the pointer, start-aligned, and '
           'flips or shifts when the preview edge cannot fit it.',
-      states: const [
-        'Top',
-        'Right',
-        'Bottom',
-        'Left',
-        'Inline end',
-        'Collision',
-      ],
+      states: const ['Right', 'Collision'],
       code: "DContextMenuContent(\n  children: actions,\n)",
-      builder: (_) => const _SidesContextMenus(),
+      builder: (_) => const _PlacementContextMenus(),
     ),
     StyleguideExample(
       title: 'RTL',
@@ -548,25 +541,18 @@ class _RadioContextMenuState extends State<_RadioContextMenu> {
   );
 }
 
-class _SidesContextMenus extends StatelessWidget {
-  const _SidesContextMenus();
+class _PlacementContextMenus extends StatelessWidget {
+  const _PlacementContextMenus();
 
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: 16,
     runSpacing: 16,
     children: [
-      for (final entry in const [
-        ('top', DPopoverSide.top),
-        ('right', DPopoverSide.right),
-        ('bottom', DPopoverSide.bottom),
-        ('left', DPopoverSide.left),
-        ('inline-end', DPopoverSide.inlineEnd),
-      ])
+      for (var target = 0; target < 5; target++)
         SizedBox(
           width: 144,
           child: _contextMenu(
-            label: 'Right click (${entry.$1})',
             children: [
               DContextMenuItem(onPressed: () {}, child: const Text('Back')),
               DContextMenuItem(onPressed: () {}, child: const Text('Forward')),

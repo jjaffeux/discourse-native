@@ -64,4 +64,22 @@ void main() {
       }
     }
   });
+
+  testWidgets('destructive example confirms with a true result', (
+    tester,
+  ) async {
+    final example = alertDialogExamples.examples.singleWhere(
+      (example) => example.title == 'Destructive',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: Builder(builder: example.builder)),
+      ),
+    );
+    await tester.tap(find.text('Delete Chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirmed locally'), findsOneWidget);
+  });
 }

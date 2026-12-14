@@ -22,7 +22,7 @@ void main() {
       'Checkboxes',
       'Radio',
       'Destructive',
-      'Sides',
+      'Placement and collision',
       'RTL',
       'Reference demo',
     ]);
