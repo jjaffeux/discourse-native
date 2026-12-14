@@ -148,44 +148,6 @@ void main() {
     },
   );
 
-  test('groups starred channels and direct messages once', () {
-    const channels = [
-      ChatChannel(
-        id: 1,
-        title: 'Newest DM',
-        kind: ChatChannelKind.directMessage,
-        membership: ChatMembership(starred: true),
-      ),
-      ChatChannel(id: 2, title: 'Public', kind: ChatChannelKind.category),
-      ChatChannel(
-        id: 3,
-        title: 'Starred public',
-        kind: ChatChannelKind.category,
-        membership: ChatMembership(starred: true),
-      ),
-      ChatChannel(
-        id: 4,
-        title: 'Older DM',
-        kind: ChatChannelKind.directMessage,
-      ),
-    ];
-    final grouped = chatInboxSections(channels);
-    expect(grouped.map((s) => s.kind), [
-      ChatInboxSectionKind.starred,
-      ChatInboxSectionKind.directMessages,
-      ChatInboxSectionKind.channels,
-    ]);
-    expect(grouped.map((s) => s.channels.map((c) => c.id).toList()), [
-      [1, 3],
-      [4],
-      [2],
-    ]);
-    expect(chatInboxSections([channels.first]).map((s) => s.kind), [
-      ChatInboxSectionKind.starred,
-    ]);
-    expect(chatInboxSections([]), isEmpty);
-  });
-
   test(
     'section folding retains the active row and counts only hidden rows',
     () {
@@ -253,13 +215,24 @@ void main() {
       chat(7, starred: true, unread: 2),
       chat(8, mentions: 1),
       chat(9, direct: true, muted: true),
+      chat(10, direct: true, starred: true),
     ];
     final grouped = chatInboxSections(channels);
+    expect(grouped.map((s) => s.kind), [
+      ChatInboxSectionKind.starred,
+      ChatInboxSectionKind.directMessages,
+      ChatInboxSectionKind.channels,
+    ]);
+    // A starred conversation is listed once, under Starred.
     expect(grouped.map((s) => s.channels.map((c) => c.id).toList()), [
-      [7, 6],
+      [7, 6, 10],
       [5, 4, 9],
       [3, 8, 1, 2],
     ]);
+    expect(chatInboxSections([channels[5]]).map((s) => s.kind), [
+      ChatInboxSectionKind.starred,
+    ]);
+    expect(chatInboxSections([]), isEmpty);
     expect(chatInboxUnreadCount(channels[1]), 2);
     expect(chatInboxIsNew(channels[1]), isFalse);
     expect(chatInboxIsNew(channels[7]), isTrue);
