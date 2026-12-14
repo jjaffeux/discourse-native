@@ -218,7 +218,6 @@ Future<List<String>> _placesInOrder(WidgetTester tester) async {
   return {..._dockLabels(tester), ..._panelLabels(tester)}.toList();
 }
 
-/// Picks a place from the panel.
 Future<void> _chooseFromPanel(WidgetTester tester, String label) async {
   await openDockPanel(tester);
   final tile = _panelTile(label);

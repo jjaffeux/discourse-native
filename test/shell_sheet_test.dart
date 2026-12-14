@@ -243,8 +243,8 @@ void main() {
   }
 
   // The mockup's sheet is as tall as what it holds, a tall one resting at
-  // 55% of the screen with its actions held where they are seen; they sit
-  // Its footer sits 21 points above the visible foot.
+  // 55% of the screen with its actions held where they are seen. Its
+  // footer sits 21 points above the visible foot.
   Future<({Rect surface, Rect content, Rect action})> openPhoneEditor(
     WidgetTester tester, {
     required double contentHeight,
