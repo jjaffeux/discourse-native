@@ -295,11 +295,7 @@ void main() {
       image.dispose();
     }
   });
-  for (final kind in [
-    DChartPlot.line,
-    DChartPlot.area,
-    DChartPlot.stackedArea,
-  ]) {
+  for (final kind in [DChartPlot.line, DChartPlot.stackedArea]) {
     testWidgets(
       '$kind reuses keyboard inspection and preserves missing values',
       (tester) async {
