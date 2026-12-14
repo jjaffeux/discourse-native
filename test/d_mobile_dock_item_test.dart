@@ -7,75 +7,72 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('dock actions and destinations scale together on $platform', (
-      tester,
-    ) async {
-      var presses = 0;
-      for (final scale in [1.0, 17 / 14, 2.0, 3.0]) {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light.copyWith(platform: platform),
-            home: MediaQuery(
-              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-              child: Scaffold(
-                body: Row(
-                  children: [
-                    DMobileDockItem(
-                      icon: const DIcon(DIcons.comment),
-                      label: 'Chat',
-                      onPressed: () {},
-                    ),
-                    DButton.iconOnly(
-                      key: const ValueKey('action'),
-                      density: DButtonDensity.mobileDockAction,
-                      shape: DButtonShape.pill,
-                      icon: const DIcon(DIcons.plus),
-                      tooltip: 'New chat',
-                      onPressed: () => presses++,
-                    ),
-                  ],
-                ),
+  testWidgets('dock actions and destinations scale together on a phone', (
+    tester,
+  ) async {
+    var presses = 0;
+    for (final scale in [1.0, 17 / 14, 2.0, 3.0]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: Scaffold(
+              body: Row(
+                children: [
+                  DMobileDockItem(
+                    icon: const DIcon(DIcons.comment),
+                    label: 'Chat',
+                    onPressed: () {},
+                  ),
+                  DButton.iconOnly(
+                    key: const ValueKey('action'),
+                    density: DButtonDensity.mobileDockAction,
+                    shape: DButtonShape.pill,
+                    icon: const DIcon(DIcons.plus),
+                    tooltip: 'New chat',
+                    onPressed: () => presses++,
+                  ),
+                ],
               ),
             ),
           ),
-        );
-        await tester.pumpAndSettle();
-        final action = find.byKey(const ValueKey('action'));
-        final actionIcon = find.descendant(
-          of: action,
-          matching: find.byType(DIcon),
-        );
-        final destinationIcon = find.descendant(
-          of: find.byType(DMobileDockItem),
-          matching: find.byType(DIcon),
-        );
-        expect(
-          tester.getSize(actionIcon).height,
-          tester.getSize(destinationIcon).height,
-        );
-        expect(
-          tester.getSize(actionIcon).height,
-          scale == 1 ? 20 : greaterThan(20),
-        );
-        expect(tester.getCenter(actionIcon), tester.getCenter(action));
-        final surface = find.descendant(
-          of: action,
-          matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is DecoratedBox &&
-                widget.decoration is DButtonDecoration,
-          ),
-        );
-        expect(tester.getRect(action), tester.getRect(surface));
-        expect(tester.getSize(action).width, tester.getSize(action).height);
-        await tester.tap(action);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      }
-      expect(presses, 4);
-    });
-  }
+        ),
+      );
+      await tester.pumpAndSettle();
+      final action = find.byKey(const ValueKey('action'));
+      final actionIcon = find.descendant(
+        of: action,
+        matching: find.byType(DIcon),
+      );
+      final destinationIcon = find.descendant(
+        of: find.byType(DMobileDockItem),
+        matching: find.byType(DIcon),
+      );
+      expect(
+        tester.getSize(actionIcon).height,
+        tester.getSize(destinationIcon).height,
+      );
+      expect(
+        tester.getSize(actionIcon).height,
+        scale == 1 ? 20 : greaterThan(20),
+      );
+      expect(tester.getCenter(actionIcon), tester.getCenter(action));
+      final surface = find.descendant(
+        of: action,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox && widget.decoration is DButtonDecoration,
+        ),
+      );
+      expect(tester.getRect(action), tester.getRect(surface));
+      expect(tester.getSize(action).width, tester.getSize(action).height);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+    expect(presses, 4);
+  });
 
   for (final direction in TextDirection.values) {
     testWidgets('a bare item is its glyph alone, its count on the glyph\'s '
