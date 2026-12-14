@@ -1043,15 +1043,8 @@ final class VoiceController extends ChangeNotifier {
   Future<void> leave({bool notifyServer = true}) =>
       _leave(notifyServer: notifyServer);
 
-  Future<void> _leave({
-    required bool notifyServer,
-
-    bool clearImmediately = false,
-  }) => _calls.leave(
-    notifyServer: notifyServer,
-
-    clearImmediately: clearImmediately,
-  );
+  Future<void> _leave({required bool notifyServer}) =>
+      _calls.leave(notifyServer: notifyServer);
 
   Future<VoiceRoom?> saveRoom({
     required String siteUrl,

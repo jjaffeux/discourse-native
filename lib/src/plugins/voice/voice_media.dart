@@ -235,10 +235,6 @@ abstract base class _VoiceMediaNotifier extends ChangeNotifier
   }
 
   @override
-  Future<List<rtc.MediaDeviceInfo>> devices() =>
-      rtc.navigator.mediaDevices.enumerateDevices();
-
-  @override
   Future<void> selectAudioOutput(String deviceId) =>
       rtc.Helper.selectAudioOutput(deviceId);
 

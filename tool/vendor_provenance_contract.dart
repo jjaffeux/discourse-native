@@ -415,10 +415,7 @@ Map<String, Uint8List> decodeTarGzipFiles(Uint8List archiveBytes) {
   throw const FormatException('tar archive has no complete terminator');
 }
 
-Future<Map<String, Uint8List>> readDirectoryFiles(
-  Directory root, {
-  Set<String> excludedPaths = const {},
-}) async {
+Future<Map<String, Uint8List>> readDirectoryFiles(Directory root) async {
   final absoluteRoot = root.absolute.path;
   final prefix = '$absoluteRoot${Platform.pathSeparator}';
   final files = <String, Uint8List>{};
@@ -434,9 +431,7 @@ Future<Map<String, Uint8List>> readDirectoryFiles(
         .substring(prefix.length)
         .replaceAll(Platform.pathSeparator, '/');
     _validateRelativePath(path);
-    if (!excludedPaths.contains(path)) {
-      files[path] = await entity.readAsBytes();
-    }
+    files[path] = await entity.readAsBytes();
   }
   return Map.unmodifiable(files);
 }

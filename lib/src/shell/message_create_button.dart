@@ -61,10 +61,7 @@ class MessageCreateButton extends StatelessWidget {
           onPressed: () => _compose(context),
         );
       }
-      final density = dockAction
-          ? DButtonDensity.mobileDockAction
-          : DButtonDensity.standard;
-      final button = showLabel
+      return showLabel
           ? DButton(
               key: const ValueKey('new-message-button'),
               label: Text(context.l10n.newMessage, softWrap: true, maxLines: 2),
@@ -73,7 +70,6 @@ class MessageCreateButton extends StatelessWidget {
               tooltip: context.l10n.newMessage,
               variant: DButtonVariant.primary,
               size: DButtonSize.action,
-              density: density,
               onPressed: () => _compose(context),
             )
           : DButton.iconOnly(
@@ -83,10 +79,8 @@ class MessageCreateButton extends StatelessWidget {
               tooltip: context.l10n.newMessage,
               variant: DButtonVariant.primary,
               size: DButtonSize.action,
-              density: density,
               onPressed: () => _compose(context),
             );
-      return button;
     },
   );
 }

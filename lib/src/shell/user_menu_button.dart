@@ -741,65 +741,46 @@ class _AccountMenuPopover extends StatelessWidget {
         ),
       );
     }
-    if (view == UserMenuView.notifications) {
-      final media = MediaQueryData.fromView(View.of(context));
-      return DDropdownMenu(
-        controller: controller,
-        sheetOnMobile: true,
-        mobileSheetVariant: DSheetVariant.adaptiveMenu,
-        mobileSheetSizeToContent: false,
-        content: DDropdownMenuContent(
-          semanticLabel: tooltip,
-          align: DPopoverAlign.end,
-          width: MediaQuery.sizeOf(context).width < 600
-              ? UserMenuPanel.mobileWidth
-              : DesktopHeaderMenu.width,
-          sideOffset: 8,
-          collisionPadding: 0,
-          collisionBoundary: Rect.fromLTRB(
-            media.padding.left + 12,
-            media.padding.top + 6,
-            media.size.width - media.padding.right - 12,
-            media.size.height -
-                media.padding.bottom -
-                media.viewInsets.bottom -
-                6,
-          ),
-          cornerRadius: 12,
-          variant: DPopoverVariant.timeline,
-          padding: EdgeInsets.zero,
-          scrollable: false,
-          autofocus: false,
-          children: [
-            ShellSelector<bool>(
-              select: (_) => isCurrent(),
-              builder: (context, current, _) => current
-                  ? RepaintBoundary(
-                      child: UserMenuPanel(onDismiss: controller.close),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
-        ),
-        child: DDropdownMenuTrigger(builder: buildTrigger),
-      );
-    }
-    return DPopover(
+    final media = MediaQueryData.fromView(View.of(context));
+    return DDropdownMenu(
       controller: controller,
-      focusContentOnOpen: false,
-      content: DPopoverContent(
+      sheetOnMobile: true,
+      mobileSheetVariant: DSheetVariant.adaptiveMenu,
+      mobileSheetSizeToContent: false,
+      content: DDropdownMenuContent(
         semanticLabel: tooltip,
         align: DPopoverAlign.end,
-        sideOffset: 6,
-        collisionPadding: UserMenuPanel.margin,
         width: MediaQuery.sizeOf(context).width < 600
             ? UserMenuPanel.mobileWidth
-            : UserMenuPanel.width,
+            : DesktopHeaderMenu.width,
+        sideOffset: 8,
+        collisionPadding: 0,
+        collisionBoundary: Rect.fromLTRB(
+          media.padding.left + 12,
+          media.padding.top + 6,
+          media.size.width - media.padding.right - 12,
+          media.size.height -
+              media.padding.bottom -
+              media.viewInsets.bottom -
+              6,
+        ),
+        cornerRadius: 12,
+        variant: DPopoverVariant.timeline,
         padding: EdgeInsets.zero,
         scrollable: false,
-        child: UserMenuPanel(onDismiss: controller.close),
+        autofocus: false,
+        children: [
+          ShellSelector<bool>(
+            select: (_) => isCurrent(),
+            builder: (context, current, _) => current
+                ? RepaintBoundary(
+                    child: UserMenuPanel(onDismiss: controller.close),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
       ),
-      child: DPopoverTrigger(builder: buildTrigger),
+      child: DDropdownMenuTrigger(builder: buildTrigger),
     );
   }
 }

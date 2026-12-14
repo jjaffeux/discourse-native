@@ -130,12 +130,10 @@ enum TopicListMode {
 }
 
 enum MessageListMode {
-  inbox(),
-  unread(),
-  sent(),
-  archive();
-
-  const MessageListMode();
+  inbox,
+  unread,
+  sent,
+  archive;
 
   String get label => switch (this) {
     inbox => appL10n.inbox,

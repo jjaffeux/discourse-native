@@ -1398,13 +1398,7 @@ final class _VoiceCallSession {
     if (clearImmediately) controller._onCallSiteChanged();
     if (!controller._disposed) controller._notifyCallChanged();
     unawaited(
-      _finishLeave(
-        call,
-        notifyServer: notifyServer,
-
-        operation: operation,
-        completion: completion,
-      ),
+      _finishLeave(call, notifyServer: notifyServer, completion: completion),
     );
     return operation;
   }
@@ -1427,8 +1421,6 @@ final class _VoiceCallSession {
   Future<void> _finishLeave(
     VoiceCallSnapshot call, {
     required bool notifyServer,
-
-    required Future<void> operation,
     required Completer<void> completion,
   }) async {
     try {

@@ -30,10 +30,7 @@ int _checksum(List<ChatChannel> channels) {
   return value;
 }
 
-List<ChatChannel> _oracle(
-  Iterable<ChatChannel> channels,
-  ChatInboxFilter filter,
-) {
+List<ChatChannel> _oracle(Iterable<ChatChannel> channels) {
   final ranked =
       [
         for (final channel in channels)
@@ -122,7 +119,7 @@ Future<void> main() async {
       await chat.loadChannels(_site);
       for (final unread in [false, true]) {
         const filter = ChatInboxFilter();
-        final reference = _oracle(channels, filter);
+        final reference = _oracle(channels);
         final expected = _checksum(reference);
         expect(
           chatInboxConversations(
@@ -203,7 +200,7 @@ Future<void> main() async {
         final isolate = developer.Service.getIsolateId(Isolate.current)!;
         for (final unread in [false, true]) {
           const filter = ChatInboxFilter();
-          final expected = _checksum(_oracle(channels, filter));
+          final expected = _checksum(_oracle(channels));
           expect(
             _checksum(chatInboxConversations(chat, _site, filter)),
             expected,

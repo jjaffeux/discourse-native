@@ -863,7 +863,7 @@ class _ComposerDockState extends State<ComposerDock> {
             : EdgeInsets.only(top: panelInset);
         // The divider's hit region extends into both panels. Reserve its
         // editor half so touch resizing never intercepts header buttons.
-        final dividerInset = side ? 0.0 : (mobile ? 24.0 : 12.0 - panelInset);
+        final dividerInset = side ? 0.0 : 12.0 - panelInset;
         final topic =
             composer!.target.createsTopic || composer.target.editsTopicMetadata;
         final preference = owner._presentation.preference;
@@ -969,8 +969,8 @@ class _ComposerDockState extends State<ComposerDock> {
                 readerPanel,
               DResizableHandle(
                 semanticLabel: context.l10n.resizeComposer,
-                withHandle: !mobile,
-                dividerThickness: mobile ? 1 : 0,
+                withHandle: true,
+                dividerThickness: 0,
                 focusedDividerThickness: 3,
               ),
               if (placement == ComposerPlacement.left)

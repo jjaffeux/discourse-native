@@ -31,12 +31,7 @@ final class PostVotingApi {
     }
     final stream = _object(json['post_stream']);
     final ids = _ids(stream['stream']);
-    final posts = _posts(
-      stream['posts'],
-      siteUrl,
-      topicId,
-      authoritativeVote: true,
-    );
+    final posts = _posts(stream['posts'], siteUrl, topicId);
     if (posts.any((item) => !ids.contains(item.post.id))) {
       throw const FormatException('Post is outside the returned stream.');
     }
@@ -96,7 +91,6 @@ final class PostVotingApi {
       _object(json['post_stream'])['posts'],
       siteUrl,
       topicId,
-      authoritativeVote: true,
     );
     final found = {for (final post in posts) post.post.id: post};
     if (found.keys.any((id) => !postIds.contains(id))) {
@@ -302,12 +296,7 @@ final class PostVotingApi {
     'queue_for_review': command.queueForReview,
   });
 
-  List<TopicContentPost> _posts(
-    Object? value,
-    String siteUrl,
-    int topicId, {
-    required bool authoritativeVote,
-  }) {
+  List<TopicContentPost> _posts(Object? value, String siteUrl, int topicId) {
     if (value is! List) throw const FormatException('Invalid topic posts.');
     final ids = <int>{};
     final numbers = <int>{};
@@ -326,10 +315,7 @@ final class PostVotingApi {
         throw const FormatException('Invalid post identity.');
       }
       final post = models.post({...json, 'topic_id': topicId}, siteUrl);
-      final data = PostVotingPostData.fromJson(
-        json,
-        authoritativeVote: authoritativeVote,
-      );
+      final data = PostVotingPostData.fromJson(json, authoritativeVote: true);
       final redacted =
           json['ignored_post_placeholder'] == true ||
           (json['deleted_post_placeholder'] == true &&

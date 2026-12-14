@@ -612,34 +612,27 @@ class _ActivityListState extends State<_ActivityList> {
       title: Text(widget.title),
       controls: DReferenceTextScale(
         child: ContentReadingLaneBox(
-          child: Padding(
-            padding: EdgeInsets.zero,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: DSelect<UserActivityKind>.controlled(
-                size: DControlSize.filter,
-                key: const ValueKey('activity-kind-filter'),
-                value: _kind,
-                semanticLabel: context.l10n.activity,
-                onChanged: (value) {
-                  if (value == null) return;
-                  setState(() => _localKind = value);
-                  if (feed.hasPrevious) unawaited(onRefresh());
-                },
-                entries: [
-                  for (final (value, label) in [
-                    (UserActivityKind.all, context.l10n.allActivity),
-                    (UserActivityKind.topics, context.l10n.topics),
-                    (UserActivityKind.replies, context.l10n.replies),
-                    (UserActivityKind.likes, context.l10n.likes),
-                  ])
-                    DSelectOption(
-                      value: value,
-                      label: label,
-                      child: Text(label),
-                    ),
-                ],
-              ),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: DSelect<UserActivityKind>.controlled(
+              size: DControlSize.filter,
+              key: const ValueKey('activity-kind-filter'),
+              value: _kind,
+              semanticLabel: context.l10n.activity,
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() => _localKind = value);
+                if (feed.hasPrevious) unawaited(onRefresh());
+              },
+              entries: [
+                for (final (value, label) in [
+                  (UserActivityKind.all, context.l10n.allActivity),
+                  (UserActivityKind.topics, context.l10n.topics),
+                  (UserActivityKind.replies, context.l10n.replies),
+                  (UserActivityKind.likes, context.l10n.likes),
+                ])
+                  DSelectOption(value: value, label: label, child: Text(label)),
+              ],
             ),
           ),
         ),

@@ -2,12 +2,11 @@ import 'package:discourse_native/l10n/strings.dart';
 
 /// Physical dock position of the composer inside the main content area.
 enum ComposerPlacement {
-  left(),
-  bottom(),
-  right(),
-  fullScreen();
+  left,
+  bottom,
+  right,
+  fullScreen;
 
-  const ComposerPlacement();
   String get label => switch (this) {
     left => appL10n.dockLeft,
     bottom => appL10n.dockBottom,

@@ -34,7 +34,6 @@ export 'src/plugin_api/plugin_name_policy_builder.dart';
 export 'src/plugin_api/plugin_runtime.dart';
 export 'src/plugin_api/plugin_scope.dart';
 export 'src/shell/adaptive_dialog_action.dart';
-export 'src/shell/anchored_layout.dart' show AnchoredLayout;
 export 'src/shell/animated_emoji.dart' show DAnimatedEmoji;
 export 'src/shell/avatar_image.dart';
 export 'src/shell/bookmark_ui.dart' show showPluginBookmarkMenu;
@@ -90,7 +89,6 @@ export 'src/shell/mobile_footer_action.dart'
         MobileFooterActionScope;
 export 'src/shell/notification_list.dart' show PluginNotificationsSection;
 export 'src/shell/oneboxes/embedded.dart' show embeddedOneboxWidgetBuilder;
-export 'src/shell/oneboxes/markup.dart' show digitsIn, oneLineText;
 export 'src/shell/oneboxes/onebox_card.dart' show OneboxCard, OneboxData;
 export 'src/shell/open_link.dart' show LinkTarget, openLink;
 export 'src/shell/person_picker.dart'

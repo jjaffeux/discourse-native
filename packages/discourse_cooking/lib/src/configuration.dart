@@ -283,7 +283,6 @@ final class CookingConfiguration {
       if (!names.add(profile.name)) {
         throw ArgumentError('Duplicate cooking profile: ${profile.name}');
       }
-      jsonEncode(profile.toJson());
     }
     for (final module in ordered) {
       if (module.profiles.any((name) => !names.contains(name))) {

@@ -269,14 +269,13 @@ class BadgesPage extends StatelessWidget {
 }
 
 enum _BadgeFilter {
-  all(),
-  earned(),
-  unearned(),
-  bronze(),
-  silver(),
-  gold();
+  all,
+  earned,
+  unearned,
+  bronze,
+  silver,
+  gold;
 
-  const _BadgeFilter();
   String get label => switch (this) {
     all => appL10n.allBadges,
     earned => appL10n.earned,

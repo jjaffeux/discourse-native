@@ -19,7 +19,6 @@ import '../foundation/frame_safe_notifier.dart';
 import '../foundation/icons/d_icons.dart';
 import '../models/content_route.dart';
 import '../models/post.dart';
-import '../models/post_flag.dart';
 import '../models/site_config.dart';
 import '../models/topic.dart';
 import '../plugin_api/plugin_registry.dart';
@@ -3009,9 +3008,6 @@ class _TopicViewHeader extends StatelessWidget {
     );
     final topic = this.topic;
     final siteUrl = this.siteUrl;
-    final topicFlags = topic == null || siteUrl == null
-        ? const <PostFlagType>[]
-        : controller.availableTopicFlagTypes(siteUrl, topic);
     return Container(
       key: const ValueKey('topic-content-header'),
       height: shellHeaderHeight,
@@ -3071,11 +3067,7 @@ class _TopicViewHeader extends StatelessWidget {
                 ),
                 if (topic != null && siteUrl != null) ...[
                   const SizedBox(width: 4),
-                  TopicStatusButton(
-                    siteUrl: siteUrl,
-                    topic: topic,
-                    topicFlags: topicFlags,
-                  ),
+                  TopicStatusButton(siteUrl: siteUrl, topic: topic),
                 ],
               ],
             ),
@@ -4938,9 +4930,9 @@ class _PostNoticeBanner extends StatelessWidget {
                   DateTime.now().difference(notice.lastPostedAt!).inSeconds,
                 ).long,
               ),
-      _ => notice.raw ?? context.l10n.staffNotice,
+      _ => null,
     };
-    if (notice.type == 'new_user' || notice.type == 'returning_user') {
+    if (label != null) {
       final viewerId = controller.currentUserFor(siteUrl)?.id;
       return DAlert.postNotice(
         key: ValueKey('post-notice-${post.id}'),

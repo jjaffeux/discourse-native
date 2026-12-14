@@ -854,7 +854,7 @@ class _MobileCardContent extends StatelessWidget {
                         ),
                         child: Text(badge.name),
                       ),
-                    if (remainder > 0 && context.isTouch)
+                    if (remainder > 0)
                       Semantics(
                         label: context.l10n.userCardAdditionalBadges(remainder),
                         excludeSemantics: true,
@@ -863,21 +863,6 @@ class _MobileCardContent extends StatelessWidget {
                           variant: DBadgeVariant.secondary,
                           child: Text(
                             '+${MaterialLocalizations.of(context).formatDecimal(remainder)}',
-                          ),
-                        ),
-                      )
-                    else if (remainder > 0)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          context.l10n.userCardMoreBadges(remainder),
-                          style: TextStyle(
-                            fontSize: DiscourseTypography.xs,
-                            height: 1.5,
-                            color: muted,
                           ),
                         ),
                       ),

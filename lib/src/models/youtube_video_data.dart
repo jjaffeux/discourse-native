@@ -196,7 +196,3 @@ int? parseYoutubeTime(String? value) {
 extension on String {
   String? get nullIfEmpty => isEmpty ? null : this;
 }
-
-extension<T> on List<T> {
-  T? get firstOrNull => isEmpty ? null : first;
-}

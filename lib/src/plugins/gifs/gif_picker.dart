@@ -511,15 +511,7 @@ class _NetworkArtwork extends StatelessWidget {
     }
     // A fit bound would shrink the long side to the tile, and cover would
     // then scale the short side back up past its decoded pixels.
-    if (fit == BoxFit.cover) {
-      return imageForCover(context, provider, logicalSize: Size(width, height));
-    }
-    return ResizeImage(
-      provider,
-      width: imagePhysicalPixels(context, width),
-      height: imagePhysicalPixels(context, height),
-      policy: ResizeImagePolicy.fit,
-    );
+    return imageForCover(context, provider, logicalSize: Size(width, height));
   }
 }
 

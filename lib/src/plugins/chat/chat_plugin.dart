@@ -433,20 +433,15 @@ class ChatPlugin
           );
   }
 
-  static ({bool browse, bool myThreads, bool startMessage}) _panelActions(
+  static ({bool startMessage}) _panelActions(
     ChatShellService shell,
     String siteUrl,
   ) {
     final user = shell.currentUser;
     if (user == null || !shell.chatAvailable(siteUrl)) {
-      return (browse: false, myThreads: false, startMessage: false);
+      return (startMessage: false);
     }
-    final settings = shell.chat.siteConfigFor(siteUrl).chatSettings;
-    return (
-      browse: settings.publicChannelsEnabled,
-      myThreads: settings.threadsEnabled,
-      startMessage: user.staff || user.canDirectMessage == true,
-    );
+    return (startMessage: user.staff || user.canDirectMessage == true);
   }
 
   static void _startMessage(

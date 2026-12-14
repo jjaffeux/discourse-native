@@ -40,12 +40,11 @@ final class TopicCalendar extends StatefulWidget {
 }
 
 enum _CalendarView {
-  month(),
-  week(),
-  day(),
-  agenda();
+  month,
+  week,
+  day,
+  agenda;
 
-  const _CalendarView();
   String get label => switch (this) {
     month => appL10n.month,
     week => appL10n.week,

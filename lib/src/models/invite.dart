@@ -4,11 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'json.dart';
 
 enum InviteFilter {
-  pending(),
-  expired(),
-  redeemed();
-
-  const InviteFilter();
+  pending,
+  expired,
+  redeemed;
 
   String get label => switch (this) {
     pending => appL10n.pending,

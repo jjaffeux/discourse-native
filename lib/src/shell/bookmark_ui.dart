@@ -155,13 +155,12 @@ Future<T?> _showBookmarkSheet<T>({
   required BuildContext context,
   required String title,
   required WidgetBuilder builder,
-  bool dialogOnDesktop = true,
 }) {
   if (!context.isTouch) {
     return showShellSheet<T>(
       context: context,
       title: title,
-      dialogOnDesktop: dialogOnDesktop,
+      dialogOnDesktop: true,
       builder: builder,
     );
   }
@@ -207,7 +206,6 @@ Future<void> showPostBookmarkMenu({
       ? await _showBookmarkSheet<_QuickMenuResult>(
           context: context,
           title: title,
-          dialogOnDesktop: true,
           builder: contents,
         )
       : await showDDropdownMenu<_QuickMenuResult>(
@@ -246,7 +244,6 @@ Future<void> showPluginBookmarkMenu({
   final result = await _showBookmarkSheet<_QuickMenuResult>(
     context: context,
     title: bookmark == null ? createTitle : existingTitle,
-    dialogOnDesktop: true,
     builder: (_) => _BookmarkQuickSheet(
       controller: uiActions,
       siteUrl: siteUrl,
@@ -281,7 +278,6 @@ Future<void> showTopicBookmarkMenu({
       title: topic.topicBookmark == null
           ? appL10n.bookmarkTopic
           : appL10n.topicBookmark,
-      dialogOnDesktop: true,
       builder: (_) => _BookmarkQuickSheet(
         controller: topicUiActions,
         siteUrl: siteUrl,
@@ -304,7 +300,6 @@ Future<void> showTopicBookmarkMenu({
   final result = await _showBookmarkSheet<_TopicBookmarksAction>(
     context: context,
     title: appL10n.topicBookmarks,
-    dialogOnDesktop: true,
     builder: (_) => _TopicBookmarksSheet(
       session: session,
       siteUrl: siteUrl,
@@ -327,7 +322,6 @@ Future<void> showTopicBookmarkMenu({
         title: current.topicBookmark == null
             ? appL10n.bookmarkTopic
             : appL10n.topicBookmark,
-        dialogOnDesktop: true,
         builder: (_) => _BookmarkQuickSheet(
           controller: topicUiActions,
           siteUrl: siteUrl,

@@ -364,21 +364,13 @@ class _TopicHeaderTaxonomyPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(DTokens.of(context).controlRadius);
-    final height = DControlStyle.scaledHeight(
-      DControlSize.filter,
-      MediaQuery.textScalerOf(context),
-      context: context,
-    );
+    final height = _taxonomyRowHeight(context);
     Widget chip(double width) => Flexible(
       child: DSkeleton(width: width, height: height, borderRadius: radius),
     );
     return ConstrainedBox(
       key: const ValueKey('topic-header-taxonomy-placeholder'),
-      constraints: BoxConstraints(
-        minHeight: ShellScope.read(context).mobileNavigationEnabled
-            ? height
-            : _taxonomyRowHeight(context),
-      ),
+      constraints: BoxConstraints(minHeight: height),
       child: TopicSkeletonReveal(
         child: DSkeletonRegion(
           semanticsLabel: context.l10n.loadingTopicDetails,
@@ -950,7 +942,6 @@ class _TopicHeaderTaxonomy extends StatelessWidget {
               floating: floating,
               siteUrl: siteUrl,
               topic: topic,
-              topicFlags: shell.availableTopicFlagTypes(siteUrl, topic),
               sectionActions: [
                 for (final section in sections)
                   if (gathered(section)) section.actions,
@@ -962,7 +953,6 @@ class _TopicHeaderTaxonomy extends StatelessWidget {
                 TopicStatusButton(
                   siteUrl: siteUrl,
                   topic: topic,
-                  topicFlags: shell.availableTopicFlagTypes(siteUrl, topic),
                   variant: DButtonVariant.tool,
                   size: floating ? DButtonSize.floating : DButtonSize.filter,
                 ),

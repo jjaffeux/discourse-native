@@ -100,7 +100,6 @@ class TimezoneEnvironment extends FrameSafeNotifier {
   void setDeviceTimezone(String? name) {
     if (isDisposed) return;
     _refreshGeneration++;
-    ensureDatabase();
     final canonical = canonicalTimezone(name);
     if (_deviceTimezone == canonical) return;
     _deviceTimezone = canonical;

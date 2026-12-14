@@ -28,14 +28,7 @@ Future<void> main() async {
 }
 
 class ScrollAreaReviewApp extends StatefulWidget {
-  const ScrollAreaReviewApp({
-    super.key,
-
-    this.themeOverride,
-    this.textScale = 1,
-  });
-  final ThemeData? themeOverride;
-  final double textScale;
+  const ScrollAreaReviewApp({super.key});
 
   @override
   State<ScrollAreaReviewApp> createState() => _ReviewState();
@@ -52,7 +45,7 @@ class _ReviewState extends State<ScrollAreaReviewApp> {
     localeListResolutionCallback: resolveAppLocale,
     debugShowCheckedModeBanner: false,
     themeAnimationDuration: Duration.zero,
-    theme: widget.themeOverride ?? (_dark ? AppTheme.dark : AppTheme.light),
+    theme: _dark ? AppTheme.dark : AppTheme.light,
     home: Scaffold(
       appBar: AppBar(
         title: const Text('Scroll Area • offline production fixtures'),
@@ -92,7 +85,7 @@ class _ReviewState extends State<ScrollAreaReviewApp> {
               builder: (context) => MediaQuery(
                 data: MediaQuery.of(
                   context,
-                ).copyWith(textScaler: TextScaler.linear(widget.textScale)),
+                ).copyWith(textScaler: const TextScaler.linear(1)),
                 child: switch (_page) {
                   0 => const ComponentStyleguidePage(),
                   1 => DSidebarProvider(

@@ -84,7 +84,6 @@ final class PostVotingServices extends FrameSafeNotifier
   PostVotingSettings settingsFor(String site) =>
       siteState.siteConfigFor(site).plugins.get(postVotingSettingsKey) ??
       const PostVotingSettings();
-  bool staffFor(String site) => siteState.currentUserFor(site)?.staff == true;
   bool canFlag(String site) =>
       siteState
           .currentUserFor(site)

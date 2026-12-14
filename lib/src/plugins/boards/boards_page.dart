@@ -741,7 +741,7 @@ class _BoardsPageState extends State<BoardsPage> {
     return _drag.card(
       card.id,
       DContentDrag(
-        data: _BoardDrag(widget.site, board.id, card.id),
+        data: _BoardDrag(widget.site, board.id),
         // A finger would hide the pointer corner and push most of the preview
         // off a phone's edge, so touch boards centre it under the finger. Only
         // the painting moves: drop targets still read the pointer as the
@@ -1306,7 +1306,7 @@ class _ColumnSnapPhysics extends ScrollPhysics {
 }
 
 final class _BoardDrag {
-  const _BoardDrag(this.site, this.boardId, this.cardId);
+  const _BoardDrag(this.site, this.boardId);
   final String site;
-  final int boardId, cardId;
+  final int boardId;
 }

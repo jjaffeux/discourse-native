@@ -1389,18 +1389,9 @@ class _ContentHeader extends StatelessWidget {
                           ],
                         )
                       : Semantics(
-                          button: contentHeaderTitleAction != null,
-                          label: contentHeaderTitleAction == null
-                              ? null
-                              : context.l10n.openDetailsMaincontent(
-                                  route.title,
-                                ),
+                          button: false,
                           child: DItem(
                             size: DItemSize.artwork,
-                            key: contentHeaderTitleAction == null
-                                ? null
-                                : const ValueKey('content-header-title-action'),
-                            onPressed: contentHeaderTitleAction,
                             children: [
                               Column(
                                 mainAxisAlignment: MainAxisAlignment.center,

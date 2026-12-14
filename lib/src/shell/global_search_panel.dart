@@ -2086,34 +2086,32 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     final site = controller.siteUrl;
     return KeyedSubtree(
       key: _resultKeys.putIfAbsent(result.id, GlobalKey.new),
-      child: KeyedSubtree(
-        child: NamePolicyBuilder(
-          siteUrl: site ?? '',
-          builder: (context, policy) => LinkTarget(
-            url: site == null
-                ? result.path
-                : resolveSiteRootPath(site, result.path),
-            siteUrl: site,
-            title: result.titleFor(policy),
-            child: Focus(
-              canRequestFocus: false,
-              onFocusChange: (focused) {
-                if (focused) widget.onSelect?.call(result.id);
-              },
-              // The shell notifies for every navigation and tracking event; only
-              // this row's category may change what the row draws.
-              child: ShellSelector<TopicCategory?>(
-                select: (shell) => shell.categoryFor(
-                  result.categoryId,
-                  siteUrl: controller.siteUrl,
-                ),
-                builder: (context, category, _) =>
-                    ValueListenableBuilder<String?>(
-                      valueListenable: _resultSelection,
-                      builder: (context, _, _) =>
-                          _resultItem(context, result, category),
-                    ),
+      child: NamePolicyBuilder(
+        siteUrl: site ?? '',
+        builder: (context, policy) => LinkTarget(
+          url: site == null
+              ? result.path
+              : resolveSiteRootPath(site, result.path),
+          siteUrl: site,
+          title: result.titleFor(policy),
+          child: Focus(
+            canRequestFocus: false,
+            onFocusChange: (focused) {
+              if (focused) widget.onSelect?.call(result.id);
+            },
+            // The shell notifies for every navigation and tracking event; only
+            // this row's category may change what the row draws.
+            child: ShellSelector<TopicCategory?>(
+              select: (shell) => shell.categoryFor(
+                result.categoryId,
+                siteUrl: controller.siteUrl,
               ),
+              builder: (context, category, _) =>
+                  ValueListenableBuilder<String?>(
+                    valueListenable: _resultSelection,
+                    builder: (context, _, _) =>
+                        _resultItem(context, result, category),
+                  ),
             ),
           ),
         ),

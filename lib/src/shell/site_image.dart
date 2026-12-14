@@ -729,7 +729,7 @@ final class SiteImageWidgetFactory extends WidgetFactory {
         try {
           fragmentId = Uri.decodeComponent(href.substring(1));
         } on FormatException {
-          fragmentId = null;
+          // A malformed fragment names no anchor.
         }
       }
       if (fragmentId != null) {

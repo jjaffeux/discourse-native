@@ -190,10 +190,6 @@ final class TopicViewportWindowChange {
   final bool hasHeader;
   final bool prepended;
   final bool appendOnly;
-
-  bool get changed =>
-      !listEquals(previousPostIds, currentPostIds) ||
-      previousHasHeader != hasHeader;
 }
 
 /// Owns the non-rendering lifecycle of a topic's scroll viewport.
@@ -304,8 +300,6 @@ final class TopicViewportCoordinator extends FrameSafeNotifier
   bool get restored => _restored;
   bool get restoring => _restoring;
   bool get userDragging => _userDragging;
-  bool get applyingAnchorRestore => _applyingAnchorRestore;
-  int? get savedAnchorPostNumber => _savedAnchorPostNumber;
   @override
   Listenable get floatingDayOverlayListenable => _floatingDayOverlayNotifier;
   @override
@@ -417,14 +411,6 @@ final class TopicViewportCoordinator extends FrameSafeNotifier
 
   bool isCurrent(TopicViewportBinding binding) =>
       !isDisposed && identical(_binding, binding) && binding.isCurrent();
-
-  bool isCurrentOwner(Object owner, TopicViewportIdentity identity) {
-    final binding = _binding;
-    return binding != null &&
-        identical(binding.owner, owner) &&
-        binding.identity == identity &&
-        isCurrent(binding);
-  }
 
   void _retireControllers() {
     final controllers = _controllers;

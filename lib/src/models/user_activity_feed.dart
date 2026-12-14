@@ -52,17 +52,16 @@ class UserActivityFeed {
 
   TopicCategory? categoryFor(int? id) => id == null ? null : categoriesById[id];
 
-  UserActivityFeed loadingPage({required bool replace, bool prepend = false}) =>
-      UserActivityFeed(
-        items: items,
-        categoriesById: categoriesById,
-        loading: true,
-        loadingPrevious: prepend,
-        loaded: loaded,
-        hasMore: hasMore,
-        nextOffset: nextOffset,
-        window: window,
-      );
+  UserActivityFeed loadingPage({bool prepend = false}) => UserActivityFeed(
+    items: items,
+    categoriesById: categoriesById,
+    loading: true,
+    loadingPrevious: prepend,
+    loaded: loaded,
+    hasMore: hasMore,
+    nextOffset: nextOffset,
+    window: window,
+  );
 
   UserActivityFeed withPage(
     UserActivityPage page, {

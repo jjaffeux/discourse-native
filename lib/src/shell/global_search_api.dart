@@ -694,7 +694,7 @@ class GlobalSearchApi {
     } else if (filter.id == 'tags') {
       // The server defaults to its max_tag_search_results setting and rejects
       // larger limits. Let it choose the page size, including for an empty query.
-      path = _path('/tags/filter/search.json', {'q': term.trim()});
+      path = _path('/tags/filter/search.json', {'q': term});
       key = 'results';
     } else if (filter.lookup == GlobalSearchLookup.groups) {
       path = _path('/groups.json', {

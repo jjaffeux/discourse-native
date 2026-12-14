@@ -316,10 +316,7 @@ final class UserActivityOwner extends FrameSafeNotifier {
     return account.run(
       refresh: refresh,
       publishLoading: () {
-        account.feed = held.loadingPage(
-          replace: replace,
-          prepend: loadPrevious,
-        );
+        account.feed = held.loadingPage(prepend: loadPrevious);
         _publish();
       },
       load: (request) => _loadPage(

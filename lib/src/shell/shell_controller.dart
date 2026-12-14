@@ -1365,9 +1365,8 @@ class ShellController extends FrameSafeNotifier
     return owned ? link.replace(scheme: 'https') : link;
   }
 
-  bool _revealNotificationTarget() {
+  void _revealNotificationTarget() {
     if (_revealMobileDocument()) _notify();
-    return true;
   }
 
   bool _setForumContentRoot() {
@@ -1629,7 +1628,6 @@ class ShellController extends FrameSafeNotifier
       mobile: _MobileVisitCommit.push,
     );
     _setForumContentRoot();
-    _mobilePane = MobilePane.content;
     _syncTopicChannels();
     _notify();
     _hydrateActiveTab(instance);

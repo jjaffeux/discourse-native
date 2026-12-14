@@ -481,20 +481,10 @@ class _SectionBody extends StatelessWidget {
           context,
           PluginUserMenuRenderContext(onDismiss: onDismiss),
         )
-      else if (section.isNotifications && siteUrl != null)
-        NotificationSection(siteUrl: siteUrl, onOpened: onDismiss)
-      else if (section.isReplies && siteUrl != null)
-        RepliesSection(siteUrl: siteUrl, onOpened: onDismiss)
-      else if (section.isMessages && siteUrl != null)
-        MessageNotificationsSection(siteUrl: siteUrl, onOpened: onDismiss)
-      else if (section.isLikes && siteUrl != null)
-        LikesSection(siteUrl: siteUrl, onOpened: onDismiss)
       else if (section.isBookmarks && siteUrl != null)
         BookmarkSection(siteUrl: siteUrl, onOpened: onDismiss)
       else if (section.isInvites && siteUrl != null)
         InviteSection(siteUrl: siteUrl, onOpened: onDismiss)
-      else if (section.isOther && siteUrl != null)
-        OtherNotificationsSection(siteUrl: siteUrl, onOpened: onDismiss)
       else
         for (final row in section.rows)
           if (row.isHidePresence && siteUrl != null)

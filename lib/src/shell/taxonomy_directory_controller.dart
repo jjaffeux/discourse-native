@@ -875,9 +875,7 @@ final class _TaxonomyDirectoryController
               parentId,
         ]);
       }
-    } catch (error) {
-      if (!requestIsCurrent()) return;
-    }
+    } catch (_) {}
   }
 
   Future<void> ensureCategoriesFor(
