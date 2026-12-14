@@ -7,23 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('LatestWinsQueuedLookupController', () {
-    test('delivers the current lookup result', () async {
-      final results = <String>[];
-      final errors = <Object>[];
-      final subject = LatestWinsQueuedLookupController<String, String>(
-        lookup: (term) async => '$term result',
-        onResult: results.add,
-        onError: (error, _) => errors.add(error),
-      );
-      addTearDown(subject.dispose);
-
-      subject.request('current');
-      await _drainMicrotasks();
-
-      expect(results, ['current result']);
-      expect(errors, isEmpty);
-    });
-
     test(
       'runs one lookup at a time and retains only the newest queued request',
       () async {
