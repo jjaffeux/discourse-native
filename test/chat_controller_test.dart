@@ -933,26 +933,6 @@ void main() {
       expect(subject.chat.channelStarWriteInFlight(site, 9), isFalse);
     });
 
-    test('restores the sidebar bucket when starring is refused', () async {
-      final subject = build(
-        channels: {
-          site: ChatChannels(public: [channel(9)]),
-        },
-        channelStarFailure: const WriteException(WriteFailure.forbidden),
-        currentUser: currentUser,
-      );
-      await subject.chat.loadChannels(site);
-
-      expect(await subject.chat.updateChannelStarred(site, 9, true), isNotNull);
-
-      expect(subject.chat.channel(site, 9)?.membership.starred, isFalse);
-      expect(subject.chat.starredChannels(site), isEmpty);
-      expect(
-        subject.chat.unstarredPublicChannels(site).map((item) => item.id),
-        [9],
-      );
-    });
-
     test(
       'a refused star keeps tracking that arrived while it was in flight',
       () async {
@@ -993,6 +973,10 @@ void main() {
           const ChatTracking(unreadCount: 3, mentionCount: 1),
         );
         expect(subject.chat.starredChannels(site), isEmpty);
+        expect(
+          subject.chat.unstarredPublicChannels(site).map((item) => item.id),
+          [9],
+        );
       },
     );
 
