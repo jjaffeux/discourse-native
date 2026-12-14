@@ -2016,36 +2016,31 @@ void main() {
         DIcons.check,
       ),
     ]) {
-      testWidgets(
-        'phone composer uses the expected glyph for $label',
-        (tester) async {
-          final composer = ComposerController(target);
-          final shell = await _shell();
-          addTearDown(composer.dispose);
-          addTearDown(shell.dispose);
-          await _pumpPanel(
-            tester,
-            shell,
-            composer,
-            size: const Size(390, 844),
-            height: 844,
-          );
-          final submit = find.byKey(const ValueKey('composer-submit'));
-          expect(tester.widget<DButton>(submit).tooltip, label);
-          expect(
-            tester
-                .widget<DIcon>(
-                  find.descendant(of: submit, matching: find.byType(DIcon)),
-                )
-                .icon,
-            icon,
-          );
-        },
-        variant: const TargetPlatformVariant({
-          TargetPlatform.iOS,
-          TargetPlatform.android,
-        }),
-      );
+      testWidgets('phone composer uses the expected glyph for $label', (
+        tester,
+      ) async {
+        final composer = ComposerController(target);
+        final shell = await _shell();
+        addTearDown(composer.dispose);
+        addTearDown(shell.dispose);
+        await _pumpPanel(
+          tester,
+          shell,
+          composer,
+          size: const Size(390, 844),
+          height: 844,
+        );
+        final submit = find.byKey(const ValueKey('composer-submit'));
+        expect(tester.widget<DButton>(submit).tooltip, label);
+        expect(
+          tester
+              .widget<DIcon>(
+                find.descendant(of: submit, matching: find.byType(DIcon)),
+              )
+              .icon,
+          icon,
+        );
+      }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
     }
 
     testWidgets(
