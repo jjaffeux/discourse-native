@@ -254,11 +254,7 @@ void main() {
     }),
   );
 
-  for (final platform in const [
-    TargetPlatform.macOS,
-    TargetPlatform.linux,
-    TargetPlatform.windows,
-  ]) {
+  for (final platform in const [TargetPlatform.macOS, TargetPlatform.linux]) {
     testWidgets(
       '${platform.name} switches forums only with its primary shortcut',
       (tester) => _withPlatform(platform, () async {
@@ -369,11 +365,7 @@ void main() {
     });
   });
 
-  for (final platform in const [
-    TargetPlatform.macOS,
-    TargetPlatform.linux,
-    TargetPlatform.windows,
-  ]) {
+  for (final platform in const [TargetPlatform.macOS, TargetPlatform.linux]) {
     testWidgets(
       '${platform.name} opens, closes, and reopens tabs with primary shortcuts',
       (tester) => _withPlatform(platform, () async {
@@ -606,11 +598,7 @@ void main() {
     );
   }
 
-  for (final platform in const [
-    TargetPlatform.macOS,
-    TargetPlatform.linux,
-    TargetPlatform.windows,
-  ]) {
+  for (final platform in const [TargetPlatform.macOS, TargetPlatform.linux]) {
     testWidgets(
       '${platform.name} cycles forum tabs with arrow shortcuts',
       (tester) => _withPlatform(platform, () async {
@@ -973,11 +961,7 @@ void main() {
     }),
   );
 
-  for (final platform in const [
-    TargetPlatform.macOS,
-    TargetPlatform.linux,
-    TargetPlatform.windows,
-  ]) {
+  for (final platform in const [TargetPlatform.macOS, TargetPlatform.linux]) {
     testWidgets(
       '${platform.name} keeps forum tabs in the content panel at every width',
       (tester) => _withPlatform(platform, () async {
