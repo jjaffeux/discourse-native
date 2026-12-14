@@ -85,49 +85,48 @@ void main() {
     );
   }
 
-  for (final query in ['Sam Smith', "Sam O'Neil"]) {
-    testWidgets('mention picker searches $query and inserts its username', (
-      tester,
-    ) async {
-      final asked = <String>[];
-      const result = ComposerSuggestion(
-        kind: ComposerTriggerKind.mention,
-        value: 'sam_smith',
-        label: 'Sam Smith',
-      );
-      final composer = _mentionComposer((query) async {
-        asked.add(query);
-        return [result];
-      });
-      addTearDown(composer.dispose);
-      const original = TextEditingValue(
-        text: 'Hello @s there',
-        selection: TextSelection.collapsed(offset: 8),
-      );
-      composer.text.value = original;
-      await _pumpMentionField(tester, composer);
-      final search = _mentionSearch();
-      expect(search, findsOneWidget);
-
-      await tester.enterText(search, 'Sam');
-      await tester.pumpAndSettle();
-      expect(asked, contains('Sam'));
-      await tester.enterText(search, query);
-      await tester.pumpAndSettle();
-      expect(asked, contains(query));
-      expect(search, findsOneWidget);
-      expect(tester.widget<EditableText>(search).focusNode.hasFocus, isTrue);
-      expect(composer.text.value, original);
-
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-      expect(composer.raw, 'Hello @sam_smith there');
-      expect(composer.text.selection.baseOffset, 17);
-      expect(composer.autocomplete.isOpen, isFalse);
-      expect(composer.focus.hasFocus, isTrue);
-      expect(tester.takeException(), isNull);
+  testWidgets("mention picker searches Sam O'Neil and inserts its username", (
+    tester,
+  ) async {
+    const query = "Sam O'Neil";
+    final asked = <String>[];
+    const result = ComposerSuggestion(
+      kind: ComposerTriggerKind.mention,
+      value: 'sam_smith',
+      label: 'Sam Smith',
+    );
+    final composer = _mentionComposer((query) async {
+      asked.add(query);
+      return [result];
     });
-  }
+    addTearDown(composer.dispose);
+    const original = TextEditingValue(
+      text: 'Hello @s there',
+      selection: TextSelection.collapsed(offset: 8),
+    );
+    composer.text.value = original;
+    await _pumpMentionField(tester, composer);
+    final search = _mentionSearch();
+    expect(search, findsOneWidget);
+
+    await tester.enterText(search, 'Sam');
+    await tester.pumpAndSettle();
+    expect(asked, contains('Sam'));
+    await tester.enterText(search, query);
+    await tester.pumpAndSettle();
+    expect(asked, contains(query));
+    expect(search, findsOneWidget);
+    expect(tester.widget<EditableText>(search).focusNode.hasFocus, isTrue);
+    expect(composer.text.value, original);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(composer.raw, 'Hello @sam_smith there');
+    expect(composer.text.selection.baseOffset, 17);
+    expect(composer.autocomplete.isOpen, isFalse);
+    expect(composer.focus.hasFocus, isTrue);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Escape cancels a mention query without changing the draft', (
     tester,

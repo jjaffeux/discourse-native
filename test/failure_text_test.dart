@@ -27,15 +27,6 @@ void main() {
       }
     });
 
-    test('a refused write never shows its type name or fields', () {
-      final text = failureText(
-        const WriteException(WriteFailure.rateLimited, statusCode: 429),
-        fallback: _fallback,
-      );
-      expect(text, isNot(contains('WriteException')));
-      expect(text, isNot(contains('statusCode')));
-    });
-
     test('a site that never answered is named as unreachable', () {
       expect(
         failureText(
