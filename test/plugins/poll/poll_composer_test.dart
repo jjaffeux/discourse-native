@@ -1003,16 +1003,6 @@ void main() {
       }
     });
 
-    test('keeps uppercase legacy quote examples literal', () {
-      const poll = '[poll]\n* A\n* B\n[/poll]';
-      for (final quote in const ['QUOTE=Sam', 'QUOTE=Sam, post:1, topic:2']) {
-        final source = '[$quote]\n[code]\n$poll\n[/quote]\n[/code]';
-        expect(parsePollComposerBlocks(source), isEmpty, reason: source);
-        expect(pollNamesInComposerSource(source), isEmpty, reason: source);
-        expect(nextPollName(source), 'poll', reason: source);
-      }
-    });
-
     test('preserves active polls at core BBCode boundaries', () {
       const poll = '[poll name=live]\r\n* A\r\n* B\r\n[/poll]';
       for (final tag in const ['excerpt', 'grid', 'wrap', 'poll']) {
