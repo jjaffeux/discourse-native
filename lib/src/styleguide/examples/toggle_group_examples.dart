@@ -226,9 +226,8 @@ final toggleGroupExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Spacing',
-      description:
-          'Compare the frozen 8px default with connected spacing 0 and a 4px vertical group.',
-      states: const ['Default 8px', 'Connected 0px', 'Vertical 4px'],
+      description: 'Compare the frozen 8px default with connected spacing 0.',
+      states: const ['Default 8px', 'Connected 0px'],
       code:
           "DToggleGroup<String>(spacing: 0, variant: DToggleVariant.outline, items: items)",
       builder: (_) => const Wrap(
@@ -253,21 +252,13 @@ final toggleGroupExamples = ComponentExamples(
       ),
     ),
     StyleguideExample(
-      title: 'Vertical',
-      description:
-          'Multiple formatting choices with 4px spacing and the standard variant.',
-      states: const ['Vertical', 'Multiple', '4px gap', 'Arrow keys'],
-      code:
-          "DToggleGroup<String>(multiple: true, spacing: 1, items: formattingItems)",
-      builder: (_) => const _FormattingGroup(vertical: true),
-    ),
-    StyleguideExample(
       title: 'Disabled',
       description:
-          'A disabled group preserves selection semantics but blocks pointer, keyboard and semantic activation.',
+          'Controlled values without onChanged keep their pressed state but block pointer, keyboard and semantic activation.',
       states: const ['Disabled group', 'Pressed state retained'],
-      code: "DToggleGroup<String>(items: formattingItems)",
-      builder: (_) => const _FormattingGroup(),
+      code:
+          "DToggleGroup<String>(multiple: true, values: const ['bold'], items: formattingItems)",
+      builder: (_) => const _FormattingGroup(values: ['bold']),
     ),
     StyleguideExample(
       title: 'Custom font weight',
@@ -355,14 +346,14 @@ List<DToggleGroupItem<String>> _formattingItems() => const [
 ];
 
 class _FormattingGroup extends StatelessWidget {
-  const _FormattingGroup({this.vertical = false});
-  final bool vertical;
+  const _FormattingGroup({this.values});
+  final List<String>? values;
 
   @override
   Widget build(BuildContext context) => DToggleGroup<String>(
     multiple: true,
-    spacing: vertical ? 1 : 8,
-    variant: vertical ? DToggleVariant.standard : DToggleVariant.outline,
+    values: values,
+    variant: DToggleVariant.outline,
     semanticLabel: 'Text formatting',
     items: _formattingItems(),
   );

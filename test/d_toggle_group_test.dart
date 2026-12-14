@@ -571,6 +571,28 @@ void main() {
     },
   );
 
+  testWidgets('disabled styleguide example keeps its pressed item inert', (
+    tester,
+  ) async {
+    final disabled = toggleGroupExamples.examples.singleWhere(
+      (example) => example.title == 'Disabled',
+    );
+    await mount(tester, Builder(builder: disabled.builder));
+    expect(toggled(tester, 'Toggle bold'), Tristate.isTrue);
+    expect(
+      tester
+          .getSemantics(toggle('Toggle italic'))
+          .getSemanticsData()
+          .flagsCollection
+          .isEnabled,
+      Tristate.isFalse,
+    );
+    await tester.tap(toggle('Toggle italic'), warnIfMissed: false);
+    await tester.pump();
+    expect(toggled(tester, 'Toggle italic'), Tristate.isFalse);
+    expect(toggled(tester, 'Toggle bold'), Tristate.isTrue);
+  });
+
   testWidgets(
     'styleguide examples survive narrow RTL large text live palettes and reduced motion',
     (tester) async {
@@ -586,7 +608,6 @@ void main() {
         'Outline',
         'Size',
         'Spacing',
-        'Vertical',
         'Disabled',
         'Custom font weight',
         'RTL',
