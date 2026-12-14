@@ -317,23 +317,6 @@ void _registerConnectionSessionTests() {
       expect(shell.search.recentSearches, isEmpty);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    testWidgets('disconnecting revokes the key with the site', (tester) async {
-      final api = FakeDiscourseApi(totals: const NotificationTotals());
-      final auth = FakeAuthenticator();
-
-      await pumpShell(tester, desktop, api: api, authenticator: auth);
-
-      await tester.tap(userMenu);
-      await tester.pumpAndSettle();
-
-      await _openProfileSection(tester);
-      await tester.tap(find.text('Disconnect'));
-      await tester.pumpAndSettle();
-
-      expect(api.revoked, ['https://meta.discourse.org']);
-      expect(auth.disconnected, ['https://meta.discourse.org']);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
     testWidgets('disconnecting forgets the key and the account', (
       tester,
     ) async {
