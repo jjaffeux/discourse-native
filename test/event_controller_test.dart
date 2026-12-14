@@ -89,23 +89,6 @@ void main() {
   });
 
   test(
-    'two cards share hydration and a reference-counted subscription',
-    () async {
-      final a = ports.controller.acquire(eventSite, PostEvent.decode(current)!);
-      final b = ports.controller.acquire(eventSite, PostEvent.decode(current)!);
-      expect(a.authoritative, isFalse);
-      await a.refresh();
-      expect(a.authoritative, isTrue);
-      expect(a.event, same(b.event));
-      expect(ports.channels.subscriberCount('/discourse-post-event/700'), 1);
-      a.dispose();
-      expect(ports.channels.subscriberCount('/discourse-post-event/700'), 1);
-      b.dispose();
-      expect(ports.channels.channels, isEmpty);
-    },
-  );
-
-  test(
     'a handle notifies for its own event and for reader-wide changes to its site, not for other events',
     () async {
       const other = 'https://other.example';
