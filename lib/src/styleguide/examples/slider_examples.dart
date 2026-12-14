@@ -223,10 +223,11 @@ class _VerticalReferenceState extends State<_VerticalReference> {
           top: 0,
           bottom: 0,
           width: 48,
-          child: DSlider(
-            value: _first,
-            semanticLabel: 'First vertical value',
-            onChanged: (v) => setState(() => _first = v),
+          child: DMultiSlider(
+            values: [_first],
+            orientation: Axis.vertical,
+            semanticLabels: const ['First vertical value'],
+            onChanged: (v) => setState(() => _first = v.single),
           ),
         ),
         Positioned(
@@ -234,10 +235,11 @@ class _VerticalReferenceState extends State<_VerticalReference> {
           top: 0,
           bottom: 0,
           width: 48,
-          child: DSlider(
-            value: _second,
-            semanticLabel: 'Second vertical value',
-            onChanged: (v) => setState(() => _second = v),
+          child: DMultiSlider(
+            values: [_second],
+            orientation: Axis.vertical,
+            semanticLabels: const ['Second vertical value'],
+            onChanged: (v) => setState(() => _second = v.single),
           ),
         ),
       ],
@@ -333,7 +335,7 @@ class _PlaybackDemoState extends State<_PlaybackDemo> {
 }
 
 const _verticalCode =
-    "// Two independent vertical sliders, 160px high; 36px between thumb centers.\nSizedBox(width: 84, height: 160, child: Stack(children: [\n  Positioned(left: 0, top: 0, bottom: 0, width: 48,\n    child: DSlider(value: first,\n      semanticLabel: 'First value', onChanged: (v) => setState(() => first = v))),\n  Positioned(left: 36, top: 0, bottom: 0, width: 48,\n    child: DSlider(value: second,\n      semanticLabel: 'Second value', onChanged: (v) => setState(() => second = v))),\n]))";
+    "// Two independent vertical sliders, 160px high; 36px between thumb centers.\nSizedBox(width: 84, height: 160, child: Stack(children: [\n  Positioned(left: 0, top: 0, bottom: 0, width: 48,\n    child: DMultiSlider(values: [first], orientation: Axis.vertical,\n      semanticLabels: const ['First vertical value'],\n      onChanged: (v) => setState(() => first = v.single))),\n  Positioned(left: 36, top: 0, bottom: 0, width: 48,\n    child: DMultiSlider(values: [second], orientation: Axis.vertical,\n      semanticLabels: const ['Second vertical value'],\n      onChanged: (v) => setState(() => second = v.single))),\n]))";
 
 class _CollisionDemo extends StatefulWidget {
   const _CollisionDemo({required this.policy});

@@ -573,6 +573,26 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the actions trigger reports its open menu as expanded', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _pump(tester, const TableActionsExample());
+    final trigger = find.bySemanticsLabel('Open menu for Wireless Mouse');
+    Tristate expanded() => tester
+        .getSemantics(trigger)
+        .getSemanticsData()
+        .flagsCollection
+        .isExpanded;
+
+    expect(expanded(), Tristate.isFalse);
+    await tester.tap(trigger);
+    await tester.pumpAndSettle();
+    expect(find.text('Duplicate'), findsOneWidget);
+    expect(expanded(), Tristate.isTrue);
+    handle.dispose();
+  });
+
   testWidgets('every table example fits a narrow large-text scroll viewport', (
     tester,
   ) async {

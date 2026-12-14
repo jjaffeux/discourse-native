@@ -313,7 +313,7 @@ final cardExamples = ComponentExamples(
       builder: (_) => const _Login(configurableSpacing: true),
     ),
     StyleguideExample(
-      title: 'Edge-to-edge terms',
+      title: 'Scrollable terms',
       description:
           'Scrollable terms (192px maximum) and no gap above the footer.',
       code:

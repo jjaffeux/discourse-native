@@ -12,7 +12,7 @@ final messageScrollerExamples = ComponentExamples(
   topLevelExampleIndex: 7,
   status: ComponentStatus.implemented,
   description:
-      'Reader-intent-aware message timelines with stable anchors, commands, live following and scalable virtualization.',
+      'Reader-intent-aware message timelines with stable anchors, edge commands, turn anchoring and scalable virtualization.',
   notes:
       'These examples use the final Message and Bubble composition APIs. The viewport owns scrolling, anchoring, visibility and announcement timing; callers retain transport, pagination, persistence and message state. Browser and signed-native acceptance remain with the independent reviewer.',
   examples: [
@@ -21,14 +21,7 @@ final messageScrollerExamples = ComponentExamples(
       description:
           'Send an offline turn, stop a streaming reply, or reset to empty. Choose entry motion while new turns retain a 64px preview of context.',
       code: _streamingCode,
-      states: const [
-        'live edge',
-        'reader paused',
-        'new turn',
-        'composer',
-        'empty',
-        'animation preset',
-      ],
+      states: const ['new turn', 'composer', 'empty', 'animation preset'],
       builder: (_) => const _StreamingExample(),
     ),
     StyleguideExample(
@@ -37,7 +30,7 @@ final messageScrollerExamples = ComponentExamples(
           'Stable message IDs survive variable row heights. Choose which role anchors a newly appended turn.',
       code: _anchoringCode,
       states: const [
-        'saved anchor',
+        'anchored turn',
         'variable height',
         'grouped sender',
         'anchor role',
@@ -70,9 +63,9 @@ final messageScrollerExamples = ComponentExamples(
     StyleguideExample(
       title: 'Virtualized transcript',
       description:
-          'One thousand variable-height rows are built lazily while remaining addressable by stable ID.',
+          'One thousand variable-height rows with stable IDs are built lazily.',
       code: _virtualizedCode,
-      states: const ['1000 rows', 'stable target'],
+      states: const ['1000 rows', 'scroll to newest'],
       builder: (_) => const _VirtualizedExample(),
     ),
     StyleguideExample(
@@ -107,7 +100,7 @@ class _MessageScrollerReferenceDemoState
     extends State<_MessageScrollerReferenceDemo> {
   static const _script = [
     "I'm building a chat for our app and the scroll behavior is driving me nuts. Every time the AI streams a reply, the whole thread jumps around.",
-    "That's the classic streaming scroll problem. Message Scroller follows new content only while the reader is already at the live edge.",
+    "That's the classic streaming scroll problem. Message Scroller keeps the first visible message in place while a reply streams in.",
     'Okay, but when someone sends a new message the view still feels jarring.',
     'Turn anchoring settles the new prompt near the top while preserving a small peek of the previous exchange.',
   ];
@@ -568,11 +561,11 @@ class _AnchoringExampleState extends State<_AnchoringExample> {
                     if (index == _anchor)
                       const Padding(
                         padding: EdgeInsets.only(bottom: 12),
-                        child: DMarker(child: Text('Saved position')),
+                        child: DMarker(child: Text('Anchored turn')),
                       ),
                     _MessageRow(
                       text: index == 5
-                          ? 'This longer group-chat response changes height but the saved message identity remains stable.'
+                          ? 'This longer group-chat response changes height but the anchored message identity remains stable.'
                           : 'Message ${index + 1} in the design review',
                       sender: ['Mina', 'Kai', 'Rae'][index % 3],
                       outgoing: index % 4 == 3,
@@ -813,13 +806,19 @@ class _AccessibilityExampleState extends State<_AccessibilityExample> {
         child: DMessageScrollerProvider(
           child: DMessageScroller(
             children: [
-              DMessageScrollerViewport.builder(
-                busy: _busy,
-                itemCount: _messages.length,
-                itemIdBuilder: (index) => 'accessible-$index',
-                contentPadding: const EdgeInsets.all(16),
-                itemBuilder: (context, index) =>
-                    _MessageRow(text: _messages[index], sender: 'Support'),
+              DMessageScrollerViewport(
+                content: DMessageScrollerContent(
+                  busy: _busy,
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    for (final (index, text) in _messages.indexed)
+                      DMessageScrollerItem(
+                        messageId: 'accessible-$index',
+                        announcement: text,
+                        child: _MessageRow(text: text, sender: 'Support'),
+                      ),
+                  ],
+                ),
               ),
               const DMessageScrollerButton(),
             ],
@@ -924,7 +923,7 @@ const _streamingCode =
 
 const _anchoringCode = '''DMessageScrollerViewport.builder(
   itemIdBuilder: (index) => messages[index].id,
-  scrollAnchorBuilder: (index) => messages[index].isSaved,
+  scrollAnchorBuilder: (index) => messages[index].role == anchorRole,
   itemBuilder: (context, index) => DMessage(...),
 )''';
 
@@ -944,5 +943,16 @@ const _virtualizedCode = '''DMessageScrollerViewport.builder(
   itemBuilder: buildMessage,
 )''';
 
-const _accessibilityCode =
-    "DMessageScrollerViewport.builder(\n  busy: isLoading,\n  ...\n)";
+const _accessibilityCode = '''DMessageScrollerViewport(
+  content: DMessageScrollerContent(
+    busy: isLoading,
+    children: [
+      for (final message in messages)
+        DMessageScrollerItem(
+          messageId: message.id,
+          announcement: message.accessibleText,
+          child: MessageRow(message),
+        ),
+    ],
+  ),
+)''';

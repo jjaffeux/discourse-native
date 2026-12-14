@@ -37,7 +37,7 @@ void main() {
       'Button',
       'RTL',
       'Form',
-      'Bounded editing and read-only',
+      'Bounded editing',
     ]);
     for (final example in textareaExamples.examples) {
       for (final theme in [
@@ -141,6 +141,7 @@ void main() {
     );
     expect(find.text('التعليقات'), findsOneWidget);
     expect(find.text('تعليقاتك تساعدنا على التحسين...'), findsOneWidget);
+    expect(find.text('شاركنا أفكارك حول خدمتنا.'), findsOneWidget);
   });
 
   testWidgets('Form example validates saves and resets local state', (

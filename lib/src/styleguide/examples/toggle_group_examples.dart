@@ -192,7 +192,7 @@ final toggleGroupExamples = ComponentExamples(
           'A single-select text group starts with All selected and permits deselection like Base UI.',
       states: const ['Single', 'Outline', 'Text', 'Deselectable'],
       code:
-          "DToggleGroup<String>(variant: DToggleVariant.outline, items: const [DToggleGroupItem(value: 'all', child: Text('All')), DToggleGroupItem(value: 'missed', child: Text('Missed'))])",
+          "// State owns List<String> selected = ['all'].\nDToggleGroup<String>(values: selected, onChanged: (values) => setState(() => selected = values), variant: DToggleVariant.outline, items: const [DToggleGroupItem(value: 'all', child: Text('All')), DToggleGroupItem(value: 'missed', child: Text('Missed'))])",
       builder: (_) => const _SimpleGroup(
         labels: ['All', 'Missed'],
         initial: ['All'],
@@ -202,8 +202,8 @@ final toggleGroupExamples = ComponentExamples(
     StyleguideExample(
       title: 'Size',
       description:
-          'Small and default groups retain the accepted 28px and 32px Toggle artwork.',
-      states: const ['Small 28px', 'Default 32px', 'Outline'],
+          'Small and default groups retain the accepted 24px and 30px Toggle artwork.',
+      states: const ['Small 24px', 'Default 30px', 'Outline'],
       code:
           "DToggleGroup<String>(size: DToggleSize.small, variant: DToggleVariant.outline, items: items)",
       builder: (_) => const Column(
@@ -211,14 +211,12 @@ final toggleGroupExamples = ComponentExamples(
         children: [
           _SimpleGroup(
             labels: ['Top', 'Bottom', 'Left', 'Right'],
-            initial: ['Top'],
             outline: true,
             size: DToggleSize.small,
           ),
           SizedBox(height: 16),
           _SimpleGroup(
             labels: ['Top', 'Bottom', 'Left', 'Right'],
-            initial: ['Top'],
             outline: true,
           ),
         ],
@@ -226,9 +224,8 @@ final toggleGroupExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Spacing',
-      description:
-          'Compare the frozen 8px default with connected spacing 0 and a 4px vertical group.',
-      states: const ['Default 8px', 'Connected 0px', 'Vertical 4px'],
+      description: 'Compare the frozen 8px default with connected spacing 0.',
+      states: const ['Default 8px', 'Connected 0px'],
       code:
           "DToggleGroup<String>(spacing: 0, variant: DToggleVariant.outline, items: items)",
       builder: (_) => const Wrap(
@@ -238,13 +235,11 @@ final toggleGroupExamples = ComponentExamples(
         children: [
           _SimpleGroup(
             labels: ['Top', 'Bottom', 'Left', 'Right'],
-            initial: ['Top'],
             outline: true,
             size: DToggleSize.small,
           ),
           _SimpleGroup(
             labels: ['Top', 'Bottom', 'Left', 'Right'],
-            initial: ['Top'],
             outline: true,
             size: DToggleSize.small,
             spacing: 0,
@@ -253,21 +248,13 @@ final toggleGroupExamples = ComponentExamples(
       ),
     ),
     StyleguideExample(
-      title: 'Vertical',
-      description:
-          'Multiple formatting choices with 4px spacing and the standard variant.',
-      states: const ['Vertical', 'Multiple', '4px gap', 'Arrow keys'],
-      code:
-          "DToggleGroup<String>(multiple: true, spacing: 1, items: formattingItems)",
-      builder: (_) => const _FormattingGroup(vertical: true),
-    ),
-    StyleguideExample(
       title: 'Disabled',
       description:
-          'A disabled group preserves selection semantics but blocks pointer, keyboard and semantic activation.',
+          'Controlled values without onChanged keep their pressed state but block pointer, keyboard and semantic activation.',
       states: const ['Disabled group', 'Pressed state retained'],
-      code: "DToggleGroup<String>(items: formattingItems)",
-      builder: (_) => const _FormattingGroup(),
+      code:
+          "DToggleGroup<String>(multiple: true, values: const ['bold'], items: formattingItems)",
+      builder: (_) => const _FormattingGroup(values: ['bold']),
     ),
     StyleguideExample(
       title: 'Custom font weight',
@@ -311,11 +298,7 @@ final toggleGroupExamples = ComponentExamples(
           "Directionality(textDirection: TextDirection.rtl, child: DToggleGroup<String>(variant: DToggleVariant.outline, items: arabicItems))",
       builder: (_) => const Directionality(
         textDirection: TextDirection.rtl,
-        child: _SimpleGroup(
-          labels: ['قائمة', 'شبكة', 'بطاقات'],
-          initial: ['قائمة'],
-          outline: true,
-        ),
+        child: _SimpleGroup(labels: ['قائمة', 'شبكة', 'بطاقات'], outline: true),
       ),
     ),
     StyleguideExample(
@@ -326,7 +309,6 @@ final toggleGroupExamples = ComponentExamples(
         'Borrowed controller',
         'Required choice',
         'Dynamic items',
-        'Disabled item',
         'Home/End',
       ],
       code:
@@ -355,23 +337,23 @@ List<DToggleGroupItem<String>> _formattingItems() => const [
 ];
 
 class _FormattingGroup extends StatelessWidget {
-  const _FormattingGroup({this.vertical = false});
-  final bool vertical;
+  const _FormattingGroup({this.values});
+  final List<String>? values;
 
   @override
   Widget build(BuildContext context) => DToggleGroup<String>(
     multiple: true,
-    spacing: vertical ? 1 : 8,
-    variant: vertical ? DToggleVariant.standard : DToggleVariant.outline,
+    values: values,
+    variant: DToggleVariant.outline,
     semanticLabel: 'Text formatting',
     items: _formattingItems(),
   );
 }
 
-class _SimpleGroup extends StatelessWidget {
+class _SimpleGroup extends StatefulWidget {
   const _SimpleGroup({
     required this.labels,
-    required this.initial,
+    this.initial = const [],
     this.outline = false,
     this.size = DToggleSize.regular,
     this.spacing = 2,
@@ -384,13 +366,22 @@ class _SimpleGroup extends StatelessWidget {
   final double spacing;
 
   @override
+  State<_SimpleGroup> createState() => _SimpleGroupState();
+}
+
+class _SimpleGroupState extends State<_SimpleGroup> {
+  late List<String> _values = widget.initial;
+
+  @override
   Widget build(BuildContext context) => DToggleGroup<String>(
-    variant: outline ? DToggleVariant.outline : DToggleVariant.standard,
-    size: size,
-    spacing: spacing,
+    values: _values,
+    onChanged: (values) => setState(() => _values = values),
+    variant: widget.outline ? DToggleVariant.outline : DToggleVariant.standard,
+    size: widget.size,
+    spacing: widget.spacing,
     semanticLabel: 'View options',
     items: [
-      for (final label in labels)
+      for (final label in widget.labels)
         DToggleGroupItem(
           value: label,
           semanticLabel: 'Toggle $label',

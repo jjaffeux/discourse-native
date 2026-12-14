@@ -612,7 +612,7 @@ const _profileCode = '''DSheet<String>(
     ]),
     DSheetBody(child: DFieldGroup(children: profileFields)),
     DSheetFooter(children: [
-      DButton(onPressed: () => controller.submit(save), label: const Text('Save changes')),
+      DButton(onPressed: saving ? null : submit, loading: saving, label: const Text('Save changes')),
       DSheetClose<String>(builder: closeButton),
     ]),
   ]),
@@ -660,12 +660,13 @@ const _rtlCode = '''Directionality(
 
 const _controlledCode = '''DSheet<String>(
   open: open,
+  controller: controller, // borrowed; caller disposes it
   onOpenChanged: (details) => setState(() {
     open = details.open;
     lastReason = details.reason;
   }),
   trigger: trigger,
-  content: contentWithTypedDSheetClose,
+  content: contentWithControllerCloseResult,
 )
 
 final result = await showDSheet<String>(
@@ -972,8 +973,15 @@ class _ControlledSheet extends StatefulWidget {
 }
 
 class _ControlledSheetState extends State<_ControlledSheet> {
+  final _controller = DSheetController<String>();
   bool _open = false;
   String _status = 'Closed';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Column(
@@ -985,6 +993,7 @@ class _ControlledSheetState extends State<_ControlledSheet> {
         runSpacing: 8,
         children: [
           DSheet<String>(
+            controller: _controller,
             open: _open,
             onOpenChanged: (details) => setState(() {
               _open = details.open;
@@ -1005,11 +1014,9 @@ class _ControlledSheetState extends State<_ControlledSheet> {
                 ),
                 DSheetFooter(
                   children: [
-                    DSheetClose<String>(
-                      builder: (context, close) => DButton(
-                        onPressed: close,
-                        label: const Text('Return result'),
-                      ),
+                    DButton(
+                      onPressed: () => _controller.close('accepted'),
+                      label: const Text('Return result'),
                     ),
                   ],
                 ),
@@ -1030,11 +1037,9 @@ class _ControlledSheetState extends State<_ControlledSheet> {
                     ),
                     DSheetFooter(
                       children: [
-                        DSheetClose<String>(
-                          builder: (context, close) => DButton(
-                            onPressed: close,
-                            label: const Text('Return helper result'),
-                          ),
+                        DButton(
+                          onPressed: () => controller.close('helper result'),
+                          label: const Text('Return helper result'),
                         ),
                       ],
                     ),

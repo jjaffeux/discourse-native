@@ -124,7 +124,7 @@ DBadge(
     StyleguideExample(
       title: 'With spinner',
       description:
-          'Every treatment accepts a real spinner. Complete or restart the local operation; status text and busy semantics change together.',
+          'Every treatment accepts a real spinner. Complete or restart the local operation; the status text changes with the spinner.',
       states: const [
         'All variants',
         'Deleting',
@@ -140,17 +140,9 @@ DBadge(
       title: 'Links and actions',
       description:
           'Open the local detail route, return, then activate an action with Tab and Enter or Space. Disable actions without losing sample state.',
-      states: const [
-        'Link',
-        'Action',
-        'Hover',
-        'Pressed',
-        'Focus',
-        'Disabled',
-        'Invalid',
-      ],
+      states: const ['Link', 'Action', 'Hover', 'Pressed', 'Focus', 'Disabled'],
       code:
-          "DBadge.link(\n  onPressed: () => Navigator.of(context).push<void>(\n    MaterialPageRoute(builder: (_) => const DetailPage()),\n  ),\n  trailing: externalLinkIcon,\n  child: const Text('Open Link'),\n)\nDBadge.action(\n  onPressed: enabled ? () => setState(() => count++) : null,\n  child: Text('Count \$count'),\n)\nconst DBadge(child: Text('Invalid status'))",
+          "DBadge.link(\n  onPressed: () => Navigator.of(context).push<void>(\n    MaterialPageRoute(builder: (_) => const DetailPage()),\n  ),\n  trailing: externalLinkIcon,\n  child: const Text('Open Link'),\n)\nDBadge.action(\n  onPressed: enabled ? () => setState(() => count++) : null,\n  child: Text('Count \$count'),\n)",
       builder: (_) => const _BadgeActions(),
     ),
     StyleguideExample(
@@ -522,7 +514,6 @@ class _BadgeActionsState extends State<_BadgeActions> {
             child: Text('Count $_count'),
           ),
           const DBadge.action(onPressed: null, child: Text('Unavailable')),
-          const DBadge(child: Text('Invalid status')),
         ],
       ),
       const SizedBox(height: 16),

@@ -10,7 +10,7 @@ final dataTableExamples = ComponentExamples(
   description:
       'A typed, headless-friendly table with sorting, resizable columns, stable row IDs and row actions.',
   notes:
-      'Ports the frozen Base UI/base-nova Data Table guide without bringing a web TanStack dependency into Flutter. Columns define stable IDs, typed cell formatting and optional compare/filter functions; rows define stable IDs separately from their display order. DTable remains the semantic presentation owner while Checkbox, Input, Dropdown Menu, Button, Badge, Pagination and Select retain their independent interactions. Accepted shared owners are integrated. Independent rendered-reference and macOS review covers the documented compositions, keyboard actions, live palettes, RTL, reduced motion and narrow large-text layouts; exact evidence and platform limits are recorded in the component documentation.',
+      'Ports the frozen Base UI/base-nova Data Table guide without bringing a web TanStack dependency into Flutter. Columns define stable IDs, typed cell formatting and optional compare functions; rows define stable IDs separately from their display order. DTable remains the semantic presentation owner while Input, Dropdown Menu, Button, Badge, Pagination and Select retain their independent interactions. Accepted shared owners are integrated. Independent rendered-reference and macOS review covers the documented compositions, keyboard actions, live palettes, RTL, reduced motion and narrow large-text layouts; exact evidence and platform limits are recorded in the component documentation.',
   examples: [
     StyleguideExample(
       title: 'Borderless page table',
@@ -61,7 +61,7 @@ final dataTableExamples = ComponentExamples(
           'Typed payment columns, a capitalized status Badge and end-aligned currency formatting.',
       code: _basicCode,
       builder: (_) => const DataTableBasicExample(),
-      states: const ['empty', 'horizontal overflow', 'large text'],
+      states: const ['horizontal overflow', 'large text'],
     ),
     StyleguideExample(
       title: 'Sorting and row actions',
@@ -69,14 +69,7 @@ final dataTableExamples = ComponentExamples(
           'Open sortable column headers and run row actions for stable payment IDs.',
       code: _interactiveCode,
       builder: (_) => const DataTableInteractiveExample(),
-      states: const [
-        'selected',
-        'mixed',
-        'hover',
-        'focus',
-        'keyboard',
-        'empty',
-      ],
+      states: const ['sorting', 'hover', 'focus', 'keyboard', 'row actions'],
     ),
     StyleguideExample(
       title: 'Dynamic data',
@@ -535,6 +528,7 @@ class DataTableDynamicExample extends StatefulWidget {
 
 class _DataTableDynamicExampleState extends State<DataTableDynamicExample> {
   var _rows = List<_Payment>.of(_payments.take(3));
+  var _state = DDataTableState(selectedRowIds: const {'3u1reuv4'});
 
   @override
   Widget build(BuildContext context) => Column(
@@ -561,6 +555,7 @@ class _DataTableDynamicExampleState extends State<DataTableDynamicExample> {
             variant: DButtonVariant.ghost,
             onPressed: () => setState(() {
               _rows = List<_Payment>.of(_payments.take(3));
+              _state = DDataTableState(selectedRowIds: const {'3u1reuv4'});
             }),
           ),
         ],
@@ -570,6 +565,8 @@ class _DataTableDynamicExampleState extends State<DataTableDynamicExample> {
         data: _rows,
         columns: _paymentColumns(arabic: false),
         rowId: (row) => row.id,
+        state: _state,
+        onStateChanged: (next) => setState(() => _state = next),
       ),
     ],
   );
@@ -594,7 +591,7 @@ const _interactiveCode =
     "DDataTable<Payment>(\n  data: payments,\n  columns: columns,\n  rowId: (payment) => payment.id,\n)\n";
 
 const _dynamicCode =
-    "// Stable row IDs keep selection attached when immutable snapshots reorder.\nDDataTable<Payment>(\n  data: currentRows,\n  rowId: (payment) => payment.id,\n  columns: columns,\n)\n";
+    "// Stable row IDs keep selection attached when immutable snapshots reorder.\nvar state = DDataTableState(selectedRowIds: const {'3u1reuv4'});\n\nDDataTable<Payment>(\n  data: currentRows,\n  rowId: (payment) => payment.id,\n  columns: columns,\n  state: state,\n  onStateChanged: (next) => setState(() => state = next),\n)\n";
 
 const _rtlCode = '''
 Directionality(

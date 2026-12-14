@@ -25,9 +25,9 @@ final commandExamples = ComponentExamples(
       'Arrow, Home/End, modified-arrow and Ctrl-N/P/J/K navigation keeps the '
       'text editor focused; IME composition suppresses command bindings, Return '
       'activates after commit, and highlights scroll into view. Separators hide '
-      'while filtering unless alwaysRender is set, and loading states can expose '
-      'progress. Borrowed command, text, focus and scroll controllers are never '
-      'disposed. Because Flutter cannot inspect arbitrary child text, non-string '
+      'while filtering, and DCommandLoading announces a loading status. Borrowed '
+      'command and text controllers and focus nodes are never disposed. Because '
+      'Flutter cannot inspect arbitrary child text, non-string '
       'values should provide searchValue. '
       'The existing anchored shell action menu now uses these public rows while '
       'retaining its distinct overlay placement and route-result adapter.',
@@ -56,13 +56,12 @@ final commandExamples = ComponentExamples(
       builder: (_) => const _DialogCommand(),
     ),
     StyleguideExample(
-      title: 'Custom filtering and loading',
+      title: 'Keywords and loading',
       description:
-          'Aliases participate in ranking; disabling local filtering supports externally supplied asynchronous results.',
+          'Aliases participate in ranking; a loading row shows while externally supplied asynchronous results arrive.',
       code: _customCode,
       states: const [
         'Keywords',
-        'Custom score',
         'Loading',
         'Progress semantics',
         'Dynamic results',

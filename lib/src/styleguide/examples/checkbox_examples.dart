@@ -108,41 +108,8 @@ final checkboxExamples = ComponentExamples(
         'Focus',
       ],
       code:
-          "DCheckbox.defaultValue(tristate: true,\n  semanticLabel: 'Mixed selection')\nDCheckbox.defaultValue(invalid: true, title: Text('Accept terms'))",
-      builder: (_) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final value in <bool?>[false, true, null])
-            DCheckbox.defaultValue(
-              tristate: true,
-              title: Text(
-                value == null
-                    ? 'Mixed selection'
-                    : value
-                    ? 'Checked'
-                    : 'Unchecked',
-              ),
-            ),
-          for (final value in <bool?>[false, true, null])
-            DCheckbox.defaultValue(
-              tristate: true,
-              enabled: false,
-              title: Text('Disabled ${value ?? 'mixed'}'),
-            ),
-          const DCheckbox.defaultValue(
-            readOnly: true,
-            title: Text('Read only selection'),
-          ),
-          const DCheckbox.defaultValue(
-            invalid: true,
-            title: Text('Accept terms and conditions'),
-          ),
-          const DCheckbox.defaultValue(
-            invalid: true,
-            title: Text('Checked invalid'),
-          ),
-        ],
-      ),
+          "// State owns bool? mixed, which starts null.\nDCheckbox(value: mixed, tristate: true,\n  onChanged: (value) => setState(() => mixed = value),\n  title: Text('Mixed selection'))\nDCheckbox.defaultValue(invalid: true, title: Text('Accept terms and conditions'))",
+      builder: (_) => const _AllStates(),
     ),
     StyleguideExample(
       title: 'Inline text alignment',
@@ -311,7 +278,8 @@ DScrollViewport(
       title: 'Start-aligned marker',
       description:
           'Align an unlabelled marker with surrounding content while keeping its full click target.',
-      code: "DCheckbox.defaultValue()",
+      code:
+          'Align(alignment: AlignmentDirectional.centerStart, child: DCheckbox.defaultValue())',
       builder: (_) => const Align(
         alignment: AlignmentDirectional.centerStart,
         child: DCheckbox.defaultValue(),
@@ -332,6 +300,61 @@ DScrollViewport(
     ),
   ],
 );
+
+class _AllStates extends StatefulWidget {
+  const _AllStates();
+  @override
+  State<_AllStates> createState() => _AllStatesState();
+}
+
+class _AllStatesState extends State<_AllStates> {
+  static const _starts = <bool?>[false, true, null];
+  final _values = List<bool?>.of(_starts);
+  bool _checkedInvalid = true;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final (index, start) in _starts.indexed)
+        DCheckbox(
+          value: _values[index],
+          tristate: true,
+          onChanged: (value) => setState(() => _values[index] = value),
+          title: Text(
+            start == null
+                ? 'Mixed selection'
+                : start
+                ? 'Checked'
+                : 'Unchecked',
+          ),
+        ),
+      for (final value in _starts)
+        DCheckbox(
+          value: value,
+          tristate: true,
+          onChanged: null,
+          title: Text('Disabled ${value ?? 'mixed'}'),
+        ),
+      DCheckbox(
+        value: true,
+        readOnly: true,
+        onChanged: (_) {},
+        title: const Text('Read only selection'),
+      ),
+      const DCheckbox.defaultValue(
+        invalid: true,
+        title: Text('Accept terms and conditions'),
+      ),
+      DCheckbox(
+        value: _checkedInvalid,
+        invalid: true,
+        onChanged: (value) => setState(() => _checkedInvalid = value == true),
+        title: const Text('Checked invalid'),
+      ),
+    ],
+  );
+}
 
 class _SelectionTable extends StatefulWidget {
   const _SelectionTable();

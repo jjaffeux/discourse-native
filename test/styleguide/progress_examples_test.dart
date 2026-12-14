@@ -47,6 +47,36 @@ void main() {
     },
   );
 
+  testWidgets('explicit parts stack label, track and value under the root', (
+    tester,
+  ) async {
+    final example = progressExamples.examples.firstWhere(
+      (example) => example.title == 'Explicit parts',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(body: Builder(builder: example.builder)),
+      ),
+    );
+
+    final label = find.text('Processing attachments');
+    final track = find.byType(DProgressTrack);
+    final value = find.text('40%');
+    expect(
+      tester.getBottomLeft(label).dy,
+      lessThan(tester.getTopLeft(track).dy),
+    );
+    expect(
+      tester.getBottomLeft(track).dy,
+      lessThan(tester.getTopLeft(value).dy),
+    );
+
+    final data = tester.getSemantics(find.byType(DProgress)).getSemanticsData();
+    expect(data.label, 'Processing attachments');
+    expect(data.value, '40');
+  });
+
   testWidgets(
     'all progress compositions fit narrow scaled RTL and live palettes',
     (tester) async {

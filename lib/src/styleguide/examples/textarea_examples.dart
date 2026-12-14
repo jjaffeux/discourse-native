@@ -69,9 +69,12 @@ DField(children: [
           'a visible error. The error stays present when focused.',
       states: const ['Invalid', 'Error', 'Focus'],
       code:
-          "DTextarea(labelText: 'Message', hintText: 'Type your message here.')",
-      builder: (_) =>
-          DTextarea(labelText: 'Message', hintText: 'Type your message here.'),
+          "DTextarea(labelText: 'Message', hintText: 'Type your message here.', errorText: 'Please enter a valid message.')",
+      builder: (_) => DTextarea(
+        labelText: 'Message',
+        hintText: 'Type your message here.',
+        errorText: 'Please enter a valid message.',
+      ),
     ),
     StyleguideExample(
       title: 'Button',
@@ -100,16 +103,23 @@ Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
           'directional text editing follows the inherited direction.',
       states: const ['RTL', 'Description', 'Max width'],
       code:
-          "Align(alignment: AlignmentDirectional.centerStart,\n  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320),\n    child: Directionality(textDirection: TextDirection.rtl,\n      child: DTextarea(labelText: 'التعليقات',\n        hintText: 'تعليقاتك تساعدنا على التحسين...',\n        ))))",
+          "Align(alignment: AlignmentDirectional.centerStart,\n  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320),\n    child: Directionality(textDirection: TextDirection.rtl,\n      child: DField(children: [\n        DTextarea(labelText: 'التعليقات',\n          hintText: 'تعليقاتك تساعدنا على التحسين...'),\n        const DFieldDescription(child: Text('شاركنا أفكارك حول خدمتنا.')),\n      ]))))",
       builder: (_) => Align(
         alignment: AlignmentDirectional.centerStart,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 320),
           child: Directionality(
             textDirection: TextDirection.rtl,
-            child: DTextarea(
-              labelText: 'التعليقات',
-              hintText: 'تعليقاتك تساعدنا على التحسين...',
+            child: DField(
+              children: [
+                DTextarea(
+                  labelText: 'التعليقات',
+                  hintText: 'تعليقاتك تساعدنا على التحسين...',
+                ),
+                const DFieldDescription(
+                  child: Text('شاركنا أفكارك حول خدمتنا.'),
+                ),
+              ],
             ),
           ),
         ),
@@ -120,20 +130,21 @@ Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
       description:
           'Send an empty message to validate, then enter a message and '
           'send again to save locally. Reset restores the original empty text. '
-          'Native Form owns validation, save and reset.',
+          'Native Form owns validation and reset; the example keeps the sent '
+          'text itself.',
       states: const ['Submit', 'Validation', 'Save', 'Reset'],
       code:
-          "// State owns form = GlobalKey<FormState>() and String? saved.\nForm(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,\n  spacing: 8, children: [\n    DTextarea(hintText: 'Type your message here.',\n      validator: (text) => text!.trim().isEmpty ? 'Enter a message.' : null,\n      ),\n    DButton(label: const Text('Send message'), onPressed: () {\n      if (form.currentState!.validate()) {\n        form.currentState!.save();\n        setState(() {});\n      }\n    }),\n    DButton(label: const Text('Reset'), onPressed: () {\n      form.currentState!.reset();\n      setState(() => saved = null);\n    }),\n    if (saved != null) Text('Saved: \$saved'),\n  ]))",
+          "// State owns form = GlobalKey<FormState>(), String message = '' and String? saved.\nForm(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,\n  spacing: 8, children: [\n    DTextarea(hintText: 'Type your message here.',\n      onChanged: (text) => message = text,\n      validator: (text) => text!.trim().isEmpty ? 'Enter a message.' : null),\n    DButton(label: const Text('Send message'), onPressed: () {\n      if (form.currentState!.validate()) setState(() => saved = message);\n    }),\n    DButton(label: const Text('Reset'), onPressed: () {\n      form.currentState!.reset();\n      setState(() => saved = null);\n    }),\n    if (saved != null) Text('Saved: \$saved'),\n  ]))",
       builder: (_) => const _FormExample(),
     ),
     StyleguideExample(
-      title: 'Bounded editing and read-only',
+      title: 'Bounded editing',
       description:
           'A borrowed controller keeps selection/composition. This '
           'field grows to four lines then scrolls.',
-      states: const ['Controller', 'Max length', 'Scrolling', 'Read-only'],
+      states: const ['Controller', 'Max length', 'Scrolling'],
       code:
-          "// State owns/disposes controller; bool readOnly = false.\nColumn(crossAxisAlignment: CrossAxisAlignment.stretch, children: [\n  DTextarea(controller: controller, labelText: 'Notes',\n    minLines: 2, maxLines: 4, maxLength: 280,\n    ),\n  DButton(label: Text(readOnly ? 'Enable editing' : 'Make read-only'),\n    onPressed: () => setState(() => readOnly = !readOnly)),\n])",
+          "// State owns/disposes controller.\nDTextarea(controller: controller, labelText: 'Notes',\n  minLines: 2, maxLines: 4, maxLength: 280)",
       builder: (_) => const _BoundedExample(),
     ),
   ],
@@ -233,7 +244,6 @@ class _FormExampleState extends State<_FormExample> {
           label: const Text('Send message'),
           onPressed: () {
             if (_form.currentState!.validate()) {
-              _form.currentState!.save();
               setState(() => _saved = _message);
             }
           },
@@ -259,7 +269,6 @@ class _BoundedExample extends StatefulWidget {
 
 class _BoundedExampleState extends State<_BoundedExample> {
   final _controller = TextEditingController(text: 'First line\nSecond line');
-  bool _readOnly = false;
   @override
   void dispose() {
     _controller.dispose();
@@ -267,20 +276,11 @@ class _BoundedExampleState extends State<_BoundedExample> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      DTextarea(
-        controller: _controller,
-        labelText: 'Notes',
-        minLines: 2,
-        maxLines: 4,
-        maxLength: 280,
-      ),
-      DButton(
-        label: Text(_readOnly ? 'Enable editing' : 'Make read-only'),
-        onPressed: () => setState(() => _readOnly = !_readOnly),
-      ),
-    ],
+  Widget build(BuildContext context) => DTextarea(
+    controller: _controller,
+    labelText: 'Notes',
+    minLines: 2,
+    maxLines: 4,
+    maxLength: 280,
   );
 }

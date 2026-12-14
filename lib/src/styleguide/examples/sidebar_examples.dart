@@ -49,12 +49,12 @@ final sidebarExamples = ComponentExamples(
       ),
     ),
     StyleguideExample(
-      title: 'Right side and nested menus',
+      title: 'Nested menus',
       description:
-          'Physical right placement works in either text direction. DCollapsible owns project disclosure and retains local selection. Small/default/large buttons, submenus, disabled actions and action feedback are interactive.',
+          'DCollapsible owns project disclosure and retains local selection. Small/default/large buttons, submenus, disabled actions and action feedback are interactive.',
       code:
           "DCollapsible(open: expanded, onOpenChange: setExpanded, child:\n  DSidebarGroup(\n    child: DCollapsibleContent(child: DSidebarMenuSub(children: [\n      DSidebarMenuSubButton(onPressed: select, child: Text('Design')),\n    ]))))",
-      builder: (_) => const _SidebarDemo(side: DSidebarSide.right),
+      builder: (_) => const _SidebarDemo(),
     ),
     StyleguideExample(
       title: 'Loading and recovery',
@@ -847,14 +847,12 @@ class _ReorderableSidebarDemoState extends State<_ReorderableSidebarDemo> {
 class _SidebarDemo extends StatefulWidget {
   const _SidebarDemo({
     this.mode = DSidebarCollapsible.offcanvas,
-    this.side = DSidebarSide.left,
     this.controlled = false,
     this.documentation = false,
     this.loading = false,
   });
   final DSidebarCollapsible mode;
 
-  final DSidebarSide side;
   final bool controlled, documentation, loading;
   @override
   State<_SidebarDemo> createState() => _SidebarDemoState();
@@ -884,9 +882,7 @@ class _SidebarDemoState extends State<_SidebarDemo> {
   DPopoverSide _menuSide(BuildContext context) =>
       DSidebarProvider.of(context).isMobile
       ? DPopoverSide.bottom
-      : widget.side == DSidebarSide.left
-      ? DPopoverSide.right
-      : DPopoverSide.left;
+      : DPopoverSide.right;
 
   Widget _workspaceMenu(BuildContext context) => DDropdownMenu(
     content: DDropdownMenuContent(
@@ -1246,9 +1242,7 @@ class _SidebarDemoState extends State<_SidebarDemo> {
             );
           }
           return Row(
-            textDirection: widget.side == DSidebarSide.left
-                ? TextDirection.ltr
-                : TextDirection.rtl,
+            textDirection: TextDirection.ltr,
             children: [
               panel,
               Expanded(child: body),

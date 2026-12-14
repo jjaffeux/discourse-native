@@ -98,5 +98,12 @@ void main() {
       find.text('Your post will be published on September 11, 2026.'),
       findsOneWidget,
     );
+
+    await tester.enterText(find.byType(EditableText), 'tomorrow');
+    await tester.pump();
+    expect(
+      find.text('Your post will be published on September 10, 2026.'),
+      findsOneWidget,
+    );
   });
 }

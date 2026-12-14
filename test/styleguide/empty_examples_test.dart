@@ -25,10 +25,6 @@ void main() {
       (await actionFor('Basic', 'Create Project')).variant,
       DButtonVariant.primary,
     );
-    expect(
-      (await actionFor('Background', 'Refresh')).variant,
-      DButtonVariant.outline,
-    );
     final invite = await actionFor('Avatar Group', 'Invite Members');
     expect(invite.variant, DButtonVariant.primary);
     expect(invite.icon, isNotNull);

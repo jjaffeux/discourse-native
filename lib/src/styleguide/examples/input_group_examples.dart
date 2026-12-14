@@ -185,7 +185,7 @@ final inputGroupExamples = ComponentExamples(
       title: 'Button actions',
       description:
           'The joined input/action geometry required by Button Group keeps separate input and button focus/actions.',
-      states: const ['Joined action', 'Icon button', 'Loading', 'Disabled'],
+      states: const ['Joined action', 'Icon button', 'Disabled'],
       code: '''DInputGroup(children: [
   DInputGroupInput(controller: controller,
     hintText: 'Type to search...', semanticLabel: 'Search query'),
@@ -227,7 +227,7 @@ final inputGroupExamples = ComponentExamples(
           'A block-end addon can hold counters and buttons below a multiline editor.',
       states: const ['Textarea', 'Counter', 'Block end', 'Submit'],
       code:
-          "DInputGroup(children: [\n  DInputGroupTextarea(controller: controller,\n    hintText: 'Write a message...', semanticLabel: 'Message'),\n  DInputGroupAddon(alignment: DInputGroupAddonAlignment.blockEnd, child:\n    Row(children: [\n      Expanded(child: Text('\${controller.text.length}/280')),\n      DInputGroupButton(label: Text('Post'), onPressed: post),\n    ])),\n])",
+          "DInputGroup(children: [\n  DInputGroupTextarea(controller: controller,\n    hintText: 'Write a message...', semanticLabel: 'Message'),\n  DInputGroupAddon(alignment: DInputGroupAddonAlignment.blockEnd, child:\n    Row(children: [\n      Expanded(child: Text('Characters: \${controller.text.length}')),\n      DInputGroupButton(label: Text('Post'), onPressed: post),\n    ])),\n])",
       builder: (_) => const _TextareaFooterExample(),
     ),
     StyleguideExample(
@@ -246,10 +246,10 @@ final inputGroupExamples = ComponentExamples(
     StyleguideExample(
       title: 'Form validation',
       description:
-          'Field owns the external label, description and error while the grouped editor retains Form, focus, save and reset ownership.',
-      states: const ['Field', 'Form', 'Invalid', 'Reset', 'Read-only'],
+          'Field owns the external label, description and error while the grouped editor keeps Form validation, focus and reset.',
+      states: const ['Field', 'Form', 'Invalid', 'Reset'],
       code:
-          "Form(key: form, child: DField(invalid: invalid, children: [\n  DFieldLabel(focusNode: focusNode, excludeSemantics: true,\n    child: Text('Username')),\n  DInputGroup(invalid: invalid, children: [\n    DInputGroupInput(focusNode: focusNode,\n      semanticLabel: 'Username'),\n    DInputGroupAddon(alignment: DInputGroupAddonAlignment.inlineEnd,\n      child: DInputGroupText(Text('@company.com'))),\n  ]),\n  DFieldDescription(child: Text('Choose your workspace username.')),\n  if (invalid) DFieldError(errors: ['Required']),\n]))",
+          "Form(key: form, child: DField(invalid: invalid, children: [\n  DFieldLabel(focusNode: focusNode, excludeSemantics: true,\n    child: Text('Username')),\n  DInputGroup(invalid: invalid, children: [\n    DInput(focusNode: focusNode,\n      semanticLabel: 'Username', validator: validate),\n    DInputGroupAddon(alignment: DInputGroupAddonAlignment.inlineEnd,\n      child: DInputGroupText(Text('@company.com'))),\n  ]),\n  DFieldDescription(child: Text('Choose your workspace username.')),\n  if (invalid) DFieldError(errors: ['Required']),\n]))",
       builder: (_) => const _FormExample(),
     ),
     StyleguideExample(
@@ -459,7 +459,7 @@ class _InputGroupButtonActionsExampleState
     extends State<InputGroupButtonActionsExample> {
   final _controller = TextEditingController(text: 'https://example.com/alex');
   String _status = 'Ready';
-  bool _busy = false;
+  bool _searchDisabled = false;
 
   @override
   void dispose() {
@@ -484,7 +484,7 @@ class _InputGroupButtonActionsExampleState
             alignment: DInputGroupAddonAlignment.inlineEnd,
             child: DInputGroupButton(
               label: const Text('Search'),
-              onPressed: _busy ? null : _search,
+              onPressed: _searchDisabled ? null : _search,
             ),
           ),
         ],
@@ -509,8 +509,8 @@ class _InputGroupButtonActionsExampleState
         runSpacing: DSpacing.sm,
         children: [
           DButton(
-            label: Text(_busy ? 'Finish loading' : 'Show loading'),
-            onPressed: () => setState(() => _busy = !_busy),
+            label: Text(_searchDisabled ? 'Enable search' : 'Disable search'),
+            onPressed: () => setState(() => _searchDisabled = !_searchDisabled),
           ),
           DButton(
             label: const Text('Clear'),
@@ -652,7 +652,7 @@ class _TextareaFooterExampleState extends State<_TextareaFooterExample> {
             alignment: DInputGroupAddonAlignment.blockEnd,
             child: Row(
               children: [
-                Expanded(child: Text('${_controller.text.length}/280')),
+                Expanded(child: Text('Characters: ${_controller.text.length}')),
                 DInputGroupButton(
                   label: const Text('Post'),
                   onPressed: _controller.text.trim().isEmpty

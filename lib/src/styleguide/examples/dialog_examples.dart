@@ -105,7 +105,7 @@ const _profileCode = '''DDialog<String>(
     Form(key: formKey, child: profileFields),
     DDialogFooter(children: [
       DDialogClose<String>(builder: closeButton),
-      DButton(onPressed: () => controller.submit(save), label: const Text('Save changes')),
+      DButton(onPressed: saving ? null : submit, loading: saving, label: const Text('Save changes')),
     ]),
   ]),
 )''';

@@ -7,7 +7,7 @@ void main() {
   testWidgets('all Tabs examples render at narrow 200 percent RTL', (
     tester,
   ) async {
-    expect(tabsExamples.examples, hasLength(14));
+    expect(tabsExamples.examples, hasLength(13));
     for (final example in tabsExamples.examples) {
       await tester.pumpWidget(
         MaterialApp(
@@ -59,7 +59,7 @@ void main() {
     );
 
     final dynamic = tabsExamples.examples.singleWhere(
-      (example) => example.title == 'Controlled, dynamic and retained',
+      (example) => example.title == 'Controlled and dynamic',
     );
     await tester.pumpWidget(
       MaterialApp(
@@ -73,6 +73,7 @@ void main() {
     expect(find.text('Security options'), findsOneWidget);
     await tester.tap(find.text('Remove security'));
     await tester.pumpAndSettle();
-    expect(find.text('profile'), findsOneWidget);
+    expect(find.text('Security options'), findsNothing);
+    expect(find.text('Display name'), findsOneWidget);
   });
 }

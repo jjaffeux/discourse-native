@@ -20,7 +20,7 @@ void main() {
       'Composition',
       'Trigger delays',
       'Positioning',
-      'Sides',
+      'Flip and shift',
       'RTL',
       'Multiple triggers and payloads',
       'Controlled and controller',
@@ -86,7 +86,7 @@ void main() {
     expect(tester.getSize(find.byType(DHoverCardContent)).width, 256);
   });
 
-  testWidgets('controller example opens only its controller-owned preview', (
+  testWidgets('controller example opens only the preview its button controls', (
     tester,
   ) async {
     final example = hoverCardExamples.examples.last;

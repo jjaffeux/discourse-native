@@ -273,8 +273,8 @@ ListenableBuilder(
       title: 'Page structure',
       description:
           'Scroll in either direction, switch pages, and toggle the width limit. '
-          'The tabs and footer remain visible. Widen the preview beyond 825px '
-          'to compare full-width and limited content.',
+          'The page controls and footer remain visible. Widen the preview '
+          'beyond 825px to compare full-width and limited content.',
       states: const [
         'Full width',
         'Limited width',

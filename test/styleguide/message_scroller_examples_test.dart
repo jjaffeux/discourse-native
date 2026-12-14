@@ -254,6 +254,33 @@ void main() {
     expect(viewport.itemIsAnchor(12), isFalse);
   });
 
+  testWidgets('accessibility example announces additions once not busy', (
+    tester,
+  ) async {
+    final example = messageScrollerExamples.examples.singleWhere(
+      (candidate) => candidate.title.startsWith('Accessibility'),
+    );
+    await tester.pumpWidget(exampleHost(example.builder));
+    await tester.pumpAndSettle();
+    tester.takeAnnouncements();
+
+    await tester.tap(find.text('Add message'));
+    await tester.pumpAndSettle();
+    expect(tester.takeAnnouncements(), isEmpty);
+
+    await tester.tap(find.text('Finish loading'));
+    await tester.pumpAndSettle();
+    expect(tester.takeAnnouncements().map((item) => item.message), [
+      'New live message 3',
+    ]);
+
+    await tester.tap(find.text('Add message'));
+    await tester.pumpAndSettle();
+    expect(tester.takeAnnouncements().map((item) => item.message), [
+      'New live message 4',
+    ]);
+  });
+
   testWidgets('command endpoints activate through keyboard focus', (
     tester,
   ) async {

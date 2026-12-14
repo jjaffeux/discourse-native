@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/styleguide/component_examples.dart';
 import 'package:discourse_native/src/styleguide/examples/data_table_examples.dart';
@@ -116,6 +118,33 @@ void main() {
       greaterThan(tester.getTopLeft(find.text('abe45@example.com')).dy),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dynamic example keeps the selection on its stable row ID', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await _show(tester, 'Dynamic data');
+    final selectedRows = find.semantics.byPredicate(
+      (node) => node.flagsCollection.isSelected == Tristate.isTrue,
+    );
+    final selectedPayment = find.semantics.descendant(
+      of: selectedRows,
+      matching: find.semantics.byLabel('abe45@example.com'),
+    );
+
+    expect(selectedPayment, findsOne);
+    final top = tester.getTopLeft(find.text('abe45@example.com')).dy;
+
+    await tester.tap(find.text('Remove first'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('abe45@example.com')).dy, lessThan(top));
+    expect(selectedPayment, findsOne);
+
+    await tester.tap(find.text('Remove first'));
+    await tester.pumpAndSettle();
+    expect(selectedRows, findsNothing);
+    handle.dispose();
   });
 }
 

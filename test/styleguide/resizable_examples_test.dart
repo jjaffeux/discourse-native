@@ -82,7 +82,7 @@ void main() {
     },
   );
   testWidgets(
-    'controlled example supports collapse, restore and dynamic panels',
+    'controlled example supports resizing, panel removal and insertion',
     (tester) async {
       final example = resizableExamples.examples.firstWhere(
         (e) => e.title.startsWith('Controlled'),
@@ -98,10 +98,10 @@ void main() {
       expect(find.textContaining('left:'), findsOneWidget);
       await tester.tap(find.text('Remove middle'));
       await tester.pump();
-      expect(find.text('Fixed'), findsNothing);
+      expect(find.text('Middle'), findsNothing);
       await tester.tap(find.text('Insert middle'));
       await tester.pump();
-      expect(find.text('Fixed'), findsOneWidget);
+      expect(find.text('Middle'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

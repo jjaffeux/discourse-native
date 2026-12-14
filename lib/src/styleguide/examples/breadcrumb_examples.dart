@@ -5,7 +5,7 @@ import '../../foundation/icons/d_icons.dart';
 import '../styleguide_example.dart';
 
 final breadcrumbExamples = ComponentExamples(
-  topLevelExampleIndex: 7,
+  topLevelExampleIndex: 6,
   status: ComponentStatus.implemented,
   description: 'Compact, composable paths to the current resource.',
   notes:
@@ -31,13 +31,6 @@ final breadcrumbExamples = ComponentExamples(
   ]),
 )''',
       builder: (_) => const _BasicBreadcrumb(),
-    ),
-    StyleguideExample(
-      title: 'Custom separator',
-      description:
-          'Any widget can replace the directional chevron. The dot remains hidden from accessibility clients.',
-      code: "DBreadcrumbSeparator(\n)",
-      builder: (_) => const _CustomSeparatorBreadcrumb(),
     ),
     StyleguideExample(
       title: 'Dropdown',
@@ -264,27 +257,6 @@ class _BasicBreadcrumbState extends State<_BasicBreadcrumb> {
       ),
       Text(lastRoute, key: const ValueKey('breadcrumb-basic-status')),
     ],
-  );
-}
-
-class _CustomSeparatorBreadcrumb extends StatelessWidget {
-  const _CustomSeparatorBreadcrumb();
-
-  @override
-  Widget build(BuildContext context) => const DBreadcrumb(
-    child: DBreadcrumbList(
-      children: [
-        DBreadcrumbItem(
-          child: DBreadcrumbLink(onPressed: _noop, child: Text('Home')),
-        ),
-        DBreadcrumbSeparator(),
-        DBreadcrumbItem(
-          child: DBreadcrumbLink(onPressed: _noop, child: Text('Components')),
-        ),
-        DBreadcrumbSeparator(),
-        DBreadcrumbItem(child: DBreadcrumbPage(child: Text('Breadcrumb'))),
-      ],
-    ),
   );
 }
 

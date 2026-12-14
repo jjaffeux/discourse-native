@@ -398,12 +398,12 @@ final buttonExamples = ComponentExamples(
       ),
     ),
     StyleguideExample(
-      title: 'Compact toolbar',
+      title: 'Topic toolbar',
       description:
-          '24px-high surfaces, 32px icon actions and 14px icons, with hit areas matching their surfaces. Compare the shorter actions with a regular tag chip.',
+          'Regular 30px outline icon actions and a small 24px notification menu, all with 12px icons, beside a 30px tag chip in one control row, including disabled and saving states.',
       code:
           "DButton.iconOnly(density: DButtonDensity.standard, variant: DButtonVariant.outline, icon: DIcon(DIcons.bookmark), tooltip: 'Bookmark', onPressed: bookmark)",
-      builder: (_) => const _CompactToolbarExample(),
+      builder: (_) => const _TopicToolbarExample(),
     ),
     StyleguideExample(
       title: 'Chat message action',
@@ -422,7 +422,7 @@ final buttonExamples = ComponentExamples(
     StyleguideExample(
       title: 'Mobile navigation',
       description:
-          'Switch tabs to see the 240ms circle-to-rounded-square transition. 44px surfaces, 18px icons and matching hit areas.',
+          'Switch tabs to see the 150ms circle-to-rounded-square transition. Regular 30px surfaces with 12px icons.',
       code:
           "DButton.iconOnly(density: DButtonDensity.standard, shape: DButtonShape.pill, icon: DIcon(DIcons.layerGroup), tooltip: 'Topics', onPressed: openTopics)",
       builder: (_) => const _MobileNavigationExample(),
@@ -445,7 +445,7 @@ final buttonExamples = ComponentExamples(
     StyleguideExample(
       title: 'Size',
       description: 'Three sizes and their corresponding square icon buttons.',
-      states: const ['Small 24px', 'Default 28px', 'Large 32px', 'Icon'],
+      states: const ['Small 24px', 'Default 30px', 'Large 40px', 'Icon'],
       code:
           "DButton.iconOnly(icon: const DIcon(DIcons.upRightFromSquare), tooltip: 'Submit', size: DButtonSize.small, variant: DButtonVariant.outline, onPressed: submit)",
       builder: (_) => const _ButtonSizes(),
@@ -965,18 +965,17 @@ class _ButtonSizes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[
-      for (final size in DButtonSize.values)
+      for (final (size, label) in const [
+        (DButtonSize.small, 'Small'),
+        (DButtonSize.regular, 'Default'),
+        (DButtonSize.large, 'Large'),
+      ])
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
               child: DButton(
-                label: Text(switch (size) {
-                  DButtonSize.small => 'Small',
-                  DButtonSize.regular => 'Default',
-                  DButtonSize.large => 'Large',
-                  _ => size.name,
-                }),
+                label: Text(label),
                 size: size,
                 variant: DButtonVariant.outline,
                 onPressed: () => _buttonFeedback(context),
@@ -1429,14 +1428,14 @@ class _MobileNavigationExampleState extends State<_MobileNavigationExample> {
   );
 }
 
-class _CompactToolbarExample extends StatefulWidget {
-  const _CompactToolbarExample();
+class _TopicToolbarExample extends StatefulWidget {
+  const _TopicToolbarExample();
 
   @override
-  State<_CompactToolbarExample> createState() => _CompactToolbarExampleState();
+  State<_TopicToolbarExample> createState() => _TopicToolbarExampleState();
 }
 
-class _CompactToolbarExampleState extends State<_CompactToolbarExample> {
+class _TopicToolbarExampleState extends State<_TopicToolbarExample> {
   var _bookmarked = false;
   var _notifications = 1;
   var _action = 'Try the actions; only the visible controls activate.';

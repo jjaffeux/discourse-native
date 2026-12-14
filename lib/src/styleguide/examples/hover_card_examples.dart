@@ -83,9 +83,9 @@ final hoverCardExamples = ComponentExamples(
       description:
           'Start alignment follows the ambient direction, and collision '
           'correction keeps the card inside the preview viewport.',
-      states: const ['Top', 'Start alignment', 'Collision'],
+      states: const ['Start alignment', 'Collision'],
       code:
-          "const DHoverCardContent(\n  align: DPopoverAlign.start,\n  child: Text('Top/start content'),\n)",
+          "const DHoverCardContent(\n  align: DPopoverAlign.start,\n  child: Text('This card aligns with the start of its trigger.'),\n)",
       builder: (_) => const Padding(
         padding: EdgeInsets.only(top: 84),
         child: _SimpleHoverCard(
@@ -96,13 +96,13 @@ final hoverCardExamples = ComponentExamples(
       ),
     ),
     StyleguideExample(
-      title: 'Sides',
+      title: 'Flip and shift',
       description:
           'Each card opens below its trigger, flips above only when it does '
           'not fit below, and shifts to stay inside the viewport.',
-      states: const ['Left', 'Top', 'Bottom', 'Right'],
+      states: const ['Below', 'Flip above', 'Shift'],
       code:
-          "for (final side in const [\n  DPopoverSide.left, DPopoverSide.top,\n  DPopoverSide.bottom, DPopoverSide.right,\n]) DHoverCard(content: DHoverCardContent(child: ...), trigger: ...)",
+          "for (var preview = 1; preview <= 4; preview++)\n  DHoverCard(content: DHoverCardContent(child: previewBody), trigger: previewTrigger(preview))",
       builder: (_) => const Padding(
         padding: EdgeInsets.symmetric(vertical: 84),
         child: Wrap(
@@ -110,10 +110,10 @@ final hoverCardExamples = ComponentExamples(
           spacing: 8,
           runSpacing: 8,
           children: [
-            _SideHoverCard(label: 'left'),
-            _SideHoverCard(label: 'top'),
-            _SideHoverCard(label: 'bottom'),
-            _SideHoverCard(label: 'right'),
+            _PlacementHoverCard(label: 'Preview 1'),
+            _PlacementHoverCard(label: 'Preview 2'),
+            _PlacementHoverCard(label: 'Preview 3'),
+            _PlacementHoverCard(label: 'Preview 4'),
           ],
         ),
       ),
@@ -123,13 +123,7 @@ final hoverCardExamples = ComponentExamples(
       description:
           'Arabic labels under the ambient RTL direction. The card alignment '
           'offset mirrors with that direction.',
-      states: const [
-        'Arabic',
-        'RTL',
-        'Physical sides',
-        'Inline start',
-        'Inline end',
-      ],
+      states: const ['Arabic', 'RTL', 'Mirrored offset'],
       code:
           "Directionality(\n  textDirection: TextDirection.rtl,\n  child: DHoverCard(\n    content: DHoverCardContent(child: ...),\n    trigger: DHoverCardTrigger(builder: buildArabicButton),\n  ),\n)",
       builder: (_) => const Directionality(
@@ -141,12 +135,12 @@ final hoverCardExamples = ComponentExamples(
             spacing: 8,
             runSpacing: 8,
             children: [
-              _RtlHoverCard(label: 'يسار'),
-              _RtlHoverCard(label: 'أعلى'),
-              _RtlHoverCard(label: 'أسفل'),
-              _RtlHoverCard(label: 'يمين'),
-              _RtlHoverCard(label: 'بداية السطر'),
-              _RtlHoverCard(label: 'نهاية السطر'),
+              _RtlHoverCard(label: 'معاينة ١'),
+              _RtlHoverCard(label: 'معاينة ٢'),
+              _RtlHoverCard(label: 'معاينة ٣'),
+              _RtlHoverCard(label: 'معاينة ٤'),
+              _RtlHoverCard(label: 'معاينة ٥'),
+              _RtlHoverCard(label: 'معاينة ٦'),
             ],
           ),
         ),
@@ -183,8 +177,10 @@ final hoverCardExamples = ComponentExamples(
       title: 'Controlled and controller',
       description:
           'The first preview is parent-controlled and reports the reason. The '
-          'second uses a borrowed controller for an explicit visual preview.',
-      states: const ['Controlled', 'Controller', 'Lifecycle', 'Disabled'],
+          'second opens from the Open preview button through its open '
+          'parameter; its borrowed controller only reports whether the card '
+          'is open.',
+      states: const ['Controlled', 'Controller', 'Lifecycle'],
       code: '''DHoverCard(
   open: open,
   onOpenChange: (value, reason) => setState(() => open = value),
@@ -314,8 +310,8 @@ class _SimpleHoverCard extends StatelessWidget {
   );
 }
 
-class _SideHoverCard extends StatelessWidget {
-  const _SideHoverCard({required this.label});
+class _PlacementHoverCard extends StatelessWidget {
+  const _PlacementHoverCard({required this.label});
 
   final String label;
 
@@ -331,17 +327,17 @@ class _SideHoverCard extends StatelessWidget {
         onPressed: () {},
       ),
     ),
-    content: DHoverCardContent(
+    content: const DHoverCardContent(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 4,
         children: [
-          const Text(
-            'Hover Card',
-            style: TextStyle(fontWeight: FontWeight.w500),
+          Text('Hover Card', style: TextStyle(fontWeight: FontWeight.w500)),
+          Text(
+            'This hover card opens below its trigger and flips above when it '
+            'does not fit.',
           ),
-          Text('This hover card appears on the $label side of the trigger.'),
         ],
       ),
     ),

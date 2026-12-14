@@ -184,9 +184,9 @@ DButton.iconOnly(
       ),
     ),
     StyleguideExample(
-      title: 'Alignment and offsets',
+      title: 'Alignment',
       description: 'Start, center and end alignment, with a 4px side gap.',
-      states: const ['Start', 'Center', 'End', 'Offsets'],
+      states: const ['Start', 'Center', 'End'],
       code:
           "DTooltip(\n  message: 'Aligned information', align: DTooltipAlign.start,\n  child: DButton(label: const Text('Start'), onPressed: inspect),\n)",
       builder: (_) => _Space(

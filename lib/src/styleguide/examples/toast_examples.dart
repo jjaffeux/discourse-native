@@ -10,7 +10,8 @@ final toastExamples = ComponentExamples(
   description: 'Succinct, temporary feedback with actions and async updates.',
   status: ComponentStatus.implemented,
   notes:
-      'DToaster owns a local viewport and an optional controller. The default '
+      'DToaster owns a local viewport and its controller, which '
+      'DToast.of(context) returns. The default '
       'base-nova mapping is a max-width 384px popover surface with 16px padding, '
       '12px content gaps, 14/20 text, proportional 2xl radius, border, shadow, '
       '16px status artwork, outline action and ghost close action. F6 moves '

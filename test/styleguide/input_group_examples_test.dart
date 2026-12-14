@@ -74,7 +74,7 @@ void main() {
     await tester.pump();
     expect(find.text('Searched abc'), findsOneWidget);
 
-    await tester.tap(find.text('Show loading'));
+    await tester.tap(find.text('Disable search'));
     await tester.pump();
     expect(
       tester

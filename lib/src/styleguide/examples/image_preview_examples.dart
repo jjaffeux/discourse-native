@@ -5,7 +5,7 @@ import '../styleguide_example.dart';
 
 final imagePreviewExamples = ComponentExamples(
   status: ComponentStatus.implemented,
-  description: 'Image previews with a fading metadata bar and hover shadow.',
+  description: 'Image previews with a fading metadata bar.',
   notes:
       'Approved application component based on Discourse lightbox.scss. '
       'Hover fades metadata to 90% opacity in 500ms; leaving takes 200ms. '

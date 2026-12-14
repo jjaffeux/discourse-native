@@ -57,7 +57,7 @@ final fieldExamples = ComponentExamples(
       'checkbox',
       'Label clicks toggle the same checkbox as Space. A content column keeps '
           'the sync description aligned.',
-      const ['Checkbox', 'Label legend', 'Content'],
+      const ['Checkbox', 'Legend', 'Content'],
       (_) => const FieldCheckboxExample(),
     ),
     _example(
@@ -71,7 +71,7 @@ final fieldExamples = ComponentExamples(
     _example(
       'Notifications and switch',
       'notifications',
-      'Two sections, a text separator, independent help action and a switch '
+      'Two sections, a separator, independent help action and a switch '
           'demonstrate grouped preferences. The first checkbox is disabled.',
       const ['Field Group', 'Switch', 'Disabled', 'Rich help'],
       (_) => const FieldNotificationsExample(),
