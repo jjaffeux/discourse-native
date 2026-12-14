@@ -69,17 +69,6 @@ void main() {
     expect(changes, isEmpty);
   });
 
-  test('a slow failure cannot overrule a response dispatched after it', () {
-    final slowLookup = reachability.dispatched();
-    final later = reachability.dispatched();
-
-    reachability.succeeded(forum, later);
-    reachability.failed(forum, _neverConnected, slowLookup);
-
-    expect(reachability.isUrlReachable(forum), isTrue);
-    expect(changes, isEmpty);
-  });
-
   test('a slow response cannot overrule a failure dispatched after it', () {
     final slowResponse = reachability.dispatched();
     final later = reachability.dispatched();
@@ -323,6 +312,7 @@ void main() {
       await expectLater(first, throwsA(isA<SocketException>()));
 
       expect(reachability.isUrlReachable(forum), isTrue);
+      expect(changes, isEmpty);
     });
   });
 }
