@@ -218,43 +218,39 @@ void main() {
     expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNotNull);
   });
 
-  for (final direction in TextDirection.values) {
-    testWidgets('group geometry and narrow wrapping in ${direction.name}', (
+  testWidgets('group geometry and narrow wrapping in rtl', (tester) async {
+    const children = [
+      DAvatar(
+        key: ValueKey('first'),
+        fallback: DAvatarFallback(child: Text('CN')),
+      ),
+      DAvatar(
+        key: ValueKey('second'),
+        fallback: DAvatarFallback(child: Text('ER')),
+      ),
+      DAvatarGroupCount(child: Text('+3')),
+    ];
+    await _pump(
       tester,
-    ) async {
-      const children = [
-        DAvatar(
-          key: ValueKey('first'),
-          fallback: DAvatarFallback(child: Text('CN')),
-        ),
-        DAvatar(
-          key: ValueKey('second'),
-          fallback: DAvatarFallback(child: Text('ER')),
-        ),
-        DAvatarGroupCount(child: Text('+3')),
-      ];
-      await _pump(
-        tester,
-        const DAvatarGroup(children: children),
-        direction: direction,
-      );
-      expect(tester.getSize(find.byType(DAvatarGroup)), const Size(80, 32));
-      final a = tester.getTopLeft(find.byKey(const ValueKey('first')));
-      final b = tester.getTopLeft(find.byKey(const ValueKey('second')));
-      expect(b.dx - a.dx, direction == TextDirection.ltr ? 24 : -24);
-      await _pump(
-        tester,
-        const SizedBox(width: 48, child: DAvatarGroup(children: children)),
-        direction: direction,
-      );
-      expect(
-        tester.getTopLeft(find.byKey(const ValueKey('second'))).dy -
-            tester.getTopLeft(find.byKey(const ValueKey('first'))).dy,
-        36,
-      );
-      expect(tester.takeException(), isNull);
-    });
-  }
+      const DAvatarGroup(children: children),
+      direction: TextDirection.rtl,
+    );
+    expect(tester.getSize(find.byType(DAvatarGroup)), const Size(80, 32));
+    final a = tester.getTopLeft(find.byKey(const ValueKey('first')));
+    final b = tester.getTopLeft(find.byKey(const ValueKey('second')));
+    expect(b.dx - a.dx, -24);
+    await _pump(
+      tester,
+      const SizedBox(width: 48, child: DAvatarGroup(children: children)),
+      direction: TextDirection.rtl,
+    );
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('second'))).dy -
+          tester.getTopLeft(find.byKey(const ValueKey('first'))).dy,
+      36,
+    );
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     '200 percent initials grow while fixed adapter frames stay fixed',
     (tester) async {

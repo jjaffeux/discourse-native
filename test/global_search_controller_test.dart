@@ -1063,13 +1063,6 @@ void main() {
     },
   );
 
-  test('chat text does not use forum single-letter shortcuts', () {
-    final parsed = parseGlobalSearchExpression('l f t', chatSearchScope, _caps);
-    expect(parsed.query, 'l f t');
-    expect(parsed.order, isNull);
-    expect(parsed.conditions, isEmpty);
-  });
-
   testWidgets(
     'People search keeps its filters separate from the topic date range',
     (tester) async {

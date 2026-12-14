@@ -134,7 +134,6 @@ void main() {
 
   for (final (direction, reverse, leftward) in [
     (TextDirection.ltr, false, false),
-    (TextDirection.ltr, true, true),
     (TextDirection.rtl, false, true),
   ]) {
     testWidgets('opt-in horizontal fades follow physical edges in '

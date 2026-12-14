@@ -1272,34 +1272,6 @@ void main() {
     },
   );
 
-  testWidgets('iOS keyboard Backspace removes an empty todo', (tester) async {
-    final root = await pumpEditor(
-      tester,
-      '- [ ] ',
-      platform: TargetPlatform.iOS,
-    );
-    final body = bodies(tester).single;
-    body.requestFocus();
-    await tester.pumpAndSettle();
-    expect(body.focus.hasPrimaryFocus, isTrue);
-    expect(find.byType(DCheckbox), findsOneWidget);
-
-    mobileBackspace(tester);
-    await tester.pumpAndSettle();
-
-    expect(root.text.text, isEmpty);
-    expect(find.byType(DCheckbox), findsNothing);
-    expect(root.focus.hasPrimaryFocus, isTrue);
-    root.history.undo();
-    await tester.pumpAndSettle();
-    expect(root.text.text, '- [ ] ');
-    expect(find.byType(DCheckbox), findsOneWidget);
-    root.history.redo();
-    await tester.pumpAndSettle();
-    expect(root.text.text, isEmpty);
-    expect(tester.takeException(), isNull);
-  });
-
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
     testWidgets(
       'mobile Backspace clears text then removes its todo on $platform',
@@ -1317,7 +1289,15 @@ void main() {
         mobileBackspace(tester);
         await tester.pumpAndSettle();
         expect(root.text.text, '');
+        expect(find.byType(DCheckbox), findsNothing);
         expect(root.focus.hasPrimaryFocus, isTrue);
+        root.history.undo();
+        await tester.pumpAndSettle();
+        expect(root.text.text, '- [ ] ');
+        expect(find.byType(DCheckbox), findsOneWidget);
+        root.history.redo();
+        await tester.pumpAndSettle();
+        expect(root.text.text, isEmpty);
         expect(tester.takeException(), isNull);
       },
     );

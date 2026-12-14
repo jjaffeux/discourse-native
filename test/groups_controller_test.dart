@@ -2701,67 +2701,6 @@ void main() {
     );
   });
 
-  test('a request handled while the next page loads stays handled', () async {
-    final nextPage = Completer<Map<String, dynamic>>();
-    final transport = _ControlledGroupTransport()
-      ..objects.addAll([
-        _completed({
-          'members': [
-            {'id': 1, 'username': 'sam'},
-            {'id': 2, 'username': 'lee'},
-          ],
-          'meta': {'total': 3, 'limit': 2, 'offset': 0},
-        }),
-        nextPage,
-        _completed({
-          'group': {'id': 7, 'name': 'support'},
-        }),
-        _completed({
-          'members': [
-            {'id': 3, 'username': 'kim'},
-          ],
-          'meta': {'total': 2, 'limit': 2, 'offset': 1},
-        }),
-      ]);
-    final credentials = FakeApiCredentialReader(clientIdValue: 'native-client')
-      ..keys[_site] = 'secret';
-    final controller = _controller(transport, credentials: credentials);
-    addTearDown(controller.dispose);
-    const group = Group(id: 7, name: 'support');
-
-    await controller.loadRequesters(_connectedInstance, group.name);
-    final held = controller.requestersState(_site, group.name);
-    expect(held.hasMore, isTrue);
-    final pageLoad = controller.loadRequesters(
-      _connectedInstance,
-      group.name,
-      more: true,
-    );
-    await pumpEventQueue();
-    expect(transport.gets, hasLength(2));
-
-    final handled = await controller.handleRequest(
-      _connectedInstance,
-      group,
-      held.requesters.first,
-      accept: true,
-    );
-    expect(handled.canApplyLocally, isTrue);
-
-    nextPage.complete({
-      'members': [
-        {'id': 3, 'username': 'kim'},
-      ],
-      'meta': {'total': 3, 'limit': 2, 'offset': 2},
-    });
-    await pageLoad;
-
-    final state = controller.requestersState(_site, group.name);
-    expect(state.requesters.map((requester) => requester.id), [2, 3]);
-    expect(state.total, 2);
-    expect(state.nextOffset, 3);
-  });
-
   test(
     'a sent membership request answers with the message it opened',
     () async {

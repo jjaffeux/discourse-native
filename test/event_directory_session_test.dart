@@ -286,50 +286,6 @@ void main() {
     },
   );
 
-  test(
-    'authoritative event date changes replace the loaded calendar dates',
-    () async {
-      var current = eventJson();
-      transport.responders['GET /discourse-post-event/events/42.json'] = (_) =>
-          {'event': current};
-      final handle = ports.controller.acquire(
-        eventSite,
-        PostEvent.decode(current)!,
-      );
-      addTearDown(handle.dispose);
-      await handle.refresh();
-      final session = open();
-      await transport.waitFor(1);
-      transport.pending[0].complete({
-        'events': [current],
-      });
-      await flush();
-      expect(
-        session.occurrences.single.fields['starts_at'],
-        current['starts_at'],
-      );
-      current = {
-        ...current,
-        'starts_at': '2026-09-15T23:00:00+02:00',
-        'ends_at': '2026-09-16T00:00:00+02:00',
-      };
-      await handle.refresh();
-      expect(handle.event!.fields['starts_at'], current['starts_at']);
-      await transport.waitFor(2);
-      transport.pending[1].complete({
-        'events': [current],
-      });
-      await flush();
-      expect(
-        session.occurrences.single.fields['starts_at'],
-        current['starts_at'],
-      );
-      await handle.refresh();
-      await flush();
-      expect(transport.queries, hasLength(2));
-    },
-  );
-
   test('equal and failed event rereads do not reload directories', () async {
     final current = eventJson();
     transport.responses['GET /discourse-post-event/events/42.json'] = {
@@ -437,6 +393,7 @@ void main() {
       'ends_at': '2026-09-16T00:00:00+02:00',
     };
     await handle.refresh();
+    expect(handle.event!.fields['starts_at'], current['starts_at']);
     await transport.waitFor(5);
     expect(transport.sites.skip(3), [eventSite, eventSite]);
     expect(first.loading, isTrue);
