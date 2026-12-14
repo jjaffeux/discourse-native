@@ -1267,7 +1267,7 @@ void main() {
       await tester.pumpWidget(_TestView(controller: controller));
       await tester.pumpAndSettle();
       // Opening reads the page it stores, so the zeros below come from the
-      // store Chat actually reads rather than from one it no longer uses.
+      // store Chat actually reads rather than from a store it does not use.
       expect(reads.count, greaterThan(0));
       reads.count = 0;
 

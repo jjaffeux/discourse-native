@@ -229,8 +229,8 @@ void main() {
       // Timed because the cost is inside the regexp engine. The source checks
       // read the message with its code masked to blanks, so a check that reads
       // on past a line end re-reads the rest of the block from every line. The
-      // cheapest shape comes first: the former patterns were cubic in it, and
-      // the timed calls cannot be interrupted by a test timeout.
+      // cheapest shape comes first because a cubic pattern shows in it already,
+      // and the timed calls cannot be interrupted by a test timeout.
       String fenced(int lines, String Function(int line) code) {
         final buffer = StringBuffer('Here is the fix:\n```ruby\n');
         for (var line = 0; line < lines; line += 1) {

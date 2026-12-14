@@ -1552,8 +1552,8 @@ void _registerChatShellTests() {
       group('separate sidebar modes', () {
         setUp(() => startOnChatSidebar = false);
 
-        // Legacy pane handoffs remain supported by the navigation service;
-        // sidebar tabs themselves now only choose which destinations to show.
+        // The navigation service accepts pane handoffs; sidebar tabs themselves
+        // only choose which destinations to show.
         Future<void> switchPane(WidgetTester tester, String owner) async {
           final context = tester.element(find.byType(InstanceSidebar));
           final shell = ShellScope.read(context);
