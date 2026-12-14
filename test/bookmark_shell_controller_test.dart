@@ -336,16 +336,12 @@ void main() {
         BookmarkAutoDeletePreference.whenReminderSent,
       );
       final postBookmark = shell.store.read<Post>(_site, 12)?.bookmark;
-      expect(postBookmark?.id, result.bookmark?.id);
+      expect(postBookmark, result.bookmark);
       expect(postBookmark?.name, 'Read this');
       expect(postBookmark?.reminderAt, reminder);
-      expect(
-        shell.store
-            .read<TopicDetail>(_site, 7)
-            ?.postBookmarks
-            .map((bookmark) => bookmark.id),
-        [result.bookmark?.id],
-      );
+      expect(shell.store.read<TopicDetail>(_site, 7)?.bookmarks, [
+        result.bookmark,
+      ]);
       expect(shell.store.read<Topic>(_site, 7)?.bookmarked, isTrue);
       expect(api.createdBookmarks, [
         (

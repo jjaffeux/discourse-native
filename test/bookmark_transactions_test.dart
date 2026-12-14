@@ -640,17 +640,6 @@ void main() {
     },
   );
 
-  test('a saved create projects onto the post, topic and list row', () async {
-    final f = _Fixture();
-    final result = await f.create();
-    expect(result.saved, isTrue);
-    final saved = result.bookmark!;
-    expect(saved.bookmarkableId, 12);
-    expect(f.store.read<Post>(_site, 12)?.bookmark, saved);
-    expect(f.store.read<TopicDetail>(_site, 7)?.bookmarks, [saved]);
-    expect(f.store.read<Topic>(_site, 7)?.bookmarked, isTrue);
-  });
-
   test(
     'deleting a post bookmark keeps the row bookmarked when the forum says so',
     () async {
