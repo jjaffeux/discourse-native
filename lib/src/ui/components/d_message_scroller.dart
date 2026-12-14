@@ -302,8 +302,7 @@ class DMessageScrollerViewport extends StatefulWidget {
     this.onScrollNotification,
 
     this.scrollableBuilder,
-  }) : // Named private formals would make this public constructor unusable.
-       // ignore: prefer_initializing_formals
+  }) : // ignore: prefer_initializing_formals
 
        _itemCount = null,
        _itemBuilder = null,
@@ -341,7 +340,6 @@ class DMessageScrollerViewport extends StatefulWidget {
        assert((gap ?? 0) >= 0),
        _content = null,
        _itemCount = itemCount,
-       // Named private formals would make this public constructor unusable.
        // ignore: prefer_initializing_formals
        _itemBuilder = itemBuilder,
        // ignore: prefer_initializing_formals

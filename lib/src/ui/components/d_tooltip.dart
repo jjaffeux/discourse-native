@@ -1054,11 +1054,11 @@ class _RenderTooltip extends RenderShiftedBox {
 /// A tooltip's trigger: the region whose hover shows the hint, the press
 /// that withdraws or starts it, and the focus ring of a focusable trigger.
 ///
-/// Each of these used to be its own render object, and every attached render
-/// object keeps a semantics configuration whether or not semantics is on, so
-/// a row of tooltips paid for three per trigger. Hit testing is unchanged:
-/// presses reach every trigger under the pointer, as a translucent listener
-/// would, while hover belongs to the innermost one.
+/// One render object holds all three: every attached render object keeps a
+/// semantics configuration whether or not semantics is on, so a row of
+/// tooltips would otherwise pay for three per trigger. Presses reach every
+/// trigger under the pointer, as a translucent listener would, while hover
+/// belongs to the innermost one.
 class _TooltipTrigger extends MouseRegion {
   const _TooltipTrigger({
     super.onEnter,

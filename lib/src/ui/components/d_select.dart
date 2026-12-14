@@ -349,8 +349,8 @@ class _DSelectFormState<T> extends FormFieldState<T> {
   );
 }
 
-/// Compatibility FormField adapter for callers that previously supplied
-/// Flutter [DropdownMenuItem]s and [InputDecoration].
+/// Compatibility FormField adapter for callers that supply Flutter
+/// [DropdownMenuItem]s and [InputDecoration].
 class DSelectField<T> extends StatelessWidget {
   const DSelectField({
     super.key,

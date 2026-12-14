@@ -876,7 +876,7 @@ class _RenderIconLabel extends RenderBox
   }
 
   /// Children sit at the start of the reading direction and are centred
-  /// across it, as they were in the row this replaces.
+  /// across it, as a [Row] places them.
   (Offset icon, Offset label) _offsets(_IconLabelMetrics metrics) {
     final iconStart = _iconAtEnd ? metrics.label.width + metrics.gap : 0.0;
     final labelStart = _iconAtEnd ? 0.0 : metrics.icon.width + metrics.gap;

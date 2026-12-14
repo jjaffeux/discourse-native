@@ -30,13 +30,11 @@ enum DPopoverCollision { flip, shift, none }
 
 enum DPopoverInteraction { mouse, touch, pen, keyboard, imperative }
 
-/// Tailwind shadow recipes used by shadcn floating surfaces.
-
 /// Standard uses the host menu tokens; timeline uses the reference panel
 /// and border mixes. Both retain Native placement, focus and material effects.
 enum DPopoverVariant { standard, timeline }
 
-/// Imperative rich-content links retain the historical starting-corner anchor.
+/// Imperative rich-content links anchor at their starting corner.
 /// Rectangle mode supplies both top and bottom edges for picker placement.
 enum DPopoverAnchorMode { corner, rectangle }
 
