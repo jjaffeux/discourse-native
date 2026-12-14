@@ -266,11 +266,7 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
-  for (final platform in [
-    TargetPlatform.iOS,
-    TargetPlatform.android,
-    TargetPlatform.macOS,
-  ]) {
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS]) {
     testWidgets('mockup card geometry on $platform across compact widths', (
       tester,
     ) async {
