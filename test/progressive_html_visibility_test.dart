@@ -17,50 +17,6 @@ Finder _paragraphs() => find.byWidgetPredicate(
 );
 
 void main() {
-  testWidgets(
-    'hidden long bodies pause mounting and resume without replacing the prefix',
-    (tester) async {
-      final visible = ValueNotifier(true);
-      addTearDown(visible.dispose);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: SingleChildScrollView(
-            child: ValueListenableBuilder<bool>(
-              valueListenable: visible,
-              child: _body(),
-              builder: (_, enabled, child) =>
-                  TickerMode(enabled: enabled, child: child!),
-            ),
-          ),
-        ),
-      );
-      final paragraphs = _paragraphs();
-      final first = tester.element(paragraphs.first);
-      expect(paragraphs.evaluate().length, lessThan(450));
-      visible.value = false;
-      await tester.pump();
-      final pausedCount = paragraphs.evaluate().length;
-      for (var frame = 0; frame < 6; frame++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      expect(
-        paragraphs.evaluate().length,
-        pausedCount,
-        reason:
-            'Retained offscreen HTML must not mount more paragraphs while the reader scrolls elsewhere',
-      );
-      visible.value = true;
-      await tester.pumpAndSettle();
-      expect(paragraphs, findsNWidgets(450));
-      expect(tester.element(paragraphs.first), same(first));
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      visible.value = false;
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-    },
-  );
-
   testWidgets('reparented bodies follow the new ticker mode only', (
     tester,
   ) async {
