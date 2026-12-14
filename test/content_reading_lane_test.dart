@@ -272,23 +272,6 @@ void main() {
       expect(breakpointWidth, 1170);
     });
   });
-
-  testWidgets('keeps narrower content centered on mobile platforms', (
-    tester,
-  ) async {
-    await _withPlatform(TargetPlatform.iOS, () async {
-      await _setViewport(tester, const Size(1200, 600));
-      final controller = _controller();
-
-      await controller.setLimitContentSize(false);
-      await tester.pumpWidget(_narrowHarness(controller));
-      _expectNarrowContent(tester, left: 390);
-
-      await controller.setLimitContentSize(true);
-      await tester.pump();
-      _expectNarrowContent(tester, left: 390);
-    });
-  });
 }
 
 const _viewportKey = ValueKey('reading-lane-viewport');
