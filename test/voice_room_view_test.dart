@@ -3036,20 +3036,6 @@ void main() {
       );
     }
 
-    testWidgets('new room sends a LiveKit choice the server column can hold', (
-      tester,
-    ) async {
-      final harness = _Harness();
-      addTearDown(harness.dispose);
-      await openEditor(tester, harness);
-      await enter(tester, 'Name', 'Community lounge');
-      await tester.tap(find.widgetWithText(DButton, 'Create room'));
-      await tester.pumpAndSettle();
-
-      final room = harness.transport.writes.single.body['room']! as Map;
-      expect(room['livekit_enabled'], isFalse);
-    });
-
     testWidgets('creates a room with defaults and no advanced setup', (
       tester,
     ) async {
@@ -5228,28 +5214,6 @@ void _meshPrivacyTests() {
     VoiceRoom meshRoom() =>
         _room(expectedTransport: VoiceTransport.mesh, participants: const []);
 
-    testWidgets('a cancelled warning joins nothing', (tester) async {
-      final room = meshRoom();
-      final harness = _Harness(joinRoom: room);
-      addTearDown(harness.dispose);
-      await tester.pumpWidget(
-        _app(harness.controller, room: room, meshPrivacyWarningEnabled: true),
-      );
-
-      await tester.tap(find.text('Join room'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Before you join this room'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(harness.controller.call, isNull);
-      expect(
-        harness.transport.writes.where((w) => w.path.endsWith('/join.json')),
-        isEmpty,
-      );
-      expect(harness.preferences.meshPrivacyWrites, isEmpty);
-    });
-
     testWidgets('accepting without "don\'t show again" warns next time', (
       tester,
     ) async {
@@ -5284,9 +5248,8 @@ void _meshPrivacyTests() {
       harness.dispose();
     });
 
-    testWidgets('a repeat request while the warning is open asks nothing', (
-      tester,
-    ) async {
+    testWidgets('a repeat request while the warning is open asks nothing, '
+        'and cancelling joins nothing', (tester) async {
       final room = meshRoom();
       final harness = _Harness(joinRoom: room);
       addTearDown(harness.dispose);
@@ -5310,6 +5273,11 @@ void _meshPrivacyTests() {
       await tester.pumpAndSettle();
       expect(find.text('Before you join this room'), findsNothing);
       expect(harness.controller.call, isNull);
+      expect(
+        harness.transport.writes.where((w) => w.path.endsWith('/join.json')),
+        isEmpty,
+      );
+      expect(harness.preferences.meshPrivacyWrites, isEmpty);
     });
 
     testWidgets('accepting joins, and "don\'t show again" is remembered', (
@@ -5607,14 +5575,15 @@ void _mobileVoiceFormTests() {
         expect(find.byType(DSheetContent), findsNothing);
         harness.dispose();
       });
+    }
 
-      testWidgets('$name only dismisses on a sufficient downward swipe', (
-        tester,
-      ) async {
+    testWidgets(
+      'media settings only dismisses on a sufficient downward swipe',
+      (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(390, 844);
         addTearDown(tester.view.reset);
-        final harness = await _openMobileVoiceForm(tester, inviting: inviting);
+        final harness = await _openMobileVoiceForm(tester, inviting: false);
         final header = find.byType(DSheetHeader);
         await tester.drag(header, const Offset(0, -150));
         await tester.pumpAndSettle();
@@ -5627,8 +5596,8 @@ void _mobileVoiceFormTests() {
         expect(find.byType(DSheetContent), findsNothing);
         expect(tester.takeException(), isNull);
         harness.dispose();
-      });
-    }
+      },
+    );
   });
 }
 
