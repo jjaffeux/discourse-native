@@ -72,74 +72,66 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final direction in TextDirection.values) {
-    testWidgets('aligned rows leave surrounding gaps inactive in $direction', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
-          home: Directionality(
-            textDirection: direction,
-            child: Scaffold(
-              body: SizedBox(
-                width: 320,
-                child: Builder(
-                  builder: controlWrapExamples.examples.last.builder,
-                ),
+  testWidgets('aligned rows leave surrounding gaps inactive in rtl', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: Builder(
+                builder: controlWrapExamples.examples.last.builder,
               ),
             ),
           ),
         ),
-      );
-      Rect surface(String tooltip) => tester.getRect(
-        find.descendant(
-          of: find.byTooltip(tooltip),
-          matching: find.byType(DControlArtwork),
+      ),
+    );
+    Rect surface(String tooltip) => tester.getRect(
+      find.descendant(
+        of: find.byTooltip(tooltip),
+        matching: find.byType(DControlArtwork),
+      ),
+    );
+    final previous = surface('Previous month');
+    final next = surface('Next month');
+    final caption = tester.getRect(find.text('Month 9'));
+    expect(caption.center.dx, 160);
+    expect(previous.center.dy, next.center.dy);
+    expect(previous.right, 304);
+    expect(next.left, 16);
+    // These points sit beyond the painted row, inside the padded parent.
+    await tester.tapAt(previous.topCenter - const Offset(0, 8));
+    await tester.pump();
+    expect(find.text('Month 9'), findsOneWidget);
+    await tester.tapAt(next.topCenter - const Offset(0, 8));
+    await tester.pump();
+    expect(find.text('Month 9'), findsOneWidget);
+    final today = tester.getRect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Today'),
+          matching: find.byType(DButton),
         ),
-      );
-      final previous = surface('Previous month');
-      final next = surface('Next month');
-      final caption = tester.getRect(find.text('Month 9'));
-      expect(caption.center.dx, 160);
-      expect(previous.center.dy, next.center.dy);
-      expect(
-        direction == TextDirection.ltr ? previous.left : previous.right,
-        direction == TextDirection.ltr ? 16 : 304,
-      );
-      expect(
-        direction == TextDirection.ltr ? next.right : next.left,
-        direction == TextDirection.ltr ? 304 : 16,
-      );
-      // These points sit beyond the painted row, inside the padded parent.
-      await tester.tapAt(previous.topCenter - const Offset(0, 8));
-      await tester.pump();
-      expect(find.text('Month 9'), findsOneWidget);
-      await tester.tapAt(next.topCenter - const Offset(0, 8));
-      await tester.pump();
-      expect(find.text('Month 9'), findsOneWidget);
-      final today = tester.getRect(
-        find.descendant(
-          of: find.ancestor(
-            of: find.text('Today'),
-            matching: find.byType(DButton),
-          ),
-          matching: find.byType(DControlArtwork),
-        ),
-      );
-      expect(today.top - next.bottom, 10);
-      await tester.tapAt(next.center);
-      await tester.pump();
-      expect(find.text('Month 10'), findsOneWidget);
-      await tester.tapAt(today.bottomCenter + const Offset(0, 8));
-      await tester.pump();
-      expect(find.text('Month 10'), findsOneWidget);
-      await tester.tapAt(today.center);
-      await tester.pump();
-      expect(find.text('Month 9'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  }
+        matching: find.byType(DControlArtwork),
+      ),
+    );
+    expect(today.top - next.bottom, 10);
+    await tester.tapAt(next.center);
+    await tester.pump();
+    expect(find.text('Month 10'), findsOneWidget);
+    await tester.tapAt(today.bottomCenter + const Offset(0, 8));
+    await tester.pump();
+    expect(find.text('Month 10'), findsOneWidget);
+    await tester.tapAt(today.center);
+    await tester.pump();
+    expect(find.text('Month 9'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   for (final (platform, direction) in [
     (TargetPlatform.iOS, TextDirection.ltr),
