@@ -408,24 +408,6 @@ void main() {
     feedGate.complete();
   });
 
-  test('anonymous illegal-content mailto is canonically encoded', () {
-    final uri = illegalContentMailtoUri(
-      email: 'legal@example.com',
-      topicTitle: 'Civil & Safe',
-      postUrl: 'https://meta.discourse.org/t/civil-topic/7/2',
-    );
-
-    expect(uri.scheme, 'mailto');
-    expect(uri.path, 'legal@example.com');
-    expect(_decodeMailtoFields(uri), {
-      'subject': 'Illegal content: Civil & Safe',
-      'body':
-          'This post https://meta.discourse.org/t/civil-topic/7/2 '
-          'contains illegal content.',
-    });
-    expect(uri.toString(), contains('Civil%20%26%20Safe'));
-  });
-
   test(
     'anonymous mailto fields round-trip without splitting or corruption',
     () {

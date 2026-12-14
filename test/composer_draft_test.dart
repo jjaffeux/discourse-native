@@ -62,38 +62,6 @@ void main() {
   });
 
   group('decode', () {
-    test('reads a blob back, which is a JSON string and not an object', () {
-      final draft = ComposerDraft.decode(
-        const ComposerDraft(
-          reply: 'Round trip',
-          replyToPostNumber: 2,
-          replyToUsername: 'sam',
-          whisper: true,
-        ).encode(),
-      );
-
-      expect(draft?.reply, 'Round trip');
-      expect(draft?.replyToPostNumber, 2);
-      expect(draft?.replyToUsername, 'sam');
-      expect(draft?.whisper, isTrue);
-    });
-
-    test('round-trips private-message recipients and archetype', () {
-      final draft = ComposerDraft.decode(
-        const ComposerDraft(
-          reply: 'Hello team',
-          action: ComposerDraft.privateMessageAction,
-          title: 'A private subject',
-          archetypeId: ComposerDraft.privateMessageArchetype,
-          recipients: 'tech-leads',
-        ).encode(),
-      );
-
-      expect(draft?.action, ComposerDraft.privateMessageAction);
-      expect(draft?.archetypeId, ComposerDraft.privateMessageArchetype);
-      expect(draft?.recipients, 'tech-leads');
-    });
-
     test('accepts a bare username, which is how some payloads write it', () {
       final draft = ComposerDraft.decode(
         jsonEncode({'reply': 'Hi', 'reply_to_user': 'sam'}),

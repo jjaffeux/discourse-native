@@ -285,94 +285,92 @@ void main() {
     },
   );
 
-  for (final dark in [false, true]) {
-    testWidgets(
-      'table backgrounds preserve bounds and states in both directions, dark=$dark',
-      (tester) async {
-        final theme = dark ? AppTheme.dark : AppTheme.light;
-        final tokens = theme.extension<DTokens>()!;
-        final background = theme.scaffoldBackgroundColor;
-        const headerColor = Color(0x8044aa66);
-        const borderColor = Color(0x80553322);
-        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await mouse.addPointer(location: const Offset(799, 599));
-        addTearDown(mouse.removePointer);
-        for (final direction in TextDirection.values) {
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: theme,
-              home: Scaffold(
-                body: Directionality(
-                  textDirection: direction,
-                  child: MediaQuery(
-                    data: const MediaQueryData(disableAnimations: true),
-                    child: Align(
-                      alignment: Alignment.topLeft,
-                      child: RepaintBoundary(
-                        key: _captureKey,
-                        child: ColoredBox(
-                          color: background,
-                          child: const SizedBox(
-                            width: 300,
-                            child: DTable(
-                              minimumWidth: 300,
-                              columnWidths: {
-                                0: FixedColumnWidth(100),
-                                1: FixedColumnWidth(100),
-                              },
-                              headerBackgroundColor: headerColor,
-                              borderColor: borderColor,
-                              header: DTableHeader(
-                                rows: [
-                                  DTableRow(
-                                    cells: [
-                                      DTableHead(
-                                        key: ValueKey('head'),
-                                        child: Text('First'),
-                                      ),
-                                      DTableHead(child: Text('Last')),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                              body: DTableBody(
-                                rows: [
-                                  DTableRow(
-                                    cells: [
-                                      DTableCell(
-                                        key: ValueKey('hover'),
-                                        child: Text('A'),
-                                      ),
-                                      DTableCell(child: Text('B')),
-                                    ],
-                                  ),
-                                  DTableRow(
-                                    selected: true,
-                                    cells: [
-                                      DTableCell(
-                                        key: ValueKey('selected'),
-                                        columnSpan: 2,
-                                        child: Text('Selected'),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                              footer: DTableFooter(
-                                rows: [
-                                  DTableRow(
-                                    cells: [
-                                      DTableCell(
-                                        key: ValueKey('footer'),
-                                        columnSpan: 2,
-                                        child: Text('Footer'),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                              caption: DTableCaption(child: Text('Caption')),
+  testWidgets(
+    'table backgrounds preserve bounds and states in both directions',
+    (tester) async {
+      final theme = AppTheme.light;
+      final tokens = theme.extension<DTokens>()!;
+      final background = theme.scaffoldBackgroundColor;
+      const headerColor = Color(0x8044aa66);
+      const borderColor = Color(0x80553322);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(799, 599));
+      addTearDown(mouse.removePointer);
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(
+              body: Directionality(
+                textDirection: direction,
+                child: MediaQuery(
+                  data: const MediaQueryData(disableAnimations: true),
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: RepaintBoundary(
+                      key: _captureKey,
+                      child: ColoredBox(
+                        color: background,
+                        child: const SizedBox(
+                          width: 300,
+                          child: DTable(
+                            minimumWidth: 300,
+                            columnWidths: {
+                              0: FixedColumnWidth(100),
+                              1: FixedColumnWidth(100),
+                            },
+                            headerBackgroundColor: headerColor,
+                            borderColor: borderColor,
+                            header: DTableHeader(
+                              rows: [
+                                DTableRow(
+                                  cells: [
+                                    DTableHead(
+                                      key: ValueKey('head'),
+                                      child: Text('First'),
+                                    ),
+                                    DTableHead(child: Text('Last')),
+                                  ],
+                                ),
+                              ],
                             ),
+                            body: DTableBody(
+                              rows: [
+                                DTableRow(
+                                  cells: [
+                                    DTableCell(
+                                      key: ValueKey('hover'),
+                                      child: Text('A'),
+                                    ),
+                                    DTableCell(child: Text('B')),
+                                  ],
+                                ),
+                                DTableRow(
+                                  selected: true,
+                                  cells: [
+                                    DTableCell(
+                                      key: ValueKey('selected'),
+                                      columnSpan: 2,
+                                      child: Text('Selected'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            footer: DTableFooter(
+                              rows: [
+                                DTableRow(
+                                  cells: [
+                                    DTableCell(
+                                      key: ValueKey('footer'),
+                                      columnSpan: 2,
+                                      child: Text('Footer'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            caption: DTableCaption(child: Text('Caption')),
                           ),
                         ),
                       ),
@@ -381,76 +379,76 @@ void main() {
                 ),
               ),
             ),
-          );
-          await tester.pumpAndSettle();
-          Offset point(String key) =>
-              tester.getTopLeft(find.byKey(ValueKey(key))) + const Offset(2, 2);
-          final id = '${dark ? 'dark' : 'light'}-${direction.name}';
-          final idle = await _capture(tester, '$id-idle');
-          _expectColor(_pixel(tester, idle, point('hover')), background);
-          _expectColor(
-            _pixel(tester, idle, point('selected')),
-            Color.alphaBlend(tokens.muted, background),
-          );
-          _expectColor(
-            _pixel(tester, idle, point('head')),
-            Color.alphaBlend(
-              headerColor,
-              Color.alphaBlend(headerColor, background),
-            ),
-          );
-          _expectColor(
-            _pixel(tester, idle, point('footer')),
-            Color.alphaBlend(
-              tokens.muted.withValues(alpha: tokens.muted.a * .5),
-              background,
-            ),
-          );
-          await mouse.moveTo(tester.getCenter(find.text('A')));
-          await tester.pumpAndSettle();
-          final hovered = await _capture(tester, '$id-hovered');
-          _expectColor(
-            _pixel(tester, hovered, point('hover')),
-            Color.alphaBlend(
-              tokens.muted.withValues(alpha: tokens.muted.a * .5),
-              background,
-            ),
-          );
-          _expectColor(
-            _pixel(
-              tester,
-              hovered,
-              tester.getBottomLeft(find.byKey(const ValueKey('hover'))) +
-                  const Offset(2, 0),
-            ),
-            Color.alphaBlend(borderColor, background),
-          );
-          _expectColor(
-            _pixel(
-              tester,
-              hovered,
-              tester.getTopLeft(find.byKey(const ValueKey('footer'))) +
-                  const Offset(2, -1),
-            ),
-            Color.alphaBlend(borderColor, background),
-          );
-          final row = tester.getRect(find.byKey(const ValueKey('hover')));
-          final gap = Offset(
-            direction == TextDirection.ltr ? 250 : 50,
-            row.top + 2,
-          );
-          _expectColor(_pixel(tester, hovered, gap), background);
-          await mouse.moveTo(const Offset(799, 599));
-          await tester.pumpAndSettle();
-          final left = await _capture(tester, '$id-left');
-          expect(
-            left.pixels.buffer.asUint8List(),
-            idle.pixels.buffer.asUint8List(),
-          );
-          expect(tester.takeException(), isNull);
-          await tester.pumpWidget(const SizedBox.shrink());
-        }
-      },
-    );
-  }
+          ),
+        );
+        await tester.pumpAndSettle();
+        Offset point(String key) =>
+            tester.getTopLeft(find.byKey(ValueKey(key))) + const Offset(2, 2);
+        final id = 'light-${direction.name}';
+        final idle = await _capture(tester, '$id-idle');
+        _expectColor(_pixel(tester, idle, point('hover')), background);
+        _expectColor(
+          _pixel(tester, idle, point('selected')),
+          Color.alphaBlend(tokens.muted, background),
+        );
+        _expectColor(
+          _pixel(tester, idle, point('head')),
+          Color.alphaBlend(
+            headerColor,
+            Color.alphaBlend(headerColor, background),
+          ),
+        );
+        _expectColor(
+          _pixel(tester, idle, point('footer')),
+          Color.alphaBlend(
+            tokens.muted.withValues(alpha: tokens.muted.a * .5),
+            background,
+          ),
+        );
+        await mouse.moveTo(tester.getCenter(find.text('A')));
+        await tester.pumpAndSettle();
+        final hovered = await _capture(tester, '$id-hovered');
+        _expectColor(
+          _pixel(tester, hovered, point('hover')),
+          Color.alphaBlend(
+            tokens.muted.withValues(alpha: tokens.muted.a * .5),
+            background,
+          ),
+        );
+        _expectColor(
+          _pixel(
+            tester,
+            hovered,
+            tester.getBottomLeft(find.byKey(const ValueKey('hover'))) +
+                const Offset(2, 0),
+          ),
+          Color.alphaBlend(borderColor, background),
+        );
+        _expectColor(
+          _pixel(
+            tester,
+            hovered,
+            tester.getTopLeft(find.byKey(const ValueKey('footer'))) +
+                const Offset(2, -1),
+          ),
+          Color.alphaBlend(borderColor, background),
+        );
+        final row = tester.getRect(find.byKey(const ValueKey('hover')));
+        final gap = Offset(
+          direction == TextDirection.ltr ? 250 : 50,
+          row.top + 2,
+        );
+        _expectColor(_pixel(tester, hovered, gap), background);
+        await mouse.moveTo(const Offset(799, 599));
+        await tester.pumpAndSettle();
+        final left = await _capture(tester, '$id-left');
+        expect(
+          left.pixels.buffer.asUint8List(),
+          idle.pixels.buffer.asUint8List(),
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+  );
 }

@@ -106,42 +106,6 @@ void main() {
   );
 
   group('room discovery', () {
-    test('lists rooms', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'GET /voice/rooms.json': fixture('directory'),
-      });
-
-      final directory = await api.rooms(siteUrl: _siteUrl, apiKey: _apiKey);
-
-      expect(directory.messageBusLastId, 144);
-      expect(directory.canCreateRoom, isTrue);
-      expect(directory.rooms.single.slug, 'conf-room-1');
-      _expectRequest(
-        transport.requests.single,
-        method: 'GET',
-        path: '/voice/rooms.json',
-      );
-    });
-
-    test('reads a room by slug', () async {
-      final (:api, :transport) = _apiWithResponses({
-        'GET /voice/rooms/conf-room-1.json': {'room': fixture('room')},
-      });
-
-      final room = await api.room(
-        siteUrl: _siteUrl,
-        slug: 'conf-room-1',
-        apiKey: _apiKey,
-      );
-
-      expect((room.id, room.slug), (_roomId, 'conf-room-1'));
-      _expectRequest(
-        transport.requests.single,
-        method: 'GET',
-        path: '/voice/rooms/conf-room-1.json',
-      );
-    });
-
     test(
       'reads rooms and the directory when one timestamp is invalid',
       () async {

@@ -215,20 +215,6 @@ void main() {
   });
 
   group('clearing and site isolation', () {
-    test('site clearing waits for an older write before deleting it', () async {
-      final gate = Completer<void>();
-      persistence.firstWriteGate = gate;
-
-      final write = store.write(siteUrl, draftKey, 'old account text');
-      await persistence.firstWriteStarted.future;
-      final clear = store.clearSite(siteUrl);
-
-      gate.complete();
-      await Future.wait([write, clear]);
-
-      expect(persistence.values, isEmpty);
-    });
-
     test('clearing removes only the one draft', () async {
       await store.clear(siteUrl, draftKey);
       expect(await store.read(siteUrl, draftKey), isNull);

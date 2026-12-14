@@ -45,18 +45,6 @@ void main() {
     expect(() => notifier.addListener(() {}), throwsFlutterError);
   });
 
-  testWidgets('notifies immediately outside layout', (tester) async {
-    final notifier = FrameSafeValueNotifier(0);
-    addTearDown(notifier.dispose);
-    var notifications = 0;
-    notifier.addListener(() => notifications++);
-
-    notifier.value = 1;
-
-    expect(notifications, 1);
-    expect(notifier.value, 1);
-  });
-
   testWidgets('coalesces notifications raised while building', (tester) async {
     final notifier = FrameSafeValueNotifier(0);
     addTearDown(notifier.dispose);

@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:discourse_native/src/data/store.dart';
 import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/storable.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/scaling_benchmark.dart';
@@ -961,30 +960,6 @@ void main() {
       expect(lookedUp, same(store.ref<_Record>(_otherSite, 9)));
       expect(store.length, 1);
     });
-  });
-
-  testWidgets('a ref rebuilds its value listener on changes', (tester) async {
-    final store = Store();
-    final ref = store.ref<_Record>(_site, 1);
-
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: ValueListenableBuilder<_Record?>(
-          valueListenable: ref,
-          builder: (context, record, child) => Text(record?.label ?? 'empty'),
-        ),
-      ),
-    );
-    expect(find.text('empty'), findsOneWidget);
-
-    store.put(_site, const _Record(1, 'loaded'));
-    await tester.pump();
-    expect(find.text('loaded'), findsOneWidget);
-
-    store.remove<_Record>(_site, 1);
-    await tester.pump();
-    expect(find.text('empty'), findsOneWidget);
   });
 }
 

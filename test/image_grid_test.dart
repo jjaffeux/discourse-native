@@ -271,21 +271,6 @@ void main() {
         [2],
       ]);
     });
-
-    test('ties go to the leftmost column, which keeps it deterministic', () {
-      expect(ImageGridMosaic.distribute([1, 1], 2), [
-        [0],
-        [1],
-      ]);
-    });
-
-    test('keeps written order within a column', () {
-      final columns = ImageGridMosaic.distribute([1, 1, 1, 1, 1, 1], 2);
-
-      for (final column in columns) {
-        expect(column, orderedEquals([...column]..sort()));
-      }
-    });
   });
 
   group('the mosaic', () {

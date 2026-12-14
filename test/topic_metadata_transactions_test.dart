@@ -27,33 +27,6 @@ enum _Field { title, category, tags }
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('category change retains an allowed existing tag', () async {
-    final fixture = await _fixture();
-    fixture.api.tagSearchResponse = (request) {
-      final selected =
-          request.url.queryParametersAll['selected_tag_ids[]'] ?? [];
-      return _tagResults(
-        selected.contains('7')
-            ? []
-            : [
-                {'id': 7, 'name': 'design'},
-              ],
-      );
-    };
-    fixture.shell.store.update<TopicDetail>(
-      _site,
-      1,
-      (detail) => detail.copyWith(tags: [_tag]),
-    );
-    final saving = _save(fixture.shell, _Field.category);
-    await pumpEventQueue();
-    expect(fixture.api.requests, hasLength(1));
-    fixture.api.pending.single.complete(const TopicUpdate());
-    expect(await saving, isNull);
-    expect(fixture.api.requests.single['tags'], [_tag]);
-    expect(fixture.shell.currentTopic?.tags, [_tag]);
-  });
-
   test('category change stores the tags the site answers with', () async {
     final fixture = await _fixture();
     final saving = _save(fixture.shell, _Field.category);

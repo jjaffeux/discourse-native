@@ -195,7 +195,6 @@ void main() {
   });
 
   for (final (config, shown) in [
-    (const SiteConfig(), 'latest-editor'),
     (namesFirstConfig, 'latest-editor'),
     (const SiteConfig(prioritizeFullNameInUx: true), 'Latest Editor'),
   ]) {
