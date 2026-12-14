@@ -255,9 +255,11 @@ final tabsExamples = ComponentExamples(
       builder: (_) => const _RtlTabs(),
     ),
     StyleguideExample(
-      title: 'Controlled, dynamic and retained',
+      title: 'Controlled and dynamic',
       description:
-          'Add and remove routes and select a route from outside the tabs.',
+          'Add and remove routes and select a route from outside the tabs. '
+          'A controlled root never rewrites the parent’s value, so the parent '
+          'falls back to the first route when it removes the selected one.',
       states: const [
         'Controlled',
         'Dynamic list',
@@ -265,7 +267,7 @@ final tabsExamples = ComponentExamples(
         'Narrow overflow',
       ],
       code:
-          "String? selected = 'profile';\n\nDTabs<String>.controlled(\n  value: selected,\n  onChanged: (value) => setState(() => selected = value),\n  children: [\n    DTabList<String>(activateOnFocus: true, children: [\n      for (final route in routes)\n        DTabTrigger(value: route, child: Text(route)),\n    ]),\n    DTabPanel(\n      value: 'profile',\n      child: DInput(labelText: 'Display name'),\n    ),\n  ],\n)",
+          "String? selected = 'profile';\n\nvoid removeRoute(String route) => setState(() {\n  routes.remove(route);\n  if (selected == route) selected = routes.first;\n});\n\nDTabs<String>.controlled(\n  value: selected,\n  onChanged: (value) => setState(() => selected = value),\n  children: [\n    DTabList<String>(activateOnFocus: true, children: [\n      for (final route in routes)\n        DTabTrigger(value: route, child: Text(route)),\n    ]),\n    DTabPanel(\n      value: 'profile',\n      child: DInput(labelText: 'Display name'),\n    ),\n  ],\n)",
       builder: (_) => const _DynamicTabs(),
     ),
   ],
@@ -496,9 +498,11 @@ class _DynamicTabsState extends State<_DynamicTabs> {
                     : 'Add security',
               ),
               onPressed: () => setState(() {
-                routes.contains('security')
-                    ? routes.remove('security')
-                    : routes.insert(1, 'security');
+                if (routes.remove('security')) {
+                  if (selected == 'security') selected = routes.first;
+                } else {
+                  routes.insert(1, 'security');
+                }
               }),
             ),
             DButton(
@@ -516,7 +520,6 @@ class _DynamicTabsState extends State<_DynamicTabs> {
             selected = value;
             event = value ?? 'No selection';
           }),
-
           children: [
             DTabList<String>(
               activateOnFocus: true,
@@ -531,10 +534,7 @@ class _DynamicTabsState extends State<_DynamicTabs> {
             ),
             DTabPanel(
               value: 'profile',
-              child: DInput(
-                labelText: 'Display name',
-                hintText: 'Kept while hidden',
-              ),
+              child: DInput(labelText: 'Display name'),
             ),
             const DTabPanel(value: 'security', child: Text('Security options')),
             const DTabPanel(
