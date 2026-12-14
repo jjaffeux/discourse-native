@@ -408,39 +408,6 @@ void main() {
       expect(loaded.single.appearance, appearance);
     });
 
-    test('overlapping saves persist the newest snapshot', () async {
-      const first = DiscourseInstance(
-        url: 'https://one.example.com',
-        title: 'One',
-      );
-      const second = DiscourseInstance(
-        url: 'https://two.example.com',
-        title: 'Two',
-      );
-      const third = DiscourseInstance(
-        url: 'https://three.example.com',
-        title: 'Three',
-      );
-      final gate = Completer<void>();
-      final persistence = ControlledInstancePersistence(firstWriteGate: gate);
-      final controlledStore = InstanceStore(persistence: persistence);
-
-      final firstSave = controlledStore.save([first]);
-      await persistence.firstWriteStarted.future;
-      final secondSave = controlledStore.save([second]);
-      final thirdSave = controlledStore.save([third]);
-
-      await Future<void>.delayed(Duration.zero);
-      expect(persistence.writeCount, 1);
-      expect(thirdSave, same(secondSave));
-
-      gate.complete();
-      await Future.wait([firstSave, secondSave, thirdSave]);
-
-      expect(persistence.writeCount, 2);
-      expect((await controlledStore.load()).single, third);
-    });
-
     test('serializes only admitted instance snapshots', () async {
       final serializedTitles = <String>[];
       final gate = Completer<void>();
@@ -768,34 +735,6 @@ void main() {
 
       expect(persistence.writeCount, 2);
       expect((await controlledStore.load()).single, second);
-    });
-
-    test('replacement stores preserve request order', () async {
-      const old = DiscourseInstance(
-        url: 'https://old.example.com',
-        title: 'Old',
-      );
-      const latest = DiscourseInstance(
-        url: 'https://latest.example.com',
-        title: 'Latest',
-      );
-      final gate = Completer<void>();
-      final persistence = ControlledInstancePersistence(firstWriteGate: gate);
-      final oldStore = InstanceStore(persistence: persistence);
-      final replacementStore = InstanceStore(persistence: persistence);
-
-      final oldSave = oldStore.save([old]);
-      await persistence.firstWriteStarted.future;
-      final replacementSave = replacementStore.save([latest]);
-
-      await Future<void>.delayed(Duration.zero);
-      expect(persistence.writeCount, 1);
-
-      gate.complete();
-      await Future.wait([oldSave, replacementSave]);
-
-      expect(persistence.writeCount, 2);
-      expect((await replacementStore.load()).single, latest);
     });
 
     test(

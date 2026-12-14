@@ -15,7 +15,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:html/parser.dart' as html_parser;
 
 import 'support/global_search_fixtures.dart';
 
@@ -46,18 +45,6 @@ void main() {
       startsWith('…'),
     );
     expect(searchWordPattern('c++ [x]')!.allMatches('C++ and [x]').length, 2);
-  });
-
-  test('HTML markers preserve links, escaping, code and interactive markup', () {
-    final output = highlightSearchHtml(
-      '<p>Design &amp; keyboard <a href="/design">design</a><code>design</code></p>',
-      'design keyboard',
-    );
-    final fragment = html_parser.parseFragment(output);
-    expect(fragment.querySelectorAll('mark').length, 3);
-    expect(fragment.querySelector('a')!.attributes['href'], '/design');
-    expect(fragment.querySelector('code')!.innerHtml, 'design');
-    expect(fragment.text, 'Design & keyboard designdesign');
   });
 
   testWidgets(

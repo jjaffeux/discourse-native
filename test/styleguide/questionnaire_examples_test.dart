@@ -29,20 +29,10 @@ void main() {
     ),
   );
 
-  testWidgets('all documented examples build with their real components', (
-    tester,
-  ) async {
-    expect(questionnaireExamples.examples, hasLength(9));
-    for (final example in questionnaireExamples.examples) {
-      await tester.pumpWidget(host(Builder(builder: example.builder)));
-      await tester.pump();
-      expect(tester.takeException(), isNull, reason: example.title);
-    }
-  });
-
   testWidgets('all examples remain readable at narrow 200 percent RTL', (
     tester,
   ) async {
+    expect(questionnaireExamples.examples, hasLength(9));
     for (final example in questionnaireExamples.examples) {
       await tester.pumpWidget(
         host(

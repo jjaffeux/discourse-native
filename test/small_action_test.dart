@@ -133,13 +133,6 @@ void main() {
   });
 
   group('rendering', () {
-    testWidgets('shows the actor and what they did', (tester) async {
-      await pumpAction(tester, smallAction('closed.enabled'));
-
-      expect(renderedText('martin closed this topic'), findsOneWidget);
-      expect(find.dIcon(DIcons.lock), findsOneWidget);
-    });
-
     for (final (config, said) in [
       (const SiteConfig(), 'martin closed this topic'),
       (namesFirstExceptPostsConfig, 'martin closed this topic'),

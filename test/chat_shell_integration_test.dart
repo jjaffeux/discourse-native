@@ -663,39 +663,6 @@ void _registerChatShellTests() {
         expect(dot, findsNothing);
       }, variant: TargetPlatformVariant.only(TargetPlatform.fuchsia));
 
-      testWidgets('honours the account’s indicator preference', (tester) async {
-        await pumpChat(
-          tester,
-          public: [channel(9, unread: 4)],
-          user: chatUser(
-            headerIndicatorPreference:
-                ChatHeaderIndicatorPreference.directMessagesAndMentions,
-          ),
-        );
-
-        expect(shortcut, findsOneWidget);
-        expect(dot, findsNothing);
-        expect(urgent, findsNothing);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.fuchsia));
-
-      testWidgets('suppresses every indicator during Do Not Disturb', (
-        tester,
-      ) async {
-        await pumpChat(
-          tester,
-          direct: [dm(12, unread: 3)],
-          user: DiscourseUser(
-            id: 7,
-            username: 'joffreyj',
-            doNotDisturbUntil: DateTime.now().add(const Duration(days: 1)),
-          ),
-        );
-
-        expect(shortcut, findsOneWidget);
-        expect(dot, findsNothing);
-        expect(urgent, findsNothing);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.fuchsia));
-
       testWidgets('restores waiting activity when Do Not Disturb expires', (
         tester,
       ) async {

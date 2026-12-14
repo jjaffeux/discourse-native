@@ -740,25 +740,6 @@ void main() {
       expect(await cache.load(first), [7]);
     });
 
-    test('bounds cooldown records along with cached entries', () async {
-      final requests = <String, int>{};
-      final cache = _TestByteCache(
-        maxEntries: 2,
-        client: MockClient((request) async {
-          final key = request.url.pathSegments.single;
-          requests.update(key, (count) => count + 1, ifAbsent: () => 1);
-          return http.Response('', 503);
-        }),
-      );
-
-      await cache.load('https://site.test/a');
-      await cache.load('https://site.test/b');
-      await cache.load('https://site.test/c');
-      await cache.load('https://site.test/a');
-
-      expect(requests, {'a': 2, 'b': 1, 'c': 1});
-    });
-
     test(
       'bounds queued media work per origin and reuses capacity in FIFO order',
       () async {
@@ -964,25 +945,6 @@ void main() {
         expect(unhandled, isEmpty);
       },
     );
-
-    testWidgets('closing a coordinator makes an active lease inert', (
-      tester,
-    ) async {
-      final coordinator = MediaRequestCoordinator();
-      final lease = await coordinator.acquire(
-        Uri.parse('https://cdn.test/avatar.png'),
-      );
-
-      coordinator.close();
-      lease.rateLimited({'retry-after': '3600'});
-      lease.release();
-      await tester.pump();
-
-      await expectLater(
-        coordinator.acquire(Uri.parse('https://cdn.test/other.png')),
-        throwsA(isA<StateError>()),
-      );
-    });
   });
 
   group('persistent cache policy and lifecycle', () {

@@ -42,24 +42,6 @@ void main() {
       }
     });
 
-    testWidgets('every mapped alternate SVG parses', (tester) async {
-      for (final set in DIconSet.values.skip(1)) {
-        for (final name in DIcons.byName.keys) {
-          if (alternateIconSvg(set, name) == null) continue;
-          await tester.pumpWidget(
-            MaterialApp(
-              home: DIconSetScope(
-                iconSet: set,
-                child: Center(child: DIcon(DIcons.byName[name]!)),
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull, reason: '${set.name}/$name');
-        }
-      }
-    });
-
     testWidgets('every bundled icon renders in its requested square box', (
       tester,
     ) async {

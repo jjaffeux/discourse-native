@@ -282,32 +282,6 @@ void main() {
     );
   }
 
-  test(
-    'submitting an untouched template is refused with the core message',
-    () async {
-      final (:shell, :api) = await start();
-      final composer = await openInBugs(shell);
-      composer.title.text = 'Crash on launch';
-      expect(composer.canSubmit, isTrue);
-
-      for (final body in [_bugTemplate, '\n$_bugTemplate\n\n']) {
-        composer.text.text = body;
-        await shell.submitComposer();
-
-        expect(api.topicsCreated, isEmpty);
-        expect(composer.state, ComposerState.editing);
-        expect(composer.error?.message, _untouchedTemplateMessage);
-      }
-
-      const edited = '${_bugTemplate}It crashes on launch.';
-      composer.text.text = edited;
-      await shell.submitComposer();
-
-      expect(api.topicsCreated.single['raw'], edited);
-      expect(api.topicsCreated.single['categoryId'], _bugs.id);
-    },
-  );
-
   for (final entry in [
     ('normal', _bugTemplate),
     ('newline', '\n$_bugTemplate\n'),
@@ -366,6 +340,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(api.topicsCreated, isEmpty);
           expect(shell.visibleComposer, same(composer));
+          expect(composer.state, ComposerState.editing);
           expect(composer.error?.message, _untouchedTemplateMessage);
         }
         final authored =

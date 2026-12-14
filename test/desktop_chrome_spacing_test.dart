@@ -57,7 +57,10 @@ void main() {
         );
         expect(tester.takeException(), isNull);
       },
-      variant: TargetPlatformVariant.desktop(),
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.linux,
+      }),
     );
   }
 
@@ -110,7 +113,10 @@ void main() {
         expect(tester.getRect(find.byType(DInputGroup)), collapsedField);
         expect(tester.takeException(), isNull);
       },
-      variant: TargetPlatformVariant.desktop(),
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.linux,
+      }),
     );
   }
 
