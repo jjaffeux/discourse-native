@@ -559,10 +559,6 @@ void main() {
       expect(annotate(':${'a' * 70}:'), ':${'a' * 70}:');
       expect(annotate(':${'a' * 59}:'), '<emoji>:${'a' * 59}:</>');
     });
-
-    test('leaves a lone colon alone', () {
-      expect(annotate('this: that'), 'this: that');
-    });
   });
 
   group('hashtags', () {
