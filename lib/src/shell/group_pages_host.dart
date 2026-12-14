@@ -214,7 +214,6 @@ class _GroupDetailView extends StatelessWidget {
   // Asked as the web's save asks; either answer saves the change, while
   // dismissing the question saves nothing.
   Future<bool?> _applyToExistingUsers(BuildContext context, int userCount) {
-    if (!context.mounted) return Future.value();
     final members = userCount == 1 ? 'member' : 'members';
     return showDiscourseAlertDialog<bool>(
       context: context,

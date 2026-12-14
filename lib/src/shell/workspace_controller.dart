@@ -908,7 +908,7 @@ final class _WorkspaceController {
       final source = _shell.tabsForCurrentForum.reversed
           .where(
             (tab) =>
-                tab.panel == _shell.activeTab?.panel &&
+                tab.panel == active.panel &&
                 (tab.currentContent.destination is! ExtensionDestination ||
                     policies.every(
                       (policy) =>

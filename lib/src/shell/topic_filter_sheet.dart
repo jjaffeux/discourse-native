@@ -957,7 +957,6 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                       items: [
                         DCommandItem<String>(
                           value: '@tag-mode',
-                          enabled: _sheetTags.isNotEmpty,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             spacing: 5,

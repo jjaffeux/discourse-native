@@ -217,14 +217,13 @@ final class ShellTabContext implements TopicListCursorTab, TopicNavigationTab {
     if (categoryId == null && tagNames.isEmpty) return shell._forumNewCounts;
 
     final instance = _instance;
-    if (instance == null ||
-        instance.user == null ||
-        shell._topicTracking.existing(instance.url)?.reconciler.hasSnapshot !=
-            true) {
+    if (instance == null || instance.user == null) {
       return (all: 0, topics: 0, replies: 0);
     }
     final tracking = shell._topicTracking.existing(instance.url)?.reconciler;
-    if (tracking == null) return (all: 0, topics: 0, replies: 0);
+    if (tracking == null || !tracking.hasSnapshot) {
+      return (all: 0, topics: 0, replies: 0);
+    }
 
     final tagIds = <int>{};
     for (final name in tagNames) {

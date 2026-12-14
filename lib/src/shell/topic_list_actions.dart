@@ -197,7 +197,7 @@ class _TopicListFilterMenuState extends State<TopicListFilterMenu> {
   }) async {
     if (!mounted || _retired) return;
     final shell = ShellScope.read(context);
-    if (_retired || !identical(shell, _shell) || _ownerOf(shell) != _owner) {
+    if (!identical(shell, _shell) || _ownerOf(shell) != _owner) {
       return;
     }
     if (close) _popover.close();

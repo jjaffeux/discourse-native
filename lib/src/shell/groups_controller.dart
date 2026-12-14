@@ -851,7 +851,7 @@ final class GroupsController extends FrameSafeNotifier with AccountScopedState {
           () => api.requesters(
             siteUrl: instance.url,
             apiKey: auth.apiKey!,
-            clientId: auth.apiKey == null ? null : auth.clientId,
+            clientId: auth.clientId,
             groupName: groupName,
             offset: more ? base.nextOffset : 0,
             filter: filter,
@@ -1095,7 +1095,7 @@ final class GroupsController extends FrameSafeNotifier with AccountScopedState {
         () => api.logs(
           siteUrl: instance.url,
           apiKey: auth.apiKey!,
-          clientId: auth.apiKey == null ? null : auth.clientId,
+          clientId: auth.clientId,
           groupName: groupName,
           offset: more ? held.nextPage : 0,
         ),
@@ -1994,8 +1994,6 @@ final class GroupsController extends FrameSafeNotifier with AccountScopedState {
   }
 
   void _fail(_GroupRequest request, VoidCallback mutation) {
-    if (!_current(request)) return;
-
     _commit(request, mutation);
   }
 

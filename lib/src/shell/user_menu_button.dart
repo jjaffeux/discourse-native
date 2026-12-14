@@ -312,7 +312,7 @@ class _UserMenuButtonState extends State<UserMenuButton> {
               decorative: true,
               child: UserMenuAvatar(
                 avatarUrl: account.avatarUrl,
-                initial: account.username?.characters.first.toUpperCase(),
+                initial: account.username!.characters.first.toUpperCase(),
                 connecting: connecting,
                 dimension: avatarDimension,
               ),
@@ -536,7 +536,7 @@ class _UserMenuButtonState extends State<UserMenuButton> {
                     children: [
                       UserMenuAvatar(
                         avatarUrl: account.avatarUrl,
-                        initial: account.username?.characters.first
+                        initial: account.username!.characters.first
                             .toUpperCase(),
                         connecting: connecting,
                       ),

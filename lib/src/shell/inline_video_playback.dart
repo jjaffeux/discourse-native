@@ -193,7 +193,6 @@ abstract base class _InlineVideoPlaybackSessionBase extends ChangeNotifier
     try {
       await initialize();
     } on Object catch (error) {
-      if (_disposed) return;
       reportFailure(error);
     }
   }
@@ -586,7 +585,6 @@ final class _WebViewInlineVideoPlaybackSession
   }
 
   void _fail(Object error) {
-    if (isDisposed || state.phase == InlineVideoPlaybackPhase.failed) return;
     reportFailure(error);
   }
 

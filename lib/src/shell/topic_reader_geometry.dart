@@ -302,9 +302,9 @@ final class TopicReaderGeometry implements TopicViewportGeometry {
     postFrame(() {
       final current = _list;
       if (!identical(current, list) || extentGeneration != generation) return;
-      if (current == null || !current.isAttached || current.isLocked) return;
+      if (!list.isAttached || list.isLocked) return;
 
-      current.invalidateAllExtents();
+      list.invalidateAllExtents();
     });
   }
 

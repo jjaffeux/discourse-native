@@ -667,8 +667,7 @@ class _BlockScanner {
               _todoStarts.contains(lines[i].start) ||
               _rule.hasMatch(lines[i].text) ||
               _atomAt(lines[i].start) != null ||
-              (_bbOpen.hasMatch(lines[i].text) &&
-                  !_todoStarts.contains(lines[i].start)) ||
+              _bbOpen.hasMatch(lines[i].text) ||
               _html.hasMatch(lines[i].text)) {
             break;
           }

@@ -68,7 +68,7 @@ class TwitterOneboxData {
       likes: _text(_withClass(aside, 'like')),
       reposts: _text(_withClass(aside, 'retweet')),
       isReply: _withClass(aside, 'is-reply') != null,
-      quote: quoted == null || quoteBody == null
+      quote: quoteBody == null
           ? null
           : TwitterOneboxData(
               name:

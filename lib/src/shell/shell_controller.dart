@@ -2148,7 +2148,6 @@ class ShellController extends FrameSafeNotifier
     final held = _instanceAt(instance.url);
     if (held == null) return false;
     final index = _instances.indexOf(held);
-    if (index < 0) return false;
     final selected = currentInstance;
     final removingSelected = selected?.url == held.url;
     final signedOut = held.copyWith(
@@ -4697,9 +4696,7 @@ class ShellController extends FrameSafeNotifier
         ? search.wordsFor(currentInstance!.url, document.tabId, source.id)
         : '';
 
-    if (currentInstance case final instance?) {
-      _topicData.forSite(instance.url).clearSummary(topicId);
-    }
+    _topicData.forSite(currentInstance!.url).clearSummary(topicId);
     final route = ContentRoute.topic(
       topicId: topicId,
       slug: slug,
@@ -8160,7 +8157,6 @@ class ShellController extends FrameSafeNotifier
   ) async {
     final lease = lifecycle.capture(instance.url);
     await _presentation.ensureConfig(instance.url);
-    if (!lease.isCurrent) return;
     if (isDisposed ||
         !lease.isCurrent ||
         currentInstance?.url != instance.url ||

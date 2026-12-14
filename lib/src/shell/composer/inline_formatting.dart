@@ -291,7 +291,6 @@ TextEditingValue clearComposerInlineFormatting(
       final byStart = a.start.compareTo(b.start);
       return byStart == 0 ? b.end.compareTo(a.end) : byStart;
     });
-  if (formats.isEmpty) return value;
   if (!formats.any(
     (format) =>
         (kind == null || format.kind == kind) &&

@@ -96,7 +96,6 @@ class ComposerHeader extends StatelessWidget {
         ? '$modeLabel · $destination'
         : modeLabel;
     final canToggleWhisper =
-        !minimized &&
         whisperer &&
         target.mode == ComposerMode.reply &&
         !target.replyingToWhisper;
@@ -367,7 +366,7 @@ class ComposerHeader extends StatelessWidget {
         ),
       if (canToggleWhisper) heading,
       ...pluginControls,
-      if (!minimized && onPlacementChanged != null)
+      if (onPlacementChanged != null)
         DPositionControl<ComposerPlacement>(
           triggerKey: const ValueKey('composer-position'),
           value: placement,
@@ -390,7 +389,7 @@ class ComposerHeader extends StatelessWidget {
                 ),
           ],
         ),
-      if (!minimized && onRestore != null)
+      if (onRestore != null)
         DButton.iconOnly(
           key: const ValueKey('composer-restore'),
           onPressed: onRestore,
@@ -408,18 +407,16 @@ class ComposerHeader extends StatelessWidget {
           variant: DButtonVariant.quiet,
           size: DButtonSize.toolbar,
         ),
-      if (!minimized)
-        DButton.iconOnly(
-          key: const ValueKey('composer-close'),
-          onPressed: onClose,
-          icon: const DIcon(DIcons.xmark),
-          tooltip: closeTooltip,
-          variant: DButtonVariant.quiet,
-          size: DButtonSize.toolbar,
-        ),
+      DButton.iconOnly(
+        key: const ValueKey('composer-close'),
+        onPressed: onClose,
+        icon: const DIcon(DIcons.xmark),
+        tooltip: closeTooltip,
+        variant: DButtonVariant.quiet,
+        size: DButtonSize.toolbar,
+      ),
     ];
-    final alignWithTabs =
-        !minimized && !context.isTouch && placement != ComposerPlacement.bottom;
+    final alignWithTabs = placement != ComposerPlacement.bottom;
     return SizedBox(
       key: const ValueKey('composer-header'),
       height: alignWithTabs ? workspaceTabStripHeightFor(context) : height,
@@ -433,19 +430,18 @@ class ComposerHeader extends StatelessWidget {
                   builder: (context, constraints) => Row(
                     children: [
                       Expanded(
-                        child: minimized
-                            ? heading
-                            : composer.canSaveDraft &&
-                                  ShellScope.read(
-                                    context,
-                                  ).liveComposers.contains(composer)
+                        child:
+                            composer.canSaveDraft &&
+                                ShellScope.read(
+                                  context,
+                                ).liveComposers.contains(composer)
                             ? ComposerDraftTabs(composer: composer)
                             : Align(
                                 alignment: AlignmentDirectional.centerStart,
                                 child: heading,
                               ),
                       ),
-                      if (!minimized && composer.canSaveDraft && !target.isEdit)
+                      if (composer.canSaveDraft && !target.isEdit)
                         ConstrainedBox(
                           constraints: BoxConstraints(
                             maxWidth: constraints.maxWidth * 0.6,

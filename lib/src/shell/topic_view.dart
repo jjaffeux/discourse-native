@@ -3263,17 +3263,12 @@ class _TopicSidebarActions extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (onCollapsed != null)
+          if (onCollapsed case final onPressed?)
             Row(
               children: [
                 const Spacer(),
-                if (onCollapsed case final onPressed?) ...[
-                  const SizedBox(width: 4),
-                  _TopicSidebarToggle(
-                    sidebarVisible: true,
-                    onPressed: onPressed,
-                  ),
-                ],
+                const SizedBox(width: 4),
+                _TopicSidebarToggle(sidebarVisible: true, onPressed: onPressed),
               ],
             ),
           if (secondaryActions.isNotEmpty) ...[
@@ -4141,7 +4136,7 @@ class _PostGapState extends State<_PostGap> {
     return DItem(
       size: DItemSize.sm,
       semanticLabel: label,
-      onPressed: _loading ? null : _expand,
+      onPressed: _expand,
       children: [
         DItemContent(
           children: [

@@ -1173,7 +1173,7 @@ class _TopicBookmarksSheet extends StatelessWidget {
   final int topicId;
 
   void _choose(BuildContext context, _TopicBookmarksAction action) {
-    if (!context.mounted || !_canAct(context, session)) return;
+    if (!_canAct(context, session)) return;
     DDialogClose.close<_TopicBookmarksAction>(context, action);
   }
 

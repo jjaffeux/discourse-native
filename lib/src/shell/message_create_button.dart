@@ -47,7 +47,7 @@ class MessageCreateButton extends StatelessWidget {
           onPressed: () => _compose(context),
         );
       }
-      final header = pill && !dockAction && !DControlStyle.isTouch(context);
+      final header = pill && !DControlStyle.isTouch(context);
       if (header && !showLabel) {
         return DButton(
           key: const ValueKey('new-message-button'),

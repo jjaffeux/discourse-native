@@ -79,7 +79,6 @@ class DecorativeCadence extends ChangeNotifier with WidgetsBindingObserver {
     _frameCallbackId = _binding.scheduleFrameCallback((_) {
       if (_disposed || generation != _generation) return;
       _frameCallbackId = null;
-      if (_interval == null) return;
       sampleElapsed();
       notifyListeners();
     });

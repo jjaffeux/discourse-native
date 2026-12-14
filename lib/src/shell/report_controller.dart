@@ -101,7 +101,6 @@ final class ReportController extends FrameSafeNotifier {
       if (!owns()) return;
       error = true;
     }
-    if (!owns()) return;
     loading = false;
     notifySafely();
   }

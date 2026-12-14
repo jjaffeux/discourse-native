@@ -180,10 +180,6 @@ final class BookmarkListOwner extends FrameSafeNotifier {
         _publish();
       });
     } on SiteLookupException catch (error) {
-      if (!request.isCurrent) {
-        return;
-      }
-
       request.commit(() {
         final host = instance.host;
         fail(switch (error) {
@@ -195,10 +191,6 @@ final class BookmarkListOwner extends FrameSafeNotifier {
         _publish();
       });
     } catch (error) {
-      if (!request.isCurrent) {
-        return;
-      }
-
       request.commit(() {
         fail(appL10n.couldnTLoadBookmarksFrom(instance.host));
         _publish();
@@ -398,10 +390,6 @@ final class UserActivityOwner extends FrameSafeNotifier {
         _publish();
       });
     } on SiteLookupException catch (error) {
-      if (!request.isCurrent) {
-        return;
-      }
-
       request.commit(() {
         final host = instance.host;
         fail(switch (error) {
@@ -413,10 +401,6 @@ final class UserActivityOwner extends FrameSafeNotifier {
         _publish();
       });
     } catch (error) {
-      if (!request.isCurrent) {
-        return;
-      }
-
       request.commit(() {
         fail(appL10n.couldnTLoadActivityFrom(instance.host));
         _publish();

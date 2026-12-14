@@ -83,9 +83,6 @@ final class ComposerLinkSyntaxProjection implements ComposerSyntaxProjection {
   }) {
     final selection = document.selection;
     if (!selection.isValid || !selection.isCollapsed) return false;
-    if (selection.extentOffset == start || selection.extentOffset == end) {
-      return false;
-    }
     return !suppressCollapsedCaret &&
         selection.extentOffset > start &&
         selection.extentOffset < end;

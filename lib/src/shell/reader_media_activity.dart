@@ -145,7 +145,6 @@ final class ReaderMediaActivity {
   }
 
   void refresh(ReaderMediaAttachment attachment) {
-    if (!attachment.isCurrent) return;
     attachment._enqueue(attachment.mayPlay, force: true);
   }
 

@@ -184,7 +184,7 @@ final class NotificationFeedRefreshOwner implements SiteScopedState {
   ) {
     if (types.isEmpty) return;
     final account = _account(siteUrl, lease: lease);
-    if (account != null && _owns(account)) {
+    if (account != null) {
       final catalog = account.catalog ??=
           List<NotificationWireType>.unmodifiable(types);
       final request = account.request;

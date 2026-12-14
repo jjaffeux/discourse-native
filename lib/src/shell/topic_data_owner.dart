@@ -1108,7 +1108,7 @@ final class TopicDataSession implements BookmarkTopicData, ChecklistTopicData {
         opening.canResume()) {
       final target = opening.resume(resumeHeld);
       if (!isCurrent || positionAtOpen != state.positions) return;
-      if (target != null && isCurrent) {
+      if (target != null) {
         await open(
           topicId,
           slug: target.slug,
@@ -1229,9 +1229,7 @@ final class TopicDataSession implements BookmarkTopicData, ChecklistTopicData {
           elapsed,
           'loading the category for topic $topicId',
         );
-      } on TimeoutException {
-        if (!isCurrent) return;
-      }
+      } on TimeoutException catch (_) {}
       if (!isCurrent) return;
 
       received = _publishTopic(fetched, stamp, positioned: postNumber != null);

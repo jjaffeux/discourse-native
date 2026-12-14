@@ -95,7 +95,6 @@ Future<void> showTopicMovePosts({
     showPostMutationFeedback(context, result.outcome, isCurrent: current);
     return;
   }
-  if (!context.mounted) return;
   final absoluteDestination = controller.absoluteUrl(
     destinationUrl,
     siteUrl: target.siteUrl,

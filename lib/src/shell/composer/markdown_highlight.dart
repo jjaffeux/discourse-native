@@ -804,8 +804,8 @@ class _Scan {
   }
 
   void _highlightFence(int start, int end, String? language) {
-    if (start >= end || start >= source.length) return;
-    final body = source.substring(start, end.clamp(start, source.length));
+    if (start >= end) return;
+    final body = source.substring(start, end);
 
     _mark(start, start + body.length, Md.codeBlock);
     _close(start, start + body.length);

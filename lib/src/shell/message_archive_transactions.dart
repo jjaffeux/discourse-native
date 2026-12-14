@@ -62,7 +62,6 @@ final class MessageArchiveTransactions implements SiteScopedState {
       if (!lease.isCurrent || _disposed) return appL10n.theAccountHasChanged;
       if (credential.failure case final failure?) return failure.message;
       final clientId = credential.request!.clientId;
-      if (!lease.isCurrent || _disposed) return appL10n.theAccountHasChanged;
       await credential.request!.run(
         () => topics.updateMessageArchived(
           siteUrl: siteUrl,

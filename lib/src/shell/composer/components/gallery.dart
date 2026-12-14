@@ -150,10 +150,10 @@ class ComposerImageGalleryPreview extends StatelessWidget {
     if (renderedColumns == 0 || !availableWidth.isFinite) {
       return renderedColumns;
     }
-    final fittingColumns = ((availableWidth + gap) / (tileExtent + gap))
-        .floor()
-        .clamp(1, renderedColumns);
-    return math.min(renderedColumns, fittingColumns);
+    return ((availableWidth + gap) / (tileExtent + gap)).floor().clamp(
+      1,
+      renderedColumns,
+    );
   }
 
   @override

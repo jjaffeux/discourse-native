@@ -237,7 +237,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
       }
       if (current >= 0) {
         _actions[current].open();
-      } else if (submit != null && widget.controller.stagedFilter == null) {
+      } else if (submit != null) {
         submit();
       } else {
         return false;

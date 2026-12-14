@@ -2677,8 +2677,7 @@ class _ComposerEditorState extends State<ComposerEditor>
           ? widget.composer.text.collapsedImageAtOffset(offset)
           : null;
       _pointerDownBesideImage = image != null;
-      _pointerDownSyntax =
-          _pointerDownQuote == null && image == null && gallery == null
+      _pointerDownSyntax = _pointerDownQuote == null && image == null
           ? widget.composer.text.collapsedSyntaxAtOffset(offset)
           : null;
     }

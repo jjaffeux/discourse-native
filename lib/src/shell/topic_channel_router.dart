@@ -75,9 +75,6 @@ final class TopicChannelRouter {
       slugsByTopic.keys.first,
       channelsByTopic.values.expand((channels) => channels).toSet().toList(),
       (channel, data) {
-        if (!ownsTopic()) {
-          return;
-        }
         for (final entry in channelsByTopic.entries) {
           if (!ownsTopic()) return;
           if (!entry.value.contains(channel)) continue;
