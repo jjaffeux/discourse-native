@@ -1444,9 +1444,9 @@ final class _VoiceCallSession {
           );
           if (credentials != null) {
             await _leaveMembership(apiKey: credentials.apiKey!);
-          } else {}
+          }
         } catch (_) {}
-      } else {}
+      }
 
       await mediaDisposal;
 
