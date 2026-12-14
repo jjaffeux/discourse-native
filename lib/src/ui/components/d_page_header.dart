@@ -270,9 +270,9 @@ class _DPageHeaderHostState extends State<DPageHeaderHost> {
       if (previous?.titleText case final title?) {
         _presentations[oldWidget.identity] = (
           title: title,
-          leading: previous?.leading,
-          metadata: previous?.metadata,
-          retraction: previous!.value,
+          leading: previous!.leading,
+          metadata: previous.metadata,
+          retraction: previous.value,
           barOpacity: previous.barOpacity,
           layout: previous.layout,
         );

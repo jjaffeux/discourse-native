@@ -1125,8 +1125,7 @@ class _DMobileDockState extends State<DMobileDock>
     final travel = math.max(1.0, panel.reveal);
     final start = _takeOverPeek() ?? _growth.value.clamp(0.0, 1.0);
     final growth = (start + push / travel).clamp(0.0, 1.0);
-    final wasOut = _out;
-    if (!wasOut && growth == 0) return;
+    if (!_out && growth == 0) return;
     if (_phase is! _Dragging) {
       setState(() => _phase = _Dragging(start: start, finger: null));
     }

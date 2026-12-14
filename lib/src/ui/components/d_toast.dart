@@ -176,13 +176,13 @@ class DToastController extends ChangeNotifier {
     );
     if (index < 0) {
       _toasts.add(entry);
+      _startTimer(entry);
     } else {
       final replaced = _toasts[index];
       _toasts[index] = entry;
       _startTimer(entry);
       replaced.options.onClose?.call(DToastCloseReason.replacement);
     }
-    if (index < 0) _startTimer(entry);
     while (_toasts.length > limit) {
       _remove(_toasts.first.id, DToastCloseReason.limit);
     }

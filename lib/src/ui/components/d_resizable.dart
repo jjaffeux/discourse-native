@@ -203,9 +203,10 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
     );
     final growCapacity = capacity(grow, true);
     final shrinkCapacity = capacity(shrink, false);
-    var requested = delta.abs();
-
-    final amount = math.min(requested, math.min(growCapacity, shrinkCapacity));
+    final amount = math.min(
+      delta.abs(),
+      math.min(growCapacity, shrinkCapacity),
+    );
     Map<String, double> apply(
       List<DResizablePanel> ps,
       bool growing,

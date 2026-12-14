@@ -73,12 +73,11 @@ class DPageReadingLane extends StatelessWidget {
     final extra = constrained ? contentWidth - width : 0.0;
     final leftInset = extra / 2;
     final rightInset = extra / 2;
-    const alignment = Alignment.center;
     return DPageReadingLaneGeometry(
       width: width,
       leftInset: leftInset + reserved.left,
       rightInset: rightInset + reserved.right,
-      alignment: alignment,
+      alignment: Alignment.center,
       padding: basePadding.copyWith(
         left: basePadding.left + leftInset + reserved.left,
         right: basePadding.right + rightInset + reserved.right,

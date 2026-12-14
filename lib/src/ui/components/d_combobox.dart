@@ -176,13 +176,13 @@ class DCombobox<T> extends FormField<List<T>> {
   }) : multiple = false,
        controlled = false,
        controlledValues = const [],
-       initialValues = List<T>.unmodifiable([?null]),
+       initialValues = List<T>.unmodifiable(const []),
        onValuesChanged = null,
        singleValidator = null,
        assert(options.isEmpty || groups.isEmpty),
        assert(textController == null || query == null),
        super(
-         initialValue: List<T>.unmodifiable([?null]),
+         initialValue: List<T>.unmodifiable(const []),
          validator: null,
          onSaved: null,
          builder: (state) => (state as _DComboboxState<T>)._build(),
@@ -2190,10 +2190,8 @@ class _DComboboxChipState<T> extends State<DComboboxChip<T>> {
   void didUpdateWidget(covariant DComboboxChip<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     final root = _DComboboxScope.of<T>(context);
-    if (!root._equal(oldWidget.value, widget.value)) {
-      root.unregisterChip(oldWidget.value, _focusNode);
-      root.registerChip(widget.value, _focusNode);
-    } else if (!identical(oldWidget.value, widget.value)) {
+    if (!root._equal(oldWidget.value, widget.value) ||
+        !identical(oldWidget.value, widget.value)) {
       root.unregisterChip(oldWidget.value, _focusNode);
       root.registerChip(widget.value, _focusNode);
     }

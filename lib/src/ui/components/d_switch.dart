@@ -397,7 +397,8 @@ class DSwitchTile extends StatelessWidget {
                 ],
               ),
             ),
-            ...[const SizedBox(width: 8), artwork],
+            const SizedBox(width: 8),
+            artwork,
           ],
         ),
       );

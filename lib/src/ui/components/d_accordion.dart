@@ -349,13 +349,11 @@ class DAccordionTrigger extends StatelessWidget {
                     child: child,
                   ),
                 ),
-                ...[
-                  const SizedBox(width: 16),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: _DAccordionChevron(open: state.open),
-                  ),
-                ],
+                const SizedBox(width: 16),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: _DAccordionChevron(open: state.open),
+                ),
               ],
             ),
           ),

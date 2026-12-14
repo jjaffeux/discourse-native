@@ -333,10 +333,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
     final focused = widget.items.indexWhere((item) => _focusFor(item).hasFocus);
     var index = focused >= 0 ? focused : _rovingIndex;
     for (var count = 0; count < widget.items.length; count++) {
-      final next = index + delta;
-
-      index = next % widget.items.length;
-      if (index < 0) index += widget.items.length;
+      index = (index + delta) % widget.items.length;
       if (_isFocusableIndex(index)) {
         _focusIndex(index);
         return KeyEventResult.handled;
@@ -346,8 +343,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
   }
 
   void _focusIndex(int index) {
-    final previousIndex = _rovingIndex;
-    if (previousIndex != index) {
+    if (_rovingIndex != index) {
       setState(() => _rovingIndex = index);
     }
     final item = widget.items[index];
@@ -358,8 +354,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
 
   void _handleItemFocusChanged(int index, bool focused) {
     if (!focused) return;
-    final previousIndex = _rovingIndex;
-    if (previousIndex != index) {
+    if (_rovingIndex != index) {
       setState(() => _rovingIndex = index);
       _revealAfterLayout(widget.items[index].value);
     }

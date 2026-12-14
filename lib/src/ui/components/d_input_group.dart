@@ -644,7 +644,7 @@ class DInputGroupAddon extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       excludeFromSemantics: true,
-      onTap: DInputGroupControlScope.maybeOf(context)?.requestControlFocus,
+      onTap: group?.requestControlFocus,
       child: MouseRegion(
         cursor: SystemMouseCursors.text,
         child: Padding(

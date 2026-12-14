@@ -566,7 +566,6 @@ class _DPaginationNavigationState extends State<DPaginationNavigation> {
             widget.onPageChanged != null);
 
     void changePage(int next) {
-      if (!canActivate || !hasPages) return;
       final normalized = DPaginationController._clampPage(next, pageCount);
       final changed = controller?.goToPage(normalized) ?? normalized != page;
       if (changed) widget.onPageChanged?.call(normalized);
@@ -800,7 +799,6 @@ List<int?> _pageEntries({
   required int siblingCount,
   required int boundaryCount,
 }) {
-  if (pageCount <= 0) return const [];
   final visible = <int>{};
   for (var value = 1; value <= math.min(boundaryCount, pageCount); value++) {
     visible.add(value);

@@ -2129,7 +2129,7 @@ class _DSelectScrollArrowState extends State<_DSelectScrollArrow> {
       position.maxScrollExtent,
     );
     widget.controller.animateTo(
-      next.toDouble(),
+      next,
       duration: DMotion.duration(context, const Duration(milliseconds: 80)),
       curve: Curves.easeOut,
     );

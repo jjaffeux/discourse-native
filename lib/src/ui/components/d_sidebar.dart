@@ -1053,10 +1053,7 @@ class _DSidebarReorderableMenuState extends State<DSidebarReorderableMenu> {
         },
         onReorderItem: (oldIndex, newIndex) {
           if (!_transferred && newIndex != oldIndex) {
-            reorder.call(
-              oldIndex,
-              newIndex > oldIndex ? newIndex + 1 : newIndex,
-            );
+            reorder(oldIndex, newIndex > oldIndex ? newIndex + 1 : newIndex);
           }
         },
         proxyDecorator: (child, index, animation) => Opacity(

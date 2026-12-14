@@ -880,18 +880,11 @@ class DCommandList<T> extends StatefulWidget {
 }
 
 class _DCommandListState<T> extends State<DCommandList<T>> {
-  ScrollController? _owned;
+  final ScrollController _scroll = ScrollController();
   final Map<Object, GlobalKey> _itemKeys = {};
   final Expando<_DCommandSearchData> _searchData = Expando();
   final Map<Object, int> _lazyIndices = {};
   int _revealGeneration = 0;
-  ScrollController get _scroll => _owned!;
-
-  @override
-  void initState() {
-    super.initState();
-    _owned = ScrollController();
-  }
 
   Future<void> _revealItem(Object identity) async {
     final generation = ++_revealGeneration;
@@ -1228,7 +1221,7 @@ class _DCommandListState<T> extends State<DCommandList<T>> {
 
   @override
   void dispose() {
-    _owned?.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 }

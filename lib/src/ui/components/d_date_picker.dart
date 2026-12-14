@@ -1253,7 +1253,7 @@ class _DTimeInputState extends State<DTimeInput> {
   double minimumWidth = 0,
 }) {
   final scaledText = MediaQuery.textScalerOf(context).scale(14);
-  final cell = [28.0, scaledText + 12].reduce(math.max);
+  final cell = math.max(28.0, scaledText + 12);
   final available = math.max(1.0, MediaQuery.sizeOf(context).width - 10);
   final preferred = math.min(minimumWidth, available);
   final monthWidth = math.max(preferred, 16 + 7 * cell);

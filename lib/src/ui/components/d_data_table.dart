@@ -460,13 +460,11 @@ class DDataTable<T> extends StatefulWidget {
 class _DDataTableState<T> extends State<DDataTable<T>> {
   bool get _softHeader => widget.variant == DDataTableVariant.softHeader;
   bool get _directory => widget.variant == DDataTableVariant.directory;
-  late DDataTableState _ownedState = _defaultState();
+  late DDataTableState _ownedState = DDataTableState();
   bool _normalizationScheduled = false;
   final Map<String, double> _resizedWidths = {};
   final Map<Object, _HeldRow<T>> _heldRows = {};
   _LocalRowsSnapshot<T>? _localRowsSnapshot;
-
-  DDataTableState _defaultState() => DDataTableState(hiddenColumnIds: const {});
 
   DDataTableState get _sourceState => widget.state ?? _ownedState;
 
@@ -1291,7 +1289,7 @@ class DDataTablePagination extends StatelessWidget {
     this._nextLabel,
     this.enabled = true,
   }) : assert(pageSizeOptions.isNotEmpty),
-       assert(pageSizeOptions.isEmpty || pageSizeOptions.first > 0),
+       assert(pageSizeOptions.first > 0),
        pageSizeOptions = List.unmodifiable(pageSizeOptions);
 
   final DDataTableMetrics metrics;
@@ -1343,10 +1341,10 @@ class DDataTablePagination extends StatelessWidget {
     // Keep the reference minimum while allowing the Select value, padding,
     // border, gap and chevron to fit with large text or custom page sizes.
     final pageSizeWidth = math.max(70.0, widestValue.ceilToDouble() + 42);
-    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final scale = textScaler.scale(1);
     final directionHeight = DControlStyle.scaledHeight(
       DControlSize.small,
-      MediaQuery.textScalerOf(context),
+      textScaler,
       context: context,
     );
 

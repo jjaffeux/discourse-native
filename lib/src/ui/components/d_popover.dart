@@ -662,7 +662,7 @@ class _DPopoverState extends State<DPopover>
       // its screen is hidden instead of waiting for a muted animation ticker.
       if (!value && immediate && _portal.isShowing) {
         _animation.value = 0;
-        if (_portal.isShowing) _hidePortal();
+        _hidePortal();
       }
       return;
     }
@@ -687,7 +687,7 @@ class _DPopoverState extends State<DPopover>
       if (_below == null) _DPopoverLayers.deactivate(this);
       if (noMotion) {
         _animation.value = 0;
-        if (_portal.isShowing) _hidePortal();
+        _hidePortal();
       } else {
         _animation.reverse();
       }

@@ -246,7 +246,7 @@ class _DQuestionnaireState extends State<DQuestionnaire> {
 
   Future<void> _next() async {
     final moved = await _controller.next();
-    if (!moved && mounted && _controller.currentItem != null) _focusCurrent();
+    if (!moved && mounted) _focusCurrent();
   }
 
   Future<void> _previous() async => _controller.previous();

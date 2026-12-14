@@ -1461,7 +1461,7 @@ class _DDrawerStackHandle extends ChangeNotifier {
   void pop() {
     if (_disposed) return;
     if (depth == 0) return;
-    depth = math.max(0, depth - 1);
+    depth--;
     _swiping = false;
     _swipeProgress = 0;
     parent?.pop();
@@ -1748,7 +1748,7 @@ class DDrawerContent extends StatelessWidget {
             height: 48,
             child: ColoredBox(color: bleed),
           )
-        else if (!vertical)
+        else
           Positioned(
             top: 0,
             bottom: 0,

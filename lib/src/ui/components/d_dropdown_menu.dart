@@ -210,10 +210,8 @@ class DDropdownMenuTrigger extends StatelessWidget {
   final FocusNode? focusNode;
 
   @override
-  Widget build(BuildContext context) => DPopoverTrigger(
-    focusNode: focusNode,
-    builder: (context, state) => builder(context, state),
-  );
+  Widget build(BuildContext context) =>
+      DPopoverTrigger(focusNode: focusNode, builder: builder);
 }
 
 /// The menu popup. Geometry follows base-nova: 128px minimum width, 4px
@@ -740,7 +738,7 @@ class _DDropdownMenuContentState extends State<DDropdownMenuContent> {
   }
 
   void _typeahead(String character) {
-    if (character.isEmpty || character.trim().isEmpty) return;
+    if (character.trim().isEmpty) return;
     _searchTimer?.cancel();
     final normalized = character.toLowerCase();
     _search = _search == normalized ? normalized : '$_search$normalized';

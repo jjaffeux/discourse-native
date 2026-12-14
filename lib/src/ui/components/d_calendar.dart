@@ -556,8 +556,7 @@ class _DCalendarState extends State<DCalendar> {
 
   DCalendarDate get _todayDate {
     if (widget.today case final today?) return today;
-    final now = DateTime.now();
-    return DCalendarDate.fromDateTime(now);
+    return DCalendarDate.fromDateTime(DateTime.now());
   }
 
   DCalendarDate _clampDisplayedMonth(DCalendarDate candidate) {
@@ -783,9 +782,7 @@ class _DCalendarState extends State<DCalendar> {
     } else if (event.logicalKey == LogicalKeyboardKey.pageUp ||
         event.logicalKey == LogicalKeyboardKey.pageDown) {
       final sign = event.logicalKey == LogicalKeyboardKey.pageUp ? -1 : 1;
-      target = current.addMonths(
-        HardwareKeyboard.instance.isShiftPressed ? sign * 12 : sign,
-      );
+      target = current.addMonths(shift ? sign * 12 : sign);
     } else if (event.logicalKey == LogicalKeyboardKey.enter ||
         event.logicalKey == LogicalKeyboardKey.space) {
       _select(_focusedDate ?? current, DCalendarSelectReason.keyboard);
@@ -1233,9 +1230,8 @@ class _DCalendarState extends State<DCalendar> {
     bool isToday,
   ) {
     final outside = date.year != month.year || date.month != month.month;
-    final range = _effectiveSelection is DCalendarRangeSelection
-        ? (_effectiveSelection as DCalendarRangeSelection).range
-        : null;
+    final selection = _effectiveSelection;
+    final range = selection is DCalendarRangeSelection ? selection.range : null;
     return DCalendarDayDetails(
       date: date,
       outside: outside,
