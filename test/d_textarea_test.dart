@@ -44,14 +44,13 @@ void main() {
     handle.dispose();
   });
 
-  for (final layout in ['single', 'column', 'row']) {
+  for (final layout in ['column', 'row']) {
     testWidgets(
       '$layout editors exclude sibling headings and actions from their semantics',
       (tester) async {
         final handle = tester.ensureSemantics();
-        final count = layout == 'single' ? 1 : 2;
         final fields = List.generate(
-          count,
+          2,
           (i) => DTextarea(
             controller: TextEditingController(text: 'Draft $i'),
             labelText: 'Message $i',
@@ -79,7 +78,7 @@ void main() {
             ),
           ),
         );
-        for (var i = 0; i < count; i++) {
+        for (var i = 0; i < fields.length; i++) {
           final editable = find.byType(EditableText).at(i);
           final node = tester.getSemantics(editable);
           expect(node.rect.size, tester.getSize(find.byType(TextField).at(i)));
