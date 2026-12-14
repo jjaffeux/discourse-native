@@ -192,6 +192,7 @@ void main() {
       )!;
       expect(light.notificationIndicator, const Color(0xFF5599DD));
       expect(light.accentSubtle, const Color(0xFF66CCFF));
+      expect(dark.brightness, Brightness.dark);
       expect(dark.notificationIndicator, dark.tertiary);
       expect(dark.accentSubtle, dark.tertiary);
 
@@ -210,15 +211,6 @@ void main() {
         ResolvedSitePalette.fromJson(legacy).notificationIndicator,
         isNull,
       );
-    });
-
-    test('reads the dark scheme type with its unmodified accent', () {
-      final palette = parseSiteAppearanceStylesheet(
-        _stylesheet({'--scheme-type': 'dark'}),
-      );
-
-      expect(palette?.accentSubtle, palette?.tertiary);
-      expect(palette?.brightness, Brightness.dark);
     });
 
     test('resolves a theme override of the current user mention color', () {

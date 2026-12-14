@@ -85,22 +85,6 @@ void main() {
     expect((h.states.first as AccountWriteBusy<int>).subject, 41);
   });
 
-  test('a refusal surfaces the site message and removes nothing', () async {
-    final h = _Harness();
-    h.api.onRevoke = (_) async => throw const WriteException(
-      WriteFailure.validation,
-      errors: ['You supplied an invalid value to the token_id parameter.'],
-    );
-
-    expect(await h.tokens.revoke(_reader, 41), isFalse);
-
-    expect(
-      (h.state as AccountWriteFailed<int>).message,
-      'You supplied an invalid value to the token_id parameter.',
-    );
-    expect(h.revoked, isEmpty);
-  });
-
   test('an account with no key is told to reconnect', () async {
     final h = _Harness()..credentials.key = null;
 

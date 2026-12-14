@@ -123,23 +123,17 @@ void main() {
         DIcons.tag,
         DIcons.list,
       ]);
+      expect(section.destinations.map((destination) => destination.label), [
+        'Encoded',
+        'fallback / tag',
+        'All tags',
+      ]);
       expect(section.destinations.map((destination) => destination.feedPath), [
         '/tag/quality%20%2F%20safety/7.json',
         '/tag/fallback%20%2F%20tag/8.json',
         null,
       ]);
       expect(section.destinations.first.badge, isNull);
-    });
-
-    test('builds one reusable public destination', () {
-      final destination = buildTagDestination(
-        const SidebarTag(id: 9, name: 'release', slug: 'release'),
-      )!;
-
-      expect(destination.id, 'tag-9');
-      expect(destination.label, 'release');
-      expect(destination.icon, DIcons.tag);
-      expect(destination.feedPath, '/tag/release/9.json');
     });
 
     test('filters private-message tags without an account username', () {

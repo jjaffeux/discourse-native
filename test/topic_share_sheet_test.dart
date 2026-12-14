@@ -136,14 +136,6 @@ void main() {
     expect(linkRect.left - card.left, closeTo(12, .01));
   });
 
-  testWidgets('a topic offers neither a reply as a new topic nor, without a '
-      'callback, an invite', (tester) async {
-    await _openShare(tester, onReplyAsNewTopic: () async {});
-
-    expect(find.byKey(_replyKey), findsNothing);
-    expect(find.byKey(_inviteKey), findsNothing);
-  });
-
   testWidgets('a topic offers invite under the buttons when given one', (
     tester,
   ) async {

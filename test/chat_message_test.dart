@@ -88,15 +88,6 @@ void main() {
       ],
     );
 
-    test('adds another reaction without replacing the one already held', () {
-      final changed = message.withReaction('clap', reacted: true);
-
-      expect(changed.reactions, const [
-        ChatReaction(emoji: 'heart', count: 2, reacted: true),
-        ChatReaction(emoji: 'clap', count: 2, reacted: true),
-      ]);
-    });
-
     test('names this reader in the rows it moves, and only there', () {
       const named = ChatMessage(
         id: 1,

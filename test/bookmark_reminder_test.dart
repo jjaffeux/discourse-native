@@ -153,85 +153,71 @@ void main() {
     );
   });
 
-  test('on Sunday, next Monday is the one after tomorrow', () {
-    final location = environment.location('Europe/Paris')!;
-    final sundayMorning = DateTime.utc(2026, 9, 27, 8);
-    final suggestions = BookmarkReminderCalculator.fullSuggestions(
-      now: sundayMorning,
-      location: location,
-      suggestWeekends: true,
-    );
-    BookmarkReminderSuggestion preset(BookmarkReminderPreset value) =>
-        suggestions.singleWhere((suggestion) => suggestion.preset == value);
-
-    expect(
-      preset(BookmarkReminderPreset.tomorrow).instant,
-      DateTime.utc(2026, 9, 28, 6),
-    );
-    expect(
-      preset(BookmarkReminderPreset.nextMonday).instant,
-      DateTime.utc(2026, 10, 5, 6),
-    );
-    expect(preset(BookmarkReminderPreset.nextMonday).label, 'Next Monday');
-  });
-
   test('next Monday matches the web business-week start on every weekday', () {
     final location = environment.location('Europe/Paris')!;
     // Mornings at 10:00 in Paris, Monday 28 September to Sunday 4 October,
     // then a moment that is still Sunday in UTC but already Monday on the
     // reader's wall.
-    final cases = <(String, DateTime, DateTime, String)>[
+    final cases = <(String, DateTime, DateTime, String, DateTime)>[
       (
         'Monday',
         DateTime.utc(2026, 9, 28, 8),
         DateTime.utc(2026, 10, 5, 6),
         'Next Monday',
+        DateTime.utc(2026, 9, 29, 6),
       ),
       (
         'Tuesday',
         DateTime.utc(2026, 9, 29, 8),
         DateTime.utc(2026, 10, 5, 6),
         'Monday',
+        DateTime.utc(2026, 9, 30, 6),
       ),
       (
         'Wednesday',
         DateTime.utc(2026, 9, 30, 8),
         DateTime.utc(2026, 10, 5, 6),
         'Monday',
+        DateTime.utc(2026, 10, 1, 6),
       ),
       (
         'Thursday',
         DateTime.utc(2026, 10, 1, 8),
         DateTime.utc(2026, 10, 5, 6),
         'Monday',
+        DateTime.utc(2026, 10, 2, 6),
       ),
       (
         'Friday',
         DateTime.utc(2026, 10, 2, 8),
         DateTime.utc(2026, 10, 5, 6),
         'Monday',
+        DateTime.utc(2026, 10, 3, 6),
       ),
       (
         'Saturday',
         DateTime.utc(2026, 10, 3, 8),
         DateTime.utc(2026, 10, 5, 6),
         'Monday',
+        DateTime.utc(2026, 10, 4, 6),
       ),
       (
         'Sunday',
         DateTime.utc(2026, 10, 4, 8),
         DateTime.utc(2026, 10, 12, 6),
         'Next Monday',
+        DateTime.utc(2026, 10, 5, 6),
       ),
       (
         'Monday just after midnight',
         DateTime.utc(2026, 10, 4, 22, 30),
         DateTime.utc(2026, 10, 12, 6),
         'Next Monday',
+        DateTime.utc(2026, 10, 6, 6),
       ),
     ];
 
-    for (final (day, now, instant, label) in cases) {
+    for (final (day, now, instant, label, tomorrowAt) in cases) {
       final suggestions = BookmarkReminderCalculator.fullSuggestions(
         now: now,
         location: location,
@@ -246,6 +232,7 @@ void main() {
 
       expect(monday.instant, instant, reason: day);
       expect(monday.label, label, reason: day);
+      expect(tomorrow.instant, tomorrowAt, reason: day);
       expect(monday.instant, isNot(tomorrow.instant), reason: day);
     }
   });
