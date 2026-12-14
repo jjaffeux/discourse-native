@@ -71,6 +71,98 @@ void main() {
     expect(find.text('Help center link'), findsOneWidget);
   });
 
+  testWidgets('disabled response is announced disabled and ignores taps', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final example = bubbleExamples.examples.singleWhere(
+        (value) => value.title == 'Links and buttons',
+      );
+      await tester.pumpWidget(host(example.builder));
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Disabled response')),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      await tester.ensureVisible(find.text('Disabled response'));
+      await tester.tap(find.text('Disabled response'), warnIfMissed: false);
+      await tester.pump();
+      expect(find.text('No action selected'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('end-aligned bubbles sit at the end of their row', (
+    tester,
+  ) async {
+    for (final (title, ends) in [
+      ('Chat surfaces', ['An outgoing message']),
+      (
+        'Composition',
+        ["Hey there! what's up?", 'Sure. Hit me with your best demo.'],
+      ),
+      (
+        'Alignment and groups',
+        [
+          'You tell me!',
+          'It worked yesterday. You broke it!',
+          'Find the bug and fix it.',
+          'تنعكس محاذاة النهاية مع اتجاه القراءة.',
+        ],
+      ),
+      (
+        'Links and buttons',
+        [
+          'I forgot my password',
+          'I need help with my subscription',
+          'Something else. Talk to a human.',
+          'Open the help center',
+        ],
+      ),
+      (
+        'Reactions',
+        [
+          "I don't need tests, I know my code works.",
+          'Tests passed on the first try.',
+        ],
+      ),
+      ('Show more / Collapsible', ['The accessibility review found']),
+      ('Tooltip', ['Yes, removed it from the registry.']),
+      ('Popover', ['Run the build script.']),
+      ('Narrow, scaled and RTL', ['هذه رسالة طويلة']),
+    ]) {
+      final example = bubbleExamples.examples.singleWhere(
+        (value) => value.title == title,
+      );
+      await tester.pumpWidget(host(example.builder));
+      for (final text in ends) {
+        Finder around(Type type) => find
+            .ancestor(
+              of: find.textContaining(text),
+              matching: find.byType(type),
+            )
+            .first;
+        final row = tester.getRect(around(DBubble));
+        final surface = tester.getRect(around(DBubbleContent));
+        final rtl =
+            Directionality.of(tester.element(around(DBubble))) ==
+            TextDirection.rtl;
+        expect(
+          rtl ? surface.left : surface.right,
+          moreOrLessEquals(rtl ? row.left : row.right),
+          reason: text,
+        );
+      }
+    }
+  });
+
   testWidgets('reaction selection and error controls expose visible state', (
     tester,
   ) async {

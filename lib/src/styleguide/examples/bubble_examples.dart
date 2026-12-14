@@ -19,10 +19,9 @@ final bubbleExamples = ComponentExamples(
       'rows expose one descriptive image; interactive rows retain independent '
       'button labels, counts, selected, disabled, busy and failure states. '
       'Bubble owns no author, timestamp, transport, Markdown, attachment or '
-      'timeline state. Interactive content owns an internal FocusNode unless a '
-      'borrowed node is supplied. Action and reaction feedback composes the '
-      'accepted local DToast owner; the visible result also keeps deterministic '
-      'example state.',
+      'timeline state. Interactive content owns its FocusNode. Action and '
+      'reaction feedback composes the accepted local DToast owner; the visible '
+      'result also keeps deterministic example state.',
   examples: [
     StyleguideExample(
       title: 'Profile status',
@@ -41,7 +40,7 @@ final bubbleExamples = ComponentExamples(
           'Neutral and primary variants use 12px corners and 8px vertical padding; neutral uses 13.5px conversation text and primary uses 14px text.',
       states: const ['Neutral', 'Primary'],
       code:
-          '''DBubble(variant: DBubbleVariant.primary, children: [DBubbleContent(child: Text('A message'))])''',
+          '''DBubble(variant: DBubbleVariant.primary, align: DBubbleAlign.end, children: [DBubbleContent(child: Text('A message'))])''',
       builder: (_) => const DBubbleGroup(
         children: [
           DBubble(
@@ -50,7 +49,7 @@ final bubbleExamples = ComponentExamples(
           ),
           DBubble(
             variant: DBubbleVariant.primary,
-
+            align: DBubbleAlign.end,
             children: [DBubbleContent(child: Text('An outgoing message'))],
           ),
         ],
@@ -76,7 +75,7 @@ final bubbleExamples = ComponentExamples(
           'The frozen conversation demo combines end-aligned primary bubbles, a muted group and descriptive reactions.',
       states: const ['Primary', 'Muted', 'Group', 'Reactions'],
       code:
-          "DBubble(\n  children: const [DBubbleContent(child: Text(\"Hey there! what's up?\"))],\n)\nDBubbleGroup(children: [\n  DBubble(variant: DBubbleVariant.muted, children: const [\n    DBubbleContent(child: Text('Hey! Want to see chat bubbles?')),\n  ]),\n])",
+          "DBubble(\n  align: DBubbleAlign.end,\n  children: const [DBubbleContent(child: Text(\"Hey there! what's up?\"))],\n)\nDBubbleGroup(children: [\n  DBubble(variant: DBubbleVariant.muted, children: const [\n    DBubbleContent(child: Text('Hey! Want to see chat bubbles?')),\n  ]),\n])",
       builder: (_) => const _ConversationDemo(),
     ),
     StyleguideExample(
@@ -85,7 +84,7 @@ final bubbleExamples = ComponentExamples(
           'Bubble-owned primary, muted and ghost treatments. Child Button variants are intentionally not added to Bubble.',
       states: const ['Primary', 'Muted', 'Ghost'],
       code:
-          "DBubble(variant: DBubbleVariant.primary,\n  children: const [DBubbleContent(child: Text('A soft primary tint.'))])\nDBubble(variant: DBubbleVariant.ghost,\n  children: const [DBubbleContent(child: Text('Unframed rich content.'))])",
+          "DBubble(variant: DBubbleVariant.primary,\n  children: const [DBubbleContent(child: Text('This is the default primary bubble.'))])\nDBubble(variant: DBubbleVariant.ghost,\n  children: const [DBubbleContent(child: Text('Unframed rich content.'))])",
       builder: (_) => const _VariantsDemo(),
     ),
     StyleguideExample(
@@ -94,26 +93,16 @@ final bubbleExamples = ComponentExamples(
           'Logical start/end mirrors in RTL. Consecutive messages retain the compact 8px group gap.',
       states: const ['Start', 'End', 'RTL', 'Grouped'],
       code:
-          "DBubbleGroup(children: const [\n  DBubble(\n    children: [DBubbleContent(child: Text('You tell me!'))]),\n  DBubble(\n    children: [DBubbleContent(child: Text('Find the bug and fix it.'))]),\n])",
+          "DBubbleGroup(children: const [\n  DBubble(align: DBubbleAlign.end,\n    children: [DBubbleContent(child: Text('You tell me!'))]),\n  DBubble(align: DBubbleAlign.end,\n    children: [DBubbleContent(child: Text('Find the bug and fix it.'))]),\n])",
       builder: (_) => const _AlignmentDemo(),
     ),
     StyleguideExample(
       title: 'Links and buttons',
       description:
           'Tab then Return activates links; Return or Space activates buttons. The local result proves the callback without a substitute notification system.',
-      states: const [
-        'Button',
-        'Link',
-        'Focus',
-        'Hover',
-        'Pressed',
-        'Selected',
-        'Disabled',
-        'Busy',
-        'Error',
-      ],
+      states: const ['Button', 'Link', 'Focus', 'Hover', 'Pressed', 'Disabled'],
       code:
-          "DBubble(variant: DBubbleVariant.primary,\n  children: [DBubbleContent(\n    action: DBubbleContentAction.button,\n    onPressed: forgotPassword,\n    child: const Text('I forgot my password'),\n  )],\n)",
+          "DBubble(variant: DBubbleVariant.primary, align: DBubbleAlign.end,\n  children: [DBubbleContent(\n    action: DBubbleContentAction.button,\n    onPressed: forgotPassword,\n    child: const Text('I forgot my password'),\n  )],\n)",
       builder: (_) => const _ActionsDemo(),
     ),
     StyleguideExample(
@@ -148,7 +137,7 @@ DBubbleReactions(interactive: true, children: [
       code: '''DCollapsible(
   open: open,
   onOpenChange: setOpen,
-  child: DBubble(variant: DBubbleVariant.muted, children: [
+  child: DBubble(variant: DBubbleVariant.muted, align: DBubbleAlign.end, children: [
     DBubbleContent(child: Column(children: [
       Text(open ? fullText : preview),
       DCollapsibleTrigger(builder: buildShowMore),
@@ -192,7 +181,7 @@ DBubbleReactions(interactive: true, children: [
           'Long rich content wraps at 80% on a narrow row; ghost content uses the full row. Preview at 200% and RTL.',
       states: const ['Long content', '80% width', 'Ghost', '200% text', 'RTL'],
       code:
-          "Directionality(textDirection: TextDirection.rtl, child: Column(children: [\n  DBubble(children: const [\n    DBubbleContent(child: Text('رسالة طويلة تلتف داخل المساحة المتاحة.')),\n  ]),\n  DBubble(variant: DBubbleVariant.ghost, children: const [\n    DBubbleContent(child: SelectableText('Rich assistant response')),\n  ]),\n]))",
+          "Directionality(textDirection: TextDirection.rtl, child: Column(children: [\n  DBubble(align: DBubbleAlign.end, children: const [\n    DBubbleContent(child: Text('رسالة طويلة تلتف داخل المساحة المتاحة.')),\n  ]),\n  DBubble(variant: DBubbleVariant.ghost, children: const [\n    DBubbleContent(child: SelectableText('Rich assistant response')),\n  ]),\n]))",
       builder: (_) => const _EdgesDemo(),
     ),
   ],
@@ -222,6 +211,7 @@ class _ConversationDemo extends StatelessWidget {
       spacing: 32,
       children: [
         DBubble(
+          align: DBubbleAlign.end,
           children: [DBubbleContent(child: Text("Hey there! what's up?"))],
         ),
         DBubbleGroup(
@@ -249,6 +239,7 @@ class _ConversationDemo extends StatelessWidget {
           ],
         ),
         DBubble(
+          align: DBubbleAlign.end,
           children: [
             DBubbleContent(child: Text('Sure. Hit me with your best demo.')),
           ],
@@ -272,44 +263,14 @@ class _ConversationDemo extends StatelessWidget {
   );
 }
 
-void _noop() {}
-
 class _VariantsDemo extends StatelessWidget {
   const _VariantsDemo();
 
   @override
   Widget build(BuildContext context) {
-    const examples = <(DBubbleVariant, DBubbleAlign, String)>[
-      (
-        DBubbleVariant.primary,
-        DBubbleAlign.start,
-        'This is the default primary bubble.',
-      ),
-      (
-        DBubbleVariant.primary,
-        DBubbleAlign.end,
-        'This is the secondary variant.',
-      ),
-      (
-        DBubbleVariant.muted,
-        DBubbleAlign.start,
-        'This muted bubble has lower emphasis.',
-      ),
-      (
-        DBubbleVariant.primary,
-        DBubbleAlign.end,
-        'This tint is softly derived from primary.',
-      ),
-      (
-        DBubbleVariant.primary,
-        DBubbleAlign.start,
-        'A bordered bubble for rich content.',
-      ),
-      (
-        DBubbleVariant.primary,
-        DBubbleAlign.end,
-        'Error: the command could not be run.',
-      ),
+    const examples = <(DBubbleVariant, String)>[
+      (DBubbleVariant.primary, 'This is the default primary bubble.'),
+      (DBubbleVariant.muted, 'This muted bubble has lower emphasis.'),
     ];
     return _Frame(
       child: Column(
@@ -319,7 +280,7 @@ class _VariantsDemo extends StatelessWidget {
           for (final example in examples)
             DBubble(
               variant: example.$1,
-              children: [DBubbleContent(child: Text(example.$3))],
+              children: [DBubbleContent(child: Text(example.$2))],
             ),
           const DBubble(
             variant: DBubbleVariant.ghost,
@@ -364,8 +325,12 @@ class _AlignmentDemo extends StatelessWidget {
         ),
         DBubbleGroup(
           children: [
-            DBubble(children: [DBubbleContent(child: Text('You tell me!'))]),
             DBubble(
+              align: DBubbleAlign.end,
+              children: [DBubbleContent(child: Text('You tell me!'))],
+            ),
+            DBubble(
+              align: DBubbleAlign.end,
               children: [
                 DBubbleContent(
                   child: Text('It worked yesterday. You broke it!'),
@@ -373,6 +338,7 @@ class _AlignmentDemo extends StatelessWidget {
               ],
             ),
             DBubble(
+              align: DBubbleAlign.end,
               children: [
                 DBubbleContent(child: Text('Find the bug and fix it.')),
                 DBubbleReactions(
@@ -388,6 +354,7 @@ class _AlignmentDemo extends StatelessWidget {
           textDirection: TextDirection.rtl,
           child: DBubble(
             variant: DBubbleVariant.primary,
+            align: DBubbleAlign.end,
             children: [
               DBubbleContent(
                 child: Text('تنعكس محاذاة النهاية مع اتجاه القراءة.'),
@@ -434,6 +401,7 @@ class _ActionsDemoState extends State<_ActionsDemo> {
             ])
               DBubble(
                 variant: DBubbleVariant.primary,
+                align: DBubbleAlign.end,
                 children: [
                   DBubbleContent(
                     action: DBubbleContentAction.button,
@@ -444,6 +412,7 @@ class _ActionsDemoState extends State<_ActionsDemo> {
               ),
             DBubble(
               variant: DBubbleVariant.primary,
+              align: DBubbleAlign.end,
               children: [
                 DBubbleContent(
                   action: DBubbleContentAction.link,
@@ -454,51 +423,14 @@ class _ActionsDemoState extends State<_ActionsDemo> {
             ),
           ],
         ),
-        DBubbleGroup(
+        const DBubble(
+          variant: DBubbleVariant.muted,
           children: [
-            DBubble(
-              variant: DBubbleVariant.primary,
-              children: [
-                DBubbleContent(
-                  action: DBubbleContentAction.button,
-                  onPressed: () => choose(context, 'Selected response'),
-                  semanticLabel: 'Selected response',
-                  child: const Text('Selected response'),
-                ),
-              ],
-            ),
-            const DBubble(
-              variant: DBubbleVariant.muted,
-              children: [
-                DBubbleContent(
-                  action: DBubbleContentAction.button,
-                  onPressed: _noop,
-                  semanticLabel: 'Disabled response',
-                  child: Text('Disabled response'),
-                ),
-              ],
-            ),
-            const DBubble(
-              variant: DBubbleVariant.primary,
-              children: [
-                DBubbleContent(
-                  action: DBubbleContentAction.button,
-                  onPressed: _noop,
-                  semanticLabel: 'Send response',
-                  child: Text('Sending response'),
-                ),
-              ],
-            ),
-            DBubble(
-              variant: DBubbleVariant.primary,
-              children: [
-                DBubbleContent(
-                  action: DBubbleContentAction.button,
-                  onPressed: () => choose(context, 'Retry failed response'),
-                  semanticLabel: 'Retry failed response',
-                  child: const Text('Response failed. Retry.'),
-                ),
-              ],
+            DBubbleContent(
+              action: DBubbleContentAction.button,
+              onPressed: null,
+              semanticLabel: 'Disabled response',
+              child: Text('Disabled response'),
             ),
           ],
         ),
@@ -556,6 +488,7 @@ class _ReactionDemoState extends State<_ReactionDemo> {
       children: [
         const DBubble(
           variant: DBubbleVariant.muted,
+          align: DBubbleAlign.end,
           children: [
             DBubbleContent(
               child: Text("I don't need tests, I know my code works."),
@@ -569,6 +502,7 @@ class _ReactionDemoState extends State<_ReactionDemo> {
         ),
         const DBubble(
           variant: DBubbleVariant.primary,
+          align: DBubbleAlign.end,
           children: [
             DBubbleContent(child: Text('Tests passed on the first try.')),
             DBubbleReactions(
@@ -663,6 +597,7 @@ class _CollapsibleDemoState extends State<_CollapsibleDemo> {
         onOpenChange: (value) => setState(() => open = value),
         child: DBubble(
           variant: DBubbleVariant.muted,
+          align: DBubbleAlign.end,
           children: [
             DBubbleContent(
               child: Column(
@@ -721,6 +656,7 @@ class _TooltipDemo extends StatelessWidget {
           ],
         ),
         DBubble(
+          align: DBubbleAlign.end,
           children: [
             const DBubbleContent(
               child: Text('Yes, removed it from the registry.'),
@@ -757,6 +693,7 @@ class _PopoverDemo extends StatelessWidget {
       spacing: 16,
       children: [
         const DBubble(
+          align: DBubbleAlign.end,
           children: [DBubbleContent(child: Text('Run the build script.'))],
         ),
         DBubble(
@@ -818,6 +755,7 @@ class _EdgesDemo extends StatelessWidget {
         children: [
           DBubble(
             variant: DBubbleVariant.primary,
+            align: DBubbleAlign.end,
             children: [
               DBubbleContent(
                 child: Text(

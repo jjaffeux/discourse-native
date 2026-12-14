@@ -70,7 +70,7 @@ final messageExamples = ComponentExamples(
           'The frozen conversation composition with sender/receiver alignment, delivery metadata, a same-sender bubble group, reactions, and typing status.',
       states: const ['Start', 'End', 'Footer', 'Group', 'Status'],
       code:
-          "DMessage(\n  children: [\n    DMessageAvatar(child: DAvatar(...)),\n    DMessageContent(children: [\n      DBubble(children: [\n        DBubbleContent(child: Text('Deploying to prod real quick.')),\n      ]),\n      DMessageFooter(children: [Text('Delivered')]),\n    ]),\n  ],\n)",
+          "DMessage(\n  align: DMessageAlign.end,\n  children: [\n    DMessageAvatar(child: DAvatar(...)),\n    DMessageContent(children: [\n      DBubble(align: DBubbleAlign.end, children: [\n        DBubbleContent(child: Text(\"It's a one-line change.\")),\n      ]),\n      DMessageFooter(children: [\n        DMessageStatus(state: DMessageDeliveryState.delivered),\n      ]),\n    ]),\n  ],\n)",
       builder: (_) => const _OverviewExample(),
     ),
     StyleguideExample(
@@ -112,6 +112,12 @@ final messageExamples = ComponentExamples(
   children: [DMessageContent(children: [
     DMessageHeader(children: [Text('Olivia')]),
     DBubble(variant: DBubbleVariant.muted, children: [...]),
+  ])],
+)
+DMessage(
+  align: DMessageAlign.end,
+  children: [DMessageContent(children: [
+    DBubble(align: DBubbleAlign.end, children: [...]),
     DMessageFooter(children: [Text('Read Yesterday')]),
   ])],
 )''',
@@ -148,7 +154,7 @@ final messageExamples = ComponentExamples(
     StyleguideExample(
       title: 'Accessibility and status updates',
       description:
-          'Toggle pending, failed, deleted and complete states. Only changing status nodes are live regions; ordinary message content stays presentational.',
+          'Toggle pending, failed, deleted and complete states. Every DMessageStatus is a live region and the marker opts in; ordinary message content stays presentational.',
       states: const ['Pending', 'Failed', 'Deleted', 'Marker live status'],
       code:
           "DMarker(\n  liveRegion: true,\n  child: DMarkerContent(child: Text('Checking the logs...')),\n)\nDMessageStatus(\n  state: DMessageDeliveryState.deleted,\n)",
@@ -183,6 +189,7 @@ class _OverviewExample extends StatelessWidget {
   Widget build(BuildContext context) => const _Conversation(
     children: [
       DMessage(
+        align: DMessageAlign.end,
         children: [
           DMessageAvatar(
             child: _Avatar(label: 'ME', name: 'You'),
@@ -190,6 +197,7 @@ class _OverviewExample extends StatelessWidget {
           DMessageContent(
             children: [
               DBubble(
+                align: DBubbleAlign.end,
                 children: [
                   DBubbleContent(child: Text('Deploying to prod real quick.')),
                 ],
@@ -216,6 +224,7 @@ class _OverviewExample extends StatelessWidget {
         ],
       ),
       DMessage(
+        align: DMessageAlign.end,
         children: [
           DMessageAvatar(
             child: _Avatar(label: 'ME', name: 'You'),
@@ -223,6 +232,7 @@ class _OverviewExample extends StatelessWidget {
           DMessageContent(
             children: [
               DBubble(
+                align: DBubbleAlign.end,
                 children: [
                   DBubbleContent(child: Text("It's a one-line change.")),
                 ],
@@ -307,6 +317,7 @@ class _AvatarExample extends StatelessWidget {
         ],
       ),
       DMessage(
+        align: DMessageAlign.end,
         children: [
           DMessageAvatar(
             child: _Avatar(label: 'ME', name: 'You'),
@@ -314,6 +325,7 @@ class _AvatarExample extends StatelessWidget {
           DMessageContent(
             children: [
               DBubble(
+                align: DBubbleAlign.end,
                 children: [
                   DBubbleContent(child: Text('Can you share the exact error?')),
                 ],
@@ -434,10 +446,12 @@ class _MetadataExample extends StatelessWidget {
         ],
       ),
       DMessage(
+        align: DMessageAlign.end,
         children: [
           DMessageContent(
             children: [
               DBubble(
+                align: DBubbleAlign.end,
                 children: [
                   DBubbleContent(
                     child: Text(
@@ -519,10 +533,12 @@ class _ActionsExampleState extends State<_ActionsExample> {
         ],
       ),
       DMessage(
+        align: DMessageAlign.end,
         children: [
           DMessageContent(
             children: [
               const DBubble(
+                align: DBubbleAlign.end,
                 children: [
                   DBubbleContent(
                     child: Text('Okay, drop me a link. Taking a look...'),
@@ -577,6 +593,7 @@ class _AttachmentExampleState extends State<_AttachmentExample> {
     gap: 32,
     children: [
       DMessage(
+        align: DMessageAlign.end,
         children: [
           DMessageContent(
             children: [
@@ -603,6 +620,7 @@ class _AttachmentExampleState extends State<_AttachmentExample> {
                 ],
               ),
               const DBubble(
+                align: DBubbleAlign.end,
                 children: [
                   DBubbleContent(
                     child: Text(
@@ -656,10 +674,12 @@ class _AttachmentExampleState extends State<_AttachmentExample> {
         ],
       ),
       const DMessage(
+        align: DMessageAlign.end,
         children: [
           DMessageContent(
             children: [
               DBubble(
+                align: DBubbleAlign.end,
                 children: [DBubbleContent(child: Text('Thanks. Looks good.'))],
               ),
             ],
@@ -687,10 +707,12 @@ class _StatusExampleState extends State<_StatusExample> {
   Widget build(BuildContext context) => _Conversation(
     children: [
       DMessage(
+        align: DMessageAlign.end,
         children: [
           DMessageContent(
             children: [
               const DBubble(
+                align: DBubbleAlign.end,
                 children: [
                   DBubbleContent(child: Text('Publish the release notes.')),
                 ],

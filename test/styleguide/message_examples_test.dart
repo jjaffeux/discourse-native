@@ -46,6 +46,117 @@ void main() {
     }
   });
 
+  testWidgets('sender messages put the avatar and bubble at the end', (
+    tester,
+  ) async {
+    for (final (title, sent) in [
+      (
+        'Overview and composition',
+        ['Deploying to prod real quick.', "It's a one-line change."],
+      ),
+      ('Avatar alignment', ['Can you share the exact error?']),
+    ]) {
+      final example = messageExamples.examples.singleWhere(
+        (value) => value.title == title,
+      );
+      await tester.pumpWidget(host(example.builder));
+      for (final text in sent) {
+        final message = find.ancestor(
+          of: find.text(text),
+          matching: find.byType(DMessage),
+        );
+        final avatar = find.descendant(
+          of: message,
+          matching: find.byType(DAvatar),
+        );
+        Rect rectOf(Type type) => tester.getRect(
+          find.ancestor(of: find.text(text), matching: find.byType(type)).first,
+        );
+        expect(
+          tester.getRect(avatar).right,
+          moreOrLessEquals(tester.getRect(message).right),
+          reason: text,
+        );
+        expect(
+          rectOf(DBubbleContent).right,
+          moreOrLessEquals(rectOf(DBubble).right),
+          reason: text,
+        );
+      }
+    }
+  });
+
+  testWidgets('footer metadata follows an end-aligned message', (tester) async {
+    final example = messageExamples.examples.singleWhere(
+      (value) => value.title == 'Header and footer',
+    );
+    await tester.pumpWidget(host(example.builder));
+    final footer = tester.getRect(find.text('Read Yesterday'));
+    final message = tester.getRect(
+      find.ancestor(
+        of: find.text('Read Yesterday'),
+        matching: find.byType(DMessage),
+      ),
+    );
+
+    expect(message.right - footer.right, lessThan(footer.left - message.left));
+  });
+
+  testWidgets('sender messages without avatars keep every part at the end', (
+    tester,
+  ) async {
+    Future<void> show(String title) => tester.pumpWidget(
+      host(
+        messageExamples.examples
+            .singleWhere((value) => value.title == title)
+            .builder,
+      ),
+    );
+    Rect messageAround(Finder part) => tester.getRect(
+      find.ancestor(of: part, matching: find.byType(DMessage)).first,
+    );
+    void expectBubbleAtEnd(String text) {
+      final surface = find
+          .ancestor(of: find.text(text), matching: find.byType(DBubbleContent))
+          .first;
+      expect(
+        tester.getRect(surface).right,
+        moreOrLessEquals(messageAround(surface).right),
+        reason: text,
+      );
+    }
+
+    void expectStatusAtEnd(String label) {
+      final status = find.text(label);
+      final rect = tester.getRect(status);
+      final message = messageAround(status);
+      expect(
+        message.right - rect.right,
+        lessThan(rect.left - message.left),
+        reason: label,
+      );
+    }
+
+    await show('Actions and delivery states');
+    expectBubbleAtEnd('Okay, drop me a link. Taking a look...');
+    expectStatusAtEnd('Failed to send');
+
+    await show('Attachments');
+    expectBubbleAtEnd(
+      "Here's the image. Can you add it to the PDF? Use it for the cover page.",
+    );
+    expectBubbleAtEnd('Thanks. Looks good.');
+    final image = find.byType(DAttachment).first;
+    expect(
+      tester.getRect(image).right,
+      moreOrLessEquals(messageAround(image).right),
+    );
+
+    await show('Accessibility and status updates');
+    expectBubbleAtEnd('Publish the release notes.');
+    expectStatusAtEnd('Sending');
+  });
+
   testWidgets('actions expose independent labels and update local state', (
     tester,
   ) async {

@@ -45,6 +45,108 @@ void main() {
       );
     }
   });
+  testWidgets('RTL and reference badges sit on an uncovered avatar corner', (
+    tester,
+  ) async {
+    for (final (title, badged) in [('RTL', 0), ('Reference demo', 1)]) {
+      final example = avatarExamples.examples.singleWhere(
+        (e) => e.title == title,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(body: Builder(builder: example.builder)),
+        ),
+      );
+      final avatars = find.byType(DAvatar);
+      final badge = find.byType(DAvatarBadge);
+      expect(badge, findsOneWidget, reason: title);
+      expect(
+        tester.getBottomRight(badge),
+        tester.getBottomRight(avatars.at(badged)),
+        reason: title,
+      );
+      expect(
+        tester.getRect(avatars.at(badged + 1)).overlaps(tester.getRect(badge)),
+        isFalse,
+        reason: title,
+      );
+    }
+  });
+  testWidgets('image examples show the local checker artwork', (tester) async {
+    for (final (title, images) in [
+      ('Basic and composition', 1),
+      ('Sizes', 3),
+      ('Reference demo', 5),
+    ]) {
+      final example = avatarExamples.examples.singleWhere(
+        (e) => e.title == title,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(body: Builder(builder: example.builder)),
+        ),
+      );
+      await tester.runAsync(
+        () => precacheImage(
+          avatarExampleImage,
+          tester.element(find.byType(DAvatar).first),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(RawImage), findsNWidgets(images), reason: title);
+    }
+  });
+  testWidgets('image states report ready, absent and failed images', (
+    tester,
+  ) async {
+    imageCache
+      ..clear()
+      ..clearLiveImages();
+    final example = avatarExamples.examples.singleWhere(
+      (e) => e.title == 'Image loading and error',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(body: Builder(builder: example.builder)),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Image: loading'), findsOneWidget);
+    await tester.runAsync(
+      () => precacheImage(
+        avatarExampleImage,
+        tester.element(find.byType(DAvatar)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Image: ready'), findsOneWidget);
+    expect(find.byType(RawImage), findsOneWidget);
+
+    await tester.tap(find.text('No image'));
+    await tester.pump();
+    expect(find.text('Image: absent'), findsOneWidget);
+    expect(find.text('CN'), findsOneWidget);
+
+    await tester.tap(find.text('Broken image'));
+    await tester.pump();
+    for (
+      var i = 0;
+      i < 20 && find.text('Image: error').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(find.text('Image: error'), findsOneWidget);
+    expect(find.text('CN'), findsOneWidget);
+    expect(find.byType(RawImage), findsNothing);
+  });
   testWidgets('touch group actions keep separate visible targets', (
     tester,
   ) async {
