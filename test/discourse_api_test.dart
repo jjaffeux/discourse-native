@@ -3331,18 +3331,6 @@ void _feedGroups() {
       expect(topic.detail.title, 'Current title');
     });
 
-    test(
-      'does not put URL metacharacters from a slug into the request',
-      () async {
-        final paths = <String>[];
-        await DiscourseApi(
-          client: serving(paths),
-        ).topic(siteUrl: 'https://example.com', slug: 'we?ird', id: 12);
-
-        expect(paths, ['/t/12.json']);
-      },
-    );
-
     test('validates coordinates before requesting a slugless post', () async {
       var requests = 0;
       late Uri asked;

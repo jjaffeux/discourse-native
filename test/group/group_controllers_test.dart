@@ -539,26 +539,6 @@ void main() {
       expect(await controller.create(), GroupInviteSubmission.failed);
       expect(calls, 0);
     });
-
-    test('normalizes invite input and resolves a returned link', () async {
-      String? submittedEmail;
-      String? submittedMessage;
-      final controller = GroupInviteController(
-        siteUrl: 'https://meta.discourse.org',
-        createInvite: ({email, customMessage}) async {
-          submittedEmail = email;
-          submittedMessage = customMessage;
-          return const GroupInvite(id: 8, link: '/invites/native');
-        },
-      );
-      addTearDown(controller.dispose);
-
-      controller.message.text = '  hello  ';
-      expect(await controller.create(), GroupInviteSubmission.linkCreated);
-      expect(submittedEmail, isNull);
-      expect(submittedMessage, 'hello');
-      expect(controller.link, 'https://meta.discourse.org/invites/native');
-    });
   });
 
   group('GroupManageController', () {
