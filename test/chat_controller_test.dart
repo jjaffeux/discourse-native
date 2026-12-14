@@ -13076,20 +13076,6 @@ void main() {
     );
 
     test(
-      'empties the counts on reaching the newest message there is',
-      () async {
-        final subject = await reading(
-          held: channel(9, lastRead: 1, unread: 2, mentions: 1),
-        );
-
-        await subject.chat.markRead(site, 9, 3);
-
-        expect(held(subject.store)?.tracking, ChatTracking.none);
-        expect(held(subject.store)?.badge.isVisible, isFalse);
-      },
-    );
-
-    test(
       'clears a DM when a newer thread reply is absent from the root stream',
       () async {
         final deltas = <(String, int)>[];

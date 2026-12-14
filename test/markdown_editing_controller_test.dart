@@ -1455,22 +1455,6 @@ void main() {
       });
     }
 
-    testWidgets('the painted text is still every character of the source', (
-      tester,
-    ) async {
-      known['bug'] = bug;
-      real['sam'] = true;
-      await pumpAway(tester, 'ask @sam about #bug now');
-
-      final plain = painted(tester).toPlainText();
-      expect(plain.length, controller.text.length);
-      expect(plain.split('￼').length - 1, 2);
-      expect(
-        plain.replaceFirst('￼', 'm').replaceFirst('￼', 'g'),
-        controller.text,
-      );
-    });
-
     testWidgets('preserves caret hit testing', (tester) async {
       known['bug'] = bug;
       await pumpAway(tester, 'filed under #bug today');

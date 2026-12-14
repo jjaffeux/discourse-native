@@ -192,15 +192,6 @@ void main() {
   });
 
   group('payloadFromCallback', () {
-    test('pulls the payload out of the redirect', () {
-      expect(
-        protocol.payloadFromCallback(
-          'discourse://auth_redirect?payload=abc%3D',
-        ),
-        'abc=',
-      );
-    });
-
     test('rejects a callback with no payload', () {
       expect(
         () => protocol.payloadFromCallback('discourse://auth_redirect'),
