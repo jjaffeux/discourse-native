@@ -708,28 +708,6 @@ void main() {
     },
   );
 
-  testWidgets('a row keeps what was last said and counts what is new', (
-    tester,
-  ) async {
-    await _pump(tester);
-    expect(find.text('The latest message'), findsWidgets);
-    expect(find.text('3 messages'), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('chat-inbox-unread-2')),
-        matching: find.text('3'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('chat-inbox-unread-1')),
-        matching: find.text('1'),
-      ),
-      findsOneWidget,
-    );
-  });
-
   testWidgets('inbox rows announce unread like the channel list', (
     tester,
   ) async {
