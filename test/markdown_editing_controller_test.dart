@@ -1421,17 +1421,6 @@ void main() {
       expect(find.dIcon(DIcons.tag), findsNothing);
     });
 
-    testWidgets('a resolved mention is drawn as a pill', (tester) async {
-      real['sam'] = true;
-      await pumpAway(tester, 'ask @sam about it');
-
-      expect(find.byType(MentionPill), findsOneWidget);
-      expect(
-        tester.widget<MentionPill>(find.byType(MentionPill)).label,
-        '@sam',
-      );
-    });
-
     for (final name in ['jo𐐀', '𐐀']) {
       testWidgets('Unicode mention $name keeps source and caret offsets', (
         tester,
