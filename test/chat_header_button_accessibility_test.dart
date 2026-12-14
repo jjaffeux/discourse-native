@@ -334,7 +334,13 @@ void main() {
       );
       expect(tester.takeException(), isNull);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
 
+  // Mobile has no header shortcut, so fullscreen takes the same path as always.
+  for (final mode in [
+    ChatSeparateSidebarMode.never,
+    ChatSeparateSidebarMode.always,
+  ]) {
     testWidgets(
       'mobile omits the chat shortcut before and after opening chat with ${mode.wireName} sidebar mode',
       (tester) async {

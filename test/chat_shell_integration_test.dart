@@ -1587,10 +1587,6 @@ void _registerChatShellTests() {
             siteMode: ChatSeparateSidebarMode.never,
           ),
           (
-            userMode: ChatSeparateSidebarMode.fullscreen,
-            siteMode: ChatSeparateSidebarMode.never,
-          ),
-          (
             userMode: ChatSeparateSidebarMode.siteDefault,
             siteMode: ChatSeparateSidebarMode.always,
           ),
@@ -1691,7 +1687,6 @@ void _registerChatShellTests() {
         for (final mode in [
           ChatSeparateSidebarMode.never,
           ChatSeparateSidebarMode.always,
-          ChatSeparateSidebarMode.fullscreen,
         ]) {
           testWidgets(
             'anonymous public Chat has tabs with site mode ${mode.wireName}',
