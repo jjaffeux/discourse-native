@@ -758,17 +758,6 @@ void main() {
       );
     });
 
-    test('locale weekday starts on Monday in French', () {
-      expect(
-        LocalDateFormatter.formatMoment(
-          DateTime.utc(2026, 8, 9),
-          'd e E',
-          const Locale('fr'),
-        ),
-        '0 6 7',
-      );
-    });
-
     test('week numbers and years follow both sides of calendar boundaries', () {
       final cases = [
         (

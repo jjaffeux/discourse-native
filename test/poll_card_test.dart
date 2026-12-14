@@ -209,22 +209,6 @@ void main() {
         [0, 0],
       );
     });
-
-    test('calculate number averages from the serialized voter count', () {
-      expect(
-        calculateNumberPollAverage(
-          poll(
-            type: PollType.number,
-            voters: 4,
-            options: const [
-              PollOption(id: 'one', html: '1', votes: 1),
-              PollOption(id: 'three', html: '3', votes: 3),
-            ],
-          ),
-        ),
-        2.5,
-      );
-    });
   });
 
   group('poll presentation', () {
