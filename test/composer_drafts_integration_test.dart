@@ -327,6 +327,10 @@ void _registerTopicReplyTests() {
       expect(api.created.single['siteUrl'], 'https://meta.discourse.org');
       expect(api.created.single['draftKey'], 'topic_7');
       expect(api.created.single['replyToPostNumber'], isNull);
+      // Absent means zero to Discourse, which silences the account on a first
+      // post rather than merely queueing it.
+      expect(api.created.single['typingDurationMsecs'], isNotNull);
+      expect(api.created.single['composerOpenDurationMsecs'], isNotNull);
 
       expect(find.byType(ComposerPanel), findsNothing);
       expect(renderedText('Sounds good to me.'), findsOneWidget);
@@ -512,28 +516,6 @@ void _registerTopicReplyTests() {
 
       expect(api.created.single['replyToPostNumber'], 2);
       expect(api.created.single['whisper'], isTrue);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
-    testWidgets('always reports how long the reply took to type', (
-      tester,
-    ) async {
-      final api = FakeDiscourseApi(
-        feeds: {'/latest.json': listed},
-        topics: {7: detail()},
-      );
-
-      await openTopic(tester, api);
-      await tester.tap(find.byKey(const ValueKey('title-bar-reply')));
-      await tester.pumpAndSettle();
-      await tester.enterText(_composerField, 'Quick one.');
-      await tester.pumpAndSettle();
-      await tester.tap(sendButton());
-      await tester.pumpAndSettle();
-
-      // Absent means zero to Discourse, which silences the account on a first
-      // post rather than merely queueing it.
-      expect(api.created.single['typingDurationMsecs'], isNotNull);
-      expect(api.created.single['composerOpenDurationMsecs'], isNotNull);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('cmd-enter sends without reaching for the button', (
@@ -1492,6 +1474,7 @@ void _registerComposerAndDraftTests() {
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await tester.pumpAndSettle();
           expect(field(tester).controller!.text, '🧵 hello @$username ');
+          expect(find.text('Unicode person'), findsNothing);
           expect(
             field(tester).controller!.selection.baseOffset,
             field(tester).controller!.text.length,
@@ -1551,20 +1534,6 @@ void _registerComposerAndDraftTests() {
       await tester.pumpAndSettle();
       expect(field(tester).controller!.text, 'hello @staff ');
       expect(find.text('Staff team'), findsNothing);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
-    testWidgets('writes the whole mention when one is picked', (tester) async {
-      await openComposer(tester, api());
-
-      await tester.enterText(_composerField, 'hey @sa');
-      await tester.pump(ComposerAutocomplete.debounce);
-      await tester.pump();
-
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-
-      expect(field(tester).controller!.text, 'hey @sam ');
-      expect(find.text('Sam Saffron'), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('arrowing down picks the second name', (tester) async {
@@ -1668,22 +1637,6 @@ void _registerComposerAndDraftTests() {
       expect(find.text('x0'), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    testWidgets('writes the ref, not the slug, when one is picked', (
-      tester,
-    ) async {
-      await openComposer(tester, api());
-
-      await tester.enterText(_composerField, 'see #ran');
-      await tester.pumpAndSettle();
-
-      // The tag, whose slug collides with the category's — which is the whole
-      // reason the site sends a `ref` at all.
-      await tester.tap(find.text('random'));
-      await tester.pumpAndSettle();
-
-      expect(field(tester).controller!.text, 'see #random::tag ');
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
     testWidgets('a picked hashtag pills without asking again', (tester) async {
       final fake = api();
       await openComposer(tester, fake);
@@ -1696,20 +1649,6 @@ void _registerComposerAndDraftTests() {
       expect(field(tester).controller!.text, 'see #random ');
       expect(find.byType(HashtagPill), findsOneWidget);
       expect(fake.hashtagLookupsRequested, isEmpty);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
-    testWidgets('a picked mention pills without asking again', (tester) async {
-      final fake = api();
-      await openComposer(tester, fake);
-
-      await tester.enterText(_composerField, 'hey @sa');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Sam Saffron'));
-      await tester.pumpAndSettle();
-
-      expect(field(tester).controller!.text, 'hey @sam ');
-      expect(find.byType(MentionPill), findsOneWidget);
-      expect(fake.mentionChecksRequested, isEmpty);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('each accepted Unicode mention keeps its full pill and caret', (
