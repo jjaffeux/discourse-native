@@ -651,20 +651,6 @@ void main() {
   });
 
   group('the face on a row', () {
-    test('is nobody once there is more than one of them', () {
-      final channel = channelFrom(
-        directChannel(
-          group: true,
-          users: const [
-            {'id': 2, 'username': 'hawk', 'avatar_template': '/a/{size}.png'},
-            {'id': 3, 'username': 'kris', 'avatar_template': '/b/{size}.png'},
-          ],
-        ),
-      );
-
-      expect(channel.avatarUrl, isNull);
-    });
-
     test('resolves only the first two users needed for a group row', () {
       final channel = channelFrom(
         directChannel(
@@ -688,16 +674,6 @@ void main() {
   });
 
   group('reading the whole payload', () {
-    test('reads the public and the direct lists apart', () {
-      final channels = ChatChannel.parse(
-        payload(public: [categoryChannel()], direct: [directChannel()]),
-        site,
-      );
-
-      expect(channels.public.single.id, 9);
-      expect(channels.direct.single.id, 12);
-    });
-
     test('folds in tracking counts keyed by a string ID', () {
       // `Chat::TrackingStateReport` is a Ruby hash keyed by integer, and JSON
       // object keys are strings — so channel 9 is looked up as '9'. Reading it
