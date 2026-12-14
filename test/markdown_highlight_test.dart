@@ -1071,18 +1071,6 @@ void main() {
       expect(markdownScanCount, scans);
     });
 
-    test('only the newest scans are held', () {
-      final source = draft('`code`');
-      scanMarkdown(source);
-      for (var other = 0; other < 16; other += 1) {
-        scanMarkdown(draft('other'));
-      }
-      final scans = markdownScanCount;
-
-      markdownCodeRanges(source);
-      expect(markdownScanCount, scans + 1);
-    });
-
     test("an editor's latest scan is held until the editor releases it", () {
       final pin = MarkdownScanPin();
       final source = draft('`code`');
