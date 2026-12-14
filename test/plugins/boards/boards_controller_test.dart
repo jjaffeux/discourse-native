@@ -920,11 +920,6 @@ void main() {
     ]);
     expect(memberships.values.map((value) => value.cardId), [10, 11]);
   });
-  test('record permissions fail closed and archives are read-only', () {
-    expect(BoardSnapshot.decode({'id': 1})!.canWrite, isFalse);
-    final json = boardFixtureJson(archived: true);
-    expect(BoardSnapshot.decode(json['board'])!.canWrite, isFalse);
-  });
   test(
     'subfolder board and card links use numeric identity; configure stays web',
     () async {

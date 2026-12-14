@@ -145,7 +145,8 @@ void main() {
     expect(column.cards.map((card) => card.id), [1]);
   });
 
-  test('archived boards are neither writable nor manageable', () {
+  test('missing permissions fail closed and archived boards are read-only', () {
+    expect(BoardSnapshot.decode({'id': 1})!.canWrite, isFalse);
     final board = BoardSnapshot.decode({
       'id': 1,
       'can_write': true,
