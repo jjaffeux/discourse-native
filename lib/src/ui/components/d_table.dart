@@ -89,8 +89,6 @@ class DTable extends StatefulWidget {
   State<DTable> createState() => _DTableState();
 }
 
-/// Everything a virtualized row's frame reads besides the row itself.
-@immutable
 /// A list that lays out again whenever its row count changes. A list otherwise
 /// lays out only when a child's render object reports a change, and a held row
 /// reports none, so rows added beyond the cache extent would leave the scroll
@@ -142,6 +140,8 @@ class _RenderRowCountSliver extends RenderProxySliver {
   }
 }
 
+/// Everything a virtualized row's frame reads besides the row itself.
+@immutable
 class _VirtualizedRowLayout {
   _VirtualizedRowLayout(DTable table, this.border)
     : widths = [

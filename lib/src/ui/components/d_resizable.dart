@@ -47,8 +47,8 @@ class DResizablePanel extends StatelessWidget {
 }
 
 /// Bounded horizontal/vertical layout. Constraints that cannot fit are retained:
-/// excess minimum space is clipped; excess maximum space is left empty. Hosts
-/// should switch responsive modes before reaching infeasible constraints.
+/// excess minimum space is clipped. Hosts should switch responsive modes before
+/// reaching infeasible constraints.
 /// [layout] is controlled: callbacks propose pixels, the parent supplies sizes.
 /// Without it, the group owns sizes. Persistence belongs in the caller.
 class DResizablePanelGroup extends StatefulWidget {

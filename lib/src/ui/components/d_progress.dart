@@ -93,7 +93,7 @@ class _ProgressScope extends InheritedWidget {
 }
 
 /// Rounded muted track. Thin application loading strips can override [height].
-/// Give progress finite horizontal constraints (or an explicit [width]).
+/// Give progress finite horizontal constraints.
 class DProgressTrack extends StatelessWidget {
   const DProgressTrack({super.key, this.height = 4})
     : assert(height >= 0 && height < double.infinity);

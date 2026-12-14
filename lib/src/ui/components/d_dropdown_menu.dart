@@ -214,8 +214,9 @@ class DDropdownMenuTrigger extends StatelessWidget {
       DPopoverTrigger(focusNode: focusNode, builder: builder);
 }
 
-/// The menu popup. Geometry follows base-nova: 128px minimum width, 4px
-/// internal padding, the theme’s control radius, a 1px translucent ring, and 4px offset.
+/// The menu popup: a 160px default width (128px minimum when [width] is
+/// null), 6px internal padding, the popover radius, a 0.5px outline ring, and
+/// a 6px offset.
 class DDropdownMenuContent extends StatefulWidget {
   const DDropdownMenuContent({
     super.key,

@@ -291,14 +291,13 @@ class DMobileDockSaying {
 /// The last regular column keeps the most recently visited unpinned place.
 /// Opening the panel restores the saved ordering for drag and drop.
 ///
-/// Pulled up, pressed on the page added to it, or asked by a screen reader's
-/// "More places" or the keyboard's Arrow Up from any of its places, the bar
-/// grows into a panel of the places past its columns,
-/// [DMobileDockPanelGeometry] tall, risen from the screen's foot over the
-/// whole app and dimming what is under it.
+/// Pulled up, or asked by a screen reader's "More places" or the keyboard's
+/// Arrow Up from any of its places, the bar grows into a panel of the places
+/// past its columns, [DMobileDockPanelGeometry] tall, risen from the screen's
+/// foot over the whole app and dimming what is under it.
 /// The bar rides the panel's top edge up to be its head, its places named
-/// again and becoming tiles like the panel's, the added page easing away and
-/// the action moving over to the last column as a place in the accent. It
+/// again and becoming tiles like the panel's, and the action becoming a place
+/// in the accent. It
 /// settles open or closed on a spring, and a place in the head, a tile in
 /// the panel or the panel's grabber closes it. The panel paints above the
 /// app's chrome as a sheet does, and below the sheets and menus opened after
@@ -1242,8 +1241,7 @@ class _DMobileDockState extends State<DMobileDock>
   }
 
   /// What had the focus takes it back. Nothing in particular had it, or it
-  /// has gone since, and the page added to the bar takes it, which opened
-  /// the panel, or else the bar's first place.
+  /// has gone since, and the bar's first place takes it.
   void _giveFocusBack() {
     final before = _focusBefore;
     _focusBefore = null;
@@ -1410,8 +1408,8 @@ class _DMobileDockState extends State<DMobileDock>
   /// What a screen reader, which can neither pull nor press and hold, does
   /// with a place besides pressing it. Any place of a closed bar that can
   /// grow grows it. Out, the place at [index] among [DMobileDock.places]
-  /// moves a slot earlier or later, told at once; notifications and the
-  /// page added, given none, never move.
+  /// moves a slot earlier or later, told at once; notifications, given
+  /// none, never move.
   Map<CustomSemanticsAction, VoidCallback>? _readerActions(
     BuildContext context, {
     int? index,
@@ -2101,9 +2099,9 @@ class _DMobileDockState extends State<DMobileDock>
     );
   }
 
-  /// The bar: its row of places, the current page past the columns added
-  /// after them, notifications, and the action at the end, on the surface
-  /// that folds to a circle. Grown, the row is the panel's head.
+  /// The bar: its row of places, notifications, and the action at the end,
+  /// on the surface that folds to a circle. Grown, the row is the panel's
+  /// head.
   Widget _bar(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final geometry = widget.geometry;
@@ -2274,9 +2272,8 @@ class _DMobileDockState extends State<DMobileDock>
       // Every column carries its own mark, grown in from nothing when its
       // place becomes current and gone the same way, so a move from one
       // place to another is one mark shrinking as the other grows: over
-      // the current place, over the page added for it, and over
-      // notifications while its menu is open. Grown, the lit tile says it
-      // instead.
+      // the current place, and over notifications while its menu is open.
+      // Grown, the lit tile says it instead.
       final markSlots = [...placeSlots, ?fixedSlot];
       final marked = {
         for (final (index, entry) in shown.indexed)

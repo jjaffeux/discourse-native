@@ -10,10 +10,10 @@ import '../foundation/control_style.dart';
 
 /// A keyboard hint, with no tap target, focus node, or shortcut binding.
 ///
-/// Text uses the host's sans-serif family and the reference's 12/16 metrics,
-/// with intrinsic height and the inherited text scaler. Icons inherit the
-/// reference 12px size and foreground independently of [style]. Symbols have
-/// spoken defaults; override [semanticLabel] for localization or a longer
+/// Text uses the host's sans-serif family at 12px with the caption line
+/// height, with intrinsic height and the inherited text scaler. Icons inherit
+/// the reference 12px size and the keycap foreground. Symbols have spoken
+/// defaults; override [semanticLabel] for localization or a longer
 /// explanation. Compose custom icons with [DKbd.child], keeping the
 /// surrounding control as the action owner.
 class DKbd extends StatelessWidget {

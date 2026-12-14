@@ -221,10 +221,9 @@ class DItem extends StatefulWidget {
   /// Leading-accent selection uses an accent tint and a directional 3px edge,
   /// with a fainter accent tint on hover. Combine with fullWidth for flush rows.
   /// Outline selection keeps the normal surface and paints a 2px accent border
-  /// without moving the content, with a subtle neutral fill on hover. Neutral
-  /// selection uses a subtle surface tint and no accent border. Strong neutral
-  /// selection uses the same treatment at menu-selected emphasis (13%). Both
-  /// retain keyboard focus styling.
+  /// without moving the content, with a subtle neutral fill on hover. Strong
+  /// neutral selection uses a neutral surface tint at menu-selected emphasis
+  /// (13%) and no accent border, and retains keyboard focus styling.
   final DItemSelectionStyle selectionStyle;
 
   /// How far the item gives under a press. Most lists stay still; a settings
@@ -1134,8 +1133,8 @@ class DItemSeparator extends StatelessWidget {
   );
 }
 
-/// Avatar/default preserve child dimensions. Image clips at 40/32/24px;
-/// supply a cover-fitting image. Icon supplies the reference 16px IconTheme.
+/// Standard and avatar media preserve child dimensions. Icon supplies the
+/// reference 16px IconTheme.
 class DItemMedia extends StatelessWidget {
   const DItemMedia({
     super.key,

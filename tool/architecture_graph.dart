@@ -10,10 +10,10 @@ import 'dart:math' as math;
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 
-/// Declared imports and exports between libraries, with parts folded into the
-/// library that owns them, because Dart compiles those as one unit.
 const _shellController = 'lib/src/shell/shell_controller.dart';
 
+/// Declared imports and exports between libraries, with parts folded into the
+/// library that owns them, because Dart compiles those as one unit.
 final class LibraryGraph {
   LibraryGraph._(this.edges, this.widgetLibraries);
 

@@ -448,8 +448,7 @@ class _RevisionDiffView extends StatefulWidget {
 }
 
 /// The diff HTML is parsed once per revision, not per build: a view-mode
-/// toggle, a hidden-revision toggle or a theme change must not re-parse a
-/// large edit.
+/// toggle or a theme change must not re-parse a large edit.
 class _RevisionDiffViewState extends State<_RevisionDiffView> {
   String? _fragmentsSource;
   ({String previous, String current})? _fragments;

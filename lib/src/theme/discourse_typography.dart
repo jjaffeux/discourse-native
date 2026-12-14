@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 /// The shared desktop/mobile type system from the local design reference.
-/// See docs/design/reference-rules.md for measured roles and native adaptations.
 /// Choose a semantic [TextTheme] role in widgets: bodyMedium for interface
 /// text, labelLarge for controls, bodyLarge for reading, bodySmall/labelSmall
 /// for metadata, titleSmall for row titles, titleMedium for section titles,

@@ -117,8 +117,8 @@ class DScrollViewport extends StatelessWidget {
   );
 }
 
-/// The 10px intersection of two overflowing scrollbars. Transparent by
-/// default, as in base-nova; a caller can color it to match an opaque surface.
+/// The 10px intersection of two overflowing scrollbars. Transparent, as in
+/// base-nova.
 class DScrollCorner extends StatelessWidget {
   const DScrollCorner({super.key});
 

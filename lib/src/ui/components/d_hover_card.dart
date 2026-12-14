@@ -47,10 +47,12 @@ class DHoverCardTriggerState {
   final FocusNode focusNode;
 }
 
-/// Imperatively controls one mounted [DHoverCard].
+/// Reports whether one mounted [DHoverCard] is open, and notifies listeners
+/// when that card opens or closes.
 ///
-/// Calls while detached are intentionally ignored. The caller disposes a
-/// borrowed controller; [DHoverCard] only disposes its internal controller.
+/// [isOpen] is false while detached. Attaching and detaching do not notify.
+/// The caller disposes a borrowed controller; [DHoverCard] only disposes its
+/// internal controller.
 class DHoverCardController extends ChangeNotifier {
   _DHoverCardState? _owner;
   bool _disposed = false;
@@ -146,9 +148,7 @@ class DHoverCardGroupItem<T> {
 /// payload and anchor are selected immediately instead of waiting for its
 /// opening delay. This is the Flutter composition counterpart to Base UI's
 /// same-root multiple-trigger and payload API. Detached triggers remain out of
-/// scope: Flutter callers can keep the root near an arbitrary trigger layout,
-/// while [DHoverCardController] provides detached imperative open/close for a
-/// single trigger.
+/// scope: Flutter callers can keep the root near an arbitrary trigger layout.
 class DHoverCardGroup<T> extends StatefulWidget {
   const DHoverCardGroup({
     super.key,

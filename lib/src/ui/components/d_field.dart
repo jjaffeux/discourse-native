@@ -295,9 +295,10 @@ class DFieldControl extends StatelessWidget {
 /// It adds no tab stop. The caller owns and disposes [focusNode].
 ///
 /// The choice constructor wraps a DField in the outlined reference surface.
-/// Pass selection and enabled state from the control owner. Its descendant
-/// control remains the keyboard/semantics owner; onPressed activates the card's
-/// otherwise empty area. Do not place unrelated interactive links in a card.
+/// Pass selection from the control owner; enabled state comes from the
+/// enclosing DField or DFieldSet. Its descendant control remains the
+/// keyboard/semantics owner; onPressed activates the card's otherwise empty
+/// area. Do not place unrelated interactive links in a card.
 class DFieldLabel extends StatefulWidget {
   const DFieldLabel({
     super.key,
@@ -481,8 +482,8 @@ class DFieldDescription extends StatelessWidget {
   );
 }
 
-/// Decorative line with optional readable content. FieldGroup accounts for the
-/// source's -8px vertical margins. Text grows beyond 20px when necessary.
+/// A decorative line centered in a 20px-tall box. FieldGroup accounts for the
+/// source's -8px vertical margins.
 class DFieldSeparator extends StatelessWidget {
   const DFieldSeparator({super.key});
 

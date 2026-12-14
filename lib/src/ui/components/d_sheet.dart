@@ -2880,7 +2880,9 @@ class DSheetContent extends StatelessWidget {
 
   /// The surface fill override.
   ///
-  /// Defaults to opaque [DTokens.background] for full-height sheets and
+  /// Defaults to [DTokens.panelBackground] for pages and menus, thinned by
+  /// [DFrost.menu] for a menu that does not extend behind the keyboard;
+  /// opaque [DTokens.background] for other full-height sheets; and
   /// [DTokens.surface] otherwise.
   final Color? backgroundColor;
 

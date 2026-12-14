@@ -84,9 +84,7 @@ abstract interface class _DMessageScrollerBinding {
 /// Imperative commands and externally observable state for one viewport.
 ///
 /// The controller may be supplied to [DMessageScrollerProvider]. Borrowed
-/// controllers are never disposed by the component. A command targeting an id
-/// before the first items mount is queued; after a non-empty transcript mounts,
-/// an unknown id returns false.
+/// controllers are never disposed by the component.
 class DMessageScrollerController extends ChangeNotifier {
   DMessageScrollerState get state => _state;
   DMessageScrollerState _state = const DMessageScrollerState();
@@ -873,9 +871,6 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
   }
 
   void _finishItemScroll({required bool keepAnchored}) {
-    // The initial estimate can overstate an unmounted tail. Reconsider the
-    // saved-turn fit only after the jump has measured its real rows.
-
     if (!keepAnchored) _mode = _ScrollerMode.free;
     _readerHold = null;
     _scheduleReaderHoldCapture();

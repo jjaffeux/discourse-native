@@ -163,7 +163,7 @@ enum DButtonDensity {
   /// horizontal insets. It grows with text scaling.
   sheetComposerAction,
 
-  /// Chat message actions: 26px artwork, 11px icon and 6px corners.
+  /// Chat message actions: 26px artwork, 16px icon and 6px corners.
   chatMessageAction,
 
   /// Bare 12px search-clear glyph with matching bounds, scaling with text.
@@ -327,15 +327,9 @@ class DButton extends StatelessWidget {
   final DButtonVariant variant;
   final DButtonSize size;
 
-  /// Mobile navigation supersedes [size] with a 44px surface, 18px icon and
-  /// regular typography. It grows with text scaling.
-  /// Mobile dock supersedes [size] with a 46px clear surface and 11px label;
-  /// DMobileDockItem supplies its selected icon capsule and inline count.
-  /// Mobile dock action supersedes [size] with a 44px surface and 20px icon;
-  /// icon-only, it takes its parent's width with the icon centred.
-  /// Compact toolbar supersedes [size] with small typography, 14px icons and
-  /// 24px artwork (32px wide for icon-only actions), with matching hit areas.
-  /// Chat message actions use 26px artwork, 11px icons and 6px corners.
+  /// [DButtonDensity.mobileDock] and [DButtonDensity.mobileDockAction] draw a
+  /// 50px-tall surface with 20px artwork, both growing with text scaling.
+  /// Chat message actions use 26px artwork, 16px icons and 6px corners.
   final DButtonDensity density;
 
   final bool loading;

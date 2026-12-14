@@ -139,7 +139,7 @@ class DToggleGroup<T extends Object> extends StatefulWidget {
   /// text choices also use equal widths when sized to their content, except on
   /// touch platforms, where each half is only as wide as its own label so two
   /// such switches share a line. Disables scrolling; callers must provide
-  /// bounded width (or height when vertical).
+  /// bounded width.
   final bool expanded;
 
   /// Number of 4px spacing units. The frozen default is 2 (8px).

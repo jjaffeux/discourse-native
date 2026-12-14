@@ -131,8 +131,8 @@ class DDataTableState {
   );
 }
 
-/// Optional borrowed state owner for composing filters, view options and paging
-/// outside [DDataTable]. The widget never disposes a borrowed controller.
+/// Optional state owner for composing filters, view options and paging
+/// outside [DDataTable]; the caller owns and disposes it.
 class DDataTableController extends ChangeNotifier {
   DDataTableController({DDataTableState? initialState})
     : _value = initialState ?? DDataTableState();

@@ -2277,7 +2277,7 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// Shared destination presentation for forum navigation and appearance previews.
+/// The raised circle a forum menu row that is not quiet draws its prefix art in.
 Widget _forumMenuMark(BuildContext context, Widget art) => DAvatar(
   dimension: 34,
   decorative: true,

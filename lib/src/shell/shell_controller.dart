@@ -5899,7 +5899,7 @@ class ShellController extends FrameSafeNotifier
       pluginStateReader: readPluginState,
       metadataBindings: plugins.registry.composerMetadataBindings,
       // Plugin surfaces own and dispose their composers; only topic composers
-      // are registered in the shell's per-tab map.
+      // are registered in the shell's composer registry.
       isCurrentComposer: () =>
           !isDisposed && (target.isPlugin || _composerRegistry.owns(composer)),
       imageUploader: !(pluginPolicy?.uploadsEnabled ?? true)

@@ -1364,8 +1364,7 @@ class _CallControlsState extends State<_CallControls> {
 /// A Voice toolbar action that preserves controlled toggle state when present.
 ///
 /// This remains plugin-owned: callers outside Voice should use [DToggle] or
-/// [DButton] directly. It is public within this library so the isolated review
-/// harness can mount the exact production adapter without network/media state.
+/// [DButton] directly.
 class VoiceToolbarControl extends StatelessWidget {
   const VoiceToolbarControl({
     super.key,

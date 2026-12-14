@@ -15,8 +15,9 @@ enum DSliderVariant {
   standard,
   ramp,
 
-  /// Timeline scrubber: 4px track and 14px accent thumb with a 2px panel
-  /// border. Pointer bounds follow the visible thumb and track extent.
+  /// Timeline scrubber: 6px track and 20px white thumb with a half-pixel
+  /// border, 8px and 26px inside a phone sheet. Pointer bounds follow the
+  /// visible thumb and track extent.
   timeline,
 }
 

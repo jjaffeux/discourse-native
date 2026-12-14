@@ -376,7 +376,7 @@ class DAvatarFallback extends StatelessWidget {
   }
 }
 
-/// A dot, icon or count at the avatar's physical bottom-right edge. Small
+/// A dot, icon or count for an avatar; the caller positions it. Small
 /// reference badges hide their icon; custom dimensions preserve application
 /// status/flair.
 class DAvatarBadge extends StatelessWidget {

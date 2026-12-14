@@ -352,9 +352,9 @@ class DButtonGroupExpanded extends StatelessWidget {
 
 /// A visual divider between adjacent group controls.
 ///
-/// The default vertical rule matches a horizontal group. Set [orientation] to
-/// horizontal when dividing controls in a vertical group. Two full-length
-/// shades of [color] create a recessed edge matching the adjacent buttons.
+/// A vertical rule for dividing controls in a horizontal group. Two
+/// full-length shades of [color] create a recessed edge matching the adjacent
+/// buttons.
 class DButtonGroupSeparator extends StatelessWidget {
   const DButtonGroupSeparator({super.key, this.color});
 
