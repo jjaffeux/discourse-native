@@ -596,41 +596,6 @@ void main() {
     expect(find.text('Example drawer'), findsOneWidget);
   });
 
-  testWidgets('non-modal drawer allows interaction with the page', (
-    tester,
-  ) async {
-    var presses = 0;
-    await tester.pumpWidget(
-      _host(
-        SizedBox.expand(
-          child: Stack(
-            children: [
-              Positioned(
-                left: 20,
-                bottom: 20,
-                child: TextButton(
-                  onPressed: () => presses++,
-                  child: const Text('Page action'),
-                ),
-              ),
-              _drawer<void>(
-                open: true,
-                direction: DDrawerSwipeDirection.right,
-                modalMode: DDrawerModalMode.nonModal,
-                disablePointerDismissal: true,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Page action'));
-    await tester.pump();
-    expect(presses, 1);
-    expect(find.text('Example drawer'), findsOneWidget);
-  });
-
   testWidgets('non-modal outside press reaches page and requests dismissal', (
     tester,
   ) async {
