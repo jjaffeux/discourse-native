@@ -1797,7 +1797,7 @@ void main() {
           '![dog|640x480](upload://dog)';
       // RenderEditable can leave the caret at the first layout-neutral source
       // offset even though it is painted immediately before the following
-      // prose. Typing Enter from this reported state used to split `[grid]`.
+      // prose. Typing Enter from this reported state must not split `[grid]`.
       composer.text.value = const TextEditingValue(
         text: source,
         selection: TextSelection.collapsed(offset: 2),

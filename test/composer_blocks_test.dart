@@ -624,10 +624,10 @@ void main() {
     });
 
     test('match searches of every atom and span for generated documents', () {
-      // The scan once searched every atom for each line, and every span for
-      // each BBCode tag and container. Atoms are listed out of document order,
-      // compete at a line, end mid-line or past their line breaks, and tags
-      // and containers cross lines and blocks; the corpus must reach each.
+      // The reference scan searches every atom for each line, and every span
+      // for each BBCode tag and container. Atoms are listed out of document
+      // order, compete at a line, end mid-line or past their line breaks, and
+      // tags and containers cross lines and blocks; the corpus must reach each.
       const pieces = [
         'Text',
         'More words',

@@ -243,8 +243,8 @@ void main() {
       // Backticks are escaped because Discourse needs them escaped: a bare one
       // in an alt opens a code span in the cooked post. `scanMarkdown` honours
       // the escape when it looks for inline code, so the image is still an image
-      // here — a pair of them used to read as code between them and leave the
-      // raw markdown where the preview should have been.
+      // here; a pair of them must not read as code between them and leave the
+      // raw markdown where the preview should be.
       final base = parseComposerImages('![x|10x20](upload://abc)').single;
       final markdown = base.toMarkdown(alt: 'a `b` c');
 
@@ -308,10 +308,10 @@ void main() {
     });
 
     test('an escaped alt cannot be read two ways', () {
-      // `\\.` and the alt class both used to accept a backslash, so a run of
-      // them had one parse per backslash and the engine tried every one before
-      // an alt with no `](` after it could fail. Forty backslashes took minutes,
-      // in a scan the composer runs on every keystroke.
+      // If `\\.` and the alt class both accept a backslash, a run of them has
+      // one parse per backslash and the engine tries every one before an alt
+      // with no `](` after it can fail. Forty backslashes take minutes, in a
+      // scan the composer runs on every keystroke.
       final elapsed = Stopwatch()..start();
       expect(parseComposerImages('![${'\\' * 60} '), isEmpty);
       elapsed.stop();
@@ -320,8 +320,8 @@ void main() {
     });
 
     test('a line of openers costs its length, not its square', () {
-      // No `]` anywhere on the line, so no image can match — but the pattern
-      // walked to the line's end at every `![` before agreeing.
+      // No `]` anywhere on the line, so no image can match, and the pattern
+      // must not walk to the line's end at every `![` to agree.
       final small = _bestOf(() => parseComposerImages('![alt ' * 800));
       final large = _bestOf(() => parseComposerImages('![alt ' * 6400));
 

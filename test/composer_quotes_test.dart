@@ -24,9 +24,9 @@ void main() {
 
   group('parseComposerQuotes', () {
     test('a line of openers costs its length, not its square', () {
-      // `_startsBlock` searched backwards for the line start at every `[`,
-      // which on a line that has none walks to the top of the document. The
-      // composer rescans on every keystroke, so that is felt as a freeze.
+      // Searching backwards for the line start at every `[` walks to the top
+      // of the document on a line that has none. The composer rescans on every
+      // keystroke, so that is felt as a freeze.
       const unit = '[quote="s, post:1, topic:2"] ';
       final smallSource = unit * 800;
       final largeSource = unit * 6400;
