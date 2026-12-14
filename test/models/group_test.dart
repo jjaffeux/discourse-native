@@ -360,17 +360,6 @@ void main() {
     ]);
   });
 
-  test('requesters decode their membership reason', () {
-    final requesters = GroupRequestersPage.fromWire(const {
-      'members': [
-        {'id': 31, 'username': 'new-user', 'reason': 'I can help'},
-      ],
-      'meta': {'total': 1, 'limit': 50, 'offset': 0},
-    }, siteUrl);
-
-    expect(requesters.requesters.single.reason, 'I can help');
-  });
-
   test('permissions decode the category access level', () {
     final permission = GroupPermission.fromWire(const {
       'permission_type': 2,

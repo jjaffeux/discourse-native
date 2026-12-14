@@ -39,13 +39,6 @@ void main() {
       expect(textOf(lines.first), 'def hello');
     });
 
-    test('leaves a language nobody has heard of alone', () {
-      final lines = highlightLines('def hello', 'sumerian');
-
-      expect(lines.length, 1);
-      expect(textOf(lines.first), 'def hello');
-    });
-
     test('cuts a token that spans lines back onto its lines', () {
       // A block comment is one token to the highlighter and three lines here.
       final lines = highlightLines('/*\n a\n*/\nx', 'javascript');

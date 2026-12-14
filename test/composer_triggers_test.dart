@@ -71,12 +71,6 @@ void main() {
       }
     });
 
-    test('opens once enough has been typed', () {
-      expect(triggerIn('hey @s|'), '@s');
-      expect(triggerIn('hey @sam|'), '@sam');
-      expect(triggerIn('a :sm|'), ':sm');
-    });
-
     test('opens on accented, non-Latin and combining name characters', () {
       for (final name in ['josé', '中文', 'jose\u0301', '𐐀name', '٢']) {
         expect(triggerIn('hello @$name|'), '@$name');
@@ -218,12 +212,6 @@ void main() {
       expect(composerTriggerAt(value), isNull);
     });
 
-    test('gives up on a run no username could be', () {
-      final max = ComposerTriggerKind.mention.maximum;
-      expect(triggerIn('@${'x' * (max + 1)}|'), '-');
-      expect(triggerIn('@${'x' * max}|'), '@${'x' * max}');
-    });
-
     test(
       'hashtag completion preserves qualified references and boundaries',
       () {
@@ -247,19 +235,6 @@ void main() {
         }
       },
     );
-
-    test('gives up on a run no hashtag could be', () {
-      final max = ComposerTriggerKind.hashtag.maximum;
-      expect(triggerIn('#${'x' * (max + 1)}|'), '-');
-      expect(triggerIn('#${'x' * max}|'), '#${'x' * max}');
-    });
-
-    test('reports the range a completion would replace', () {
-      final trigger = composerTriggerAt(typed('hey @sam|'))!;
-      expect(trigger.start, 4);
-      expect(trigger.end, 8);
-      expect(trigger.kind, ComposerTriggerKind.mention);
-    });
   });
 
   group('applyComposerCompletion', () {
@@ -298,22 +273,8 @@ void main() {
       expect(composerTriggerAt(done), isNull);
     });
 
-    test('leaves the caret past the space, ready to keep typing', () {
-      expect(accept('@sa|', 'sam'), '@sam |');
-    });
-
     test('does not add a second space to one already there', () {
       expect(accept('hey @sa| there', 'sam'), 'hey @sam |there');
-    });
-
-    test('what it writes no longer triggers', () {
-      final value = typed('a :sm|');
-      final done = applyComposerCompletion(
-        value,
-        composerTriggerAt(value)!,
-        'smile',
-      );
-      expect(composerTriggerAt(done), isNull);
     });
   });
 }

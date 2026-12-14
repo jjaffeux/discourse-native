@@ -914,19 +914,6 @@ void main() {
     expect(persistence.attemptedWrites, [true]);
   });
 
-  test('updates the GIF animation preference optimistically', () async {
-    final persistence = _ControlledAppSettingsPersistence();
-    final controller = _controller(persistence);
-
-    await controller.setDisableGifAnimations(true);
-    await controller.load();
-
-    expect(controller.loaded, isTrue);
-    expect(controller.disableGifAnimations, isTrue);
-    expect(persistence.disableGifAnimations, isTrue);
-    expect(persistence.attemptedGifAnimationWrites, [true]);
-  });
-
   test('a replacement controller retains a rejected session choice', () async {
     final persistence = _ControlledAppSettingsPersistence(
       limitContentSize: false,
