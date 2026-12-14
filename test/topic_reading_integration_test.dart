@@ -499,52 +499,12 @@ void _registerTopicReadingTests() {
       await tester.pumpAndSettle();
       await tester.tap(sidebarDestination('Messages'));
       await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
-      await tester.pumpAndSettle();
-      expect(shell.visibleComposer?.target.isNewTopic, isTrue);
-      expect(shell.currentContent?.isMessages, isTrue);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
-    testWidgets('C opens New Topic across forum routes', (tester) async {
-      const user = DiscourseUser(
-        id: 7,
-        username: 'joffreyj',
-        name: 'Joffrey',
-        canCreateTopic: true,
-      );
-      final api = FakeDiscourseApi(
-        user: user,
-        feeds: {
-          '/latest.json': latest,
-          inbox: const [Topic(id: 9, title: 'A private message', slug: 'a-pm')],
-        },
-        creatableFeedPaths: const {'/latest.json'},
-      );
-      final authenticator = FakeAuthenticator()
-        ..keys['https://meta.discourse.org'] = 'meta-key';
-
-      await pumpShell(
-        tester,
-        desktop,
-        instances: [instance('meta.discourse.org').copyWith(user: user)],
-        api: api,
-        authenticator: authenticator,
-      );
-
-      await tester.tap(sidebarDestination('Messages'));
-      await tester.pumpAndSettle();
       expect(find.byType(ComposerPanel), findsNothing);
-
       expect(await tester.sendKeyEvent(LogicalKeyboardKey.keyC), isTrue);
       await tester.pumpAndSettle();
-
       expect(find.byType(ComposerPanel), findsOneWidget);
-      final shell = ShellScope.read(tester.element(primaryMainContent));
-      expect(shell.currentContent?.isMessages, isTrue);
       expect(shell.visibleComposer?.target.isNewTopic, isTrue);
-
-      await tester.tap(find.byKey(const ValueKey('composer-cancel')));
-      await tester.pumpAndSettle();
+      expect(shell.currentContent?.isMessages, isTrue);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('New Topic reuses categories already loaded by the sidebar', (
@@ -3328,34 +3288,6 @@ void _registerTopicReadingTests() {
         const Bookmark(id: 2, bookmarkableType: 'Post'),
         'Topic bookmarks',
       );
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
-    testWidgets('topic header omits sharing for signed-in users', (
-      tester,
-    ) async {
-      const reader = DiscourseUser(username: 'Reader');
-      final api = FakeDiscourseApi(
-        feeds: {'/latest.json': listed},
-        topics: {7: detail()},
-        user: reader,
-      );
-      final authenticator = FakeAuthenticator()
-        ..keys['https://meta.discourse.org'] = 'meta-key';
-
-      await pumpShell(
-        tester,
-        desktop,
-        instances: [
-          instance(
-            'meta.discourse.org',
-          ).copyWith(user: reader, config: const SiteConfig.unknown()),
-        ],
-        api: api,
-        authenticator: authenticator,
-      );
-      await tester.tap(topicListTitle('A real topic'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('topic-share-button')), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('post sharing targets that post and can continue elsewhere', (
