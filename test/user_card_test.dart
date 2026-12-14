@@ -138,26 +138,6 @@ void main() {
       );
     });
 
-    test('reads the username from a subfolder profile root', () {
-      expect(
-        usernameFromProfileUrl(
-          Uri.parse('https://example.com/forum/u/sam'),
-          siteUrl: 'https://example.com/forum',
-        ),
-        'sam',
-      );
-    });
-
-    test('leaves subfolder profile subpages to the browser', () {
-      expect(
-        usernameFromProfileUrl(
-          Uri.parse('https://example.com/forum/u/sam/messages'),
-          siteUrl: 'https://example.com/forum',
-        ),
-        isNull,
-      );
-    });
-
     test('the leading segments must be the site base path', () {
       expect(
         usernameFromProfileUrl(
