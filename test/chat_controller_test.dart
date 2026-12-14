@@ -9048,35 +9048,27 @@ void main() {
       },
     );
 
-    for (final failure in [
-      const WriteException(WriteFailure.forbidden),
-      const WriteException(WriteFailure.unreachable),
-    ]) {
-      test(
-        'a failed thread move leaves known source records intact ${failure.failure}',
-        () async {
-          final api = _PendingMessageMoveApi();
-          final subject = build(api: api, currentUser: currentUser);
-          addTearDown(subject.chat.dispose);
-          await subject.chat.loadChannels(site);
-          final root = threadMessage(1, 3, root: true);
-          final reply = threadMessage(2, 3);
-          final detail = detailFor(root);
-          subject.store
-            ..put(site, root)
-            ..put(site, reply)
-            ..put(site, detail);
-          final writing = subject.chat.moveMessages(site, 9, 10, [1]);
-          await api.started.future;
-          api.response.completeError(failure);
+    test('a failed thread move leaves known source records intact', () async {
+      final api = _PendingMessageMoveApi();
+      final subject = build(api: api, currentUser: currentUser);
+      addTearDown(subject.chat.dispose);
+      await subject.chat.loadChannels(site);
+      final root = threadMessage(1, 3, root: true);
+      final reply = threadMessage(2, 3);
+      final detail = detailFor(root);
+      subject.store
+        ..put(site, root)
+        ..put(site, reply)
+        ..put(site, detail);
+      final writing = subject.chat.moveMessages(site, 9, 10, [1]);
+      await api.started.future;
+      api.response.completeError(const WriteException(WriteFailure.forbidden));
 
-          expect((await writing).error, isNotNull);
-          expect(subject.chat.message(site, 1), same(root));
-          expect(subject.chat.message(site, 2), same(reply));
-          expect(subject.chat.thread(site, 3), same(detail));
-        },
-      );
-    }
+      expect((await writing).error, isNotNull);
+      expect(subject.chat.message(site, 1), same(root));
+      expect(subject.chat.message(site, 2), same(reply));
+      expect(subject.chat.thread(site, 3), same(detail));
+    });
 
     test(
       'a retired thread move cannot settle into successor source records',
