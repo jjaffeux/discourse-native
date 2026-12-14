@@ -51,9 +51,6 @@ class ReactionPill extends StatefulWidget {
     this.density = DToggleDensity.standard,
   });
 
-  // Retained for the legacy post reaction-picker adapter. Native controls
-  // determine their own platform-appropriate target size.
-
   final String siteUrl;
   final String reaction;
   final int count;

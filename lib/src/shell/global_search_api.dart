@@ -10,7 +10,6 @@ import '../models/search_results.dart';
 import '../models/topic.dart';
 import '../plugin_api/global_search.dart';
 
-/// Requests retain the transport's same-origin, credential and payload bounds.
 /// Discovery read what it could, but the forum never answered part of it.
 final class GlobalSearchCapabilitiesIncomplete implements Exception {
   const GlobalSearchCapabilitiesIncomplete(this.answered);
@@ -18,6 +17,7 @@ final class GlobalSearchCapabilitiesIncomplete implements Exception {
   final GlobalSearchCapabilities answered;
 }
 
+/// Requests retain the transport's same-origin, credential and payload bounds.
 class GlobalSearchApi {
   const GlobalSearchApi({required this.transport, this.topicFeeds});
 
