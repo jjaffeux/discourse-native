@@ -8,7 +8,6 @@ import 'package:discourse_native/src/data/platform_draft_store.dart';
 import 'package:discourse_native/src/data/platform_private_storage.dart';
 
 import 'package:flutter_test/flutter_test.dart';
-// ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';

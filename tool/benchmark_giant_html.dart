@@ -11,7 +11,6 @@ import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
-// ignore: implementation_imports
 import 'package:flutter_widget_from_html_core/src/internal/core_build_tree.dart';
 import 'package:html/parser.dart' as parser;
 import 'package:vm_service/vm_service.dart' as vm;

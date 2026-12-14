@@ -40,7 +40,6 @@ class PluginScope extends InheritedWidget {
     required Widget child,
     // Keep the public constructor name `session` while the capability-bearing
     // value itself remains inaccessible to descendants.
-    // ignore: prefer_initializing_formals
   }) : _session = session,
        super(
          child: PluginServicesScope(directory: session, child: child),
