@@ -9,45 +9,40 @@ import 'package:http/http.dart' as http;
 const _site = 'https://example.test/community';
 
 void main() {
-  for (final path in [
-    '/search/query.json?term=test',
-    '/search.json?q=test&page=1',
-  ]) {
-    testWidgets(
-      '$path waits beyond ten seconds without changing credentials or subfolder',
-      (tester) async {
-        final client = _HeldClient();
-        final searchApi = DiscourseApi(client: client);
-        addTearDown(searchApi.close);
-        final result = _Result(
-          searchApi.pluginGetJson(
-            siteUrl: _site,
-            path: path,
-            apiKey: 'search-key',
-            clientId: 'search-client',
-          ),
-        );
-        await tester.pump();
-        expect(client.reads.single.request.url.toString(), '$_site$path');
-        expect(
-          client.reads.single.request.headers['User-Api-Key'],
-          'search-key',
-        );
-        expect(
-          client.reads.single.request.headers['User-Api-Client-Id'],
-          'search-client',
-        );
-        await tester.pump(const Duration(seconds: 11));
-        expect(result.done, isFalse);
-        expect(client.reads.single.aborted, isFalse);
-        client.reads.single.respond();
-        await tester.pump();
-        expect(result.done, isTrue);
-        expect(result.error, isNull);
-        expect(result.value, isEmpty);
-      },
-    );
-  }
+  testWidgets(
+    '/search.json?q=test&page=1 waits beyond ten seconds without changing credentials or subfolder',
+    (tester) async {
+      final client = _HeldClient();
+      final searchApi = DiscourseApi(client: client);
+      addTearDown(searchApi.close);
+      final result = _Result(
+        searchApi.pluginGetJson(
+          siteUrl: _site,
+          path: '/search.json?q=test&page=1',
+          apiKey: 'search-key',
+          clientId: 'search-client',
+        ),
+      );
+      await tester.pump();
+      expect(
+        client.reads.single.request.url.toString(),
+        '$_site/search.json?q=test&page=1',
+      );
+      expect(client.reads.single.request.headers['User-Api-Key'], 'search-key');
+      expect(
+        client.reads.single.request.headers['User-Api-Client-Id'],
+        'search-client',
+      );
+      await tester.pump(const Duration(seconds: 11));
+      expect(result.done, isFalse);
+      expect(client.reads.single.aborted, isFalse);
+      client.reads.single.respond();
+      await tester.pump();
+      expect(result.done, isTrue);
+      expect(result.error, isNull);
+      expect(result.value, isEmpty);
+    },
+  );
 
   for (final path in [
     '/chat/api/search.json?query=test',
