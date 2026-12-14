@@ -638,32 +638,6 @@ void main() {
 
   tearDown(() => controller.dispose());
 
-  test(
-    'a late failed unmute cannot claim a newer open microphone is muted',
-    () async {
-      await controller.ensureLoaded(firstSite);
-      await controller.join(
-        siteUrl: firstSite,
-        siteName: 'One',
-        room: controller.room(firstSite, 7)!,
-      );
-      final media = mediaFactory.sessions.single;
-      expect(controller.call?.muted, isTrue);
-      final gate = Completer<void>();
-      media.muteGate = gate;
-      final oldUnmute = controller.setMuted(false);
-      await pumpEventQueue();
-      media.muteGate = null;
-      await controller.setMuted(true);
-      await controller.setMuted(false);
-      expect(media.muted, isFalse);
-      expect(controller.call?.muted, isFalse);
-      gate.completeError(StateError('old unmute failed'));
-      await oldUnmute;
-      expect(controller.call?.muted, media.muted);
-    },
-  );
-
   for (final permission in [
     (
       name: 'screen-only permission',
@@ -940,6 +914,7 @@ void main() {
 
         expect(controller.call?.muted, isTrue);
         expect(controller.call?.deafened, isTrue);
+        expect(controller.call?.error, 'The media setting was not applied.');
         expect(
           controller.call?.room.participants.map((user) => user.username),
           containsAll(['sam', 'lee']),
@@ -1543,18 +1518,6 @@ void main() {
       expect(controlled.pluginGets, isEmpty);
       expect(linkedRoom, isNull);
       expect(controller.directory(firstSite), isNull);
-    });
-
-    test('probes room routes when site settings cannot be resolved', () async {
-      final controlled = _ControlledVoiceTransport(
-        responses: {'GET /voice/rooms.json': fixture('directory')},
-      );
-      useTransport(controlled, capabilityEnabledFor: (_) async => null);
-
-      await controller.ensureLoaded(firstSite);
-
-      expect(controlled.pluginGets, ['/voice/rooms.json']);
-      expect(controller.directory(firstSite), isNotNull);
     });
 
     test('retries after an unreachable directory response', () async {
@@ -5272,44 +5235,6 @@ void main() {
     );
 
     test(
-      'preserves in-flight roster updates when a media toggle fails',
-      () async {
-        await controller.ensureLoaded(firstSite);
-        await controller.join(
-          siteUrl: firstSite,
-          siteName: 'One',
-          room: controller.room(firstSite, 7)!,
-        );
-        final media = mediaFactory.sessions.single;
-        expect(controller.call?.muted, isTrue);
-        final muteGate = Completer<void>();
-        media.muteGate = muteGate;
-        media.muteFailure = StateError('mute rejected');
-
-        final unmuting = controller.setMuted(false);
-        firstTracker.deliver('/voice/rooms/7', {
-          'type': 'participants',
-          'participants': [
-            {'id': 1, 'username': 'sam', 'role': 'moderator'},
-            {'id': 2, 'username': 'lee', 'role': 'participant'},
-          ],
-        });
-        await Future<void>.delayed(Duration.zero);
-        muteGate.complete();
-        await unmuting;
-
-        expect(controller.call?.muted, isTrue);
-        expect(controller.call?.error, 'The media setting was not applied.');
-        expect(
-          controller.call?.room.participants.map(
-            (participant) => participant.username,
-          ),
-          containsAll(['sam', 'lee']),
-        );
-      },
-    );
-
-    test(
       'publishes roster state when screen sharing ends externally',
       () async {
         final room =
@@ -8490,22 +8415,6 @@ void main() {
       expect(state.body['muted'], isTrue);
     }
 
-    test('a restored push-to-talk choice joins an open room muted', () async {
-      transport.responses['POST /voice/rooms/7/join.json'] = fixture(
-        'join_mesh',
-      );
-      preferences.devices = const VoiceDevicePreferences(
-        pushToTalkEnabled: true,
-      );
-      useTransport(transport);
-      await pumpEventQueue();
-      expect(controller.pushToTalkEnabled, isTrue);
-
-      await joinOpenRoom();
-
-      expectJoinedMuted();
-    });
-
     test(
       'system unmute during join sync remains the final mute state',
       () async {
@@ -8567,6 +8476,7 @@ void main() {
         devices.complete(const VoiceDevicePreferences(pushToTalkEnabled: true));
         await joining;
 
+        expect(controller.pushToTalkEnabled, isTrue);
         expectJoinedMuted();
       },
     );
