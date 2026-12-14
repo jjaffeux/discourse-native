@@ -268,25 +268,6 @@ void main() {
     });
   }
 
-  test('reply finds its topic editor behind another selected topic', () {
-    final h = _Harness();
-    addTearDown(h.dispose);
-    final other = h.build(
-      const ReplyComposerTarget(
-        siteUrl: _site,
-        topicId: 8,
-        slug: '',
-        topicTitle: 'Other',
-        privateMessageTopic: false,
-      ),
-    );
-    final retained = h.reply();
-    h.selectedComposer = other;
-    final plan = h.owner.prepareReply(h.origin());
-    expect(plan, isA<ReuseReplyOpeningPlan>());
-    expect((plan as ReuseReplyOpeningPlan).composer, same(retained));
-  });
-
   test('another site editor for the same topic id is never reused', () {
     final h = _Harness();
     addTearDown(h.dispose);

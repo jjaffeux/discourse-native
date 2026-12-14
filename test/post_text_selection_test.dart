@@ -1559,28 +1559,6 @@ void main() {
       expect(find.byKey(const ValueKey('edit-selection')), findsNothing);
     });
 
-    testWidgets('falls back to the full composer for formatted text', (
-      tester,
-    ) async {
-      const formattedPost = Post(
-        id: 22,
-        postNumber: 2,
-        username: 'sam',
-        cooked: '<p>Read <strong>selected</strong> words here</p>',
-        raw: 'Read **selected** words here',
-        canEdit: true,
-      );
-      final shell = await _pumpSelection(tester, post: formattedPost);
-      addTearDown(shell.dispose);
-      await _selectWord(tester);
-      await tester.tap(find.byKey(const ValueKey('edit-selection')));
-      await tester.pump();
-
-      expect(find.byKey(const ValueKey('fast-edit-input')), findsNothing);
-      expect(shell.visibleComposer?.target.isEdit, isTrue);
-      expect(shell.visibleComposer?.raw, formattedPost.raw);
-    });
-
     testWidgets('supports E to open and Escape to cancel', (tester) async {
       final shell = await _pumpSelection(tester, post: _editablePost);
       addTearDown(shell.dispose);

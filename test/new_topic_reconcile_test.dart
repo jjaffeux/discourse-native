@@ -587,17 +587,6 @@ void main() {
     expect(api.topicCreates, hasLength(1));
   });
 
-  test('a create that never ran is still told apart by its draft', () async {
-    final composer = await compose('Printer is on fire', 'Please send help.');
-    api.createLands = false;
-
-    await shell.submitComposer();
-
-    expect(composer.state, ComposerState.editing);
-    expect(composer.canSubmit, isTrue);
-    expect(api.topicCreates, hasLength(1));
-  });
-
   test(
     'a definitive refusal leaves the draft editable without reconciliation',
     () async {

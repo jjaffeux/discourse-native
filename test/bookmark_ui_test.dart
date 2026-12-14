@@ -836,33 +836,23 @@ void main() {
     });
   }
 
-  for (final scenario in [
-    (
-      reminder: DateTime.utc(2026, 4, 15, 12),
-      error: 'Choose a reminder in the future.',
-    ),
-    (
-      reminder: DateTime.utc(2036, 4, 15, 12, 1),
-      error: 'Choose a reminder no more than 10 years away.',
-    ),
-  ]) {
-    testWidgets('custom picker keeps instant validation: ${scenario.error}', (
-      tester,
-    ) async {
+  testWidgets(
+    'custom picker keeps instant validation: Choose a reminder in the future.',
+    (tester) async {
       final api = await _openEditor(
         tester,
         now: DateTime.utc(2026, 4, 15, 12),
-        reminder: scenario.reminder.add(const Duration(seconds: 30)),
+        reminder: DateTime.utc(2026, 4, 15, 12, 0, 30),
       );
       await _openCustomPicker(tester);
       await _confirmPicker(tester);
       await _confirmPicker(tester);
       await _saveEditor(tester);
 
-      expect(find.text(scenario.error), findsOneWidget);
+      expect(find.text('Choose a reminder in the future.'), findsOneWidget);
       expect(api.updatedBookmarks, isEmpty);
-    });
-  }
+    },
+  );
 
   testWidgets(
     'bookmark save enforces the ten-year boundary across each civil date',

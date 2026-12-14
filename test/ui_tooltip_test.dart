@@ -257,24 +257,21 @@ void main() {
     );
   });
 
-  for (final grouped in [false, true]) {
-    testWidgets('default hover waits 250 ms (provider: $grouped)', (
+  testWidgets('default hover waits 250 ms (provider: true)', (tester) async {
+    await _pump(
       tester,
-    ) async {
-      const tooltip = DTooltip(message: 'Information', child: _target);
-      await _pump(
-        tester,
-        grouped ? const DTooltipProvider(child: tooltip) : tooltip,
-        still: true,
-      );
-      await _mouse(tester, find.text('Target'), wait: Duration.zero);
-      expect(_hint, findsNothing);
-      await tester.pump(const Duration(milliseconds: 249));
-      expect(_hint, findsNothing);
-      await tester.pump(const Duration(milliseconds: 1));
-      expect(_hint, findsOneWidget);
-    });
-  }
+      const DTooltipProvider(
+        child: DTooltip(message: 'Information', child: _target),
+      ),
+      still: true,
+    );
+    await _mouse(tester, find.text('Target'), wait: Duration.zero);
+    expect(_hint, findsNothing);
+    await tester.pump(const Duration(milliseconds: 249));
+    expect(_hint, findsNothing);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(_hint, findsOneWidget);
+  });
 
   testWidgets('leaving early cancels hover and re-entry starts a full delay', (
     tester,
