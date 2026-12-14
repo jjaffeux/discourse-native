@@ -4112,11 +4112,20 @@ void main() {
           final position = chatScroll(tester)..jumpTo(distance);
           await tester.pumpAndSettle();
           final seen = _visibleMessageTops(tester);
+          final newestBottom = tester
+              .getBottomLeft(find.byKey(const ValueKey('chat-message-40')))
+              .dy;
 
           await deliverArrival();
           await tester.pumpAndSettle();
 
           expect(position.pixels, distance);
+          expect(
+            tester
+                .getBottomLeft(find.byKey(const ValueKey('chat-message-41')))
+                .dy,
+            newestBottom,
+          );
           final moved = _visibleMessageTops(tester);
           final shifts = {
             for (final id in seen.keys)
@@ -4131,23 +4140,6 @@ void main() {
         },
       );
     }
-
-    testWidgets('a live message at the present lands on the live edge', (
-      tester,
-    ) async {
-      final deliverArrival = await openPresentWindow(tester);
-      final newestBottom = tester
-          .getBottomLeft(find.byKey(const ValueKey('chat-message-40')))
-          .dy;
-
-      await deliverArrival();
-      await tester.pumpAndSettle();
-
-      expect(
-        tester.getBottomLeft(find.byKey(const ValueKey('chat-message-41'))).dy,
-        newestBottom,
-      );
-    });
 
     testWidgets('a live message keeps the inactive reader at their message', (
       tester,
