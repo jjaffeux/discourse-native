@@ -47,10 +47,10 @@ class DProgress extends StatelessWidget {
             ? SemanticsRole.loadingSpinner
             : SemanticsRole.progressBar,
         label: semanticsLabel,
-        value: fraction == null ? null : ('${(fraction * 100).round()}'),
+        value: fraction == null ? null : '${(fraction * 100).round()}',
         minValue: fraction == null ? null : '0',
         maxValue: fraction == null ? null : '100',
-        child: (((track))),
+        child: track,
       ),
     );
   }

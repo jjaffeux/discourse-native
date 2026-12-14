@@ -348,7 +348,7 @@ class _DBubbleContentState extends State<DBubbleContent> {
   FocusNode get _focus =>
       ((_ownedFocus ??= FocusNode(debugLabel: 'DBubbleContent action')));
 
-  bool get _enabled => ((widget.action != null && widget.onPressed != null));
+  bool get _enabled => widget.action != null && widget.onPressed != null;
 
   @override
   void dispose() {

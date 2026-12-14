@@ -191,8 +191,8 @@ class _DMessageScrollerScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_DMessageScrollerScope oldWidget) =>
-      (((((controller != oldWidget.controller)) ||
-      manageInitialPosition != oldWidget.manageInitialPosition)));
+      controller != oldWidget.controller ||
+      manageInitialPosition != oldWidget.manageInitialPosition;
 }
 
 /// The base-nova frame. It fills its constrained parent and layers controls

@@ -576,7 +576,7 @@ class DResizableHandle extends StatefulWidget {
 }
 
 class _DResizableHandleState extends State<DResizableHandle> {
-  late final FocusNode _focus = (FocusNode());
+  late final FocusNode _focus = FocusNode();
   bool _focused = false, _pending = false, _hovered = false;
   double? _pendingValue;
   _HandleBinding? get _binding =>
@@ -589,7 +589,7 @@ class _DResizableHandleState extends State<DResizableHandle> {
       _binding?.decrease ?? math.max(_min, _value - widget.keyboardStep);
   double get _min => _binding?.min ?? widget.min;
   double get _max => _binding?.max ?? widget.max;
-  bool get _disabled => ((_binding?.disabled ?? widget.onChanged == null));
+  bool get _disabled => _binding?.disabled ?? widget.onChanged == null;
   double get _sign =>
       (widget.reverse ? -1 : 1) *
       (_axis == Axis.horizontal && DDirection.of(context) == TextDirection.rtl

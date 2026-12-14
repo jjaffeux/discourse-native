@@ -48,7 +48,7 @@ class DFieldSet extends StatelessWidget {
                   legendChild.data ??
                   legendChild.textSpan?.toPlainText()
             : null);
-    final active = ((inherited?.enabled ?? true));
+    final active = inherited?.enabled ?? true;
     final gap =
         ((children.any(
           (child) =>
@@ -353,7 +353,7 @@ class _DFieldLabelState extends State<DFieldLabel> {
   @override
   Widget build(BuildContext context) {
     final scope = _FieldScope.maybeOf(context);
-    final enabled = ((scope?.enabled ?? true));
+    final enabled = scope?.enabled ?? true;
     final tokens = DTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final focusVisible =

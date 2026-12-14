@@ -244,9 +244,9 @@ class DDataTableColumn<T> {
   final AlignmentGeometry alignment;
 
   /// The standard variant's cell spacing. Other variants use their own.
-  EdgeInsetsGeometry get padding => (const EdgeInsets.all(8));
+  EdgeInsetsGeometry get padding => const EdgeInsets.all(8);
   EdgeInsetsGeometry get headerPadding =>
-      (const EdgeInsets.symmetric(horizontal: 8));
+      const EdgeInsets.symmetric(horizontal: 8);
 
   bool get sortable => compare != null;
   bool get filterable => false;
@@ -622,7 +622,7 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
           state: state,
           pageCount: pages,
           filteredRowCount: count,
-          selectedFilteredRowCount: (state.selectedRowIds.length),
+          selectedFilteredRowCount: state.selectedRowIds.length,
         ),
       );
     }

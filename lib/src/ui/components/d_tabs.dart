@@ -222,9 +222,7 @@ class _DTabsState<T> extends State<DTabs<T>> {
   void _setValue(T? next) {
     if (value == next) return;
     if (!widget._controlled) {
-      {
-        setState(() => _value = next);
-      }
+      setState(() => _value = next);
     }
     widget.onChanged?.call(next);
   }
@@ -756,7 +754,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
   bool _focusFromPointer = false;
 
   FocusNode get focusNode => (_ownedFocusNode);
-  bool get isEnabled => ((_root?.widget.enabled ?? true));
+  bool get isEnabled => _root?.widget.enabled ?? true;
 
   @override
   void initState() {

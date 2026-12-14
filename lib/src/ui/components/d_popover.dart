@@ -2111,14 +2111,12 @@ class _RenderPopover extends RenderShiftedBox {
       });
     }
 
-    {
-      layer = context.pushOpacity(
-        offset,
-        (255 * value).round(),
-        paintSurface,
-        oldLayer: layer as OpacityLayer?,
-      );
-    }
+    layer = context.pushOpacity(
+      offset,
+      (255 * value).round(),
+      paintSurface,
+      oldLayer: layer as OpacityLayer?,
+    );
   }
 
   @override

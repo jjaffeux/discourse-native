@@ -458,7 +458,7 @@ class _DCarouselNavigationState extends State<DCarouselNavigation> {
     final horizontalIcon = directionality == TextDirection.rtl
         ? (previous ? DIcons.chevronRight : DIcons.chevronLeft)
         : (previous ? DIcons.chevronLeft : DIcons.chevronRight);
-    final icon = (DIcon(horizontalIcon, size: 16));
+    final icon = DIcon(horizontalIcon, size: 16);
     final label =
         widget.semanticLabel ??
         (previous ? context.l10n.previousSlide : context.l10n.nextSlide);

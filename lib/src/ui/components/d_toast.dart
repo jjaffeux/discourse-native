@@ -104,16 +104,16 @@ class DToastOptions {
 
   DToastOptions copyWith({DToastType? type, bool clearDuration = false}) =>
       DToastOptions(
-        title: (title),
-        description: (description),
+        title: title,
+        description: description,
         type: type ?? this.type,
-        action: (action),
+        action: action,
         duration: clearDuration ? null : ((duration)),
-        priority: (priority),
-        contentBuilder: (contentBuilder),
-        data: (data),
-        showClose: (showClose),
-        onClose: (onClose),
+        priority: priority,
+        contentBuilder: contentBuilder,
+        data: data,
+        showClose: showClose,
+        onClose: onClose,
       );
 }
 
@@ -394,7 +394,7 @@ class _DToasterState extends State<DToaster> with WidgetsBindingObserver {
 
   void _setController() {
     _ownsController = true;
-    _controller = (DToastController(limit: 3));
+    _controller = DToastController(limit: 3);
     if (_lifecyclePaused) _controller._pause(_lifecyclePauseOwner);
   }
 

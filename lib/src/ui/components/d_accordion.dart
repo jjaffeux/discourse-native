@@ -104,13 +104,11 @@ class _DAccordionState<T> extends State<DAccordion<T>> {
   void _change(T value, bool open) {
     var next = LinkedHashSet<T>.of(values);
     if (open) {
-      next = (LinkedHashSet.of([value]));
+      next = LinkedHashSet.of([value]);
     } else {
       next.remove(value);
     }
-    {
-      _activeController._replace(next);
-    }
+    _activeController._replace(next);
   }
 
   void _register(T value) {

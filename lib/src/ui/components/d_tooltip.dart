@@ -1013,28 +1013,21 @@ class _RenderTooltip extends RenderShiftedBox {
         final body = (offset + origin) & child!.size;
         var outline = Path()
           ..addRRect(RRect.fromRectAndRadius(body, Radius.circular(c.radius)));
-        {
-          final arrow = Path()
-            ..addRRect(
-              RRect.fromRectAndRadius(
-                const Rect.fromLTWH(-5, -5, 10, 10),
-                const Radius.circular(2),
-              ),
-            );
-          final transform = Matrix4.identity()
-            ..translateByDouble(
-              body.left + _arrow.dx,
-              body.top + _arrow.dy,
-              0,
-              1,
-            )
-            ..rotateZ(math.pi / 4);
-          outline = Path.combine(
-            PathOperation.union,
-            outline,
-            arrow.transform(transform.storage),
+        final arrow = Path()
+          ..addRRect(
+            RRect.fromRectAndRadius(
+              const Rect.fromLTWH(-5, -5, 10, 10),
+              const Radius.circular(2),
+            ),
           );
-        }
+        final transform = Matrix4.identity()
+          ..translateByDouble(body.left + _arrow.dx, body.top + _arrow.dy, 0, 1)
+          ..rotateZ(math.pi / 4);
+        outline = Path.combine(
+          PathOperation.union,
+          outline,
+          arrow.transform(transform.storage),
+        );
         canvas.drawPath(outline, Paint()..color = c.color);
         canvas.drawPath(
           outline,

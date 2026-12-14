@@ -237,12 +237,10 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
       _ownedFocusNodes.remove(value)?.dispose();
     }
     for (final item in widget.items) {
-      {
-        _ownedFocusNodes.putIfAbsent(
-          item.value,
-          () => FocusNode(debugLabel: 'Toggle Group ${item.value}'),
-        );
-      }
+      _ownedFocusNodes.putIfAbsent(
+        item.value,
+        () => FocusNode(debugLabel: 'Toggle Group ${item.value}'),
+      );
     }
   }
 
@@ -538,7 +536,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
       }
       children.add(equalWidth ? Expanded(child: toggle) : toggle);
       if (!widget.wrap && index != widget.items.length - 1 && gap > 0) {
-        children.add(SizedBox(width: (gap), height: 0));
+        children.add(SizedBox(width: gap, height: 0));
       }
     }
 

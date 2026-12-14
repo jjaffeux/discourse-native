@@ -874,13 +874,9 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
     super.initState();
     _value = widget.initialValue;
     if (widget.controller == null) _ownedController = TextEditingController();
-    {
-      _ownedFocus = FocusNode(debugLabel: 'DDatePickerInput editor');
-    }
+    _ownedFocus = FocusNode(debugLabel: 'DDatePickerInput editor');
     _ownedPopover = DPopoverController();
-    {
-      _ownedCalendar = DCalendarController();
-    }
+    _ownedCalendar = DCalendarController();
   }
 
   @override

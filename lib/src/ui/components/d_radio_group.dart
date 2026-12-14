@@ -359,7 +359,7 @@ class _DRadioGroupState<T> extends FormFieldState<T> {
       onItemFocused: widget.navigation == null ? null : _itemFocused,
       onItemsChanged: widget.navigation == null ? null : _itemsChanged,
       enabled: enabled,
-      invalid: (hasError),
+      invalid: hasError,
       errorText: errorText,
       child: RadioGroup<T>(
         groupValue: selection,
@@ -503,7 +503,7 @@ class _DRadioGroupItemState<T> extends State<DRadioGroupItem<T>>
   }
 
   void _attach() {
-    _focus = (FocusNode());
+    _focus = FocusNode();
     _focus.addListener(_focusChanged);
   }
 
@@ -559,7 +559,7 @@ class _DRadioGroupItemState<T> extends State<DRadioGroupItem<T>>
       'DRadioGroupItem requires a DRadioGroup of the same type.',
     );
     final enabled = widget.enabled && (scope?.enabled ?? true);
-    final invalid = ((scope?.invalid ?? false));
+    final invalid = scope?.invalid ?? false;
     final tokens = DTokens.of(context);
     final checked = registry?.groupValue == widget.value;
     final focused =
@@ -653,7 +653,7 @@ class _DRadioGroupItemState<T> extends State<DRadioGroupItem<T>>
       final radio = widget.description != null || widget.card
           ? Padding(padding: const EdgeInsets.only(top: 1), child: indicator)
           : indicator;
-      final gap = ((widget.description != null || widget.card ? 8.0 : 12.0));
+      final gap = widget.description != null || widget.card ? 8.0 : 12.0;
       content = Row(
         crossAxisAlignment: widget.description != null || widget.card
             ? CrossAxisAlignment.start

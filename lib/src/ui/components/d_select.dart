@@ -321,7 +321,7 @@ class _DSelectFormState<T> extends FormFieldState<T> {
     isExpanded: widget.isExpanded,
     filled: widget.filled,
     enabled: widget.enabled,
-    invalid: (hasError),
+    invalid: hasError,
     readOnly: widget.readOnly,
     required: widget.required,
     highlightItemOnHover: true,

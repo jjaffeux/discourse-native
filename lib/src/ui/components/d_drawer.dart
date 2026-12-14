@@ -1652,8 +1652,8 @@ class DDrawerContent extends StatelessWidget {
                 : defaultMaxHeight)),
           )
         : BoxConstraints(
-            minWidth: (defaultWidth),
-            maxWidth: (defaultWidth),
+            minWidth: defaultWidth,
+            maxWidth: defaultWidth,
             minHeight: availableHeight,
             maxHeight: availableHeight,
           );
@@ -1770,7 +1770,7 @@ class DDrawerContent extends StatelessWidget {
         child: ConstrainedBox(
           constraints: constraints,
           child: SizedBox(
-            width: vertical ? double.infinity : (defaultWidth),
+            width: vertical ? double.infinity : defaultWidth,
             height: resolvedHeight,
             child: DecoratedBox(
               decoration: BoxDecoration(

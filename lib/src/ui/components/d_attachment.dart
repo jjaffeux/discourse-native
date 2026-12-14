@@ -506,7 +506,7 @@ class DAttachmentAction extends StatelessWidget {
     return DButton.iconOnly(
       icon: icon,
       tooltip: tooltip,
-      semanticLabel: (tooltip),
+      semanticLabel: tooltip,
       onPressed: onPressed,
       focusNode: null,
       autofocus: false,
@@ -546,7 +546,7 @@ class _DAttachmentTriggerState extends State<DAttachmentTrigger> {
   @override
   void initState() {
     super.initState();
-    _ownedFocusNode = (FocusNode(debugLabel: 'Attachment trigger'));
+    _ownedFocusNode = FocusNode(debugLabel: 'Attachment trigger');
     _focusNode.addListener(_focusChanged);
   }
 

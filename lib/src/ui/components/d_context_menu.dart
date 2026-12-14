@@ -64,10 +64,10 @@ class DContextMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DDropdownMenu(
-    open: (open),
+    open: open,
     defaultOpen: false,
     controller: controller,
-    onOpenChange: (onOpenChange),
+    onOpenChange: onOpenChange,
     onOpenChangeComplete: null,
     restoreFocus: restoreFocus,
     content: content,

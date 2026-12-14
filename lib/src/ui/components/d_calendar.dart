@@ -597,13 +597,11 @@ class _DCalendarState extends State<DCalendar> {
     if (!_canShow(next)) return;
     final changed = next != _month;
 
-    {
-      setState(() => _month = next);
-    }
-    if (((_focusedDate == null || !_isFocusableAndVisible(_focusedDate!)))) {
+    setState(() => _month = next);
+    if (_focusedDate == null || !_isFocusableAndVisible(_focusedDate!)) {
       _focusedDate = _focusableDateForMonth(next, _focusedDate?.day);
     }
-    _controller._sync(displayedMonth: next, focusedDate: (_focusedDate));
+    _controller._sync(displayedMonth: next, focusedDate: _focusedDate);
     _syncPages(next);
     if (changed && notify) {}
   }
@@ -814,7 +812,7 @@ class _DCalendarState extends State<DCalendar> {
     final tokens = DTokens.of(context);
     return Semantics(
       container: true,
-      label: (widget.labels.calendar),
+      label: widget.labels.calendar,
       child: Focus(
         focusNode: _rootFocus,
         skipTraversal: true,
@@ -1223,7 +1221,7 @@ class _DCalendarState extends State<DCalendar> {
     }
     final locale = (widget.locale ?? Localizations.localeOf(context))
         .toLanguageTag();
-    final defaultChild = Text(('${date.day}'));
+    final defaultChild = Text('${date.day}');
     return Align(
       alignment: Alignment.topCenter,
       child: SizedBox(
@@ -1241,7 +1239,7 @@ class _DCalendarState extends State<DCalendar> {
             _controller._sync(focusedDate: date);
           },
           onKeyEvent: (event) => _onDayKey(date, event),
-          child: (defaultChild),
+          child: defaultChild,
         ),
       ),
     );
