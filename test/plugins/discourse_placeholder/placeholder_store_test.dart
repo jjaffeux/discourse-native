@@ -67,18 +67,12 @@ void main() {
     },
   );
 
-  test('corrupt documents recover without preventing new values', () async {
-    await file.writeAsString('{corrupt');
-    expect(await store.read(post), isEmpty);
-    await store.write(post, 'X', 'restored');
-    expect(await store.read(post), {'X': 'restored'});
-  });
-
   test(
     'corrupt recovery preserves the damaged bytes before new values',
     () async {
       const damaged = '{corrupt';
       await file.writeAsString(damaged);
+      expect(await store.read(post), isEmpty);
       await store.write(post, 'X', 'fresh');
       expect(await store.read(post), {'X': 'fresh'});
       final backups = await directory
