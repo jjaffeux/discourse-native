@@ -1647,9 +1647,9 @@ class DDrawerContent extends StatelessWidget {
         ? BoxConstraints(
             minWidth: math.max(0.0, viewportSize.width - 0 * 2).toDouble(),
             maxWidth: math.max(0.0, viewportSize.width - 0 * 2).toDouble(),
-            maxHeight: ((scope.hasSnapPoints || height != null
+            maxHeight: scope.hasSnapPoints || height != null
                 ? availableHeight
-                : defaultMaxHeight)),
+                : defaultMaxHeight,
           )
         : BoxConstraints(
             minWidth: defaultWidth,
@@ -1988,7 +1988,7 @@ Future<T?> showDDrawer<T>({
 }) async {
   final controller = DDrawerController<T>(
     initiallyOpen: true,
-    initialSnapPoint: (const <DDrawerSnapPoint>[].firstOrNull),
+    initialSnapPoint: const <DDrawerSnapPoint>[].firstOrNull,
   );
   final environment = ValueNotifier<DOverlayEnvironment?>(
     DOverlayEnvironment.capture(context),
@@ -2084,7 +2084,7 @@ Future<T?> showDDrawer<T>({
     environment.dispose();
     configuration.dispose();
     if (route.wasCurrentWhenAuthorized) {
-      final target = (previousFocus);
+      final target = previousFocus;
       if (target?.canRequestFocus ?? false) target!.requestFocus();
     }
   }

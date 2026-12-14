@@ -554,7 +554,7 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
         ? effectiveRows.length
         : (widget.rowCount ?? widget.data.length);
     final computedPages = count == 0 ? 1 : (count / source.pageSize).ceil();
-    final pages = math.max(1, (computedPages));
+    final pages = math.max(1, computedPages);
     return source.copyWith(
       sort: normalizedSort,
       filters: filters,
@@ -615,7 +615,7 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
   _DDataTableView<T> _view(DDataTableState state) {
     if (widget.operationMode == DDataTableOperationMode.manual) {
       final count = widget.rowCount ?? widget.data.length;
-      final pages = ((count == 0 ? 0 : (count / state.pageSize).ceil()));
+      final pages = count == 0 ? 0 : (count / state.pageSize).ceil();
       return _DDataTableView(
         pageRows: List.unmodifiable(widget.data),
         metrics: DDataTableMetrics(
@@ -1059,7 +1059,7 @@ class DDataTableColumnHeader extends StatelessWidget {
     final iconSize = softHeader ? 12.0 : 16.0;
     return DDropdownMenu(
       content: DDropdownMenuContent(
-        semanticLabel: context.l10n.columnOptions((title)),
+        semanticLabel: context.l10n.columnOptions(title),
         align: DPopoverAlign.start,
         children: [
           if (onSortChanged != null) ...[
@@ -1116,11 +1116,11 @@ class DDataTableColumnHeader extends StatelessWidget {
             focusNode: trigger.focusNode,
             semanticLabel: switch (sortDirection) {
               DDataTableSortDirection.ascending => context.l10n.sortedAscending(
-                (title),
+                title,
               ),
               DDataTableSortDirection.descending =>
-                context.l10n.sortedDescending((title)),
-              null => context.l10n.notSorted((title)),
+                context.l10n.sortedDescending(title),
+              null => context.l10n.notSorted(title),
             },
             onPressed: trigger.toggle,
           ),
@@ -1271,8 +1271,8 @@ class DDataTableSelectionSummary extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     builder?.call(selectedCount, totalCount) ??
         context.l10n.ofRowSSelected(
-          (selectedCount).toString(),
-          (totalCount).toString(),
+          selectedCount.toString(),
+          totalCount.toString(),
         ),
     style: Theme.of(context).textTheme.bodySmall?.copyWith(
       color: DTokens.of(context).mutedForeground,
@@ -1406,8 +1406,8 @@ class DDataTablePagination extends StatelessWidget {
       child: Text(
         pageLabel?.call(state.page, metrics.pageCount) ??
             context.l10n.pageOf(
-              (state.page).toString(),
-              (metrics.pageCount).toString(),
+              state.page.toString(),
+              metrics.pageCount.toString(),
             ),
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(

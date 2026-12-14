@@ -283,7 +283,7 @@ final class _TopicCalendarState extends State<TopicCalendar> {
       final end = event.lastDay == event.firstDay
           ? ''
           : ' – ${date.format(event.lastDay)}';
-      return appL10n.allDayTopiccalendar((date.format(event.start)), (end));
+      return appL10n.allDayTopiccalendar(date.format(event.start), end);
     }
     final endDay = topicCalendarDay(event.end) == event.firstDay
         ? ''
@@ -427,9 +427,9 @@ final class _TopicCalendarState extends State<TopicCalendar> {
                     size: DButtonSize.small,
                     tooltip: context.l10n.previousTopiccalendar(
                       (_view == _CalendarView.agenda).toString(),
-                      ((!(_view == _CalendarView.agenda))
-                          ? (_view.label.toLowerCase())
-                          : ''),
+                      !(_view == _CalendarView.agenda)
+                          ? _view.label.toLowerCase()
+                          : '',
                     ),
                     icon: DIcon(rtl ? DIcons.chevronRight : DIcons.chevronLeft),
                   ),
@@ -439,9 +439,9 @@ final class _TopicCalendarState extends State<TopicCalendar> {
                     size: DButtonSize.small,
                     tooltip: context.l10n.nextTopiccalendar(
                       (_view == _CalendarView.agenda).toString(),
-                      ((!(_view == _CalendarView.agenda))
-                          ? (_view.label.toLowerCase())
-                          : ''),
+                      !(_view == _CalendarView.agenda)
+                          ? _view.label.toLowerCase()
+                          : '',
                     ),
                     icon: DIcon(rtl ? DIcons.chevronLeft : DIcons.chevronRight),
                   ),
@@ -545,7 +545,7 @@ final class _TopicCalendarState extends State<TopicCalendar> {
             label: Text(
               '+$numberOfHiddenRows',
               semanticsLabel: context.l10n.moreEntries(
-                (numberOfHiddenRows).toString(),
+                numberOfHiddenRows.toString(),
               ),
             ),
           ),

@@ -177,14 +177,12 @@ class _AlertTableState extends State<_AlertTable> {
                               child: Text(
                                 '${group.heading} (${group.alerts.length})',
                                 semanticsLabel: context.l10n.messageAlerttables(
-                                  (collapsed).toString(),
-                                  ((collapsed) ? (context.l10n.expand) : ''),
-                                  (group.status.label),
-                                  (group.heading),
-                                  (group.alerts.length).toString(),
-                                  ((!(collapsed))
-                                      ? (context.l10n.collapse)
-                                      : ''),
+                                  collapsed.toString(),
+                                  collapsed ? context.l10n.expand : '',
+                                  group.status.label,
+                                  group.heading,
+                                  group.alerts.length.toString(),
+                                  !collapsed ? context.l10n.collapse : '',
                                 ),
                               ),
                             ),
@@ -307,9 +305,9 @@ class _AlertTableState extends State<_AlertTable> {
               if (alert.wasRecentlySilenced(now))
                 DTooltip(
                   message: appL10n.previouslySilencedOn(
-                    (DateFormat.yMMMd().format(
+                    DateFormat.yMMMd().format(
                       alert.lastSuppressedAt!.toLocal(),
-                    )),
+                    ),
                   ),
                   child: Text(
                     appL10n.previouslySilenced,

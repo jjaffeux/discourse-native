@@ -127,7 +127,7 @@ class _DContextMenuTriggerState extends State<DContextMenuTrigger> {
   Offset _anchor = Offset.zero;
   DDropdownMenuTriggerState? _trigger;
 
-  bool get _enabled => (_ContextMenuEnabled.of(context));
+  bool get _enabled => _ContextMenuEnabled.of(context);
 
   Size get _size => context.size ?? Size.zero;
 

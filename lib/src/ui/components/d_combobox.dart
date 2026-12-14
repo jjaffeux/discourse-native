@@ -405,7 +405,7 @@ class _DComboboxState<T> extends FormFieldState<List<T>> {
   String get query => combobox.query ?? textController.text;
   bool get isOpen => combobox.content.isInline || (combobox.open ?? _open);
   bool get enabled => combobox.enabled;
-  bool get mutable => (enabled);
+  bool get mutable => enabled;
 
   List<DComboboxOption<T>> get _allOptions => combobox.groups.isEmpty
       ? combobox.options
@@ -1176,7 +1176,7 @@ class DComboboxInput<T> extends StatelessWidget {
     final root = _DComboboxScope.of<T>(context);
     final isInvalid = root.hasError;
 
-    final action = (showTrigger && !root.combobox.content.isInline
+    final action = showTrigger && !root.combobox.content.isInline
         ? Semantics(
             expanded: root.isOpen,
             child: DInputGroupButton.icon(
@@ -1200,7 +1200,7 @@ class DComboboxInput<T> extends StatelessWidget {
               ),
             ),
           )
-        : null);
+        : null;
     final input = Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -1841,7 +1841,7 @@ class DComboboxItem<T> extends StatelessWidget {
     return MouseRegion(
       cursor: itemEnabled ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) {
-        if ((itemEnabled)) {
+        if (itemEnabled) {
           root._requestHighlight(option.value, DComboboxChangeReason.pointer);
         }
       },
@@ -2113,10 +2113,10 @@ class DComboboxChips<T> extends StatelessWidget {
             runSpacing: 4,
             children: [
               for (final value in root.selectedValues)
-                (DComboboxChip<T>(
+                DComboboxChip<T>(
                   value: value,
                   child: Text(root.labelFor(value)),
-                )),
+                ),
               input,
             ],
           ),
@@ -2258,7 +2258,7 @@ class _DComboboxChipState<T> extends State<DComboboxChip<T>> {
                   if (canRemove)
                     _ComboboxIconAction(
                       semanticLabel: context.l10n.remove(
-                        (root.labelFor(widget.value)),
+                        root.labelFor(widget.value),
                       ),
                       icon: const DIcon(DIcons.xmark, size: 16),
                       onPressed: () => root._remove(

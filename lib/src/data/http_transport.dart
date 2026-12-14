@@ -19,8 +19,8 @@ final class HttpResponseTooLargeException implements Exception {
 
   @override
   String toString() => appL10n.httpResponseTooLargeExceptionBytes(
-    (url).toString(),
-    (maxBytes).toString(),
+    url.toString(),
+    maxBytes.toString(),
   );
 }
 

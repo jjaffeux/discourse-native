@@ -529,10 +529,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     BoxDecoration decoration() =>
-        (tester
+        tester
                 .widget<AnimatedContainer>(find.byType(AnimatedContainer).first)
                 .decoration
-            as BoxDecoration);
+            as BoxDecoration;
     final light = decoration();
     update(() => theme = AppTheme.dark);
     await tester.pumpAndSettle();

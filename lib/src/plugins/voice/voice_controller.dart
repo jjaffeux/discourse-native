@@ -69,7 +69,7 @@ String _joinFailureMessage(Object error, VoiceRoom room) {
         appL10n.weCouldnTAccessYourMicrophoneCheckThatItIsConnected,
     };
   }
-  return failureText(error, fallback: appL10n.couldnTJoin((room.name)));
+  return failureText(error, fallback: appL10n.couldnTJoin(room.name));
 }
 
 /// Message bus positions only move forward: a cursor served or delivered
@@ -462,7 +462,7 @@ final class VoiceController extends ChangeNotifier {
     final previous = _roomVideoWatchers[key] ?? 0;
     _roomVideoWatchers[key] = previous + 1;
     if (previous == 0 && _isCurrentWatchedRoom(siteUrl, roomId)) {
-      unawaited((_calls.current?._requestStateSync() ?? Future<void>.value()));
+      unawaited(_calls.current?._requestStateSync() ?? Future<void>.value());
       _calls.current?._restorePreferredCamera();
     }
   }
@@ -475,9 +475,7 @@ final class VoiceController extends ChangeNotifier {
       _roomVideoWatchers.remove(key);
       if (previous == 1 && _isCurrentWatchedRoom(siteUrl, roomId)) {
         _calls.current?.invalidateCamera();
-        unawaited(
-          (_calls.current?._requestStateSync() ?? Future<void>.value()),
-        );
+        unawaited(_calls.current?._requestStateSync() ?? Future<void>.value());
       }
     } else {
       _roomVideoWatchers[key] = previous - 1;
@@ -733,7 +731,7 @@ final class VoiceController extends ChangeNotifier {
     }
     if (foreground) _calls.current?._userActed();
     if (_call != null) {
-      unawaited((_calls.current?._requestHeartbeat() ?? Future<void>.value()));
+      unawaited(_calls.current?._requestHeartbeat() ?? Future<void>.value());
     }
   }
 

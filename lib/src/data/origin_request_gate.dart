@@ -428,8 +428,8 @@ final class OriginRequestGateOverloadException
 
   @override
   String toString() => appL10n.requestBacklogForAlreadyContainsOperations(
-    (origin),
-    (maxQueued).toString(),
+    origin,
+    maxQueued.toString(),
   );
 }
 
@@ -442,7 +442,7 @@ final class OriginRequestGateCooldownException
 
   @override
   String toString() => appL10n.requestsToArePausedForS(
-    (origin),
+    origin,
     waitSeconds(retryAfter).toString(),
   );
 }

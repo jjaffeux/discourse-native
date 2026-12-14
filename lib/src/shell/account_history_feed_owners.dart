@@ -153,7 +153,7 @@ final class BookmarkListOwner extends FrameSafeNotifier {
       }
       if (apiKey == null) {
         request.commit(() {
-          fail(appL10n.reconnectToToSeeYourBookmarks((instance.host)));
+          fail(appL10n.reconnectToToSeeYourBookmarks(instance.host));
           _publish();
         });
         return;
@@ -200,7 +200,7 @@ final class BookmarkListOwner extends FrameSafeNotifier {
       }
 
       request.commit(() {
-        fail(appL10n.couldnTLoadBookmarksFrom((instance.host)));
+        fail(appL10n.couldnTLoadBookmarksFrom(instance.host));
         _publish();
       });
     }
@@ -369,7 +369,7 @@ final class UserActivityOwner extends FrameSafeNotifier {
       }
       if (apiKey == null) {
         request.commit(() {
-          fail(appL10n.reconnectToToSeeYourActivity((instance.host)));
+          fail(appL10n.reconnectToToSeeYourActivity(instance.host));
           _publish();
         });
         return;
@@ -418,7 +418,7 @@ final class UserActivityOwner extends FrameSafeNotifier {
       }
 
       request.commit(() {
-        fail(appL10n.couldnTLoadActivityFrom((instance.host)));
+        fail(appL10n.couldnTLoadActivityFrom(instance.host));
         _publish();
       });
     }

@@ -119,11 +119,8 @@ String eventDateLabel(
       start.day == end.day;
   if (event.allDay) {
     return end == null || sameDay
-        ? appL10n.allDayEventtime((date.format(start)))
-        : appL10n.allDayEventtimeValue(
-            (date.format(start)),
-            (date.format(end)),
-          );
+        ? appL10n.allDayEventtime(date.format(start))
+        : appL10n.allDayEventtimeValue(date.format(start), date.format(end));
   }
   String time(DateTime value) =>
       clockTime(value, use24HourClock: use24HourClock, locale: locale);
@@ -133,12 +130,12 @@ String eventDateLabel(
   return appL10n.messageEventtime(
     (end == null).toString(),
     (zone == null).toString(),
-    (date.format(start)),
-    (time(start)),
-    ((!(zone == null)) ? (zone) : ''),
-    ((!(end == null)) ? (sameDay) : '').toString(),
-    ((!(end == null)) ? (time(end)) : ''),
-    (((!(end == null)) && (!(sameDay))) ? (date.format(end)) : ''),
+    date.format(start),
+    time(start),
+    !(zone == null) ? zone : '',
+    (!(end == null) ? sameDay : '').toString(),
+    !(end == null) ? time(end) : '',
+    (!(end == null) && !sameDay) ? date.format(end) : '',
   );
 }
 

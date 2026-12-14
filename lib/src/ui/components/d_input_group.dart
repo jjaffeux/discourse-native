@@ -561,7 +561,7 @@ class DInputGroupAddon extends StatelessWidget {
   }) : assert((child != null)),
 
        child = child,
-       children = (const []);
+       children = const [];
 
   final List<Widget> children;
   final Widget? child;

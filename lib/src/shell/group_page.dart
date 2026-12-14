@@ -670,9 +670,7 @@ class _DeleteGroupDialogState extends State<_DeleteGroupDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            context.l10n.thisCannotBeUndoneTypeToConfirm((widget.group.name)),
-          ),
+          Text(context.l10n.thisCannotBeUndoneTypeToConfirm(widget.group.name)),
           const SizedBox(height: 12),
           DInput(
             style: Theme.of(context).textTheme.bodyMedium,

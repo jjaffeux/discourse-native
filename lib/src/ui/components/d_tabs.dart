@@ -95,7 +95,7 @@ class _DTabsState<T> extends State<DTabs<T>> {
   T? _highlightedForValue;
   bool _reconcileScheduled = false;
 
-  T? get value => widget._controlled ? widget.value : (_value);
+  T? get value => widget._controlled ? widget.value : _value;
 
   @override
   void initState() {
@@ -711,9 +711,9 @@ class _DTabListScope<T> extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_DTabListScope<T> oldWidget) =>
-      ((variant != oldWidget.variant || size != oldWidget.size) ||
+      (variant != oldWidget.variant || size != oldWidget.size) ||
       activateOnFocus != oldWidget.activateOnFocus ||
-      expandSelected != oldWidget.expandSelected);
+      expandSelected != oldWidget.expandSelected;
 }
 
 /// An individual tab button.
@@ -754,7 +754,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
   bool _focused = false;
   bool _focusFromPointer = false;
 
-  FocusNode get focusNode => (_ownedFocusNode);
+  FocusNode get focusNode => _ownedFocusNode;
   bool get isEnabled => _root?.widget.enabled ?? true;
 
   @override
@@ -776,7 +776,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
   void didUpdateWidget(DTabTrigger<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if ((oldWidget.value != widget.value)) {
+    if (oldWidget.value != widget.value) {
       _root?._scheduleReconcile();
     }
   }
@@ -796,7 +796,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
   }
 
   bool get _skipsTraversal {
-    return (!isEnabled) || !(_root?.isTabStop(this) ?? false);
+    return !isEnabled || !(_root?.isTabStop(this) ?? false);
   }
 
   /// The flag is written only during build: the root moves the Tab stop from
@@ -837,7 +837,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
     final plain = list.variant == DTabListVariant.plain;
     final expanding = list.expandSelected;
     const navigation = false;
-    final flat = (pill || outlinePill || plain);
+    final flat = pill || outlinePill || plain;
     final radius = expanding || outlinePill || !selected
         ? DRadius.pill
         : DRadius.panel;
@@ -928,7 +928,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
           : DMotion.duration(context, DMotion.change),
       curve: Curves.easeOut,
       constraints: BoxConstraints(
-        minHeight: (expanding
+        minHeight: expanding
             ? MediaQuery.textScalerOf(context).scale(12.5) * 1.5 + 10
             : horizontalLine
             ? 0
@@ -937,15 +937,15 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
                     MediaQuery.textScalerOf(context),
                     context: context,
                   ) -
-                  (flat ? 0 : 7)),
+                  (flat ? 0 : 7),
       ),
-      padding: (expanding
+      padding: expanding
           ? const EdgeInsets.symmetric(horizontal: 8)
           : horizontalLine
           ? const EdgeInsets.symmetric(vertical: 11)
           : flat
           ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2)
-          : const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5)),
+          : const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
       decoration: BoxDecoration(
         color: expanding
             ? expandingFill
@@ -1028,7 +1028,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
       foregroundPainter: _DTabIndicatorPainter(
         color: tokens.foreground,
         orientation: root.orientation,
-        visible: ((line)) && selected,
+        visible: line && selected,
         topMarker: navigation,
         direction: Directionality.of(context),
       ),
@@ -1279,7 +1279,7 @@ class DTabPanel<T> extends StatefulWidget {
 class _DTabPanelState<T> extends State<DTabPanel<T>> {
   final FocusScopeNode _ownedFocusNode = FocusScopeNode();
   bool _wasActive = false;
-  FocusScopeNode get focusNode => (_ownedFocusNode);
+  FocusScopeNode get focusNode => _ownedFocusNode;
 
   @override
   void dispose() {
@@ -1478,10 +1478,10 @@ class _DDocumentTabState extends State<DDocumentTab> {
           color: widget.selected ? mix(.10) : Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: radius,
-            side: (BorderSide(
+            side: BorderSide(
               color: widget.selected ? mix(.22) : Colors.transparent,
               strokeAlign: BorderSide.strokeAlignInside,
-            )),
+            ),
           ),
         ),
         child: IconTheme.merge(

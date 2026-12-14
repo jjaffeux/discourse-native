@@ -346,7 +346,7 @@ class _DSelectFormState<T> extends FormFieldState<T> {
     collisionPadding: 5,
     collisionBoundary: null,
     maxPopupHeight: widget.maxPopupHeight,
-    equals: ((left, right) => left == right),
+    equals: (left, right) => left == right,
   );
 }
 
@@ -1183,7 +1183,7 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
       return Text(
         items.length == 1
             ? first
-            : appL10n.moreDselect((first), (items.length - 1).toString()),
+            : appL10n.moreDselect(first, (items.length - 1).toString()),
       );
     }
     final item = items.firstOrNull;

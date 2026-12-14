@@ -125,5 +125,5 @@ final class AiSummaryStreamFailure implements Exception {
   bool get creditLimitExceeded => type == creditLimitExceededType;
 
   @override
-  String toString() => appL10n.aiSummaryStreamFailureType((type).toString());
+  String toString() => appL10n.aiSummaryStreamFailureType(type.toString());
 }

@@ -737,7 +737,7 @@ class _PostActionsState extends State<PostActions> {
         categoryLabel: (id) {
           if (id == null) return appL10n.uncategorized;
           return controller.categoryFor(id, siteUrl: siteUrl)?.name ??
-              appL10n.categoryPostactions((id).toString());
+              appL10n.categoryPostactions(id.toString());
         },
       ),
     );
@@ -1430,10 +1430,10 @@ class PostMoreActionsButton extends StatelessWidget {
             key: ValueKey('post-more-actions-${scope.postNumber}'),
             icon: const DIcon(DIcons.ellipsis),
             tooltip: context.l10n.moreActionsForPost(
-              (scope.postNumber).toString(),
+              scope.postNumber.toString(),
             ),
             semanticLabel: context.l10n.moreActionsForPost(
-              (scope.postNumber).toString(),
+              scope.postNumber.toString(),
             ),
             variant: DButtonVariant.ghost,
             density: DButtonDensity.postAction,

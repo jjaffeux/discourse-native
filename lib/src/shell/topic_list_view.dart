@@ -1288,7 +1288,7 @@ class _IncomingBanner extends StatelessWidget {
     final noun = newTopicsOnly
         ? appL10n.newTopicTopiclistview
         : appL10n.newOrUpdatedTopic;
-    return appL10n.see(count, (noun));
+    return appL10n.see(count, noun);
   }
 
   @override

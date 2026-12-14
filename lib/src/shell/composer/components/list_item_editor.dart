@@ -97,7 +97,7 @@ class _ComposerListItemEditorState extends State<ComposerListItemEditor>
   Widget build(BuildContext context) => ComposerEmbeddedEditor(
     owner: widget.composer,
     scrollController: widget.scrollController,
-    semanticLabel: context.l10n.item((widget.item.label)),
+    semanticLabel: context.l10n.item(widget.item.label),
     child: Padding(
       padding: widget.item.isTask
           ? EdgeInsets.only(

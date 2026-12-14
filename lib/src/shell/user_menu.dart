@@ -936,7 +936,7 @@ class _UserPresenceMenuState extends State<UserPresenceMenu> {
                   size: DControlSize.filter,
                   tooltip: context.l10n.statusAndNotifications,
                   semanticLabel: context.l10n.statusAndNotificationsUsermenu(
-                    (label),
+                    label,
                   ),
                   focusNode: state.focusNode,
                   hasPopup: true,
@@ -989,8 +989,8 @@ class _DoNotDisturbTile extends StatelessWidget {
             ? state.isEternal
                   ? context.l10n.onNoExpiration
                   : context.l10n.onUntil(
-                      (localizations.formatMediumDate(until!.toLocal())),
-                      (clockTimeLabel(context, until.toLocal())),
+                      localizations.formatMediumDate(until!.toLocal()),
+                      clockTimeLabel(context, until.toLocal()),
                     )
             : context.l10n.off;
         final toastController = DToast.maybeOf(context);
@@ -1355,7 +1355,7 @@ class _Badge extends StatelessWidget {
       size: DBadgeSize.compact,
       backgroundColor: colors.notificationIndicator,
       foregroundColor: colors.notificationForeground,
-      semanticLabel: context.l10n.unreadUsermenuValue((count).toString()),
+      semanticLabel: context.l10n.unreadUsermenuValue(count.toString()),
       child: Text(count > 99 ? '99+' : '$count'),
     );
   }

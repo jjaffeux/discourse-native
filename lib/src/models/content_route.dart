@@ -527,7 +527,7 @@ class ContentRoute {
       TopicListMode.unseen => appL10n.unseen,
       TopicListMode.popular => appL10n.trending,
       final mode? => appL10n.topContentroute(
-        (mode.topPeriod!.label.toLowerCase()),
+        mode.topPeriod!.label.toLowerCase(),
       ),
       null => title,
     };

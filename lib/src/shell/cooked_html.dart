@@ -312,7 +312,7 @@ class CookedHtml extends StatelessWidget {
     // border has no explicit colour, so it inherits the foreground text colour
     // and becomes much more prominent, especially in dark themes.
     if (element.localName == 'hr') {
-      styles['border-top'] = appL10n.message1pxSolid((horizontalRuleColor));
+      styles['border-top'] = appL10n.message1pxSolid(horizontalRuleColor);
     }
 
     // `.chat-cooked > p`: nested paragraphs retain their ordinary cooked
@@ -719,7 +719,7 @@ void _decorateLinkCount(dom.Element element, _LinkCountIndex linkCounts) {
   final linkLabel = element.text.trim();
   final clickLabel = count == 1
       ? appL10n.linkClicked1Time
-      : appL10n.linkClickedTimes((count).toString());
+      : appL10n.linkClickedTimes(count.toString());
   element.attributes['data-clicks'] = count.toString();
   element.attributes['aria-label'] = linkLabel.isEmpty
       ? clickLabel

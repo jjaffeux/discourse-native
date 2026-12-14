@@ -254,7 +254,7 @@ class _TriggerState extends State<DCollapsibleTrigger> {
   @override
   Widget build(BuildContext context) {
     final scope = _Scope.of(context);
-    final enabled = (!scope.disabled);
+    final enabled = !scope.disabled;
     void activate() {
       if (enabled) {
         _focus.requestFocus();

@@ -332,7 +332,7 @@ class _ChannelMenu extends StatelessWidget {
     if (child case final row?) {
       return DContextMenu(
         content: DContextMenuContent(
-          semanticLabel: context.l10n.menu((channel.title)),
+          semanticLabel: context.l10n.menu(channel.title),
           width: 280,
           constraints: constraints,
           children: items,
@@ -351,7 +351,7 @@ class _ChannelMenu extends StatelessWidget {
           final tokens = DTokens.of(context);
           return DButton.iconOnly(
             key: ValueKey('chat-channel-menu-button-${channel.id}'),
-            tooltip: context.l10n.openMenu((channel.title)),
+            tooltip: context.l10n.openMenu(channel.title),
             variant: DButtonVariant.ghost,
             size: sidebar ? DButtonSize.segment : DButtonSize.small,
             borderRadius: sidebar

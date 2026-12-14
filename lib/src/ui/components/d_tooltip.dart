@@ -785,7 +785,7 @@ class _TooltipContent extends StatelessWidget {
             padding: EdgeInsetsDirectional.fromSTEB(
               12,
               6,
-              showKeycaps && ((tooltip.shortcut != null)) ? 6 : 12,
+              showKeycaps && (tooltip.shortcut != null) ? 6 : 12,
               6,
             ),
             child: Wrap(

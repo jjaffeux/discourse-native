@@ -2112,8 +2112,8 @@ class _DMobileDockState extends State<DMobileDock>
       final collapsed = widget.collapsed;
       final hidden = widget.destinationsHidden;
       final round = geometry.circle;
-      final navOpacity = (collapsed ? 0.0 : 1.0);
-      final revealOpacity = (collapsed ? 1.0 : 0.0);
+      final navOpacity = collapsed ? 0.0 : 1.0;
+      final revealOpacity = collapsed ? 1.0 : 0.0;
       final radius = BorderRadius.circular(999);
       final tokens = DTokens.of(context);
       final out = _out;

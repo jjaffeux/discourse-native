@@ -272,7 +272,7 @@ class _ResizablePaneState extends State<ResizablePane> {
                       ? AlignmentDirectional.centerStart
                       : AlignmentDirectional.centerEnd,
                   valueFormatter: (value) =>
-                      context.l10n.pixelsWide((value.round()).toString()),
+                      context.l10n.pixelsWide(value.round().toString()),
                   onChangeStart: () {
                     widget.onResizeStart?.call();
                     // An outer-window resize may be displaying a temporary

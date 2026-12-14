@@ -737,7 +737,7 @@ class _DHoverCardState extends State<DHoverCard>
       info.overlaySize.width - math.max(padding.right, viewInsets.right),
       info.overlaySize.height - math.max(padding.bottom, viewInsets.bottom),
     );
-    final boundary = (safeBoundary);
+    final boundary = safeBoundary;
     if (target.intersect(boundary).isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _open) _dismissForLifecycle();

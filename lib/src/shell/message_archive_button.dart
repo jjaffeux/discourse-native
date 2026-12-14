@@ -55,7 +55,7 @@ class _MessageArchiveButtonState extends State<MessageArchiveButton> {
         (recipient) => recipient.username == user?.username,
       ))
         context.l10n.yourInbox,
-      for (final group in groups) context.l10n.theInbox((group)),
+      for (final group in groups) context.l10n.theInbox(group),
     ];
     final scope = inboxes.isEmpty
         ? context.l10n.yourInboxes
@@ -90,8 +90,8 @@ class _MessageArchiveButtonState extends State<MessageArchiveButton> {
           };
     final icon = DIcon(archived ? DIcons.envelope : DIcons.folder);
     final tooltip = archived
-        ? context.l10n.moveTo((scope))
-        : context.l10n.archiveFrom((scope));
+        ? context.l10n.moveTo(scope)
+        : context.l10n.archiveFrom(scope);
     if (widget.compact) {
       return DButton.iconOnly(
         key: const ValueKey('message-archive-button'),
@@ -153,7 +153,7 @@ Future<void> _moveMessage({
     DToastOptions(
       title:
           error ??
-          (archived ? appL10n.archivedFrom((scope)) : appL10n.movedTo((scope))),
+          (archived ? appL10n.archivedFrom(scope) : appL10n.movedTo(scope)),
       type: error == null ? DToastType.success : DToastType.error,
       action: error == null && offerUndo
           ? DToastAction(

@@ -392,7 +392,7 @@ class _ReactionUsersListState extends State<ReactionUsersList> {
             child: Text(
               hidden == 1
                   ? context.l10n.and1Other
-                  : context.l10n.andOthers((hidden).toString()),
+                  : context.l10n.andOthers(hidden.toString()),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

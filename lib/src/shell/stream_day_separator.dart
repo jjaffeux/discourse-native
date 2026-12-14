@@ -104,7 +104,7 @@ class StreamDaySeparator extends StatelessWidget {
 
     Widget date;
     if (onTap case final onTap?) {
-      final actionLabel = context.l10n.goToStartOf((label));
+      final actionLabel = context.l10n.goToStartOf(label);
       final dateLabel = Text(label);
       date = chip.button(
         label: floating ? RepaintBoundary(child: dateLabel) : dateLabel,

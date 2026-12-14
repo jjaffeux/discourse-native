@@ -275,7 +275,7 @@ class _ComposerTableEditorState extends State<ComposerTableEditor>
         borderless: true,
         semanticLabel: row == 0
             ? appL10n.columnHeading((column + 1).toString())
-            : appL10n.rowColumn((row).toString(), (column + 1).toString()),
+            : appL10n.rowColumn(row.toString(), (column + 1).toString()),
         hintText: row == 0 ? appL10n.heading : appL10n.cell,
         enabled: widget.composer.isEditing,
         style: row == 0 ? const TextStyle(fontWeight: FontWeight.w600) : null,

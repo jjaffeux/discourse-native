@@ -372,14 +372,14 @@ class DSwitchTile extends StatelessWidget {
                   title is DLabel
                       ? DLabel(
                           style: TextStyle(
-                            height: choiceCard ? 20 / 14 : (1.375),
+                            height: choiceCard ? 20 / 14 : 1.375,
                             color: invalid ? tokens.destructive : null,
                           ).merge((title as DLabel).style),
                           child: (title as DLabel).child,
                         )
                       : DLabel(
                           style: TextStyle(
-                            height: choiceCard ? 20 / 14 : (1.375),
+                            height: choiceCard ? 20 / 14 : 1.375,
                             color: invalid ? tokens.destructive : null,
                           ),
                           child: title,

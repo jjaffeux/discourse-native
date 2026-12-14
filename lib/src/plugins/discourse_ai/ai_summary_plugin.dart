@@ -133,7 +133,7 @@ String _streamFailureText(AiSummaryStreamFailure failure) {
   if (!failure.creditLimitExceeded) return _genericFailureText;
   return switch (failure.resetTime) {
     final reset? =>
-      appL10n.thisCommunityHasReachedItsAICreditLimitForTodayPlease((reset)),
+      appL10n.thisCommunityHasReachedItsAICreditLimitForTodayPlease(reset),
     null => appL10n.thisCommunityHasReachedItsAICreditLimitForTodayResponses,
   };
 }
@@ -290,7 +290,7 @@ class _AiSummaryDialogState extends State<_AiSummaryDialog> {
           if (summary.algorithm case final algorithm?) ...[
             const SizedBox(height: 12),
             Text(
-              context.l10n.generatedWith((algorithm)),
+              context.l10n.generatedWith(algorithm),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

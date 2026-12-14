@@ -32,7 +32,7 @@ class DirectorySkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DSkeletonRegion(
-    semanticsLabel: context.l10n.loadingDirectoryskeleton((kind.name)),
+    semanticsLabel: context.l10n.loadingDirectoryskeleton(kind.name),
     color: skeletonFill(context),
     expand: true,
     child: LayoutBuilder(

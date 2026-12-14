@@ -462,8 +462,8 @@ class _VoiceRoomEditorDialogState extends State<_VoiceRoomEditorDialog> {
     final number = int.tryParse(text);
     if (number == null || number < min || (max != null && number > max)) {
       return max == null
-          ? appL10n.enterAWholeNumberOfOrMore((min).toString())
-          : appL10n.enterAWholeNumberFromTo((min).toString(), (max).toString());
+          ? appL10n.enterAWholeNumberOfOrMore(min.toString())
+          : appL10n.enterAWholeNumberFromTo(min.toString(), max.toString());
     }
     return null;
   }

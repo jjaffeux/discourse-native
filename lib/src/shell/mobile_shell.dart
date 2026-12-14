@@ -354,13 +354,13 @@ class _MobileForumRootState extends State<MobileForumRoot> {
               ?previousEntry,
               ?shell.mobileNavigation.nextEntryId,
             })
-              if ((shell.mobileNavigation
+              if (shell.mobileNavigation
                           .adjacentVisit(entry)
                           ?.location
                           ?.contentStack
                           .last
                           .title ??
-                      panelLabel)
+                      panelLabel
                   case final title? when title.isNotEmpty)
                 entry: title,
         };

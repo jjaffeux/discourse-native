@@ -234,8 +234,8 @@ final class ImageTooLargeException implements Exception {
 
   @override
   String toString() => appL10n.imageOfXPixelsExceedsTheDecodeLimit(
-    (width).toString(),
-    (height).toString(),
+    width.toString(),
+    height.toString(),
   );
 }
 

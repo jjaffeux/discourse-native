@@ -90,7 +90,7 @@ class PostFooter extends StatelessWidget {
       'illegal' => appL10n.youFlaggedThisAsIllegal,
       'notify_moderators' => appL10n.youFlaggedThisForModeration,
       'notify_user' => appL10n.youSentAMessageToThisUser,
-      _ => appL10n.youFlaggedThisAs((type.name)),
+      _ => appL10n.youFlaggedThisAs(type.name),
     };
   }
 }

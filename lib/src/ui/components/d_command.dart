@@ -885,7 +885,7 @@ class _DCommandListState<T> extends State<DCommandList<T>> {
   final Expando<_DCommandSearchData> _searchData = Expando();
   final Map<Object, int> _lazyIndices = {};
   int _revealGeneration = 0;
-  ScrollController get _scroll => (_owned!);
+  ScrollController get _scroll => _owned!;
 
   @override
   void initState() {
@@ -1079,7 +1079,7 @@ class _DCommandListState<T> extends State<DCommandList<T>> {
             final items = _score([child], scope, query);
             if (items.isNotEmpty) resultNodes.add(_DItemNode(items.single));
           } else if (child is DCommandSeparator<T>) {
-            if ((scope.controller.query.isEmpty)) {
+            if (scope.controller.query.isEmpty) {
               resultNodes.add(_DSeparatorNode(child));
             }
           } else if (child is DCommandEmpty) {
@@ -1339,7 +1339,7 @@ class _DSeparatorNode<T> extends _DResultNode<T> {
     BuildContext context,
     _DCommandScope<T> scope,
     Map<Object, GlobalKey> keys,
-  ) => Divider(height: 1, thickness: 1, color: (DTokens.of(context).border));
+  ) => Divider(height: 1, thickness: 1, color: DTokens.of(context).border);
 }
 
 class _DScoredItem<T> {

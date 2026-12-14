@@ -128,7 +128,7 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
       typeLabel: type == BookmarkTargetType.post
           ? bookmark.postNumber == null
                 ? appL10n.post
-                : appL10n.postBookmarkui((bookmark.postNumber).toString())
+                : appL10n.postBookmarkui(bookmark.postNumber.toString())
           : type == BookmarkTargetType.topic
           ? appL10n.topic
           : appL10n.bookmark,

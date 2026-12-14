@@ -91,7 +91,7 @@ class MessageInboxSelector extends StatelessWidget {
             DMessageInboxOption(
               value: 'group:$group',
               label: group,
-              description: context.l10n.privateMessagesSentTo((group)),
+              description: context.l10n.privateMessagesSentTo(group),
               icon: const DIcon(DIcons.users),
             ),
         ];

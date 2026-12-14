@@ -106,7 +106,7 @@ class DProgressTrack extends StatelessWidget {
     child: ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: ColoredBox(
-        color: (DTokens.of(context).muted),
+        color: DTokens.of(context).muted,
         child: const DProgressIndicator(),
       ),
     ),
@@ -153,7 +153,7 @@ class _DProgressIndicatorState extends State<DProgressIndicator>
   Widget build(BuildContext context) {
     final fraction = _ProgressScope.of(context).fraction;
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final fill = ColoredBox(color: (DTokens.of(context).primary));
+    final fill = ColoredBox(color: DTokens.of(context).primary);
     if (fraction == null) {
       return AnimatedBuilder(
         animation: _animation,

@@ -430,10 +430,10 @@ class DBreadcrumbSeparator extends StatelessWidget {
         child: Center(
           child: IconTheme.merge(
             data: IconThemeData(color: color, size: 14),
-            child: (Transform.flip(
+            child: Transform.flip(
               flipX: Directionality.of(context) == TextDirection.rtl,
               child: const DIcon(DIcons.chevronRight, size: 14),
-            )),
+            ),
           ),
         ),
       ),

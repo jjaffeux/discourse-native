@@ -48,14 +48,14 @@ final class ForumTheme {
       final value = colors[key];
       final parsed = value is String ? parseHex(value) : null;
       if (parsed == null) {
-        throw FormatException(appL10n.invalidColor((key)));
+        throw FormatException(appL10n.invalidColor(key));
       }
       return parsed;
     }
 
     for (final key in ['windowGradient', 'darkerSidebars']) {
       if (json.containsKey(key) && json[key] is! bool) {
-        throw FormatException(appL10n.invalidOption((key)));
+        throw FormatException(appL10n.invalidOption(key));
       }
     }
 

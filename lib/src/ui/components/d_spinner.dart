@@ -63,7 +63,7 @@ class DSpinner extends StatelessWidget {
     // Preserve its view box and path verbatim; attribution: licenses/lucide.txt.
     final artwork = _SpinnerArtwork(
       animating: animate,
-      child: (SvgPicture.string(
+      child: SvgPicture.string(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
         'fill="none" stroke="currentColor" stroke-width="$strokeWidth" '
         'stroke-linecap="round" stroke-linejoin="round">'
@@ -71,7 +71,7 @@ class DSpinner extends StatelessWidget {
         width: size,
         height: size,
         theme: SvgTheme(currentColor: color),
-      )),
+      ),
     );
 
     final indicator = ExcludeSemantics(

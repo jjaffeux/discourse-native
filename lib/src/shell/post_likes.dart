@@ -79,7 +79,7 @@ class _PostLikesState extends State<PostLikes> {
 
     final title = count == 1
         ? appL10n.message1Like
-        : appL10n.likesPostlikes((count).toString());
+        : appL10n.likesPostlikes(count.toString());
     await showDSheet<void>(
       context: context,
       side: DSheetSide.bottom,
@@ -173,8 +173,8 @@ class _LikeCount extends StatelessWidget {
       density: DToggleDensity.postReaction,
       variant: DToggleVariant.outline,
       semanticLabel: post.likeCount == 1
-          ? context.l10n.message1LikeFrom((post.liked).toString())
-          : context.l10n.likesPostlikesValue((post.likeCount).toString()),
+          ? context.l10n.message1LikeFrom(post.liked.toString())
+          : context.l10n.likesPostlikesValue(post.likeCount.toString()),
       semanticHint: toggle == null
           ? context.l10n.showWhoLikedThisPost
           : (post.liked
@@ -375,7 +375,7 @@ class _LikersViewState extends State<_LikersView> {
             child: Text(
               hidden == 1
                   ? context.l10n.and1Other
-                  : context.l10n.andOthers((hidden).toString()),
+                  : context.l10n.andOthers(hidden.toString()),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

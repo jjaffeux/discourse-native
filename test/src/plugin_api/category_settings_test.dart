@@ -81,7 +81,7 @@ void main() {
         credentials: _credential,
       );
       final settings =
-          ((transport.response['category'] as Map)['category_setting'] as Map);
+          (transport.response['category'] as Map)['category_setting'] as Map;
       (settings['unknown'] as Map)['future'] = [99];
       expect(result.settings['unknown'], {
         'future': [1, 2],

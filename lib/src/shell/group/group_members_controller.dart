@@ -161,7 +161,7 @@ final class GroupMemberAdditionController extends ChangeNotifier {
     }
     if (result.skippedUsernames.isNotEmpty) {
       _saving = false;
-      _error = appL10n.notAdded((result.skippedUsernames.join(', ')));
+      _error = appL10n.notAdded(result.skippedUsernames.join(', '));
       notifyListeners();
       return false;
     }

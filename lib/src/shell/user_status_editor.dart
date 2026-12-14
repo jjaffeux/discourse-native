@@ -457,8 +457,8 @@ class _UserStatusEditorState extends State<_UserStatusEditor> {
             const SizedBox(height: 8),
             Text(
               context.l10n.until(
-                (MaterialLocalizations.of(context).formatMediumDate(until)),
-                (clockTimeLabel(context, until)),
+                MaterialLocalizations.of(context).formatMediumDate(until),
+                clockTimeLabel(context, until),
               ),
               style: theme.textTheme.bodySmall,
             ),

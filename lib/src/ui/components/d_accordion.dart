@@ -90,7 +90,7 @@ class _DAccordionState<T> extends State<DAccordion<T>> {
     final oldValues = Set<T>.of(oldActive.values);
     oldActive.removeListener(_controllerChanged);
 
-    final becomingLocal = (widget.controller == null);
+    final becomingLocal = widget.controller == null;
     if (becomingLocal && oldWidget.controller != null) {
       _ownedController._replace(oldValues);
     }
@@ -130,11 +130,11 @@ class _DAccordionState<T> extends State<DAccordion<T>> {
     } else {
       _registrations[value] = count - 1;
     }
-    if ((_pruneScheduled)) return;
+    if (_pruneScheduled) return;
     _pruneScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _pruneScheduled = false;
-      if ((!mounted)) return;
+      if (!mounted) return;
       _activeController._replace(
         _activeController.values.where(_registrations.containsKey),
       );
@@ -201,7 +201,7 @@ class _DAccordionScope<T> extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_DAccordionScope<T> oldWidget) =>
-      ((!setEquals(values, oldWidget.values)));
+      !setEquals(values, oldWidget.values);
 }
 
 class _DAccordionVisualScope extends InheritedWidget {
@@ -278,7 +278,7 @@ class _DAccordionItemState<T> extends State<DAccordionItem<T>> {
     final scope = _DAccordionScope.of<T>(context);
     const disabled = false;
     final open = scope.values.contains(widget.value);
-    final showBorder = (!_DAccordionPosition.isLastOf(context));
+    final showBorder = !_DAccordionPosition.isLastOf(context);
     return _DAccordionItemScope<T>(
       value: widget.value,
       disabled: disabled,
@@ -444,7 +444,7 @@ class DAccordionContent extends StatelessWidget {
       container: true,
       explicitChildNodes: true,
       child: DCollapsibleContent(
-        keepMounted: (inheritedKeepMounted) ?? false,
+        keepMounted: inheritedKeepMounted ?? false,
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeInOut,
         child: Padding(

@@ -108,9 +108,9 @@ class DAlertDialogContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DTokens.of(context);
     final windowWide = MediaQuery.sizeOf(context).width >= 640;
-    final width = ((size == DAlertDialogSize.regular && windowWide
+    final width = size == DAlertDialogSize.regular && windowWide
         ? 384.0
-        : 320.0));
+        : 320.0;
     final radius = BorderRadius.circular(DRadius.panel);
     final body = Material(
       animationDuration: Duration.zero,
@@ -432,9 +432,9 @@ class DAlertDialogCancel<T> extends StatelessWidget {
         // must hold initial focus so Enter or Space can never confirm by
         // accident, matching the reference's cancel-first focus.
         autofocus: true,
-        onPressed: (() {
+        onPressed: () {
           close();
-        }),
+        },
       ),
     ),
   );

@@ -857,8 +857,8 @@ class _DotButtonState extends State<_DotButton> {
   Widget build(BuildContext context) {
     final number = widget.index + 1;
     final label = context.l10n.goToImageOf(
-      (number).toString(),
-      (widget.total).toString(),
+      number.toString(),
+      widget.total.toString(),
     );
 
     return DCarouselDot(

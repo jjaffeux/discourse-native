@@ -535,7 +535,7 @@ class _ForumSearchState extends State<ForumSearch> {
       GlobalSearchCondition(filterId: 'order', value: [order]),
   ];
 
-  String get _query => (_open ? _global.query : _closedExpression.query);
+  String get _query => _open ? _global.query : _closedExpression.query;
 
   void _closeSearch() {
     if (widget._pageContent) {

@@ -1852,7 +1852,7 @@ class _DropdownMenuItemSurfaceState extends State<_DropdownMenuItemSurface>
     final referencePalette =
         _content?.widget.variant == DPopoverVariant.timeline;
 
-    final referenceHover = (tokens.foreground).withValues(alpha: .08);
+    final referenceHover = tokens.foreground.withValues(alpha: .08);
     final background = interactive
         ? referencePalette
               ? referenceHover

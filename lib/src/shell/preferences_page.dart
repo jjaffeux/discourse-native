@@ -949,7 +949,7 @@ class _ProfileForm extends StatelessWidget {
           child: Text(
             deviceTimezone == null
                 ? context.l10n.deviceTimezoneIsUnavailable
-                : context.l10n.deviceTimezone((deviceTimezone).toString()),
+                : context.l10n.deviceTimezone(deviceTimezone.toString()),
           ),
         ),
         const SizedBox(height: 8),
@@ -1113,7 +1113,7 @@ class _StatusAnnouncement extends StatelessWidget {
         _StatusKind.progress,
       ),
       PreferencesState(savedSection: final section?) => (
-        context.l10n.preferencesSaved((_sectionTitle(section, pluginSections))),
+        context.l10n.preferencesSaved(_sectionTitle(section, pluginSections)),
         _StatusKind.success,
       ),
       PreferencesState(loading: true) => (
@@ -1190,7 +1190,7 @@ class _LoadingPreferences extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
       child: DSkeletonRegion(
         color: skeletonFill(context),
-        semanticsLabel: context.l10n.loadingPreferencesFrom((host)),
+        semanticsLabel: context.l10n.loadingPreferencesFrom(host),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

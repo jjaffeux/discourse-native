@@ -172,7 +172,7 @@ class _GlobalSearchFilterPickerState extends State<_GlobalSearchFilterPicker> {
         padding: EdgeInsets.zero,
         semanticLabel: editor == null
             ? context.l10n.addSearchFilter
-            : context.l10n.editCondition((editor.label)),
+            : context.l10n.editCondition(editor.label),
         child: editor == null
             ? _catalogue(context)
             : editor.id == 'category'
@@ -509,7 +509,7 @@ class _GlobalSearchConditionEditorState
                 key: const ValueKey('global-search-filter-value'),
                 controller: _text,
                 semanticLabel: context.l10n.valueGlobalsearchfilterpicker(
-                  (filter.label),
+                  filter.label,
                 ),
                 hintText: filter.placeholder,
                 autofocus: true,
@@ -579,7 +579,7 @@ class _GlobalSearchConditionEditorState
       },
       semanticLabel: _tags
           ? appL10n.matchTopicsThat
-          : appL10n.condition((widget.filter.label)),
+          : appL10n.condition(widget.filter.label),
       width: double.infinity,
       entries: [
         for (final op in widget.filter.operators)
@@ -601,12 +601,12 @@ class _GlobalSearchConditionEditorState
           trailing: const DIcon(DIcons.xmark, size: 10),
           variant: DBadgeVariant.secondary,
           semanticLabel: context.l10n.removeGlobalsearchfilterpicker(
-            (_searchChoiceLabel(
+            _searchChoiceLabel(
               context,
               widget.controller,
               widget.filter,
               value,
-            )),
+            ),
           ),
           onPressed: () => _choose(value),
           child: Text(
@@ -693,7 +693,7 @@ class _GlobalSearchConditionEditorState
                     children: [
                       Text(
                         context.l10n.selectedGlobalsearchfilterpicker(
-                          (_values.length).toString(),
+                          _values.length.toString(),
                         ),
                         style: mutedStyle,
                       ),
@@ -747,16 +747,16 @@ class _GlobalSearchConditionEditorState
                   Expanded(
                     child: Text(
                       context.l10n.messageGlobalsearchfilterpicker(
-                        (saved).toString(),
-                        ((saved) ? (context.l10n.savedTags) : ''),
-                        (_choices.length).toString(),
-                        ((!(saved)) ? (query.isEmpty) : '').toString(),
-                        (((!(saved)) && (query.isEmpty))
-                            ? (context.l10n.availableTags)
-                            : ''),
-                        (((!(saved)) && (query.isNotEmpty))
-                            ? (context.l10n.matchingTags)
-                            : ''),
+                        saved.toString(),
+                        saved ? context.l10n.savedTags : '',
+                        _choices.length.toString(),
+                        (!saved ? query.isEmpty : '').toString(),
+                        (!saved && query.isEmpty)
+                            ? context.l10n.availableTags
+                            : '',
+                        (!saved && query.isNotEmpty)
+                            ? context.l10n.matchingTags
+                            : '',
                       ),
                       style: mutedStyle,
                     ),
@@ -830,12 +830,10 @@ class _GlobalSearchConditionEditorState
                         query.isEmpty
                             ? context.l10n.noTagsAvailable
                             : context.l10n.messageGlobalsearchfilterpickerValue(
-                                (saved).toString(),
-                                ((saved)
-                                    ? (context.l10n.noSavedTagsMatch)
-                                    : ''),
-                                (query),
-                                ((!(saved)) ? (context.l10n.noTagsMatch) : ''),
+                                saved.toString(),
+                                saved ? context.l10n.noSavedTagsMatch : '',
+                                query,
+                                !saved ? context.l10n.noTagsMatch : '',
                               ),
                       ),
                       if (query.isNotEmpty)
@@ -899,7 +897,7 @@ class _GlobalSearchConditionEditorState
                 ? context.l10n.findAnOption
                 : widget.filter.placeholder,
             semanticLabel: context.l10n.valueGlobalsearchfilterpicker(
-              (widget.filter.label),
+              widget.filter.label,
             ),
           ),
           DCommandList<String>(
@@ -919,7 +917,7 @@ class _GlobalSearchConditionEditorState
                 DCommandItem<String>(
                   value: query.trim(),
                   forceMount: true,
-                  child: Text(context.l10n.use((query.trim()))),
+                  child: Text(context.l10n.use(query.trim())),
                 ),
               if (_loading)
                 DCommandLoading(

@@ -144,9 +144,7 @@ class _PermanentDeleteDialogState extends State<_PermanentDeleteDialog> {
           children: [
             DDialogTitle(
               child: Text(
-                context.l10n.permanentlyDeletePostpermanentdeleteValue(
-                  (target),
-                ),
+                context.l10n.permanentlyDeletePostpermanentdeleteValue(target),
               ),
             ),
           ],
@@ -159,11 +157,11 @@ class _PermanentDeleteDialogState extends State<_PermanentDeleteDialog> {
             children: [
               Text(
                 context.l10n.thisCannotBeUndoneTheWillBeRemovedFromTheDatabase(
-                  (target),
+                  target,
                 ),
               ),
               const SizedBox(height: 14),
-              Text(context.l10n.typeToConfirm((_confirmationPhrase))),
+              Text(context.l10n.typeToConfirm(_confirmationPhrase)),
               const SizedBox(height: 8),
               DInput(
                 key: const ValueKey('post-permanent-delete-confirmation'),

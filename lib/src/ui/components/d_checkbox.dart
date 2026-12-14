@@ -167,14 +167,14 @@ class _DCheckboxState extends State<DCheckbox> {
         ? (dark
               ? tokens.destructive.withValues(alpha: tokens.destructive.a * .5)
               : tokens.destructive)
-        : (_focusVisible)
+        : _focusVisible
         ? tokens.focusRing
         : tokens.colors.outlineVariant;
     final ring = widget.invalid
         ? tokens.destructive.withValues(
             alpha: tokens.destructive.a * (dark ? .4 : .2),
           )
-        : (_focusVisible)
+        : _focusVisible
         ? tokens.focusRing.withValues(alpha: tokens.focusRing.a * .5)
         : null;
     final artwork = AnimatedContainer(

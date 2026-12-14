@@ -522,7 +522,7 @@ class _DPageSurfaceState extends State<DPageSurface>
       minimumScrollExtent: widget.minimumScrollExtent,
       motionExtent: () => _motionSpan,
       layoutReduction: () {
-        if ((!widget.hideHeaderOnScroll) ||
+        if (!widget.hideHeaderOnScroll ||
             widget.bodyBuilder != null ||
             (widget.headerControls != null && widget.header is! _PageTitle)) {
           return 0;
@@ -533,7 +533,7 @@ class _DPageSurfaceState extends State<DPageSurface>
         return header == null ? 0 : header.naturalHeight - header.layoutHeight;
       },
       layoutExtent: () {
-        if ((!widget.hideHeaderOnScroll) ||
+        if (!widget.hideHeaderOnScroll ||
             widget.bodyBuilder != null ||
             (widget.headerControls != null && widget.header is! _PageTitle)) {
           return 0;
@@ -676,7 +676,7 @@ class _DPageSurfaceState extends State<DPageSurface>
 
   bool _keepHeaderVisibleForShortContent(ScrollMetrics metrics) {
     var viewport = metrics.viewportDimension;
-    if ((widget.bodyBuilder == null)) {
+    if (widget.bodyBuilder == null) {
       final header =
           _headerKey.currentContext?.findRenderObject()
               as _RenderScrollHeaderExtent?;
@@ -984,7 +984,7 @@ class _DPageSurfaceState extends State<DPageSurface>
                     suppression: _suppression,
                     enabled:
                         widget.hideHeaderOnScroll && !widget.fadeHeaderOnScroll,
-                    floating: (widget.bodyBuilder != null),
+                    floating: widget.bodyBuilder != null,
                     releaseSpace: widget.header is _PageTitle,
                     geometry: _headerGeometry,
                     controls: widget.retractControls
@@ -1094,7 +1094,7 @@ class _DPageSurfaceState extends State<DPageSurface>
     _RenderScrollHeaderExtent? headerBox() =>
         _headerKey.currentContext?.findRenderObject()
             as _RenderScrollHeaderExtent?;
-    final floating = (widget.bodyBuilder != null);
+    final floating = widget.bodyBuilder != null;
     Widget scrollableBody() => _builtBody ??= Builder(
       builder: (context) => widget.bodyBuilder!(context, _headerGeometry),
     );

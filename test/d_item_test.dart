@@ -948,7 +948,7 @@ void main() {
       ),
     );
     Color? ring() =>
-        ((tester
+        (tester
                     .renderObject<RenderDecoratedBox>(
                       find
                           .descendant(
@@ -961,7 +961,7 @@ void main() {
                 as BoxDecoration)
             .border
             ?.top
-            .color);
+            .color;
     focus.requestFocus();
     await tester.pumpAndSettle();
     expect(ring(), tokens.focusRing);

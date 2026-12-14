@@ -508,7 +508,7 @@ class DCardContent extends StatelessWidget {
   final bool joinNext;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: (_spacing(context))),
+    padding: EdgeInsets.symmetric(horizontal: _spacing(context)),
     child: child,
   );
 }
@@ -543,12 +543,12 @@ class DCardFooter extends StatelessWidget {
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
         borderRadius: radius,
-        border: (Border(top: BorderSide(color: borderColor ?? tokens.border))),
+        border: Border(top: BorderSide(color: borderColor ?? tokens.border)),
       ),
       child: ClipRRect(
         borderRadius: radius,
         child: ColoredBox(
-          color: backgroundColor ?? ((tokens.muted.withValues(alpha: .5))),
+          color: backgroundColor ?? tokens.muted.withValues(alpha: .5),
           child: Padding(
             padding:
                 padding ??

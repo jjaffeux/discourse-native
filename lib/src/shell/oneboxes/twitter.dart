@@ -314,7 +314,7 @@ class _Author extends StatelessWidget {
                         context.l10n.follow,
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      semanticLabel: context.l10n.followOnX((handle)),
+                      semanticLabel: context.l10n.followOnX(handle),
                       isLink: true,
                       onPressed: () => openLink(
                         context,
@@ -485,7 +485,7 @@ class _PostActionsState extends State<_PostActions> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 semanticLabel: context.l10n.likeOnX(
-                  (_metricLabel(likes, CountNoun.like)),
+                  _metricLabel(likes, CountNoun.like),
                 ),
                 isLink: true,
                 onPressed: data.statusId == null
@@ -502,7 +502,7 @@ class _PostActionsState extends State<_PostActions> {
                 icon: const DIcon(DNativeIcons.retweet),
                 label: Text(reposts),
                 semanticLabel: context.l10n.viewPostOnXTwitter(
-                  (_metricLabel(reposts, CountNoun.repost)),
+                  _metricLabel(reposts, CountNoun.repost),
                 ),
                 isLink: true,
                 onPressed: url == null ? null : () => openLink(context, url),

@@ -173,7 +173,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
       widget.values ?? widget.controller?.values ?? _localValues;
 
   bool get _groupInteractive =>
-      ((widget.values == null || widget.onChanged != null));
+      widget.values == null || widget.onChanged != null;
 
   @override
   void initState() {
@@ -245,15 +245,15 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
   }
 
   FocusNode _focusFor(DToggleGroupItem<T> item) =>
-      (_ownedFocusNodes[item.value]!);
+      _ownedFocusNodes[item.value]!;
 
   bool _isFocusableIndex(int index) =>
-      (index >= 0 && index < widget.items.length && _groupInteractive);
+      index >= 0 && index < widget.items.length && _groupInteractive;
 
   int _preferredRovingIndex() {
     final selected = _currentValues.toSet();
     final selectedIndex = widget.items.indexWhere(
-      (item) => (selected.contains(item.value)),
+      (item) => selected.contains(item.value),
     );
     if (selectedIndex >= 0) return selectedIndex;
     final enabledIndex = widget.items.indexWhere((item) => true);
@@ -443,17 +443,17 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
     for (var index = 0; index < widget.items.length; index++) {
       final item = widget.items[index];
       final variant =
-          (widget.inset &&
+          widget.inset &&
               widget.density == DToggleDensity.standard &&
               widget.variant == DToggleVariant.standard
           ? DToggleVariant.segmented
-          : widget.variant);
+          : widget.variant;
       final size = widget.size;
       final baseStyle = item.visualStyle;
       final groupRadius = BorderRadius.circular(DRadius.control);
       final joinedRadius = !connected
           ? baseStyle?.borderRadius
-          : (BorderRadiusDirectional.only(
+          : BorderRadiusDirectional.only(
               topStart: index == 0 ? groupRadius.topLeft : Radius.zero,
               bottomStart: index == 0 ? groupRadius.bottomLeft : Radius.zero,
               topEnd: index == widget.items.length - 1
@@ -462,12 +462,12 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
               bottomEnd: index == widget.items.length - 1
                   ? groupRadius.bottomRight
                   : Radius.zero,
-            ));
+            );
       final edges = connected && variant == DToggleVariant.outline
           ? DToggleBorderEdges(
               top: true,
               bottom: true,
-              start: (index == 0),
+              start: index == 0,
               end: true,
             )
           : baseStyle?.borderEdges ?? DToggleBorderEdges.all;
@@ -478,7 +478,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
         borderEdges: edges,
         expandArtwork: equalWidth,
       );
-      final itemEnabled = (_groupInteractive);
+      final itemEnabled = _groupInteractive;
       _focusFor(item).skipTraversal = index != _rovingIndex;
       Widget toggle = item._iconOnly
           ? DToggle.iconOnly(

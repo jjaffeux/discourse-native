@@ -1612,9 +1612,9 @@ final class _EventCalendarState extends State<EventCalendar> {
                 if (!event.isAllDay && !compact)
                   TextSpan(
                     text: context.l10n.messageEventcalendarValue(
-                      (timeline).toString(),
-                      ((timeline) ? (_timeLabel(event)) : ''),
-                      ((!(timeline)) ? (_time(event.localStart)) : ''),
+                      timeline.toString(),
+                      timeline ? _timeLabel(event) : '',
+                      !timeline ? _time(event.localStart) : '',
                     ),
                     style: TextStyle(
                       fontWeight: FontWeight.normal,

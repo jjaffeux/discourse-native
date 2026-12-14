@@ -248,7 +248,7 @@ final class DiscourseComposerApi {
     } on ComposerUploadException {
       rethrow;
     } catch (_) {
-      throw ComposerUploadException(appL10n.couldnTRead((file.name)));
+      throw ComposerUploadException(appL10n.couldnTRead(file.name));
     }
     // The validator only measures a file once all of it has arrived.
     if (sizeLimit case ComposerUploadSizeLimit(
@@ -281,7 +281,7 @@ final class DiscourseComposerApi {
         throw ComposerUploadException(
           error is http.RequestAbortedException
               ? appL10n.uploadCancelled
-              : appL10n.couldnTUpload((file.name)),
+              : appL10n.couldnTUpload(file.name),
         );
       }
 
@@ -337,7 +337,7 @@ final class DiscourseComposerApi {
         url == null ||
         shortUrl == null) {
       throw ComposerUploadException(
-        appL10n.theSiteReturnedAnIncompleteUploadFor((file.name)),
+        appL10n.theSiteReturnedAnIncompleteUploadFor(file.name),
         statusCode: response.statusCode,
       );
     }
@@ -446,7 +446,7 @@ final class DiscourseComposerApi {
         .where((value) => value.trim().isNotEmpty)
         .toList();
     return errors.isEmpty
-        ? appL10n.couldnTUploadDiscoursecomposerapi((filename))
+        ? appL10n.couldnTUploadDiscoursecomposerapi(filename)
         : errors.map((value) => value.trim()).join('\n');
   }
 

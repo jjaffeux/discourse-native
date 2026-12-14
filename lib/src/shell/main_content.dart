@@ -1540,7 +1540,7 @@ class _TopicListHeadingTitle extends StatelessWidget {
         builder: (context, mode, _) => title(
           mode == null
               ? pageTitle
-              : context.l10n.topicsMaincontent((TopicFeedMenu.label(mode))),
+              : context.l10n.topicsMaincontent(TopicFeedMenu.label(mode)),
         ),
       );
     }
@@ -1763,7 +1763,7 @@ class _GroupsDirectoryCount extends StatelessWidget {
           key: const ValueKey('groups-header-count'),
           count == 1
               ? context.l10n.message1Group
-              : context.l10n.groupsMaincontent((count).toString()),
+              : context.l10n.groupsMaincontent(count.toString()),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(

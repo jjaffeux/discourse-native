@@ -108,7 +108,7 @@ class DToastOptions {
         description: description,
         type: type ?? this.type,
         action: action,
-        duration: clearDuration ? null : ((duration)),
+        duration: clearDuration ? null : duration,
         priority: priority,
         contentBuilder: contentBuilder,
         data: data,
@@ -526,7 +526,7 @@ class _DToastViewportState extends State<_DToastViewport> {
       if (entries.isEmpty) return const SizedBox.shrink();
       const top = false;
       const alignment = AlignmentDirectional.bottomEnd;
-      final ordered = (entries);
+      final ordered = entries;
       return SafeArea(
         minimum: widget.padding.resolve(Directionality.of(context)),
         child: Align(

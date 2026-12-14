@@ -466,7 +466,7 @@ class _TopicTagPickerState extends State<TopicTagPicker> {
           DButton(
             key: const ValueKey('topic-tag-picker-create'),
             icon: const DIcon(DIcons.plus),
-            label: Text(context.l10n.createNewTag((newTag.name)), maxLines: 2),
+            label: Text(context.l10n.createNewTag(newTag.name), maxLines: 2),
             variant: DButtonVariant.ghost,
             onPressed: _loading
                 ? null
@@ -523,7 +523,7 @@ class _TopicTagPickerState extends State<TopicTagPicker> {
                                     tag.name,
                                   )),
                                   icon: const DIcon(DIcons.upRightFromSquare),
-                                  tooltip: context.l10n.openTag((tag.name)),
+                                  tooltip: context.l10n.openTag(tag.name),
                                   onPressed: () => widget.onTagNavigate!(tag),
                                   isLink: true,
                                   variant: DButtonVariant.ghost,

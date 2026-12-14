@@ -17,9 +17,9 @@ Future<void> confirmInstanceRemoval(
 
   final confirmed = await showDiscourseAlertDialog<bool>(
     context: context,
-    title: Text(appL10n.removeInstanceactions((instance.title))),
+    title: Text(appL10n.removeInstanceactions(instance.title)),
     description: Text(
-      appL10n.thisSignsOutOfAndTakesItOutOfTheRail((instance.host)),
+      appL10n.thisSignsOutOfAndTakesItOutOfTheRail(instance.host),
     ),
     cancelLabel: Text(appL10n.cancel),
     actionLabel: Text(appL10n.removeLocaldatecomposersheet),
@@ -38,7 +38,7 @@ Future<void> confirmInstanceRemoval(
   }
   DToast.show(
     context,
-    appL10n.couldnTRemoveTryAgain((instance.title)),
+    appL10n.couldnTRemoveTryAgain(instance.title),
     type: DToastType.error,
   );
 }

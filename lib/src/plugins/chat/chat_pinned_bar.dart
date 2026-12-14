@@ -103,7 +103,7 @@ class _ChatPinnedBarState extends State<ChatPinnedBar> {
               .author(username: pin.pinnedBy.username, name: pin.pinnedBy.name)
               .trim();
           Widget metadata(String? when) => Text(
-            [if (by.isNotEmpty) appL10n.pinnedBy((by)), ?when].join(' · '),
+            [if (by.isNotEmpty) appL10n.pinnedBy(by), ?when].join(' · '),
           );
           return DItem(
             key: ValueKey('chat-pin-${pin.id}'),

@@ -386,13 +386,13 @@ class _ShortcutKeycapsState extends State<DShortcutKeycaps>
   Widget build(BuildContext context) {
     if (DControlStyle.isTouch(context)) return const SizedBox.shrink();
     final shortcut = widget.shortcut;
-    final platform = (Theme.of(context).platform);
+    final platform = Theme.of(context).platform;
     _renderedFeedback = _feedback(_completedSteps);
     if (widget.compact) {
       final tokens = DTokens.of(context);
       return IgnorePointer(
         child: Semantics(
-          label: (shortcut.semanticLabel(platform)),
+          label: shortcut.semanticLabel(platform),
           excludeSemantics: true,
           child: Wrap(
             textDirection: null,
@@ -439,7 +439,7 @@ class _ShortcutKeycapsState extends State<DShortcutKeycaps>
     }
     return DKbdGroup(
       textDirection: null,
-      semanticLabel: (shortcut.semanticLabel(platform)),
+      semanticLabel: shortcut.semanticLabel(platform),
       spacing: DSpacing.sm,
       children: [
         for (var step = 0; step < shortcut.length; step++) ...[

@@ -434,7 +434,7 @@ class _DCalendarState extends State<DCalendar> {
       displayedMonth: _month,
       focusedDate: _focusedDate,
     );
-    if (_focusedDate != null && ((requestedFocus != null))) {
+    if (_focusedDate != null && (requestedFocus != null)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _moveFocus(_focusedDate!);
       });
@@ -563,7 +563,7 @@ class _DCalendarState extends State<DCalendar> {
 
   DCalendarDate get _todayDate {
     if (widget.today case final today?) return today;
-    final now = (DateTime.now());
+    final now = DateTime.now();
     return DCalendarDate.fromDateTime(now);
   }
 
@@ -929,7 +929,7 @@ class _DCalendarState extends State<DCalendar> {
 
   Widget _monthPane(int pane, double cell, double width) {
     final month = _month.addMonths(pane);
-    final rows = (_rowsInMonth(month));
+    final rows = _rowsInMonth(month);
     final laneHeight = cell + 8;
     return SizedBox(
       width: width,
@@ -981,7 +981,7 @@ class _DCalendarState extends State<DCalendar> {
   );
 
   DateTime _externalDate(DCalendarDate date) =>
-      (DateTime(date.year, date.month, date.day, 12));
+      DateTime(date.year, date.month, date.day, 12);
 
   int _weekdayColumn(DCalendarDate date) =>
       (date.weekday - widget.firstDayOfWeek + 7) % 7;
@@ -1028,7 +1028,7 @@ class _DCalendarState extends State<DCalendar> {
             _dayBackground(context, month, details, cell),
         weekNumberWidth: (_) => cell,
         weekNumberBuilder: (context, range) {
-          final number = (_isoWeek(DCalendarDate.fromDateTime(range.start)));
+          final number = _isoWeek(DCalendarDate.fromDateTime(range.start));
           return Semantics(
             container: true,
             label: '${widget.labels.week} $number',
@@ -1072,7 +1072,7 @@ class _DCalendarState extends State<DCalendar> {
     );
     if (widget.captionLayout == DCalendarCaptionLayout.label) {
       return Text(
-        (DateFormat.yMMMM(locale).format(month.dateTimeUtc)),
+        DateFormat.yMMMM(locale).format(month.dateTimeUtc),
         style: style,
       );
     }
@@ -1088,11 +1088,11 @@ class _DCalendarState extends State<DCalendar> {
               for (var value = 1; value <= 12; value++)
                 DSelectOption<int>(
                   value: value,
-                  label: (DateFormat.MMM(
+                  label: DateFormat.MMM(
                     locale,
-                  ).format(DateTime.utc(2024, value))),
+                  ).format(DateTime.utc(2024, value)),
                   child: Text(
-                    (DateFormat.MMM(locale).format(DateTime.utc(2024, value))),
+                    DateFormat.MMM(locale).format(DateTime.utc(2024, value)),
                   ),
                 ),
             ],
@@ -1110,8 +1110,8 @@ class _DCalendarState extends State<DCalendar> {
               for (var year = startYear; year <= endYear; year++)
                 DSelectOption<int>(
                   value: year,
-                  label: ('$year'),
-                  child: Text(('$year')),
+                  label: '$year',
+                  child: Text('$year'),
                 ),
             ],
             value: month.year,
@@ -1225,7 +1225,7 @@ class _DCalendarState extends State<DCalendar> {
         child: DCalendarDayButton(
           details: details,
           focusNode: focusNode,
-          semanticLabel: (DateFormat.yMMMMEEEEd(locale).format(rawDate)),
+          semanticLabel: DateFormat.yMMMMEEEEd(locale).format(rawDate),
           bookedLabel: widget.labels.booked,
           onPressed: details.disabled
               ? null
@@ -1505,10 +1505,10 @@ class _DMonthIndexCalculator extends kalender.MonthIndexCalculator {
 
   @override
   bool operator ==(Object other) =>
-      (other is _DMonthIndexCalculator &&
+      other is _DMonthIndexCalculator &&
       other.start == start &&
       other.end == end &&
-      other.firstDayOfWeek == firstDayOfWeek);
+      other.firstDayOfWeek == firstDayOfWeek;
 
   @override
   int get hashCode =>

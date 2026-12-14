@@ -1071,7 +1071,7 @@ class _UpdateButton extends StatelessWidget {
 
         final (tooltip, icon, color, filled) = switch (updates.status) {
           UpdateStatus.available => (
-            context.l10n.updateTo((version).toString()),
+            context.l10n.updateTo(version.toString()),
             DIcons.download,
             theme.colorScheme.primary,
             true,

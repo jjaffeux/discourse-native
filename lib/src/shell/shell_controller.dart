@@ -691,7 +691,7 @@ class ShellController extends FrameSafeNotifier
         final counter = plugins.registry.notificationCounter(id);
         if (counter == null) {
           throw PluginInstallationException(
-            appL10n.notificationCounterIsNotRegistered((id.id)),
+            appL10n.notificationCounterIsNotRegistered(id.id),
           );
         }
         accountActivity.applyPluginCounter(siteUrl, counter, reduce);
@@ -706,8 +706,8 @@ class ShellController extends FrameSafeNotifier
           if (id.owner != consumer) {
             throw PluginInstallationException(
               appL10n.pluginCannotUpdateNotificationCounter(
-                (consumer).toString(),
-                (id.id),
+                consumer.toString(),
+                id.id,
               ),
             );
           }
@@ -755,8 +755,8 @@ class ShellController extends FrameSafeNotifier
           if (request.kind.owner != consumer) {
             throw PluginInstallationException(
               appL10n.pluginCannotBuildComposerTarget(
-                (consumer).toString(),
-                (request.kind.id),
+                consumer.toString(),
+                request.kind.id,
               ),
             );
           }
@@ -3700,7 +3700,7 @@ class ShellController extends FrameSafeNotifier
         apiKey: apiKey,
         lease: lease,
       ),
-      appL10n.noLongerAcceptsThisSignInSignInAgainToContinue((host)),
+      appL10n.noLongerAcceptsThisSignInSignInAgainToContinue(host),
     );
   }
 
@@ -3714,7 +3714,7 @@ class ShellController extends FrameSafeNotifier
     _offerSignInAgain(
       siteUrl,
       await _accountSessions.expireMissingKey(siteUrl, lease: lease),
-      appL10n.theSignInForIsNoLongerSavedOnThisDevice((host)),
+      appL10n.theSignInForIsNoLongerSavedOnThisDevice(host),
     );
   }
 
@@ -9307,7 +9307,7 @@ final class _ScopedEmojiPreferenceStore implements EmojiPreferenceStore {
   void _requireOwned(EmojiUsageContext context) {
     if (context.isValidFor(_consumer)) return;
     throw PluginInstallationException(
-      appL10n.pluginCannotUseEmojiContext((_consumer).toString(), (context.id)),
+      appL10n.pluginCannotUseEmojiContext(_consumer.toString(), context.id),
     );
   }
 
@@ -9442,8 +9442,8 @@ final class _ShellPluginTargetHost implements PluginTargetHost {
     if (key.owner != _consumer.value) {
       throw PluginInstallationException(
         appL10n.pluginCannotInspectPluginDataOwnedBy(
-          (_consumer).toString(),
-          (key.owner),
+          _consumer.toString(),
+          key.owner,
         ),
       );
     }
@@ -9473,8 +9473,8 @@ final class _ShellPluginFreshAccountHost implements PluginFreshAccountHost {
     if (key.owner != _consumer.value) {
       throw PluginInstallationException(
         appL10n.pluginCannotInspectCurrentUserDataOwnedBy(
-          (_consumer).toString(),
-          (key.owner),
+          _consumer.toString(),
+          key.owner,
         ),
       );
     }
@@ -9506,8 +9506,8 @@ final class _ShellPluginPostHost implements PluginPostHost {
     if (key.owner != _consumer.value) {
       throw PluginInstallationException(
         appL10n.pluginCannotUpdatePluginDataOwnedBy(
-          (_consumer).toString(),
-          (key.owner),
+          _consumer.toString(),
+          key.owner,
         ),
       );
     }
@@ -9825,8 +9825,8 @@ final class _ShellScopedPluginBookmarkHostFactory
     if (targetType.owner != _consumer) {
       throw PluginInstallationException(
         appL10n.pluginCannotRequestBookmarkTarget(
-          (_consumer).toString(),
-          (targetType.id),
+          _consumer.toString(),
+          targetType.id,
         ),
       );
     }

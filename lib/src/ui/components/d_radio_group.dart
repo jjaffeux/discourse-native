@@ -444,9 +444,9 @@ class _RadioScope<T> extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_RadioScope<T> oldWidget) =>
-      ((enabled != oldWidget.enabled ||
+      (enabled != oldWidget.enabled ||
           invalid != oldWidget.invalid ||
-          errorText != oldWidget.errorText)) ||
+          errorText != oldWidget.errorText) ||
       items != oldWidget.items;
 }
 
@@ -674,7 +674,7 @@ class _DRadioGroupItemState<T> extends State<DRadioGroupItem<T>>
       // Hovering a card that a click would select previews the selected
       // treatment at half strength, so the target reads as a choice rather
       // than a surface; the selected card keeps its own tint.
-      final previewing = (enabled) && !checked && _hovered;
+      final previewing = enabled && !checked && _hovered;
       content = Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(

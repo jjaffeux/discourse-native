@@ -257,7 +257,7 @@ class _DSidebarState extends State<DSidebar> {
   Widget _panel(BuildContext context, bool icon, {bool mobile = false}) {
     final t = DTokens.of(context);
 
-    final background = widget.backgroundColor ?? (t.muted);
+    final background = widget.backgroundColor ?? t.muted;
     return Material(
       type: MaterialType.transparency,
       child: _PanelScope(
@@ -482,7 +482,7 @@ class _SidebarSliverContentState extends State<_SidebarSliverContent> {
 
   @override
   Widget build(BuildContext context) {
-    final controller = (_ownedController);
+    final controller = _ownedController;
     final drawer = DSidebarRowScope.drawerOf(context);
     return DScrollFadeScope(
       topExtent: drawer || widget.header != null ? 0 : 14,
@@ -1704,9 +1704,9 @@ class _DSidebarMenuButtonState extends State<DSidebarMenuButton> {
                                     child: widget.icon,
                                   ),
                                 ),
-                              if ((iconOnly &&
+                              if (iconOnly &&
                                   widget.icon != null &&
-                                  widget.semanticLabel == null))
+                                  widget.semanticLabel == null)
                                 SizedBox.shrink(
                                   child: Opacity(
                                     opacity: 0,
@@ -1727,7 +1727,7 @@ class _DSidebarMenuButtonState extends State<DSidebarMenuButton> {
                               if (iconOnly && widget.icon == null)
                                 Expanded(
                                   child: ExcludeSemantics(
-                                    excluding: (widget.semanticLabel != null),
+                                    excluding: widget.semanticLabel != null,
                                     child: widget.child,
                                   ),
                                 ),
@@ -1767,7 +1767,7 @@ class _DSidebarMenuActionState extends State<DSidebarMenuAction> {
   // Retain pointer-acquired focus without painting keyboard-only artwork.
   bool _pointerFocused = false;
   final _ownedFocus = FocusNode();
-  FocusNode get _focusNode => (_ownedFocus);
+  FocusNode get _focusNode => _ownedFocus;
   void _activate() {
     _focusNode.requestFocus();
     widget.onPressed?.call();
@@ -1843,13 +1843,13 @@ class _DSidebarMenuActionState extends State<DSidebarMenuAction> {
                   }),
             onTapCancel: _handlePointerCancel,
             child: Opacity(
-              opacity: ((widget.onPressed != null ? 1 : .5)),
+              opacity: widget.onPressed != null ? 1 : .5,
               child: Container(
                 width: 20,
                 height: 20,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: (hover) ? t.hover : null,
+                  color: hover ? t.hover : null,
                   borderRadius: BorderRadius.circular(t.radius * .8),
                 ),
                 foregroundDecoration: focus

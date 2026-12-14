@@ -115,12 +115,12 @@ class _DCarouselState extends State<DCarousel> {
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final previousKey = ((rtl
+    final previousKey = rtl
         ? LogicalKeyboardKey.arrowRight
-        : LogicalKeyboardKey.arrowLeft));
-    final nextKey = ((rtl
+        : LogicalKeyboardKey.arrowLeft;
+    final nextKey = rtl
         ? LogicalKeyboardKey.arrowLeft
-        : LogicalKeyboardKey.arrowRight));
+        : LogicalKeyboardKey.arrowRight;
     if (event.logicalKey == previousKey) {
       unawaited(_controller.previous());
       return KeyEventResult.handled;
@@ -159,7 +159,7 @@ class _DCarouselState extends State<DCarousel> {
               for (final child in widget.children)
                 if (widget.navigationInsets && child is DCarouselContent)
                   Padding(
-                    padding: (const EdgeInsets.symmetric(horizontal: 48)),
+                    padding: const EdgeInsets.symmetric(horizontal: 48),
                     child: child,
                   )
                 else
@@ -378,7 +378,7 @@ class _DCarouselContentState extends State<DCarouselContent> {
                 container: true,
                 label: context.l10n.slideOf(
                   (index + 1).toString(),
-                  (_count).toString(),
+                  _count.toString(),
                 ),
                 child: Padding(
                   padding: peek == 0
@@ -463,8 +463,8 @@ class _DCarouselNavigationState extends State<DCarouselNavigation> {
         widget.semanticLabel ??
         (previous ? context.l10n.previousSlide : context.l10n.nextSlide);
     return PositionedDirectional(
-      start: ((previous ? 0 : null)),
-      end: ((!previous ? 0 : null)),
+      start: previous ? 0 : null,
+      end: !previous ? 0 : null,
       top: 0,
       bottom: 0,
       child: Align(

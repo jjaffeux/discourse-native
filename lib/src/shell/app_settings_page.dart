@@ -336,7 +336,7 @@ class _TextSizeSetting extends StatelessWidget {
                       excludeSemantics: true,
                       label: context.l10n.currentTextSize,
                       value: context.l10n.percentAppsettingspage(
-                        (percentage).toString(),
+                        percentage.toString(),
                       ),
                       liveRegion: true,
                       child: Text(

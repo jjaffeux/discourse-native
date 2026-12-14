@@ -1427,7 +1427,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
       return _status(
         context.l10n.keepTyping,
         context.l10n.enterAtLeastCharactersToSearch(
-          (controller.capabilities.minimumLength).toString(),
+          controller.capabilities.minimumLength.toString(),
         ),
       );
     }
@@ -2451,11 +2451,11 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
         ),
       if (properties.contains(GlobalSearchDisplayProperty.tags))
         for (final tag in result.tags) Text('#$tag'),
-      if ((individualPost ? result.likes : topicRow?.likeCount ?? result.likes)
+      if (individualPost ? result.likes : topicRow?.likeCount ?? result.likes
           case final likes?
           when properties.contains(GlobalSearchDisplayProperty.likes))
         Text(countLabel(likes, CountNoun.like)),
-      if ((topicRow?.replyCount ?? result.replies) case final replies?
+      if (topicRow?.replyCount ?? result.replies case final replies?
           when !individualPost &&
               (properties.contains(GlobalSearchDisplayProperty.replies) ||
                   result.scope == GlobalSearchScope.forum ||

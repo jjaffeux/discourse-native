@@ -346,7 +346,7 @@ class _DBubbleContentState extends State<DBubbleContent> {
   bool _focused = false;
 
   FocusNode get _focus =>
-      ((_ownedFocus ??= FocusNode(debugLabel: 'DBubbleContent action')));
+      _ownedFocus ??= FocusNode(debugLabel: 'DBubbleContent action');
 
   bool get _enabled => widget.action != null && widget.onPressed != null;
 
@@ -638,7 +638,7 @@ class _DBubbleContentState extends State<DBubbleContent> {
                   child: ExcludeSemantics(
                     excluding: widget.semanticLabel != null,
                     child: Opacity(
-                      opacity: (_enabled) ? 1 : .5,
+                      opacity: _enabled ? 1 : .5,
                       child: _surface(context, interactive: true),
                     ),
                   ),

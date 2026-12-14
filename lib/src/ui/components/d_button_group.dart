@@ -368,7 +368,7 @@ class DButtonGroupSeparator extends StatelessWidget {
       child: ColoredBox(
         color: Color.lerp(base, const Color(0xff000000), .25)!,
         child: Padding(
-          padding: (const EdgeInsetsDirectional.only(start: 1)),
+          padding: const EdgeInsetsDirectional.only(start: 1),
           child: DSeparator(
             orientation: Axis.vertical,
             color: Color.lerp(base, const Color(0xffffffff), .15),

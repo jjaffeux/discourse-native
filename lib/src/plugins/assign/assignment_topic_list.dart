@@ -94,10 +94,10 @@ class AssignmentTopicListSummary extends StatelessWidget {
             size: DButtonSize.small,
             variant: DButtonVariant.ghost,
             semanticLabel: context.l10n.openTopicToViewAllAssignments(
-              (all.length).toString(),
+              all.length.toString(),
             ),
             tooltip: context.l10n.viewAllAssignmentsInTopic(
-              (all.length).toString(),
+              all.length.toString(),
             ),
             label: Text('+${all.length - 1}'),
           ),

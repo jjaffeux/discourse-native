@@ -492,7 +492,7 @@ class _DSheetViewportState extends State<DSheetViewport>
 
   Widget _buildPage(BuildContext context) {
     final content = widget.content!;
-    assert((!content.showCloseButton));
+    assert(!content.showCloseButton);
     final overlap = widget.readerStart != null
         ? math.max(
             0.0,
@@ -3308,13 +3308,13 @@ class DSheetContent extends StatelessWidget {
                         Positioned(
                           top: DSpacing.md,
                           right: DSpacing.md,
-                          child: (DSheetClose<void>(
+                          child: DSheetClose<void>(
                             builder: (context, close) =>
                                 DModalHeaderAction.close(
                                   onPressed: close,
                                   tooltip: closeSemanticLabel,
                                 ),
-                          )),
+                          ),
                         ),
                     ],
                   ),

@@ -489,10 +489,10 @@ class _TopicMovePostsDialogState extends State<_TopicMovePostsDialog> {
                         label: Text(destination.title),
                         description: Text(
                           appL10n.messageTopicmovepostsValue(
-                            (_message).toString(),
-                            ((_message) ? (appL10n.messageTopicmoveposts) : ''),
-                            (destination.id).toString(),
-                            ((!(_message)) ? (appL10n.topic) : ''),
+                            _message.toString(),
+                            _message ? appL10n.messageTopicmoveposts : '',
+                            destination.id.toString(),
+                            !_message ? appL10n.topic : '',
                           ),
                         ),
                       ),

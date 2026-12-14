@@ -163,7 +163,7 @@ class _ForumThemeOneboxState extends State<ForumThemeOnebox> {
                 MediaQuery.textScalerOf(context).scale(14) >= 23;
             final thumbnail = Semantics(
               image: true,
-              label: context.l10n.forumAppearancePreview((widget.theme.name)),
+              label: context.l10n.forumAppearancePreview(widget.theme.name),
               child: ColoredBox(
                 color: preview.shell.sidebar,
                 child: Padding(

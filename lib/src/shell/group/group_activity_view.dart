@@ -175,10 +175,7 @@ class _ActivityRows extends StatelessWidget {
         !loadingMore &&
         !hasMore &&
         error == null) {
-      return _GroupState(
-        icon: DIcons.comment,
-        title: context.l10n.noYet((kind)),
-      );
+      return _GroupState(icon: DIcons.comment, title: context.l10n.noYet(kind));
     }
     final content = ContentReadingLane(
       basePadding: const EdgeInsets.fromLTRB(16, 14, 16, 32),

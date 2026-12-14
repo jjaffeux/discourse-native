@@ -153,7 +153,7 @@ class DMobileDockItem extends StatelessWidget {
         children: [
           SizedBox(
             key: const ValueKey('mobile-dock-glyph'),
-            height: (26) + scaleDelta,
+            height: 26 + scaleDelta,
             child: Center(
               child: ExcludeSemantics(
                 child: tile

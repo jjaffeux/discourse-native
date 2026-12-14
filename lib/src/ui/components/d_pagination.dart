@@ -210,8 +210,8 @@ class DPaginationLink extends StatelessWidget {
       semanticLabel:
           semanticLabel ??
           (isCurrent
-              ? context.l10n.pageCurrentPage((page).toString())
-              : context.l10n.goToPage((page).toString())),
+              ? context.l10n.pageCurrentPage(page.toString())
+              : context.l10n.goToPage(page.toString())),
       focusNode: focusNode,
       autofocus: autofocus,
     ),
@@ -649,11 +649,11 @@ class _DPaginationNavigationState extends State<DPaginationNavigation> {
       alignment: widget.alignment,
       semanticLabel: widget.semanticLabel,
       semanticValue: pageCount == 0
-          ? context.l10n.noPagesItemsPerPage((pageSize).toString())
+          ? context.l10n.noPagesItemsPerPage(pageSize.toString())
           : context.l10n.pageOfItemsPerPage(
-              (page).toString(),
-              (pageCount).toString(),
-              (pageSize).toString(),
+              page.toString(),
+              pageCount.toString(),
+              pageSize.toString(),
             ),
       child: DPaginationContent(children: children),
     );

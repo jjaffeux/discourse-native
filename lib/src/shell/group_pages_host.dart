@@ -160,7 +160,7 @@ class _GroupDetailView extends StatelessWidget {
         if (!group.publicAdmission) {
           final confirmed = await showDiscourseAlertDialog<bool>(
             context: context,
-            title: Text(appL10n.leaveGrouppageshost((group.label))),
+            title: Text(appL10n.leaveGrouppageshost(group.label)),
             description: Text(appL10n.youWonTBeAbleToJoinItAgainOnYour),
             cancelLabel: Text(appL10n.cancel),
             actionLabel: Text(appL10n.leaveGroup),
@@ -222,12 +222,12 @@ class _GroupDetailView extends StatelessWidget {
       description: Text(
         appL10n
             .thisChangeAlsoAffectsTheNotificationPreferencesOfExistingApplyIt(
-              (userCount).toString(),
-              (members),
+              userCount.toString(),
+              members,
             ),
       ),
       cancelLabel: Text(appL10n.onlyNewMembers),
-      actionLabel: Text(appL10n.update((userCount).toString(), (members))),
+      actionLabel: Text(appL10n.update(userCount.toString(), members)),
       cancelResult: false,
       actionResult: true,
       cancelKey: const ValueKey('keep-existing-member-preferences'),
@@ -428,13 +428,13 @@ class _MembershipRequestDialogState extends State<_MembershipRequestDialog> {
   @override
   Widget build(BuildContext context) => DDialogContent(
     key: const ValueKey('group-request-dialog'),
-    semanticLabel: context.l10n.requestToJoin((widget.group.label)),
+    semanticLabel: context.l10n.requestToJoin(widget.group.label),
     maxWidth: 460,
     children: [
       DDialogHeader(
         children: [
           DDialogTitle(
-            child: Text(context.l10n.requestToJoin((widget.group.label))),
+            child: Text(context.l10n.requestToJoin(widget.group.label)),
           ),
         ],
       ),

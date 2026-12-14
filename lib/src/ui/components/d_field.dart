@@ -50,13 +50,13 @@ class DFieldSet extends StatelessWidget {
             : null);
     final active = inherited?.enabled ?? true;
     final gap =
-        ((children.any(
+        children.any(
           (child) =>
               child is DFieldGroup &&
               child.variant == DFieldGroupVariant.choice,
         )
         ? 12.0
-        : 16.0));
+        : 16.0;
     return _FieldScope(
       enabled: active,
       invalid: false,
@@ -89,7 +89,7 @@ class DFieldLegend extends StatelessWidget {
         context,
         size: DiscourseTypography.base,
         weight: FontWeight.w500,
-        height: (1.5),
+        height: 1.5,
       ),
       child: child,
     ),
@@ -588,7 +588,7 @@ double _gap(List<Widget> children, int index, double spacing) {
   var gap = spacing;
   if (previous is DFieldLegend) gap += 6;
   if (current is DFieldDescription) {
-    if ((previous is DFieldLegend)) {
+    if (previous is DFieldLegend) {
       gap -= 6;
     } else if (index == children.length - 2) {
       gap -= 4;

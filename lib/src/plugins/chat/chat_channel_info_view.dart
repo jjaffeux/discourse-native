@@ -147,7 +147,7 @@ class _ChannelInfoTabs extends StatelessWidget {
                             child: Text(
                               channel.isCategoryChannel
                                   ? context.l10n.members(
-                                      (channel.membershipsCount).toString(),
+                                      channel.membershipsCount.toString(),
                                     )
                                   : context.l10n.membersChatchannelinfoview,
                             ),
@@ -535,7 +535,7 @@ class _ChannelSettings extends StatelessWidget {
                                   value: Text(
                                     context.l10n
                                         .removeFromYourSidebarAndStopFollowingItsConversations(
-                                          (channel.title),
+                                          channel.title,
                                         ),
                                     style: Theme.of(context)
                                         .textTheme

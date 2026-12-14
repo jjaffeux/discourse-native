@@ -171,7 +171,7 @@ class _ForumAppearanceSettingsState extends State<ForumAppearanceSettings> {
     final note = _HeadingNote(
       _confirmEverywhere
           ? context.l10n.confirmThemeEverywhere
-          : appL10n.appliesToOnly((forumName)),
+          : appL10n.appliesToOnly(forumName),
     );
     Widget action() => Wrap(
       spacing: DSpacing.sm,

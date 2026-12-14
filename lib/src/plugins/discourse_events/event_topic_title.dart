@@ -158,11 +158,11 @@ class _EventSchedule {
       final date = year ? DateFormat.yMMMd(locale) : DateFormat.MMMd(locale);
       final days = _day(end!).difference(_day(start)).inDays + 1;
       return appL10n.messageEventtopictitle(
-        (allDay).toString(),
-        (date.format(start)),
-        (date.format(end!)),
-        ((allDay) ? (appL10n.allDay) : ''),
-        ((!(allDay)) ? (days) : '').toString(),
+        allDay.toString(),
+        date.format(start),
+        date.format(end!),
+        allDay ? appL10n.allDay : '',
+        (!allDay ? days : '').toString(),
       );
     }
     final date = year
@@ -171,10 +171,10 @@ class _EventSchedule {
         ? DateFormat.MMMEd(locale)
         : DateFormat.E(locale);
     return appL10n.messageEventtopictitleValue(
-      (allDay).toString(),
-      (date.format(start)),
-      ((allDay) ? (appL10n.allDay) : ''),
-      ((!(allDay)) ? (_time(start)) : ''),
+      allDay.toString(),
+      date.format(start),
+      allDay ? appL10n.allDay : '',
+      !allDay ? _time(start) : '',
     );
   }
 

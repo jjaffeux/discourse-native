@@ -97,10 +97,7 @@ class DAvatar extends StatelessWidget {
     final effectiveSize = _AvatarGroupScope.of(context)?.overrideSize ?? size;
     final radius = borderRadius ?? BorderRadius.circular(9999);
     final tokens = DTokens.of(context);
-    Widget picture = ClipRRect(
-      borderRadius: radius,
-      child: (child) ?? fallback,
-    );
+    Widget picture = ClipRRect(borderRadius: radius, child: child ?? fallback);
     if (ring && ringStyle == DAvatarRingStyle.outside) {
       picture = DecoratedBox(
         decoration: BoxDecoration(

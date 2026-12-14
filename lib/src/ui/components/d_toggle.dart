@@ -369,7 +369,7 @@ class _DToggleState extends State<DToggle> {
         ? 54.0
         : chatReaction
         ? (scaler.scale(12) * 1.5 + 6).clamp(24.0, double.infinity)
-        : (DControlStyle.scaledHeight(widget.size, scaler, context: context));
+        : DControlStyle.scaledHeight(widget.size, scaler, context: context);
     final visualWidth = pickerCategory ? 0.0 : visualDimension;
     final iconDimension = disclosure
         ? 10.0
@@ -394,7 +394,7 @@ class _DToggleState extends State<DToggle> {
         ? 11.5
         : chatReaction
         ? 12.0
-        : (DControlStyle.fontSize(widget.size, context: context));
+        : DControlStyle.fontSize(widget.size, context: context);
     final lineHeight = postReaction
         ? DPostReactionStyle.fontSize * 1.5
         : sheetMenuFilter
@@ -405,7 +405,7 @@ class _DToggleState extends State<DToggle> {
         ? 17.0
         : chatReaction
         ? 18.0
-        : (DControlStyle.lineHeight(widget.size, context: context));
+        : DControlStyle.lineHeight(widget.size, context: context);
     final activeSurface = _current || interacting;
 
     final borderColor = widget.invalid
@@ -630,7 +630,7 @@ class _DToggleState extends State<DToggle> {
         minWidth: visualWidth,
         minHeight: visualDimension,
       ),
-      padding: (pickerCategory
+      padding: pickerCategory
           ? const EdgeInsets.symmetric(
               horizontal: 11 - DControlDecoration.borderWidth,
             )
@@ -650,12 +650,12 @@ class _DToggleState extends State<DToggle> {
             )
           : chatReaction
           ? const EdgeInsets.symmetric(horizontal: 9, vertical: 2)
-          : (DToggle._paddingFor(
+          : DToggle._paddingFor(
               widget.size,
               context: context,
               hasIcon: effectiveIcon != null,
               iconPosition: widget.iconPosition,
-            ))),
+            ),
       decoration: BoxDecoration(
         color: surfaceColor,
         borderRadius: radius,

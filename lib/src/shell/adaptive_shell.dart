@@ -743,7 +743,7 @@ class _PrivateForumSignIn extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     context.l10n.isAPrivateForumSignInToViewItsTopicsAnd(
-                      (siteTitle),
+                      siteTitle,
                     ),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(

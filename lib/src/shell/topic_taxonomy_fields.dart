@@ -170,10 +170,8 @@ class TopicCategoryValue extends StatelessWidget {
                     label: parentCategory.name,
                     readRestricted: parentCategory.readRestricted,
                     semanticLabel: context.l10n
-                        .parentCategoryTopictaxonomyfields(
-                          (parentCategory.name),
-                        ),
-                    tooltip: context.l10n.openCategory((parentCategory.name)),
+                        .parentCategoryTopictaxonomyfields(parentCategory.name),
+                    tooltip: context.l10n.openCategory(parentCategory.name),
                     onTap: onParentNavigate,
                     showChevron: true,
                   ),
@@ -182,10 +180,10 @@ class TopicCategoryValue extends StatelessWidget {
                     label: category.name,
                     readRestricted: category.readRestricted,
                     semanticLabel: context.l10n.categoryTopiclistview(
-                      (category.name),
+                      category.name,
                     ),
                     tooltip: context.l10n.openCategoryTopictaxonomyfields(
-                      (category.name),
+                      category.name,
                     ),
                     onTap: onNavigate,
                   ),
@@ -196,7 +194,7 @@ class TopicCategoryValue extends StatelessWidget {
         );
       } else {
         final message = context.l10n.openCategoryTopictaxonomyfieldsValue(
-          (label),
+          label,
         );
         value = DTooltip(
           message: message,
@@ -207,7 +205,7 @@ class TopicCategoryValue extends StatelessWidget {
             highlightOnInteraction: false,
             link: true,
             onPressed: onNavigate,
-            semanticLabel: context.l10n.categoryTopictaxonomyfields((label)),
+            semanticLabel: context.l10n.categoryTopictaxonomyfields(label),
             children: [
               ExcludeSemantics(
                 child: Align(
@@ -360,7 +358,7 @@ class TopicTagsValue extends StatelessWidget {
         onTap: onTagNavigate == null ? null : () => onTagNavigate!(tag),
         semanticLabel: onTagNavigate == null
             ? null
-            : context.l10n.tag((tag.name)),
+            : context.l10n.tag(tag.name),
       );
       return onTagNavigate == null
           ? built

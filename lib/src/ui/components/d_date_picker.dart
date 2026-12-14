@@ -863,9 +863,9 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
   bool _invalidText = false;
 
   TextEditingController get _text => widget.controller ?? _ownedController!;
-  FocusNode get _focus => (_ownedFocus!);
-  DPopoverController get _popover => (_ownedPopover!);
-  DCalendarController get _calendar => (_ownedCalendar!);
+  FocusNode get _focus => _ownedFocus!;
+  DPopoverController get _popover => _ownedPopover!;
+  DCalendarController get _calendar => _ownedCalendar!;
   DCalendarDate? get _effectiveValue =>
       widget._controlled ? widget.value : _value;
 
@@ -926,13 +926,13 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
   }
 
   void _syncText(DCalendarDate value) {
-    final locale = (Localizations.localeOf(context));
+    final locale = Localizations.localeOf(context);
     _replaceText(widget.dateCodec.format(value.dateTimeUtc, locale));
   }
 
   DCalendarDate? _parse(String raw) {
-    final locale = (Localizations.localeOf(context));
-    final parsed = (widget.dateCodec.tryParse(raw, locale));
+    final locale = Localizations.localeOf(context);
+    final parsed = widget.dateCodec.tryParse(raw, locale);
     return parsed == null ? null : DCalendarDate.fromDateTime(parsed);
   }
 
@@ -990,9 +990,9 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
   @override
   Widget build(BuildContext context) {
     final value = _effectiveValue;
-    final locale = (Localizations.localeOf(context));
+    final locale = Localizations.localeOf(context);
     final geometry = _calendarGeometry(context);
-    final invalid = (_invalidText);
+    final invalid = _invalidText;
     final picker = DPopover(
       controller: _popover,
       open: null,
@@ -1147,7 +1147,7 @@ class _DTimeInputState extends State<DTimeInput> {
   }
 
   Future<void> _pickTime() async {
-    if ((_picking)) return;
+    if (_picking) return;
     _picking = true;
     final initial = DTimeValue.tryParse(_controller.text);
     var draft = Duration(
@@ -1209,7 +1209,7 @@ class _DTimeInputState extends State<DTimeInput> {
           ],
         ),
       );
-      if ((!mounted) || picked == null) return;
+      if (!mounted || picked == null) return;
       final value = DTimeValue(
         hour: picked.inHours,
         minute: picked.inMinutes % 60,

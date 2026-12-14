@@ -269,7 +269,7 @@ void main() {
     await Future.wait([loading, saving]);
 
     expect(settings.themesFor(_second), chosen);
-    expect((await store.loadThemes(_second)), chosen);
+    expect(await store.loadThemes(_second), chosen);
     expect(settings.themesFor(_first).presets[Brightness.dark], 'dracula');
   });
 

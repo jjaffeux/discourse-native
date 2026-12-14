@@ -97,7 +97,7 @@ class ChatBrowseSkeleton extends StatelessWidget {
     );
     final content = DSkeletonRegion(
       key: ValueKey('chat-browse-${page.name}-skeleton'),
-      semanticsLabel: context.l10n.loadingChatbrowseskeleton((page.name)),
+      semanticsLabel: context.l10n.loadingChatbrowseskeleton(page.name),
       color: skeletonFill(context),
       expand: fillViewport,
       child: fillViewport

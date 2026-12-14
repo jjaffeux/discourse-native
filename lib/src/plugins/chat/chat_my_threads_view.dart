@@ -418,10 +418,10 @@ class ChatBrowseThreadRow extends StatelessWidget {
       boxed: unread,
       semanticLabel: context.l10n.openThread(
         (channel == null).toString(),
-        (unread).toString(),
-        (title),
-        (_replyCountLabel(thread.replyCount)),
-        ((!(channel == null)) ? (channel.title) : ''),
+        unread.toString(),
+        title,
+        _replyCountLabel(thread.replyCount),
+        !(channel == null) ? channel.title : '',
       ),
       onPressed: () => unawaited(_open(context, chat)),
       mark: channel == null
@@ -548,10 +548,10 @@ class ChatThreadListRow extends StatelessWidget {
     }
 
     final semantics = StringBuffer(
-      context.l10n.openThreadChatmythreadsview((title)),
+      context.l10n.openThreadChatmythreadsview(title),
     );
     if (channel != null) {
-      semantics.write(context.l10n.messageInChatmythreadsview((channel.title)));
+      semantics.write(context.l10n.messageInChatmythreadsview(channel.title));
     }
     if (unread) semantics.write(context.l10n.unreadChatmythreadsview);
     semantics.write(', ${_replyCountLabel(thread.replyCount)}.');

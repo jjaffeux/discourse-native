@@ -43,10 +43,10 @@ final class SiteAppearanceLoadException implements Exception {
 
   @override
   String toString() => appL10n.siteAppearanceLoadException(
-    (failure).toString(),
-    (url).toString(),
-    (statusCode).toString(),
-    (detail).toString(),
+    failure.toString(),
+    url.toString(),
+    statusCode.toString(),
+    detail.toString(),
   );
 }
 

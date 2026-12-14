@@ -60,9 +60,9 @@ ResolvedNotification? _decodeReactionNotification(
       actor: actor ?? appL10n.someone,
       phrase: consolidated
           ? count > 0
-                ? appL10n.reactedToOfYourPosts((count).toString())
+                ? appL10n.reactedToOfYourPosts(count.toString())
                 : appL10n.reactedToYourPosts
-          : appL10n.reactedToYourPostIn((title)),
+          : appL10n.reactedToYourPostIn(title),
     ),
     path: consolidated
         ? Uri(

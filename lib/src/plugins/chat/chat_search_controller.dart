@@ -143,7 +143,7 @@ final class ChatSearchController {
           sort: held.sort,
           phase: ChatSearchPhase.failed,
           error: appL10n.searchTermsMustBeAtMostCharacters(
-            (maximumQueryLength).toString(),
+            maximumQueryLength.toString(),
           ),
         ),
       );
@@ -227,7 +227,7 @@ final class ChatSearchController {
           error: term.isEmpty
               ? null
               : appL10n.searchTermsMustBeAtMostCharacters(
-                  (maximumQueryLength).toString(),
+                  maximumQueryLength.toString(),
                 ),
         ),
       );

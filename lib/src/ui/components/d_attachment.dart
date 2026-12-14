@@ -82,9 +82,9 @@ class _DAttachmentState extends State<DAttachment> {
           tokens.radius * (widget.size == DAttachmentSize.extraSmall ? 1 : 1.4),
         );
     final error = widget.state == DAttachmentState.error;
-    final borderColor = ((error
+    final borderColor = error
         ? tokens.destructive.withValues(alpha: tokens.destructive.a * .3)
-        : tokens.border));
+        : tokens.border;
     final background =
         widget.backgroundColor ??
         (trigger != null && _hovered
@@ -362,9 +362,9 @@ class DAttachmentMedia extends StatelessWidget {
     artwork = ClipRRect(
       borderRadius: radius,
       child: ColoredBox(
-        color: ((error
+        color: error
             ? tokens.destructive.withValues(alpha: tokens.destructive.a * .1)
-            : tokens.muted)),
+            : tokens.muted,
         child: artwork,
       ),
     );
@@ -541,7 +541,7 @@ class DAttachmentTrigger extends StatefulWidget {
 class _DAttachmentTriggerState extends State<DAttachmentTrigger> {
   FocusNode? _ownedFocusNode;
 
-  FocusNode get _focusNode => (_ownedFocusNode!);
+  FocusNode get _focusNode => _ownedFocusNode!;
 
   @override
   void initState() {

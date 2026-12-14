@@ -2046,7 +2046,7 @@ class _ComposerEditorState extends State<ComposerEditor>
       ),
       for (var level = 1; level <= 4; level++)
         ComposerSlashAction(
-          label: appL10n.headingComposerpanel((level).toString()),
+          label: appL10n.headingComposerpanel(level.toString()),
           leadingText: 'H${const ['₁', '₂', '₃', '₄'][level - 1]}',
           hint: '#' * level,
           group: appL10n.formatting,
@@ -2714,8 +2714,7 @@ class _ComposerEditorState extends State<ComposerEditor>
 
   void _holdPointerDownPillCollapsed() {
     final text = widget.composer.text;
-    if ((_pointerDownSyntax ?? _pointerDownAfterBlockSyntax)
-        case final syntax?) {
+    if (_pointerDownSyntax ?? _pointerDownAfterBlockSyntax case final syntax?) {
       text.keepSyntaxCollapsedForPointerEdit(
         syntax,
         preserveSelection:

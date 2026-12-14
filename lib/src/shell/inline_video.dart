@@ -377,7 +377,7 @@ class _InlineVideoState extends State<InlineVideo> {
   }
 
   Widget _buildPoster(BuildContext context, Size size) {
-    final playLabel = context.l10n.playVideo((widget.data.title));
+    final playLabel = context.l10n.playVideo(widget.data.title);
     Widget generatedPoster() => GeneratedVideoPoster(
       source: widget.data.source,
       siteUrl: widget.siteUrl,
@@ -611,7 +611,7 @@ class _InlineVideoPlaybackSurfaceState extends State<InlineVideoPlaybackSurface>
             );
           }
           return Semantics(
-            label: context.l10n.videoPlayer((widget.data.title)),
+            label: context.l10n.videoPlayer(widget.data.title),
             child: ColoredBox(
               color: Colors.black,
               child: Stack(
@@ -775,7 +775,7 @@ class _InlineVideoFullscreenState extends State<_InlineVideoFullscreen> {
             select: _selectPresentation,
             builder: (context, presentation) {
               return Semantics(
-                label: context.l10n.fullScreenVideoPlayer((widget.data.title)),
+                label: context.l10n.fullScreenVideoPlayer(widget.data.title),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -996,7 +996,7 @@ class _OpenVideoButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = context.l10n.openVideo((data.title));
+    final label = context.l10n.openVideo(data.title);
     void open() => unawaited(openExternalLink(data.source.toString()));
     return Semantics(
       link: true,

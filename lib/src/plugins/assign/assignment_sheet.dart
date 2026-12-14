@@ -67,8 +67,8 @@ Future<void> showAssignmentEditor({
       ? 'topic'
       : 'post';
   final title = existing == null
-      ? appL10n.assign((targetName))
-      : appL10n.editAssignment((targetName));
+      ? appL10n.assign(targetName)
+      : appL10n.editAssignment(targetName);
   // Keep the opening presentation for this route's lifetime so a resize does
   // not remount the form or discard its draft and in-flight operations.
   final drawer = MediaQuery.sizeOf(context).width < 768;
@@ -135,7 +135,7 @@ Future<void> showAssignmentEditor({
   if (drawer) {
     return showDDrawer<void>(
       context: context,
-      barrierLabel: appL10n.dismissAssignment((targetName)),
+      barrierLabel: appL10n.dismissAssignment(targetName),
       showSwipeHandle: true,
       requestInitialFocus: false,
       canDismiss: canDismiss,
@@ -144,7 +144,7 @@ Future<void> showAssignmentEditor({
   }
   return showDDialog<void>(
     context: context,
-    barrierLabel: appL10n.dismissAssignment((targetName)),
+    barrierLabel: appL10n.dismissAssignment(targetName),
     canDismiss: canDismiss,
     builder: (_, controller) => editor(controller.close),
   );
@@ -529,7 +529,7 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
           ? context.l10n.saveChanges
           : _selected == null
           ? context.l10n.assignAssignmentsheet
-          : context.l10n.assignTo((_selected!.identifier)),
+          : context.l10n.assignTo(_selected!.identifier),
       maxLines: null,
     ),
     onPressed: _saving || _selected == null ? null : _save,
@@ -793,11 +793,11 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
                       value: _assigneeKey(assignee),
                       card: true,
                       semanticLabel: appL10n.messageAssignmentsheet(
-                        (assignee.isGroup).toString(),
+                        assignee.isGroup.toString(),
                         assignee.labelFor(
                           assignNamePolicy(context, widget.siteUrl),
                         ),
-                        (assignee.identifier),
+                        assignee.identifier,
                       ),
                       label: ExcludeSemantics(
                         child: Row(
@@ -843,7 +843,7 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
             !_results.any((item) => _sameAssignee(item, selected)))
           DFieldDescription(
             key: const Key('assignment-selected-summary'),
-            child: Text(appL10n.selected((selected.identifier))),
+            child: Text(appL10n.selected(selected.identifier)),
           ),
       ],
     );
@@ -996,18 +996,18 @@ class AssignmentDetailRow extends StatelessWidget {
     final subtitle = <String>[
       if (assignment.assignee.isGroup)
         context.l10n.groupAssignmentsheet(
-          (assignment.assignee.groupName).toString(),
+          assignment.assignee.groupName.toString(),
         )
       else
         '@${assignment.assignee.username}',
       if (_nullableText(assignment.status) case final status?)
-        context.l10n.statusAssignmentsheet((status)),
+        context.l10n.statusAssignmentsheet(status),
       if (_nullableText(assignment.note) case final note?)
-        context.l10n.note((note)),
+        context.l10n.note(note),
     ];
     final label = [
       context.l10n.assignedTo(
-        (targetLabel),
+        targetLabel,
         assignment.assignee.labelFor(assignNamePolicy(context, siteUrl)),
       ),
       ...subtitle,
@@ -1037,7 +1037,7 @@ class AssignmentDetailRow extends StatelessWidget {
                   siteUrl: siteUrl,
                   assignee: assignment.assignee,
                   builder: (context, label) =>
-                      Text(context.l10n.assignedTo((targetLabel), label)),
+                      Text(context.l10n.assignedTo(targetLabel, label)),
                 ),
               ),
             ),
@@ -1061,16 +1061,16 @@ String assignmentSummary(
 ) {
   final identity = assignment.assignee.isGroup
       ? appL10n.groupAssignmentsheetValue(
-          (assignment.assignee.groupName).toString(),
+          assignment.assignee.groupName.toString(),
         )
-      : appL10n.userAssignmentsheet((assignment.assignee.username).toString());
+      : appL10n.userAssignmentsheet(assignment.assignee.username.toString());
   final parts = <String>[
-    appL10n.assignedTo((targetLabel), assignment.assignee.labelFor(policy)),
+    appL10n.assignedTo(targetLabel, assignment.assignee.labelFor(policy)),
     identity,
     if (_nullableText(assignment.status) case final status?)
-      appL10n.statusAssignmentsheetValue((status)),
+      appL10n.statusAssignmentsheetValue(status),
     if (_nullableText(assignment.note) case final note?)
-      appL10n.noteAssignmentsheet((note)),
+      appL10n.noteAssignmentsheet(note),
   ];
   return parts.join(', ');
 }

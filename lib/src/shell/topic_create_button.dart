@@ -246,8 +246,8 @@ class _TopicCreateControl extends StatelessWidget {
           const DDropdownMenuSeparator(),
           DDropdownMenuItem(
             semanticLabel: appL10n.viewAllDraftsOther(
-              (otherDraftCount).toString(),
-              (noun),
+              otherDraftCount.toString(),
+              noun,
             ),
             onPressed: () => controller.openDrafts(siteUrl),
             child: Wrap(
@@ -255,8 +255,8 @@ class _TopicCreateControl extends StatelessWidget {
               children: [
                 Text(
                   appL10n.otherTopiccreatebutton(
-                    (otherDraftCount).toString(),
-                    (noun),
+                    otherDraftCount.toString(),
+                    noun,
                   ),
                 ),
                 Text(appL10n.viewAllDrafts),

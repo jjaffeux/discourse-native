@@ -535,9 +535,9 @@ class DQuestionnaireProgress extends StatelessWidget {
       liveRegion: true,
       role: SemanticsRole.progressBar,
       label: context.l10n.questionOfDquestionnaire(
-        (semanticLabel),
-        (value.current).toString(),
-        (value.total).toString(),
+        semanticLabel,
+        value.current.toString(),
+        value.total.toString(),
       ),
       value: value.total == 0 ? null : '${value.current}',
       // Flutter requires min < max; zero is the native range floor while the
@@ -554,8 +554,8 @@ class DQuestionnaireProgress extends StatelessWidget {
         ),
         child: Text(
           context.l10n.questionOf(
-            (value.current).toString(),
-            (value.total).toString(),
+            value.current.toString(),
+            value.total.toString(),
           ),
         ),
       ),

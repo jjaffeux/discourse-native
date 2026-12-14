@@ -190,10 +190,10 @@ final class _ChatChannelDirectory {
   }
 
   bool channelStarWriteInFlight(int channelId) =>
-      (_channels[channelId]?.starWrite != null);
+      _channels[channelId]?.starWrite != null;
 
   bool channelNotificationWriteInFlight(int channelId) =>
-      (_channels[channelId]?.notificationWrite != null);
+      _channels[channelId]?.notificationWrite != null;
 
   Future<String?> updateChannelStarred(int channelId, bool starred) async {
     if (isDisposed || channelId <= 0) {
@@ -535,10 +535,10 @@ final class _ChatChannelDirectory {
   }
 
   bool channelFollowWriteInFlight(int channelId) =>
-      (_channels[channelId]?.followWrite != null);
+      _channels[channelId]?.followWrite != null;
 
   bool channelSettingsWriteInFlight(int channelId) =>
-      (_channels[channelId]?.settingsWrite != null);
+      _channels[channelId]?.settingsWrite != null;
 
   bool canEditChannelMetadata(int channelId) {
     final held = channel(channelId);
@@ -1037,12 +1037,12 @@ final class _ChatChannelDirectory {
   void _insertLiveChannel(ChatChannel incoming) =>
       _publishListedNotificationChange(() {
         if (incoming.isDirectMessage && incoming.membership.following) {
-          final ids = (_directIds ??= []);
+          final ids = _directIds ??= [];
           if (!ids.contains(incoming.id)) ids.add(incoming.id);
           return;
         }
         if (!incoming.isCategoryChannel) return;
-        final ids = (_publicIds ??= []);
+        final ids = _publicIds ??= [];
         if (!ids.contains(incoming.id)) ids.add(incoming.id);
         ids.sort((a, b) {
           final left = channel(a);

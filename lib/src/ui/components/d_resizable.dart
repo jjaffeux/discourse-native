@@ -126,9 +126,9 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
       if (remainder.abs() < .001) break;
       var eligible = ps
           .where(
-            (p) => ((remainder > 0
+            (p) => remainder > 0
                 ? (result[p.id]! < _max(p))
-                : result[p.id]! > _min(p))),
+                : result[p.id]! > _min(p),
           )
           .toList();
       final relative = eligible.where((p) => true).toList();
@@ -214,8 +214,7 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
     double capacity(List<DResizablePanel> ps, bool growing) => ps.fold(
       0.0,
       (sum, p) =>
-          sum +
-          ((growing ? _max(p) - _sizes[p.id]! : _sizes[p.id]! - ((_min(p))))),
+          sum + (growing ? _max(p) - _sizes[p.id]! : _sizes[p.id]! - _min(p)),
     );
     final growCapacity = capacity(grow, true);
     final shrinkCapacity = capacity(shrink, false);
@@ -231,7 +230,7 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
       final out = <String, double>{};
       var usedTotal = 0.0;
       for (final p in ps) {
-        if ((usedTotal >= requested)) continue;
+        if (usedTotal >= requested) continue;
         final old = _sizes[p.id]!;
         final target = _clamp(
           p,
@@ -330,7 +329,7 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
       }
       final automatic = ps
           .where(
-            (p) => (!_sizes.containsKey(p.id)) && widget.layout?[p.id] == null,
+            (p) => !_sizes.containsKey(p.id) && widget.layout?[p.id] == null,
           )
           .toList();
       if (automatic.isNotEmpty) {
@@ -429,7 +428,7 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
               max: handleMax,
               increase: positionIn(_transfer(before, after, h.keyboardStep)),
               decrease: positionIn(_transfer(before, after, -h.keyboardStep)),
-              disabled: (handleMax - handleMin < .001),
+              disabled: handleMax - handleMin < .001,
               onDelta: (d) => _drag(handleIndex, d),
               onKeyboardDelta: (d) => _drag(handleIndex, d, keyboard: true),
               onCommit: () {
@@ -439,7 +438,7 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
               },
 
               onReset: () =>
-                  _resizePanel(p.id, (DResizableSize.percent(100 / ps.length))),
+                  _resizePanel(p.id, DResizableSize.percent(100 / ps.length)),
               child: h,
             ),
             handleStart,
@@ -596,7 +595,7 @@ class _DResizableHandleState extends State<DResizableHandle> {
           ? -1
           : 1);
   String _format(double v) =>
-      widget.valueFormatter?.call(v) ?? appL10n.pixels((v.round()).toString());
+      widget.valueFormatter?.call(v) ?? appL10n.pixels(v.round().toString());
   @override
   void didUpdateWidget(DResizableHandle oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -823,7 +822,7 @@ class _DResizableHandleState extends State<DResizableHandle> {
                 onVerticalDragUpdate: enabled && !horizontal ? update : null,
                 onVerticalDragEnd: enabled && !horizontal ? (_) => end() : null,
                 onVerticalDragCancel: enabled && !horizontal ? end : null,
-                onDoubleTap: (enabled) ? (_binding?.onReset) : null,
+                onDoubleTap: enabled ? _binding?.onReset : null,
                 // The focus ring and focused divider are wider than the hit
                 // strip; they paint past it while hit testing stays within it.
                 child: Stack(

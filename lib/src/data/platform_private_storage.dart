@@ -417,7 +417,7 @@ final class LinuxFileStorage implements EnumerablePrivateStorage {
     try {
       decoded = jsonDecode(contents);
     } on FormatException catch (error) {
-      throw FormatException(appL10n.invalidPrivateStorage((error.message)));
+      throw FormatException(appL10n.invalidPrivateStorage(error.message));
     }
 
     if (decoded case {

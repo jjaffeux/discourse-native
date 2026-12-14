@@ -64,8 +64,8 @@ class TopicProgressButton extends StatelessWidget {
       hasPopup: true,
       tooltip: context.l10n.topicProgress,
       semanticLabel: context.l10n.topicProgressPostOf(
-        (boundedPosition).toString(),
-        (boundedTotal).toString(),
+        boundedPosition.toString(),
+        boundedTotal.toString(),
       ),
       label: Padding(
         padding: mobile
@@ -818,7 +818,7 @@ class TopicPositionSlider extends StatelessWidget {
     max: total.toDouble(),
     semanticLabels: [context.l10n.post],
     semanticFormatter: (value, _) =>
-        context.l10n.postOf((value.round()).toString(), (total).toString()),
+        context.l10n.postOf(value.round().toString(), total.toString()),
     onChanged: onChanged == null
         ? null
         : (values) => onChanged!(values.single.round()),

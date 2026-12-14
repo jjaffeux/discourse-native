@@ -380,7 +380,7 @@ String _visibilityLevelLabel(int value) => switch (value) {
   2 => appL10n.groupOwnersMembersAndModerators,
   3 => appL10n.groupOwnersAndModerators,
   4 => appL10n.groupOwners,
-  _ => appL10n.level((value).toString()),
+  _ => appL10n.level(value.toString()),
 };
 
 /// `Group::ALIAS_LEVELS`.
@@ -391,7 +391,7 @@ String _interactionLevelLabel(int value) => switch (value) {
   3 => appL10n.onlyGroupMembersModeratorsAndAdmins,
   4 => appL10n.onlyGroupOwnersModeratorsAndAdmins,
   99 => appL10n.everyone,
-  _ => appL10n.level((value).toString()),
+  _ => appL10n.level(value.toString()),
 };
 
 /// `NotificationLevels.all`.
@@ -401,7 +401,7 @@ String _notificationLevelLabel(int value) => switch (value) {
   2 => appL10n.tracking,
   3 => appL10n.watching,
   4 => appL10n.watchingFirstPost,
-  _ => appL10n.level((value).toString()),
+  _ => appL10n.level(value.toString()),
 };
 
 String _humanizeLog(String action) {

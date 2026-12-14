@@ -816,10 +816,10 @@ class UserActivityRow extends StatelessWidget {
       item.isLike
           ? context.l10n.activityLikedPost(item.username)
           : item.isTopic
-          ? context.l10n.topicCreatedBy((item.username))
-          : context.l10n.replyBy((item.username)),
+          ? context.l10n.topicCreatedBy(item.username)
+          : context.l10n.replyBy(item.username),
       if (item.postNumber > 1)
-        context.l10n.postUseractivity((item.postNumber).toString()),
+        context.l10n.postUseractivity(item.postNumber.toString()),
       if (category != null) category.name,
       ?when,
       if (item.deleted) context.l10n.deleted,

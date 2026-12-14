@@ -14,8 +14,8 @@ Uri illegalContentMailtoUri({
   // Mailto spaces must be %20; queryParameters uses form-style '+'.
   query:
       {
-            'subject': appL10n.illegalContent((topicTitle)),
-            'body': appL10n.thisPostContainsIllegalContent((postUrl)),
+            'subject': appL10n.illegalContent(topicTitle),
+            'body': appL10n.thisPostContainsIllegalContent(postUrl),
           }.entries
           .map(
             (entry) =>

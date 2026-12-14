@@ -195,7 +195,7 @@ class _DScrollAreaState extends State<DScrollArea> {
       _metricsScheduled = false;
       if (!mounted) return;
       final vertical = widget.controller ?? _owned;
-      final horizontal = (_ownedHorizontal);
+      final horizontal = _ownedHorizontal;
       bool overflows(ScrollController controller) =>
           controller.hasClients &&
           controller.positions.length == 1 &&
@@ -235,7 +235,7 @@ class _DScrollAreaState extends State<DScrollArea> {
     final showCorner =
         widget.showScrollbar && _hasCorner && !DControlStyle.isTouch(context);
     final primary = widget.controller ?? _owned;
-    final horizontal = (_ownedHorizontal);
+    final horizontal = _ownedHorizontal;
     Widget content = widget.child;
     if (both) {
       content = Padding(padding: widget.padding, child: content);

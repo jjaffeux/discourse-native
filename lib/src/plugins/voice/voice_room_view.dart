@@ -658,7 +658,7 @@ class _EmptyRoomState extends State<_EmptyRoom> {
                 variant: DEmptyMediaVariant.icon,
                 child: DIcon(DIcons.microphoneLines),
               ),
-              DEmptyTitle(context.l10n.nobodyIsInYet((room.name))),
+              DEmptyTitle(context.l10n.nobodyIsInYet(room.name)),
               // Preserve cooked markup ownership, including links and embedded content.
               if (room.cookedDescription case final cooked?)
                 DEmptyDescription.child(child: CookedHtml(html: cooked))
@@ -1573,7 +1573,7 @@ class _VoiceInviteDialogState extends State<_VoiceInviteDialog> {
             context,
             count == 1
                 ? appL10n.inviteSent
-                : appL10n.invitesSent((count).toString()),
+                : appL10n.invitesSent(count.toString()),
             type: DToastType.success,
           );
         }
@@ -1581,7 +1581,7 @@ class _VoiceInviteDialogState extends State<_VoiceInviteDialog> {
           DToast.show(
             context,
             appL10n.canTBeInvitedBecauseTheyDonTHaveAccessTo(
-              (result.skippedUsernames.map((name) => '@$name').join(', ')),
+              result.skippedUsernames.map((name) => '@$name').join(', '),
             ),
             type: DToastType.warning,
           );
@@ -2040,11 +2040,11 @@ class _DevicePicker extends StatelessWidget {
         DSelectOption(
           value: device.deviceId,
           label: device.label.isEmpty
-              ? context.l10n.messageDefaultVoiceroomview((label))
+              ? context.l10n.messageDefaultVoiceroomview(label)
               : device.label,
           child: Text(
             device.label.isEmpty
-                ? context.l10n.messageDefaultVoiceroomview((label))
+                ? context.l10n.messageDefaultVoiceroomview(label)
                 : device.label,
           ),
         ),

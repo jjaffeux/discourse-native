@@ -192,7 +192,7 @@ class _MembersSectionState extends State<_MembersSection> {
         icon: widget.filter.isEmpty ? DIcons.users : DIcons.magnifyingGlass,
         title: widget.filter.isEmpty
             ? appL10n.thisGroupHasNoMembers
-            : appL10n.noMembersMatch((widget.filter)),
+            : appL10n.noMembersMatch(widget.filter),
       );
     }
     final content = LayoutBuilder(
@@ -444,7 +444,7 @@ class _MemberSortHeader extends StatelessWidget {
               : context.l10n.sortedDescendingGroupmembersview)
         : null,
     child: DTooltip(
-      message: context.l10n.sortBy((label)),
+      message: context.l10n.sortBy(label),
       child: DItem(
         size: DItemSize.sm,
         onPressed: onPressed,
@@ -788,9 +788,9 @@ class _MemberActions extends StatelessWidget {
     if (action == GroupMemberAction.remove) {
       final confirmed = await showDiscourseAlertDialog<bool>(
         context: context,
-        title: Text(appL10n.removeGroupmembersview((member.username))),
+        title: Text(appL10n.removeGroupmembersview(member.username)),
         description: Text(
-          appL10n.thisMemberWillLoseAccessGrantedBy((group.label)),
+          appL10n.thisMemberWillLoseAccessGrantedBy(group.label),
         ),
         cancelLabel: Text(appL10n.cancel),
         actionLabel: Text(appL10n.removeMember),
@@ -821,7 +821,7 @@ class _MemberActions extends StatelessWidget {
       explicitChildNodes: true,
       child: DDropdownMenu(
         content: DDropdownMenuContent(
-          semanticLabel: context.l10n.manageGroupmembersview((member.username)),
+          semanticLabel: context.l10n.manageGroupmembersview(member.username),
           align: DPopoverAlign.end,
           width: 224,
           children: [
@@ -860,7 +860,7 @@ class _MemberActions extends StatelessWidget {
             key: ValueKey('manage-member-${member.username}'),
             size: DButtonSize.small,
             icon: const DIcon(DIcons.wrench),
-            tooltip: context.l10n.manageGroupmembersview((member.username)),
+            tooltip: context.l10n.manageGroupmembersview(member.username),
             focusNode: state.focusNode,
             hasPopup: true,
             expanded: state.open,
@@ -1202,7 +1202,7 @@ class _InviteGroupSheetState extends State<_InviteGroupSheet> {
     DDialogClose.close<void>(context);
     DToast.show(
       context,
-      appL10n.invitationSentTo((normalizedEmail)),
+      appL10n.invitationSentTo(normalizedEmail),
       type: DToastType.success,
     );
   }

@@ -326,8 +326,8 @@ final class _AccountMessageWrites {
     if (flagType.requireMessage &&
         (length < minimum || length > PostFlagType.maximumMessageLength)) {
       return appL10n.yourMessageMustBeBetweenAndCharacters(
-        (minimum).toString(),
-        (PostFlagType.maximumMessageLength).toString(),
+        minimum.toString(),
+        PostFlagType.maximumMessageLength.toString(),
       );
     }
 
@@ -381,7 +381,7 @@ final class _AccountMessageWrites {
   Future<String?> pin(int messageId, {required bool pinned}) async {
     final held = chat._store.read<ChatMessage>(siteUrl, messageId);
     if (held == null || !chat.canPinMessage(siteUrl, held)) {
-      return appL10n.thisMessageCanNoLongerBe((pinned).toString());
+      return appL10n.thisMessageCanNoLongerBe(pinned.toString());
     }
     if (held.pinned == pinned) return null;
 
@@ -434,7 +434,7 @@ final class _AccountMessageWrites {
         final current = chat._store.read<ChatMessage>(siteUrl, messageId);
         if (current == null || !chat.canPinMessage(siteUrl, current)) {
           rollback();
-          return appL10n.thisMessageCanNoLongerBe((pinned).toString());
+          return appL10n.thisMessageCanNoLongerBe(pinned.toString());
         }
         await requestCredentials.run(() {
           settlement.dispatched = true;
@@ -472,7 +472,7 @@ final class _AccountMessageWrites {
     if (ids.isEmpty) return appL10n.selectAtLeastOneMessage;
     if (ids.length > ChatController.maximumBulkDeleteMessages) {
       return appL10n.selectNoMoreThanMessagesToDelete(
-        (ChatController.maximumBulkDeleteMessages).toString(),
+        ChatController.maximumBulkDeleteMessages.toString(),
       );
     }
     if (!chat.canDeleteMessages(siteUrl, channelId, ids)) {
@@ -805,7 +805,7 @@ final class _AccountMessageWrites {
     }
     if (raw.length > ChatMessage.maximumEditLength) {
       return appL10n.messagesCanBeAtMostCharacters(
-        (ChatMessage.maximumEditLength).toString(),
+        ChatMessage.maximumEditLength.toString(),
       );
     }
     final editedUploads = List<ChatUpload>.unmodifiable(
