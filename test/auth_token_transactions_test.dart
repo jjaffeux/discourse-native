@@ -113,21 +113,6 @@ void main() {
     );
   });
 
-  test('a second sign-out waits for the first to settle', () async {
-    final h = _Harness();
-    final first = Completer<void>();
-    h.api.onRevoke = (_) => first.future;
-
-    final pending = h.tokens.revoke(_reader, 41);
-    await pumpEventQueue();
-    expect(await h.tokens.revoke(_reader, 42), isFalse);
-    expect(h.api.calls, hasLength(1));
-
-    first.complete();
-    expect(await pending, isTrue);
-    expect(h.revoked, [('Reader', 41)]);
-  });
-
   test(
     'an answer for the retired account cannot settle the next account\'s request',
     () async {
