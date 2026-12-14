@@ -49,29 +49,6 @@ void main() {
     );
   }
 
-  testWidgets('legacy searchPosts uses the longer search deadline', (
-    tester,
-  ) async {
-    final client = _HeldClient();
-    final api = DiscourseApi(client: client);
-    addTearDown(api.close);
-    final result = _Result(
-      api.searchPosts(siteUrl: _site, term: 'test', apiKey: 'key'),
-    );
-    await tester.pump();
-    expect(
-      client.reads.single.request.url.path,
-      '/community/search/query.json',
-    );
-    expect(client.reads.single.request.url.queryParameters['term'], 'test');
-    await tester.pump(const Duration(seconds: 11));
-    expect(result.done, isFalse);
-    client.reads.single.respond();
-    await tester.pump();
-    expect(result.error, isNull);
-    expect(result.done, isTrue);
-  });
-
   for (final path in [
     '/latest.json',
     '/chat/api/search.json?query=test',
@@ -141,6 +118,11 @@ void main() {
         api.searchPosts(siteUrl: _site, term: 'test', apiKey: 'key'),
       );
       await tester.pump();
+      expect(
+        client.reads.last.request.url.path,
+        '/community/search/query.json',
+      );
+      expect(client.reads.last.request.url.queryParameters['term'], 'test');
       await tester.pump(const Duration(seconds: 4));
       expect(normal.error, _timeoutFailure);
       expect(search.done, isFalse);

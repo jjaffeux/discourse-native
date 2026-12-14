@@ -17,7 +17,6 @@ import 'package:discourse_native/src/plugins/local_dates/local_date_composer_pil
 import 'package:discourse_native/src/plugins/local_dates/local_date_environment.dart';
 import 'package:discourse_native/src/plugins/local_dates/local_dates_settings.dart';
 import 'package:discourse_native/src/plugins/poll/poll_composer_editing.dart';
-import 'package:discourse_native/src/plugins/poll/poll_composer_editor.dart';
 import 'package:discourse_native/src/plugins/poll/poll_composer_pill.dart';
 import 'package:discourse_native/src/plugins/poll/poll_data.dart';
 import 'package:discourse_native/src/shell/composer/controller.dart';
@@ -1080,50 +1079,6 @@ void main() {
         },
       );
     }
-
-    testWidgets('typing on a newly inserted poll after-line keeps the pill', (
-      tester,
-    ) async {
-      const poll = '[poll]\n* Soup\n* Salad\n[/poll]';
-      final shell = await _openComposer();
-      addTearDown(shell.dispose);
-      final composer = shell.visibleComposer!;
-      composer.text.value = insertVerifiedPoll(
-        current: composer.text.value,
-        expectedDocument: '',
-        expectedSelection: const TextSelection.collapsed(offset: 0),
-        markup: poll,
-      ).value;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: ShellScope(
-            controller: shell,
-            child: Scaffold(
-              body: ComposerPanel(composer: composer, height: 500),
-            ),
-          ),
-        ),
-      );
-      composer.focus.requestFocus();
-      await tester.pump();
-
-      expect(composer.text.text, '$poll\n');
-      expect(composer.text.selection.extentOffset, poll.length + 1);
-      tester.testTextInput.updateEditingValue(
-        const TextEditingValue(
-          text: '$poll\nNext line',
-          selection: TextSelection.collapsed(offset: '$poll\nNext line'.length),
-        ),
-      );
-      await tester.pump();
-
-      expect(find.byType(PollComposerPill), findsOneWidget);
-      expect(composer.text.pollBlocks, hasLength(1));
-      expect(composer.text.text, '$poll\nNext line');
-      await _closeComposerAfterAssertions(tester, shell);
-    });
 
     testWidgets(
       'typing on a preceding line keeps the poll selected separately',

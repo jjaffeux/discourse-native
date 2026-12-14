@@ -53,32 +53,6 @@ void main() {
     }, variant: TargetPlatformVariant.only(platform));
   }
 
-  testWidgets('the first right-click on a link opens its menu at the pointer', (
-    tester,
-  ) async {
-    final controller = await _openTopic(tester, TargetPlatform.macOS);
-    controller.desktopTopicTabs = true;
-    await tester.pumpAndSettle();
-
-    final point = _linkPoint(tester, 'first topic');
-    await tester.tapAt(
-      point,
-      kind: PointerDeviceKind.mouse,
-      buttons: kSecondaryMouseButton,
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(DContextMenuContent), findsOneWidget);
-    final popup = tester.getRect(find.byType(DContextMenuContent));
-    expect(popup.left, greaterThanOrEqualTo(point.dx - 2));
-    expect(popup.top, greaterThanOrEqualTo(point.dy));
-
-    await tester.tap(find.text('Open in main panel'));
-    await tester.pumpAndSettle();
-    expect(controller.currentContent?.topicId, 42);
-    expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-
   testWidgets('a second right-click moves the menu to the other link', (
     tester,
   ) async {

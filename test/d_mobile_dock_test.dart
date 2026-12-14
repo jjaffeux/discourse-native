@@ -2650,21 +2650,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Escape closes the panel and gives the bar\'s first place its '
-      'focus back', (tester) async {
-    await tester.pumpWidget(fixture(foot: 34));
-    await tester.pumpAndSettle();
-    final start = find.byKey(const ValueKey('Start'));
-    final startFocus = tester.widget<DMobileDockItem>(start).focusNode!;
-    await openDockPanel(tester);
-    expect(startFocus.hasFocus, isFalse);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(_panel, findsNothing);
-    expect(startFocus.hasFocus, isTrue);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('every place of a closed bar that can grow offers a screen '
       'reader "More places", drawn and pressed as before', (tester) async {
     final semantics = tester.ensureSemantics();

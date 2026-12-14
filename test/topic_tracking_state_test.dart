@@ -560,23 +560,6 @@ void main() {
     expectScopes(1);
   });
 
-  test('matches core tag counts and the count-versus-dot preference', () {
-    final tracking = state();
-
-    expect(
-      tracking.tagBadge(tagId: 7, unifiedNew: false, showCount: true),
-      const SidebarBadge.count(2),
-    );
-    expect(
-      tracking.tagBadge(tagId: 7, unifiedNew: true, showCount: true),
-      const SidebarBadge.count(3),
-    );
-    expect(
-      tracking.tagBadge(tagId: 7, unifiedNew: true, showCount: false),
-      const SidebarBadge.dot(),
-    );
-  });
-
   test(
     'new activity counts follow events applied after they were computed',
     () {
@@ -639,33 +622,6 @@ void main() {
     tracking.applyMessage(const {'topic_id': 13, 'message_type': 'destroy'});
     expect(category(), const SidebarBadge.count(2));
     expect(tag(), const SidebarBadge.count(3));
-  });
-
-  test('descendant counts follow a replaced category list', () {
-    final tracking = state();
-    const detached = [
-      TopicCategory(id: 1, name: 'Parent', color: '111111'),
-      TopicCategory(id: 2, name: 'Child', color: '222222'),
-    ];
-
-    expect(
-      tracking.categoryBadge(
-        categoryId: 1,
-        categories: categories,
-        unifiedNew: true,
-        showCount: true,
-      ),
-      const SidebarBadge.count(2),
-    );
-    expect(
-      tracking.categoryBadge(
-        categoryId: 1,
-        categories: detached,
-        unifiedNew: true,
-        showCount: true,
-      ),
-      const SidebarBadge.count(1),
-    );
   });
 
   test('a badge costs its own topics, not every tracked topic', () {

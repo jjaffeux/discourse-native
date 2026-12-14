@@ -164,42 +164,6 @@ void main() {
   );
 
   test(
-    'a notification switches forums and opens its exact topic post',
-    () async {
-      final api = FakeDiscourseApi(
-        feeds: const {'/latest.json': []},
-        topics: {42: topicPayload(id: 42, title: 'Native push')},
-      );
-      final controller = ShellController(
-        instanceStore: FakeInstanceStore([
-          _connected('one.example'),
-          _connected('two.example'),
-        ]),
-        api: api,
-        authenticator: _readerKeys(api),
-        drafts: FakeDraftStore(),
-        forumTabs: FakeForumTabStore(),
-        trackers: FakeSiteTracker.reset(),
-      );
-      addTearDown(controller.dispose);
-      await controller.load();
-
-      final opened = await controller.openNotificationUrl(
-        'https://two.example/t/native-push/42/3',
-      );
-      await _waitForTopic(controller);
-
-      expect(opened, isTrue);
-      expect(controller.currentInstance?.url, 'https://two.example');
-      expect(controller.currentContent?.topicId, 42);
-      expect(controller.currentContent?.postNumber, 3);
-      expect(api.topicPostNumbersOpened, [3]);
-
-      expect(controller.topicListContent?.id, 'latest');
-    },
-  );
-
-  test(
     'a last-post notification opens and settles the final visible post',
     () async {
       const post = Post(
@@ -664,6 +628,7 @@ void main() {
     expect(controller.currentContent?.topicId, 42);
     expect(controller.currentContent?.postNumber, 3);
     expect(api.topicPostNumbersOpened, [3]);
+    expect(controller.topicListContent?.id, 'latest');
   });
 
   test('a plaintext push URL reaches plugins spelled https', () async {

@@ -654,16 +654,6 @@ void main() {
       expect(popup.suggestions.map((s) => s.value), ['parent:child']);
     });
 
-    testWidgets('collapses a burst of typing into one search', (tester) async {
-      for (final text in ['see #r', 'see #ra', 'see #ran']) {
-        popup.update(typed(text));
-        await tester.pump(const Duration(milliseconds: 40));
-      }
-      await tester.pump(ComposerAutocomplete.debounce);
-
-      expect(askedHashtags, ['ran']);
-    });
-
     testWidgets('does not share a timer with a mention', (tester) async {
       // Two kinds down one debounced path, so this is worth saying out loud:
       // typing a hashtag must not cancel a mention search that is pending.

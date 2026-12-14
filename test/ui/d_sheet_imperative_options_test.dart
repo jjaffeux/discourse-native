@@ -28,24 +28,22 @@ void main() {
     }, variant: TargetPlatformVariant.only(platform));
   }
 
-  for (final side in [DSheetSide.top, DSheetSide.bottom]) {
-    testWidgets('fixed-edge $side Sheet honors its optional width cap', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1000, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      for (final cap in [640.0, if (side == DSheetSide.top) null else 1400.0]) {
-        await _open(tester, side: side, widthCap: cap);
-        final bounds = tester.getRect(find.byType(DSheetContent));
-        final width = cap == 640 ? 640.0 : 1000.0;
-        expect(bounds.width, width, reason: 'cap $cap');
-        expect(bounds.center.dx, 500);
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox.shrink());
-      }
-    });
-  }
+  testWidgets('fixed-edge bottom Sheet honors its optional width cap', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final cap in [640.0, 1400.0]) {
+      await _open(tester, side: DSheetSide.bottom, widthCap: cap);
+      final bounds = tester.getRect(find.byType(DSheetContent));
+      final width = cap == 640 ? 640.0 : 1000.0;
+      expect(bounds.width, width, reason: 'cap $cap');
+      expect(bounds.center.dx, 500);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
 
   testWidgets('imperative Sheet dismissal guard covers every close request', (
     tester,

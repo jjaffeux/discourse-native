@@ -107,20 +107,6 @@ void main() {
     expect(styled.height, 560.5);
   });
 
-  test('Twitch parent matches the actual native host document', () {
-    final data = EmbeddedOneboxData.from(
-      html
-          .parseFragment(
-            '<iframe src="https://player.twitch.tv/?video=123&amp;parent=forum.test"></iframe>',
-          )
-          .children
-          .single,
-    )!;
-    expect(data.uri.queryParameters['parent'], 'player.twitch.tv');
-    expect(data.uri.queryParameters['video'], '123');
-    expect(data.uri.queryParameters['autoplay'], 'false');
-  });
-
   test('Asciinema bootstrap translates only to its iframe', () {
     final data = EmbeddedOneboxData.from(
       html

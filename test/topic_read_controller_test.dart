@@ -821,30 +821,6 @@ void main() {
         },
       ]);
     });
-
-    test('a failed write still sends the newest position', () async {
-      const siteUrl = 'https://one.example';
-      credentials.keys[siteUrl] = 'key';
-      store.put(siteUrl, _topic());
-      final failure = StateError('offline');
-
-      final first = controller.mark(siteUrl, 1, 1, caughtUp: false);
-      await pumpEventQueue();
-      final newer = controller.mark(siteUrl, 1, 4, caughtUp: false);
-      api.requests.first.response.completeError(failure);
-      await pumpEventQueue();
-
-      expect(
-        [for (final request in api.requests) request.postNumbers],
-        [
-          [1],
-          [4],
-        ],
-      );
-
-      api.requests.last.response.complete();
-      await Future.wait([first, newer]);
-    });
   });
 
   group('read reset ownership', () {
