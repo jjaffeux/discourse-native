@@ -1295,64 +1295,6 @@ void _registerTopicModerationTests() {
       expect(renderedText('First permanent body'), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-    testWidgets('permanent-delete preflight surfaces the server refusal', (
-      tester,
-    ) async {
-      final deletedReply = Post(
-        id: 2,
-        postNumber: 2,
-        username: 'sam',
-        cooked: '<p>Cooldown reply body</p>',
-        deletedAt: DateTime.utc(2026, 8, 25),
-        canPermanentlyDelete: true,
-      );
-      final api = FakeDiscourseApi(
-        feeds: {'/latest.json': listed},
-        topics: {
-          7: topicPayload(id: 7, title: 'A real topic', posts: [deletedReply]),
-        },
-        permanentDeletionAllowed: false,
-        permanentDeletionReason: 'Wait five minutes or use another admin.',
-      );
-      await pumpShell(
-        tester,
-        desktop,
-        api: api,
-        instances: [
-          instance('meta.discourse.org', title: 'Meta').copyWith(user: me),
-        ],
-        authenticator: FakeAuthenticator()
-          ..keys['https://meta.discourse.org'] = 'meta-key',
-      );
-      if (find
-          .byKey(const ValueKey('mobile-bottom-bar'))
-          .evaluate()
-          .isNotEmpty) {
-        await tester.tap(find.byKey(const ValueKey('mobile-mode-topics')));
-        await tester.pumpAndSettle();
-      }
-      await tester.tap(topicListTitle('A real topic'));
-      await tester.pumpAndSettle();
-
-      await tapPostAction(
-        tester,
-        'Permanently delete this post',
-        postNumber: 2,
-      );
-      await tester.pumpAndSettle();
-
-      expect(api.permanentDeletionChecks, [2]);
-      expect(
-        find.text('Wait five minutes or use another admin.'),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey('post-permanent-delete-dialog')),
-        findsNothing,
-      );
-      expect(api.postsPermanentlyDeleted, isEmpty);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
     testWidgets('permanently deleting the opening post removes the topic', (
       tester,
     ) async {

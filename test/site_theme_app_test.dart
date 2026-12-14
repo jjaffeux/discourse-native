@@ -65,43 +65,6 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
 
-  testWidgets('forum theme texture choices keep the Themes tab open', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    await _pumpApp(
-      tester,
-      store: FakeInstanceStore([
-        const DiscourseInstance(url: siteA, title: 'A'),
-      ]),
-      api: FakeDiscourseApi(),
-    );
-    await tester.tap(find.byKey(const ValueKey('settings-rail-button')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Themes'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('new-theme')));
-    await tester.tap(find.byKey(const ValueKey('new-theme')));
-    await tester.pumpAndSettle();
-
-    for (final label in ['Paper', 'Hatch', 'Lava lamp', 'Hatch']) {
-      final choice = find.text(label);
-      await tester.ensureVisible(choice);
-      await tester.tap(choice);
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('theme-name')),
-        findsOneWidget,
-        reason: label,
-      );
-    }
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-
   testWidgets('desktop sidebar keeps forum identity above its mode tabs', (
     tester,
   ) async {

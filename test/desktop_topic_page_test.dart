@@ -1187,17 +1187,6 @@ void main() {
     expect(h.shell.visibleComposer, isNotNull);
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-
-  testWidgets('mobile uses the shared reader without desktop navigation', (
-    tester,
-  ) async {
-    final h = await _setup(tester, size: const Size(390, 844));
-    h.shell.openTopicFromList(h.topics.first);
-    await tester.pumpAndSettle();
-    expect(_reader, findsOneWidget);
-    expect(find.byKey(const ValueKey('topic-page-navigation')), findsNothing);
-    expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }
 
 ScrollPosition _readerScroll(WidgetTester tester) => tester

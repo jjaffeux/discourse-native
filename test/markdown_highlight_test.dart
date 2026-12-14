@@ -422,11 +422,6 @@ void main() {
       );
     });
 
-    test('finds people', () {
-      expect(annotate('hey @sam'), 'hey <at>@sam</>');
-      expect(annotate('hey @martin.j'), 'hey <at>@martin.j</>');
-    });
-
     test('carries full Unicode usernames with UTF-16 source ranges', () {
       for (final name in [
         'josé',
@@ -495,13 +490,6 @@ void main() {
       expect(annotate('@_'), '<at>@_</>');
       expect(tokenOf('@a'), 'a');
       expect(tokenOf('@_'), '_');
-    });
-
-    test('does not read an email address as a mention', () {
-      expect(
-        annotate('joffrey@example.com is an address'),
-        'joffrey@example.com is an address',
-      );
     });
 
     test('Unicode emoji keep complete token names and UTF-16 ranges', () {

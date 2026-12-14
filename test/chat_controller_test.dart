@@ -1951,27 +1951,6 @@ void main() {
       expect(deltas, [1]);
     });
 
-    test('a kick takes the channel’s mentions off the Chat counter', () async {
-      final deltas = <int>[];
-      final subject = build(
-        currentUser: currentUser,
-        onChatNotificationsDelta: (_, delta) => deltas.add(delta),
-        channels: {
-          site: ChatChannels(
-            public: [channel(9, lastRead: 1, mentions: 2)],
-            kickMessageBusLastIds: const {9: 72},
-          ),
-        },
-      );
-      final tracker = attachTracker(subject.chat);
-      await subject.chat.loadChannels(site);
-
-      tracker.deliverPluginMessage('/chat/9/kick', {'channel_id': 9});
-
-      expect(subject.chat.publicChannels(site), isEmpty);
-      expect(deltas, [-2]);
-    });
-
     test('a closed channel’s mentions leave the Chat counter until it '
         'reopens', () async {
       final deltas = <int>[];

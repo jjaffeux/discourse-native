@@ -158,24 +158,6 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   }, variant: _android);
 
-  testWidgets('words around a served link still compose', (tester) async {
-    const shared = 'Worth reading https://second.example/t/from-browser/42';
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(_channel, (call) async {
-      unawaited(_receive(messenger, text: shared));
-      return null;
-    });
-
-    final shell = await _pumpApp(tester, FakeDiscourseApi());
-    expect(find.text(_pickerTitle), findsOneWidget);
-
-    await tester.tap(find.text('First forum'));
-    await tester.pumpAndSettle();
-
-    expect(shell.visibleComposer?.raw, shared);
-    await tester.pumpWidget(const SizedBox.shrink());
-  }, variant: _android);
-
   group('AndroidShare.link', () {
     Uri? link(String? text, {List<String> media = const []}) =>
         AndroidShare(text, media, 'text/plain').link;

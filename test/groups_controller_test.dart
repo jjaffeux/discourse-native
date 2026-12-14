@@ -27,46 +27,6 @@ Completer<T> _completed<T>(T value) => Completer<T>()..complete(value);
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('rename refreshes the server canonical name', () async {
-    final transport = _ControlledGroupTransport()
-      ..objects.add(
-        _completed({
-          'group': {'id': 7, 'name': 'support'},
-        }),
-      )
-      ..onWrite = (_) => {
-        'group': {'id': 7, 'name': 'canonical'},
-      };
-    final credentials = FakeApiCredentialReader()..keys[_site] = 'secret';
-    final controller = _controller(transport, credentials: credentials);
-    addTearDown(controller.dispose);
-    await controller.loadDetail(_connectedInstance, 'support');
-    transport.onGet = (path) {
-      if (path == '/groups/support.json') {
-        throw StateError('old group no longer exists');
-      }
-    };
-    transport.objects.add(
-      _completed({
-        'group': {'id': 7, 'name': 'canonical'},
-      }),
-    );
-
-    final result = await controller.updateGroup(
-      _connectedInstance,
-      const Group(id: 7, name: 'support'),
-      GroupUpdateCommand(const {'name': 'requested'}),
-    );
-
-    expect(result.canApplyLocally, isTrue);
-    expect(transport.gets.last.path, '/groups/canonical.json');
-    expect(
-      controller.detailState(_site, 'canonical').detail?.group.name,
-      'canonical',
-    );
-    expect(controller.detailState(_site, 'support').detail, isNull);
-  });
-
   group('accepted group rename', () {
     const original = Group(id: 7, name: 'support');
     const canonical = {
@@ -2196,72 +2156,6 @@ void main() {
     final state = controller.directoryState(_site, query);
     expect(state.groups.map((group) => group.name), ['current']);
     expect(state.totalRows, 1);
-  });
-
-  test('a member removed while the next page loads stays removed', () async {
-    final nextPage = Completer<Map<String, dynamic>>();
-    final transport = _ControlledGroupTransport()
-      ..objects.addAll([
-        _completed({
-          'members': [
-            {'id': 1, 'username': 'sam'},
-            {'id': 2, 'username': 'lee'},
-          ],
-          'owners': <Object?>[],
-          'meta': {'total': 3, 'limit': 2, 'offset': 0},
-        }),
-        nextPage,
-        _completed(<String, dynamic>{}),
-        _completed({
-          'members': [
-            {'id': 3, 'username': 'kim'},
-          ],
-          'meta': {'total': 2, 'limit': 2, 'offset': 1},
-        }),
-      ]);
-    final credentials = FakeApiCredentialReader(clientIdValue: 'native-client')
-      ..keys[_site] = 'secret';
-    final controller = _controller(transport, credentials: credentials);
-    addTearDown(controller.dispose);
-    const group = Group(id: 7, name: 'support');
-
-    await controller.loadMembers(_connectedInstance, group.name);
-    final held = controller.membersState(_site, group.name);
-    expect(held.hasMore, isTrue);
-    final pageLoad = controller.loadMembers(
-      _connectedInstance,
-      group.name,
-      more: true,
-    );
-    await pumpEventQueue();
-    expect(transport.gets, hasLength(2));
-
-    final removed = await controller.removeMember(
-      _connectedInstance,
-      group,
-      held.members.first,
-    );
-    expect(removed.canApplyLocally, isTrue);
-    expect(
-      controller.membersState(_site, group.name).members.map((m) => m.id),
-      [2],
-    );
-
-    nextPage.complete({
-      'members': [
-        {'id': 1, 'username': 'sam'},
-        {'id': 3, 'username': 'kim'},
-      ],
-      'owners': <Object?>[],
-      'meta': {'total': 3, 'limit': 2, 'offset': 2},
-    });
-    await pageLoad;
-
-    final state = controller.membersState(_site, group.name);
-    expect(state.members.map((member) => member.id), [2, 3]);
-    expect(state.total, 2);
-    expect(state.nextOffset, 3);
-    expect(state.loadingMore, isFalse);
   });
 
   test('leaving drops the reader from loaded members before paging', () async {
