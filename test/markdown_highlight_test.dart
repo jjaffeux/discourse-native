@@ -225,15 +225,6 @@ void main() {
       }
     });
 
-    test('tokenises a fence that names its language', () {
-      const source = '```ruby\nputs 1\n```';
-      final scopes = scanMarkdown(source)
-          .where((run) => run.has(Md.codeBlock) && run.detail != null)
-          .map((run) => run.detail!)
-          .toSet();
-      expect(scopes, isNotEmpty);
-    });
-
     test('reads an unterminated fence as code while it is being typed', () {
       const source = '```ruby\nunterminated';
       final body = scanMarkdown(

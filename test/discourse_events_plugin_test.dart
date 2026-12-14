@@ -6,14 +6,11 @@ import 'package:discourse_native/src/plugins/discourse_events/event_card.dart';
 import 'package:discourse_native/src/plugins/discourse_events/event_controller.dart';
 import 'package:discourse_native/src/plugins/discourse_events/event_data.dart';
 import 'package:discourse_native/src/plugins/discourse_events/event_navigation.dart';
-import 'package:discourse_native/src/plugins/discourse_events/event_notifications.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:html/parser.dart' as html;
 
 import 'support/event_fixtures.dart';
-
-const _siteUrl = 'https://forum.example';
 
 void main() {
   test(
@@ -160,53 +157,6 @@ void main() {
         'event_all_day': true,
       }, eventSite);
       expect(topic.detail.plugins.get(eventTopicKey)!.allDay, isTrue);
-    },
-  );
-
-  test(
-    'notification ownership preserves IDs and does not invent a reminder actor',
-    () {
-      DiscourseNotification row(int id, Map<String, Object?> data) =>
-          DiscourseNotification.fromJson({
-            'id': 1,
-            'notification_type': id,
-            'topic_id': 700,
-            'post_number': 1,
-            'data': data,
-          });
-      final reminder = eventNotificationTypes[0].decode(
-        _siteUrl,
-        row(27, {
-          'event_name': 'Planning',
-          'display_username': 'recipient',
-          'message': 'discourse_post_event.notifications.before_event_reminder',
-        }),
-        NamePolicy.usernameFirst,
-      )!;
-      expect(reminder.presentation.actor, isNull);
-      expect(reminder.presentation.phrase, 'Planning is starting soon');
-      expect(reminder.path, contains('700'));
-      final invitation = eventNotificationTypes[1].decode(
-        _siteUrl,
-        row(28, {'event_name': 'Planning', 'display_username': 'sam'}),
-        NamePolicy.usernameFirst,
-      )!;
-      expect(invitation.presentation.actor, 'sam');
-      expect(invitation.presentation.phrase, 'invited you to Planning');
-      final assigned = eventNotificationTypes[1].decode(
-        _siteUrl,
-        row(28, {
-          'event_name': 'Planning',
-          'display_username': 'sam',
-          'message':
-              'discourse_post_event.notifications.invite_user_predefined_attendance_notification',
-        }),
-        NamePolicy.usernameFirst,
-      )!;
-      expect(
-        assigned.presentation.phrase,
-        'set your attendance and invited you to Planning',
-      );
     },
   );
 

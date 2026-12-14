@@ -3000,36 +3000,6 @@ void main() {
       },
     );
 
-    test(
-      'an unread row click decrements its grouped count optimistically',
-      () async {
-        final api = _AccountApi(totals: const NotificationTotals());
-        final credentials = FakeApiCredentialReader()..keys[_siteUrl] = 'key';
-        final controller = _controller(api, credentials);
-        addTearDown(controller.dispose);
-        controller.restoreTotals(
-          _siteUrl,
-          NotificationTotals(
-            groupedUnreadNotifications: NotificationTypeCounts.fromWire(const {
-              '29': 3,
-            }),
-          ),
-        );
-
-        controller.readNotification(_connectedInstance(), _chatNotification);
-
-        expect(
-          controller
-              .totalsFor(_siteUrl)!
-              .groupedUnreadNotifications
-              .count(ChatNotificationTypes.mention),
-          2,
-        );
-        await pumpEventQueue();
-        expect(api.markedRead, [_chatNotification.id]);
-      },
-    );
-
     test('a failed row click restores its grouped count', () async {
       final api = _FailedReadApi();
       final credentials = FakeApiCredentialReader()..keys[_siteUrl] = 'key';

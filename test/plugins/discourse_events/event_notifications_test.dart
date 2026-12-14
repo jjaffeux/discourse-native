@@ -117,6 +117,25 @@ void main() {
       expect(resolved.presentation.phrase, 'invited you to Planning');
       expect(resolved.presentation.icon, EventIcons.calendar);
       expect(resolved.path, '/t/planning/700/3');
+
+      final attendance = plugins.registry.resolveNotification(
+        _siteUrl,
+        notification(
+          type: 28,
+          data: {
+            'event_name': 'Planning',
+            'display_username': 'sam',
+            'message':
+                'discourse_post_event.notifications.invite_user_predefined_attendance_notification',
+          },
+        ),
+        NamePolicy.usernameFirst,
+      );
+      expect(attendance.presentation.actor, 'sam');
+      expect(
+        attendance.presentation.phrase,
+        'set your attendance and invited you to Planning',
+      );
     });
 
     test('an inviter is named as prioritize_full_name_in_ux asks', () {

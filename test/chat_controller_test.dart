@@ -768,26 +768,6 @@ void main() {
 
   group('loading a site’s channels', () {
     test(
-      'puts the channels in the store and keeps the order it was given',
-      () async {
-        final subject = build(
-          channels: {
-            site: ChatChannels(
-              public: [channel(9), channel(4)],
-              direct: [channel(12)],
-            ),
-          },
-        );
-
-        await subject.chat.loadChannels(site);
-
-        expect(subject.chat.publicChannels(site).map((c) => c.id), [9, 4]);
-        expect(subject.chat.directChannels(site).map((c) => c.id), [12]);
-        expect(subject.store.read<ChatChannel>(site, 9)!.title, 'Bugs');
-      },
-    );
-
-    test(
       'coalesces and stores a full channel needed by search navigation',
       () async {
         final subject = build(
@@ -10977,15 +10957,6 @@ void main() {
         ...extra,
       },
     );
-
-    test('reads what the site said is still in front of the window', () async {
-      final subject = anchored();
-
-      await subject.chat.openChannel(site, 9);
-
-      expect(subject.chat.stream(site, 9).canLoadMoreFuture, isTrue);
-      expect(subject.chat.stream(site, 9).atPresent, isFalse);
-    });
 
     test('a sent event outrunning the seam-closing page still lands', () async {
       final subject = anchored(

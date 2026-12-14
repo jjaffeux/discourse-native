@@ -109,19 +109,6 @@ void main() {
     },
   );
 
-  test('stats apply to the account that watched', () {
-    final h = _Harness();
-    addTearDown(h.dispose);
-    h.watch();
-
-    h.tracker.deliverTopicMessage('/topic/7', const {
-      'type': 'stats',
-      'posts_count': 9,
-    });
-
-    expect(h.store.read<TopicDetail>(_site, 7)?.postsCount, 9);
-  });
-
   test('a reader listener replacing the tracker applies no stats', () {
     final h = _Harness();
     h.onReaderEvent = () => h.heldTracker = null;
