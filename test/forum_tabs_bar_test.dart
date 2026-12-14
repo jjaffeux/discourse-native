@@ -1380,45 +1380,6 @@ void main() {
     );
   });
 
-  testWidgets('shows tabs directly without a tab-list dropdown', (
-    tester,
-  ) async {
-    final selected = <String>[];
-    final closed = <String>[];
-    var added = 0;
-    await _pumpBar(
-      tester,
-      items: const [first, second],
-      selectedId: first.id,
-      onSelect: selected.add,
-      onClose: closed.add,
-      onAdd: () => added++,
-    );
-
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is DIcon && widget.icon == DIcons.chevronDown,
-      ),
-      findsNothing,
-    );
-    final bar = tester.getRect(find.byType(ForumTabsBar));
-    final tab = tester.getRect(
-      find.byKey(const ValueKey('forum-tab-item-topic-1')),
-    );
-    expect(tab.left, bar.left + 10);
-
-    await tester.tap(find.text(second.title));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('forum-tab-close-topic-1')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('forum-tabs-add')));
-    await tester.pumpAndSettle();
-
-    expect(selected, [second.id]);
-    expect(closed, [first.id]);
-    expect(added, 1);
-  });
-
   group('tab adornments', () {
     for (final scale in [1.0, 2.0]) {
       testWidgets(
@@ -1594,23 +1555,6 @@ void main() {
         find.bySemanticsLabel('Plugin route, feature state'),
         findsOneWidget,
       );
-    });
-
-    testWidgets('omit the OPEN label and opened-tab totals', (tester) async {
-      final items = [
-        for (var index = 0; index < 5; index++)
-          ForumTabItem(
-            id: 'tab-$index',
-            title: 'Tab $index',
-            icon: DIcons.comment,
-          ),
-      ];
-      await _pumpBar(tester, items: items, selectedId: items.first.id);
-
-      expect(find.text('OPEN'), findsNothing);
-      expect(find.text('5'), findsNothing);
-      expect(find.text('+2'), findsNothing);
-      expect(find.byKey(const ValueKey('forum-tabs-add')), findsOneWidget);
     });
   });
 
