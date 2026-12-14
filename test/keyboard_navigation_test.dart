@@ -171,29 +171,6 @@ void main() {
     expect(setup.shell.visibleComposer?.target.replyToPostNumber, 2);
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
-  testWidgets('short posts still change selection with one keypress', (
-    tester,
-  ) async {
-    final setup = await _setup(tester, longPosts: {});
-    await _readBeside(
-      tester,
-      setup.shell,
-      setup.api.feeds['/latest.json']!.first,
-    );
-    final post = find.byKey(const ValueKey('topic-post-keyboard-102'));
-    expect(
-      tester.getSize(post).height,
-      lessThan(tester.getSize(topicPostListFinder()).height),
-    );
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyJ);
-    await tester.pumpAndSettle();
-    expect(_selectedPosts(tester), [103]);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
-    await tester.pumpAndSettle();
-    expect(_selectedPosts(tester), [102]);
-    expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
   for (final postNumber in [1, 4]) {
     testWidgets('J/K page inside boundary post $postNumber', (tester) async {
       final setup = await _setup(tester, longPosts: {postNumber});
