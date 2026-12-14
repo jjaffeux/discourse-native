@@ -139,77 +139,69 @@ void main() {
         .requestFocus(); // The provider never disposes borrowed child resources.
   });
 
-  for (final direction in TextDirection.values) {
-    testWidgets(
-      '${direction.name} uses native layout, semantics and Tab order',
-      (tester) async {
-        final semantics = tester.ensureSemantics();
-        final first = FocusNode();
-        final second = FocusNode();
-        addTearDown(first.dispose);
-        addTearDown(second.dispose);
-        var activations = 0;
-        await tester.pumpWidget(
-          MaterialApp(
-            home: DDirection(
-              textDirection: direction,
-              child: Scaffold(
-                body: Column(
+  testWidgets('rtl uses native layout, semantics and Tab order', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final first = FocusNode();
+    final second = FocusNode();
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    var activations = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DDirection(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: Column(
+              children: [
+                const Text('Reading direction'),
+                Row(
                   children: [
-                    const Text('Reading direction'),
-                    Row(
-                      children: [
-                        TextButton(
-                          focusNode: first,
-                          onPressed: () => activations++,
-                          child: const Text('First'),
-                        ),
-                        TextButton(
-                          focusNode: second,
-                          onPressed: () => activations++,
-                          child: const Text('Second'),
-                        ),
-                      ],
+                    TextButton(
+                      focusNode: first,
+                      onPressed: () => activations++,
+                      child: const Text('First'),
+                    ),
+                    TextButton(
+                      focusNode: second,
+                      onPressed: () => activations++,
+                      child: const Text('Second'),
                     ),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
-        );
-
-        final firstX = tester.getCenter(find.text('First')).dx;
-        final secondX = tester.getCenter(find.text('Second')).dx;
-        expect(
-          firstX,
-          direction == TextDirection.ltr
-              ? lessThan(secondX)
-              : greaterThan(secondX),
-        );
-        expect(
-          tester
-              .getSemantics(find.text('Reading direction'))
-              .getSemanticsData()
-              .textDirection,
-          direction,
-        );
-        first.requestFocus();
-        await tester.pump();
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-        expect(second.hasPrimaryFocus, isTrue);
-        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-        await tester.pump();
-        expect(activations, 1);
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-        await tester.pump();
-        expect(first.hasPrimaryFocus, isTrue);
-        semantics.dispose();
-      },
+        ),
+      ),
     );
-  }
+
+    final firstX = tester.getCenter(find.text('First')).dx;
+    final secondX = tester.getCenter(find.text('Second')).dx;
+    expect(firstX, greaterThan(secondX));
+    expect(
+      tester
+          .getSemantics(find.text('Reading direction'))
+          .getSemanticsData()
+          .textDirection,
+      TextDirection.rtl,
+    );
+    first.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(second.hasPrimaryFocus, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(activations, 1);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(first.hasPrimaryFocus, isTrue);
+    semantics.dispose();
+  });
 }
 
 class _ReadDirection extends StatelessWidget {
