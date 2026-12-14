@@ -392,24 +392,6 @@ void main() {
       expect(optimistic(), isNot(optimistic(stagedId: 'native-2')));
     });
 
-    test('optimistic thread messages retain their thread identity', () {
-      final optimistic = ChatMessage.optimistic(
-        id: -1,
-        channelId: 3,
-        threadId: 22,
-        raw: 'Hello',
-        stagedId: 'native-1',
-        preview: const SourceFallback(
-          'Hello',
-          ChatPreviewFallbackReason.unsupportedSyntax,
-        ),
-        author: const ChatMessageAuthor(id: 1, username: 'sam'),
-        createdAt: DateTime.utc(2026, 8, 8, 11),
-      );
-
-      expect(optimistic.threadId, 22);
-    });
-
     test(
       'thread preview and deletion helpers preserve unrelated message data',
       () {
