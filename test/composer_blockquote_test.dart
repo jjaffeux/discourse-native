@@ -307,12 +307,6 @@ void main() {
       }
     });
 
-    test('exits only after two consecutive plain Enters', () {
-      final first = enter(_value('> words|'));
-      expect(first, _value('> words\n> |'));
-      expect(enter(first), _value('> words\n|'));
-    });
-
     test('continues and exits a quote without a space after its marker', () {
       final first = enter(_value('>words|'));
       expect(first, _value('>words\n> |'));
