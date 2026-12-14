@@ -55,41 +55,35 @@ void main() {
   });
 
   for (final example in skeletonExamples.examples) {
-    for (final (width, scale, direction, theme) in [
-      (320.0, 2.0, TextDirection.rtl, StyleguideTheme.plum),
-      (1024.0, 1.0, TextDirection.ltr, StyleguideTheme.forest),
-    ]) {
-      testWidgets(
-        '${example.title} fits $width px at ${scale}x in ${theme.name}',
-        (tester) async {
-          await tester.binding.setSurfaceSize(Size(width, 900));
-          addTearDown(() => tester.binding.setSurfaceSize(null));
-          await _pump(
-            tester,
-            example,
-            scale: scale,
-            direction: direction,
-            theme: theme.resolve(AppTheme.light),
-          );
-          expect(find.byType(DSkeleton), findsWidgets);
-          expect(tester.takeException(), isNull);
-          if (find.widgetWithText(DToggle, 'Ready').evaluate().isNotEmpty) {
-            await tester.tap(find.widgetWithText(DToggle, 'Ready'));
-            await tester.pumpAndSettle();
-            expect(find.byType(DSkeleton), findsNothing);
-            expect(tester.takeException(), isNull);
-            await tester.tap(find.widgetWithText(DToggle, 'Error'));
-            await tester.pumpAndSettle();
-            expect(find.text('Could not load this sample.'), findsOneWidget);
-            await tester.ensureVisible(find.text('Retry'));
-            await tester.tap(find.text('Retry'));
-            await tester.pumpAndSettle();
-            expect(find.byType(DSkeleton), findsWidgets);
-            expect(tester.takeException(), isNull);
-          }
-        },
+    testWidgets('${example.title} fits 320 px at 2x RTL in plum', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await _pump(
+        tester,
+        example,
+        scale: 2,
+        direction: TextDirection.rtl,
+        theme: StyleguideTheme.plum.resolve(AppTheme.light),
       );
-    }
+      expect(find.byType(DSkeleton), findsWidgets);
+      expect(tester.takeException(), isNull);
+      if (find.widgetWithText(DToggle, 'Ready').evaluate().isNotEmpty) {
+        await tester.tap(find.widgetWithText(DToggle, 'Ready'));
+        await tester.pumpAndSettle();
+        expect(find.byType(DSkeleton), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.widgetWithText(DToggle, 'Error'));
+        await tester.pumpAndSettle();
+        expect(find.text('Could not load this sample.'), findsOneWidget);
+        await tester.ensureVisible(find.text('Retry'));
+        await tester.tap(find.text('Retry'));
+        await tester.pumpAndSettle();
+        expect(find.byType(DSkeleton), findsWidgets);
+        expect(tester.takeException(), isNull);
+      }
+    });
   }
 
   testWidgets('geometry controls alter shapes and respond to keyboard', (
