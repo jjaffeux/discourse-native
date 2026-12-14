@@ -1078,8 +1078,8 @@ String assignmentSummary(
 String _assigneeKey(AssignmentAssignee assignee) =>
     '${assignee.isGroup ? 'group' : 'user'}:${assignee.identifier.toLowerCase()}';
 
-bool _sameAssignee(AssignmentAssignee left, AssignmentAssignee? right) =>
-    right != null && _assigneeKey(left) == _assigneeKey(right);
+bool _sameAssignee(AssignmentAssignee left, AssignmentAssignee right) =>
+    _assigneeKey(left) == _assigneeKey(right);
 
 String? _nullableText(String? value) {
   final trimmed = value?.trim();

@@ -342,7 +342,6 @@ final class _AccountMessageWrites {
       if (!ownsRequest()) return null;
       if (apiKey == null) throw const WriteException(WriteFailure.forbidden);
       final clientId = requestCredentials.clientId;
-      if (!ownsRequest()) return null;
       final current = chat._store.read<ChatMessage>(siteUrl, messageId);
       if (current == null ||
           !chat.canFlagMessage(siteUrl, current) ||
@@ -430,7 +429,6 @@ final class _AccountMessageWrites {
         if (!ownsRequest()) return null;
         if (apiKey == null) throw const WriteException(WriteFailure.forbidden);
         final clientId = requestCredentials.clientId;
-        if (!ownsRequest()) return null;
         final current = chat._store.read<ChatMessage>(siteUrl, messageId);
         if (current == null || !chat.canPinMessage(siteUrl, current)) {
           rollback();
@@ -490,7 +488,6 @@ final class _AccountMessageWrites {
       if (!ownsRequest()) return null;
       if (apiKey == null) throw const WriteException(WriteFailure.forbidden);
       final clientId = requestCredentials.clientId;
-      if (!ownsRequest()) return null;
       if (!chat.canDeleteMessages(siteUrl, channelId, ids)) {
         return appL10n.oneOrMoreMessagesCanNoLongerBeDeleted;
       }
@@ -547,7 +544,6 @@ final class _AccountMessageWrites {
       if (!ownsRequest()) return (move: null, error: null);
       if (apiKey == null) throw const WriteException(WriteFailure.forbidden);
       final clientId = requestCredentials.clientId;
-      if (!ownsRequest()) return (move: null, error: null);
       if (!chat.canMoveMessages(siteUrl, channelId, ids) ||
           !chat
               .messageMoveDestinations(siteUrl, channelId)
@@ -685,7 +681,6 @@ final class _AccountMessageWrites {
       if (!ownsRequest()) return null;
       if (apiKey == null) throw const WriteException(WriteFailure.forbidden);
       final clientId = requestCredentials.clientId;
-      if (!ownsRequest()) return null;
       final current = chat._store.read<ChatMessage>(siteUrl, messageId);
       if (current == null ||
           !(deleted
@@ -769,7 +764,6 @@ final class _AccountMessageWrites {
       if (!ownsRequest()) return null;
       if (apiKey == null) throw const WriteException(WriteFailure.forbidden);
       final clientId = requestCredentials.clientId;
-      if (!ownsRequest()) return null;
       final current = chat._store.read<ChatMessage>(siteUrl, messageId);
       if (current == null || !chat.canRebakeMessage(siteUrl, current)) {
         return appL10n.thisMessageCanNoLongerBeRebuilt;
@@ -877,7 +871,6 @@ final class _AccountMessageWrites {
         if (!ownsRequest()) return null;
         if (apiKey == null) throw const WriteException(WriteFailure.forbidden);
         final clientId = requestCredentials.clientId;
-        if (!ownsRequest()) return null;
         final current = chat._store.read<ChatMessage>(siteUrl, messageId);
         if (current == null ||
             current.raw != raw ||

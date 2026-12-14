@@ -1079,7 +1079,7 @@ final class ChatShellService
   }
 
   bool _openInfoRoute(String siteUrl, ChatChannel channel, ChatRoute route) {
-    if (_host.currentInstance?.url != siteUrl || !route.isInfo) return false;
+    if (_host.currentInstance?.url != siteUrl) return false;
     if (desktopPanelsEnabled) return _openRoute(siteUrl, route);
 
     _activateSeparatedPane();

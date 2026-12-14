@@ -273,7 +273,7 @@ class _ChatSearchViewState extends State<ChatSearchView> {
     final words = results.value.query;
     try {
       final channel = await chat.ensureChannel(siteUrl, hit.channel.id);
-      if (!mounted || !ownsActivation()) return;
+      if (!ownsActivation()) return;
       if (channel == null) throw StateError('Channel unavailable');
       if (hit.message.threadId case final threadId?) {
         shell.openThread(

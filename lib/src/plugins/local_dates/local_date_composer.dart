@@ -367,8 +367,7 @@ void insertCurrentLocalDate(
     markup: draft.serialize(),
   );
   if (!mutation.applied) return;
-  if (!policy.isEnabled(editor) ||
-      !editor.commit(expectedValue: expectedValue, value: mutation.value)) {
+  if (!editor.commit(expectedValue: expectedValue, value: mutation.value)) {
     return;
   }
   editor.requestFocus();

@@ -110,7 +110,6 @@ final class _AccountChatReactions {
         throw const WriteException(WriteFailure.forbidden);
       }
       final clientId = requestCredentials.clientId;
-      if (!ownsRequest()) return null;
       final current = chat._store.read<ChatMessage>(siteUrl, messageId);
       if (current == null ||
           !(adding
@@ -189,7 +188,6 @@ final class _AccountChatReactions {
       }
 
       final clientId = requestCredentials.clientId;
-      if (!ownsRequest()) return;
       final fetched = await requestCredentials.run(
         () => chat.api.chatMessageReactors(
           siteUrl: siteUrl,

@@ -23,7 +23,6 @@ Future<void> joinVoiceRoom(
   bool Function()? ifCurrent,
   VoidCallback? onDeclined,
 }) async {
-  if (ifCurrent?.call() == false) return;
   final confirmed = await confirmVoiceMeshPrivacy(
     context,
     controller: controller,

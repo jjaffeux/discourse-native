@@ -779,7 +779,7 @@ class ChatPlugin
 
   static SidebarDestination _destination(
     ChatChannel channel, {
-    String? siteUrl,
+    required String siteUrl,
     VoidCallback? onTap,
   }) {
     final directUser = channel.directUser;
@@ -788,7 +788,7 @@ class ChatPlugin
     return chatChannelDestination(
       channel,
       onTap: onTap,
-      prefixBuilder: siteUrl == null || directUser == null || avatarUrl == null
+      prefixBuilder: directUser == null || avatarUrl == null
           ? null
           : (context, size) => ChatUserAvatar(
               siteUrl: siteUrl,
@@ -799,7 +799,7 @@ class ChatPlugin
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
               ),
             ),
-      labelSuffixBuilder: siteUrl == null || status == null
+      labelSuffixBuilder: status == null
           ? null
           : (context, size) => UserStatusMessage(
               siteUrl: siteUrl,
@@ -808,13 +808,11 @@ class ChatPlugin
               size: size,
               leadingGap: size <= 13 ? 4 : 5,
             ),
-      contextMenuBuilder: siteUrl == null
-          ? null
-          : (context, child) => ChatChannelMenu(
-              siteUrl: siteUrl,
-              channelId: channel.id,
-              child: child,
-            ),
+      contextMenuBuilder: (context, child) => ChatChannelMenu(
+        siteUrl: siteUrl,
+        channelId: channel.id,
+        child: child,
+      ),
     );
   }
 }

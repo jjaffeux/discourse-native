@@ -417,7 +417,6 @@ final class VoiceIncomingCalls {
         (!_closed && _incomingAdmission == null && !joins.hasCallOrPendingJoin);
     if (!isCurrent()) return;
     if (accepted == null) {
-      if (!isCurrent()) return;
       await _runHandled(systemCall.failed);
       return;
     }

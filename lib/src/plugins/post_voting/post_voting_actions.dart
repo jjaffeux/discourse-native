@@ -212,7 +212,6 @@ final class PostVotingActions extends FrameSafeNotifier {
     final original = record(target.site, id)?.myVote;
     var sent = false;
     try {
-      if (!_current(reader, lease, target, run)) return null;
       _set(
         target,
         PostVotingWriteState(

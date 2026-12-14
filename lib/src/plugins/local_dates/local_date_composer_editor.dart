@@ -479,7 +479,7 @@ LocalDateComposerMutation insertVerifiedLocalDate({
   final selection = expectedSelection.isValid
       ? expectedSelection
       : TextSelection.collapsed(offset: current.text.length);
-  if (selection.start < 0 || selection.end > current.text.length) {
+  if (selection.end > current.text.length) {
     return LocalDateComposerMutation.stale(current);
   }
   final text = current.text.replaceRange(

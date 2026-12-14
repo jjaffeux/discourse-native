@@ -63,9 +63,8 @@ final class PluginVersionRange {
       (maximumExclusive == null || version.compareTo(maximumExclusive!) < 0);
 
   @override
-  String toString() => maximumExclusive == null
-      ? '>=$minimum'
-      : '>=$minimum <${maximumExclusive!}';
+  String toString() =>
+      maximumExclusive == null ? '>=$minimum' : '>=$minimum <$maximumExclusive';
 }
 
 final class PluginDependency {

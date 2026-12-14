@@ -388,7 +388,7 @@ class _EventComposerSheetState extends State<EventComposerSheet> {
       }
       if (allDay &&
           (widget.block == null ||
-              widget.block?.attribute('all-day') != 'true')) {
+              widget.block!.attribute('all-day') != 'true')) {
         values['start'] = start.substring(0, 10);
         if (end.isNotEmpty) values['end'] = end.substring(0, 10);
       }

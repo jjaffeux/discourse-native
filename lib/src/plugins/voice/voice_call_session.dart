@@ -1370,9 +1370,7 @@ final class _VoiceCallSession {
     final active = _leaveOperation;
     final call = _call;
     if (active != null) {
-      if (clearImmediately &&
-          call != null &&
-          identical(_call?.media, call.media)) {
+      if (clearImmediately && call != null) {
         _call = null;
         controller._onCallSiteChanged();
         if (!controller._disposed) controller._notifyCallChanged();

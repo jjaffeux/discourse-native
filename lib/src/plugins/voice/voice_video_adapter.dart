@@ -184,7 +184,7 @@ class _RtcTrackRendererState extends State<_RtcTrackRenderer> {
 
       _stream = pendingStream;
       pendingStream = null;
-      if (mounted) setState(() {});
+      setState(() {});
     } catch (_) {
     } finally {
       if (pendingStream case final stream?) {

@@ -482,7 +482,7 @@ class DiscourseUser {
 extension CurrentUserSnapshotReconciliation on DiscourseUser {
   /// A stored snapshot without an ID can only match an incoming user by name.
   bool isSameAccountAs(DiscourseUser incoming) => id != null
-      ? incoming.id != null && id == incoming.id
+      ? id == incoming.id
       : username.toLowerCase() == incoming.username.toLowerCase();
 
   DiscourseUser preservingUnknownPluginsFrom(DiscourseUser? held) =>

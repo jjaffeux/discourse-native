@@ -201,7 +201,7 @@ final class ChatApiClient implements ChatApi {
     }
     final trimmedName = name?.trim();
     final trimmedSlug = slug?.trim();
-    if (slug != null && (trimmedSlug == null || trimmedSlug.isEmpty)) {
+    if (trimmedSlug != null && trimmedSlug.isEmpty) {
       throw ArgumentError.value(slug, 'slug', 'must not be empty');
     }
     final body = await _write(
@@ -212,8 +212,8 @@ final class ChatApiClient implements ChatApi {
       clientId: clientId,
       body: {
         'channel': {
-          'name': ?(name == null ? null : trimmedName),
-          'slug': ?(slug == null ? null : trimmedSlug),
+          'name': ?trimmedName,
+          'slug': ?trimmedSlug,
           'description': ?description,
           'threading_enabled': ?threadingEnabled,
         },

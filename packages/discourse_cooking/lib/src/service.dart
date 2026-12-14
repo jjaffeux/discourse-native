@@ -134,8 +134,7 @@ final class OfflineCookingService implements CookingRuntimePort {
     if (_admitted >= limits.maxPending) {
       return readableFallback(request.raw, CookingFailure.busy);
     }
-    if (request.raw.length > limits.maxRawCodeUnits ||
-        !_withinStructuralBudget(request.toJson(), limits.maxRequestBytes)) {
+    if (!_withinStructuralBudget(request.toJson(), limits.maxRequestBytes)) {
       return readableFallback(request.raw, CookingFailure.inputLimit);
     }
     final serialized = jsonEncode(request.toJson());

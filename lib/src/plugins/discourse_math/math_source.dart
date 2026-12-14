@@ -162,10 +162,7 @@ List<MathOccurrence> scanMath(String source, MathSettings settings) {
     var bodyEnd = closed ? lines[endLine].start : source.length;
     if (bodyEnd > line.end && source[bodyEnd - 1] == '\n') bodyEnd--;
     if (bodyEnd > line.end && source[bodyEnd - 1] == '\r') bodyEnd--;
-    final body = source.substring(
-      line.end,
-      bodyEnd.clamp(line.end, source.length),
-    );
+    final body = source.substring(line.end, bodyEnd);
     result.add(
       MathOccurrence(
         start,

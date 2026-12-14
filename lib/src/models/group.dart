@@ -84,9 +84,7 @@ final class Group {
     displayName: jsonText(json['display_name']),
     fullName: jsonText(json['full_name']),
     automatic: json['automatic'] == true,
-    userCount: json.containsKey('user_count')
-        ? jsonIntOrNull(json['user_count'])
-        : null,
+    userCount: jsonIntOrNull(json['user_count']),
     mentionableLevel: jsonInt(json['mentionable_level']),
     messageableLevel: jsonInt(json['messageable_level']),
     visibilityLevel: jsonInt(json['visibility_level']),

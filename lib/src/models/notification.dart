@@ -235,12 +235,8 @@ final class DiscourseNotification {
       typeName: rawName == null ? null : NotificationTypeName(rawName),
       read: wire['read'] == true,
       createdAt: jsonDate(wire['created_at']),
-      topicId: wire['topic_id'] == null
-          ? null
-          : jsonIntOrNull(wire['topic_id']),
-      postNumber: wire['post_number'] == null
-          ? null
-          : jsonIntOrNull(wire['post_number']),
+      topicId: jsonIntOrNull(wire['topic_id']),
+      postNumber: jsonIntOrNull(wire['post_number']),
       slug: jsonString(wire['slug']),
       // `data` belongs to the notification type owner. Core may expose the
       // stable top-level browser title, but must not interpret a payload key

@@ -16,7 +16,6 @@ abstract final class FeedPathPolicy {
         uri.toString().length > maximumEncodedLength ||
         !value.startsWith('/') ||
         value.startsWith('//') ||
-        uri.path.isEmpty ||
         !uri.path.endsWith('.json') ||
         uri.hasScheme ||
         uri.hasAuthority ||

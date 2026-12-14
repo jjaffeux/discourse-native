@@ -168,8 +168,7 @@ final class _EventCalendarState extends State<EventCalendar> {
     final scheduleLoaded =
         _awaitingScheduleEvents && dataChanged && widget.events.isNotEmpty;
     if (scheduleLoaded) _awaitingScheduleEvents = false;
-    if (oldWidget.page.date != widget.page.date &&
-        !_inPageMonth(oldWidget.page.date)) {
+    if (!_inPageMonth(oldWidget.page.date)) {
       if (_pickedDay case final picked? when !_inPageMonth(picked)) {
         _pickedDay = null;
         _phonePanelAnchor = null;

@@ -570,7 +570,7 @@ class _ChatChannelBodyState extends State<_ChatChannelBody> {
       channelId: widget.channelId,
       originalMessageId: message.id,
     );
-    if (!mounted || !context.mounted) return;
+    if (!context.mounted) return;
     if (created == null) {
       DToast.show(
         context,

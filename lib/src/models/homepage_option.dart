@@ -14,8 +14,7 @@ final class HomepageOption {
     if (!present) return null;
     return List.unmodifiable([
       for (final row in jsonObjects(value).take(100))
-        if (jsonText(row['id']) case final id?
-            when id.isNotEmpty && id.length <= 128)
+        if (jsonText(row['id']) case final id? when id.length <= 128)
           HomepageOption(
             id: id,
             path: _localPath(jsonText(row['path'])),
