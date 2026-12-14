@@ -13,7 +13,7 @@ final tabsExamples = ComponentExamples(
       'The default list is 32px high with 3px inset, 25px triggers, 6px horizontal padding, 14/20 medium text and the host lg/md radius scale. Horizontal line tabs use 20px gaps, content-width labels, a 2px active underline inside the trigger and a subtle full-width divider. Regular triggers are 42px high, with semibold selection and muted regular inactive labels. Vertical line tabs retain their trailing rule. '
       'The pill variant uses the shared control size and radius, semibold labels, 4px gaps and an immediate neutral selected fill without a surrounding track, border or shadow. '
       'The outlinePill variant keeps every tab capsule-shaped, with 6px gaps, outlined inactive tabs and the shared button accent fill on selection. Mobile notification menus use small, horizontally scrolling labels with matching hit areas. '
-      'DTabs owns local selection, DTabs.controlled follows application routing. DTabList supports manual or automatic activation and looping roving focus. Arrow direction follows orientation and RTL; Home/End jump to the boundary; Enter/Space activate in manual mode. Disabled and dynamically removed triggers are skipped. '
+      'DTabs owns local selection, DTabs.controlled follows application routing. DTabList supports manual or automatic activation and looping roving focus. Arrow direction follows orientation and RTL; Home/End jump to the boundary; Enter/Space activate in manual mode. Dynamically removed triggers are skipped; disabling DTabs disables every trigger. '
       'Pointer activation retains focus without an outline. Keyboard entry, arrow navigation, and Enter/Space activation show the focus ring by default. '
       'DTabPanel unmounts hidden content. Focus in a disappearing panel returns to its trigger. Horizontal lists scroll at narrow widths and reveal keyboard-focused tabs. Hit areas match the compact artwork on every platform. All colors, font family, radius and reduced motion update live from the preview.',
   examples: [
@@ -76,7 +76,7 @@ final tabsExamples = ComponentExamples(
     StyleguideExample(
       title: 'Mobile navigation',
       description: 'Start-aligned icon tabs that scroll when space is tight.',
-      states: const ['Navigation', 'Icons', 'Action', 'Keyboard', 'RTL'],
+      states: const ['Navigation', 'Icons', 'Keyboard', 'RTL'],
       code:
           "DTabs<String>(\n  children: [\n    DTabList<String>(\n      variant: DTabListVariant.plain,\n      children: [\n        DTabTrigger(value: 'home', semanticLabel: 'Home', child: DIcon(DIcons.house)),\n        DTabTrigger(value: 'chat', semanticLabel: 'Chat', child: DIcon(DIcons.comment)),\n        DTabTrigger(value: 'voice', semanticLabel: 'Voice', child: DIcon(DIcons.microphoneLines)),\n      ],\n    ),\n  ],\n)",
       builder: (_) => const DTabs<String>(
@@ -104,14 +104,6 @@ final tabsExamples = ComponentExamples(
           ),
         ],
       ),
-    ),
-    StyleguideExample(
-      title: 'Compact mobile navigation',
-      description:
-          'The navigation bar animates to 85% while its layout allocation stays fixed, so scrolling content does not jump. Reduced motion applies the change immediately.',
-      states: const ['Navigation', 'Animation', 'Reduced motion'],
-      code: "DTabList<String>(variant: DTabListVariant.plain, children: tabs)",
-      builder: (_) => const _CompactNavigation(),
     ),
     StyleguideExample(
       title: 'Document tabs',
@@ -218,10 +210,10 @@ final tabsExamples = ComponentExamples(
     StyleguideExample(
       title: 'Disabled',
       description:
-          'Disabled triggers remain announced but reject pointer, keyboard and semantic activation.',
-      states: const ['Disabled', 'Skip on arrow', 'Semantics'],
+          'Disabling DTabs disables every trigger: they stay announced but reject pointer, keyboard and semantic activation.',
+      states: const ['Disabled', 'Semantics'],
       code:
-          "DTabs<String>(\n  children: [\n    DTabList<String>(children: const [\n      DTabTrigger(value: 'home', child: Text('Home')),\n      DTabTrigger(value: 'settings', child: Text('Disabled')),\n    ]),\n  ],\n)",
+          "DTabs<String>.controlled(\n  value: 'home',\n  enabled: false,\n  children: [\n    DTabList<String>(children: const [\n      DTabTrigger(value: 'home', child: Text('Home')),\n      DTabTrigger(value: 'settings', child: Text('Settings')),\n    ]),\n  ],\n)",
       builder: (_) => const _DisabledTabs(),
     ),
     StyleguideExample(
@@ -386,12 +378,14 @@ class _VerticalTabs extends StatelessWidget {
 class _DisabledTabs extends StatelessWidget {
   const _DisabledTabs();
   @override
-  Widget build(BuildContext context) => const DTabs<String>(
+  Widget build(BuildContext context) => const DTabs<String>.controlled(
+    value: 'home',
+    enabled: false,
     children: [
       DTabList<String>(
         children: [
           DTabTrigger(value: 'home', child: Text('Home')),
-          DTabTrigger(value: 'settings', child: Text('Disabled')),
+          DTabTrigger(value: 'settings', child: Text('Settings')),
         ],
       ),
     ],
@@ -611,53 +605,6 @@ class _DocumentTabsState extends State<_DocumentTabs> {
           _selected = 'Side chat';
         }),
         label: const Text('Reset tabs'),
-      ),
-    ],
-  );
-}
-
-class _CompactNavigation extends StatefulWidget {
-  const _CompactNavigation();
-
-  @override
-  State<_CompactNavigation> createState() => _CompactNavigationState();
-}
-
-class _CompactNavigationState extends State<_CompactNavigation> {
-  bool _compact = false;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    spacing: DSpacing.sm,
-    children: [
-      DToggle(
-        pressed: _compact,
-        onPressedChanged: (value) => setState(() => _compact = value),
-        child: const Text('Compact navigation'),
-      ),
-      const DTabs<String>(
-        children: [
-          DTabList<String>(
-            variant: DTabListVariant.plain,
-            children: [
-              DTabTrigger(
-                value: 'home',
-                semanticLabel: 'Home',
-                child: DIcon(DIcons.house),
-              ),
-              DTabTrigger(
-                value: 'chat',
-                semanticLabel: 'Chat',
-                child: DIcon(DIcons.comment),
-              ),
-              DTabTrigger(
-                value: 'voice',
-                semanticLabel: 'Voice',
-                child: DIcon(DIcons.microphoneLines),
-              ),
-            ],
-          ),
-        ],
       ),
     ],
   );

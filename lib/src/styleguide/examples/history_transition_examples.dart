@@ -23,7 +23,7 @@ final historyTransitionExamples = ComponentExamples(
       'as it is covered. '
       'Only painted page pixels are dimmed; transparent gutters and rounded '
       'corners continue to show the surrounding canvas. '
-      'A shallow parallax and soft shadow follow the front page’s edge. '
+      'A shallow parallax follows the front page’s edge. '
       'The background stays inside the viewport, keeping its leading edge '
       'visible. Forward navigation shrinks it as the incoming page covers it. '
       'History previews use bounded in-memory images. The rebuildPreview '

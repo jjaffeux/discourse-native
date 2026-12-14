@@ -16,8 +16,8 @@ final itemExamples = ComponentExamples(
   notes:
       'Reference and native review complete. Item is '
       'passive unless onPressed is supplied. Link navigation remains caller-owned. '
-      'Use Field for editable inputs. Default and sm share padding; sm changes '
-      'media and group sizing. Native large text reflows and removes clamps. '
+      'Use Field for editable inputs. sm uses tighter padding and group spacing '
+      'than default. Native large text reflows and removes clamps. '
       'At narrow widths content and actions stack. fitContent sizes an item to '
       'its content under loose constraints, retaining its visible hit and drag bounds. '
       'DItemRail adapts its artwork/row to 44/52px on phones and 36/48px on '

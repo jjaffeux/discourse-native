@@ -25,20 +25,10 @@ final emptyExamples = ComponentExamples(
       'data in place of remote portraits. Browser and native visual review passed; '
       'Input Group reconciliation is complete.',
   examples: [
-    for (final kind in [
-      'Basic',
-      'Outline',
-      'Background',
-      'Avatar',
-      'Avatar Group',
-      'RTL',
-    ])
+    for (final kind in ['Basic', 'Avatar', 'Avatar Group', 'RTL'])
       StyleguideExample(
         title: kind,
         description: switch (kind) {
-          'Outline' => 'One-pixel dashed border using the live border token.',
-          'Background' =>
-            'The muted token with its existing alpha multiplied by 30%.',
           'Avatar' => 'A 48px public avatar in the unstyled media slot.',
           'Avatar Group' =>
             'Three 48px avatars, 8px overlap and native group rings.',
@@ -84,16 +74,6 @@ class _EmptySampleState extends State<_EmptySample> {
     final rtl = kind == 'RTL';
 
     final (title, description, action) = switch (kind) {
-      'Outline' => (
-        'Cloud Storage Empty',
-        'Upload files to your cloud storage to access them anywhere.',
-        'Upload Files',
-      ),
-      'Background' => (
-        'No Notifications',
-        "You're all caught up. New notifications will appear here.",
-        'Refresh',
-      ),
       'Avatar' => (
         'User Offline',
         'This user is currently offline. You can leave a message to notify them or try again later.',
@@ -142,20 +122,11 @@ class _EmptySampleState extends State<_EmptySample> {
                       variant: DEmptyMediaVariant.icon,
                       child: Builder(
                         builder: (context) =>
-                            emptyReferenceIcon(context, switch (kind) {
-                              'Outline' => 'cloud',
-                              'Background' => 'bell',
-                              _ => 'folder-code',
-                            }),
+                            emptyReferenceIcon(context, 'folder-code'),
                       ),
                     ),
                   DEmptyTitle(title),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: kind == 'Background' ? 320 : 384,
-                    ),
-                    child: DEmptyDescription(description),
-                  ),
+                  DEmptyDescription(description),
                 ],
               ),
               DEmptyContent(
@@ -168,23 +139,13 @@ class _EmptySampleState extends State<_EmptySample> {
                       DButton(
                         label: Text(action),
                         icon: switch (kind) {
-                          'Background' => Builder(
-                            builder: (context) =>
-                                emptyReferenceIcon(context, 'refresh-ccw'),
-                          ),
                           'Avatar Group' => Builder(
                             builder: (context) =>
                                 emptyReferenceIcon(context, 'plus'),
                           ),
                           _ => null,
                         },
-                        variant: kind == 'Outline' || kind == 'Background'
-                            ? DButtonVariant.outline
-                            : DButtonVariant.primary,
-                        size:
-                            kind == 'Outline' ||
-                                kind == 'Avatar' ||
-                                kind == 'Avatar Group'
+                        size: kind == 'Avatar' || kind == 'Avatar Group'
                             ? DButtonSize.small
                             : DButtonSize.regular,
                         onPressed: () => act(action),
