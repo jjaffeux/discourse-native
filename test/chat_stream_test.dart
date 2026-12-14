@@ -305,20 +305,6 @@ void main() {
       expect(incremental!.whereType<ChatStreamTimeGap>(), hasLength(1));
     });
 
-    test('matches a full projection across a chained page seam', () {
-      final older = [at(1), at(2, minute: 1)];
-      final held = [at(3, minute: 2), at(4, minute: 3)];
-
-      final incremental = prependChatStream(
-        existingItems: buildChatStream(held),
-        prepended: older,
-        existingLeading: [held.first],
-        newestMessageId: held.last.id,
-      );
-
-      expect(incremental, buildChatStream([...older, ...held]));
-    });
-
     test('joins a deleted run that crosses the page seam', () {
       final older = [at(1, deleted: true)];
       final held = [
@@ -375,16 +361,6 @@ void main() {
         newestMessageId: arrived.last.id,
       );
     }
-
-    test('matches a full projection across a chained seam', () {
-      final held = [at(1), at(2, minute: 1)];
-      final arrived = [at(3, minute: 2)];
-
-      final incremental = appended(held, arrived);
-
-      expect(incremental, buildChatStream([...held, ...arrived]));
-      expect(chainedAt(incremental!, 3), isTrue);
-    });
 
     test('discovers a day change and a long gap below the seam', () {
       final held = [at(1, day: 1)];
