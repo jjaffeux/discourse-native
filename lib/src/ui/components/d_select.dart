@@ -1271,7 +1271,6 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
           });
         },
         item: item,
-        index: index,
         focusNode: _optionFocus[index],
         selected: _selected(item),
         enabled: widget.enabled,
@@ -1921,7 +1920,6 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
 class _DSelectOptionRow<T> extends StatefulWidget {
   const _DSelectOptionRow({
     required this.item,
-    required this.index,
     required this.pointerHighlighted,
     required this.onHover,
     required this.focusNode,
@@ -1937,7 +1935,6 @@ class _DSelectOptionRow<T> extends StatefulWidget {
   });
 
   final DSelectItem<T> item;
-  final int index;
   final bool? pointerHighlighted;
   final ValueChanged<bool> onHover;
   final FocusNode focusNode;

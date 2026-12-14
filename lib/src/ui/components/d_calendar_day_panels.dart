@@ -115,14 +115,9 @@ class DCalendarDayPanels extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Semantics(
-                                  child: _handle(
-                                    context,
-                                    key: ValueKey((
-                                      'calendar-day-handle',
-                                      index,
-                                    )),
-                                  ),
+                                _handle(
+                                  context,
+                                  key: ValueKey(('calendar-day-handle', index)),
                                 ),
                                 Expanded(
                                   child: Semantics(

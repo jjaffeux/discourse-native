@@ -221,7 +221,6 @@ class _DTabsState<T> extends State<DTabs<T>> {
   void moveFocus(
     _DTabTriggerState<T> current,
     LogicalKeyboardKey key,
-    bool loop,
     bool activate,
   ) {
     final enabled = _orderedTriggers().where((item) => item.isEnabled).toList();
@@ -241,12 +240,7 @@ class _DTabsState<T> extends State<DTabs<T>> {
         _ => 0,
       };
       if (delta == 0) return;
-      nextIndex += delta;
-      if (loop) {
-        nextIndex %= enabled.length;
-      } else {
-        nextIndex = nextIndex.clamp(0, enabled.length - 1);
-      }
+      nextIndex = (nextIndex + delta) % enabled.length;
     }
     final next = enabled[nextIndex];
     highlight(next);
@@ -515,7 +509,6 @@ class DTabList<T> extends StatelessWidget {
             border: Border(bottom: BorderSide(color: tokens.border)),
           ),
           child: SingleChildScrollView(
-            controller: null,
             scrollDirection: Axis.horizontal,
             child: scope,
           ),
@@ -535,7 +528,6 @@ class DTabList<T> extends StatelessWidget {
     );
     if (root.orientation == Axis.horizontal) {
       visual = SingleChildScrollView(
-        controller: null,
         scrollDirection: Axis.horizontal,
         child: visual,
       );
@@ -821,7 +813,6 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
     final outlinePill = list.variant == DTabListVariant.outlinePill;
     final plain = list.variant == DTabListVariant.plain;
     final expanding = list.expandSelected;
-    const navigation = false;
     final flat = pill || outlinePill || plain;
     final radius = expanding || outlinePill || !selected
         ? DRadius.pill
@@ -1014,21 +1005,9 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
         color: tokens.foreground,
         orientation: root.orientation,
         visible: line && selected,
-        topMarker: navigation,
         direction: Directionality.of(context),
       ),
-      child: expanding
-          ? TweenAnimationBuilder<Color?>(
-              tween: ColorTween(end: expandingFill),
-              duration: DMotion.duration(
-                context,
-                const Duration(milliseconds: 200),
-              ),
-              curve: Curves.ease,
-              child: surface,
-              builder: (_, color, child) => child!,
-            )
-          : surface,
+      child: surface,
     );
     if (_focused && !_focusFromPointer) {
       artwork = CustomPaint(
@@ -1106,12 +1085,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
           _MoveTabFocusIntent: CallbackAction<_MoveTabFocusIntent>(
             onInvoke: (intent) {
               _setFocusFromPointer(false);
-              root.state.moveFocus(
-                this,
-                intent.key,
-                true,
-                list.activateOnFocus,
-              );
+              root.state.moveFocus(this, intent.key, list.activateOnFocus);
               return null;
             },
           ),
@@ -1168,30 +1142,16 @@ class _DTabIndicatorPainter extends CustomPainter {
     required this.orientation,
     required this.visible,
     required this.direction,
-    this.topMarker = false,
   });
   final Color color;
   final Axis orientation;
   final bool visible;
   final TextDirection direction;
-  final bool topMarker;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (!visible) return;
     final paint = Paint()..color = color;
-    if (topMarker) {
-      final width = math.min(28.0, size.width);
-      canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH((size.width - width) / 2, 0, width, 4),
-          bottomLeft: const Radius.circular(4),
-          bottomRight: const Radius.circular(4),
-        ),
-        paint,
-      );
-      return;
-    }
     if (orientation == Axis.horizontal) {
       canvas.drawRect(Rect.fromLTWH(0, size.height - 2, size.width, 2), paint);
     } else {
@@ -1205,7 +1165,6 @@ class _DTabIndicatorPainter extends CustomPainter {
       color != oldDelegate.color ||
       orientation != oldDelegate.orientation ||
       visible != oldDelegate.visible ||
-      topMarker != oldDelegate.topMarker ||
       direction != oldDelegate.direction;
 }
 

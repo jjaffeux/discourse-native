@@ -670,8 +670,6 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
     void change(DDataTableState next) => _request(_normalized(next));
 
     final columnWidths = <int, TableColumnWidth>{};
-    var offset = 0;
-
     for (var index = 0; index < visible.length; index++) {
       final column = visible[index];
       final width =
@@ -681,7 +679,7 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
           ? FixedColumnWidth(_columnWidth(column))
           : column.width;
       if (width == null) continue;
-      columnWidths[index + offset] = width is FixedColumnWidth && _directory
+      columnWidths[index] = width is FixedColumnWidth && _directory
           ? FixedColumnWidth(
               width.value +
                   _directoryInsets(index, visible.length, 0, 0).horizontal,

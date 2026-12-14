@@ -123,8 +123,7 @@ class DScrollCorner extends StatelessWidget {
   const DScrollCorner({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const SizedBox(width: 10, height: 10, child: null);
+  Widget build(BuildContext context) => const SizedBox(width: 10, height: 10);
 }
 
 /// Native scrolling with base-nova scrollbar artwork. Constrain the enabled

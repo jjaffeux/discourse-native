@@ -873,7 +873,6 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
       // those rows on the next layout instead of retaining the placeholder height.
       _contentLayoutPending = false;
       _scheduleMeasure();
-      return;
     }
   }
 

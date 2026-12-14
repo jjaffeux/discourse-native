@@ -658,23 +658,20 @@ class DTooltipState extends State<DTooltip>
                 .12,
               )!,
               radius: DTokens.of(context).radius * 0.8,
-              child: IgnorePointer(
-                ignoring: false,
-                child: MouseRegion(
-                  onEnter: (_) {
-                    _popupHovered = true;
-                    _pointerEngaged = true;
-                    _hideTimer?.cancel();
-                  },
-                  onExit: (event) {
-                    _popupHovered = false;
-                    _pointer = event.position;
-                    _scheduleHide();
-                  },
-                  child: SingleChildScrollView(
-                    key: _surfaceKey,
-                    child: widget.tooltipBuilder(overlayContext, _curve),
-                  ),
+              child: MouseRegion(
+                onEnter: (_) {
+                  _popupHovered = true;
+                  _pointerEngaged = true;
+                  _hideTimer?.cancel();
+                },
+                onExit: (event) {
+                  _popupHovered = false;
+                  _pointer = event.position;
+                  _scheduleHide();
+                },
+                child: SingleChildScrollView(
+                  key: _surfaceKey,
+                  child: widget.tooltipBuilder(overlayContext, _curve),
                 ),
               ),
             ),
@@ -712,7 +709,6 @@ class DTooltipState extends State<DTooltip>
         ),
         textDirection: Directionality.maybeOf(context),
         child: Focus(
-          focusNode: null,
           includeSemantics: widget.focusable,
           canRequestFocus: widget.focusable,
           skipTraversal: !widget.focusable,

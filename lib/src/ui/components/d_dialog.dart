@@ -1179,7 +1179,7 @@ class DDialogScrollArea extends StatelessWidget {
     constraints: BoxConstraints(
       maxHeight: MediaQuery.sizeOf(context).height * maxHeightFactor,
     ),
-    child: SingleChildScrollView(controller: null, child: child),
+    child: SingleChildScrollView(child: child),
   );
 }
 

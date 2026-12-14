@@ -276,45 +276,25 @@ class _DAccordionItemState<T> extends State<DAccordionItem<T>> {
   @override
   Widget build(BuildContext context) {
     final scope = _DAccordionScope.of<T>(context);
-    const disabled = false;
     final open = scope.values.contains(widget.value);
     final showBorder = !_DAccordionPosition.isLastOf(context);
-    return _DAccordionItemScope<T>(
-      value: widget.value,
-      disabled: disabled,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 0),
-        decoration: showBorder
-            ? BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: DTokens.of(context).border),
-                ),
-              )
-            : null,
-        child: DCollapsible(
-          open: open,
-          disabled: disabled,
-          onOpenChange: (next) {
-            scope.owner._change(widget.value, next);
-          },
-          child: widget.child,
-        ),
+    return Container(
+      decoration: showBorder
+          ? BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: DTokens.of(context).border),
+              ),
+            )
+          : null,
+      child: DCollapsible(
+        open: open,
+        onOpenChange: (next) {
+          scope.owner._change(widget.value, next);
+        },
+        child: widget.child,
       ),
     );
   }
-}
-
-class _DAccordionItemScope<T> extends InheritedWidget {
-  const _DAccordionItemScope({
-    required this.value,
-    required this.disabled,
-    required super.child,
-  });
-  final T value;
-  final bool disabled;
-  @override
-  bool updateShouldNotify(_DAccordionItemScope<T> oldWidget) =>
-      value != oldWidget.value || disabled != oldWidget.disabled;
 }
 
 /// Native heading boundary. It deliberately does not merge the trigger or
@@ -341,8 +321,6 @@ class DAccordionTrigger extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DTokens.of(context);
     return DCollapsibleTrigger(
-      focusNode: null,
-      semanticLabel: null,
       focusBorderRadius: BorderRadius.circular(tokens.radius),
       focusBorder: true,
       focusRingWidth: 3,

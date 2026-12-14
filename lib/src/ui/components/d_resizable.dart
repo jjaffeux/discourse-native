@@ -119,15 +119,13 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
     for (var pass = 0; pass < ps.length * 2 + 1; pass++) {
       final remainder = _extent - result.values.fold(0.0, (a, b) => a + b);
       if (remainder.abs() < .001) break;
-      var eligible = ps
+      final eligible = ps
           .where(
             (p) => remainder > 0
                 ? (result[p.id]! < _max(p))
                 : result[p.id]! > _min(p),
           )
           .toList();
-      final relative = eligible.where((p) => true).toList();
-      if (relative.isNotEmpty) eligible = relative;
       if (eligible.isEmpty) break;
       for (final p in eligible) {
         result[p.id] = (result[p.id]! + remainder / eligible.length)
@@ -152,16 +150,8 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
   }
 
   void _report(Map<String, double> snapshot, {bool commit = true}) {
-    final previous = _reported;
-    final previousExtent = _reportedExtent;
     _reported = Map.of(snapshot);
     _reportedExtent = _extent;
-    for (final p in _panels) {
-      if (!mounted) return;
-      if (previous?[p.id] == snapshot[p.id] && previousExtent == _extent) {
-        continue;
-      }
-    }
     if (!mounted) return;
     widget.onLayoutChange?.call(Map.unmodifiable(snapshot));
     if (commit && mounted) {

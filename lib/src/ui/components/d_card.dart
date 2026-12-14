@@ -359,7 +359,6 @@ class DCardHeader extends StatelessWidget {
       _spacing(context),
       0,
     ),
-    decoration: null,
     child: LayoutBuilder(
       builder: (context, constraints) {
         final text = Column(

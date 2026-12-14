@@ -223,12 +223,8 @@ class _DRadioGroupState<T> extends FormFieldState<T> {
 
   void _select(T? next, {bool navigating = false}) {
     final target = next ?? _selection;
-    final item = _items.values
-        .where((item) => item.value == target)
-        .firstOrNull;
     final navigation = widget.navigation;
     if (!_enabled ||
-        (item?.readOnly ?? false) ||
         (navigation != null &&
             (!navigation.values.contains(target) ||
                 navigation.disabledValues.contains(target)))) {
@@ -633,7 +629,7 @@ class _DRadioGroupItemState<T> extends State<DRadioGroupItem<T>>
                     ? 1.375
                     : 1,
                 color: invalid ? tokens.destructive : null,
-              ).merge(null),
+              ),
               child: widget.label!,
             ),
             if (widget.description != null) ...[

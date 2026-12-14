@@ -215,8 +215,6 @@ class _DDatePickerState extends State<DDatePicker> {
     final picker = DPopover(
       controller: _popover,
       open: widget.enabled ? null : false,
-      defaultOpen: false,
-      onOpenChange: null,
       sheetOnMobile: header != null,
       mobileSheetVariant: DSheetVariant.adaptiveMenu,
       mobileSheetSizeToContent: false,
@@ -995,9 +993,6 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
     final invalid = _invalidText;
     final picker = DPopover(
       controller: _popover,
-      open: null,
-      defaultOpen: false,
-      onOpenChange: null,
       content: DPopoverContent(
         width: geometry.popoverWidth,
         padding: EdgeInsets.zero,
@@ -1065,10 +1060,7 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
     if (widget.label == null) {
       return SizedBox(width: widget.width, child: picker);
     }
-    final errors = <String?>[
-      null,
-      if (_invalidText) context.l10n.enterAValidDate,
-    ];
+    final errors = <String?>[if (_invalidText) context.l10n.enterAValidDate];
     return SizedBox(
       width: widget.width,
       child: DField(
@@ -1076,12 +1068,7 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
         invalid: invalid,
         children: [
           DFieldLabel(focusNode: _focus, child: Text(widget.label!)),
-          DFieldControl(
-            label: widget.label!,
-            description: null,
-            errors: errors,
-            child: picker,
-          ),
+          DFieldControl(label: widget.label!, errors: errors, child: picker),
 
           if (invalid) DFieldError(errors: errors),
         ],
@@ -1359,7 +1346,6 @@ class DIntlDateTextCodec implements DDateTextCodec {
       DateFormat(formatPattern, localeName),
       DateFormat.yMd(localeName),
       DateFormat('MMM dd, y', localeName),
-      for (final pattern in const <String>[]) DateFormat(pattern, localeName),
     ];
     for (final format in formats) {
       try {

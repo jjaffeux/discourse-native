@@ -520,7 +520,6 @@ class DQuestionnaireController extends ChangeNotifier {
     if (generation != _validationGeneration || revision != _answerRevision) {
       return false;
     }
-    _validating = false;
     if (error == null) {
       _internalErrors.remove(itemId);
     } else {

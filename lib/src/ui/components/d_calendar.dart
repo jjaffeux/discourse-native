@@ -392,8 +392,7 @@ class _DCalendarState extends State<DCalendar> {
 
   late DCalendarController _controller;
   late bool _ownsController;
-  late FocusNode _rootFocus;
-  late bool _ownsRootFocus;
+  final FocusNode _rootFocus = FocusNode(debugLabel: 'DCalendar');
   final List<kalender.KalenderController> _pageControllers = [];
   final List<kalender.DefaultEventsController> _eventsControllers = [];
   final Map<String, FocusNode> _dayFocusNodes = {};
@@ -415,7 +414,6 @@ class _DCalendarState extends State<DCalendar> {
   void initState() {
     super.initState();
     _attachController(widget.controller);
-    _attachFocus(null);
     _selection = widget.selection ?? _controller.selection ?? _emptySelection;
     final anchor =
         widget.initialDisplayedMonth ??
@@ -445,11 +443,6 @@ class _DCalendarState extends State<DCalendar> {
     _ownsController = value == null;
     _controller = value ?? DCalendarController();
     _controller.addListener(_controllerChanged);
-  }
-
-  void _attachFocus(FocusNode? value) {
-    _ownsRootFocus = value == null;
-    _rootFocus = value ?? FocusNode(debugLabel: 'DCalendar');
   }
 
   void _ensurePages() {
@@ -515,7 +508,7 @@ class _DCalendarState extends State<DCalendar> {
   void dispose() {
     _controller.removeListener(_controllerChanged);
     if (_ownsController) _controller.dispose();
-    if (_ownsRootFocus) _rootFocus.dispose();
+    _rootFocus.dispose();
     for (final controller in _pageControllers) {
       controller.dispose();
     }
@@ -856,7 +849,6 @@ class _DCalendarState extends State<DCalendar> {
                 decoration: BoxDecoration(
                   color: tokens.background,
                   borderRadius: BorderRadius.circular(tokens.radius * .8),
-                  border: null,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(8),
@@ -1141,9 +1133,6 @@ class _DCalendarState extends State<DCalendar> {
       date,
       widget.today == null ? packageDetails.isToday : date == widget.today,
     );
-    if (details.hidden) {
-      return const SizedBox.shrink();
-    }
     final tokens = DTokens.of(context);
     final fill = details.rangeMiddle || details.rangeStart || details.rangeEnd
         ? tokens.muted
@@ -1194,9 +1183,6 @@ class _DCalendarState extends State<DCalendar> {
   ) {
     final date = DCalendarDate.fromDateTime(rawDate);
     final details = _details(month, date, date == _todayDate);
-    if (details.hidden) {
-      return SizedBox(height: cell);
-    }
     final key = '$pane:$date';
     final focusNode = _dayFocusNodes.putIfAbsent(
       key,
@@ -1512,5 +1498,5 @@ class _DMonthIndexCalculator extends kalender.MonthIndexCalculator {
 
   @override
   int get hashCode =>
-      Object.hash(_DMonthIndexCalculator, start, end, firstDayOfWeek, false);
+      Object.hash(_DMonthIndexCalculator, start, end, firstDayOfWeek);
 }

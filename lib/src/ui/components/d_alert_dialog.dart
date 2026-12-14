@@ -483,7 +483,4 @@ Future<T?> showDAlertDialog<T>({
   dismissOnBarrier: false,
   dismissOnEscape: dismissOnEscape,
   barrierLabel: barrierLabel ?? appL10n.alertDialog,
-  routeSettings: null,
-  initialFocusNode: null,
-  finalFocusNode: null,
 );

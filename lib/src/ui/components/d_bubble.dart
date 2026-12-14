@@ -435,7 +435,6 @@ class _DBubbleContentState extends State<DBubbleContent> {
             ? BorderRadius.zero
             : BorderRadius.circular(widget._typing ? 19 : DRadius.bubble));
     final phone = DControlStyle.isTouch(context);
-    const Widget? status = null;
     final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
       color: style.foreground,
       fontSize: chatMessage && phone
@@ -471,7 +470,7 @@ class _DBubbleContentState extends State<DBubbleContent> {
                 fontSize: DiscourseTypography.preview,
                 height: 1.3,
               ),
-              child: _contents(context, status),
+              child: _contents(context),
             ),
           ),
         ),
@@ -500,23 +499,15 @@ class _DBubbleContentState extends State<DBubbleContent> {
         style: textStyle,
         child: IconTheme.merge(
           data: IconThemeData(color: style.foreground, size: 16),
-          child: _contents(context, status),
+          child: _contents(context),
         ),
       ),
     );
   }
 
-  Widget _contents(BuildContext context, Widget? status) {
+  Widget _contents(BuildContext context) {
     if (widget.trailingAction == null && widget.quote == null) {
-      if (status == null) return widget.child;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: DSpacing.sm,
-        children: [
-          Flexible(child: widget.child),
-          status,
-        ],
-      );
+      return widget.child;
     }
     final body = Column(
       mainAxisSize: MainAxisSize.min,
@@ -538,7 +529,6 @@ class _DBubbleContentState extends State<DBubbleContent> {
               if (widget.trailingAction case final action?)
                 Align(alignment: AlignmentDirectional.centerEnd, child: action),
               body,
-              ?status,
             ],
           );
         }
@@ -548,7 +538,6 @@ class _DBubbleContentState extends State<DBubbleContent> {
           spacing: DSpacing.xs,
           children: [
             Flexible(child: body),
-            ?status,
             ?widget.trailingAction,
           ],
         );
@@ -580,8 +569,6 @@ class _DBubbleContentState extends State<DBubbleContent> {
         const SingleActivator(LogicalKeyboardKey.space):
             const DoNothingIntent(),
     };
-    const semanticValue = '';
-
     return linkActivation.wrap(
       Semantics(
         container: true,
@@ -590,8 +577,6 @@ class _DBubbleContentState extends State<DBubbleContent> {
         enabled: _enabled,
         selected: false,
         label: widget.semanticLabel,
-        hint: null,
-        value: semanticValue.isEmpty ? null : semanticValue,
         liveRegion: false,
         onTap: _enabled ? activate : null,
         child: FocusableActionDetector(

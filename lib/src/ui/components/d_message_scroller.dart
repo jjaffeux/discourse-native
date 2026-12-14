@@ -302,13 +302,10 @@ class DMessageScrollerViewport extends StatefulWidget {
     this.onScrollNotification,
 
     this.scrollableBuilder,
-  }) : // ignore: prefer_initializing_formals
-
-       _itemCount = null,
+  }) : _itemCount = null,
        _itemBuilder = null,
        _itemIdBuilder = null,
        _scrollAnchorBuilder = null,
-       _announcementBuilder = null,
        contentPadding = null,
        gap = null,
        busy = null;
@@ -345,16 +342,13 @@ class DMessageScrollerViewport extends StatefulWidget {
        // ignore: prefer_initializing_formals
        _itemIdBuilder = itemIdBuilder,
        // ignore: prefer_initializing_formals
-       _scrollAnchorBuilder = scrollAnchorBuilder,
-       // ignore: prefer_initializing_formals
-       _announcementBuilder = null;
+       _scrollAnchorBuilder = scrollAnchorBuilder;
 
   final DMessageScrollerContent? _content;
   final int? _itemCount;
   final DMessageScrollerIndexedWidgetBuilder? _itemBuilder;
   final DMessageScrollerIndexedIdBuilder? _itemIdBuilder;
   final DMessageScrollerIndexedBoolBuilder? _scrollAnchorBuilder;
-  final DMessageScrollerIndexedStringBuilder? _announcementBuilder;
 
   final EdgeInsetsGeometry? contentPadding;
   final double? gap;
@@ -390,9 +384,7 @@ class DMessageScrollerViewport extends StatefulWidget {
   bool itemIsAnchor(int index) =>
       _content?.children[index].scrollAnchor ??
       (_scrollAnchorBuilder?.call(index) ?? false);
-  String? itemAnnouncement(int index) =>
-      _content?.children[index].announcement ??
-      _announcementBuilder?.call(index);
+  String? itemAnnouncement(int index) => _content?.children[index].announcement;
   Widget buildItem(BuildContext context, int index) =>
       _content?.children[index] ?? _itemBuilder!(context, index);
 

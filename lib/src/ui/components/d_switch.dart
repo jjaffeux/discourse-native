@@ -123,7 +123,6 @@ class _DSwitchState extends State<DSwitch> {
         enabled: _enabled,
         readOnly: widget.readOnly,
         label: widget.semanticLabel,
-        hint: null,
         validationResult: widget.invalid
             ? SemanticsValidationResult.invalid
             : SemanticsValidationResult.none,

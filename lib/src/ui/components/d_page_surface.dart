@@ -1111,20 +1111,7 @@ class _DPageSurfaceState extends State<DPageSurface>
                   behavior: DScrollBehavior(
                     delegate: ScrollConfiguration.of(context),
                   ),
-                  child: widget.bodyBuilder != null
-                      ? scrollableBody()
-                      : SingleChildScrollView(
-                          // A page owns this viewport. Sharing the shell's primary
-                          // controller with another page disables its edge fade.
-                          primary: false,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (_header != null) _headerGeometry.spacer,
-                              widget.child!,
-                            ],
-                          ),
-                        ),
+                  child: scrollableBody(),
                 ),
               )
             : switch (ScrollConfiguration(

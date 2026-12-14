@@ -80,7 +80,6 @@ class _DImagePreviewState extends State<DImagePreview> {
             child: Material(
               type: MaterialType.transparency,
               child: InkWell(
-                focusNode: null,
                 canRequestFocus: enabled,
                 onFocusChange: (value) => setState(() => _focused = value),
                 onTap: widget.onPressed,

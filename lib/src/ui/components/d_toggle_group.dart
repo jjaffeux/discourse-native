@@ -161,7 +161,6 @@ class DToggleGroup<T extends Object> extends StatefulWidget {
 class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
   late List<T> _localValues = List.unmodifiable(const <Never>[]);
   final Map<T, FocusNode> _ownedFocusNodes = {};
-  final Map<FocusNode, bool> _borrowedSkipTraversal = {};
   int _rovingIndex = 0;
   final Map<T, GlobalKey> _indicatorKeys = {};
 
@@ -218,9 +217,6 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
     for (final node in _ownedFocusNodes.values) {
       node.dispose();
     }
-    for (final entry in _borrowedSkipTraversal.entries) {
-      entry.key.skipTraversal = entry.value;
-    }
     super.dispose();
   }
 
@@ -256,8 +252,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
       (item) => selected.contains(item.value),
     );
     if (selectedIndex >= 0) return selectedIndex;
-    final enabledIndex = widget.items.indexWhere((item) => true);
-    return enabledIndex < 0 ? 0 : enabledIndex;
+    return 0;
   }
 
   void _toggleItem(T value) {
@@ -304,18 +299,12 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
       return KeyEventResult.ignored;
     }
     final direction = Directionality.of(context);
-    final forwardKey = switch (Axis.horizontal) {
-      Axis.vertical => LogicalKeyboardKey.arrowDown,
-      Axis.horizontal when direction == TextDirection.rtl =>
-        LogicalKeyboardKey.arrowLeft,
-      Axis.horizontal => LogicalKeyboardKey.arrowRight,
-    };
-    final backwardKey = switch (Axis.horizontal) {
-      Axis.vertical => LogicalKeyboardKey.arrowUp,
-      Axis.horizontal when direction == TextDirection.rtl =>
-        LogicalKeyboardKey.arrowRight,
-      Axis.horizontal => LogicalKeyboardKey.arrowLeft,
-    };
+    final forwardKey = direction == TextDirection.rtl
+        ? LogicalKeyboardKey.arrowLeft
+        : LogicalKeyboardKey.arrowRight;
+    final backwardKey = direction == TextDirection.rtl
+        ? LogicalKeyboardKey.arrowRight
+        : LogicalKeyboardKey.arrowLeft;
     if (event.logicalKey == LogicalKeyboardKey.home) {
       return _moveToEdge(first: true);
     }

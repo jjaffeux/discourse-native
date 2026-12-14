@@ -42,23 +42,19 @@ class DKbd extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DTokens.of(context);
     final contextual = DKbdTheme.maybeOf(context);
-    final textStyle = Theme.of(context).textTheme.labelSmall!
-        .copyWith(
-          fontSize: DiscourseTypography.xs,
-          height: DiscourseTypography.lineHeightCaption,
-          leadingDistribution: TextLeadingDistribution.even,
-          letterSpacing: 0,
-          wordSpacing: 0,
-          fontStyle: FontStyle.normal,
-          color: highlighted
-              ? tokens.primaryForeground
-              : contextual?.foregroundColor ?? tokens.mutedForeground,
-          fontWeight: highlighted ? FontWeight.w600 : FontWeight.w500,
-          decoration: highlighted
-              ? TextDecoration.underline
-              : TextDecoration.none,
-        )
-        .merge(null);
+    final textStyle = Theme.of(context).textTheme.labelSmall!.copyWith(
+      fontSize: DiscourseTypography.xs,
+      height: DiscourseTypography.lineHeightCaption,
+      leadingDistribution: TextLeadingDistribution.even,
+      letterSpacing: 0,
+      wordSpacing: 0,
+      fontStyle: FontStyle.normal,
+      color: highlighted
+          ? tokens.primaryForeground
+          : contextual?.foregroundColor ?? tokens.mutedForeground,
+      fontWeight: highlighted ? FontWeight.w600 : FontWeight.w500,
+      decoration: highlighted ? TextDecoration.underline : TextDecoration.none,
+    );
     final duration = DMotion.duration(context, DMotion.exit);
     return SelectionContainer.disabled(
       child: IgnorePointer(
@@ -160,8 +156,7 @@ class DKbdGroup extends StatelessWidget {
 
     this.textDirection,
     this.semanticLabel,
-  }) : assert(spacing >= 0),
-       assert(DSpacing.xs >= 0);
+  }) : assert(spacing >= 0);
 
   final List<Widget> children;
   final double spacing;
@@ -395,7 +390,6 @@ class _ShortcutKeycapsState extends State<DShortcutKeycaps>
           label: shortcut.semanticLabel(platform),
           excludeSemantics: true,
           child: Wrap(
-            textDirection: null,
             spacing: 8,
             children: [
               for (var step = 0; step < shortcut.length; step++)
@@ -438,7 +432,6 @@ class _ShortcutKeycapsState extends State<DShortcutKeycaps>
       );
     }
     return DKbdGroup(
-      textDirection: null,
       semanticLabel: shortcut.semanticLabel(platform),
       spacing: DSpacing.sm,
       children: [

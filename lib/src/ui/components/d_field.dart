@@ -367,7 +367,7 @@ class _DFieldLabelState extends State<DFieldLabel> {
       style: TextStyle(
         height: 1.375,
         color: scope?.invalid == true ? tokens.destructive : tokens.foreground,
-      ).merge(null),
+      ),
       child: ExcludeSemantics(
         excluding: widget.excludeSemantics,
         child: widget.child,
@@ -452,19 +452,16 @@ class DFieldTitle extends StatelessWidget {
     final scope = _FieldScope.maybeOf(context);
     return Opacity(
       opacity: scope?.enabled == false ? 0.5 : 1,
-      child: ExcludeSemantics(
-        excluding: false,
-        child: DefaultTextStyle(
-          style: _textStyle(
-            context,
-            weight: FontWeight.w500,
-            height: 20 / 14,
-            color: scope?.invalid == true
-                ? DTokens.of(context).destructive
-                : null,
-          ),
-          child: child,
+      child: DefaultTextStyle(
+        style: _textStyle(
+          context,
+          weight: FontWeight.w500,
+          height: 20 / 14,
+          color: scope?.invalid == true
+              ? DTokens.of(context).destructive
+              : null,
         ),
+        child: child,
       ),
     );
   }

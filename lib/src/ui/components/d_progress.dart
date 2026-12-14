@@ -102,7 +102,6 @@ class DProgressTrack extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
-    width: null,
     child: ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: ColoredBox(

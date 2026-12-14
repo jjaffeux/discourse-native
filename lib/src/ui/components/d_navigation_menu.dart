@@ -336,14 +336,12 @@ class _DNavigationMenuState<T> extends State<DNavigationMenu<T>> {
     });
   }
 
-  void _scheduleClose([
-    DNavigationMenuChangeReason reason = DNavigationMenuChangeReason.focusOut,
-  ]) {
+  void _scheduleClose() {
     _openTimer?.cancel();
     _closeTimer?.cancel();
     _closeTimer = Timer(widget.closeDelay, () {
       if (mounted && !_pointerInList && !_pointerInContent) {
-        _select(null, reason);
+        _select(null, DNavigationMenuChangeReason.focusOut);
       }
     });
   }
@@ -550,7 +548,7 @@ class _DNavigationMenuState<T> extends State<DNavigationMenu<T>> {
         if (hasFocus) {
           _closeTimer?.cancel();
         } else if (value != null) {
-          _scheduleClose(DNavigationMenuChangeReason.focusOut);
+          _scheduleClose();
         }
       },
       child: Semantics(
@@ -1057,64 +1055,58 @@ class _NavigationActionState extends State<_NavigationAction> {
                 ? (_) => setState(() => _pressed = false)
                 : null,
             onTap: interactive ? widget.onPressed : null,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: CustomPaint(
-                  foregroundPainter: _focused
-                      ? _NavigationFocusRingPainter(
-                          color: tokens.focusRing,
-                          radius: radius,
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: CustomPaint(
+                foregroundPainter: _focused
+                    ? _NavigationFocusRingPainter(
+                        color: tokens.focusRing,
+                        radius: radius,
+                      )
+                    : null,
+                child: interactiveRowSurface(
+                  constraints: BoxConstraints(minHeight: visualHeight ?? 0),
+                  padding: widget.triggerStyle
+                      ? const EdgeInsetsDirectional.symmetric(
+                          horizontal: 10,
+                          vertical: 1,
                         )
-                      : null,
-                  child: interactiveRowSurface(
-                    constraints: BoxConstraints(minHeight: visualHeight ?? 0),
-                    padding: widget.triggerStyle
-                        ? const EdgeInsetsDirectional.symmetric(
-                            horizontal: 10,
-                            vertical: 1,
-                          )
-                        : const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: highlighted
-                          ? DControlStyle.rowHover(tokens)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(radius),
+                      : const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: highlighted
+                        ? DControlStyle.rowHover(tokens)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(radius),
+                  ),
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(
+                      color: tokens.foreground.withValues(
+                        alpha: widget.disabled ? .5 : 1,
+                      ),
+                      fontSize: DControlStyle.fontSize(
+                        widget.size,
+                        context: context,
+                      ),
+                      height:
+                          DControlStyle.lineHeight(
+                            widget.size,
+                            context: context,
+                          ) /
+                          DControlStyle.fontSize(widget.size, context: context),
+                      fontWeight: widget.triggerStyle
+                          ? FontWeight.w500
+                          : FontWeight.w400,
+                      letterSpacing: 0,
                     ),
-                    child: DefaultTextStyle.merge(
-                      style: TextStyle(
+                    child: IconTheme.merge(
+                      data: IconThemeData(
+                        size: 16,
                         color: tokens.foreground.withValues(
                           alpha: widget.disabled ? .5 : 1,
                         ),
-                        fontSize: DControlStyle.fontSize(
-                          widget.size,
-                          context: context,
-                        ),
-                        height:
-                            DControlStyle.lineHeight(
-                              widget.size,
-                              context: context,
-                            ) /
-                            DControlStyle.fontSize(
-                              widget.size,
-                              context: context,
-                            ),
-                        fontWeight: widget.triggerStyle
-                            ? FontWeight.w500
-                            : FontWeight.w400,
-                        letterSpacing: 0,
                       ),
-                      child: IconTheme.merge(
-                        data: IconThemeData(
-                          size: 16,
-                          color: tokens.foreground.withValues(
-                            alpha: widget.disabled ? .5 : 1,
-                          ),
-                        ),
-                        child: widget.child,
-                      ),
+                      child: widget.child,
                     ),
                   ),
                 ),

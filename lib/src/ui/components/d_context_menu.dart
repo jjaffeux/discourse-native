@@ -65,30 +65,12 @@ class DContextMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DDropdownMenu(
     open: open,
-    defaultOpen: false,
     controller: controller,
     onOpenChange: onOpenChange,
-    onOpenChangeComplete: null,
     restoreFocus: restoreFocus,
     content: content,
-    child: _ContextMenuEnabled(enabled: true, child: child),
+    child: child,
   );
-}
-
-class _ContextMenuEnabled extends InheritedWidget {
-  const _ContextMenuEnabled({required this.enabled, required super.child});
-
-  final bool enabled;
-
-  static bool of(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<_ContextMenuEnabled>()
-          ?.enabled ??
-      true;
-
-  @override
-  bool updateShouldNotify(_ContextMenuEnabled oldWidget) =>
-      enabled != oldWidget.enabled;
 }
 
 /// The region that owns context invocation without adding a visible control.
@@ -127,8 +109,6 @@ class _DContextMenuTriggerState extends State<DContextMenuTrigger> {
   Offset _anchor = Offset.zero;
   DDropdownMenuTriggerState? _trigger;
 
-  bool get _enabled => _ContextMenuEnabled.of(context);
-
   Size get _size => context.size ?? Size.zero;
 
   @override
@@ -161,7 +141,6 @@ class _DContextMenuTriggerState extends State<DContextMenuTrigger> {
     DDropdownMenuTriggerState trigger,
     DPopoverInteraction interaction,
   ) {
-    if (!_enabled) return;
     // The 1px anchor must lie inside the region: at the far edge it would sit
     // outside a region flush with the viewport, and the popover closes an
     // anchor that misses its collision boundary.
@@ -185,7 +164,7 @@ class _DContextMenuTriggerState extends State<DContextMenuTrigger> {
   }
 
   KeyEventResult _onKey(KeyEvent event, DDropdownMenuTriggerState trigger) {
-    if (event is! KeyDownEvent || !_enabled) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final contextKey = event.logicalKey == LogicalKeyboardKey.contextMenu;
     final shiftedF10 =
         event.logicalKey == LogicalKeyboardKey.f10 &&
@@ -197,31 +176,29 @@ class _DContextMenuTriggerState extends State<DContextMenuTrigger> {
 
   @override
   Widget build(BuildContext context) => DDropdownMenuTrigger(
-    focusNode: null,
     builder: (context, trigger) {
       _trigger = trigger;
       final region = Semantics(
-        label: null,
-        enabled: _enabled,
-        onLongPress: _enabled && widget.longPressEnabled
+        enabled: true,
+        onLongPress: widget.longPressEnabled
             ? () => _openFromKeyboard(trigger)
             : null,
         child: Focus(
           focusNode: trigger.focusNode,
-          canRequestFocus: _enabled && widget.focusable,
+          canRequestFocus: widget.focusable,
           skipTraversal: !widget.focusable,
           onKeyEvent: (_, event) => _onKey(event, trigger),
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             excludeFromSemantics: true,
-            onSecondaryTapDown: _enabled && !widget.captureSecondaryTap
+            onSecondaryTapDown: !widget.captureSecondaryTap
                 ? (details) => _openAt(
                     details.localPosition,
                     trigger,
                     DPopoverInteraction.mouse,
                   )
                 : null,
-            onLongPressStart: _enabled && widget.longPressEnabled
+            onLongPressStart: widget.longPressEnabled
                 ? (details) => _openAt(
                     details.localPosition,
                     trigger,
@@ -245,7 +222,7 @@ class _DContextMenuTriggerState extends State<DContextMenuTrigger> {
           ),
         ),
       );
-      if (!_enabled || !widget.captureSecondaryTap) return region;
+      if (!widget.captureSecondaryTap) return region;
       return RawGestureDetector(
         gestures: {
           EagerGestureRecognizer:
@@ -371,8 +348,6 @@ class DContextMenuItem extends StatelessWidget {
         ? DDropdownMenuItemVariant.destructive
         : DDropdownMenuItemVariant.standard,
     closeOnSelect: true,
-    semanticLabel: null,
-    focusNode: null,
     child: child,
   );
 }

@@ -270,12 +270,7 @@ class _DSidebarState extends State<DSidebar> {
             container: !mobile,
             label: mobile ? null : widget.semanticLabel,
             child: Container(
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius: null,
-                boxShadow: null,
-              ),
-              foregroundDecoration: null,
+              decoration: BoxDecoration(color: background),
               child: DefaultTextStyle(
                 style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                   color: t.foreground,
@@ -378,10 +373,7 @@ class _DSidebarState extends State<DSidebar> {
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
         border: !static
-            ? Border(
-                left: BorderSide.none,
-                right: BorderSide(color: DTokens.of(context).border),
-              )
+            ? Border(right: BorderSide(color: DTokens.of(context).border))
             : null,
       ),
       child: OverflowBox(
@@ -392,10 +384,7 @@ class _DSidebarState extends State<DSidebar> {
           excluding: hidden,
           child: ExcludeSemantics(
             excluding: hidden,
-            child: Padding(
-              padding: const EdgeInsets.all(0),
-              child: RepaintBoundary(child: _panel(context, icon)),
-            ),
+            child: RepaintBoundary(child: _panel(context, icon)),
           ),
         ),
       ),
@@ -441,7 +430,6 @@ class DSidebarContent extends StatelessWidget {
   Widget build(BuildContext context) => _slivers
       ? _SidebarSliverContent(slivers: children, header: header)
       : DScrollArea(
-          controller: null,
           showScrollbar: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1598,7 +1586,6 @@ class _DSidebarMenuButtonState extends State<DSidebarMenuButton> {
         child: FocusableActionDetector(
           enabled: enabled,
           focusNode: _focusNode,
-          autofocus: false,
           onFocusChange: _handleFocusChange,
           onShowFocusHighlight: _handleFocusHighlight,
           mouseCursor: enabled
@@ -1829,7 +1816,6 @@ class _DSidebarMenuActionState extends State<DSidebarMenuAction> {
       child: Semantics(
         button: true,
         enabled: widget.onPressed != null,
-        expanded: null,
         label: widget.semanticLabel,
         child: DTouchTarget(
           child: GestureDetector(

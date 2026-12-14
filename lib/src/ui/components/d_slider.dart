@@ -103,14 +103,8 @@ class DSlider extends StatelessWidget {
     step: step,
     largeStep: largeStep,
     onChanged: onChanged == null ? null : (values) => onChanged!(values.single),
-    onChangeStart: null,
-    onChangeEnd: null,
-    onChangeCancel: null,
-    orientation: Axis.horizontal,
     variant: variant,
     ramp: ramp,
-    focusNodes: null,
-    autofocus: false,
     semanticLabels: [semanticLabel ?? context.l10n.value],
     semanticFormatter: semanticFormatterCallback == null
         ? null

@@ -579,39 +579,35 @@ class DAvatarGroupCount extends StatelessWidget {
     final size =
         _AvatarGroupScope.of(context)?.countSize ?? DAvatarSize.standard;
     final tokens = DTokens.of(context);
-    return Semantics(
-      label: null,
-      excludeSemantics: false,
-      child: SelectionContainer.disabled(
-        child: Container(
-          width: _scaledExtent(context, size),
-          height: _scaledExtent(context, size),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: tokens.muted,
-            boxShadow: [BoxShadow(color: tokens.background, spreadRadius: 2)],
-          ),
-          child: DefaultTextStyle(
-            style: (Theme.of(context).textTheme.bodyMedium ?? const TextStyle())
-                .copyWith(
-                  fontSize: DiscourseTypography.sm,
-                  height: 20 / 14,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: 0,
-                  color: tokens.mutedForeground,
-                ),
-            child: IconTheme(
-              data: IconThemeData(
+    return SelectionContainer.disabled(
+      child: Container(
+        width: _scaledExtent(context, size),
+        height: _scaledExtent(context, size),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: tokens.muted,
+          boxShadow: [BoxShadow(color: tokens.background, spreadRadius: 2)],
+        ),
+        child: DefaultTextStyle(
+          style: (Theme.of(context).textTheme.bodyMedium ?? const TextStyle())
+              .copyWith(
+                fontSize: DiscourseTypography.sm,
+                height: 20 / 14,
+                fontWeight: FontWeight.w400,
+                letterSpacing: 0,
                 color: tokens.mutedForeground,
-                size: switch (size) {
-                  DAvatarSize.sm => 12,
-                  DAvatarSize.standard => 16,
-                  DAvatarSize.lg => 20,
-                },
               ),
-              child: child,
+          child: IconTheme(
+            data: IconThemeData(
+              color: tokens.mutedForeground,
+              size: switch (size) {
+                DAvatarSize.sm => 12,
+                DAvatarSize.standard => 16,
+                DAvatarSize.lg => 20,
+              },
             ),
+            child: child,
           ),
         ),
       ),

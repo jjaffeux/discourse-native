@@ -236,7 +236,7 @@ class DToggle extends StatefulWidget {
 }
 
 class _DToggleState extends State<DToggle> {
-  late bool _pressed = false;
+  bool _pressed = false;
   bool _focusVisible = false;
   bool _hovered = false;
   bool _pointerPressed = false;

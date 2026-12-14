@@ -1002,11 +1002,7 @@ class _DSheetKeyboardCornersState extends State<_DSheetKeyboardCorners>
           : frame?.remaining ?? DMotion.change,
       curve: frame?.remainingCurve ?? Curves.easeOutCubic,
       builder: (context, progress, _) => widget.builder(
-        BorderRadius.lerp(
-          widget.viewportCorners,
-          widget.keyboardCorners,
-          progress,
-        )!,
+        BorderRadius.lerp(widget.viewportCorners, BorderRadius.zero, progress)!,
       ),
     );
   }
@@ -1594,9 +1590,7 @@ Widget _sheetLayout(
           ? topBottomMaxWidth.clamp(0.0, availableWidth).toDouble()
           : null;
       final positioned = AnimatedPositioned(
-        duration: animateSize
-            ? DMotion.duration(context, DMotion.change)
-            : Duration.zero,
+        duration: Duration.zero,
         curve: Curves.easeOutCubic,
         left: topBottomWidth != null
             ? (bounds.maxWidth - topBottomWidth) / 2

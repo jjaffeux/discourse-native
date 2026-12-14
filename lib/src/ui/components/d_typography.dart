@@ -107,7 +107,7 @@ class DText extends StatelessWidget {
   /// 4px corners under every site radius.
   static const double _codeRadius = DRadius.code;
 
-  Widget _balanceHeading(BuildContext context, TextStyle style, Widget child) {
+  Widget _balanceHeading(TextStyle style, Widget child) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final defaults = DefaultTextStyle.of(context);
@@ -332,7 +332,7 @@ class DText extends StatelessWidget {
 
     final tokens = DTokens.of(context);
     if ((variant == DTextVariant.h1 && data != null) && maxLines == null) {
-      result = _balanceHeading(context, resolvedStyle, result);
+      result = _balanceHeading(resolvedStyle, result);
     }
     if (variant == DTextVariant.h2) {
       result = Container(

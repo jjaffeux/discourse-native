@@ -117,9 +117,6 @@ class _DMarkerState extends State<DMarker> {
     content = Container(
       constraints: const BoxConstraints(minHeight: 16),
       width: double.infinity,
-      padding: null,
-      decoration: null,
-      foregroundDecoration: null,
       child: Align(
         heightFactor: 1,
         alignment: separator || widget.axis == Axis.vertical
@@ -145,8 +142,7 @@ class _DMarkerState extends State<DMarker> {
 
 /// Decorative, non-interactive artwork. Adjacent content carries its meaning.
 class DMarkerIcon extends StatelessWidget {
-  const DMarkerIcon({super.key, required this.child})
-    : assert((16 < double.infinity));
+  const DMarkerIcon({super.key, required this.child});
   final Widget child;
 
   @override

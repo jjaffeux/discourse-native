@@ -150,8 +150,6 @@ class _DCarouselState extends State<DCarousel> {
         label: widget.semanticLabel,
         role: widget.semanticLabel == null ? null : SemanticsRole.region,
         child: Focus(
-          focusNode: null,
-          autofocus: false,
           onKeyEvent: _onKey,
           child: Stack(
             clipBehavior: Clip.none,
@@ -368,7 +366,6 @@ class _DCarouselContentState extends State<DCarouselContent> {
             key: const ValueKey('d-carousel-viewport'),
             controller: _pageController,
             scrollDirection: Axis.horizontal,
-            physics: null,
             padEnds: peek > 0,
             itemCount: _loops ? null : _count,
             onPageChanged: _changed,

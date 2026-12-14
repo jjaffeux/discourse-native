@@ -236,7 +236,6 @@ class DCombobox<T> extends FormField<List<T>> {
          builder: (state) => (state as _DComboboxState<T>)._build(),
        );
 
-  // ignore: use_super_parameters, named constructor keeps the public API symmetric.
   DCombobox.multiple({
     super.key,
     required this.options,
@@ -283,7 +282,6 @@ class DCombobox<T> extends FormField<List<T>> {
          builder: (state) => (state as _DComboboxState<T>)._build(),
        );
 
-  // ignore: use_super_parameters, named constructor keeps the public API symmetric.
   DCombobox.multipleControlled({
     super.key,
     required List<T> value,
@@ -493,7 +491,6 @@ class _DComboboxState<T> extends FormFieldState<List<T>> {
     _ownedTextController = TextEditingController(text: '');
     _ownedFocusNode = FocusNode(debugLabel: 'DCombobox input');
     _popoverController = DPopoverController();
-    _open = false;
     _highlighted = combobox.highlightedValue;
     _controller._attach(this);
     HardwareKeyboard.instance.addHandler(_handleHardwareKey);

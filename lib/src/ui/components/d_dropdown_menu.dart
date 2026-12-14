@@ -192,18 +192,13 @@ class DDropdownMenuTrigger extends StatelessWidget {
   factory DDropdownMenuTrigger.button({
     Key? key,
     required Widget label,
-
     FocusNode? focusNode,
   }) => DDropdownMenuTrigger(
     key: key,
     focusNode: focusNode,
     builder: (context, state) => DButton(
       label: label,
-      icon: null,
-      iconPosition: DButtonIconPosition.start,
       variant: DButtonVariant.outline,
-      size: DButtonSize.regular,
-      semanticLabel: null,
       focusNode: state.focusNode,
       hasPopup: true,
       expanded: state.open,

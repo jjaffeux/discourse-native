@@ -346,19 +346,10 @@ abstract final class DToast {
   static Object? show(
     BuildContext context,
     String description, {
-
     DToastType type = DToastType.standard,
-
     Object? id,
   }) => maybeOf(context)?.add(
-    DToastOptions(
-      title: null,
-      description: description,
-      type: type,
-      action: null,
-      duration: const Duration(seconds: 5),
-      priority: DToastPriority.normal,
-    ),
+    DToastOptions(description: description, type: type),
     id: id,
   );
 }
@@ -378,7 +369,6 @@ class DToaster extends StatefulWidget {
 
 class _DToasterState extends State<DToaster> with WidgetsBindingObserver {
   late DToastController _controller;
-  late bool _ownsController;
   final FocusNode _viewportFocus = FocusNode(debugLabel: 'Toast viewport');
   final Object _lifecyclePauseOwner = Object();
   late bool _lifecyclePaused;
@@ -393,7 +383,6 @@ class _DToasterState extends State<DToaster> with WidgetsBindingObserver {
   }
 
   void _setController() {
-    _ownsController = true;
     _controller = DToastController(limit: 3);
     if (_lifecyclePaused) _controller._pause(_lifecyclePauseOwner);
   }
@@ -413,7 +402,7 @@ class _DToasterState extends State<DToaster> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _viewportFocus.dispose();
     _controller._resume(_lifecyclePauseOwner);
-    if (_ownsController) _controller.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
@@ -505,14 +494,6 @@ class _DToastViewportState extends State<_DToastViewport> {
   }
 
   @override
-  void didUpdateWidget(_DToastViewport oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (identical(oldWidget.controller, widget.controller)) return;
-    oldWidget.controller._resume(_interactionPauseOwner);
-    _syncInteractionPause();
-  }
-
-  @override
   void dispose() {
     widget.controller._resume(_interactionPauseOwner);
     super.dispose();
@@ -524,13 +505,10 @@ class _DToastViewportState extends State<_DToastViewport> {
     builder: (context, _) {
       final entries = widget.controller.toasts.reversed.toList();
       if (entries.isEmpty) return const SizedBox.shrink();
-      const top = false;
-      const alignment = AlignmentDirectional.bottomEnd;
-      final ordered = entries;
       return SafeArea(
         minimum: widget.padding.resolve(Directionality.of(context)),
         child: Align(
-          alignment: alignment,
+          alignment: AlignmentDirectional.bottomEnd,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 384),
             child: _DToastInteractionRegion(
@@ -568,12 +546,12 @@ class _DToastViewportState extends State<_DToastViewport> {
                         label: context.l10n.notifications,
                         child: SingleChildScrollView(
                           primary: false,
-                          reverse: !top,
+                          reverse: true,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             verticalDirection: VerticalDirection.up,
                             children: [
-                              for (final entry in ordered)
+                              for (final entry in entries)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 4,

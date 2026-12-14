@@ -440,30 +440,24 @@ class DButtonGroupText extends StatelessWidget {
         child: child,
       ),
     );
-    return Semantics(
-      label: null,
-      excludeSemantics: false,
-      child: _GroupTextExtent(
-        child: DecoratedBox(
-          decoration: DControlDecoration(
-            strokeWidth: 1,
-            color: tokens.buttonTheme.outline.background,
-            borderColor: joined?.sharedOutline == true
-                ? Colors.transparent
-                : tokens.buttonTheme.outline.border,
-            borderRadius: resolvedRadius,
-            joinedAxis: joined?.omitsLeadingBorder ?? false
-                ? joined!.axis
-                : null,
-          ),
-          child: Padding(
-            padding: padding,
-            child: Align(
-              alignment: AlignmentDirectional.center,
-              widthFactor: 1,
-              heightFactor: 1,
-              child: text,
-            ),
+    return _GroupTextExtent(
+      child: DecoratedBox(
+        decoration: DControlDecoration(
+          strokeWidth: 1,
+          color: tokens.buttonTheme.outline.background,
+          borderColor: joined?.sharedOutline == true
+              ? Colors.transparent
+              : tokens.buttonTheme.outline.border,
+          borderRadius: resolvedRadius,
+          joinedAxis: joined?.omitsLeadingBorder ?? false ? joined!.axis : null,
+        ),
+        child: Padding(
+          padding: padding,
+          child: Align(
+            alignment: AlignmentDirectional.center,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: text,
           ),
         ),
       ),
@@ -612,12 +606,6 @@ class _GroupSeparatorExtent extends SingleChildRenderObjectWidget {
   @override
   _RenderGroupSeparatorExtent createRenderObject(BuildContext context) =>
       _RenderGroupSeparatorExtent(Axis.vertical);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderGroupSeparatorExtent renderObject,
-  ) => renderObject.orientation = Axis.vertical;
 }
 
 class _RenderGroupSeparatorExtent extends RenderProxyBox {
