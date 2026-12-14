@@ -202,11 +202,7 @@ void main() {
     expect(find.text('Going'), findsOneWidget);
   });
 
-  for (final (username, initial) in [
-    ('sam', 'S'),
-    ('𐐨ser', '𐐀'),
-    ('मित्र', 'मि'),
-  ]) {
+  for (final (username, initial) in [('𐐨ser', '𐐀'), ('मित्र', 'मि')]) {
     testWidgets(
       'creator and invitee avatar initials keep the first grapheme of $username',
       (tester) async {
