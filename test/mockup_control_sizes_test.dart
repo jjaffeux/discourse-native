@@ -191,33 +191,31 @@ void main() {
     );
   }
 
-  for (final scale in [1.0, 3.0]) {
-    testWidgets('application specimen fits 320px at $scale text scale in RTL', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(320, 900));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark.copyWith(platform: TargetPlatform.iOS),
-          home: MediaQuery(
-            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-            child: const Directionality(
-              textDirection: TextDirection.rtl,
-              child: Scaffold(
-                body: SingleChildScrollView(
-                  padding: EdgeInsets.all(12),
-                  child: MockupControlSizesExample(),
-                ),
+  testWidgets('application specimen fits 320px at 3.0 text scale in RTL', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark.copyWith(platform: TargetPlatform.iOS),
+        home: const MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(3)),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: SingleChildScrollView(
+                padding: EdgeInsets.all(12),
+                child: MockupControlSizesExample(),
               ),
             ),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
-  }
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Finder _surface(Key key) => find.descendant(

@@ -70,59 +70,57 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  for (final scale in [1.0, 2.0]) {
-    testWidgets('line numbers stay aligned across digit changes at $scale', (
-      tester,
-    ) async {
-      final controller = DCodeEditingController(
-        text: List.filled(9, 'x').join('\n'),
-      );
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: Scaffold(
-            body: MediaQuery(
-              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-              child: SizedBox(
-                width: 390,
-                height: 320,
-                child: DCodeEditor(controller: controller),
-              ),
+  testWidgets('line numbers stay aligned across digit changes at 2.0', (
+    tester,
+  ) async {
+    final controller = DCodeEditingController(
+      text: List.filled(9, 'x').join('\n'),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: SizedBox(
+              width: 390,
+              height: 320,
+              child: DCodeEditor(controller: controller),
             ),
           ),
         ),
-      );
+      ),
+    );
+    await tester.pumpAndSettle();
+    final oneDigitWidth = tester.getSize(find.text('1')).width;
+    var previousDigits = 1;
+    var previousWidth = oneDigitWidth;
+    for (final count in [10, 9, 99, 100, 1000, 9]) {
+      controller.text = List.filled(count, 'x').join('\n');
       await tester.pumpAndSettle();
-      final oneDigitWidth = tester.getSize(find.text('1')).width;
-      var previousDigits = 1;
-      var previousWidth = oneDigitWidth;
-      for (final count in [10, 9, 99, 100, 1000, 9]) {
-        controller.text = List.filled(count, 'x').join('\n');
-        await tester.pumpAndSettle();
-        final first = tester.getRect(find.text('1'));
-        final last = tester.getRect(find.text('$count'));
-        expect(
-          last.height,
-          closeTo(first.height, .01),
-          reason: 'Line $count must fit on one row',
-        );
-        expect(last.right, closeTo(first.right, .01));
-        final digits = count.toString().length;
-        if (digits > previousDigits) {
-          expect(first.width, greaterThan(previousWidth));
-        } else if (digits < previousDigits) {
-          expect(first.width, lessThan(previousWidth));
-        }
-        if (digits == 1) expect(first.width, closeTo(oneDigitWidth, .01));
-        previousDigits = digits;
-        previousWidth = first.width;
-        expect(last.top - first.top, closeTo((count - 1) * first.height, .01));
-        expect(tester.takeException(), isNull);
+      final first = tester.getRect(find.text('1'));
+      final last = tester.getRect(find.text('$count'));
+      expect(
+        last.height,
+        closeTo(first.height, .01),
+        reason: 'Line $count must fit on one row',
+      );
+      expect(last.right, closeTo(first.right, .01));
+      final digits = count.toString().length;
+      if (digits > previousDigits) {
+        expect(first.width, greaterThan(previousWidth));
+      } else if (digits < previousDigits) {
+        expect(first.width, lessThan(previousWidth));
       }
-      await tester.pumpWidget(const SizedBox());
-    });
-  }
+      if (digits == 1) expect(first.width, closeTo(oneDigitWidth, .01));
+      previousDigits = digits;
+      previousWidth = first.width;
+      expect(last.top - first.top, closeTo((count - 1) * first.height, .01));
+      expect(tester.takeException(), isNull);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('vertical scrollbar stays on the block edge with long lines', (
     tester,

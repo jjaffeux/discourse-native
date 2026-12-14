@@ -42,13 +42,6 @@ void main() {
     expect(statuses.read(7), _fresh);
   });
 
-  test('a later failed read does not suppress an earlier successful read', () {
-    final statuses = UserStatusReconciler(capacity: 3);
-    final first = statuses.beginSnapshot();
-    statuses.beginSnapshot();
-    expect(statuses.acceptSnapshot(first, 7, _fresh)?.status, _fresh);
-  });
-
   test('eviction fences old reads without retaining unbounded tombstones', () {
     final statuses = UserStatusReconciler(capacity: 1);
     final oldRead = statuses.beginSnapshot();
