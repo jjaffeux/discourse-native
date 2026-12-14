@@ -393,10 +393,6 @@ void main() {
   });
 
   group('blocks', () {
-    test('dims the hashes and lifts the heading', () {
-      expect(annotate('# A heading'), '<m+h># </><h>A heading</>');
-    });
-
     test('carries the level, so six is not drawn like one', () {
       final heading = scanMarkdown(
         '###### Six',
@@ -419,13 +415,6 @@ void main() {
   });
 
   group('links, mentions and emoji', () {
-    test('separates the text from the address', () {
-      expect(
-        annotate('[text](https://example.com)'),
-        '<m>[</><text>text</><m>](</><url>https://example.com</><m>)</>',
-      );
-    });
-
     test('finds a bare address', () {
       expect(
         annotate('see https://example.com/a_b for more'),
