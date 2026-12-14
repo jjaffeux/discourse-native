@@ -23,6 +23,28 @@ void main() {
       'Reference demo',
     ]);
   });
+  testWidgets('badge example places each badge on its avatar corner', (
+    tester,
+  ) async {
+    final example = avatarExamples.examples.singleWhere(
+      (e) => e.title == 'Badge and badge with icon',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(body: Builder(builder: example.builder)),
+      ),
+    );
+    final avatars = find.byType(DAvatar);
+    final badges = find.byType(DAvatarBadge);
+    expect(badges, findsNWidgets(3));
+    for (var i = 0; i < 3; i++) {
+      expect(
+        tester.getBottomRight(badges.at(i)),
+        tester.getBottomRight(avatars.at(i)),
+      );
+    }
+  });
   testWidgets('touch group actions keep separate visible targets', (
     tester,
   ) async {

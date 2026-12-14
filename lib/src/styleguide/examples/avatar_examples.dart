@@ -128,34 +128,58 @@ final avatarExamples = ComponentExamples(
     StyleguideExample(
       title: 'Badge and badge with icon',
       description:
-          'Dot, plus icon and custom count badges. A status name conveys '
-          'the dot’s meaning without relying on color. Small reference badges hide icons.',
-      states: const ['Dot', 'Icon', 'Count', 'Sizes'],
-      code: '''const DAvatar(
-  semanticLabel: 'Pranathi',
-  fallback: DAvatarFallback(child: Text('PP')),
-  badge: DAvatarBadge(semanticLabel: 'Add member', icon: AvatarExamplePlusIcon()),
+          'Dot, plus icon and custom count badges, each placed by the caller '
+          'at the bottom-right corner of its avatar. A status name conveys '
+          'the dot’s meaning without relying on color.',
+      states: const ['Dot', 'Icon', 'Count'],
+      code: '''const Stack(
+  clipBehavior: Clip.none,
+  children: [
+    DAvatar(
+      semanticLabel: 'Pranathi',
+      fallback: DAvatarFallback(child: Text('PP')),
+    ),
+    Positioned(
+      right: 0,
+      bottom: 0,
+      child: DAvatarBadge(semanticLabel: 'Add member', icon: AvatarExamplePlusIcon()),
+    ),
+  ],
 )
 
 // AvatarExamplePlusIcon uses the local Lucide SVG helper shown below.
 $_plusUsage''',
-      builder: (context) => Wrap(
+      builder: (_) => const Wrap(
         spacing: 24,
         runSpacing: 16,
         children: [
-          const DAvatar(
-            semanticLabel: 'Online member',
-            fallback: DAvatarFallback(child: Text('ER')),
-          ),
-          for (final size in DAvatarSize.values)
-            DAvatar(
-              size: size,
-              semanticLabel: 'Pranathi',
-              fallback: const DAvatarFallback(child: Text('PP')),
+          _BadgedAvatar(
+            avatar: DAvatar(
+              semanticLabel: 'Online member',
+              fallback: DAvatarFallback(child: Text('ER')),
             ),
-          const DAvatar(
-            semanticLabel: 'Notifications',
-            fallback: DAvatarFallback(child: Text('CN')),
+            badge: DAvatarBadge(semanticLabel: 'Online'),
+          ),
+          _BadgedAvatar(
+            avatar: DAvatar(
+              semanticLabel: 'Pranathi',
+              fallback: DAvatarFallback(child: Text('PP')),
+            ),
+            badge: DAvatarBadge(
+              semanticLabel: 'Add member',
+              icon: AvatarExamplePlusIcon(),
+            ),
+          ),
+          _BadgedAvatar(
+            avatar: DAvatar(
+              semanticLabel: 'Notifications',
+              fallback: DAvatarFallback(child: Text('CN')),
+            ),
+            badge: DAvatarBadge(
+              dimension: 16,
+              semanticLabel: '3 unread notifications',
+              child: Text('3'),
+            ),
           ),
         ],
       ),
@@ -560,6 +584,22 @@ class _AvatarMenuState extends State<_AvatarMenu> {
       ),
       const SizedBox(height: 12),
       Text(_action),
+    ],
+  );
+}
+
+class _BadgedAvatar extends StatelessWidget {
+  const _BadgedAvatar({required this.avatar, required this.badge});
+
+  final DAvatar avatar;
+  final DAvatarBadge badge;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      avatar,
+      Positioned(right: 0, bottom: 0, child: badge),
     ],
   );
 }
