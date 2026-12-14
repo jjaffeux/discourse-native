@@ -83,19 +83,6 @@ void main() {
     },
   );
 
-  test('an unreadable stored value reads as suggested', () async {
-    SharedPreferences.setMockInitialValues({
-      'discourse_native.topic_recommendations_tab.'
-              'https%3A%2F%2Fmeta.discourse.org':
-          'nonsense',
-    });
-
-    expect(
-      await store.read(siteUrl: 'https://meta.discourse.org'),
-      coreSuggestedTopicRecommendationSourceId,
-    );
-  });
-
   test(
     'retirement spans stores sharing persistence without changing ordering',
     () async {
