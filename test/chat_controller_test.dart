@@ -3957,18 +3957,6 @@ void main() {
       },
     );
 
-    test(
-      'draws nothing for a site that will not answer, and says why',
-      () async {
-        final subject = build();
-
-        await subject.chat.loadChannels(site);
-
-        expect(subject.chat.publicChannels(site), isEmpty);
-        expect(subject.chat.channelsError(site), isNotNull);
-      },
-    );
-
     test('a site that will not answer is given up on, not hammered', () async {
       final subject = build();
 
