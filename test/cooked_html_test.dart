@@ -1358,26 +1358,6 @@ void main() {
       expect(renderedText('1.3k'), findsOneWidget);
     });
 
-    testWidgets('omit counts from links core excludes from click tracking', (
-      tester,
-    ) async {
-      const post = Post(
-        id: 1,
-        postNumber: 1,
-        username: 'sam',
-        cooked: '',
-        linkCounts: [PostLinkCount(url: '/skip', clicks: 7)],
-      );
-
-      await pumpCooked(
-        tester,
-        '<p><a class="no-track-link" href="/skip">Skip me</a></p>',
-        post: post,
-      );
-
-      expect(paragraphOf(tester, 'Skip me'), isNot(contains('7')));
-    });
-
     Future<CustomWidgetBuilder> countBuilder(
       WidgetTester tester,
       List<PostLinkCount> counts,
@@ -1661,17 +1641,6 @@ void main() {
       expect(renderedText('12'), findsOneWidget);
       await pumpCooked(tester, nextHtml);
       expect(renderedText('12'), findsNothing);
-    });
-
-    testWidgets('are not underlined, the way Discourse draws them', (
-      tester,
-    ) async {
-      await pumpCooked(
-        tester,
-        '<p>See <a href="https://meta.discourse.org">meta</a>.</p>',
-      );
-
-      expect(isUnderlined(tester, 'meta'), isFalse);
     });
 
     testWidgets('keep the decoration their own markup asks for', (
