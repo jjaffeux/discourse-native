@@ -205,10 +205,11 @@ class DCommandController<T> extends ChangeNotifier {
 
 /// A searchable command surface with Flutter-native input and focus behavior.
 ///
-/// [query] and [value] make their respective state controlled. Otherwise
-/// [controller] owns it. Arrow navigation
-/// keeps the editable input focused so selection, composition, and IME state
-/// remain native. [controller] is borrowed; an omitted controller is owned.
+/// [query] and [value] make their respective state controlled. Otherwise the
+/// controller holds it: a borrowed [controller] starts from its constructor's
+/// initialQuery and initialValue, and an omitted one is owned and starts
+/// empty. Arrow navigation keeps the editable input focused so selection,
+/// composition, and IME state remain native.
 class DCommand<T> extends StatefulWidget {
   const DCommand({
     super.key,

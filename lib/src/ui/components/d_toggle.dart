@@ -99,8 +99,9 @@ class DToggleVisualStyle {
 /// A two-state button with native pressed-toggle semantics.
 ///
 /// Supply [pressed] for controlled state, or omit it to own state that starts
-/// unpressed. [onPressedChanged] observes or updates that state but
-/// is not required for the control to remain focusable. [focusNode] is
+/// unpressed, or at the last [pressed] value when the parent stops supplying
+/// one. [onPressedChanged] observes or updates that state but is not required
+/// for the control to remain focusable. [focusNode] is
 /// borrowed and never disposed. Desktop artwork follows base-nova's compact
 /// bounds on every platform; a phone adds only the kit's [DTouchTarget] area.
 class DToggle extends StatefulWidget {
@@ -167,7 +168,8 @@ class DToggle extends StatefulWidget {
   final Widget? interactiveIcon;
   final DToggleIconPosition iconPosition;
 
-  /// Non-null values are parent-owned. Null starts unpressed.
+  /// Non-null values are parent-owned. Null starts unpressed, or keeps the last
+  /// non-null value.
   final bool? pressed;
 
   final ValueChanged<bool>? onPressedChanged;

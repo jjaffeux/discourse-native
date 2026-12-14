@@ -455,7 +455,8 @@ class _RadioScope<T> extends InheritedWidget {
 /// The entire label row activates the radio and has one focus/semantics owner.
 /// Keep independent links outside [label] and [description]. A bare item needs
 /// [semanticLabel].
-/// A bare item's hit area is its 16px circle. An associated label or Field row
+/// A bare item draws a 16px circle, and [DTouchTarget] widens its press area
+/// on touch platforms. An associated label or Field row
 /// activates the complete visible choice. Like the reference, the pointer cursor
 /// stays the default arrow, Space is the only activation key and Enter is
 /// inert; label slots activate through [ActivateIntent] rather than a key.

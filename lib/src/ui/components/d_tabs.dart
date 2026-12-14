@@ -40,9 +40,10 @@ enum DTabListVariant {
 /// for parent-owned selection. The default constructor selects the first
 /// enabled trigger after it mounts; set [selectFirstOnMount] to false to
 /// intentionally start empty.
-/// Dynamic uncontrolled lists fall back to the first enabled trigger when the
-/// active trigger is removed or disabled. Controlled roots never rewrite the
-/// parent's value.
+/// Dynamic uncontrolled lists fall back to the first trigger when the active
+/// trigger is removed. Disabling the root disables every trigger, which clears
+/// an uncontrolled selection. Controlled roots never rewrite the parent's
+/// value.
 class DTabs<T> extends StatefulWidget {
   const DTabs({
     super.key,

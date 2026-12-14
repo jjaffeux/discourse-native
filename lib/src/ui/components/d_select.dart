@@ -137,10 +137,11 @@ List<DSelectEntry<T>> _entriesFromDropdownItems<T>(
 
 /// A complete shadcn/Base UI-style single-value Select and Flutter FormField.
 ///
-/// The default constructor owns its value, initialized by [initialValue]. Use
-/// [DSelect.controlled] when a parent owns [value], including a controlled null
-/// value. A borrowed [focusNode] is
-/// never disposed. Internally-created resources are disposed with the widget.
+/// The default constructor owns its value, initialized by [initialValue],
+/// unless it is given a non-null [value]. Use [DSelect.controlled] when a
+/// parent owns [value], including a controlled null value. A borrowed
+/// [focusNode] is never disposed. Internally-created resources are disposed
+/// with the widget.
 class DSelect<T> extends FormField<T> {
   DSelect({
     super.key,
