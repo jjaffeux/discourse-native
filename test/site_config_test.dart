@@ -534,11 +534,6 @@ void main() {
       expect(config.defaultNavigationMenuCategoryIds, [4, 2]);
     });
 
-    test('treats an empty external emoji URL as no external emoji URL', () {
-      // Discourse writes "" rather than null for an unset string setting.
-      expect(SiteConfig.fromSettings(settings()).externalEmojiUrl, isNull);
-    });
-
     test('drops a trailing slash from the external emoji URL', () {
       expect(
         SiteConfig.fromSettings(

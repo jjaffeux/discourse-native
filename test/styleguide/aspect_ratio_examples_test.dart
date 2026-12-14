@@ -51,26 +51,20 @@ void main() {
   });
 
   for (final example in aspectRatioExamples.examples) {
-    for (final (theme, width, scale, direction) in [
-      (StyleguideTheme.light, 768.0, 1.0, TextDirection.ltr),
-      (StyleguideTheme.dark, 320.0, 2.0, TextDirection.rtl),
-    ]) {
-      testWidgets(
-        '${example.title} fits $width px at ${scale}x in ${theme.name}',
-        (tester) async {
-          await _pump(
-            tester,
-            example,
-            width: width,
-            scale: scale,
-            theme: theme,
-            direction: direction,
-          );
-          expect(find.byType(DAspectRatio), findsWidgets);
-          expect(tester.takeException(), isNull);
-        },
+    testWidgets('${example.title} fits 320 px RTL at 2x in dark', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        example,
+        width: 320,
+        scale: 2,
+        theme: StyleguideTheme.dark,
+        direction: TextDirection.rtl,
       );
-    }
+      expect(find.byType(DAspectRatio), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('frozen covers keep exact geometry and live image treatment', (

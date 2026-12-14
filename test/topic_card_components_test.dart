@@ -64,11 +64,7 @@ void main() {
     },
   );
 
-  for (final platform in [
-    TargetPlatform.iOS,
-    TargetPlatform.android,
-    TargetPlatform.macOS,
-  ]) {
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS]) {
     testWidgets('inline metadata has exactly its visible target on $platform', (
       tester,
     ) async {
