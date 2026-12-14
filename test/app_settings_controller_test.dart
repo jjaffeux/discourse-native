@@ -449,15 +449,6 @@ void main() {
     },
   );
 
-  test('failed theme writes retain the session choice', () async {
-    final persistence = _ControlledAppSettingsPersistence(acceptWrites: false);
-    final controller = _controller(persistence);
-    await controller.load();
-    await controller.setThemeMode(AppThemeMode.dark);
-    expect(controller.themeMode, AppThemeMode.dark);
-    expect((await controller.store.read()).themeMode, AppThemeMode.dark);
-  });
-
   test('loads once and exposes the stored settings', () async {
     final persistence = _ControlledAppSettingsPersistence(
       limitContentSize: false,

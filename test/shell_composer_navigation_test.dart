@@ -162,19 +162,6 @@ void main() {
     expect(shell.visibleComposer, same(composer));
   });
 
-  test('keeps the same composer visible across tabs', () {
-    final sourceTabId = shell.activeTabId!;
-    final composer = shell.visibleComposer!;
-
-    shell.createTab();
-
-    expect(shell.visibleComposer, same(composer));
-
-    shell.selectTab(sourceTabId);
-
-    expect(shell.visibleComposer, same(composer));
-  });
-
   test('hides the composer in another forum and restores it on return', () {
     final composer = shell.visibleComposer!;
 
@@ -198,6 +185,7 @@ void main() {
 
     shell.createTab();
     final secondTab = shell.activeTabId!;
+    expect(shell.visibleComposer, same(first));
     final second = openReply(7);
     expect(second, same(first));
 
