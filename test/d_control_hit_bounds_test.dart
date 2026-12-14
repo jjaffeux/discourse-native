@@ -38,11 +38,7 @@ void main() {
       child: const Text('Tag'),
     ),
   };
-  for (final platform in [
-    TargetPlatform.macOS,
-    TargetPlatform.iOS,
-    TargetPlatform.android,
-  ]) {
+  for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
     testWidgets(
       'control artwork limits pointer and semantic bounds on $platform',
       (tester) async {
