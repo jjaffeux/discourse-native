@@ -46,10 +46,6 @@ void main() {
     final controller = await chatScrollController();
     addTearDown(controller.dispose);
 
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
     try {
       await tester.pumpWidget(
         ChatScrollFixture(controller: controller, width: 800),
@@ -124,10 +120,6 @@ void main() {
       final controller = await chatScrollController(rich: true);
       addTearDown(controller.dispose);
 
-      // Close under the fake clock even when the body fails: a close first
-      // reached from a tearDown never completes, because it waits on futures
-      // created under the fake clock, which nothing drives once the body has
-      // returned.
       try {
         await tester.pumpWidget(
           ChatScrollFixture(controller: controller, width: 800),
@@ -238,10 +230,6 @@ void main() {
     final controller = await chatScrollController();
     addTearDown(controller.dispose);
 
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
     try {
       await tester.pumpWidget(
         ChatScrollFixture(controller: controller, width: 800),
@@ -389,10 +377,6 @@ void main() {
       final controller = await chatScrollController();
       addTearDown(controller.dispose);
 
-      // Close under the fake clock even when the body fails: a close first
-      // reached from a tearDown never completes, because it waits on futures
-      // created under the fake clock, which nothing drives once the body has
-      // returned.
       try {
         await tester.pumpWidget(ChatScrollFixture(controller: controller));
         await tester.pumpAndSettle();
@@ -456,10 +440,6 @@ void main() {
     final controller = await chatScrollController();
     addTearDown(controller.dispose);
 
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
     try {
       await tester.pumpWidget(ChatScrollFixture(controller: controller));
       await tester.pumpAndSettle();
@@ -559,10 +539,6 @@ void main() {
     );
     addTearDown(controller.dispose);
 
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
     try {
       await tester.pumpWidget(ChatScrollFixture(controller: controller));
       await tester.pumpAndSettle();
@@ -715,10 +691,6 @@ void main() {
 
       addTearDown(controller.dispose);
 
-      // Close under the fake clock even when the body fails: a close first
-      // reached from a tearDown never completes, because it waits on futures
-      // created under the fake clock, which nothing drives once the body has
-      // returned.
       try {
         await tester.pumpWidget(
           ChatScrollFixture(
@@ -788,10 +760,6 @@ void main() {
 
     addTearDown(controller.dispose);
 
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
     try {
       await tester.pumpWidget(
         ChatScrollFixture(
@@ -864,10 +832,6 @@ void main() {
 
     addTearDown(controller.dispose);
 
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
     try {
       await tester.pumpWidget(ChatScrollFixture(controller: controller));
       await tester.pumpAndSettle();
@@ -926,10 +890,6 @@ void main() {
     final controller = await chatScrollController();
     addTearDown(controller.dispose);
 
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
     try {
       await tester.pumpWidget(ChatScrollFixture(controller: controller));
       await tester.pumpAndSettle();
@@ -970,10 +930,6 @@ void main() {
       final controller = await chatScrollController(reader: reader);
       addTearDown(controller.dispose);
 
-      // Close under the fake clock even when the body fails: a close first
-      // reached from a tearDown never completes, because it waits on futures
-      // created under the fake clock, which nothing drives once the body has
-      // returned.
       try {
         await tester.pumpWidget(ChatScrollFixture(controller: controller));
         await tester.pumpAndSettle();
@@ -1026,10 +982,6 @@ void main() {
     );
     addTearDown(controller.dispose);
 
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
     try {
       await tester.pumpWidget(ChatScrollFixture(controller: controller));
       await tester.pumpAndSettle();
@@ -1082,10 +1034,6 @@ void main() {
     final controller = await chatScrollController(reader: reader);
     addTearDown(controller.dispose);
 
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
     try {
       await tester.pumpWidget(ChatScrollFixture(controller: controller));
       await tester.pumpAndSettle();
@@ -1224,10 +1172,6 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      // Close under the fake clock even when the body fails: a close first
-      // reached from a tearDown never completes, because it waits on futures
-      // created under the fake clock, which nothing drives once the body has
-      // returned.
       try {
         await tester.pumpWidget(ChatScrollFixture(controller: controller));
         await tester.pumpAndSettle();
@@ -1443,10 +1387,6 @@ void main() {
 
     addTearDown(controller.dispose);
 
-    // Close under the fake clock even when the body fails: a close first
-    // reached from a tearDown never completes, because it waits on futures
-    // created under the fake clock, which nothing drives once the body has
-    // returned.
     try {
       Future<void> mount(double width) async {
         await tester.pumpWidget(

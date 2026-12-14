@@ -126,9 +126,6 @@ void main() {
     },
   );
 
-  // UpdateController defers a notification raised mid-frame to a post-frame
-  // callback, which reads SchedulerBinding.instance. These are plain tests
-  // rather than testWidgets, so the binding has to be stood up by hand.
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('channels', () {

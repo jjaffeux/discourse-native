@@ -64,7 +64,6 @@ void main() {
       messenger.setMockMethodCallHandler(keyboard, null);
       messenger.setMockMethodCallHandler(notifications, null);
     });
-    debugPrint('TAXONOMY_SETUP loading shaders');
 
     debugPrint('TAXONOMY_SETUP loading fonts');
     final fonts =

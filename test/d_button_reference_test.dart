@@ -622,7 +622,7 @@ void main() {
   });
 
   testWidgets(
-    'touch presses highlight without translation, including legacy aliases',
+    'touch presses highlight primary and outline buttons without translation',
     (tester) async {
       for (final variant in [DButtonVariant.primary, DButtonVariant.outline]) {
         await pump(

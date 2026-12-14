@@ -15,7 +15,7 @@ void main() {
       final item = tester.getRect(find.byType(DItem));
       expect(item.width, 320);
       expect(tester.getSize(find.byType(DSpinner)), const Size.square(16));
-      // A transparent 1px border precedes the 12px padding, as in the reference.
+      // The standard Item size insets its content by 16px on both inline edges.
       expect(tester.getRect(find.byType(DSpinner)).left, item.left + 16);
       expect(tester.getRect(find.text(r'$100.00')).right, item.right - 16);
       expect(

@@ -2203,10 +2203,11 @@ void _registerReactionAndLikeTests() {
       Finder clap(int postId) =>
           find.byKey(ValueKey('post-reaction-$postId-clap'));
 
-      /// Rebuilds from now on of each post's reaction pills and react button,
-      /// which both draw a [DToggle], and of its action bar, which redraws
-      /// whenever the post's menu is read again from every plugin; keyed by
-      /// post ID. Focus moving between posts redraws other parts of them.
+      /// Rebuilds from now on of each post's reaction pills, which draw a
+      /// [DToggle], of its react button, which draws a [DButton], and of its
+      /// action bar, which redraws whenever the post's menu is read again from
+      /// every plugin; keyed by post ID. Focus moving between posts redraws
+      /// other parts of them.
       Map<int, int> countRebuilds() {
         final rebuilds = <int, int>{};
         final previous = debugOnRebuildDirtyWidget;
