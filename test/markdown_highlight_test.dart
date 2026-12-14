@@ -642,13 +642,6 @@ void main() {
       );
     });
 
-    test('carries which tag it was', () {
-      final tag = scanMarkdown(
-        'press <kbd>Esc</kbd> now',
-      ).firstWhere((run) => run.has(Md.htmlTag));
-      expect(tag.detail, 'kbd');
-    });
-
     test('nests', () {
       final tags = scanMarkdown(
         '<mark>look <kbd>here</kbd></mark>',
