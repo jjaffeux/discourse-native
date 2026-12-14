@@ -54,6 +54,41 @@ void main() {
     }
   });
 
+  testWidgets('platform rows use their own notation on any desktop host', (
+    tester,
+  ) async {
+    final example = kbdExamples.examples.singleWhere(
+      (example) => example.title == 'Platform modifiers and named keys',
+    );
+    for (final host in [TargetPlatform.linux, TargetPlatform.macOS]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light.copyWith(platform: host),
+          home: Scaffold(body: Builder(builder: example.builder)),
+        ),
+      );
+      List<String?> keycaps(String row) => tester
+          .widgetList<DKbd>(
+            find.descendant(
+              of: find
+                  .ancestor(of: find.text(row), matching: find.byType(Wrap))
+                  .first,
+              matching: find.byType(DKbd),
+            ),
+          )
+          .map((kbd) => kbd.label)
+          .toList();
+      expect(keycaps('macOS'), ['⌃', '⌥', '⇧', '⌘', '←'], reason: host.name);
+      expect(keycaps('linux'), [
+        'Ctrl',
+        'Alt',
+        'Shift',
+        'Meta',
+        '←',
+      ], reason: host.name);
+    }
+  });
+
   testWidgets(
     'small outline buttons carry keycaps at their inline ends and activate by pointer and keyboard',
     (tester) async {

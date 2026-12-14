@@ -15,7 +15,6 @@ void main() {
     expect(breadcrumbExamples.status, ComponentStatus.implemented);
     expect(breadcrumbExamples.examples.map((example) => example.title), [
       'Basic',
-      'Custom separator',
       'Dropdown',
       'Collapsed',
       'Link component',

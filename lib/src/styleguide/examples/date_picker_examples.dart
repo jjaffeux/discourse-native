@@ -94,8 +94,34 @@ final datePickerExamples = ComponentExamples(
     ),
     _example(
       'Natural Language Picker',
-      'A controlled input whose date and text controller are owned by the caller.',
-      "DDatePickerInput.controlled(\n  label: 'Schedule Date',\n)",
+      'A controlled input whose date and text controller are owned by the '
+          'caller. Its date codec parses relative input against an explicit '
+          'deterministic clock.',
+      '''class _NaturalDateCodec implements DDateTextCodec {
+  const _NaturalDateCodec(this.reference);
+
+  final DateTime reference;
+
+  @override
+  String format(DateTime date, Locale locale) =>
+      const DIntlDateTextCodec().format(date, locale);
+
+  @override
+  DateTime? tryParse(String text, Locale locale) =>
+      const DEnglishNaturalDateParser().tryParse(
+        text,
+        reference: reference,
+        locale: locale,
+      );
+}
+
+DDatePickerInput.controlled(
+  value: date,
+  controller: controller,
+  onChanged: (value) => setState(() => date = value),
+  label: 'Schedule Date',
+  dateCodec: _NaturalDateCodec(DateTime(2026, 9, 9)),
+)''',
       (_) => const _NaturalExample(),
     ),
     _example(
@@ -174,6 +200,7 @@ class _NaturalExampleState extends State<_NaturalExample> {
           controller: controller,
           onChanged: (value) => setState(() => date = value),
           label: 'Schedule Date',
+          dateCodec: _NaturalDateCodec(DateTime(2026, 9, 9)),
           width: 320,
         ),
         const SizedBox(height: 8),
@@ -191,6 +218,24 @@ class _NaturalExampleState extends State<_NaturalExample> {
     controller.dispose();
     super.dispose();
   }
+}
+
+class _NaturalDateCodec implements DDateTextCodec {
+  const _NaturalDateCodec(this.reference);
+
+  final DateTime reference;
+
+  @override
+  String format(DateTime date, Locale locale) =>
+      const DIntlDateTextCodec().format(date, locale);
+
+  @override
+  DateTime? tryParse(String text, Locale locale) =>
+      const DEnglishNaturalDateParser().tryParse(
+        text,
+        reference: reference,
+        locale: locale,
+      );
 }
 
 class _RtlDatePickerExample extends StatefulWidget {

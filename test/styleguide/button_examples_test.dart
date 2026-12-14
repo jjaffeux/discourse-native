@@ -19,7 +19,7 @@ void main() {
       'Resume card',
       'Pill toolbar action',
       'Recessed tab list',
-      'Compact toolbar',
+      'Topic toolbar',
       'Chat message action',
       'Mobile navigation',
       'Variants',

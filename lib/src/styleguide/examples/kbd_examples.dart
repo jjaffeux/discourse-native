@@ -93,11 +93,11 @@ final kbdExamples = ComponentExamples(
     StyleguideExample(
       title: 'Platform modifiers and named keys',
       description:
-          'The same logical activators are shown using macOS, iOS and Linux '
+          'The same logical activators are shown using macOS and Linux '
           'notation, then named keys keep their printed names. Formatting '
           'never changes the binding. These hints are static and add no '
           'keyboard focus stops.',
-      states: const ['macOS', 'iOS', 'Linux', 'Named keys', 'Static hint'],
+      states: const ['macOS', 'Linux', 'Named keys', 'Static hint'],
       code: _platformCode,
       builder: (_) => const _PlatformHints(),
     ),
@@ -213,26 +213,26 @@ class _PlatformHints extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DProse(
     children: [
-      for (final platform in const [
-        TargetPlatform.macOS,
-        TargetPlatform.iOS,
-        TargetPlatform.linux,
-      ])
+      for (final platform in const [TargetPlatform.macOS, TargetPlatform.linux])
         Wrap(
           spacing: DSpacing.sm,
           runSpacing: DSpacing.sm,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             DText(platform.name, variant: DTextVariant.small),
-            const DShortcutKeycaps(
-              listenToKeyboard: false,
-              shortcut: DShortcut(
-                SingleActivator(
-                  LogicalKeyboardKey.arrowLeft,
-                  control: true,
-                  alt: true,
-                  shift: true,
-                  meta: true,
+            // Keycap labels follow the theme's platform.
+            Theme(
+              data: Theme.of(context).copyWith(platform: platform),
+              child: const DShortcutKeycaps(
+                listenToKeyboard: false,
+                shortcut: DShortcut(
+                  SingleActivator(
+                    LogicalKeyboardKey.arrowLeft,
+                    control: true,
+                    alt: true,
+                    shift: true,
+                    meta: true,
+                  ),
                 ),
               ),
             ),
@@ -481,7 +481,7 @@ const _groupsCode = '''const DProse(children: [
 ])''';
 
 const _platformCode =
-    "DProse(children: [\n  for (final platform in const [TargetPlatform.macOS, TargetPlatform.iOS, TargetPlatform.linux])\n    Wrap(spacing: DSpacing.sm, runSpacing: DSpacing.sm,\n      crossAxisAlignment: WrapCrossAlignment.center,\n      children: [\n        DText(platform.name, variant: DTextVariant.small),\n        DShortcutKeycaps(listenToKeyboard: false,\n          shortcut: const DShortcut(SingleActivator(LogicalKeyboardKey.arrowLeft,\n            control: true, alt: true, shift: true, meta: true))),\n      ],\n    ),\n  const Wrap(spacing: DSpacing.sm, runSpacing: DSpacing.sm,\n    crossAxisAlignment: WrapCrossAlignment.center,\n    children: [\n      DText('named keys', variant: DTextVariant.small),\n      DShortcutKeycaps(listenToKeyboard: false,\n        shortcut: DShortcut.sequence(\n          SingleActivator(LogicalKeyboardKey.pageDown, control: true),\n          [SingleActivator(LogicalKeyboardKey.home)])),\n    ],\n  ),\n])";
+    "DProse(children: [\n  for (final platform in const [TargetPlatform.macOS, TargetPlatform.linux])\n    Wrap(spacing: DSpacing.sm, runSpacing: DSpacing.sm,\n      crossAxisAlignment: WrapCrossAlignment.center,\n      children: [\n        DText(platform.name, variant: DTextVariant.small),\n        // Keycap labels follow the theme's platform.\n        Theme(data: Theme.of(context).copyWith(platform: platform),\n          child: const DShortcutKeycaps(listenToKeyboard: false,\n            shortcut: DShortcut(SingleActivator(LogicalKeyboardKey.arrowLeft,\n              control: true, alt: true, shift: true, meta: true)))),\n      ],\n    ),\n  const Wrap(spacing: DSpacing.sm, runSpacing: DSpacing.sm,\n    crossAxisAlignment: WrapCrossAlignment.center,\n    children: [\n      DText('named keys', variant: DTextVariant.small),\n      DShortcutKeycaps(listenToKeyboard: false,\n        shortcut: DShortcut.sequence(\n          SingleActivator(LogicalKeyboardKey.pageDown, control: true),\n          [SingleActivator(LogicalKeyboardKey.home)])),\n    ],\n  ),\n])";
 
 const _rtlCode = '''const DDirection(textDirection: TextDirection.rtl,
   child: Column(mainAxisSize: MainAxisSize.min, children: [

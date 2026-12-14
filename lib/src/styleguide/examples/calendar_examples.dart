@@ -9,7 +9,7 @@ import '../../foundation/icons/d_native_icons.dart';
 import '../styleguide_example.dart';
 
 final calendarExamples = ComponentExamples(
-  topLevelExampleIndex: 11,
+  topLevelExampleIndex: 10,
   status: ComponentStatus.implemented,
   description: 'Select dates and date ranges in a compact month grid.',
   notes:
@@ -65,12 +65,6 @@ final calendarExamples = ComponentExamples(
       'Day cells adapt to the available width while preserving selection.',
       const ['Responsive cells', 'Range selection'],
       (_) => const _PricedCalendar(),
-    ),
-    _example(
-      'Week Numbers',
-      'A single-date calendar in a small card; DCalendar draws no week-number column.',
-      const ['Single', 'Card'],
-      (_) => const _WeekNumberCalendar(),
     ),
     _example(
       'RTL',
@@ -498,36 +492,6 @@ class _PricedCalendarState extends State<_PricedCalendar> {
       ],
     ),
     width: 420,
-  );
-}
-
-class _WeekNumberCalendar extends StatefulWidget {
-  const _WeekNumberCalendar();
-  @override
-  State<_WeekNumberCalendar> createState() => _WeekNumberCalendarState();
-}
-
-class _WeekNumberCalendarState extends State<_WeekNumberCalendar> {
-  DCalendarSelection _selection = DCalendarSingleSelection(
-    DCalendarDate(2026, 9, 12),
-  );
-
-  @override
-  Widget build(BuildContext context) => _frame(
-    DCard(
-      size: DCardSize.small,
-      spacing: 0,
-      children: [
-        DCardContent(
-          child: DCalendar(
-            selection: _selection,
-            onSelectionChanged: (value, _) =>
-                setState(() => _selection = value),
-          ),
-        ),
-      ],
-    ),
-    width: 350,
   );
 }
 

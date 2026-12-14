@@ -19,7 +19,6 @@ void main() {
       'Date and Time',
       'Booked Dates',
       'Custom Cell Size',
-      'Week Numbers',
       'RTL',
       'Timezone boundary',
       'Reference demo',
