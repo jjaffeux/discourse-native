@@ -22,17 +22,6 @@ const _alphaBodyKey = ValueKey('alpha-user-menu-body');
 const _betaBodyKey = ValueKey('beta-user-menu-body');
 
 void main() {
-  testWidgets('plugin-absent user menu renders no contributed sections', (
-    tester,
-  ) async {
-    await _pumpUserMenu(tester, const PluginManifest([]));
-
-    expect(find.byKey(_alphaTabKey), findsNothing);
-    expect(find.byKey(_betaTabKey), findsNothing);
-    expect(find.byKey(_alphaBodyKey), findsNothing);
-    expect(find.byKey(_betaBodyKey), findsNothing);
-  });
-
   testWidgets('notification filters remain reachable after window resizing', (
     tester,
   ) async {

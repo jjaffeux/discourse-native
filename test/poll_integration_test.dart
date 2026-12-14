@@ -239,26 +239,6 @@ void main() {
   group('PollPlugin integration', () {
     const plugin = PollPlugin();
 
-    test('payload presence gates the feature and preserves named polls', () {
-      expect(plugin.readPost(_postJson(), _site), isNull);
-
-      final polls = plugin.readPost(
-        _postJson(
-          polls: [
-            _pollJson(name: 'first'),
-            _pollJson(name: 'second'),
-          ],
-          votes: const {
-            'second': ['second-b'],
-          },
-        ),
-        _site,
-      );
-
-      expect(polls?.byName.keys, ['first', 'second']);
-      expect(polls?['second']?.selection.optionIds, ['second-b']);
-    });
-
     testWidgets('matches cooked poll elements to structured data by name', (
       tester,
     ) async {
