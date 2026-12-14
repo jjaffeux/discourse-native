@@ -170,11 +170,6 @@ class _SkeletonPulseState extends State<_SkeletonPulse>
     _updateAnimation();
   }
 
-  @override
-  void didUpdateWidget(_SkeletonPulse oldWidget) {
-    super.didUpdateWidget(oldWidget);
-  }
-
   void _updateAnimation() {
     final active =
         (DMotion.duration(context, DMotion.pulse) != Duration.zero) &&

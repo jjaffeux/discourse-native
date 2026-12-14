@@ -893,11 +893,6 @@ class _DCommandListState<T> extends State<DCommandList<T>> {
     _owned = ScrollController();
   }
 
-  @override
-  void didUpdateWidget(DCommandList<T> oldWidget) {
-    super.didUpdateWidget(oldWidget);
-  }
-
   Future<void> _revealItem(Object identity) async {
     final generation = ++_revealGeneration;
     for (var attempt = 0; attempt < 8; attempt++) {

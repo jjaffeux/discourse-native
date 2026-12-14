@@ -151,11 +151,6 @@ class _ControlledState extends State<_Controlled> {
   bool _extra = true;
   DResizableLayout _reported = {};
   @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => Column(
     children: [
       Wrap(

@@ -98,11 +98,6 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
     }
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
   DResizablePanel _panel(String id) => _panels.firstWhere(
     (p) => p.id == id,
     orElse: () => throw ArgumentError.value(id, 'id', 'Unknown panel'),
@@ -596,11 +591,6 @@ class _DResizableHandleState extends State<DResizableHandle> {
           : 1);
   String _format(double v) =>
       widget.valueFormatter?.call(v) ?? appL10n.pixels(v.round().toString());
-  @override
-  void didUpdateWidget(DResizableHandle oldWidget) {
-    super.didUpdateWidget(oldWidget);
-  }
-
   void _begin() {
     if (_pending) return;
     _pending = true;

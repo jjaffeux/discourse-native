@@ -483,11 +483,6 @@ class _DynamicTabsState extends State<_DynamicTabs> {
   String event = 'Ready';
 
   @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: 400),
     child: Column(

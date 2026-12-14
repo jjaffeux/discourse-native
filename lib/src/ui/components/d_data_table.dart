@@ -471,11 +471,6 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
   DDataTableState get _sourceState => widget.state ?? _ownedState;
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   void didUpdateWidget(DDataTable<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.operationMode != widget.operationMode) {
@@ -490,11 +485,6 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
       final ids = {for (final row in widget.data) widget.rowId(row)};
       _heldRows.removeWhere((id, _) => !ids.contains(id));
     }
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 
   void _request(DDataTableState next) {

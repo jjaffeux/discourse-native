@@ -98,20 +98,10 @@ class _DTabsState<T> extends State<DTabs<T>> {
   T? get value => widget._controlled ? widget.value : _value;
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   void didUpdateWidget(DTabs<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
 
     _scheduleReconcile();
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 
   void register(_DTabTriggerState<T> trigger) {
@@ -756,11 +746,6 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
 
   FocusNode get focusNode => _ownedFocusNode;
   bool get isEnabled => _root?.widget.enabled ?? true;
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   @override
   void didChangeDependencies() {
