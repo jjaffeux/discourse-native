@@ -99,8 +99,6 @@
   "@nestedRepliesCollapsePost": {"description": "Nested replies plugin. Collapse post"},
   "nestedRepliesExpandPost": "Expand post",
   "@nestedRepliesExpandPost": {"description": "Nested replies plugin. Expand post"},
-  "nestedRepliesLoadMore": "Load more replies",
-  "@nestedRepliesLoadMore": {"description": "Nested replies plugin. Load more replies"},
   "nestedRepliesNewReplies": "New replies",
   "@nestedRepliesNewReplies": {"description": "Nested replies plugin. New replies"},
   "nestedRepliesIgnoredPost": "Ignored post",
@@ -117,8 +115,6 @@
   "@nestedRepliesSortNew": {"description": "Nested replies plugin. Newest"},
   "nestedRepliesSortOld": "Oldest",
   "@nestedRepliesSortOld": {"description": "Nested replies plugin. Oldest"},
-  "nestedRepliesFullTopic": "View full topic",
-  "@nestedRepliesFullTopic": {"description": "Nested replies plugin. View full topic"},
   "nestedRepliesNoReplies": "No replies yet.",
   "@nestedRepliesNoReplies": {"description": "Nested replies plugin. No replies yet."},
   "nestedRepliesEarlierUnavailable": "Earlier replies are unavailable.",
@@ -975,10 +971,6 @@
   },
   "diagramImageIsTooLarge": "Diagram image is too large.",
   "@diagramImageIsTooLarge": {
-    "description": "English UI message used by ui/components/d_mermaid.dart. Keep placeholders intact."
-  },
-  "invalidMermaidSyntax": "Invalid Mermaid syntax.",
-  "@invalidMermaidSyntax": {
     "description": "English UI message used by ui/components/d_mermaid.dart. Keep placeholders intact."
   },
   "couldNotReadTheRenderedDiagram": "Could not read the rendered diagram.",
@@ -2348,10 +2340,6 @@
   "@browseChannels": {
     "description": "English UI message used by plugins/chat/chat_browse_navigation.dart. Keep placeholders intact."
   },
-  "browseChat": "Browse chat",
-  "@browseChat": {
-    "description": "English UI message used by plugins/chat/chat_browse_navigation.dart. Keep placeholders intact."
-  },
   "chats": "Chats",
   "@chats": {
     "description": "English UI message used by plugins/chat/chat_browse_navigation.dart. Keep placeholders intact."
@@ -2463,10 +2451,6 @@
   },
   "voiceRooms": "Voice rooms",
   "@voiceRooms": {
-    "description": "English UI message used by plugins/chat/chat_inbox.dart. Keep placeholders intact."
-  },
-  "conversationType": "Conversation type",
-  "@conversationType": {
     "description": "English UI message used by plugins/chat/chat_inbox.dart. Keep placeholders intact."
   },
   "browse": "Browse",
@@ -2626,10 +2610,6 @@
   },
   "clearSearch": "Clear search",
   "@clearSearch": {
-    "description": "English UI message used by plugins/chat/chat_search_view.dart. Keep placeholders intact."
-  },
-  "sortSearchResults": "Sort search results",
-  "@sortSearchResults": {
     "description": "English UI message used by plugins/chat/chat_search_view.dart. Keep placeholders intact."
   },
   "sortSearchResultsBy": "Sort search results by {label}",
@@ -3048,10 +3028,6 @@
   "noMembersFound": "No members found.",
   "@noMembersFound": {
     "description": "English UI message used by plugins/chat/chat_channel_info_view.dart. Keep placeholders intact."
-  },
-  "invalidPlaceholderStore": "Invalid placeholder store",
-  "@invalidPlaceholderStore": {
-    "description": "English UI message used by plugins/discourse_placeholder/placeholder_store.dart. Keep placeholders intact."
   },
   "selectAValue": "Select a value",
   "@selectAValue": {
@@ -3526,15 +3502,6 @@
   "@addTimezone": {
     "description": "English UI message used by plugins/local_dates/local_date_composer_sheet.dart. Keep placeholders intact."
   },
-  "chooseTime": "Choose {label} time",
-  "@chooseTime": {
-    "description": "English UI message used by plugins/local_dates/local_date_composer_sheet.dart. Keep placeholders intact.",
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
-  },
   "includeTime": "Include {label} time",
   "@includeTime": {
     "description": "English UI message used by plugins/local_dates/local_date_composer_sheet.dart. Keep placeholders intact.",
@@ -3575,18 +3542,6 @@
   "callTranscriptDraft": "Call transcript draft",
   "@callTranscriptDraft": {
     "description": "English UI message used by plugins/voice/voice_plugin.dart. Keep placeholders intact."
-  },
-  "voiceOperationFailed": "Voice operation {operation} failed ({errorType}).",
-  "@voiceOperationFailed": {
-    "description": "English UI message used by plugins/voice/voice_controller.dart. Keep placeholders intact.",
-    "placeholders": {
-      "operation": {
-        "type": "String"
-      },
-      "errorType": {
-        "type": "String"
-      }
-    }
   },
   "microphoneAccessIsBlockedAllowMicrophoneAccessInYourSystemSettings": "Microphone access is blocked. Allow microphone access in your system settings, then try joining again.",
   "@microphoneAccessIsBlockedAllowMicrophoneAccessInYourSystemSettings": {
@@ -3779,18 +3734,6 @@
   "sendingInvitation": "Sending invitation",
   "@sendingInvitation": {
     "description": "English UI message used by plugins/voice/voice_agent_invite.dart. Keep placeholders intact."
-  },
-  "recentRecordsOnlyUseShareSaveForTheFullReport": "Recent records only. Use Share/Save for the full report.",
-  "@recentRecordsOnlyUseShareSaveForTheFullReport": {
-    "description": "English UI message used by plugins/voice/voice_report_exporter.dart. Keep placeholders intact."
-  },
-  "saveReport": "Save report",
-  "@saveReport": {
-    "description": "English UI message used by plugins/voice/voice_report_exporter.dart. Keep placeholders intact."
-  },
-  "shareReport": "Share report",
-  "@shareReport": {
-    "description": "English UI message used by plugins/voice/voice_report_exporter.dart. Keep placeholders intact."
   },
   "couldnTStartTheCall": "Couldn''t start the call.",
   "@couldnTStartTheCall": {
@@ -3997,31 +3940,9 @@
   "@theMicrophoneIsUnavailable": {
     "description": "English UI message used by plugins/voice/voice_media.dart. Keep placeholders intact."
   },
-  "voiceMediaOperationFailed": "Voice media operation {operation} failed.",
-  "@voiceMediaOperationFailed": {
-    "description": "English UI message used by plugins/voice/voice_media.dart. Keep placeholders intact.",
-    "placeholders": {
-      "operation": {
-        "type": "String"
-      }
-    }
-  },
   "missingLiveKitCredentials": "Missing LiveKit credentials",
   "@missingLiveKitCredentials": {
     "description": "English UI message used by plugins/voice/voice_media.dart. Keep placeholders intact."
-  },
-  "voiceMedia": "Voice media",
-  "@voiceMedia": {
-    "description": "English UI message used by plugins/voice/voice_media.dart. Keep placeholders intact."
-  },
-  "duringLiveKit": "during LiveKit {operation}",
-  "@duringLiveKit": {
-    "description": "English UI message used by plugins/voice/voice_media.dart. Keep placeholders intact.",
-    "placeholders": {
-      "operation": {
-        "type": "String"
-      }
-    }
   },
   "voiceCallingIsUnavailable": "Voice calling is unavailable.",
   "@voiceCallingIsUnavailable": {
@@ -4448,10 +4369,6 @@
   },
   "noMessagesYetVoiceroomview": "No messages yet.",
   "@noMessagesYetVoiceroomview": {
-    "description": "English UI message used by plugins/voice/voice_room_view.dart. Keep placeholders intact."
-  },
-  "loadOlderMessages": "Load older messages",
-  "@loadOlderMessages": {
     "description": "English UI message used by plugins/voice/voice_room_view.dart. Keep placeholders intact."
   },
   "couldnTLoadTheRoomSMembers": "Couldn''t load the room''s members.",
@@ -4918,10 +4835,6 @@
   },
   "everyone": "Everyone",
   "@everyone": {
-    "description": "English UI message used by plugins/assign/assigned_group_view.dart. Keep placeholders intact."
-  },
-  "loadMoreAssignments": "Load more assignments",
-  "@loadMoreAssignments": {
     "description": "English UI message used by plugins/assign/assigned_group_view.dart. Keep placeholders intact."
   },
   "hidePersonSearch": "Hide person search",
@@ -6600,10 +6513,6 @@
         "type": "String"
       }
     }
-  },
-  "topicReminders": "Topic reminders",
-  "@topicReminders": {
-    "description": "English UI message used by shell/topic_inbox_header.dart. Keep placeholders intact."
   },
   "removeSubcategory": "Remove subcategory",
   "@removeSubcategory": {
@@ -8399,15 +8308,6 @@
   "@noMatchingOptions": {
     "description": "English UI message used by shell/choice_menu.dart. Keep placeholders intact."
   },
-  "dismissChoicemenu": "Dismiss {title}",
-  "@dismissChoicemenu": {
-    "description": "English UI message used by shell/choice_menu.dart. Keep placeholders intact.",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
   "clearFilter": "Clear filter",
   "@clearFilter": {
     "description": "English UI message used by shell/choice_menu.dart. Keep placeholders intact."
@@ -8643,17 +8543,6 @@
   "tryDifferentWordsOrRemoveACondition": "Try different words or remove a condition.",
   "@tryDifferentWordsOrRemoveACondition": {
     "description": "English UI message used by shell/global_search_panel.dart. Keep placeholders intact."
-  },
-  "seeAllSearchResults": "See all",
-  "@seeAllSearchResults": {"description": "Search section action when more results are available"},
-  "viewAllResults": "View all {sectionScopeLabel} results",
-  "@viewAllResults": {
-    "description": "English UI message used by shell/global_search_panel.dart. Keep placeholders intact.",
-    "placeholders": {
-      "sectionScopeLabel": {
-        "type": "String"
-      }
-    }
   },
   "noResultsForQuery": "No results for “{query}”",
   "@noResultsForQuery": {
@@ -8921,15 +8810,6 @@
   "@resizeMainPanel": {
     "description": "English UI message used by shell/desktop_panels.dart. Keep placeholders intact."
   },
-  "message1pxSolid": "1px solid {horizontalRuleColor}",
-  "@message1pxSolid": {
-    "description": "English UI message used by shell/cooked_html.dart. Keep placeholders intact.",
-    "placeholders": {
-      "horizontalRuleColor": {
-        "type": "String"
-      }
-    }
-  },
   "linkClicked1Time": "link clicked 1 time",
   "@linkClicked1Time": {
     "description": "English UI message used by shell/cooked_html.dart. Keep placeholders intact."
@@ -8943,29 +8823,12 @@
       }
     }
   },
-  "headerAHref": "header a[href]",
-  "@headerAHref": {
-    "description": "English UI message used by shell/cooked_html.dart. Keep placeholders intact."
-  },
   "addTag": "Add tag",
   "@addTag": {
     "description": "English UI message used by shell/topic_header_tags.dart. Keep placeholders intact."
   },
   "savingTags": "Saving tags",
   "@savingTags": {
-    "description": "English UI message used by shell/topic_header_tags.dart. Keep placeholders intact."
-  },
-  "tagsTopicheadertags": "Tags · {tagsLength}",
-  "@tagsTopicheadertags": {
-    "description": "English UI message used by shell/topic_header_tags.dart. Keep placeholders intact.",
-    "placeholders": {
-      "tagsLength": {
-        "type": "String"
-      }
-    }
-  },
-  "topicTags": "Topic tags",
-  "@topicTags": {
     "description": "English UI message used by shell/topic_header_tags.dart. Keep placeholders intact."
   },
   "editTopicTags": "Edit topic tags: {tagsIndexName}",
@@ -8986,15 +8849,6 @@
       }
     }
   },
-  "viewAndEditAllTopicTags": "View and edit all {tagsLength} topic tags",
-  "@viewAndEditAllTopicTags": {
-    "description": "English UI message used by shell/topic_header_tags.dart. Keep placeholders intact.",
-    "placeholders": {
-      "tagsLength": {
-        "type": "String"
-      }
-    }
-  },
   "viewAllTopicTags": "View all {tagsLength} topic tags",
   "@viewAllTopicTags": {
     "description": "English UI message used by shell/topic_header_tags.dart. Keep placeholders intact.",
@@ -9006,14 +8860,6 @@
   },
   "addOrRemoveTopicTags": "Add or remove topic tags",
   "@addOrRemoveTopicTags": {
-    "description": "English UI message used by shell/topic_header_tags.dart. Keep placeholders intact."
-  },
-  "findATopicTag": "Find a topic tag",
-  "@findATopicTag": {
-    "description": "English UI message used by shell/topic_header_tags.dart. Keep placeholders intact."
-  },
-  "noMatchingTagsTopicheadertags": "No matching tags",
-  "@noMatchingTagsTopicheadertags": {
     "description": "English UI message used by shell/topic_header_tags.dart. Keep placeholders intact."
   },
   "detailsEditor": "Details editor",
@@ -10764,10 +10610,6 @@
       }
     }
   },
-  "closeNavigation": "Close navigation",
-  "@closeNavigation": {
-    "description": "English UI message used by shell/mobile_shell.dart. Keep placeholders intact."
-  },
   "openNavigation": "Open navigation",
   "@openNavigation": {
     "description": "English UI message used by shell/mobile_shell.dart. Keep placeholders intact."
@@ -10779,10 +10621,6 @@
   "replyToThisTopic": "Reply to this topic",
   "@replyToThisTopic": {
     "description": "English UI message used by shell/mobile_shell.dart. Keep placeholders intact."
-  },
-  "selectedComposerrecipients": "Selected",
-  "@selectedComposerrecipients": {
-    "description": "English UI message used by shell/composer_recipients.dart. Keep placeholders intact."
   },
   "recipients": "Recipients",
   "@recipients": {
@@ -12105,10 +11943,6 @@
   "@codeCopied": {
     "description": "English UI message used by shell/code_block.dart. Keep placeholders intact."
   },
-  "newTopicInstancesidebar": "New Topic",
-  "@newTopicInstancesidebar": {
-    "description": "English UI message used by shell/instance_sidebar.dart. Keep placeholders intact."
-  },
   "shortcutsInstancesidebar": "Shortcuts",
   "@shortcutsInstancesidebar": {
     "description": "English UI message used by shell/instance_sidebar.dart. Keep placeholders intact."
@@ -13085,19 +12919,6 @@
   "@searchPageIsOutOfRange": {
     "description": "English UI message used by shell/global_search_api.dart. Keep placeholders intact."
   },
-  "topicsUsersAndGroupsCouldNotLoad": "Topics, users and groups could not load.",
-  "@topicsUsersAndGroupsCouldNotLoad": {
-    "description": "English UI message used by shell/global_search_api.dart. Keep placeholders intact."
-  },
-  "searchCouldNotLoadGlobalsearchapi": "{scopeLabel} search could not load.",
-  "@searchCouldNotLoadGlobalsearchapi": {
-    "description": "English UI message used by shell/global_search_api.dart. Keep placeholders intact.",
-    "placeholders": {
-      "scopeLabel": {
-        "type": "String"
-      }
-    }
-  },
   "useAShorterCategoryName": "Use a shorter category name.",
   "@useAShorterCategoryName": {
     "description": "English UI message used by shell/global_search_api.dart. Keep placeholders intact."
@@ -13397,10 +13218,6 @@
   "@filterByGroup": {
     "description": "English UI message used by shell/users_page.dart. Keep placeholders intact."
   },
-  "noGroupsFound": "No groups found.",
-  "@noGroupsFound": {
-    "description": "English UI message used by shell/users_page.dart. Keep placeholders intact."
-  },
   "directoryUnavailable": "Directory unavailable",
   "@directoryUnavailable": {
     "description": "English UI message used by shell/users_page.dart. Keep placeholders intact."
@@ -13553,18 +13370,6 @@
         "type": "String"
       }
     }
-  },
-  "couldNotOpenNotificationPreferences": "Could not open notification preferences.",
-  "@couldNotOpenNotificationPreferences": {
-    "description": "English UI message used by shell/do_not_disturb_dialog.dart. Keep placeholders intact."
-  },
-  "pauseNotificationsFor": "Pause notifications for…",
-  "@pauseNotificationsFor": {
-    "description": "English UI message used by shell/do_not_disturb_dialog.dart. Keep placeholders intact."
-  },
-  "setANotificationSchedule": "Set a notification schedule",
-  "@setANotificationSchedule": {
-    "description": "English UI message used by shell/do_not_disturb_dialog.dart. Keep placeholders intact."
   },
   "appUpdates": "App updates",
   "@appUpdates": {
@@ -15316,15 +15121,6 @@
   "@preferencesAreNotAJSONObject": {
     "description": "English UI message used by data/linux_preferences_store.dart. Keep placeholders intact."
   },
-  "unreadablePreferencesWereSetAsideAs": "Unreadable preferences were set aside as {uriPathSegmentsLast}.",
-  "@unreadablePreferencesWereSetAsideAs": {
-    "description": "English UI message used by data/linux_preferences_store.dart. Keep placeholders intact.",
-    "placeholders": {
-      "uriPathSegmentsLast": {
-        "type": "String"
-      }
-    }
-  },
   "siteAppearanceLoadException": "SiteAppearanceLoadException({failure}, {url}, {statusCode}, {detail})",
   "@siteAppearanceLoadException": {
     "description": "English UI message used by data/site_appearance_loader.dart. Keep placeholders intact.",
@@ -15358,14 +15154,6 @@
   "authenticatedRedirectCrossedOrigins": "authenticated redirect crossed origins",
   "@authenticatedRedirectCrossedOrigins": {
     "description": "English UI message used by data/site_appearance_loader.dart. Keep placeholders intact."
-  },
-  "couldNotPersistTheSidebarWidth": "Could not persist the sidebar width.",
-  "@couldNotPersistTheSidebarWidth": {
-    "description": "English UI message used by data/sidebar_width_store.dart. Keep placeholders intact."
-  },
-  "downloadedImageCouldNotBeDecoded": "Downloaded image could not be decoded.",
-  "@downloadedImageCouldNotBeDecoded": {
-    "description": "English UI message used by data/byte_cache.dart. Keep placeholders intact."
   },
   "tooManyImageRedirects": "Too many image redirects",
   "@tooManyImageRedirects": {
@@ -15500,10 +15288,6 @@
         "type": "String"
       }
     }
-  },
-  "messageBusPollTimedOut": "Message bus poll timed out",
-  "@messageBusPollTimedOut": {
-    "description": "English UI message used by data/site_tracker.dart. Keep placeholders intact."
   },
   "invalidDraftStorage": "Invalid draft storage: {errorMessage}",
   "@invalidDraftStorage": {
@@ -15746,10 +15530,6 @@
         "type": "String"
       }
     }
-  },
-  "couldNotSaveTopicView": "Could not save topic view.",
-  "@couldNotSaveTopicView": {
-    "description": "English UI message used by data/topic_presentation_store.dart. Keep placeholders intact."
   },
   "pixels": "{vRound} pixels",
   "@pixels": {
@@ -16318,15 +16098,6 @@
         "type": "String"
       },
       "clockTimeLabelContextUntil": {
-        "type": "String"
-      }
-    }
-  },
-  "recipientsComposerrecipientsValue": "{recipientsLength} recipients",
-  "@recipientsComposerrecipientsValue": {
-    "description": "English UI message used by shell/composer_recipients.dart. Keep placeholders intact.",
-    "placeholders": {
-      "recipientsLength": {
         "type": "String"
       }
     }
@@ -18672,10 +18443,6 @@
   "@openChatMenu": {
     "description": "Desktop chat menu action to open the full chat page."
   },
-  "searchNavigationHelp": "↑ ↓ Move · Enter Open · Tab Next type · Esc Close",
-  "@searchNavigationHelp": {
-    "description": "Keyboard navigation guidance in the shared search sheet."
-  },
   "inThisTopicSearch": "In this topic",
   "@inThisTopicSearch": {
     "description": "Heading for search hits in the topic being read."
@@ -18769,8 +18536,6 @@
   "@userCardMessageAction": {"description": "Private message action in the profile card."},
   "userCardEditProfileAction": "Edit profile",
   "@userCardEditProfileAction": {"description": "Open own profile preferences from the profile card."},
-  "userCardMoreBadges": "+{count} more",
-  "@userCardMoreBadges": {"placeholders": {"count": {"type": "int"}}},
   "userCardAdditionalBadges": "{count, plural, =1{One more badge} other{{count} more badges}}",
   "@userCardAdditionalBadges": {
     "description": "Accessibility label for a badge that counts a profile's unlisted badges",
@@ -18986,10 +18751,6 @@
   "@dashboardName": {
     "description": "Staff dashboard. Name"
   },
-  "dashboardCount": "Count",
-  "@dashboardCount": {
-    "description": "Staff dashboard. Count"
-  },
   "dashboardShare": "Share",
   "@dashboardShare": {
     "description": "Staff dashboard. Share"
@@ -19073,10 +18834,6 @@
   "dashboardDismiss": "Dismiss notice",
   "@dashboardDismiss": {
     "description": "Staff dashboard. Dismiss notice"
-  },
-  "dashboardFirstResponse": "Time to first response",
-  "@dashboardFirstResponse": {
-    "description": "Staff dashboard. Time to first response"
   },
   "dashboardSelectedPageviews": "Selected pageviews",
   "@dashboardSelectedPageviews": {
@@ -19264,14 +19021,6 @@
   "@boardsAttachTopic": {
     "description": "Native Boards plugin interface."
   },
-  "boardsPromotionPending": "The topic was created. Attach it to this card to finish conversion.",
-  "@boardsPromotionPending": {
-    "description": "Native Boards plugin interface."
-  },
-  "boardsDescription": "Create and manage boards with columns.",
-  "@boardsDescription": {
-    "description": "Native Boards directory interface."
-  },
   "boardsFilter": "Find a board",
   "@boardsFilter": {
     "description": "Native Boards directory interface."
@@ -19295,32 +19044,6 @@
   "boardsNoMatches": "No boards match your filters.",
   "@boardsNoMatches": {
     "description": "Native Boards directory interface."
-  },
-  "boardsSimple": "Simple",
-  "@boardsSimple": {
-    "description": "Native Boards directory interface."
-  },
-  "boardsPrivate": "Private board",
-  "@boardsPrivate": {
-    "description": "Native Boards directory interface."
-  },
-  "boardsCreatedBy": "Created by {username}",
-  "@boardsCreatedBy": {
-    "description": "Native Boards directory interface.",
-    "placeholders": {
-      "username": {
-        "type": "String"
-      }
-    }
-  },
-  "boardsColumnCount": "{count, plural, =1{1 column} other{{count} columns}}",
-  "@boardsColumnCount": {
-    "description": "Native Boards directory interface.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "boardsAddCard": "Add card",
   "@boardsAddCard": {
@@ -19574,24 +19297,6 @@
   "@newVoiceRoom": {
     "description": "Action in the Chat inbox or sidebar to open the Voice room creation form."
   },
-  "chatJoinedChannelCount": "{number} joined",
-  "@chatJoinedChannelCount": {
-    "description": "Complete count shown on the Channels navigation card in the Chat inbox. The number is already formatted for the locale.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "chatThreadCountLowerBound": "{number}+ threads",
-  "@chatThreadCountLowerBound": {
-    "description": "Thread navigation card count when more server pages remain. The plus means that the total may exceed the displayed lower bound. Keep the complete message translatable, including when the displayed number is one. The number is already formatted for the locale.",
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
   "voiceRoomNameAlreadyExists": "A voice room with this name already exists.",
   "@voiceRoomNameAlreadyExists": {
     "description": "Validation error in the Voice room form when another room in the forum has the trimmed name."
@@ -19708,10 +19413,6 @@
   "gamificationRefresh": "Refresh",
   "@gamificationRefresh": {
     "description": "Gamification: Refresh"
-  },
-  "gamificationMore": "Load more",
-  "@gamificationMore": {
-    "description": "Gamification: Load more"
   },
   "gamificationRank": "Rank",
   "@gamificationRank": {
@@ -20077,14 +19778,6 @@
   "@gamificationChatMessageCreated": {
     "description": "Gamification: Chat messages created"
   },
-  "gamificationStarted": "Contest from",
-  "@gamificationStarted": {
-    "description": "Gamification: Contest from"
-  },
-  "gamificationEnded": "Contest through",
-  "@gamificationEnded": {
-    "description": "Gamification: Contest through"
-  },
   "gamificationScopeHelp": "Visibility and ranking groups are independent. Empty visibility permits all members who can access the forum.",
   "@gamificationScopeHelp": {
     "description": "Gamification: Visibility and ranking groups are independent. Empty visibility permits all members who can access the forum."
@@ -20132,10 +19825,6 @@
   "gamificationCategoryScopeHelp": "Category-scoped boards exclude visits, reading, invitations, flags and chat activity.",
   "@gamificationCategoryScopeHelp": {
     "description": "Scoring category scope explanation"
-  },
-  "gamificationCreator": "Creator",
-  "@gamificationCreator": {
-    "description": "Gamification: Creator"
   },
   "gamificationView": "View leaderboard",
   "@gamificationView": {
@@ -20281,10 +19970,6 @@
       }
     }
   },
-  "cakedayLoadMore": "Load more members",
-  "@cakedayLoadMore": {
-    "description": "Cakeday plugin member celebrations."
-  },
   "policyTitle": "Policy",
   "@policyTitle": {
     "description": "Policy plugin. Policy"
@@ -20308,10 +19993,6 @@
   "policyNoPossibleUsers": "This policy has no possible users",
   "@policyNoPossibleUsers": {
     "description": "Policy plugin. This policy has no possible users"
-  },
-  "policyParticipantsPrivate": "Participant status is private to administrators.",
-  "@policyParticipantsPrivate": {
-    "description": "Policy plugin. Participant status is private to administrators."
   },
   "policyCheckStatus": "Check status",
   "@policyCheckStatus": {
@@ -20567,7 +20248,6 @@
   "postVotingCommentLimit": "This post has reached its comment limit.",
   "postVotingCreateTopic": "Create post voting topic",
   "postVotingCreationToggle": "Post voting topic",
-  "postVotingCategoryRequired": "This category requires Post Voting topics.",
   "postVotingCategorySettings": "Post Voting category settings",
   "postVotingCategoryDefault": "New topics default to Post Voting",
   "postVotingCategoryOnly": "New topics can only be Post Voting topics",
@@ -20581,9 +20261,6 @@
   "postVotingSignInToVote": "Sign in to vote",
   "postVotingNoVoters": "No votes yet.",
   "postVotingDeletedUser": "(user deleted)",
-  "postVotingNoMoreComments": "All comments are shown.",
-  "postVotingVoteFailed": "Could not update your vote.",
-  "postVotingCommentFailed": "Could not update this comment.",
   "postVotingAnswerCount": "{count, plural, =1{1 Answer} other{{count} Answers}}",
   "@postVotingAnswerCount": {
     "placeholders": {
@@ -20698,9 +20375,6 @@
   "@postVotingCreationToggle": {
     "description": "Post Voting plugin interface text."
   },
-  "@postVotingCategoryRequired": {
-    "description": "Post Voting plugin interface text."
-  },
   "@postVotingCategorySettings": {
     "description": "Post Voting plugin interface text."
   },
@@ -20740,15 +20414,6 @@
   "@postVotingDeletedUser": {
     "description": "Post Voting plugin interface text."
   },
-  "@postVotingNoMoreComments": {
-    "description": "Post Voting plugin interface text."
-  },
-  "@postVotingVoteFailed": {
-    "description": "Post Voting plugin interface text."
-  },
-  "@postVotingCommentFailed": {
-    "description": "Post Voting plugin interface text."
-  },
   "postVotingStaffWarning": "Staff warning",
   "@postVotingStaffWarning": {
     "description": "Post Voting comment flag option."
@@ -20764,10 +20429,6 @@
   "postVotingFlagMessage": "Message",
   "@postVotingFlagMessage": {
     "description": "Post Voting comment flag option."
-  },
-  "postVotingLoadEarlier": "Load earlier answers",
-  "@postVotingLoadEarlier": {
-    "description": "Load earlier server-ordered answers around a deep-linked post."
   },
   "postVotingReviewComment": "Review comment on the forum",
   "@postVotingReviewComment": {
@@ -20787,15 +20448,6 @@
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "userNotesAbout": "About @{username}",
-  "@userNotesAbout": {
-    "description": "User Notes plugin text.",
-    "placeholders": {
-      "username": {
-        "type": "String"
       }
     }
   },
@@ -20860,10 +20512,6 @@
   "@userNotesUncertain": {
     "description": "User Notes plugin text."
   },
-  "userNotesRefresh": "Refresh notes",
-  "@userNotesRefresh": {
-    "description": "User Notes plugin text."
-  },
   "userNotesBlank": "Enter a note before saving.",
   "@userNotesBlank": {
     "description": "User Notes plugin text."
@@ -20882,10 +20530,6 @@
   },
   "userNotesOnWeb": "View notes on the website",
   "@userNotesOnWeb": {
-    "description": "User Notes plugin text."
-  },
-  "userNotesRetry": "Retry",
-  "@userNotesRetry": {
     "description": "User Notes plugin text."
   },
   "userNotesCancel": "Cancel",

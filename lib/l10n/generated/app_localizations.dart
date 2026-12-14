@@ -352,12 +352,6 @@ abstract class AppLocalizations {
   /// **'Expand post'**
   String get nestedRepliesExpandPost;
 
-  /// Nested replies plugin. Load more replies
-  ///
-  /// In en, this message translates to:
-  /// **'Load more replies'**
-  String get nestedRepliesLoadMore;
-
   /// Nested replies plugin. New replies
   ///
   /// In en, this message translates to:
@@ -405,12 +399,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Oldest'**
   String get nestedRepliesSortOld;
-
-  /// Nested replies plugin. View full topic
-  ///
-  /// In en, this message translates to:
-  /// **'View full topic'**
-  String get nestedRepliesFullTopic;
 
   /// Nested replies plugin. No replies yet.
   ///
@@ -1833,12 +1821,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Diagram image is too large.'**
   String get diagramImageIsTooLarge;
-
-  /// English UI message used by ui/components/d_mermaid.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Invalid Mermaid syntax.'**
-  String get invalidMermaidSyntax;
 
   /// English UI message used by ui/components/d_mermaid.dart. Keep placeholders intact.
   ///
@@ -3624,12 +3606,6 @@ abstract class AppLocalizations {
   /// English UI message used by plugins/chat/chat_browse_navigation.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'Browse chat'**
-  String get browseChat;
-
-  /// English UI message used by plugins/chat/chat_browse_navigation.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Chats'**
   String get chats;
 
@@ -3788,12 +3764,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice rooms'**
   String get voiceRooms;
-
-  /// English UI message used by plugins/chat/chat_inbox.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Conversation type'**
-  String get conversationType;
 
   /// English UI message used by plugins/chat/chat_inbox.dart. Keep placeholders intact.
   ///
@@ -4010,12 +3980,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear search'**
   String get clearSearch;
-
-  /// English UI message used by plugins/chat/chat_search_view.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Sort search results'**
-  String get sortSearchResults;
 
   /// English UI message used by plugins/chat/chat_search_view.dart. Keep placeholders intact.
   ///
@@ -4536,12 +4500,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No members found.'**
   String get noMembersFound;
-
-  /// English UI message used by plugins/discourse_placeholder/placeholder_store.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Invalid placeholder store'**
-  String get invalidPlaceholderStore;
 
   /// English UI message used by plugins/discourse_placeholder/discourse_placeholder_plugin.dart. Keep placeholders intact.
   ///
@@ -5154,12 +5112,6 @@ abstract class AppLocalizations {
   /// English UI message used by plugins/local_dates/local_date_composer_sheet.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'Choose {label} time'**
-  String chooseTime(String label);
-
-  /// English UI message used by plugins/local_dates/local_date_composer_sheet.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Include {label} time'**
   String includeTime(String label);
 
@@ -5210,12 +5162,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call transcript draft'**
   String get callTranscriptDraft;
-
-  /// English UI message used by plugins/voice/voice_controller.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Voice operation {operation} failed ({errorType}).'**
-  String voiceOperationFailed(String operation, String errorType);
 
   /// English UI message used by plugins/voice/voice_controller.dart. Keep placeholders intact.
   ///
@@ -5474,24 +5420,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sending invitation'**
   String get sendingInvitation;
-
-  /// English UI message used by plugins/voice/voice_report_exporter.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Recent records only. Use Share/Save for the full report.'**
-  String get recentRecordsOnlyUseShareSaveForTheFullReport;
-
-  /// English UI message used by plugins/voice/voice_report_exporter.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Save report'**
-  String get saveReport;
-
-  /// English UI message used by plugins/voice/voice_report_exporter.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Share report'**
-  String get shareReport;
 
   /// English UI message used by plugins/voice/voice_user_card.dart. Keep placeholders intact.
   ///
@@ -5784,26 +5712,8 @@ abstract class AppLocalizations {
   /// English UI message used by plugins/voice/voice_media.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'Voice media operation {operation} failed.'**
-  String voiceMediaOperationFailed(String operation);
-
-  /// English UI message used by plugins/voice/voice_media.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Missing LiveKit credentials'**
   String get missingLiveKitCredentials;
-
-  /// English UI message used by plugins/voice/voice_media.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Voice media'**
-  String get voiceMedia;
-
-  /// English UI message used by plugins/voice/voice_media.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'during LiveKit {operation}'**
-  String duringLiveKit(String operation);
 
   /// English UI message used by plugins/voice/voice_call_controller_port.dart. Keep placeholders intact.
   ///
@@ -6354,12 +6264,6 @@ abstract class AppLocalizations {
   /// English UI message used by plugins/voice/voice_room_view.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'Load older messages'**
-  String get loadOlderMessages;
-
-  /// English UI message used by plugins/voice/voice_room_view.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Couldn\'\'t load the room\'\'s members.'**
   String get couldnTLoadTheRoomSMembers;
 
@@ -6869,12 +6773,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Everyone'**
   String get everyone;
-
-  /// English UI message used by plugins/assign/assigned_group_view.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Load more assignments'**
-  String get loadMoreAssignments;
 
   /// English UI message used by plugins/assign/assigned_group_view.dart. Keep placeholders intact.
   ///
@@ -9053,12 +8951,6 @@ abstract class AppLocalizations {
   /// English UI message used by shell/topic_inbox_header.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'Topic reminders'**
-  String get topicReminders;
-
-  /// English UI message used by shell/topic_inbox_header.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Remove subcategory'**
   String get removeSubcategory;
 
@@ -11196,12 +11088,6 @@ abstract class AppLocalizations {
   /// English UI message used by shell/choice_menu.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'Dismiss {title}'**
-  String dismissChoicemenu(String title);
-
-  /// English UI message used by shell/choice_menu.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Clear filter'**
   String get clearFilter;
 
@@ -11499,18 +11385,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try different words or remove a condition.'**
   String get tryDifferentWordsOrRemoveACondition;
-
-  /// Search section action when more results are available
-  ///
-  /// In en, this message translates to:
-  /// **'See all'**
-  String get seeAllSearchResults;
-
-  /// English UI message used by shell/global_search_panel.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'View all {sectionScopeLabel} results'**
-  String viewAllResults(String sectionScopeLabel);
 
   /// Empty results in the phone Search sheet, including the filters in the query.
   ///
@@ -11848,12 +11722,6 @@ abstract class AppLocalizations {
   /// English UI message used by shell/cooked_html.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'1px solid {horizontalRuleColor}'**
-  String message1pxSolid(String horizontalRuleColor);
-
-  /// English UI message used by shell/cooked_html.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'link clicked 1 time'**
   String get linkClicked1Time;
 
@@ -11862,12 +11730,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'link clicked {count} times'**
   String linkClickedTimes(String count);
-
-  /// English UI message used by shell/cooked_html.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'header a[href]'**
-  String get headerAHref;
 
   /// English UI message used by shell/topic_header_tags.dart. Keep placeholders intact.
   ///
@@ -11884,18 +11746,6 @@ abstract class AppLocalizations {
   /// English UI message used by shell/topic_header_tags.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'Tags · {tagsLength}'**
-  String tagsTopicheadertags(String tagsLength);
-
-  /// English UI message used by shell/topic_header_tags.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Topic tags'**
-  String get topicTags;
-
-  /// English UI message used by shell/topic_header_tags.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Edit topic tags: {tagsIndexName}'**
   String editTopicTags(String tagsIndexName);
 
@@ -11908,12 +11758,6 @@ abstract class AppLocalizations {
   /// English UI message used by shell/topic_header_tags.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'View and edit all {tagsLength} topic tags'**
-  String viewAndEditAllTopicTags(String tagsLength);
-
-  /// English UI message used by shell/topic_header_tags.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'View all {tagsLength} topic tags'**
   String viewAllTopicTags(String tagsLength);
 
@@ -11922,18 +11766,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add or remove topic tags'**
   String get addOrRemoveTopicTags;
-
-  /// English UI message used by shell/topic_header_tags.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Find a topic tag'**
-  String get findATopicTag;
-
-  /// English UI message used by shell/topic_header_tags.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'No matching tags'**
-  String get noMatchingTagsTopicheadertags;
 
   /// English UI message used by shell/composer_details.dart. Keep placeholders intact.
   ///
@@ -14262,12 +14094,6 @@ abstract class AppLocalizations {
   /// English UI message used by shell/mobile_shell.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'Close navigation'**
-  String get closeNavigation;
-
-  /// English UI message used by shell/mobile_shell.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Open navigation'**
   String get openNavigation;
 
@@ -14282,12 +14108,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reply to this topic'**
   String get replyToThisTopic;
-
-  /// English UI message used by shell/composer_recipients.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Selected'**
-  String get selectedComposerrecipients;
 
   /// English UI message used by shell/composer_recipients.dart. Keep placeholders intact.
   ///
@@ -15993,12 +15813,6 @@ abstract class AppLocalizations {
   /// English UI message used by shell/instance_sidebar.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'New Topic'**
-  String get newTopicInstancesidebar;
-
-  /// English UI message used by shell/instance_sidebar.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Shortcuts'**
   String get shortcutsInstancesidebar;
 
@@ -17090,18 +16904,6 @@ abstract class AppLocalizations {
   /// English UI message used by shell/global_search_api.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'Topics, users and groups could not load.'**
-  String get topicsUsersAndGroupsCouldNotLoad;
-
-  /// English UI message used by shell/global_search_api.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'{scopeLabel} search could not load.'**
-  String searchCouldNotLoadGlobalsearchapi(String scopeLabel);
-
-  /// English UI message used by shell/global_search_api.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Use a shorter category name.'**
   String get useAShorterCategoryName;
 
@@ -17468,12 +17270,6 @@ abstract class AppLocalizations {
   /// English UI message used by shell/users_page.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'No groups found.'**
-  String get noGroupsFound;
-
-  /// English UI message used by shell/users_page.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
   /// **'Directory unavailable'**
   String get directoryUnavailable;
 
@@ -17692,24 +17488,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go to start of {label}'**
   String goToStartOf(String label);
-
-  /// English UI message used by shell/do_not_disturb_dialog.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not open notification preferences.'**
-  String get couldNotOpenNotificationPreferences;
-
-  /// English UI message used by shell/do_not_disturb_dialog.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Pause notifications for…'**
-  String get pauseNotificationsFor;
-
-  /// English UI message used by shell/do_not_disturb_dialog.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Set a notification schedule'**
-  String get setANotificationSchedule;
 
   /// English UI message used by shell/update_sheet.dart. Keep placeholders intact.
   ///
@@ -19821,12 +19599,6 @@ abstract class AppLocalizations {
   /// **'Preferences are not a JSON object.'**
   String get preferencesAreNotAJSONObject;
 
-  /// English UI message used by data/linux_preferences_store.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Unreadable preferences were set aside as {uriPathSegmentsLast}.'**
-  String unreadablePreferencesWereSetAsideAs(String uriPathSegmentsLast);
-
   /// English UI message used by data/site_appearance_loader.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
@@ -19861,18 +19633,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'authenticated redirect crossed origins'**
   String get authenticatedRedirectCrossedOrigins;
-
-  /// English UI message used by data/sidebar_width_store.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not persist the sidebar width.'**
-  String get couldNotPersistTheSidebarWidth;
-
-  /// English UI message used by data/byte_cache.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloaded image could not be decoded.'**
-  String get downloadedImageCouldNotBeDecoded;
 
   /// English UI message used by data/byte_cache.dart. Keep placeholders intact.
   ///
@@ -20008,12 +19768,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **' (retry after {retryAfter})'**
   String retryAfter(String retryAfter);
-
-  /// English UI message used by data/site_tracker.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Message bus poll timed out'**
-  String get messageBusPollTimedOut;
 
   /// English UI message used by data/draft_store.dart. Keep placeholders intact.
   ///
@@ -20277,12 +20031,6 @@ abstract class AppLocalizations {
     String origin,
     String maxQueued,
   );
-
-  /// English UI message used by data/topic_presentation_store.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not save topic view.'**
-  String get couldNotSaveTopicView;
 
   /// English UI message used by ui/components/d_resizable.dart. Keep placeholders intact.
   ///
@@ -20721,12 +20469,6 @@ abstract class AppLocalizations {
     String contextFormatMediumDateUntil,
     String clockTimeLabelContextUntil,
   );
-
-  /// English UI message used by shell/composer_recipients.dart. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'{recipientsLength} recipients'**
-  String recipientsComposerrecipientsValue(String recipientsLength);
 
   /// English UI message used by shell/user_summary.dart. Keep placeholders intact.
   ///
@@ -22550,12 +22292,6 @@ abstract class AppLocalizations {
   /// **'Open chat'**
   String get openChatMenu;
 
-  /// Keyboard navigation guidance in the shared search sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'↑ ↓ Move · Enter Open · Tab Next type · Esc Close'**
-  String get searchNavigationHelp;
-
   /// Heading for search hits in the topic being read.
   ///
   /// In en, this message translates to:
@@ -22711,12 +22447,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit profile'**
   String get userCardEditProfileAction;
-
-  /// No description provided for @userCardMoreBadges.
-  ///
-  /// In en, this message translates to:
-  /// **'+{count} more'**
-  String userCardMoreBadges(int count);
 
   /// Accessibility label for a badge that counts a profile's unlisted badges
   ///
@@ -23042,12 +22772,6 @@ abstract class AppLocalizations {
   /// **'Name'**
   String get dashboardName;
 
-  /// Staff dashboard. Count
-  ///
-  /// In en, this message translates to:
-  /// **'Count'**
-  String get dashboardCount;
-
   /// Staff dashboard. Share
   ///
   /// In en, this message translates to:
@@ -23173,12 +22897,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dismiss notice'**
   String get dashboardDismiss;
-
-  /// Staff dashboard. Time to first response
-  ///
-  /// In en, this message translates to:
-  /// **'Time to first response'**
-  String get dashboardFirstResponse;
 
   /// Staff dashboard. Selected pageviews
   ///
@@ -23420,18 +23138,6 @@ abstract class AppLocalizations {
   /// **'Attach created topic'**
   String get boardsAttachTopic;
 
-  /// Native Boards plugin interface.
-  ///
-  /// In en, this message translates to:
-  /// **'The topic was created. Attach it to this card to finish conversion.'**
-  String get boardsPromotionPending;
-
-  /// Native Boards directory interface.
-  ///
-  /// In en, this message translates to:
-  /// **'Create and manage boards with columns.'**
-  String get boardsDescription;
-
   /// Native Boards directory interface.
   ///
   /// In en, this message translates to:
@@ -23467,30 +23173,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No boards match your filters.'**
   String get boardsNoMatches;
-
-  /// Native Boards directory interface.
-  ///
-  /// In en, this message translates to:
-  /// **'Simple'**
-  String get boardsSimple;
-
-  /// Native Boards directory interface.
-  ///
-  /// In en, this message translates to:
-  /// **'Private board'**
-  String get boardsPrivate;
-
-  /// Native Boards directory interface.
-  ///
-  /// In en, this message translates to:
-  /// **'Created by {username}'**
-  String boardsCreatedBy(String username);
-
-  /// Native Boards directory interface.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 column} other{{count} columns}}'**
-  String boardsColumnCount(int count);
 
   /// Native Boards reader interface.
   ///
@@ -23834,18 +23516,6 @@ abstract class AppLocalizations {
   /// **'New voice room'**
   String get newVoiceRoom;
 
-  /// Complete count shown on the Channels navigation card in the Chat inbox. The number is already formatted for the locale.
-  ///
-  /// In en, this message translates to:
-  /// **'{number} joined'**
-  String chatJoinedChannelCount(String number);
-
-  /// Thread navigation card count when more server pages remain. The plus means that the total may exceed the displayed lower bound. Keep the complete message translatable, including when the displayed number is one. The number is already formatted for the locale.
-  ///
-  /// In en, this message translates to:
-  /// **'{number}+ threads'**
-  String chatThreadCountLowerBound(String number);
-
   /// Validation error in the Voice room form when another room in the forum has the trimmed name.
   ///
   /// In en, this message translates to:
@@ -24013,12 +23683,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh'**
   String get gamificationRefresh;
-
-  /// Gamification: Load more
-  ///
-  /// In en, this message translates to:
-  /// **'Load more'**
-  String get gamificationMore;
 
   /// Gamification: Rank
   ///
@@ -24566,18 +24230,6 @@ abstract class AppLocalizations {
   /// **'Chat messages created'**
   String get gamificationChatMessageCreated;
 
-  /// Gamification: Contest from
-  ///
-  /// In en, this message translates to:
-  /// **'Contest from'**
-  String get gamificationStarted;
-
-  /// Gamification: Contest through
-  ///
-  /// In en, this message translates to:
-  /// **'Contest through'**
-  String get gamificationEnded;
-
   /// Gamification: Visibility and ranking groups are independent. Empty visibility permits all members who can access the forum.
   ///
   /// In en, this message translates to:
@@ -24625,12 +24277,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Category-scoped boards exclude visits, reading, invitations, flags and chat activity.'**
   String get gamificationCategoryScopeHelp;
-
-  /// Gamification: Creator
-  ///
-  /// In en, this message translates to:
-  /// **'Creator'**
-  String get gamificationCreator;
 
   /// Gamification: View leaderboard
   ///
@@ -24836,12 +24482,6 @@ abstract class AppLocalizations {
   /// **'{start} to {end}'**
   String cakedayRange(String start, String end);
 
-  /// Cakeday plugin member celebrations.
-  ///
-  /// In en, this message translates to:
-  /// **'Load more members'**
-  String get cakedayLoadMore;
-
   /// Policy plugin. Policy
   ///
   /// In en, this message translates to:
@@ -24877,12 +24517,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This policy has no possible users'**
   String get policyNoPossibleUsers;
-
-  /// Policy plugin. Participant status is private to administrators.
-  ///
-  /// In en, this message translates to:
-  /// **'Participant status is private to administrators.'**
-  String get policyParticipantsPrivate;
 
   /// Policy plugin. Check status
   ///
@@ -25319,12 +24953,6 @@ abstract class AppLocalizations {
   /// Post Voting plugin interface text.
   ///
   /// In en, this message translates to:
-  /// **'This category requires Post Voting topics.'**
-  String get postVotingCategoryRequired;
-
-  /// Post Voting plugin interface text.
-  ///
-  /// In en, this message translates to:
   /// **'Post Voting category settings'**
   String get postVotingCategorySettings;
 
@@ -25403,24 +25031,6 @@ abstract class AppLocalizations {
   /// Post Voting plugin interface text.
   ///
   /// In en, this message translates to:
-  /// **'All comments are shown.'**
-  String get postVotingNoMoreComments;
-
-  /// Post Voting plugin interface text.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not update your vote.'**
-  String get postVotingVoteFailed;
-
-  /// Post Voting plugin interface text.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not update this comment.'**
-  String get postVotingCommentFailed;
-
-  /// Post Voting plugin interface text.
-  ///
-  /// In en, this message translates to:
   /// **'{count, plural, =1{1 Answer} other{{count} Answers}}'**
   String postVotingAnswerCount(int count);
 
@@ -25478,12 +25088,6 @@ abstract class AppLocalizations {
   /// **'Message'**
   String get postVotingFlagMessage;
 
-  /// Load earlier server-ordered answers around a deep-linked post.
-  ///
-  /// In en, this message translates to:
-  /// **'Load earlier answers'**
-  String get postVotingLoadEarlier;
-
   /// Opens the server review queue for a flagged Post Voting comment.
   ///
   /// In en, this message translates to:
@@ -25507,12 +25111,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'User notes ({count})'**
   String userNotesCount(int count);
-
-  /// User Notes plugin text.
-  ///
-  /// In en, this message translates to:
-  /// **'About @{username}'**
-  String userNotesAbout(String username);
 
   /// User Notes plugin text.
   ///
@@ -25601,12 +25199,6 @@ abstract class AppLocalizations {
   /// User Notes plugin text.
   ///
   /// In en, this message translates to:
-  /// **'Refresh notes'**
-  String get userNotesRefresh;
-
-  /// User Notes plugin text.
-  ///
-  /// In en, this message translates to:
   /// **'Enter a note before saving.'**
   String get userNotesBlank;
 
@@ -25633,12 +25225,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View notes on the website'**
   String get userNotesOnWeb;
-
-  /// User Notes plugin text.
-  ///
-  /// In en, this message translates to:
-  /// **'Retry'**
-  String get userNotesRetry;
 
   /// User Notes plugin text.
   ///
