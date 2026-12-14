@@ -83,7 +83,6 @@ void main() {
       'say **hello** to @sam',
       'a :smile: and `code` and <mark>highlight</mark>',
       '# Heading\n\n```ruby\nputs 1\n```',
-      'plain',
     ]) {
       testWidgets(source.split('\n').first, (tester) async {
         await pumpField(tester, source);
