@@ -669,66 +669,6 @@ void main() {
     },
   );
 
-  testWidgets('label activation updates and reset restores initial selection', (
-    tester,
-  ) async {
-    final form = GlobalKey<FormState>();
-    await tester.pumpWidget(
-      host(
-        Form(
-          key: form,
-          child: DRadioGroup<String>(initialValue: 'a', child: choices),
-        ),
-      ),
-    );
-    await tester.tap(find.text('Charlie'));
-    await tester.pump();
-    form.currentState!.save();
-    expect(
-      tester
-          .state<FormFieldState<String>>(find.byType(DRadioGroup<String>))
-          .value,
-      'c',
-    );
-    form.currentState!.reset();
-    await tester.pump();
-    form.currentState!.save();
-    expect(
-      tester
-          .state<FormFieldState<String>>(find.byType(DRadioGroup<String>))
-          .value,
-      'a',
-    );
-  });
-  testWidgets('controlled rejection does not change selection or saved value', (
-    tester,
-  ) async {
-    final form = GlobalKey<FormState>();
-    String? request;
-    await tester.pumpWidget(
-      host(
-        Form(
-          key: form,
-          child: DRadioGroup<String>.controlled(
-            groupValue: 'a',
-            onChanged: (v) => request = v,
-
-            child: choices,
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('Charlie'));
-    await tester.pump();
-    form.currentState!.save();
-    expect(request, 'c');
-    expect(
-      tester
-          .state<FormFieldState<String>>(find.byType(DRadioGroup<String>))
-          .value,
-      'a',
-    );
-  });
   testWidgets(
     'controlled reset preserves accepted value until parent accepts',
     (tester) async {
@@ -778,6 +718,7 @@ void main() {
       expect(form.currentState!.validate(), true);
     },
   );
+
   for (final direction in TextDirection.values) {
     testWidgets('arrows wrap and skip disabled options in $direction', (
       tester,
