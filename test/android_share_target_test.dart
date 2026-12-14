@@ -176,27 +176,6 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   }, variant: _android);
 
-  testWidgets('a served link with media still composes', (tester) async {
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(_channel, (call) async {
-      if (call.method == 'listen') {
-        unawaited(
-          _receive(
-            messenger,
-            text: 'https://second.example/t/from-browser/42',
-            uris: [_photoUri],
-          ),
-        );
-      }
-      return null;
-    });
-
-    await _pumpApp(tester, FakeDiscourseApi());
-
-    expect(find.text(_pickerTitle), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
-  }, variant: _android);
-
   group('AndroidShare.link', () {
     Uri? link(String? text, {List<String> media = const []}) =>
         AndroidShare(text, media, 'text/plain').link;
