@@ -1093,7 +1093,6 @@ final class ComposerDraftCoordinator {
           );
 
           var clearLocal = false;
-          final committedSequence = sequence;
           lease.commit(() {
             if (sequence != null) {
               _commitSequence(target, sequence);
@@ -1111,7 +1110,7 @@ final class ComposerDraftCoordinator {
               _writeCachedDraft(
                 target,
                 save.draft,
-                committedSequence ?? requestSequence,
+                sequence ?? requestSequence,
               );
             }
             if (!ownsLatestGeneration()) return;
@@ -1129,7 +1128,7 @@ final class ComposerDraftCoordinator {
             );
           }
 
-          return committedSequence;
+          return sequence;
         } on WriteException catch (error) {
           if (error.failure == WriteFailure.conflict &&
               lease.isCurrent &&

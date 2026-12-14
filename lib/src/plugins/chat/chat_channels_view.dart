@@ -100,8 +100,8 @@ class ChatChannelsView extends StatelessWidget {
                 constraints: BoxConstraints(
                   minHeight: MediaQuery.textScalerOf(context).scale(36),
                 ),
-                child: LayoutBuilder(
-                  builder: (context, _) {
+                child: Builder(
+                  builder: (context) {
                     final heading = Row(
                       children: [
                         Flexible(

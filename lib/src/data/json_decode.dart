@@ -16,13 +16,11 @@ Future<Object?> decodeJsonResponse(
     return Future<Object?>.sync(() => jsonDecode(source));
   }
   return compute<String, Object?>(
-    _decodeJson,
+    jsonDecode,
     source,
     debugLabel: 'Discourse JSON decode',
   );
 }
-
-Object? _decodeJson(String source) => jsonDecode(source);
 
 Future<Object?> decodeJsonHttpResponse(
   http.Response response, {

@@ -21,9 +21,7 @@ const _tags = [
   TopicTag(id: 2, name: 'mobile'),
   TopicTag(id: 3, name: 'bug'),
 ];
-const _kept = [_tagsFirst, _tagsLast];
-const _tagsFirst = TopicTag(id: 1, name: 'design');
-const _tagsLast = TopicTag(id: 3, name: 'bug');
+const _kept = [TopicTag(id: 1, name: 'design'), TopicTag(id: 3, name: 'bug')];
 const _category = TopicCategory(
   id: 7,
   name: 'Support',

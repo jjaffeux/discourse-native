@@ -62,8 +62,8 @@ final class DiscourseReportApi implements ReportApi {
         },
       ).toString(),
     );
-    final payload = <String, dynamic>{'data': jsonObject(response['report'])};
-    final data = jsonObject(payload['data']);
+    final data = jsonObject(response['report']);
+    final payload = <String, dynamic>{'data': data};
     final filtersNeedSite = jsonObjects(data['available_filters']).any(
       (filter) => const {
         'category',

@@ -59,7 +59,7 @@ final class _ShellSiteLiveComposition implements SiteLiveComposition {
   ) {
     switch (kind) {
       case SiteLiveMessage.notifications:
-        _shell._acceptLiveNotificationState(siteUrl, data, lease);
+        _shell._notificationFeeds.acceptLiveState(siteUrl, data, lease);
       case SiteLiveMessage.reviewableCounts:
         _shell.accountActivity.applyReviewableCounts(siteUrl, data);
       case SiteLiveMessage.userStatus:

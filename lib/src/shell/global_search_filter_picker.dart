@@ -241,8 +241,7 @@ class _GlobalSearchFilterPickerState extends State<_GlobalSearchFilterPicker> {
     final filters = widget.controller.availableFilters;
     final groups = <String, List<GlobalSearchFilter>>{};
     for (final filter in filters) {
-      final group = filter.group;
-      groups.putIfAbsent(group, () => []).add(filter);
+      groups.putIfAbsent(filter.group, () => []).add(filter);
     }
     return DCommand<String>(
       semanticLabel: context.l10n.searchFilters,
@@ -570,7 +569,6 @@ class _GlobalSearchConditionEditorState
   }
 
   Widget _operatorPicker() {
-    String label(GlobalSearchFilterOperator op) => op.label;
     return DSelect<String>.controlled(
       key: const ValueKey('global-search-filter-operator'),
       value: _operator,
@@ -585,8 +583,8 @@ class _GlobalSearchConditionEditorState
         for (final op in widget.filter.operators)
           DSelectItem(
             value: op.value,
-            textValue: label(op),
-            child: Text(label(op)),
+            textValue: op.label,
+            child: Text(op.label),
           ),
       ],
     );

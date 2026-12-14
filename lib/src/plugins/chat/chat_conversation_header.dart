@@ -196,9 +196,7 @@ class ChatConversationHeader extends StatelessWidget {
     );
   }
 
-  String _dayLabel(DateTime date, DateTime now) {
-    final local = date;
-    final today = now;
+  String _dayLabel(DateTime local, DateTime today) {
     final day = DateTime(local.year, local.month, local.day);
     if (day == DateTime(today.year, today.month, today.day)) return 'today';
     if (day == DateTime(today.year, today.month, today.day - 1)) {

@@ -49,13 +49,15 @@ String postShareUrl({
   String? slug,
   String? username,
 }) {
-  final url = postCanonicalUrl(
-    siteUrl: siteUrl,
-    topicId: topicId,
-    postNumber: postNumber,
-    slug: slug,
+  return config.shareUrl(
+    postCanonicalUrl(
+      siteUrl: siteUrl,
+      topicId: topicId,
+      postNumber: postNumber,
+      slug: slug,
+    ),
+    username: username,
   );
-  return config.shareUrl(url, username: username);
 }
 
 String topicContinuationMarkdown({required String title, required String url}) {

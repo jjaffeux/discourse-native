@@ -130,9 +130,8 @@ final class DiscourseDashboardApi implements DashboardApi {
       'items': items.map((item) => item.toJson()).toList(),
       'filters': range.query,
     };
-    final query = transport;
-    final response = query is PluginJsonQueryTransport
-        ? await (query as PluginJsonQueryTransport).pluginQueryJson(
+    final response = transport is PluginJsonQueryTransport
+        ? await (transport as PluginJsonQueryTransport).pluginQueryJson(
             siteUrl: siteUrl,
             path: '/admin/dashboard/reports/bulk.json',
             apiKey: apiKey,

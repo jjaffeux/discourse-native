@@ -3942,18 +3942,14 @@ final class _ComposerSelectionOverlay {
   void _attach() {
     _composer.addListener(sync);
     _composer.text.addListener(sync);
-    _composer.focus.addListener(_editorFocusChanged);
+    _composer.focus.addListener(sync);
     scroll.addListener(sync);
-  }
-
-  void _editorFocusChanged() {
-    sync();
   }
 
   void _detach() {
     _composer.removeListener(sync);
     _composer.text.removeListener(sync);
-    _composer.focus.removeListener(_editorFocusChanged);
+    _composer.focus.removeListener(sync);
     scroll.removeListener(sync);
   }
 
@@ -4135,10 +4131,7 @@ class _ComposerPasteAction extends Action<PasteTextIntent> {
   final Future<bool> Function() _paste;
 
   @override
-  Object? invoke(PasteTextIntent intent) {
-    final fallback = callingAction;
-    return _invoke(intent, fallback);
-  }
+  Object? invoke(PasteTextIntent intent) => _invoke(intent, callingAction);
 
   Future<Object?> _invoke(
     PasteTextIntent intent,

@@ -163,12 +163,8 @@ class ImageGridData {
           _nonEmpty(img?.attributes['alt']) ??
           _nonEmpty(img?.attributes['title']),
       declared: declared,
-      intrinsic: _parseInformations(informations?.text),
+      intrinsic: parseSafeImageInformationSize(informations?.text),
     );
-  }
-
-  static Size? _parseInformations(String? text) {
-    return parseSafeImageInformationSize(text);
   }
 }
 

@@ -3598,12 +3598,6 @@ class ShellController extends FrameSafeNotifier
     _topicChannels.watch(siteUrl, tracker, slugsByTopic);
   }
 
-  void _acceptLiveNotificationState(
-    String siteUrl,
-    Object? data,
-    SiteLease lease,
-  ) => _notificationFeeds.acceptLiveState(siteUrl, data, lease);
-
   bool supportsComposerColors(String siteUrl) =>
       _siteCapabilities.hasServerPlugin(siteUrl, 'discourse-bbcode-color');
 
@@ -6850,21 +6844,11 @@ class ShellController extends FrameSafeNotifier
   bool canMoveTopicPostsToNewMessage(TopicPostMoveTarget target) =>
       currentUserFor(target.siteUrl)?.admin == true;
 
-  PostMutationOutcome? _topicPostMoveBlock(
-    TopicPostMoveTarget target, {
-    List<int>? postIds,
-    bool newTopic = false,
-  }) => _postMutationPolicy.moveBlock(
-    target,
-    postIds: postIds,
-    newTopic: newTopic,
-  );
-
   String? _topicPostMoveRefusal(
     TopicPostMoveTarget target, {
     List<int>? postIds,
     bool newTopic = false,
-  }) => switch (_topicPostMoveBlock(
+  }) => switch (_postMutationPolicy.moveBlock(
     target,
     postIds: postIds,
     newTopic: newTopic,
@@ -7050,11 +7034,8 @@ class ShellController extends FrameSafeNotifier
 
   bool canPermanentlyDeletePost(Post post) {
     final topic = currentTopic;
-    return topic != null && _canPermanentlyDeletePost(topic, post);
+    return topic != null && _topicActions.canPermanentlyDeletePost(topic, post);
   }
-
-  bool _canPermanentlyDeletePost(TopicDetail topic, Post post) =>
-      _topicActions.canPermanentlyDeletePost(topic, post);
 
   PostPermanentDeleteTarget capturePostPermanentDeleteTarget({
     required String siteUrl,

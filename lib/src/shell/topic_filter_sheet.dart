@@ -857,8 +857,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                     selection.date == null) {
                   return;
                 }
-                final value = selection.date!;
-                _setTokenDraft('${option!.name}$value');
+                _setTokenDraft('${option!.name}${selection.date!}');
                 _commitTokenDraft();
                 _focus.requestFocus();
                 unawaited(filter.openSuggestions());

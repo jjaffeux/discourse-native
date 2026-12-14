@@ -128,7 +128,6 @@ class _EventCardState extends State<EventCard> {
                 if (status == 'going' && event.recurring)
                   Builder(
                     builder: (menuContext) {
-                      void onSelect(VoidCallback callback) => callback();
                       return Semantics(
                         container: true,
                         explicitChildNodes: true,
@@ -146,9 +145,8 @@ class _EventCardState extends State<EventCard> {
                                     selected == 'going' &&
                                     event.watching?.recurring == false,
                                 closeOnSelect: true,
-                                onChanged: (_) => onSelect(
-                                  () => _openingRespond?.call(status, false),
-                                ),
+                                onChanged: (_) =>
+                                    _openingRespond?.call(status, false),
                                 child: Text(context.l10n.thisOccurrenceOnly),
                               ),
                               DDropdownMenuCheckboxItem(
@@ -156,9 +154,8 @@ class _EventCardState extends State<EventCard> {
                                     selected == 'going' &&
                                     event.watching?.recurring == true,
                                 closeOnSelect: true,
-                                onChanged: (_) => onSelect(
-                                  () => _openingRespond?.call(status, true),
-                                ),
+                                onChanged: (_) =>
+                                    _openingRespond?.call(status, true),
                                 child: Text(context.l10n.everyOccurrence),
                               ),
                             ],

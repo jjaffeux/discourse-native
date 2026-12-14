@@ -1238,10 +1238,6 @@ class _TopicViewState extends State<TopicView>
     });
   }
 
-  void _registerPostContext(int postId, BuildContext context) {
-    _reader.attachPost(postId, context);
-  }
-
   void _unregisterPostContext(
     int postId,
     BuildContext context,
@@ -1956,7 +1952,7 @@ class _TopicViewState extends State<TopicView>
               controller.expandPostGap(anchorPostId: postId, before: true),
           expandGapAfter: () =>
               controller.expandPostGap(anchorPostId: postId, before: false),
-          onAttach: _registerPostContext,
+          onAttach: _reader.attachPost,
           onDetach: _unregisterPostContext,
           onBodyComplete: _scheduleLook,
           bodyStaging: _bodyStaging(context, postId),

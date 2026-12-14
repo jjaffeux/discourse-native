@@ -163,9 +163,7 @@ class AssignedGroupPresentationView extends StatelessWidget {
   final ValueChanged<Topic> onOpenTopic;
 
   @override
-  Widget build(BuildContext context) => _build(context);
-
-  Widget _build(BuildContext context) => DPageSurface.headed(
+  Widget build(BuildContext context) => DPageSurface.headed(
     identity: (siteUrl, state.groupName),
     title: Text(context.l10n.topics),
     controls: Row(

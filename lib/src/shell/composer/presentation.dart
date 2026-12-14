@@ -746,8 +746,7 @@ class _ComposerDockState extends State<ComposerDock> {
             ),
           );
         }
-        final minimized = entry.minimized;
-        if (minimized) {
+        if (entry.minimized) {
           final height = DButton.resumeHeight(context);
           final width = mobile
               ? constraints.maxWidth - 12
@@ -806,7 +805,7 @@ class _ComposerDockState extends State<ComposerDock> {
               },
             );
           }
-          final content = Column(
+          return Column(
             children: [
               Expanded(child: readerViewport()),
               Padding(
@@ -826,7 +825,6 @@ class _ComposerDockState extends State<ComposerDock> {
               ),
             ],
           );
-          return content;
         }
         if (mobile || placement == ComposerPlacement.fullScreen) {
           return Stack(

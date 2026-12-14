@@ -761,11 +761,8 @@ final class VoiceController extends ChangeNotifier {
 
   Future<void> setDeafened(bool deafened) {
     _userActed();
-    return _setDeafened(deafened);
+    return _calls.current?._setDeafened(deafened) ?? Future<void>.value();
   }
-
-  Future<void> _setDeafened(bool deafened) =>
-      _calls.current?._setDeafened(deafened) ?? Future<void>.value();
 
   Future<void> setCameraEnabled(bool enabled, {String? deviceId}) {
     _userActed();
@@ -845,9 +842,8 @@ final class VoiceController extends ChangeNotifier {
         session.isActive &&
         identical(session._call?.media, media);
 
-    await (() async {
-      await _runHandled(() => _preferences.writeDevice(preference, deviceId));
-      if (media == null || !isCurrent()) return;
+    await _runHandled(() => _preferences.writeDevice(preference, deviceId));
+    if (media != null && isCurrent()) {
       await _devicePreferences.audioOperations.run(
         owner: media,
         key: preference,
@@ -855,7 +851,7 @@ final class VoiceController extends ChangeNotifier {
           if (isCurrent()) await selectDevice(media);
         },
       );
-    })();
+    }
     if (_disposed) return;
     notifyListeners();
   }
@@ -894,18 +890,14 @@ final class VoiceController extends ChangeNotifier {
       return;
     }
     notifyListeners();
-
-    await (() async {
-      if (deviceId != null) {
-        await _runHandled(
-          () =>
-              _preferences.writeDevice(VoiceDevicePreference.camera, deviceId),
-        );
-      }
-      if (!_disposed && _devicePreferences.camera.isCurrent(selection)) {
-        _calls.current?._restorePreferredCamera();
-      }
-    })();
+    if (deviceId != null) {
+      await _runHandled(
+        () => _preferences.writeDevice(VoiceDevicePreference.camera, deviceId),
+      );
+    }
+    if (!_disposed && _devicePreferences.camera.isCurrent(selection)) {
+      _calls.current?._restorePreferredCamera();
+    }
     if (!_disposed) notifyListeners();
   }
 
@@ -1034,11 +1026,8 @@ final class VoiceController extends ChangeNotifier {
 
   Future<void> setScreenSharing(bool enabled) {
     _userActed();
-    return _setScreenSharing(enabled);
+    return _calls.current?._setScreenSharing(enabled) ?? Future<void>.value();
   }
-
-  Future<void> _setScreenSharing(bool enabled) =>
-      _calls.current?._setScreenSharing(enabled) ?? Future<void>.value();
 
   Future<void> leave({bool notifyServer = true}) =>
       _leave(notifyServer: notifyServer);

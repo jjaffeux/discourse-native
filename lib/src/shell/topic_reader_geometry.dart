@@ -144,11 +144,7 @@ final class TopicReaderGeometry implements TopicViewportGeometry {
 
   int? Function(Key) get findChildIndexCallback {
     final mapping = window;
-    return (key) {
-      final child = mapping.childIndexForKey(key);
-
-      return child;
-    };
+    return (key) => mapping.childIndexForKey(key);
   }
 
   int get attachedPostCount => _postContexts.length;

@@ -1663,9 +1663,7 @@ class TopicListRow extends StatelessWidget {
   final TopicRowMatch? match;
 
   @override
-  Widget build(BuildContext context) => _build(context);
-
-  Widget _build(BuildContext context) {
+  Widget build(BuildContext context) {
     final owningForum = forum;
     if (owningForum != null) {
       return _buildRow(context, owningForum.url, owningForum);
@@ -1932,9 +1930,7 @@ class _TopicRowBody extends StatelessWidget {
       hasCategoryLabel || categoryPending || topic.tags.isNotEmpty;
 
   @override
-  Widget build(BuildContext context) => _buildBody(context);
-
-  Widget _buildBody(BuildContext context) => TickerMode(
+  Widget build(BuildContext context) => TickerMode(
     // Keep row animations on a local notifier: disposing a row must not scan
     // and compact the ticker listeners belonging to every other visible row.
     enabled: true,

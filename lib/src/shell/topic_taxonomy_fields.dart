@@ -372,7 +372,7 @@ class TopicTagsValue extends StatelessWidget {
     final pills = [for (final tag in tags) pill(tag)];
     final Widget? trailingAction;
     if (saving) {
-      trailingAction = const _TopicTagsSavingIndicator();
+      trailingAction = const _TopicTaxonomySavingIndicator(dimension: 13);
     } else if (onEdit case final onEdit?) {
       trailingAction = _TopicTaxonomyEditButton(
         actionKey: addKey,
@@ -509,14 +509,6 @@ class _EditableEmptyTopicTags extends StatelessWidget {
       label: Text(saving ? context.l10n.saving : context.l10n.addTag),
     ),
   );
-}
-
-class _TopicTagsSavingIndicator extends StatelessWidget {
-  const _TopicTagsSavingIndicator();
-
-  @override
-  Widget build(BuildContext context) =>
-      const _TopicTaxonomySavingIndicator(dimension: 13);
 }
 
 class _TopicTaxonomySavingIndicator extends StatelessWidget {

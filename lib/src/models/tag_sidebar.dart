@@ -39,8 +39,8 @@ SidebarDestination? buildTagDestination(SidebarTag tag, {String? username}) {
   if (tag.pmOnly && (pmUsername?.isEmpty ?? true)) return null;
 
   final feedPath = tag.pmOnly
-      ? _privateMessageTagFeedPath(tag, pmUsername!)
-      : _publicTagFeedPath(tag);
+      ? _privateMessageTagFeedPathFor(tag.name, pmUsername!)
+      : _publicTagFeedPathFor(tag.slug, tag.id);
 
   return SidebarDestination(
     id: _topicTagDestinationId(
@@ -96,10 +96,6 @@ String _topicTagDestinationId({
   return '${privateMessage ? 'pm-tag' : 'tag'}-$id';
 }
 
-String _publicTagFeedPath(SidebarTag tag) {
-  return _publicTagFeedPathFor(tag.slug, tag.id);
-}
-
 String _publicTagFeedPathFor(String rawSlug, int? id) {
   final slug = _decodedPathSegment(rawSlug);
   final uri = Uri(
@@ -109,10 +105,6 @@ String _publicTagFeedPathFor(String rawSlug, int? id) {
     ],
   );
   return '/${uri.toString()}';
-}
-
-String _privateMessageTagFeedPath(SidebarTag tag, String username) {
-  return _privateMessageTagFeedPathFor(tag.name, username);
 }
 
 String _privateMessageTagFeedPathFor(String name, String username) {

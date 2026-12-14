@@ -1177,14 +1177,7 @@ class _PostActionsMenu extends StatelessWidget {
               container: true,
               explicitChildNodes: true,
               child: DDropdownMenu(
-                onOpenChange: (open, reason) {
-                  if (open) {
-                    onOverflowChanged(true);
-                  }
-                  if (!open) {
-                    onOverflowChanged(false);
-                  }
-                },
+                onOpenChange: (open, reason) => onOverflowChanged(open),
                 content: DDropdownMenuContent(
                   semanticLabel: context.l10n.actions,
                   width: 300,
@@ -1404,11 +1397,11 @@ class PostMoreActionsButton extends StatelessWidget {
         mobileSheetVariant: DSheetVariant.adaptiveMenu,
         onOpenChange: (open, reason) {
           if (open) {
-            (() => WidgetsBinding.instance.addPostFrameCallback((_) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
               if (context.mounted && scope.menu.isOpen) {
                 scope.firstFocus.requestFocus();
               }
-            }))();
+            });
           }
         },
         content: DDropdownMenuContent(
