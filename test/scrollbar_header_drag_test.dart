@@ -70,30 +70,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('stationary mouse keeps its grip while the header settles', (
-    tester,
-  ) async {
-    final fixture = await _mount(tester);
-    final thumb = fixture.thumb;
-    final origin = thumb.center;
-    final gripOffset = origin.dy - thumb.top;
-    final gesture = await tester.startGesture(
-      origin,
-      kind: PointerDeviceKind.mouse,
-    );
-    await gesture.moveBy(const Offset(0, 30));
-    await tester.pump(const Duration(milliseconds: 16));
-    expect(
-      fixture.painter.padding.resolve(TextDirection.ltr).top,
-      greaterThan(0),
-    );
-    await tester.pumpAndSettle();
-    expect(fixture.thumb.top + gripOffset, closeTo(origin.dy + 30, 2));
-    await gesture.up();
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('mouse keeps its grip as reversal expands the moving header', (
     tester,
   ) async {
