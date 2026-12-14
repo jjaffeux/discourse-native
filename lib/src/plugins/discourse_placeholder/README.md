@@ -64,10 +64,7 @@ along with cooked-renderer and plugin manifest/boundary suites.
 `PLACEHOLDER_RENDER_DIR=/absolute/path` enables light and dark/RTL/large-text
 image exports from the responsive widget test for visual inspection.
 
-`tool/placeholder_review_main.dart` provides a native review fixture using the
-production plugin and a temporary private store. Its controls exercise light
-and dark palettes, a 320 px column, 200% text, RTL, and post remounting. The
-macOS review verified typing, select changes, live prose/code/link updates,
+A macOS review verified typing, select changes, live prose/code/link updates,
 remount restoration, and the narrow/large-text/RTL layouts in both palettes.
 The accent-rail review used the long `HOSTED_SITE_NAME` label from the reported
 form, with rich helper text beneath its input and a separate select field.

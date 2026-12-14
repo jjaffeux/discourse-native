@@ -1,5 +1,5 @@
-// GENERATED CODE - DO NOT MODIFY BY HAND.
-// Run `dart run tool/gen_emoji_aliases.dart` to refresh it.
+// Emoji aliases from dist/aliases.json in discourse/discourse-emojis at
+// 29ebe49dee08fcb921e2530ed7718e3236f802a7.
 
 const Map<String, String> discourseEmojiAliases = {
   '8ball': 'pool_8_ball',
