@@ -370,9 +370,7 @@ class DAvatarFallback extends StatelessWidget {
   }
 }
 
-/// A dot, icon or count for an avatar; the caller positions it. Small
-/// reference badges hide their icon; custom dimensions preserve application
-/// status/flair.
+/// A dot, icon or count for an avatar; the caller positions it.
 class DAvatarBadge extends StatelessWidget {
   const DAvatarBadge({
     super.key,
@@ -381,37 +379,28 @@ class DAvatarBadge extends StatelessWidget {
     this.semanticLabel,
     this.backgroundColor,
     this.foregroundColor,
-    this.dimension,
+    this.dimension = 10,
     this.ringWidth = 2,
   }) : assert(child == null || icon == null);
   final Widget? child;
 
-  /// Decorative icon artwork, including SVGs and custom painters. Sized to 8px
-  /// and hidden at sm unless a custom badge dimension is supplied. Use [child]
-  /// for count text; naming belongs to [semanticLabel].
+  /// Decorative icon artwork, including SVGs and custom painters, sized to
+  /// 8px. Use [child] for count text; naming belongs to [semanticLabel].
   final Widget? icon;
   final String? semanticLabel;
   final Color? backgroundColor;
   final Color? foregroundColor;
-  final double? dimension;
+  final double dimension;
   final double ringWidth;
   @override
   Widget build(BuildContext context) {
-    final size = _AvatarScope.of(context)?.size ?? DAvatarSize.standard;
     final tokens = DTokens.of(context);
-    final extent =
-        dimension ??
-        switch (size) {
-          DAvatarSize.sm => 8.0,
-          DAvatarSize.standard => 10.0,
-          DAvatarSize.lg => 12.0,
-        };
     return Semantics(
       label: semanticLabel,
       excludeSemantics: semanticLabel != null || child == null,
       child: Container(
-        width: extent,
-        height: extent,
+        width: dimension,
+        height: dimension,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: backgroundColor ?? tokens.primary,
@@ -420,30 +409,26 @@ class DAvatarBadge extends StatelessWidget {
           ],
         ),
         alignment: Alignment.center,
-        child: size == DAvatarSize.sm && dimension == null && icon != null
-            ? null
-            : DefaultTextStyle(
-                style: TextStyle(
-                  fontFamily: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.fontFamily,
-                  fontSize: DiscourseTypography.base / 2,
-                  height: 1,
-                  color: foregroundColor ?? tokens.primaryForeground,
-                ),
-                child: IconTheme(
-                  data: IconThemeData(
-                    size: 8,
-                    color: foregroundColor ?? tokens.primaryForeground,
-                  ),
-                  child: icon != null
-                      ? SizedBox.square(
-                          dimension: 8,
-                          child: ExcludeSemantics(child: icon!),
-                        )
-                      : child ?? const SizedBox.shrink(),
-                ),
-              ),
+        child: DefaultTextStyle(
+          style: TextStyle(
+            fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+            fontSize: DiscourseTypography.base / 2,
+            height: 1,
+            color: foregroundColor ?? tokens.primaryForeground,
+          ),
+          child: IconTheme(
+            data: IconThemeData(
+              size: 8,
+              color: foregroundColor ?? tokens.primaryForeground,
+            ),
+            child: icon != null
+                ? SizedBox.square(
+                    dimension: 8,
+                    child: ExcludeSemantics(child: icon!),
+                  )
+                : child ?? const SizedBox.shrink(),
+          ),
+        ),
       ),
     );
   }
