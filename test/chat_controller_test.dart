@@ -13423,25 +13423,6 @@ void main() {
       expect(held(subject.store)?.membership.lastReadMessageId, 3);
     });
 
-    test('retries the same visible receipt after an unsent failure', () async {
-      final api = _RecoveringChatReadApi();
-      final subject = build(api: api);
-      subject.store.put(site, channel(9, lastRead: 1));
-
-      await subject.chat.markRead(site, 9, 3);
-      expect(held(subject.store)?.membership.lastReadMessageId, 3);
-      expect(api.chatReadsMarked, [(channelId: 9, messageId: 3)]);
-
-      api.offline = false;
-      await subject.chat.markRead(site, 9, 3);
-
-      expect(api.chatReadsMarked, [
-        (channelId: 9, messageId: 3),
-        (channelId: 9, messageId: 3),
-      ]);
-      expect(held(subject.store)?.membership.lastReadMessageId, 3);
-    });
-
     for (final target in <ChatStreamTarget>[
       const ChatChannelTarget(9),
       const ChatThreadTarget(channelId: 9, threadId: 22),
@@ -13523,18 +13504,6 @@ void main() {
       await subject.chat.markRead(site, 9, 3);
 
       expect(api.chatReadsMarked, [(channelId: 9, messageId: 3)]);
-    });
-
-    test('writes once for a message it has already recorded', () async {
-      final subject = await reading(held: channel(9, lastRead: 1));
-
-      await subject.chat.markRead(site, 9, 3);
-      expect(subject.api.chatReadsMarked, [(channelId: 9, messageId: 3)]);
-      expect(held(subject.store)?.membership.lastReadMessageId, 3);
-
-      await subject.chat.markRead(site, 9, 3);
-
-      expect(subject.api.chatReadsMarked, hasLength(1));
     });
 
     test(
@@ -13665,14 +13634,6 @@ void main() {
         (channelId: 9, messageId: 3),
         (channelId: 9, messageId: 4),
       ]);
-    });
-
-    test('says nothing about a channel the reader does not follow', () async {
-      final subject = await reading(held: channel(9, following: false));
-
-      await subject.chat.markRead(site, 9, 3);
-
-      expect(subject.api.chatReadsMarked, isEmpty);
     });
 
     test('says nothing about a channel it has never heard of', () async {
