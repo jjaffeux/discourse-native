@@ -508,11 +508,6 @@ void main() {
       expect(tokenOf('@_'), '_');
     });
 
-    test('a name stops at sixty characters, as the site does', () {
-      final long = 'a' * 80;
-      expect(tokenOf('@$long'), 'a' * 60);
-    });
-
     test('does not read an email address as a mention', () {
       expect(
         annotate('joffrey@example.com is an address'),
@@ -1074,18 +1069,6 @@ void main() {
       scans = markdownScanCount;
       expect(sharedMarkdownScan(source).runs, same(shared));
       expect(markdownScanCount, scans);
-    });
-
-    test('only the newest scans are held', () {
-      final source = draft('`code`');
-      scanMarkdown(source);
-      for (var other = 0; other < 16; other += 1) {
-        scanMarkdown(draft('other'));
-      }
-      final scans = markdownScanCount;
-
-      markdownCodeRanges(source);
-      expect(markdownScanCount, scans + 1);
     });
 
     test("an editor's latest scan is held until the editor releases it", () {

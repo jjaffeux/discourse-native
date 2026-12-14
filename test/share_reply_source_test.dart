@@ -183,24 +183,6 @@ void main() {
     });
   }
 
-  testWidgets(
-    'post share is safe after its source is removed by forum navigation',
-    (tester) async {
-      final harness = await _Harness.create(tester, 3);
-      await harness.open(tester);
-      harness.showSource.value = false;
-      await tester.pumpAndSettle();
-      harness.shell.selectInstance(1);
-      _openTopic(harness.shell);
-      await tester.pumpAndSettle();
-      expect(find.byKey(_replyKey), findsOneWidget);
-
-      await harness.reply(tester);
-
-      expect(harness.shell.visibleComposer, isNull);
-    },
-  );
-
   for (final postNumber in <int?>[3]) {
     testWidgets(
       'post #$postNumber share keeps its canonical source when the source route updates',

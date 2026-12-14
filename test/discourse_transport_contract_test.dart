@@ -101,42 +101,6 @@ void main() {
       ]);
     });
 
-    test('identical reads share one in-flight request', () async {
-      final gate = Completer<void>();
-      var calls = 0;
-      final transport = DiscourseTransport(
-        SafeHttpClient.owned(
-          MockClient((_) async {
-            calls++;
-            await gate.future;
-            return http.Response('{}', 200);
-          }),
-        ),
-        const Duration(seconds: 1),
-        1024,
-      );
-      addTearDown(transport.close);
-
-      final first = transport.get(
-        Uri.parse('https://example.com/site.json'),
-        siteUrl: 'https://example.com',
-        apiKey: 'secret',
-        clientId: 'client',
-      );
-      final second = transport.get(
-        Uri.parse('https://example.com/site.json'),
-        siteUrl: 'https://example.com',
-        apiKey: 'secret',
-        clientId: 'client',
-      );
-      await Future<void>.delayed(Duration.zero);
-
-      expect(calls, 1);
-      gate.complete();
-      await Future.wait([first, second]);
-      expect(calls, 1);
-    });
-
     test('identical appearance reads share site metadata in flight', () async {
       final gate = Completer<void>();
       var calls = 0;

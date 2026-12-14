@@ -1239,45 +1239,6 @@ void main() {
     expect(backdropOpacity(tester), 1);
   });
 
-  for (final reducedMotion in [false, true]) {
-    testWidgets(
-      'retained sheets restore cancelled and declined swipes (reduced: $reducedMotion)',
-      (tester) async {
-        var requests = 0;
-        await openSwipeSheet(
-          tester,
-          retained: true,
-          controlled: true,
-          disableAnimations: reducedMotion,
-          onSwipeDismissRequested: () => requests++,
-        );
-        final title = find.text('Swipe sheet');
-        final sheet = find.byType(DSheetContent);
-        final bounds = tester.getRect(sheet);
-        await tester.drag(title, const Offset(0, 35));
-        await tester.pumpAndSettle();
-        expect(requests, 0);
-        expect(tester.getRect(sheet), bounds);
-        final gesture = await tester.startGesture(tester.getCenter(title));
-        await gesture.moveBy(const Offset(0, 30));
-        await gesture.moveBy(const Offset(0, 120));
-        await tester.pump();
-        expect(tester.getTopLeft(sheet).dy, greaterThan(bounds.top));
-        await gesture.cancel();
-        await tester.pumpAndSettle();
-        expect(requests, 0);
-        expect(tester.getRect(sheet), bounds);
-
-        await tester.drag(title, const Offset(0, 300));
-        await tester.pumpAndSettle();
-        expect(requests, 1);
-        expect(tester.getRect(sheet), bounds);
-        expect(backdropOpacity(tester), 1);
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
-
   for (final (platform, origin, reducedMotion) in [
     (TargetPlatform.iOS, 'header', false),
     (TargetPlatform.iOS, 'scroll', true),
@@ -1307,6 +1268,19 @@ void main() {
         Finder target() => origin == 'header'
             ? find.text('Swipe sheet')
             : find.byType(ListView);
+        await tester.drag(target(), const Offset(0, 35));
+        await tester.pumpAndSettle();
+        expect(requests, 0);
+        expect(tester.getRect(sheet), bounds);
+        final cancelled = await tester.startGesture(tester.getCenter(target()));
+        await cancelled.moveBy(const Offset(0, 30));
+        await cancelled.moveBy(const Offset(0, 120));
+        await tester.pump();
+        expect(tester.getTopLeft(sheet).dy, greaterThan(bounds.top));
+        await cancelled.cancel();
+        await tester.pumpAndSettle();
+        expect(requests, 0);
+        expect(tester.getRect(sheet), bounds);
         final gesture = await tester.startGesture(tester.getCenter(target()));
         await gesture.moveBy(const Offset(0, 30));
         await gesture.moveBy(const Offset(0, 120));

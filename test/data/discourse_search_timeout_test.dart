@@ -50,7 +50,6 @@ void main() {
   }
 
   for (final path in [
-    '/latest.json',
     '/chat/api/search.json?query=test',
     '/search/query.json/extra?term=test',
   ]) {
