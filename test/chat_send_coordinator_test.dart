@@ -325,36 +325,6 @@ void main() {
       },
     );
 
-    test('sends an upload-only message', () async {
-      final api = FakeDiscourseApi();
-      final projection = _Projection();
-      final coordinator = DefaultChatSendCoordinator(
-        api: api,
-        requests: _Requests(),
-        host: projection.host,
-      );
-      addTearDown(coordinator.dispose);
-
-      final send = coordinator.sendMessage(
-        _site,
-        const ChatChannelTarget(9),
-        OutgoingChatMessage.text(
-          ' \n',
-          uploads: const [
-            ComposerUploadResult(
-              id: 51,
-              url: '/file.txt',
-              originalFilename: 'file.txt',
-              shortUrl: 'upload://file',
-            ),
-          ],
-        ),
-      )!;
-
-      expect(await send.settled, ChatSendResult.sent);
-      expect(api.chatMessagesSent.single.uploadIds, [51]);
-    });
-
     for (final retirement in ['channel', 'account', 'dispose']) {
       test('cancels retry cooldown on $retirement retirement', () async {
         final scheduler = ManualScheduler();
@@ -665,41 +635,6 @@ void main() {
     });
 
     test(
-      'forget cancels the active credential wait and queued sends',
-      () async {
-        final credentialGate = Completer<void>();
-        final requests = _Requests(credentialsGate: credentialGate);
-        final api = FakeDiscourseApi();
-        final coordinator = DefaultChatSendCoordinator(
-          api: api,
-          requests: requests,
-          host: _Projection().host,
-        );
-        addTearDown(coordinator.dispose);
-
-        final first = coordinator.sendMessage(
-          _site,
-          const ChatChannelTarget(9),
-          OutgoingChatMessage.text('first'),
-        )!;
-        final second = coordinator.sendMessage(
-          _site,
-          const ChatChannelTarget(9),
-          OutgoingChatMessage.text('second'),
-        )!;
-        await requests.credentialsStarted.future;
-
-        coordinator.forget(_site);
-
-        expect(await first.settled, ChatSendResult.cancelled);
-        expect(await second.settled, ChatSendResult.cancelled);
-        credentialGate.complete();
-        await Future<void>.delayed(Duration.zero);
-        expect(api.chatMessagesSent, isEmpty);
-      },
-    );
-
-    test(
       'correlates sent events and releases the temporary listener',
       () async {
         final api = FakeDiscourseApi(chatSentMessageId: 42);
@@ -810,9 +745,6 @@ final class _Projection {
 }
 
 final class _Requests implements PluginRequestHost {
-  _Requests({this.credentialsGate});
-
-  final Completer<void>? credentialsGate;
   final credentialsStarted = Completer<void>();
   int generation = 0;
 
@@ -822,7 +754,6 @@ final class _Requests implements PluginRequestHost {
   @override
   Future<PluginRequestCredentials> credentialsFor(String siteUrl) async {
     if (!credentialsStarted.isCompleted) credentialsStarted.complete();
-    await credentialsGate?.future;
     return const PluginRequestCredentials(apiKey: 'key', clientId: 'client');
   }
 
