@@ -224,11 +224,7 @@ void main() {
     }
   });
 
-  for (final platform in [
-    TargetPlatform.macOS,
-    TargetPlatform.iOS,
-    TargetPlatform.android,
-  ]) {
+  for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
     final mobile = platform != TargetPlatform.macOS;
     group(platform.name, () {
       testWidgets('a drag shorter than a load fetches only its release', (

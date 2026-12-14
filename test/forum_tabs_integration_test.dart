@@ -973,18 +973,6 @@ void main() {
     }),
   );
 
-  testWidgets(
-    'keeps tab presentation out of InstanceSidebar',
-    (tester) => _withPlatform(TargetPlatform.macOS, () async {
-      await _pumpShell(tester);
-
-      expect(_inSidebar(find.byType(ForumTabsBar)), findsNothing);
-      expect(_inSidebar(find.text('OPEN')), findsNothing);
-      expect(_inWorkspace(find.byType(ForumTabsBar)), findsNWidgets(2));
-      expect(find.byType(ForumTabsBar), findsNWidgets(2));
-    }),
-  );
-
   for (final platform in const [
     TargetPlatform.macOS,
     TargetPlatform.linux,
@@ -1006,6 +994,10 @@ void main() {
           final panelCount = size == _compact ? 1 : 2;
           expect(find.byType(MainContent), findsNWidgets(panelCount));
           expect(find.byType(ForumTabsBar), findsNWidgets(panelCount));
+          expect(
+            _inWorkspace(find.byType(ForumTabsBar)),
+            findsNWidgets(panelCount),
+          );
           expect(
             tester.getRect(find.byType(ForumTabsBar).first).top,
             lessThanOrEqualTo(

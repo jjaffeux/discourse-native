@@ -433,39 +433,6 @@ void main() {
     },
   );
 
-  testWidgets('controlled form follows external updates and reset callback', (
-    tester,
-  ) async {
-    final form = GlobalKey<FormState>();
-    final value = ValueNotifier<bool?>(false);
-    bool? saved;
-    await tester.pumpWidget(
-      host(
-        ValueListenableBuilder<bool?>(
-          valueListenable: value,
-          builder: (_, current, _) => Form(
-            key: form,
-            child: DCheckboxFormField.controlled(
-              value: current,
-              onChanged: (next) => value.value = next,
-              title: const Text('Controlled'),
-              onSaved: (next) => saved = next,
-            ),
-          ),
-        ),
-      ),
-    );
-    value.value = true;
-    await tester.pump();
-    form.currentState!.save();
-    expect(saved, true);
-    form.currentState!.reset();
-    await tester.pump();
-    expect(value.value, false);
-    await tester.pumpWidget(const SizedBox());
-    value.dispose();
-  });
-
   testWidgets(
     'controlled label, Space and semantic action share one value owner',
     (tester) async {

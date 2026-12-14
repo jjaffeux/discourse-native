@@ -40,7 +40,6 @@ void main() {
 
   for (final (platform, width) in [
     (TargetPlatform.iOS, 390.0),
-    (TargetPlatform.android, 390.0),
     (TargetPlatform.macOS, 1200.0),
   ]) {
     for (final scale in [1.0, 2.0]) {

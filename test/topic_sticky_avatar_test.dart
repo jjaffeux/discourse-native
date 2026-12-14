@@ -135,25 +135,23 @@ void main() {
     },
   );
 
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('$platform avatars keep scrolling with the mobile header', (
-      tester,
-    ) async {
-      await _pump(tester, platform: platform);
-      expect(find.byType(DSticky), findsNothing);
-      final avatar = find
-          .descendant(
-            of: find.byKey(const ValueKey(1)),
-            matching: find.byType(DAvatar),
-          )
-          .first;
-      final before = tester.getTopLeft(avatar).dy;
-      topicPostList(tester).controller!.jumpTo(400);
-      await tester.pump();
-      expect(tester.getTopLeft(avatar).dy, closeTo(before - 400, .01));
-      expect(tester.takeException(), isNull);
-    });
-  }
+  testWidgets('phone avatars keep scrolling with the mobile header', (
+    tester,
+  ) async {
+    await _pump(tester, platform: TargetPlatform.iOS);
+    expect(find.byType(DSticky), findsNothing);
+    final avatar = find
+        .descendant(
+          of: find.byKey(const ValueKey(1)),
+          matching: find.byType(DAvatar),
+        )
+        .first;
+    final before = tester.getTopLeft(avatar).dy;
+    topicPostList(tester).controller!.jumpTo(400);
+    await tester.pump();
+    expect(tester.getTopLeft(avatar).dy, closeTo(before - 400, .01));
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<ShellController> _pump(

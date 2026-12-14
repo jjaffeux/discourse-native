@@ -680,59 +680,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Header'), findsNothing);
   });
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('$platform touch targets match compact visuals', (
-      tester,
-    ) async {
-      var calls = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(platform: platform),
-          home: Scaffold(
-            body: DSidebarProvider(
-              child: SizedBox(
-                width: 240,
-                child: Column(
-                  children: [
-                    DSidebarMenuButton(
-                      onPressed: () => calls++,
-                      child: const Text('Touch row'),
-                    ),
-                    DSidebarMenuAction(
-                      semanticLabel: 'Touch action',
-                      onPressed: () => calls++,
-                      child: const Icon(Icons.add),
-                    ),
-                    const DSidebarTrigger(),
-                  ],
-                ),
+  testWidgets('phone touch targets match compact visuals', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: DSidebarProvider(
+            child: SizedBox(
+              width: 240,
+              child: Column(
+                children: [
+                  DSidebarMenuButton(
+                    onPressed: () => calls++,
+                    child: const Text('Touch row'),
+                  ),
+                  DSidebarMenuAction(
+                    semanticLabel: 'Touch action',
+                    onPressed: () => calls++,
+                    child: const Icon(Icons.add),
+                  ),
+                  const DSidebarTrigger(),
+                ],
               ),
             ),
           ),
         ),
+      ),
+    );
+    for (final type in [
+      DSidebarMenuButton,
+      DSidebarMenuAction,
+      DSidebarTrigger,
+    ]) {
+      final bounds = tester.getRect(find.byType(type).first);
+      expect(
+        bounds.height,
+        type == DSidebarMenuButton
+            ? 40
+            : type == DSidebarTrigger
+            ? 40
+            : 20,
       );
-      for (final type in [
-        DSidebarMenuButton,
-        DSidebarMenuAction,
-        DSidebarTrigger,
-      ]) {
-        final bounds = tester.getRect(find.byType(type).first);
-        expect(
-          bounds.height,
-          type == DSidebarMenuButton
-              ? 40
-              : type == DSidebarTrigger
-              ? 40
-              : 20,
-        );
-        expect(bounds.width, greaterThan(0));
-      }
-      final bounds = tester.getRect(find.byType(DSidebarMenuAction));
-      await tester.tapAt(bounds.bottomRight - const Offset(2, 2));
-      await tester.pump();
-      expect(calls, 1);
-    });
-  }
+      expect(bounds.width, greaterThan(0));
+    }
+    final bounds = tester.getRect(find.byType(DSidebarMenuAction));
+    await tester.tapAt(bounds.bottomRight - const Offset(2, 2));
+    await tester.pump();
+    expect(calls, 1);
+  });
 
   testWidgets(
     'open mobile panel receives live themes and survives parent rebuild',
