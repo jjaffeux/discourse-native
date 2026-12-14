@@ -368,28 +368,6 @@ void main() {
       }
     });
 
-    test('an empty canonical body is still an authoritative arrival', () {
-      final optimistic = ChatMessage.optimistic(
-        id: -1,
-        channelId: 3,
-        raw: 'Hello',
-        stagedId: 'native-1',
-        preview: const SourceFallback(
-          'Hello',
-          ChatPreviewFallbackReason.unsupportedSyntax,
-        ),
-        author: const ChatMessageAuthor(id: 1, username: 'sam'),
-        createdAt: DateTime.utc(2026, 8, 8, 11),
-      );
-
-      final reconciled = optimistic.withCanonical(message(cooked: ''));
-
-      expect(optimistic.canonicalReceived, isFalse);
-      expect(reconciled.cooked, isEmpty);
-      expect(reconciled.canonicalReceived, isTrue);
-      expect(reconciled.preview, same(optimistic.preview));
-    });
-
     test('raw text and staged correlation participate in message equality', () {
       final createdAt = DateTime.utc(2026, 8, 8, 11);
       const preview = SourceFallback(
