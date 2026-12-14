@@ -450,7 +450,6 @@ class _DCalendarState extends State<DCalendar> {
       _pageControllers.add(
         kalender.KalenderController(
           viewConfiguration: _pageConfiguration(_pageControllers.length),
-          location: null,
         ),
       );
       _eventsControllers.add(kalender.DefaultEventsController());

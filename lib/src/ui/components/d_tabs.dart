@@ -1037,7 +1037,6 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
       child: FocusableActionDetector(
         enabled: enabled,
         focusNode: focusNode,
-        autofocus: false,
         descendantsAreFocusable: false,
         mouseCursor: enabled
             ? expanding && selected

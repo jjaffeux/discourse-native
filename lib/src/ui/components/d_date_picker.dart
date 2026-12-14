@@ -1023,7 +1023,6 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
           onKeyEvent: _key,
           child: DInputGroup(
             invalid: invalid,
-            enabled: true,
             semanticLabel: widget.label,
             children: [
               DInputGroupInput(
@@ -1064,7 +1063,6 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
     return SizedBox(
       width: widget.width,
       child: DField(
-        enabled: true,
         invalid: invalid,
         children: [
           DFieldLabel(focusNode: _focus, child: Text(widget.label!)),

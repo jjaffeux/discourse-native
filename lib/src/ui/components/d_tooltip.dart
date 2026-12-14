@@ -141,7 +141,6 @@ class DTooltip extends RawTooltip {
          tooltipBuilder: _buildContent,
          hoverDelay: hoverDelay ?? DTooltipMetrics.hoverDelay,
          dismissDelay: dismissDelay ?? Duration.zero,
-         ignorePointer: false,
          animationStyle: const AnimationStyle(
            duration: Duration(milliseconds: 150),
            reverseDuration: Duration(milliseconds: 150),

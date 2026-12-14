@@ -343,11 +343,9 @@ class DContextMenuItem extends StatelessWidget {
     onPressed: onPressed,
     leading: leading,
     trailing: trailing,
-    inset: false,
     variant: variant == DContextMenuItemVariant.destructive
         ? DDropdownMenuItemVariant.destructive
         : DDropdownMenuItemVariant.standard,
-    closeOnSelect: true,
     child: child,
   );
 }

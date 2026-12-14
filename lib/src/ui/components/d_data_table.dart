@@ -727,7 +727,6 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
               ? (key) => rowIndices[key]
               : null,
           verticalScrollController: widget.verticalScrollController,
-          minimumWidth: 0,
           controller: widget.scrollController,
           columnWidths: columnWidths,
           header: DTableHeader(

@@ -448,12 +448,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
                   : Radius.zero,
             );
       final edges = connected && variant == DToggleVariant.outline
-          ? DToggleBorderEdges(
-              top: true,
-              bottom: true,
-              start: index == 0,
-              end: true,
-            )
+          ? DToggleBorderEdges(start: index == 0)
           : baseStyle?.borderEdges ?? DToggleBorderEdges.all;
       final style = DToggleVisualStyle(
         borderRadius: widget.inset
@@ -470,18 +465,15 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
               icon: item.icon!,
               selectedIcon: item.selectedIcon,
               semanticLabel: item.semanticLabel!,
-              semanticHint: null,
               pressed: selected.contains(item.value),
               onPressedChanged: itemEnabled
                   ? (_) => _toggleItem(item.value)
                   : null,
               enabled: itemEnabled,
-              invalid: false,
               variant: variant,
               size: size,
               density: widget.density,
               focusNode: _focusFor(item),
-              autofocus: false,
               onFocusChanged: (focused) =>
                   _handleItemFocusChanged(index, focused),
               visualStyle: style,
@@ -492,18 +484,15 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
               selectedIcon: item.selectedIcon,
               iconPosition: DToggleIconPosition.start,
               semanticLabel: item.semanticLabel,
-              semanticHint: null,
               pressed: selected.contains(item.value),
               onPressedChanged: itemEnabled
                   ? (_) => _toggleItem(item.value)
                   : null,
               enabled: itemEnabled,
-              invalid: false,
               variant: variant,
               size: size,
               density: widget.density,
               focusNode: _focusFor(item),
-              autofocus: false,
               onFocusChanged: (focused) =>
                   _handleItemFocusChanged(index, focused),
               visualStyle: style,

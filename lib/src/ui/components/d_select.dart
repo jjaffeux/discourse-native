@@ -315,8 +315,6 @@ class _DSelectFormState<T> extends FormFieldState<T> {
     valueBuilder: widget.valueBuilder,
     triggerBuilder: widget.triggerBuilder,
     swatches: widget.swatches,
-    icon: null,
-    indicator: null,
     size: widget.size,
     width: widget.width,
     isExpanded: widget.isExpanded,

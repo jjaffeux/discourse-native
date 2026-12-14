@@ -475,7 +475,6 @@ Future<T?> showDAlertDialog<T>({
 }) => showDDialog<T>(
   context: context,
   builder: builder,
-  useRootNavigator: false,
   dismissOnBarrier: false,
   dismissOnEscape: dismissOnEscape,
   barrierLabel: barrierLabel ?? appL10n.alertDialog,

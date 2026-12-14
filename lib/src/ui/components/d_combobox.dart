@@ -182,8 +182,6 @@ class DCombobox<T> extends FormField<List<T>> {
        assert(textController == null || query == null),
        super(
          initialValue: List<T>.unmodifiable(const []),
-         validator: null,
-         onSaved: null,
          builder: (state) => (state as _DComboboxState<T>)._build(),
        );
 
@@ -229,8 +227,6 @@ class DCombobox<T> extends FormField<List<T>> {
        assert(textController == null || query == null),
        super(
          initialValue: List<T>.unmodifiable([?value]),
-         validator: null,
-         onSaved: null,
          builder: (state) => (state as _DComboboxState<T>)._build(),
        );
 
@@ -276,7 +272,6 @@ class DCombobox<T> extends FormField<List<T>> {
        assert(textController == null || query == null),
        super(
          initialValue: List<T>.unmodifiable(const []),
-         validator: null,
          builder: (state) => (state as _DComboboxState<T>)._build(),
        );
 
@@ -322,7 +317,6 @@ class DCombobox<T> extends FormField<List<T>> {
        assert(textController == null || query == null),
        super(
          initialValue: List<T>.unmodifiable(value),
-         validator: null,
          builder: (state) => (state as _DComboboxState<T>)._build(),
        );
 
@@ -980,11 +974,8 @@ class _DComboboxState<T> extends FormFieldState<List<T>> {
           side: combobox.content.side,
           align: DPopoverAlign.start,
           sideOffset: 6,
-          alignOffset: 0,
           sideCollision: DPopoverCollision.flip,
           alignCollision: DPopoverCollision.shift,
-          collisionPadding: 5,
-          collisionBoundary: null,
           width: popupWidth,
           constraints: BoxConstraints(maxHeight: combobox.content.maxHeight),
           padding: EdgeInsets.zero,
@@ -1320,7 +1311,6 @@ class _ComboboxTextEditor<T> extends StatelessWidget {
         focusNode: focusNode,
         autofocus: autofocus,
         enabled: root.enabled,
-        readOnly: false,
         autocorrect: false,
         enableSuggestions: false,
         textInputAction: TextInputAction.done,
@@ -2301,7 +2291,6 @@ class DComboboxChipsInput<T> extends StatelessWidget {
         controller: root.textController,
         focusNode: root.focusNode,
         enabled: root.enabled,
-        readOnly: false,
         autofocus: autofocus,
         autocorrect: false,
         enableSuggestions: false,
@@ -2350,10 +2339,8 @@ class DComboboxTrigger<T> extends StatelessWidget {
         key: key,
         builder: (context, state) => DButton(
           label: label,
-          icon: null,
           size: DControlSize.regular,
           variant: DButtonVariant.outline,
-          semanticLabel: null,
           focusNode: state.focusNode,
           hasPopup: true,
           expanded: state.open,

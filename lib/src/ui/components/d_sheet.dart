@@ -135,15 +135,9 @@ class DSheet<T> extends StatelessWidget {
   Widget build(BuildContext context) => DDialog<T>(
     controller: controller,
     open: open,
-    initiallyOpen: false,
     onOpenChanged: onOpenChanged,
     onOpenChangeComplete: onOpenChangeComplete,
-    useRootNavigator: false,
-    modal: true,
-    dismissOnBarrier: true,
-    dismissOnEscape: true,
     barrierLabel: barrierLabel,
-    routeSettings: null,
     initialFocusNode: _focusAfterLayout ? null : initialFocusNode,
     finalFocusNode: finalFocusNode,
     restoreFocus: restoreFocus,
@@ -3517,12 +3511,8 @@ class DSheetBody extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    controller: null,
-    primary: false,
-    padding: padding,
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      SingleChildScrollView(primary: false, padding: padding, child: child);
 }
 
 class DSheetFooter extends StatelessWidget {
@@ -3564,8 +3554,7 @@ class DSheetClose<T> extends StatelessWidget {
   final DSheetCloseBuilder builder;
 
   @override
-  Widget build(BuildContext context) =>
-      DDialogClose<T>(result: null, builder: builder);
+  Widget build(BuildContext context) => DDialogClose<T>(builder: builder);
 }
 
 typedef DSheetContentBuilder<T> =
@@ -3626,12 +3615,8 @@ Future<T?> showDSheet<T>({
         ? _routeSheetBackground
         : null,
     useRootNavigator: useRootNavigator,
-    modal: true,
-    dismissOnBarrier: true,
-    dismissOnEscape: true,
     canDismiss: canDismiss,
     barrierLabel: barrierLabel ?? appL10n.dismissSheet,
-    routeSettings: null,
     initialFocusNode: initialFocusNode,
     finalFocusNode: finalFocusNode,
     presentationBuilder: (context, presentation) => _sheetPresentation(

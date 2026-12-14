@@ -372,8 +372,6 @@ class DButtonGroupSeparator extends StatelessWidget {
           child: DSeparator(
             orientation: Axis.vertical,
             color: Color.lerp(base, const Color(0xffffffff), .15),
-            decorative: true,
-            semanticLabel: null,
           ),
         ),
       ),

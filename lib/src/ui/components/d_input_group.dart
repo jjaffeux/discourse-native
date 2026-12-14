@@ -762,10 +762,8 @@ class DInputGroupButton extends StatelessWidget {
                   )
                 : null),
         size: size,
-        semanticLabel: null,
         focusNode: focusNode,
         borderRadius: BorderRadius.circular(quiet ? DRadius.pill : radius),
-        loading: false,
         hasPopup: hasPopup,
       );
     }
@@ -777,11 +775,9 @@ class DInputGroupButton extends StatelessWidget {
       variant: DButtonVariant.ghost,
       foregroundColor: foregroundColor,
       size: size,
-      semanticLabel: null,
       tooltip: tooltip,
       focusNode: focusNode,
       borderRadius: BorderRadius.circular(radius),
-      loading: false,
       hasPopup: hasPopup,
     );
   }

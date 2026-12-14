@@ -722,7 +722,6 @@ class _DToastCardState extends State<_DToastCard> {
                     const SizedBox(width: 12),
                     DButton(
                       label: Text(action.label),
-                      semanticLabel: null,
                       variant: DButtonVariant.outline,
                       size: DButtonSize.small,
                       onPressed: action.onPressed == null
