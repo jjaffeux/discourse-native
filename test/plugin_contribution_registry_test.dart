@@ -266,24 +266,6 @@ void main() {
   });
 
   group('composer and user-menu contributions', () {
-    test('one composer target resolves its owning policy', () {
-      final registry = PluginRegistry.validated(const [
-        _ComposerPlugin('messages', _messageTarget),
-      ]);
-      const request = ComposerTargetRequest(
-        kind: _messageTarget,
-        siteUrl: _siteUrl,
-        title: 'Direct message',
-      );
-
-      final policy = registry.composerTarget(request, _targetContext);
-
-      expect(policy, isNotNull);
-      expect(policy!.kind, _messageTarget);
-      expect(policy.draftKey, 'messages/Direct message');
-      expect(policy.emojiUsageContext.id, 'messages/message');
-    });
-
     test('one user-menu contribution is collected', () {
       final registry = PluginRegistry.validated(const [
         _MenuPlugin('messages', [

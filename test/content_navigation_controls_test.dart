@@ -43,7 +43,11 @@ void main() {
     },
   );
 
-  for (final platform in [TargetPlatform.macOS, TargetPlatform.linux]) {
+  for (final platform in [
+    TargetPlatform.macOS,
+    TargetPlatform.windows,
+    TargetPlatform.linux,
+  ]) {
     final macOS = platform == TargetPlatform.macOS;
     final modifier = macOS
         ? LogicalKeyboardKey.metaLeft

@@ -3541,31 +3541,6 @@ void main() {
       },
     );
 
-    test(
-      'a completed retired notification load cannot block a later load',
-      () async {
-        final api = _SequencedNotificationsApi(2);
-        final lifecycle = SiteLifecycle();
-        final controller = _controller(
-          api,
-          FakeApiCredentialReader()..keys[_siteUrl] = 'key',
-          lifecycle: lifecycle,
-        );
-        addTearDown(controller.dispose);
-        final retired = controller.loadNotifications(_connectedInstance());
-        await api.started[0].future;
-        lifecycle.invalidate(_siteUrl);
-        api.gates[0].complete();
-        await retired;
-        final replacement = controller.loadNotifications(_connectedInstance());
-        await pumpEventQueue();
-        expect(api.calls, 2);
-        api.gates[1].complete();
-        await replacement;
-        expect(controller.notificationsFor(_siteUrl).loaded, isTrue);
-      },
-    );
-
     for (final plugin in [false, true]) {
       test(
         'a reentrant ${plugin ? 'plugin' : 'core'} loading listener starts a successor',

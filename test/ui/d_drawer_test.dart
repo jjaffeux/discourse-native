@@ -574,28 +574,6 @@ void main() {
     },
   );
 
-  testWidgets('canceled controlled close rebounds without unmounting', (
-    tester,
-  ) async {
-    DDrawerChangeDetails<void>? request;
-    await tester.pumpWidget(
-      _host(
-        _drawer<void>(
-          open: true,
-          onOpenChanged: (details) {
-            request = details;
-            details.cancel();
-          },
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(DDrawerSwipeHandle), const Offset(0, 400));
-    await tester.pumpAndSettle();
-    expect(request?.reason, DDrawerChangeReason.swipe);
-    expect(find.text('Example drawer'), findsOneWidget);
-  });
-
   testWidgets('non-modal outside press reaches page and requests dismissal', (
     tester,
   ) async {

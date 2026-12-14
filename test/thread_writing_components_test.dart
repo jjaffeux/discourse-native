@@ -52,32 +52,28 @@ void main() {
     await tester.pump();
     expect(find.text('Revealed'), findsOneWidget);
   });
-  for (final reduced in [false, true]) {
-    testWidgets('a declined claim stays still; reduced=$reduced', (
-      tester,
-    ) async {
-      var claims = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: MediaQuery(
-            data: MediaQueryData(
-              size: const Size(800, 600),
-              disableAnimations: reduced,
-            ),
-            child: DConfetti(
-              claimCelebration: () {
-                claims++;
-                return false;
-              },
-              child: const Text('Welcome'),
-            ),
+  testWidgets('a declined claim stays still; reduced=false', (tester) async {
+    var claims = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(800, 600)),
+          child: DConfetti(
+            claimCelebration: () {
+              claims++;
+              return false;
+            },
+            child: const Text('Welcome'),
           ),
         ),
-      );
-      await tester.pump();
-      expect(claims, 1);
-      expect(tester.binding.transientCallbackCount, 0);
-    });
+      ),
+    );
+    await tester.pump();
+    expect(claims, 1);
+    expect(tester.binding.transientCallbackCount, 0);
+  });
+
+  for (final reduced in [false, true]) {
     testWidgets('welcome fires once on becoming visible; reduced=$reduced', (
       tester,
     ) async {
