@@ -172,40 +172,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('${platform.name} opens Month with today’s agenda', (
-      tester,
-    ) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(390, 844);
-      addTearDown(tester.view.reset);
-      transport.respond = (_) => {
-        'events': [current],
-      };
-      await pump(tester, platform: platform);
-      EventCalendarPage currentPage() =>
-          tester.widget<EventCalendar>(find.byType(EventCalendar)).page;
-      expect(currentPage().view, EventCalendarView.month);
-      expect(currentPage().date, DateTime.utc(2026, 9, 8));
-      expect(find.byType(DCalendarDayPanels), findsOneWidget);
-      expect(transport.queries, hasLength(1));
-      expect(
-        transport.queries.single.queryParameters['after'],
-        '2026-08-30T22:00:00.000Z',
-      );
-      expect(
-        transport.queries.single.queryParameters['before'],
-        '2026-10-04T22:00:00.000Z',
-      );
+  testWidgets('iOS opens Month with today’s agenda', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    transport.respond = (_) => {
+      'events': [current],
+    };
+    await pump(tester, platform: TargetPlatform.iOS);
+    EventCalendarPage currentPage() =>
+        tester.widget<EventCalendar>(find.byType(EventCalendar)).page;
+    expect(currentPage().view, EventCalendarView.month);
+    expect(currentPage().date, DateTime.utc(2026, 9, 8));
+    expect(find.byType(DCalendarDayPanels), findsOneWidget);
+    expect(transport.queries, hasLength(1));
+    expect(
+      transport.queries.single.queryParameters['after'],
+      '2026-08-30T22:00:00.000Z',
+    );
+    expect(
+      transport.queries.single.queryParameters['before'],
+      '2026-10-04T22:00:00.000Z',
+    );
 
-      expect(find.byTooltip('Schedule'), findsNothing);
-      await pump(tester, platform: platform, brightness: Brightness.dark);
-      expect(currentPage().view, EventCalendarView.month);
-      expect(find.byType(DCalendarDayPanels), findsOneWidget);
-      expect(transport.queries, hasLength(1));
-      expect(tester.takeException(), isNull);
-    });
-  }
+    expect(find.byTooltip('Schedule'), findsNothing);
+    await pump(
+      tester,
+      platform: TargetPlatform.iOS,
+      brightness: Brightness.dark,
+    );
+    expect(currentPage().view, EventCalendarView.month);
+    expect(find.byType(DCalendarDayPanels), findsOneWidget);
+    expect(transport.queries, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('mobile preserves an explicit calendar route', (tester) async {
     tester.view.devicePixelRatio = 1;

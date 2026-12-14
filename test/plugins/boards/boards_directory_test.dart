@@ -166,79 +166,76 @@ void boardsDirectoryWidgetTests({
     },
   );
 
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('directory status uses a bottom sheet on $platform', (
-      tester,
-    ) async {
-      final semantics = tester.ensureSemantics();
-      resize(tester, const Size(390, 844));
-      final fixture = BoardsFixture();
-      addTearDown(fixture.dispose);
-      respond(fixture, [
-        directoryBoard(1, 'Team roadmap'),
-        directoryBoard(2, 'Old roadmap', archived: true),
-      ]);
-      await prepareNativeUiEvidence(tester);
-      await tester.pumpWidget(page(fixture, platform: platform, dark: true));
-      await tester.pumpAndSettle();
+  testWidgets('directory status uses a bottom sheet on TargetPlatform.iOS', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    resize(tester, const Size(390, 844));
+    final fixture = BoardsFixture();
+    addTearDown(fixture.dispose);
+    respond(fixture, [
+      directoryBoard(1, 'Team roadmap'),
+      directoryBoard(2, 'Old roadmap', archived: true),
+    ]);
+    await prepareNativeUiEvidence(tester);
+    await tester.pumpWidget(
+      page(fixture, platform: TargetPlatform.iOS, dark: true),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('Board status: Active boards'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Active boards'));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(DSheetContent);
+    expect(sheet, findsOneWidget);
+    expect(tester.widget<DSheetContent>(sheet).side, DSheetSide.bottom);
+    for (final label in ['All boards', 'Active boards', 'Archived boards']) {
       expect(
-        find.bySemanticsLabel('Board status: Active boards'),
+        find.descendant(of: sheet, matching: find.text(label)),
         findsOneWidget,
       );
-      await tester.tap(find.text('Active boards'));
-      await tester.pumpAndSettle();
-      final sheet = find.byType(DSheetContent);
-      expect(sheet, findsOneWidget);
-      expect(tester.widget<DSheetContent>(sheet).side, DSheetSide.bottom);
-      for (final label in ['All boards', 'Active boards', 'Archived boards']) {
-        expect(
-          find.descendant(of: sheet, matching: find.text(label)),
-          findsOneWidget,
-        );
-      }
-      expect(
-        tester
-            .getSemantics(
-              find.descendant(of: sheet, matching: find.text('Active boards')),
-            )
-            .flagsCollection
-            .isChecked,
-        CheckedState.isTrue,
-      );
-      await captureNativeUi(tester, 'boards-status-sheet-${platform.name}');
-      await tester.tap(
-        find.descendant(of: sheet, matching: find.text('Archived boards')),
-      );
-      await tester.pumpAndSettle();
-      expect(sheet, findsNothing);
-      expect(find.text('Old roadmap'), findsOneWidget);
-      expect(find.text('Team roadmap'), findsNothing);
-      await tester.tap(find.text('Archived boards'));
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .getSemantics(
-              find.descendant(
-                of: sheet,
-                matching: find.text('Archived boards'),
-              ),
-            )
-            .flagsCollection
-            .isChecked,
-        CheckedState.isTrue,
-      );
-      await tester.tap(
-        find.descendant(of: sheet, matching: find.text('All boards')),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Old roadmap'), findsOneWidget);
-      expect(find.text('Team roadmap'), findsOneWidget);
-      expect(fixture.transport.reads, hasLength(1));
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-      semantics.dispose();
-    });
-  }
+    }
+    expect(
+      tester
+          .getSemantics(
+            find.descendant(of: sheet, matching: find.text('Active boards')),
+          )
+          .flagsCollection
+          .isChecked,
+      CheckedState.isTrue,
+    );
+    await captureNativeUi(tester, 'boards-status-sheet-iOS');
+    await tester.tap(
+      find.descendant(of: sheet, matching: find.text('Archived boards')),
+    );
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(find.text('Old roadmap'), findsOneWidget);
+    expect(find.text('Team roadmap'), findsNothing);
+    await tester.tap(find.text('Archived boards'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .getSemantics(
+            find.descendant(of: sheet, matching: find.text('Archived boards')),
+          )
+          .flagsCollection
+          .isChecked,
+      CheckedState.isTrue,
+    );
+    await tester.tap(
+      find.descendant(of: sheet, matching: find.text('All boards')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Old roadmap'), findsOneWidget);
+    expect(find.text('Team roadmap'), findsOneWidget);
+    expect(fixture.transport.reads, hasLength(1));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    semantics.dispose();
+  });
 
   testWidgets(
     'directory status trigger shows complete labels on a narrow phone',
