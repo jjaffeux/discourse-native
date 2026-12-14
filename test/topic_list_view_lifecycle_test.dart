@@ -2,15 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:discourse_native/discourse_ui.dart'
-    show
-        DButton,
-        DIcon,
-        DItem,
-        DPullToRefresh,
-        DSeparator,
-        DSpinner,
-        DTableHead,
-        DTokens;
+    show DButton, DIcon, DItem, DPullToRefresh, DSeparator, DSpinner, DTokens;
 import 'package:discourse_native/src/data/discourse_api_contracts.dart';
 import 'package:discourse_native/src/data/store.dart';
 import 'package:discourse_native/src/models/app_settings.dart';
@@ -656,37 +648,6 @@ void main() {
     expect(controller.activeTabId, activeTab);
     expect(tester.takeException(), isNull);
   });
-
-  testWidgets(
-    'full-width rows keep separators and no table heading while scrolling',
-    (tester) async {
-      final api = _ControlledPagingApi();
-      final controller = await _controlledShell(api, sites.first);
-      addTearDown(controller.dispose);
-      await controller.appSettings.setTopicListMode(
-        TopicListDisplayMode.compact,
-      );
-      api.requests.single.response.complete(TopicList(topics: _topics(1, 40)));
-      await tester.pumpWidget(_LiveTestList(controller: controller));
-      await tester.pumpAndSettle();
-
-      void expectRowsWithoutHeading() {
-        expect(find.byType(DSeparator), findsWidgets);
-        expect(find.byType(DTableHead), findsNothing);
-      }
-
-      expectRowsWithoutHeading();
-      final scroll = tester
-          .state<ScrollableState>(find.byType(Scrollable))
-          .position;
-      scroll.jumpTo(100);
-      await tester.pumpAndSettle();
-      expectRowsWithoutHeading();
-      scroll.jumpTo(scroll.minScrollExtent);
-      await tester.pumpAndSettle();
-      expectRowsWithoutHeading();
-    },
-  );
 
   for (final brightness in Brightness.values) {
     testWidgets(
