@@ -38,21 +38,10 @@ Widget _host(
 
 Widget _sheet<T>({
   DSheetSide side = DSheetSide.right,
-  DSheetController<T>? controller,
-  bool? open,
   ValueChanged<DSheetChangeDetails<T>>? onOpenChanged,
-  FocusNode? initialFocusNode,
-  FocusNode? finalFocusNode,
-  bool showCloseButton = true,
-  Color? backgroundColor,
   bool fillAvailableHeight = false,
 }) => DSheet<T>(
-  controller: controller,
-  open: open,
   onOpenChanged: onOpenChanged,
-
-  initialFocusNode: initialFocusNode,
-  finalFocusNode: finalFocusNode,
   trigger: DSheetTrigger(
     builder: (context, show) => DButton(
       onPressed: show,
@@ -62,9 +51,7 @@ Widget _sheet<T>({
   ),
   content: DSheetContent(
     fillAvailableHeight: fillAvailableHeight,
-    backgroundColor: backgroundColor,
     side: side,
-    showCloseButton: showCloseButton,
     semanticLabel: 'Example sheet',
     children: [
       const DSheetHeader(
@@ -971,7 +958,6 @@ void main() {
             platform: platform,
             scroll: scroll,
             imperative: origin == 'helper',
-            retained: origin.startsWith('retained'),
           );
           final sheet = find.byType(DSheetContent);
           final gesture = await tester.startGesture(
@@ -2285,7 +2271,7 @@ void main() {
     });
   });
   group('whole-sheet slivers', () {
-    Future<ValueNotifier<int>> pumpSheet(
+    Future<void> pumpSheet(
       WidgetTester tester, {
       required ValueNotifier<int> rows,
       required ValueChanged<int> onMounted,
@@ -2340,7 +2326,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      return rows;
     }
 
     ScrollPosition position(WidgetTester tester) => tester

@@ -681,7 +681,6 @@ void main() {
 Future<ShellController> _pumpProduction(
   WidgetTester tester,
   Size size, {
-  DiscourseUser user = _user,
   bool dark = false,
   bool otherForums = false,
 }) async {
@@ -690,7 +689,7 @@ Future<ShellController> _pumpProduction(
     tester,
     size,
     instances: [
-      instance('meta.example').copyWith(user: user, config: config),
+      instance('meta.example').copyWith(user: _user, config: config),
       if (otherForums) ...[
         instance('team.example', title: 'Discourse Team'),
         instance('community.example', title: 'Community'),
@@ -698,7 +697,7 @@ Future<ShellController> _pumpProduction(
     ],
     authenticator: FakeAuthenticator()..keys[_site] = 'key',
     api: FakeDiscourseApi(
-      user: user,
+      user: _user,
       doNotDisturbUntil: DateTime.now().add(const Duration(minutes: 30)),
       siteConfigs: const {_site: config},
       feeds: const {'/latest.json': []},
@@ -747,16 +746,12 @@ Future<void> _capture(WidgetTester tester, String name) async {
 
 Future<ShellController> _pump(
   WidgetTester tester, {
-  TargetPlatform platform = TargetPlatform.macOS,
   DiscourseUser user = _user,
   TextDirection direction = TextDirection.ltr,
   double scale = 1,
   bool dark = false,
 }) async {
-  tester.view.physicalSize = Size(
-    platform == TargetPlatform.macOS ? 900 : 430,
-    800,
-  );
+  tester.view.physicalSize = const Size(900, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   const config = SiteConfig(userStatusEnabled: true);
@@ -782,7 +777,7 @@ Future<ShellController> _pump(
       controller: shell,
       child: MaterialApp(
         theme: (dark ? AppTheme.dark : AppTheme.light).copyWith(
-          platform: platform,
+          platform: TargetPlatform.macOS,
           textTheme: (dark ? AppTheme.dark : AppTheme.light).textTheme.apply(
             fontFamily: 'Lato',
           ),

@@ -41,10 +41,7 @@ Widget fixture({
   DMobileDockPlace? you,
   ValueChanged<bool>? onPanelChanged,
   bool covered = false,
-  bool hidden = false,
   ThemeData? theme,
-  Color backdrop = Colors.white,
-  bool highContrast = false,
   bool reducedMotion = false,
   double foot = 0,
   Widget? page,
@@ -54,7 +51,6 @@ Widget fixture({
   home: MediaQuery(
     data: MediaQueryData(
       textScaler: TextScaler.linear(scale),
-      highContrast: highContrast,
       disableAnimations: reducedMotion,
       padding: EdgeInsets.only(bottom: foot),
     ),
@@ -63,7 +59,7 @@ Widget fixture({
       child: RepaintBoundary(
         key: const ValueKey('dock-capture'),
         child: Scaffold(
-          backgroundColor: backdrop,
+          backgroundColor: Colors.white,
           body: Stack(
             children: [
               // The page the bar stands over, where a person may be typing.
@@ -81,7 +77,6 @@ Widget fixture({
                         child: DMobileDock(
                           geometry: geometry,
                           collapsed: collapsed,
-                          destinationsHidden: hidden,
                           covered: covered,
                           peek: peek,
                           places: [
@@ -254,29 +249,6 @@ Future<void> _tab(WidgetTester tester, {bool back = false}) async {
 
 final _frame = find.byKey(const ValueKey('dock-frame'));
 final _surface = find.byKey(const ValueKey('mobile-dock-surface'));
-
-/// A primary-filled control built as the chat composer's send button is.
-Widget sendButtonFixture(ThemeData theme) => MaterialApp(
-  theme: theme,
-  home: Scaffold(
-    body: Center(
-      child: Builder(
-        builder: (context) {
-          final colors = DTokens.of(context).buttonTheme.primary;
-          return DButton.iconOnly(
-            size: DButtonSize.toolbar,
-            foregroundColor: colors.foreground,
-            backgroundColor: colors.background,
-            interactiveBackgroundColor: colors.hover,
-            icon: const Icon(Icons.send),
-            tooltip: 'Send',
-            onPressed: () {},
-          );
-        },
-      ),
-    ),
-  ),
-);
 
 void main() {
   for (final direction in TextDirection.values) {
@@ -598,11 +570,9 @@ void main() {
       'while its menu is open, which pressing it toggles', (tester) async {
     var open = false;
     var toggled = 0;
-    late StateSetter rebuild;
     await tester.pumpWidget(
       StatefulBuilder(
         builder: (context, setState) {
-          rebuild = setState;
           return fixture(
             foot: 34,
             notificationsCount: 5,
@@ -652,7 +622,6 @@ void main() {
     expect(_panel, findsNothing);
     // A bar with nothing to count shows no count, and a signed-out bar has
     // no notifications place at all.
-    rebuild(() {});
     await tester.pumpWidget(fixture(foot: 34, notificationsCount: 0));
     await tester.pumpAndSettle();
     expect(_countIn(_notifications), findsNothing);

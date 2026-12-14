@@ -12,11 +12,12 @@ Future<void> pump(
   double scale = 1,
   bool rtl = false,
   bool reduced = false,
-  TargetPlatform platform = TargetPlatform.macOS,
   bool dark = false,
 }) => tester.pumpWidget(
   MaterialApp(
-    theme: (dark ? AppTheme.dark : AppTheme.light).copyWith(platform: platform),
+    theme: (dark ? AppTheme.dark : AppTheme.light).copyWith(
+      platform: TargetPlatform.macOS,
+    ),
     home: Scaffold(
       body: MediaQuery(
         data: MediaQueryData(

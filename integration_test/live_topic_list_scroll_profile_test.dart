@@ -591,25 +591,22 @@ Future<vm.VmService> _connect() async {
 /// `[class, library, bytes, instances]`.
 Map<String, Object?> _allocationReport(vm.AllocationProfile profile) {
   final members = profile.members ?? const <vm.ClassHeapStats>[];
-  List<List<Object?>> top(
-    int Function(vm.ClassHeapStats) bytes,
-    int Function(vm.ClassHeapStats) instances,
-  ) => [
-    for (final stats in [
-      ...members,
-    ]..sort((a, b) => bytes(b).compareTo(bytes(a))))
-      [
-        stats.classRef?.name,
-        profileLibrary(stats.classRef?.library?.uri ?? ''),
-        bytes(stats),
-        instances(stats),
-      ],
-  ].take(80).toList();
+  int bytes(vm.ClassHeapStats stats) => stats.bytesCurrent ?? 0;
   return {
     'heapUsage': profile.memoryUsage?.heapUsage,
     'heapCapacity': profile.memoryUsage?.heapCapacity,
     'externalUsage': profile.memoryUsage?.externalUsage,
-    'current': top((s) => s.bytesCurrent ?? 0, (s) => s.instancesCurrent ?? 0),
+    'current': [
+      for (final stats in [
+        ...members,
+      ]..sort((a, b) => bytes(b).compareTo(bytes(a))))
+        [
+          stats.classRef?.name,
+          profileLibrary(stats.classRef?.library?.uri ?? ''),
+          bytes(stats),
+          stats.instancesCurrent ?? 0,
+        ],
+    ].take(80).toList(),
   };
 }
 

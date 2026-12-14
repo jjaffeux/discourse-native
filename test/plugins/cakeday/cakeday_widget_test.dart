@@ -148,17 +148,13 @@ void main() {
     'birthday editor removes impossible days without authorizing clear',
     (tester) async {
       var value = CakedayPreferences(CakedayBirthday.create(1, 30));
-      final edits = <CakedayPreferences>[];
       await tester.pumpWidget(
         frame(
           StatefulBuilder(
             builder: (context, setState) => CakedayBirthdayEditor(
               value: value,
               editable: true,
-              onChanged: (next) {
-                edits.add(next);
-                setState(() => value = next);
-              },
+              onChanged: (next) => setState(() => value = next),
             ),
           ),
         ),

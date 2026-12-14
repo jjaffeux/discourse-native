@@ -7,7 +7,6 @@ import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/plugin_data.dart';
 import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/topic.dart';
-import 'package:discourse_native/src/plugin_api/plugin_runtime.dart';
 import 'package:discourse_native/src/plugins/chat/chat_plugin_data.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -238,7 +237,6 @@ Future<void> _settle() =>
 
 Future<({ShellController shell, _Forum forum, FakeSiteTracker tracker})> _open({
   DiscourseUser user = const DiscourseUser(id: _readerId, username: 'reader'),
-  InstalledPlugins? plugins,
 }) async {
   final forum = _Forum(user: user);
   final shell = ShellController(
@@ -249,7 +247,7 @@ Future<({ShellController shell, _Forum forum, FakeSiteTracker tracker})> _open({
     authenticator: FakeAuthenticator()..keys[_siteUrl] = 'api-key',
     drafts: FakeDraftStore(),
     trackers: FakeSiteTracker.reset(),
-    plugins: plugins ?? installedPlugins,
+    plugins: installedPlugins,
   );
   addTearDown(shell.dispose);
   await shell.load();

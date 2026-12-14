@@ -698,7 +698,6 @@ void main() {
       expect(find.byType(TopicCalendar), findsOneWidget);
       expect(find.text('Team availability'), findsOneWidget);
       await tester.ensureVisible(find.text('Team availability'));
-      await tester.ensureVisible(find.text('Team availability'));
       await tester.tap(find.text('Team availability'));
       await tester.pumpAndSettle();
       expect(host.currentContent!.topicId, 700);

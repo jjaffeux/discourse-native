@@ -116,7 +116,6 @@ void _registerChatShellTests() {
 
     DiscourseUser chatUser({
       bool? hasChatEnabled,
-      bool? canDirectMessage,
       ChatHeaderIndicatorPreference headerIndicatorPreference =
           ChatHeaderIndicatorPreference.allNew,
       ChatSeparateSidebarMode separateSidebarMode =
@@ -129,7 +128,6 @@ void _registerChatShellTests() {
         chatCurrentUserDataKey,
         ChatCurrentUser(
           hasChatEnabled: hasChatEnabled,
-          canDirectMessage: canDirectMessage,
           headerIndicatorPreference: headerIndicatorPreference,
           separateSidebarMode: separateSidebarMode,
           lastChannelId: lastChannelId,
@@ -147,10 +145,7 @@ void _registerChatShellTests() {
       String? color,
       int unread = 0,
       int mentions = 0,
-      bool muted = false,
       bool starred = false,
-      ChatChannelNotificationLevel notificationLevel =
-          ChatChannelNotificationLevel.mention,
       bool following = true,
       bool readRestricted = false,
       ChatChannelStatus status = ChatChannelStatus.open,
@@ -159,10 +154,8 @@ void _registerChatShellTests() {
       int? lastRead,
       bool threadingEnabled = false,
       int watchedThreads = 0,
-      Map<int, DateTime> unreadThreadOverview = const {},
       int? lastMessageId,
       DateTime? lastMessageAt,
-      String? lastMessagePreview,
     }) => ChatChannel(
       id: id,
       title: title,
@@ -180,8 +173,6 @@ void _registerChatShellTests() {
       membershipsCount: membershipsCount,
       membership: ChatMembership(
         following: following,
-        muted: muted,
-        notificationLevel: notificationLevel,
         starred: starred,
         lastReadMessageId: lastRead,
       ),
@@ -191,18 +182,14 @@ void _registerChatShellTests() {
         watchedThreadsUnreadCount: watchedThreads,
       ),
       threadingEnabled: threadingEnabled,
-      unreadThreadOverview: unreadThreadOverview,
       lastMessageId: lastMessageId,
       lastMessageAt: lastMessageAt,
-      lastMessagePreview: lastMessagePreview,
     );
 
     ChatChannel dm(
       int id, {
       String title = 'hawk',
-      List<ChatUser>? users,
       int unread = 0,
-      int mentions = 0,
       int watchedThreads = 0,
       bool starred = false,
       int? lastMessageId,
@@ -212,19 +199,16 @@ void _registerChatShellTests() {
       id: id,
       title: title,
       kind: ChatChannelKind.directMessage,
-      users:
-          users ??
-          const [
-            ChatUser(
-              id: 2,
-              username: 'hawk',
-              avatarUrl: '$site/user_avatar/h/90.png',
-            ),
-          ],
+      users: const [
+        ChatUser(
+          id: 2,
+          username: 'hawk',
+          avatarUrl: '$site/user_avatar/h/90.png',
+        ),
+      ],
       membership: ChatMembership(following: true, starred: starred),
       tracking: ChatTracking(
         unreadCount: unread,
-        mentionCount: mentions,
         watchedThreadsUnreadCount: watchedThreads,
       ),
       lastMessageId: lastMessageId,
@@ -298,7 +282,6 @@ void _registerChatShellTests() {
       Completer<void>? channelGate,
       DiscourseUser? user = me,
       ChatPresence presence = const ChatPresence(),
-      bool hasThreads = false,
       SiteConfig? config,
       FakeForumTabStore? forumTabs,
       http.Client? mediaClient,
@@ -318,7 +301,6 @@ void _registerChatShellTests() {
                 site: ChatChannels(
                   public: public,
                   direct: direct,
-                  hasThreads: hasThreads,
                   presence: presence,
                 ),
               },

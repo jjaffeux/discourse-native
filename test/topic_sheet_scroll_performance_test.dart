@@ -23,9 +23,6 @@ void main() {
     'topic sheet scroll profile flat',
     (tester) async {
       final shell = await pumpTopicSheetScrollFixture(tester);
-      await shell.forumSettings.setShared(
-        shell.forumSettings.shared.copyWith(),
-      );
       await tester.pumpAndSettle();
       expect(find.byType(DSheetViewport), findsOneWidget);
 

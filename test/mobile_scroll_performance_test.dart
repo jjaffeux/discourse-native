@@ -65,9 +65,6 @@ void main() {
               ],
             ),
           );
-          await shell.forumSettings.setShared(
-            shell.forumSettings.shared.copyWith(),
-          );
           await tester.pumpAndSettle();
           if (reader) {
             shell.openTopic(

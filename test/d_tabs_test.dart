@@ -91,12 +91,10 @@ void main() {
   });
 
   Widget tabs({
-    bool selectFirst = true,
     bool activateOnFocus = false,
     Axis orientation = Axis.horizontal,
     ValueChanged<String?>? onChanged,
   }) => DTabs<String>(
-    selectFirstOnMount: selectFirst,
     orientation: orientation,
     onChanged: onChanged,
 

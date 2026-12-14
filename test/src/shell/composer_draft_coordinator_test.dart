@@ -1944,7 +1944,6 @@ final class _Harness {
   late final ComposerDraftCoordinator coordinator;
   final List<({String siteUrl, String draftKey, bool knownToExist})> destroyed =
       [];
-  final List<({Object error, String operation})> errors = [];
   ComposerController? activeComposer;
   final Set<ComposerController> composers = {};
   ComposerDraft? cachedDraft;

@@ -48,7 +48,6 @@ Future<void> _pumpEditor(
   required PostFlagSaver save,
   required VoidCallback onComplete,
   TargetPlatform platform = TargetPlatform.macOS,
-  int minimum = 10,
 }) => tester.pumpWidget(
   MaterialApp(
     theme: AppTheme.light.copyWith(platform: platform),
@@ -59,7 +58,7 @@ Future<void> _pumpEditor(
           siteUrl: _siteUrl,
           post: _post,
           flagTypes: types,
-          minimumMessageLength: minimum,
+          minimumMessageLength: 10,
           save: save,
           onComplete: onComplete,
         ),

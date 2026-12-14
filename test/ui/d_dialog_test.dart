@@ -6,15 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _host(
-  Widget child, {
-  ThemeData? theme,
-  Size size = const Size(800, 600),
-}) {
+Widget _host(Widget child, {ThemeData? theme}) {
   return MaterialApp(
     theme: theme,
     home: MediaQuery(
-      data: MediaQueryData(size: size),
+      data: const MediaQueryData(size: Size(800, 600)),
       child: Scaffold(body: Center(child: child)),
     ),
   );
@@ -24,7 +20,6 @@ Widget _dialog<T>({
   DDialogController<T>? controller,
   bool? open,
   ValueChanged<DDialogChangeDetails<T>>? onOpenChanged,
-  bool dismissOnBarrier = true,
   bool dismissOnEscape = true,
   FocusNode? initialFocusNode,
   FocusNode? finalFocusNode,
@@ -33,7 +28,6 @@ Widget _dialog<T>({
   controller: controller,
   open: open,
   onOpenChanged: onOpenChanged,
-  dismissOnBarrier: dismissOnBarrier,
   dismissOnEscape: dismissOnEscape,
   initialFocusNode: initialFocusNode,
   finalFocusNode: finalFocusNode,

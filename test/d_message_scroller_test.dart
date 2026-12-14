@@ -5,24 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 void main() {
-  Widget host(
-    Widget child, {
-    double width = 360,
-    double height = 320,
-    bool disableAnimations = false,
-    double textScale = 1,
-    TextDirection direction = TextDirection.ltr,
-  }) => MaterialApp(
+  Widget host(Widget child, {double height = 320}) => MaterialApp(
     home: MediaQuery(
-      data: MediaQueryData(
-        disableAnimations: disableAnimations,
-        textScaler: TextScaler.linear(textScale),
-      ),
+      data: const MediaQueryData(textScaler: TextScaler.linear(1)),
       child: Directionality(
-        textDirection: direction,
+        textDirection: TextDirection.ltr,
         child: Scaffold(
           body: Center(
-            child: SizedBox(width: width, height: height, child: child),
+            child: SizedBox(width: 360, height: height, child: child),
           ),
         ),
       ),
@@ -53,9 +43,6 @@ void main() {
   Widget scroller({
     required List<DMessageScrollerItem> items,
     DMessageScrollerController? controller,
-    ScrollController? scrollController,
-    bool busy = false,
-    bool showButton = true,
     bool reverse = false,
   }) => DMessageScrollerProvider(
     controller: controller,
@@ -64,16 +51,12 @@ void main() {
       children: [
         DMessageScrollerViewport(
           reverse: reverse,
-
-          scrollController: scrollController,
-
           content: DMessageScrollerContent(
             padding: const EdgeInsets.all(16),
-            busy: busy,
             children: items,
           ),
         ),
-        if (showButton) const DMessageScrollerButton(),
+        const DMessageScrollerButton(),
       ],
     ),
   );
@@ -667,8 +650,6 @@ class _MutableTranscriptState extends State<_MutableTranscript> {
   final Map<String, double> heights = {};
   final Set<String> anchors = {};
 
-  void replace(List<String> value) => setState(() => ids = [...value]);
-
   void append(String id, {bool anchor = false, double? height}) => setState(() {
     ids.add(id);
     if (anchor) anchors.add(id);
@@ -682,9 +663,6 @@ class _MutableTranscriptState extends State<_MutableTranscript> {
           this.heights[value[index]] = heights[index];
         }
       });
-
-  void setHeight(String id, double height) =>
-      setState(() => heights[id] = height);
 
   @override
   Widget build(BuildContext context) => DMessageScrollerProvider(

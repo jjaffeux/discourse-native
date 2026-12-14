@@ -1012,10 +1012,10 @@ Future<void> _openNested(
   expect(find.text('$reactor preview'), findsOneWidget);
 }
 
-Widget _app(Widget child, {Size size = const Size(800, 600)}) => MaterialApp(
+Widget _app(Widget child) => MaterialApp(
   theme: AppTheme.light.copyWith(platform: TargetPlatform.macOS),
   home: MediaQuery(
-    data: MediaQueryData(size: size),
+    data: const MediaQueryData(size: Size(800, 600)),
     child: Scaffold(body: Center(child: child)),
   ),
 );

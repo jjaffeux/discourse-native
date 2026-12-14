@@ -16,9 +16,8 @@ ChatViewportWindow _window({
   bool canLoadMoreFuture = false,
   int foregroundResyncs = 0,
   bool revalidating = false,
-  Object? revision,
 }) => ChatViewportWindow(
-  revision: revision ?? Object(),
+  revision: Object(),
   route: route,
   fetches: fetches,
   messageIds: ids,

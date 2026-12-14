@@ -502,25 +502,13 @@ Future<ShellController> _pumpApp(
   return tester.widget<ShellScope>(find.byType(ShellScope)).notifier!;
 }
 
-Future<ComposerController> _openReply(
-  ShellController shell, {
-  int topicId = 7,
-}) async {
+Future<ComposerController> _openReply(ShellController shell) async {
   shell.store.put(
     shell.currentInstance!.url,
-    TopicDetail(
-      id: topicId,
-      title: 'Topic $topicId',
-      stream: const [],
-      canCreatePost: true,
-    ),
+    const TopicDetail(id: 7, title: 'Topic 7', stream: [], canCreatePost: true),
   );
   shell.pushContent(
-    ContentRoute.topic(
-      topicId: topicId,
-      slug: 'topic-$topicId',
-      title: 'Topic $topicId',
-    ),
+    ContentRoute.topic(topicId: 7, slug: 'topic-7', title: 'Topic 7'),
   );
   shell.openReply();
   final composer = shell.visibleComposer!;
@@ -531,8 +519,8 @@ Future<ComposerController> _openReply(
 WidgetsBindingObserver _lifecycle(WidgetTester tester) =>
     tester.state(find.byType(DiscourseApp)) as WidgetsBindingObserver;
 
-String? _localReply(FakeDraftStore drafts, {int topicId = 7}) =>
-    ComposerDraft.decode(drafts.saved['$_siteUrl::topic_$topicId'])?.reply;
+String? _localReply(FakeDraftStore drafts) =>
+    ComposerDraft.decode(drafts.saved['$_siteUrl::topic_7'])?.reply;
 
 final class _GatedDraftStore extends FakeDraftStore {
   final started = Completer<void>();

@@ -163,7 +163,7 @@ void main() {
       );
       await tester.tap(find.byKey(ForumSearch.inputKey));
       await tester.pumpAndSettle();
-      await _capture(tester, boundary, 'grouped-$width');
+      await _capture(tester, 'grouped-$width');
       await tester.enterText(find.byKey(ForumSearch.inputKey), 'tags:');
       await tester.pumpAndSettle();
       final rowTop = tester.getTopLeft(
@@ -175,7 +175,7 @@ void main() {
         tester.getTopLeft(find.text('design', findRichText: true).last),
         rowTop,
       );
-      await _capture(tester, boundary, 'tags-$width');
+      await _capture(tester, 'tags-$width');
       await tester.ensureVisible(
         find.byKey(const ValueKey('global-search-filter-apply')),
       );
@@ -236,7 +236,7 @@ void main() {
   );
 }
 
-Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
+Future<void> _capture(WidgetTester tester, String name) async {
   if (Platform.environment['SEARCH_FILTER_CAPTURE'] != '1') return;
   await tester.runAsync(() async {
     final view = tester.binding.renderViews.first;

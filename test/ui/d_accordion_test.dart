@@ -7,13 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 Widget host(
   Widget child, {
-  TargetPlatform platform = TargetPlatform.macOS,
   TextDirection direction = TextDirection.ltr,
   double textScale = 1,
   bool reducedMotion = false,
   DTokens? tokens,
 }) => MaterialApp(
-  theme: ThemeData(platform: platform, extensions: [?tokens]),
+  theme: ThemeData(platform: TargetPlatform.macOS, extensions: [?tokens]),
   home: Scaffold(
     body: MediaQuery(
       data: MediaQueryData(

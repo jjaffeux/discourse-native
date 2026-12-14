@@ -258,14 +258,14 @@ void main() {
       final emoji = _button(tester, 'chat-composer-emoji').icon! as DIcon;
       expect(emoji.icon, DIcons.faceSmile);
       final send = find.byKey(const ValueKey('chat-composer-send'));
-      void expectSendTint({required bool enabled}) {
+      void expectSendTint() {
         final button = _button(tester, 'chat-composer-send');
         final expected = theme.extension<DTokens>()!.buttonTheme.primary;
         expect(button.backgroundColor, expected.background);
         expect(button.foregroundColor, expected.foreground);
       }
 
-      expectSendTint(enabled: false);
+      expectSendTint();
       final groupBounds = tester.getRect(group);
       final add = tester.getRect(
         find.byKey(const ValueKey('chat-composer-add')),
@@ -310,7 +310,7 @@ void main() {
       await tester.enterText(_composerField(), 'Hello everyone');
       await tester.pumpAndSettle();
       expect(_button(tester, 'chat-composer-send').onPressed, isNotNull);
-      expectSendTint(enabled: true);
+      expectSendTint();
       await captureNativeUi(tester, '${platform.name}-flat-dracula-filled');
       await tester.tap(send);
       await tester.pumpAndSettle();

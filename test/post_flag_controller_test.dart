@@ -62,7 +62,6 @@ const _catalog = SitePostActionCatalog(
 Post _post({
   bool hidden = false,
   bool userDeleted = false,
-  bool canLike = true,
   List<PostActionSummary> actions = const [
     PostActionSummary(id: 3, canAct: true),
     PostActionSummary(id: 7, canAct: true),
@@ -74,7 +73,7 @@ Post _post({
   cooked: '<p>Hello</p>',
   hidden: hidden,
   userDeleted: userDeleted,
-  canLike: canLike,
+  canLike: true,
   postActions: actions,
 );
 

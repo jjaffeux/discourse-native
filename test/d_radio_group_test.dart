@@ -486,8 +486,6 @@ void main() {
   testWidgets(
     'card focus paints outer rings without darkening translucent content',
     (tester) async {
-      final node = FocusNode();
-      addTearDown(node.dispose);
       await tester.pumpWidget(
         host(
           DRadioGroup<String>(

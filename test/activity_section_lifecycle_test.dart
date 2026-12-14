@@ -294,7 +294,6 @@ final class _RecordingActivityApi extends FakeDiscourseApi {
   final List<String> userActivitySites = [];
   final List<int> userActivityOffsets = [];
   bool failLaterPages = false;
-  Completer<UserActivityPage>? activityResponse;
   final Map<String, DiscourseUser> currentUsers = {};
 
   @override
@@ -369,7 +368,6 @@ final class _RecordingActivityApi extends FakeDiscourseApi {
     if (failLaterPages && offset > 0) {
       return Future.error(Exception('offline'));
     }
-    if (activityResponse case final response?) return response.future;
     return super.userActivity(
       siteUrl: siteUrl,
       apiKey: apiKey,

@@ -3647,26 +3647,14 @@ ShellController _controller(DiscourseInstance site, FakeDiscourseApi api) =>
       trackers: FakeSiteTracker.reset(),
     );
 
-Widget _topicView(
-  ShellController controller, {
-
-  bool tickerEnabled = true,
-  bool inbox = false,
-}) {
-  final view = ShellScope(
-    controller: controller,
-    child: MaterialApp(
-      theme: AppTheme.light,
-      home: Scaffold(
-        body: TickerMode(
-          enabled: tickerEnabled,
-          child: TopicView(inbox: inbox),
-        ),
+Widget _topicView(ShellController controller, {bool inbox = false}) =>
+    ShellScope(
+      controller: controller,
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(body: TopicView(inbox: inbox)),
       ),
-    ),
-  );
-  return view;
-}
+    );
 
 final class _LazyVideosTestModule implements PluginModule {
   const _LazyVideosTestModule();

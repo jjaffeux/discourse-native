@@ -6,27 +6,22 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget host(
-  Widget child, {
-  double width = 500,
-  double scale = 1,
-  TextDirection direction = TextDirection.ltr,
-  ThemeData? theme,
-}) => MaterialApp(
-  theme: theme,
-  home: Scaffold(
-    body: MediaQuery(
-      data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-      child: Directionality(
-        textDirection: direction,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(width: width, child: child),
+Widget host(Widget child, {double width = 500, ThemeData? theme}) =>
+    MaterialApp(
+      theme: theme,
+      home: Scaffold(
+        body: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(width: width, child: child),
+            ),
+          ),
         ),
       ),
-    ),
-  ),
-);
+    );
 
 void main() {
   for (final orientation in [

@@ -4,7 +4,7 @@ import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget exampleHost(String title, {double textScale = 1}) {
+Widget exampleHost(String title) {
   final example = accordionExamples.examples.firstWhere(
     (item) => item.title == title,
   );
@@ -12,10 +12,7 @@ Widget exampleHost(String title, {double textScale = 1}) {
     theme: AppTheme.light,
     home: Scaffold(
       body: MediaQuery(
-        data: MediaQueryData(
-          textScaler: TextScaler.linear(textScale),
-          disableAnimations: true,
-        ),
+        data: const MediaQueryData(disableAnimations: true),
         child: SingleChildScrollView(child: Builder(builder: example.builder)),
       ),
     ),

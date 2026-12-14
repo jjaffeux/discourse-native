@@ -417,20 +417,13 @@ void main() {
         effect,
         reason: label,
       );
-      if (effect == ForumBackgroundEffect.gradient) {
-        expect(
-          find.byKey(const ValueKey('forum-gradient-texture')),
-          findsOneWidget,
-        );
-      } else {
-        expect(
-          tester
-              .widget<ForumTexture>(find.byType(ForumTexture))
-              .background
-              .effect,
-          effect,
-        );
-      }
+      expect(
+        tester
+            .widget<ForumTexture>(find.byType(ForumTexture))
+            .background
+            .effect,
+        effect,
+      );
     }
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 

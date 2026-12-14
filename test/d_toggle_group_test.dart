@@ -120,9 +120,7 @@ void main() {
         half('unread').width - half('recent').width,
         label('Unread conversations').width - label('Recent').width,
       );
-      final inset =
-          (platform == TargetPlatform.macOS ? 10 : 16) +
-          DControlDecoration.borderWidth;
+      const inset = 16 + DControlDecoration.borderWidth;
       for (final (value, text) in [
         ('recent', 'Recent'),
         ('unread', 'Unread conversations'),

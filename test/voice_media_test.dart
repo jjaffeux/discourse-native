@@ -4335,7 +4335,6 @@ final class _FakePeerConnection implements rtc.RTCPeerConnection {
   rtc.RTCSignalingState _signalingState =
       rtc.RTCSignalingState.RTCSignalingStateStable;
   int createdAnswers = 0;
-  int rollbackCount = 0;
   bool closed = false;
 
   @override
@@ -4448,10 +4447,8 @@ final class _FakePeerConnection implements rtc.RTCPeerConnection {
     _localDescription = description;
     _signalingState = switch (description.type) {
       'offer' => rtc.RTCSignalingState.RTCSignalingStateHaveLocalOffer,
-      'rollback' => rtc.RTCSignalingState.RTCSignalingStateStable,
       _ => rtc.RTCSignalingState.RTCSignalingStateStable,
     };
-    if (description.type == 'rollback') rollbackCount++;
   }
 
   @override
