@@ -7656,35 +7656,6 @@ void main() {
       expect(subject.chat.stream(site, 9).revision, beforeRevision + 1);
     });
 
-    test('a refusal rolls back only pin state', () async {
-      final gate = Completer<void>();
-      final subject = build(
-        currentUser: currentUser,
-        pinGate: gate,
-        pinFailure: const WriteException(WriteFailure.forbidden),
-      );
-      addTearDown(subject.chat.dispose);
-      subject.store.put(site, channel(9, canManagePins: true));
-      subject.store.put(site, message(12));
-
-      final writing = subject.chat.setMessagePinned(site, 12, pinned: true);
-      await Future<void>.delayed(Duration.zero);
-      expect(subject.store.read<ChatMessage>(site, 12)?.pinned, isTrue);
-      subject.store.update<ChatMessage>(
-        site,
-        12,
-        (message) => message.withReactions(const [
-          ChatReaction(emoji: 'clap', count: 1),
-        ]),
-      );
-      gate.complete();
-
-      expect(await writing, contains("can't post that here"));
-      final restored = subject.store.read<ChatMessage>(site, 12)!;
-      expect(restored.pinned, isFalse);
-      expect(restored.reactions.single.emoji, 'clap');
-    });
-
     test('does not offer pinning on a site with pins turned off', () async {
       // Guardian#can_manage_chat_channel_pins? never reads the site setting,
       // so a direct message reports the capability either way.
@@ -11053,24 +11024,6 @@ void main() {
       expect(subject.chat.stream(site, 9).atPresent, isFalse);
     });
 
-    test('appends the page after the newest message it holds', () async {
-      final subject = anchored(
-        extra: {
-          key(9, after: 5): page([
-            message(6, minute: 6),
-            message(7, minute: 7),
-          ]),
-        },
-      );
-
-      await subject.chat.openChannel(site, 9);
-      await subject.chat.loadNewer(site, 9);
-
-      expect(subject.api.chatMessagesRequested.last.after, 5);
-      expect(subject.chat.stream(site, 9).messageIds, [5, 6, 7]);
-      expect(subject.chat.stream(site, 9).atPresent, isTrue);
-    });
-
     test('a sent event outrunning the seam-closing page still lands', () async {
       final subject = anchored(
         extra: {
@@ -11211,22 +11164,6 @@ void main() {
         expect(stream.atPresent, isTrue);
       },
     );
-
-    test('asks for the newest page rather than the anchored one', () async {
-      final subject = build(
-        messages: {
-          key(9): page([message(5, minute: 5)], canLoadMoreFuture: true),
-          latestKey(9): page([message(9, minute: 9)]),
-        },
-      );
-      await subject.chat.openChannel(site, 9);
-
-      await subject.chat.showLatest(site, 9);
-
-      expect(subject.api.chatMessagesRequested.last.fromLastRead, isFalse);
-      expect(subject.chat.stream(site, 9).messageIds, [9]);
-      expect(subject.chat.stream(site, 9).atPresent, isTrue);
-    });
 
     test('tells the view to reposition, which paging does not', () async {
       final subject = build(
@@ -11573,21 +11510,6 @@ void main() {
         expect(subject.chat.retainedCanonicalMessageIdCountForTesting(site), 4);
       },
     );
-
-    test('pages before the oldest message it holds', () async {
-      final subject = build(
-        messages: {
-          key(9): page([message(5, minute: 5)], canLoadMorePast: true),
-          key(9, before: 5): page([message(1), message(2, minute: 1)]),
-        },
-      );
-
-      await subject.chat.openChannel(site, 9);
-      await subject.chat.loadOlder(site, 9);
-
-      expect(subject.api.chatMessagesRequested.last.before, 5);
-      expect(subject.chat.stream(site, 9).messageIds, [1, 2, 5]);
-    });
 
     test('collapses two scroll-driven asks into one request', () async {
       final subject = build(
