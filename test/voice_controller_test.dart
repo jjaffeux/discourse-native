@@ -287,6 +287,21 @@ final class _CallKitMuteSystemCall extends FakeVoiceSystemCall {
   }
 }
 
+final class _GatedVoiceSystemCall extends FakeVoiceSystemCall {
+  final startEntered = Completer<void>();
+  final startGate = Completer<void>();
+
+  @override
+  Future<void> start({
+    required String roomName,
+    required String siteName,
+  }) async {
+    await super.start(roomName: roomName, siteName: siteName);
+    startEntered.complete();
+    await startGate.future;
+  }
+}
+
 final class _AwaitableVoiceSubscription
     implements
         PluginLiveChannelSubscription,
@@ -2702,6 +2717,113 @@ void main() {
   });
 
   group('live tracking and media signaling', () {
+    test(
+      'replays Live mesh signals from the join cursor until leaving',
+      () async {
+        const roomChannel = '/live/rooms/7';
+        const signalChannel = '$roomChannel/signal';
+        final initialTracker = _QueuedCallbackTracker();
+        final system = _GatedVoiceSystemCall();
+        firstTracker = initialTracker;
+        useTransport(
+          RecordingPluginTransport(
+            responses: {
+              'GET /live/rooms.json': fixture('directory'),
+              'POST $roomChannel/join.json': {
+                ...fixture('join_mesh'),
+                'signal_message_bus_last_id': 0,
+              },
+              'POST $roomChannel/state.json': {},
+              'DELETE $roomChannel/leave.json': {},
+            },
+          ),
+          namespaceFor: (_) => VoiceNamespace.live,
+          system: system,
+        );
+        await controller.ensureLoaded(firstSite);
+        expect(initialTracker.subscriberCount(signalChannel), 0);
+
+        final connectStarted = Completer<void>();
+        final connectGate = Completer<void>();
+        addTearDown(() {
+          if (!system.startGate.isCompleted) system.startGate.complete();
+          if (!connectGate.isCompleted) connectGate.complete();
+        });
+        mediaFactory
+          ..nextConnectStarted = connectStarted
+          ..nextConnectGate = connectGate;
+        final joining = controller.join(
+          siteUrl: firstSite,
+          siteName: 'One',
+          room: controller.room(firstSite, 7)!,
+        );
+        await system.startEntered.future;
+        expect(initialTracker.subscriberCount(signalChannel), 0);
+        system.startGate.complete();
+        await connectStarted.future;
+        expect(initialTracker.lastIds[signalChannel], 0);
+        expect(initialTracker.lastIds[roomChannel], 91);
+
+        const envelope = {
+          'type': 'signal',
+          'room_id': 7,
+          'sender_id': 2,
+          'sender': {'id': 2, 'username': 'lee'},
+          'events': [
+            {'type': 'offer', 'sdp': 'offer from join backlog'},
+          ],
+        };
+        final callback = initialTracker.callbacks[signalChannel]!;
+        callback(envelope, 1);
+        await pumpEventQueue();
+        expect(mediaFactory.sessions.single.signals.single.$2, {
+          'type': 'offer',
+          'sdp': 'offer from join backlog',
+        });
+        connectGate.complete();
+        await joining;
+
+        final replacement = tracker(firstSite);
+        controller.attachTracker(firstSite, replacement);
+        expect(initialTracker.subscriberCount(signalChannel), 0);
+        expect(replacement.lastIds[signalChannel], 1);
+        callback(envelope, 2);
+        await pumpEventQueue();
+        expect(mediaFactory.sessions.single.signals, hasLength(1));
+
+        await controller.leave();
+        expect(replacement.subscriberCount(signalChannel), 0);
+        expect(replacement.subscriberCount(roomChannel), 1);
+      },
+    );
+
+    test('does not watch the mesh signal channel for a LiveKit join', () async {
+      const roomChannel = '/live/rooms/7';
+      useTransport(
+        RecordingPluginTransport(
+          responses: {
+            'GET /live/rooms.json': fixture('directory'),
+            'POST $roomChannel/join.json': {
+              ...fixture('join_livekit'),
+              'signal_message_bus_last_id': 50,
+            },
+            'POST $roomChannel/state.json': {},
+            'DELETE $roomChannel/leave.json': {},
+          },
+        ),
+        namespaceFor: (_) => VoiceNamespace.live,
+      );
+      await controller.ensureLoaded(firstSite);
+      await controller.join(
+        siteUrl: firstSite,
+        siteName: 'One',
+        room: controller.room(firstSite, 7)!,
+      );
+
+      expect(controller.call?.status, VoiceCallStatus.connected);
+      expect(firstTracker.subscriberCount('$roomChannel/signal'), 0);
+    });
+
     for (final withoutTracker in [false, true]) {
       test('tracker attachment retains served cursors without delivery '
           '(initial tracker: ${!withoutTracker})', () async {

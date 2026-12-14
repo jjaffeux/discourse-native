@@ -785,6 +785,7 @@ class VoiceJoinResponse {
     required this.ice,
     required this.room,
     this.participantSessionId,
+    this.signalMessageBusLastId,
     this.livekit,
   });
 
@@ -801,6 +802,7 @@ class VoiceJoinResponse {
       ice: VoiceIceConfiguration.fromJson(jsonObject(json['ice'])),
       room: VoiceRoom.fromJson(roomJson),
       participantSessionId: jsonText(json['participant_session_id']),
+      signalMessageBusLastId: jsonIntOrNull(json['signal_message_bus_last_id']),
       livekit: livekitJson.isEmpty
           ? null
           : VoiceLiveKitCredentials.fromJson(livekitJson),
@@ -811,6 +813,7 @@ class VoiceJoinResponse {
   final VoiceIceConfiguration ice;
   final VoiceRoom room;
   final String? participantSessionId;
+  final int? signalMessageBusLastId;
   final VoiceLiveKitCredentials? livekit;
 }
 

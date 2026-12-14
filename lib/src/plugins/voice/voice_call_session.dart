@@ -85,6 +85,7 @@ final class _VoiceCallSession {
   String? _participantSessionId;
   bool _serverJoinActive = false;
   VoiceSignalBatcher? _signals;
+  int? _signalCursor;
   _VoiceMediaView? _mediaViewSeen;
   Future<void>? _mediaDisposal;
   Future<void>? _membershipLeave;
@@ -139,6 +140,7 @@ final class _VoiceCallSession {
     _retirement.complete();
     invalidateCamera();
     _signals?.close();
+    controller._roomDirectories[siteUrl]?.stopCallSignals(this);
     _heartbeat?.cancel();
     _heartbeat = null;
     _heartbeatPending = false;
@@ -180,6 +182,8 @@ final class _VoiceCallSession {
     final active = _mediaDisposal;
     if (active != null) return active;
     _signals?.close();
+    _signalCursor = null;
+    controller._roomDirectories[siteUrl]?.stopCallSignals(this);
     final media = _media;
     if (media == null) return Future<void>.value();
     final completion = Completer<void>();
@@ -378,7 +382,14 @@ final class _VoiceCallSession {
 
       if (!isCurrent()) return;
 
-      final microphoneFailure = await media.connect();
+      final connection = media.connect();
+      if (response.signalMessageBusLastId case final cursor?
+          when response.transport == VoiceTransport.mesh && isCurrent()) {
+        // Queue the initial peer roster before replay can deliver offers.
+        _signalCursor = cursor;
+        controller.attachTracker(siteUrl);
+      }
+      final microphoneFailure = await connection;
 
       if (!isCurrent()) return;
       if (microphoneFailure != null) {

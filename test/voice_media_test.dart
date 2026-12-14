@@ -59,6 +59,27 @@ void main() {
   });
 
   group('MeshVoiceMediaSession', () {
+    test('bundles mesh tracks when Live provides a signal cursor', () async {
+      final configurations = <Map<String, dynamic>>[];
+      final media = MeshVoiceMediaSession(
+        join: _meshJoin(
+          localUserId: 10,
+          remoteUserId: 20,
+          signalMessageBusLastId: 0,
+        ),
+        localUserId: 10,
+        sendSignal: (_, _) async {},
+        audioPublishingAllowed: false,
+        createPeerConnection: (configuration) async {
+          configurations.add(configuration);
+          return _FakePeerConnection();
+        },
+      );
+      addTearDown(media.dispose);
+      await media.connect();
+      expect(configurations.single['bundlePolicy'], 'max-bundle');
+    });
+
     test(
       'keeps established resumable peers without connecting to absent members',
       () async {
@@ -4280,9 +4301,11 @@ VoiceJoinResponse _meshJoin({
   VoiceRole localRole = VoiceRole.participant,
   VoiceRole remoteRole = VoiceRole.participant,
   bool videoAllowed = true,
+  int? signalMessageBusLastId,
 }) => VoiceJoinResponse(
   transport: VoiceTransport.mesh,
   ice: const VoiceIceConfiguration(servers: [], relayOnly: false),
+  signalMessageBusLastId: signalMessageBusLastId,
   room: VoiceRoom(
     id: 1,
     name: 'Room',

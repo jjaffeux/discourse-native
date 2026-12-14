@@ -728,6 +728,7 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
         },
     ],
     'iceTransportPolicy': join.ice.relayOnly ? 'relay' : 'all',
+    if (join.signalMessageBusLastId != null) 'bundlePolicy': 'max-bundle',
     'sdpSemantics': 'unified-plan',
   };
 

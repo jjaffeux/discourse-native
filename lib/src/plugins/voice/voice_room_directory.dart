@@ -23,6 +23,8 @@ final class _VoiceRoomDirectory {
   final _VoiceLiveCursors _liveCursors = _VoiceLiveCursors();
   PluginLiveChannelSubscription? _directorySubscription;
   final Map<int, PluginLiveChannelSubscription> _roomSubscriptions = {};
+  ({_VoiceCallSession call, PluginLiveChannelSubscription subscription})?
+  _callSignals;
   final Set<Future<void>> _subscriptionTeardowns = {};
   Object _subscriptionRun = Object();
 
@@ -469,8 +471,47 @@ final class _VoiceRoomDirectory {
       _roomSubscriptions[room.id] = subscription;
       changed = true;
     }
+    _syncCallSignals(tracker, root);
     changed =
         controller._syncAuxiliarySubscriptions(siteUrl, tracker) || changed;
+  }
+
+  void _syncCallSignals(PluginLiveChannelHandle tracker, String root) {
+    final call = controller._calls.current;
+    if (_callSignals != null ||
+        call == null ||
+        call.siteUrl != siteUrl ||
+        !call.isActive ||
+        call._call == null) {
+      return;
+    }
+    // Older servers omit this cursor and deliver signals on the room channel.
+    final cursor = call._signalCursor;
+    if (cursor == null) return;
+
+    final roomId = call.requestedRoom.id;
+    late final PluginLiveChannelSubscription subscription;
+    subscription = tracker.subscribe('$root/rooms/$roomId/signal', (
+      data,
+      messageId,
+    ) {
+      if (!call.isActive ||
+          !identical(_callSignals?.subscription, subscription)) {
+        return;
+      }
+      call._signalCursor = _newerCursor(call._signalCursor, messageId);
+      if (data is Map<String, dynamic> && data['type'] == 'signal') {
+        controller._roomEvents.deliver(siteUrl, roomId, data);
+      }
+    }, lastId: cursor);
+    _callSignals = (call: call, subscription: subscription);
+  }
+
+  void stopCallSignals(_VoiceCallSession call) {
+    final signals = _callSignals;
+    if (signals == null || !identical(signals.call, call)) return;
+    _callSignals = null;
+    _cancelSubscription(signals.subscription);
   }
 
   List<PluginLiveChannelSubscription> _takeSubscriptions() {
@@ -478,9 +519,11 @@ final class _VoiceRoomDirectory {
     final subscriptions = [
       ?_directorySubscription,
       ..._roomSubscriptions.values,
+      ?_callSignals?.subscription,
     ];
     _directorySubscription = null;
     _roomSubscriptions.clear();
+    _callSignals = null;
     return subscriptions;
   }
 
