@@ -1602,9 +1602,7 @@ class DDrawerContent extends StatelessWidget {
   const DDrawerContent({
     super.key,
     required this.children,
-
     this.height,
-
     this.semanticLabel,
   }) : assert(height == null || height > 0);
 
@@ -1970,15 +1968,10 @@ class DDrawerScrollArea extends StatelessWidget {
 Future<T?> showDDrawer<T>({
   required BuildContext context,
   required DDrawerContentBuilder<T> builder,
-
   bool showSwipeHandle = false,
-
   bool Function()? canDismiss,
-
   String? barrierLabel,
-
   FocusNode? initialFocusNode,
-
   bool requestInitialFocus = true,
 }) async {
   final controller = DDrawerController<T>(initiallyOpen: true);

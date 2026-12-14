@@ -64,7 +64,6 @@ class TopicScrollFixture extends StatelessWidget {
   const TopicScrollFixture({
     super.key,
     required this.controller,
-
     this.inbox = true,
     this.dark = false,
   });

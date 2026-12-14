@@ -361,7 +361,6 @@ class _LoginCardState extends State<_LoginCard> {
                     DFieldLabel(
                       focusNode: _emailFocus,
                       excludeSemantics: true,
-
                       child: Text(t.email),
                     ),
                     DFieldControl(
@@ -393,7 +392,6 @@ class _LoginCardState extends State<_LoginCard> {
                         DFieldLabel(
                           focusNode: _passwordFocus,
                           excludeSemantics: true,
-
                           child: Text(t.password),
                         ),
                         _InlineLink(

@@ -19,7 +19,6 @@ class DContentDrag<T extends Object> extends StatelessWidget {
     required this.data,
     required this.feedback,
     required this.child,
-
     this.onDragStarted,
     this.onDragEnd,
   });

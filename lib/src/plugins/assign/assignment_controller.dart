@@ -91,7 +91,6 @@ class AssignmentController extends FrameSafeNotifier
     AssignmentStatusOptionsReader? statusOptionsReader,
     this.siteState,
     required AssignmentTopicReloader reloadTopic,
-
     AssignmentFallbackInvalidator? invalidateLegacyFallback,
   }) : assert(canAssign != null || permissionSnapshot != null),
        _requests = requests,

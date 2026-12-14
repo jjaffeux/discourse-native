@@ -120,7 +120,6 @@ class DCollapsibleTrigger extends StatefulWidget {
     this.focusNode,
     this.semanticLabel,
     this.interactiveChildren = false,
-
     this.focusBorderRadius,
     this.focusBorder = false,
     this.focusRingWidth = 2,

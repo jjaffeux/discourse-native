@@ -360,7 +360,6 @@ class _KbdTooltipSampleState extends State<KbdTooltipSample> {
                 ),
                 DTooltip(
                   message: 'Print Document, Control + P',
-
                   content: const Wrap(
                     spacing: 6,
                     runSpacing: 6,

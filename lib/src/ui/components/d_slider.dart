@@ -65,10 +65,8 @@ class DSlider extends StatelessWidget {
     this.max = 100,
     this.step = 1,
     this.largeStep,
-
     this.variant = DSliderVariant.standard,
     this.ramp = const DSliderRamp(),
-
     this.semanticLabel,
     this.semanticFormatterCallback,
     this.secondaryTrackValue,
@@ -811,7 +809,6 @@ class _SliderThumb extends StatefulWidget {
     required this.enabled,
     required this.vertical,
     required this.offset,
-
     required this.ramp,
     required this.timeline,
     required this.timelineExtent,

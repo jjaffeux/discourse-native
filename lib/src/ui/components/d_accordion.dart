@@ -43,11 +43,8 @@ class DAccordion<T> extends StatefulWidget {
   const DAccordion({
     super.key,
     required this.children,
-
     this.defaultValues = const [],
-
     this.controller,
-
     this.keepMounted = false,
   });
 
@@ -175,7 +172,6 @@ class _DAccordionState<T> extends State<DAccordion<T>> {
       child: _DAccordionScope<T>(
         owner: this,
         values: Set<T>.unmodifiable(values),
-
         child: result,
       ),
     );
@@ -186,7 +182,6 @@ class _DAccordionScope<T> extends InheritedWidget {
   const _DAccordionScope({
     required this.owner,
     required this.values,
-
     required super.child,
   });
   final _DAccordionState<T> owner;

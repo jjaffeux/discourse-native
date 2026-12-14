@@ -323,7 +323,6 @@ class ShellController extends FrameSafeNotifier
        _rootMode = initialRootMode,
        _providedCookingService = cookingService,
        _ownsPlugins = plugins == null,
-
        plugins = plugins ?? PluginInstaller.install(corePluginManifest),
        updates = UpdateController(
          updater: updater,
@@ -600,7 +599,6 @@ class ShellController extends FrameSafeNotifier
         corePluginAccountConnectionPort,
         _ShellPluginAccountConnectionHost(this),
       ),
-
       PluginHostPort<Object>(
         corePluginSiteStatePort,
         PluginSiteStateHost(
@@ -2488,7 +2486,6 @@ class ShellController extends FrameSafeNotifier
     instanceFor: _instanceAt,
     selectedSite: () => currentInstance?.url,
     onChanged: _notify,
-
     clock: _clock,
   );
 
@@ -4127,7 +4124,6 @@ class ShellController extends FrameSafeNotifier
       final instance = _instanceAt(siteUrl);
       if (instance != null) await _taxonomy.ensureCategoryIds(instance, ids);
     },
-
     loadTimeout: topicLoadTimeout,
     bookmarkReads: (siteUrl, lease) => _bookmarks.forLease(siteUrl, lease)!,
     ignoredUsernames: (siteUrl) {

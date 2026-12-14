@@ -66,7 +66,6 @@ class DRadioGroup<T> extends FormField<T> {
     required this.child,
     this.label,
     this.navigation,
-
     super.enabled = true,
   }) : groupValue = null,
        _controlled = false,
@@ -80,7 +79,6 @@ class DRadioGroup<T> extends FormField<T> {
     super.initialValue,
     this.label,
     this.navigation,
-
     super.enabled = true,
   }) : _controlled = true,
        super(builder: (state) => (state as _DRadioGroupState<T>)._build());
@@ -414,7 +412,6 @@ class _RadioScope<T> extends InheritedWidget {
     required this.enabled,
     required this.invalid,
     required this.errorText,
-
     required this.items,
     required this.onItemFocused,
     required this.onItemsChanged,
@@ -465,7 +462,6 @@ class DRadioGroupItem<T> extends StatefulWidget {
     this.trailing,
     this.semanticLabel,
     this.enabled = true,
-
     this.card = false,
     this.toggleable = false,
   }) : assert(label != null || semanticLabel != null);

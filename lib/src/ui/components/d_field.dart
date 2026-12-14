@@ -305,7 +305,6 @@ class DFieldLabel extends StatefulWidget {
     required this.child,
     this.focusNode,
     this.onPressed,
-
     this.excludeSemantics = false,
   }) : choice = false,
        selected = false;
@@ -315,7 +314,6 @@ class DFieldLabel extends StatefulWidget {
     required this.selected,
     required this.onPressed,
     this.focusNode,
-
     this.excludeSemantics = false,
   }) : choice = true;
   final Widget child;

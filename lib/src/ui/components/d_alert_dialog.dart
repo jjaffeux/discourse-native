@@ -442,7 +442,6 @@ class DAlertDialogAction<T> extends StatelessWidget {
     super.key,
     required this.label,
     this.result,
-
     this.variant = DButtonVariant.primary,
   });
 
@@ -469,7 +468,6 @@ class DAlertDialogAction<T> extends StatelessWidget {
 Future<T?> showDAlertDialog<T>({
   required BuildContext context,
   required DDialogContentBuilder<T> builder,
-
   bool dismissOnEscape = true,
   String? barrierLabel,
 }) => showDDialog<T>(

@@ -373,7 +373,6 @@ class _GeometryPreviewState extends State<_GeometryPreview> {
                 key: const ValueKey('skeleton-geometry-shape'),
                 width: _width,
                 height: _height,
-
                 borderRadius: _shape == 'Pill'
                     ? BorderRadius.circular(999)
                     : (_radius == null
@@ -386,7 +385,6 @@ class _GeometryPreviewState extends State<_GeometryPreview> {
       const SizedBox(height: DSpacing.sm),
       const DSkeletonRegion(
         semanticsLabel: 'Loading preview',
-
         child: Row(
           children: [
             Expanded(child: DSkeleton(height: 16)),
@@ -401,7 +399,6 @@ class _GeometryPreviewState extends State<_GeometryPreview> {
       const DSkeleton(
         width: 160,
         height: 32,
-
         borderRadius: BorderRadiusDirectional.only(
           topStart: Radius.circular(20),
           bottomEnd: Radius.circular(20),

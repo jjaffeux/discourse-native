@@ -18,7 +18,6 @@ final carouselExamples = ComponentExamples(
       'uses this track and DCarouselDot indicators. Dots use 10px artwork (22px when selected) with matching hit areas.',
   examples: [
     _example('Default', 'One full-width Card per snap.', const _CarouselDemo()),
-
     _example(
       'Spacing',
       'An 8px compact gap demonstrates explicit slide spacing.',
@@ -34,7 +33,6 @@ final carouselExamples = ComponentExamples(
           "final controller = DCarouselController();\nDCarousel(controller: controller, onSelected: (index) => setState(() => current = index), children: parts)",
       builder: (_) => const _ApiDemo(),
     ),
-
     _example(
       'RTL',
       'Direction-aware drag, arrow keys and chevrons in Arabic.',

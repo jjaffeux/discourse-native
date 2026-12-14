@@ -54,7 +54,6 @@ enum DDatePickerFooterStyle { named, dayNumber }
 class DDatePicker extends StatefulWidget {
   const DDatePicker({
     super.key,
-
     this.onChanged,
     this.label,
     this.description,
@@ -67,7 +66,6 @@ class DDatePicker extends StatefulWidget {
     this.showChevron = true,
     this.footerStyle,
     this.closeBehavior = DDatePickerCloseBehavior.never,
-
     this.popoverController,
     this.calendarController,
     this.focusNode,
@@ -101,7 +99,6 @@ class DDatePicker extends StatefulWidget {
     this.showChevron = true,
     this.footerStyle,
     this.closeBehavior = DDatePickerCloseBehavior.never,
-
     this.popoverController,
     this.calendarController,
     this.focusNode,
@@ -799,13 +796,9 @@ class DDatePickerInput extends StatefulWidget {
     this.initialValue,
     this.onChanged,
     this.controller,
-
     this.label,
-
     this.width = 288,
-
     this.dateCodec = const DIntlDateTextCodec(),
-
     this.startMonth,
     this.endMonth,
     this.disabled,
@@ -818,13 +811,9 @@ class DDatePickerInput extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.controller,
-
     this.label,
-
     this.width = 288,
-
     this.dateCodec = const DIntlDateTextCodec(),
-
     this.startMonth,
     this.endMonth,
     this.disabled,
@@ -1067,7 +1056,6 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
         children: [
           DFieldLabel(focusNode: _focus, child: Text(widget.label!)),
           DFieldControl(label: widget.label!, errors: errors, child: picker),
-
           if (invalid) DFieldError(errors: errors),
         ],
       ),
@@ -1092,7 +1080,6 @@ class DTimeInput extends StatefulWidget {
     this.onChanged,
     this.onValidityChanged,
     this.label,
-
     this.includeSeconds = true,
     this.mobilePicker = false,
     this.width = 112,
@@ -1313,7 +1300,6 @@ abstract interface class DDateTextCodec {
 class DIntlDateTextCodec implements DDateTextCodec {
   const DIntlDateTextCodec({
     this.formatPattern = 'MMMM dd, y',
-
     this.useLocaleDateOrder = true,
   });
 

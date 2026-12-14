@@ -438,7 +438,6 @@ class ChatController extends FrameSafeNotifier {
     PluginTimezoneHost? timezoneHost,
     this.decodeMessage = ChatMessage.fromJson,
     this.messageContributions = const [],
-
     this.onChatNotificationsDelta,
     this.onSiteUnreachable,
     this.minimumWindowRefreshInterval = const Duration(seconds: 30),
@@ -827,7 +826,6 @@ class ChatController extends FrameSafeNotifier {
       onChanged: notifySafely,
       onPinCountAccepted: (channelId) =>
           _messageWriteOwners[siteUrl]?.acceptPinCount(channelId),
-
       onChatNotificationsDelta: onChatNotificationsDelta,
       hasThreads: () => hasThreads(siteUrl),
       replaceHasThreads: (previous, next) {

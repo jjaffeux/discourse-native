@@ -218,7 +218,6 @@ class _BasicDrawer extends StatelessWidget {
     ),
     content: DDrawerContent(
       height: height,
-
       semanticLabel: title,
       children: [
         DDrawerHeader(

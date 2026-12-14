@@ -48,10 +48,8 @@ class DTabs<T> extends StatefulWidget {
   const DTabs({
     super.key,
     required this.children,
-
     this.onChanged,
     this.onActivated,
-
     this.orientation = Axis.horizontal,
     this.enabled = true,
     this.selectFirstOnMount = true,
@@ -64,7 +62,6 @@ class DTabs<T> extends StatefulWidget {
     required this.value,
     this.onChanged,
     this.onActivated,
-
     this.orientation = Axis.horizontal,
     this.enabled = true,
   }) : selectFirstOnMount = false,
@@ -371,7 +368,6 @@ class DTabList<T> extends StatelessWidget {
     this.size = DControlSize.regular,
     this.variant = DTabListVariant.defaultStyle,
     this.activateOnFocus = false,
-
     this.expandSelected = false,
   });
 
@@ -474,7 +470,6 @@ class DTabList<T> extends StatelessWidget {
       variant: variant,
       size: size,
       activateOnFocus: activateOnFocus,
-
       child: Flex(
         direction: root.orientation,
         mainAxisSize: MainAxisSize.min,
@@ -708,7 +703,6 @@ class DTabTrigger<T> extends StatefulWidget {
     super.key,
     required this.value,
     required this.child,
-
     this.semanticLabel,
     this.icon,
     this.trailing,
@@ -1206,7 +1200,6 @@ class DTabPanel<T> extends StatefulWidget {
     super.key,
     required this.value,
     required this.child,
-
     this.semanticLabel,
   });
 
@@ -1273,12 +1266,10 @@ class DDocumentTab extends StatefulWidget {
     this.closeShortcut,
     this.selectionFocusNode,
     this.closeFocusNode,
-
     this.onDoubleTap,
     this.onTapDown,
     this.onTapCancel,
     this.editor,
-
     this.excludeSelectionSemantics = false,
     this.surfaceKey,
     this.pointerKey,

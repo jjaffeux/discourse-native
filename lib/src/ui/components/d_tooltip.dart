@@ -120,18 +120,14 @@ class DTooltip extends RawTooltip {
     required super.child,
     this.content,
     this.shortcut,
-
     this.excludeFromSemantics = false,
     this.labelTrigger = false,
     this.side = DTooltipSide.top,
     this.align = DTooltipAlign.center,
-
     this.disabled = false,
     this.focusable = false,
-
     Duration? hoverDelay,
     Duration? dismissDelay,
-
     super.triggerMode = TooltipTriggerMode.longPress,
     super.enableFeedback = true,
   }) : _hoverDelay = hoverDelay,

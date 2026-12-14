@@ -218,7 +218,6 @@ class ChatScrollFixture extends StatelessWidget {
   const ChatScrollFixture({
     super.key,
     required this.controller,
-
     this.width = 800,
     this.dark = false,
   });

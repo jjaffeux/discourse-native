@@ -441,7 +441,6 @@ final class MeshVoiceMediaSession extends _VoiceMediaNotifier {
     required this.localUserId,
     required this.sendSignal,
     required this.audioPublishingAllowed,
-
     VoicePeerConnectionCreator? createPeerConnection,
     VoiceUserMediaGetter? getUserMedia,
     VoiceUserMediaGetter? getDisplayMedia,
@@ -1846,14 +1845,12 @@ final class LiveKitVoiceMediaSession extends _VoiceMediaNotifier {
     required this.localUserId,
     required this.audioPublishingAllowed,
     required this.refreshCredentials,
-
     VoiceMediaDeviceEnumerator? enumerateDevices,
     VoiceLiveKitRoomAdapter? roomAdapter,
     VoiceTrackVolumeSetter? setTrackVolume,
     Future<lk.LocalVideoTrack> Function(lk.CameraCaptureOptions)?
     createCameraTrack,
   }) : _setTrackVolume = setTrackVolume ?? rtc.Helper.setVolume,
-
        _createCameraTrack =
            createCameraTrack ?? lk.LocalVideoTrack.createCameraTrack,
        _enumerateDevices =

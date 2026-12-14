@@ -522,7 +522,6 @@ class _LoginState extends State<_Login> {
                           DFieldLabel(
                             focusNode: _emailFocus,
                             excludeSemantics: true,
-
                             child: Text(ar ? 'البريد الإلكتروني' : 'Email'),
                           ),
                           DFieldControl(
@@ -554,7 +553,6 @@ class _LoginState extends State<_Login> {
                               DFieldLabel(
                                 focusNode: _passwordFocus,
                                 excludeSemantics: true,
-
                                 child: Text(ar ? 'كلمة المرور' : 'Password'),
                               ),
                               _RecoveryLink(

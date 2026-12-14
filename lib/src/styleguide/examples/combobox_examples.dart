@@ -377,7 +377,6 @@ class _GroupsCombobox extends StatelessWidget {
     ),
     content: DComboboxContent(
       width: inputGroup ? 240 : 280,
-
       children: const [
         DComboboxEmpty<String>(child: Text('No timezones found.')),
         DComboboxList<String>(),

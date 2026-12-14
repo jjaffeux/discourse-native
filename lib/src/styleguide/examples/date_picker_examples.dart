@@ -174,7 +174,6 @@ class _NaturalExampleState extends State<_NaturalExample> {
           controller: controller,
           onChanged: (value) => setState(() => date = value),
           label: 'Schedule Date',
-
           width: 320,
         ),
         const SizedBox(height: 8),

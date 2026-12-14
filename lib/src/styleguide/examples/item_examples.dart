@@ -613,7 +613,6 @@ class _ItemExampleState extends State<_ItemExample> {
   );
   Widget _avatar(String name, {double dimension = 32}) => DAvatar(
     dimension: dimension,
-
     fallback: DAvatarFallback(child: Text(name.substring(0, 1).toUpperCase())),
   );
   DItemContent _content(String title, [String? description]) => DItemContent(

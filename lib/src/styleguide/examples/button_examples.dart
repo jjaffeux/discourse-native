@@ -1417,7 +1417,6 @@ class _MobileNavigationExampleState extends State<_MobileNavigationExample> {
           borderRadius: selected == index
               ? BorderRadius.circular(DRadius.panel)
               : null,
-
           variant: selected == index
               ? DButtonVariant.primary
               : DButtonVariant.ghost,

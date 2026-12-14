@@ -380,9 +380,7 @@ class _ComponentStyleguidePageState extends State<ComponentStyleguidePage> {
     return DSidebar(
       key: const ValueKey('styleguide-sidebar'),
       width: 240,
-
       semanticLabel: context.l10n.componentNavigation,
-
       backgroundColor: DTokens.of(context).background,
       header: wide
           ? null

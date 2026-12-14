@@ -227,7 +227,6 @@ class _FormExampleState extends State<_FormExample> {
         DTextarea(
           hintText: 'Type your message here.',
           onChanged: (value) => _message = value,
-
           validator: (text) => text!.trim().isEmpty ? 'Enter a message.' : null,
         ),
         DButton(

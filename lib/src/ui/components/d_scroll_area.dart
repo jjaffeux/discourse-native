@@ -135,7 +135,6 @@ class DScrollArea extends StatefulWidget {
     required this.child,
     this.axes = DScrollAxes.vertical,
     this.controller,
-
     this.padding = EdgeInsets.zero,
     this.showScrollbar = true,
     this.thumbVisibility = true,

@@ -43,7 +43,6 @@ class DMessageInboxMenu<T> extends StatefulWidget {
     required this.value,
     required this.options,
     required this.onChanged,
-
     this.size = DButtonSize.small,
     this.variant = DButtonVariant.ghost,
     this.buttonKey,

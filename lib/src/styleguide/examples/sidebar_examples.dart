@@ -847,7 +847,6 @@ class _ReorderableSidebarDemoState extends State<_ReorderableSidebarDemo> {
 class _SidebarDemo extends StatefulWidget {
   const _SidebarDemo({
     this.mode = DSidebarCollapsible.offcanvas,
-
     this.side = DSidebarSide.left,
     this.controlled = false,
     this.documentation = false,
@@ -980,7 +979,6 @@ class _SidebarDemoState extends State<_SidebarDemo> {
     child: DSidebarProvider(
       mobileBreakpoint: widget.documentation ? 0 : 500,
       open: widget.controlled ? open : null,
-
       child: Builder(
         builder: (context) {
           final panel = DSidebar(

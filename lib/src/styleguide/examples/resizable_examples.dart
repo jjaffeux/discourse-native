@@ -103,7 +103,6 @@ class _Reference extends StatelessWidget {
             children: [
               DResizablePanel(
                 id: 'first',
-
                 child: _Label(
                   nested
                       ? 'One'
@@ -115,7 +114,6 @@ class _Reference extends StatelessWidget {
               DResizableHandle(withHandle: variant == 'Handle' || nested),
               DResizablePanel(
                 id: 'content',
-
                 child: nested
                     ? const DResizablePanelGroup(
                         orientation: Axis.vertical,
@@ -171,9 +169,7 @@ class _ControlledState extends State<_Controlled> {
           children: [
             const DResizablePanel(
               id: 'left',
-
               minSize: DResizableSize.pixels(60),
-
               child: _Label('Left'),
             ),
             const DResizableHandle(withHandle: true),

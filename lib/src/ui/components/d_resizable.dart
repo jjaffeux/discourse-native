@@ -34,7 +34,6 @@ class DResizablePanel extends StatelessWidget {
     super.key,
     required this.id,
     required this.child,
-
     this.minSize = const DResizableSize.pixels(0),
   });
   final String id;
@@ -56,7 +55,6 @@ class DResizablePanelGroup extends StatefulWidget {
     super.key,
     required this.children,
     this.orientation = Axis.horizontal,
-
     this.layout,
     this.onLayoutChange,
     this.onLayoutChanged,
@@ -451,7 +449,6 @@ class _HandleBinding extends InheritedWidget {
     required this.increase,
     required this.decrease,
     required this.onCommit,
-
     this.onReset,
     required super.child,
   });
@@ -489,11 +486,8 @@ class DResizableHandle extends StatefulWidget {
   const DResizableHandle({
     super.key,
     this.withHandle = false,
-
     this._semanticLabel,
-
     this.keyboardStep = 10,
-
     this.dividerThickness = 1,
     this.focusedDividerThickness,
     this.focusKey,
@@ -502,7 +496,6 @@ class DResizableHandle extends StatefulWidget {
     this.dividerKey,
     this.valueFormatter,
   }) : dividerAlignment = Alignment.center,
-
        value = 0,
        min = 0,
        max = double.infinity,
@@ -511,15 +504,12 @@ class DResizableHandle extends StatefulWidget {
        onChangeEnd = null,
        reverse = false,
        trackUnrenderedChanges = true,
-
        assert(keyboardStep > 0);
 
   const DResizableHandle.standalone({
     super.key,
     this.withHandle = false,
-
     this._semanticLabel,
-
     required this.value,
     this.min = 0,
     this.max = double.infinity,
@@ -529,7 +519,6 @@ class DResizableHandle extends StatefulWidget {
     this.reverse = false,
     this.trackUnrenderedChanges = true,
     this.keyboardStep = 10,
-
     this.dividerThickness = 1,
     this.focusedDividerThickness,
     this.dividerAlignment = Alignment.center,

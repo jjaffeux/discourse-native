@@ -225,7 +225,6 @@ class _VerticalReferenceState extends State<_VerticalReference> {
           width: 48,
           child: DSlider(
             value: _first,
-
             semanticLabel: 'First vertical value',
             onChanged: (v) => setState(() => _first = v),
           ),
@@ -237,7 +236,6 @@ class _VerticalReferenceState extends State<_VerticalReference> {
           width: 48,
           child: DSlider(
             value: _second,
-
             semanticLabel: 'Second vertical value',
             onChanged: (v) => setState(() => _second = v),
           ),
@@ -400,7 +398,6 @@ class _FilledStrengthState extends State<_FilledStrength> {
     child: DSlider(
       value: strength,
       variant: DSliderVariant.standard,
-
       semanticLabel: 'Strength',
       onChanged: (value) => setState(() => strength = value),
     ),

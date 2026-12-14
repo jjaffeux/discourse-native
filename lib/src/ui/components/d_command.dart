@@ -216,17 +216,13 @@ class DCommand<T> extends StatefulWidget {
     required this.child,
     this.controller,
     this.query,
-
     this.onQueryChanged,
     this.value,
-
     this.onValueChanged,
     this.onSelected,
-
     this.shouldFilter = true,
     this.loop = false,
     this.vimBindings = true,
-
     this.loading = false,
     this.onEscape,
     this._semanticLabel,
@@ -511,7 +507,6 @@ class DCommandInput<T> extends StatefulWidget {
     this._placeholder,
     this.controller,
     this.focusNode,
-
     this.enabled = true,
     this.borderless = false,
     this.size = DControlSize.regular,
@@ -851,7 +846,6 @@ class DCommandList<T> extends StatefulWidget {
   const DCommandList({
     super.key,
     required this.children,
-
     this.maxHeight = 288,
     this.height,
     this.lazy = false,
@@ -1422,7 +1416,6 @@ class DCommandItem<T> extends StatelessWidget {
     this.leading,
     this.trailing,
     this.enabled = true,
-
     this.checked = false,
     this.forceMount = false,
     this.onSelected,

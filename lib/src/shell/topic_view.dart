@@ -397,7 +397,6 @@ class _TopicViewState extends State<TopicView>
         list: ListController(),
       ),
       listLayoutChanged: _onListLayoutChanged,
-
       pagingThreshold: TopicView._loadPostsThreshold,
     );
     _interaction = TopicReaderInteraction(
@@ -3825,7 +3824,6 @@ class _TopicPostItem extends StatefulWidget {
     required this.post,
     required this.retention,
     required this.animatedPostIds,
-
     required this.viewportState,
     required this.retainedMinimumHeight,
     required this.day,
@@ -4051,7 +4049,6 @@ class _TopicPostItemState extends State<_TopicPostItem>
       },
       child: _RetainedMinimumHeight(
         minimumHeight: retainedMinimumHeight ?? 0,
-
         onNaturalHeightRestored: retainedMinimumHeight == null
             ? null
             : _releaseRetainedMinimumHeight,
@@ -5524,7 +5521,6 @@ class _RetainedMinimumHeight extends SingleChildRenderObjectWidget {
   const _RetainedMinimumHeight({
     required this.minimumHeight,
     required this.onNaturalHeightRestored,
-
     required super.child,
   });
 

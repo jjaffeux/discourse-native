@@ -319,7 +319,6 @@ class _VariantsDemo extends StatelessWidget {
           for (final example in examples)
             DBubble(
               variant: example.$1,
-
               children: [DBubbleContent(child: Text(example.$3))],
             ),
           const DBubble(
@@ -435,7 +434,6 @@ class _ActionsDemoState extends State<_ActionsDemo> {
             ])
               DBubble(
                 variant: DBubbleVariant.primary,
-
                 children: [
                   DBubbleContent(
                     action: DBubbleContentAction.button,
@@ -446,12 +444,10 @@ class _ActionsDemoState extends State<_ActionsDemo> {
               ),
             DBubble(
               variant: DBubbleVariant.primary,
-
               children: [
                 DBubbleContent(
                   action: DBubbleContentAction.link,
                   onPressed: () => choose(context, 'Help center link'),
-
                   child: const Text('Open the help center'),
                 ),
               ],
@@ -465,7 +461,6 @@ class _ActionsDemoState extends State<_ActionsDemo> {
               children: [
                 DBubbleContent(
                   action: DBubbleContentAction.button,
-
                   onPressed: () => choose(context, 'Selected response'),
                   semanticLabel: 'Selected response',
                   child: const Text('Selected response'),
@@ -477,7 +472,6 @@ class _ActionsDemoState extends State<_ActionsDemo> {
               children: [
                 DBubbleContent(
                   action: DBubbleContentAction.button,
-
                   onPressed: _noop,
                   semanticLabel: 'Disabled response',
                   child: Text('Disabled response'),
@@ -489,7 +483,6 @@ class _ActionsDemoState extends State<_ActionsDemo> {
               children: [
                 DBubbleContent(
                   action: DBubbleContentAction.button,
-
                   onPressed: _noop,
                   semanticLabel: 'Send response',
                   child: Text('Sending response'),
@@ -501,7 +494,6 @@ class _ActionsDemoState extends State<_ActionsDemo> {
               children: [
                 DBubbleContent(
                   action: DBubbleContentAction.button,
-
                   onPressed: () => choose(context, 'Retry failed response'),
                   semanticLabel: 'Retry failed response',
                   child: const Text('Response failed. Retry.'),
@@ -564,7 +556,6 @@ class _ReactionDemoState extends State<_ReactionDemo> {
       children: [
         const DBubble(
           variant: DBubbleVariant.muted,
-
           children: [
             DBubbleContent(
               child: Text("I don't need tests, I know my code works."),
@@ -578,7 +569,6 @@ class _ReactionDemoState extends State<_ReactionDemo> {
         ),
         const DBubble(
           variant: DBubbleVariant.primary,
-
           children: [
             DBubbleContent(child: Text('Tests passed on the first try.')),
             DBubbleReactions(
@@ -673,7 +663,6 @@ class _CollapsibleDemoState extends State<_CollapsibleDemo> {
         onOpenChange: (value) => setState(() => open = value),
         child: DBubble(
           variant: DBubbleVariant.muted,
-
           children: [
             DBubbleContent(
               child: Column(

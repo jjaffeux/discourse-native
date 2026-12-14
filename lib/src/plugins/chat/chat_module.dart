@@ -217,7 +217,6 @@ final class ChatModule implements PluginModule {
         corePluginComposerPort,
         corePluginEmojiPort,
         corePluginNotificationFeedPort,
-
         corePluginPostFlagCatalogPort,
       ],
     );

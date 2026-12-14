@@ -126,7 +126,6 @@ class DMessageScrollerProvider extends StatefulWidget {
     super.key,
     required this.child,
     this.controller,
-
     this.manageInitialPosition = true,
   });
 
@@ -157,9 +156,7 @@ class _DMessageScrollerProviderState extends State<DMessageScrollerProvider> {
   @override
   Widget build(BuildContext context) => _DMessageScrollerScope(
     controller: _controller,
-
     manageInitialPosition: widget.manageInitialPosition,
-
     child: widget.child,
   );
 }
@@ -167,9 +164,7 @@ class _DMessageScrollerProviderState extends State<DMessageScrollerProvider> {
 class _DMessageScrollerScope extends InheritedWidget {
   const _DMessageScrollerScope({
     required this.controller,
-
     required this.manageInitialPosition,
-
     required super.child,
   });
 
@@ -289,16 +284,11 @@ class DMessageScrollerViewport extends StatefulWidget {
     required DMessageScrollerContent this._content,
     this.scrollController,
     this.listController,
-
     this.preserveScrollOnPrepend = true,
     this.preserveReaderPositionOnResize = true,
-
     this.reverse = false,
-
     this.cacheExtent,
-
     this.onScrollNotification,
-
     this.scrollableBuilder,
   }) : _itemCount = null,
        _itemBuilder = null,
@@ -314,22 +304,16 @@ class DMessageScrollerViewport extends StatefulWidget {
     required DMessageScrollerIndexedWidgetBuilder itemBuilder,
     required DMessageScrollerIndexedIdBuilder itemIdBuilder,
     DMessageScrollerIndexedBoolBuilder? scrollAnchorBuilder,
-
     this.contentPadding = EdgeInsets.zero,
     this.gap = 24,
     this.busy = false,
     this.scrollController,
     this.listController,
-
     this.preserveScrollOnPrepend = true,
     this.preserveReaderPositionOnResize = true,
-
     this.reverse = false,
-
     this.cacheExtent,
-
     this.onScrollNotification,
-
     this.scrollableBuilder,
   }) : assert(itemCount >= 0),
        assert((gap ?? 0) >= 0),

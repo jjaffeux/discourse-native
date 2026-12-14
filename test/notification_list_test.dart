@@ -473,7 +473,6 @@ Future<(ShellController, FakeDiscourseApi)> _pumpMenu(
   NotificationWireType type = CoreNotificationTypes.replied,
   int postNumber = 7,
   Map<int, TopicPayload> topics = const {},
-
   Completer<void>? topicGate,
   DiscourseNotification? notification,
   List<String> messageGroupNames = const [],

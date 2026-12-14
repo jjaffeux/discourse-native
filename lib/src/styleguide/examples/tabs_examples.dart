@@ -531,7 +531,6 @@ class _DynamicTabsState extends State<_DynamicTabs> {
             ),
             DTabPanel(
               value: 'profile',
-
               child: DInput(
                 labelText: 'Display name',
                 hintText: 'Kept while hidden',
@@ -577,7 +576,6 @@ class _DocumentTabsState extends State<_DocumentTabs> {
                 child: DDocumentTab(
                   size: DControlSize.documentTab,
                   selected: _selected == title,
-
                   onSelect: () => setState(() => _selected = title),
                   onClose: () => setState(() {
                     _tabs.remove(title);
@@ -641,7 +639,6 @@ class _CompactNavigationState extends State<_CompactNavigation> {
         children: [
           DTabList<String>(
             variant: DTabListVariant.plain,
-
             children: [
               DTabTrigger(
                 value: 'home',

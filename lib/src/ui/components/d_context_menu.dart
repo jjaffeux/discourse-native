@@ -46,10 +46,8 @@ class DContextMenu extends StatelessWidget {
     required this.child,
     required this.content,
     this.open,
-
     this.controller,
     this.onOpenChange,
-
     this.restoreFocus = true,
   });
 
@@ -82,9 +80,7 @@ class DContextMenuTrigger extends StatefulWidget {
   const DContextMenuTrigger({
     super.key,
     required this.child,
-
     this.controller,
-
     this.focusable = true,
     this.longPressEnabled = true,
     this.captureSecondaryTap = false,
@@ -260,7 +256,6 @@ class DContextMenuContent extends DDropdownMenuContent {
     super.key,
     required super.children,
     super.semanticLabel,
-
     super.width = 144,
     super.constraints = const BoxConstraints(minWidth: 144),
   }) : super(
@@ -327,7 +322,6 @@ class DContextMenuItem extends StatelessWidget {
     this.onPressed,
     this.leading,
     this.trailing,
-
     this.variant = DContextMenuItemVariant.standard,
   });
 

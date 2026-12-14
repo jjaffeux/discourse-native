@@ -575,7 +575,6 @@ class _ExpandingSheetState extends State<_ExpandingSheet> {
     ),
     content: DSheetContent(
       inset: true,
-
       sidePanelWidth: _expanded ? 700 : 400,
       sidePanelMaxWidth: 900,
       children: [

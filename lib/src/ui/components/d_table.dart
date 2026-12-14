@@ -617,11 +617,9 @@ class DTableHead extends DTableCell {
   const DTableHead({
     super.key,
     required super.child,
-
     super.alignment,
     super.padding = const EdgeInsets.symmetric(horizontal: 8),
     this.minHeight = 40,
-
     super.onTap,
     super.mouseCursor,
     super.contextMenu,

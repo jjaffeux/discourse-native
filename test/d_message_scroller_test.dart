@@ -667,7 +667,6 @@ class _MutableTranscriptState extends State<_MutableTranscript> {
   @override
   Widget build(BuildContext context) => DMessageScrollerProvider(
     controller: widget.controller,
-
     child: DMessageScroller(
       children: [
         DMessageScrollerViewport(

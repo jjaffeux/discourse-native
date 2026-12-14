@@ -34,7 +34,6 @@ class DCard extends ImplicitlyAnimatedWidget {
   const DCard({
     super.key,
     super.duration = Duration.zero,
-
     this.children = const [],
     this.child,
     this.size = DCardSize.normal,
@@ -517,7 +516,6 @@ class DCardFooter extends StatelessWidget {
   const DCardFooter({
     super.key,
     required this.child,
-
     this.rounded = false,
     this.padding,
     this.backgroundColor,

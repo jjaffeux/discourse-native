@@ -145,17 +145,14 @@ class DCombobox<T> extends FormField<List<T>> {
     required this.options,
     required this.anchor,
     required this.content,
-
     this.groups = const [],
     this.onChanged,
     this.controller,
     this.textController,
     this.focusNode,
     this.query,
-
     this.onQueryChanged,
     this.open,
-
     this.onOpenChanged,
     this.highlightedValue,
     this.highlightControlled = false,
@@ -163,14 +160,11 @@ class DCombobox<T> extends FormField<List<T>> {
     this.autoHighlight = false,
     this.loopFocus = true,
     this.restoreFocus = true,
-
     this.filterLocally = true,
     this.filter,
     this.equals,
     this.itemToStringLabel,
-
     this.closeOnSelect = true,
-
     super.enabled = true,
   }) : multiple = false,
        controlled = false,
@@ -197,10 +191,8 @@ class DCombobox<T> extends FormField<List<T>> {
     this.textController,
     this.focusNode,
     this.query,
-
     this.onQueryChanged,
     this.open,
-
     this.onOpenChanged,
     this.highlightedValue,
     this.highlightControlled = false,
@@ -208,14 +200,11 @@ class DCombobox<T> extends FormField<List<T>> {
     this.autoHighlight = false,
     this.loopFocus = true,
     this.restoreFocus = true,
-
     this.filterLocally = true,
     this.filter,
     this.equals,
     this.itemToStringLabel,
-
     this.closeOnSelect = true,
-
     super.enabled = true,
   }) : multiple = false,
        controlled = true,
@@ -235,17 +224,14 @@ class DCombobox<T> extends FormField<List<T>> {
     required this.options,
     required this.anchor,
     required this.content,
-
     this.groups = const [],
     this.onValuesChanged,
     this.controller,
     this.textController,
     this.focusNode,
     this.query,
-
     this.onQueryChanged,
     this.open,
-
     this.onOpenChanged,
     this.highlightedValue,
     this.highlightControlled = false,
@@ -253,14 +239,11 @@ class DCombobox<T> extends FormField<List<T>> {
     this.autoHighlight = false,
     this.loopFocus = true,
     this.restoreFocus = true,
-
     this.filterLocally = true,
     this.filter,
     this.equals,
     this.itemToStringLabel,
-
     this.closeOnSelect = true,
-
     super.enabled = true,
   }) : multiple = true,
        controlled = false,
@@ -287,10 +270,8 @@ class DCombobox<T> extends FormField<List<T>> {
     this.textController,
     this.focusNode,
     this.query,
-
     this.onQueryChanged,
     this.open,
-
     this.onOpenChanged,
     this.highlightedValue,
     this.highlightControlled = false,
@@ -298,14 +279,11 @@ class DCombobox<T> extends FormField<List<T>> {
     this.autoHighlight = false,
     this.loopFocus = true,
     this.restoreFocus = true,
-
     this.filterLocally = true,
     this.filter,
     this.equals,
     this.itemToStringLabel,
-
     this.closeOnSelect = true,
-
     super.enabled = true,
   }) : multiple = true,
        controlled = true,
@@ -1135,7 +1113,6 @@ class DComboboxInput<T> extends StatelessWidget {
     this.variant = DInputGroupVariant.standard,
     this.placeholder,
     this.showTrigger = true,
-
     this.addons = const [],
     this.autofocus = false,
     this.registerAsAnchor = true,
@@ -1381,7 +1358,6 @@ class DComboboxContent extends StatelessWidget {
     required this.children,
     this.semanticLabel,
     this.side = DPopoverSide.bottom,
-
     this.width,
     this.maxHeight = 288,
     this.sheetOnMobile = false,

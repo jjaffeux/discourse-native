@@ -423,7 +423,6 @@ class _StreamingExampleState extends State<_StreamingExample> {
                       itemCount: _messages.length,
                       itemIdBuilder: (index) => 'stream-$index',
                       scrollAnchorBuilder: (index) => index.isEven,
-
                       busy: _streaming,
                       contentPadding: const EdgeInsets.all(16),
                       itemBuilder: (context, index) => _MessageRow(
@@ -556,7 +555,6 @@ class _AnchoringExampleState extends State<_AnchoringExample> {
       _Frame(
         child: DMessageScrollerProvider(
           key: ValueKey(_reset),
-
           child: DMessageScroller(
             children: [
               DMessageScrollerViewport.builder(
@@ -754,7 +752,6 @@ class _VirtualizedExampleState extends State<_VirtualizedExample> {
       _Frame(
         child: DMessageScrollerProvider(
           controller: _controller,
-
           child: DMessageScroller(
             children: [
               DMessageScrollerViewport.builder(
@@ -820,7 +817,6 @@ class _AccessibilityExampleState extends State<_AccessibilityExample> {
                 busy: _busy,
                 itemCount: _messages.length,
                 itemIdBuilder: (index) => 'accessible-$index',
-
                 contentPadding: const EdgeInsets.all(16),
                 itemBuilder: (context, index) =>
                     _MessageRow(text: _messages[index], sender: 'Support'),

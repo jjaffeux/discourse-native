@@ -49,7 +49,6 @@ class DText extends StatelessWidget {
     this.variant = DTextVariant.paragraph,
     this.style,
     this.textAlign = TextAlign.start,
-
     this.maxLines,
     this.overflow,
     this.semanticsLabel,
@@ -64,7 +63,6 @@ class DText extends StatelessWidget {
     this.variant = DTextVariant.paragraph,
     this.style,
     this.textAlign = TextAlign.start,
-
     this.maxLines,
     this.overflow,
     this.semanticsLabel,
@@ -79,7 +77,6 @@ class DText extends StatelessWidget {
     : textSpan = null,
       variant = DTextVariant.inlineCode,
       textAlign = TextAlign.start,
-
       maxLines = null,
       overflow = null,
       semanticsLabel = null,

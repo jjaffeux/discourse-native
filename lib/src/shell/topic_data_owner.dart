@@ -79,7 +79,6 @@ final class TopicDataOwner with AccountScopedState {
     required this.published,
     this.lastPostResolved,
     required this.prepareCategories,
-
     required this.loadTimeout,
     required this.bookmarkReads,
     this.notificationReads,

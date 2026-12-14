@@ -84,9 +84,7 @@ class DSidebarProvider extends StatefulWidget {
   const DSidebarProvider({
     super.key,
     required this.child,
-
     this.open,
-
     this.mobileBreakpoint = 768,
   }) : assert(mobileBreakpoint >= 0);
   final Widget child;
@@ -168,7 +166,6 @@ class _ProviderScope extends InheritedWidget {
 class _PanelScope extends InheritedWidget {
   const _PanelScope({
     required this.icon,
-
     required this.background,
     required super.child,
   });
@@ -192,9 +189,7 @@ class DSidebar extends StatefulWidget {
     required this.child,
     this.header,
     this.footer,
-
     this.width = 256,
-
     this.collapsible = DSidebarCollapsible.offcanvas,
     this.backgroundColor,
     this._semanticLabel,
@@ -262,7 +257,6 @@ class _DSidebarState extends State<DSidebar> {
       type: MaterialType.transparency,
       child: _PanelScope(
         icon: icon,
-
         background: background,
         child: DSidebarRowScope(
           drawer: mobile || DControlStyle.isTouch(context),
@@ -581,7 +575,6 @@ class DSidebarGroup extends StatelessWidget {
   const DSidebarGroup({
     super.key,
     required this.child,
-
     this.padding = const EdgeInsets.all(8),
   }) : _sliver = false,
        header = null;
@@ -591,7 +584,6 @@ class DSidebarGroup extends StatelessWidget {
     super.key,
     required Widget sliver,
     this.header,
-
     this.padding = const EdgeInsets.all(8),
   }) : child = sliver,
        _sliver = true;
@@ -1439,10 +1431,8 @@ class DSidebarMenuButton extends StatefulWidget {
     this.isActive = false,
     this.variant = DSidebarMenuButtonVariant.menu,
     this.size = DSidebarMenuButtonSize.regular,
-
     this.semanticLabel,
     this.focusNode,
-
     this.expanded,
   }) : _groupLabel = false,
        assert(iconSize > 0);
@@ -1458,9 +1448,7 @@ class DSidebarMenuButton extends StatefulWidget {
        isActive = false,
        variant = DSidebarMenuButtonVariant.menu,
        size = DSidebarMenuButtonSize.regular,
-
        focusNode = null,
-
        expanded = null;
 
   final bool _groupLabel;

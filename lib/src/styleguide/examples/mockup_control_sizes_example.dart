@@ -107,7 +107,6 @@ class _MockupControlSizesExampleState extends State<MockupControlSizesExample> {
           const DToggleGroup<String>(
             size: DControlSize.segment,
             inset: true,
-
             items: [
               DToggleGroupItem.iconOnly(
                 value: 'list',
@@ -137,7 +136,6 @@ class _MockupControlSizesExampleState extends State<MockupControlSizesExample> {
           const DToggle(
             size: DControlSize.post,
             variant: DToggleVariant.outline,
-
             semanticLabel: '3 likes',
             icon: DIcon(DIcons.heart),
             child: Text('3'),

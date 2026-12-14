@@ -99,7 +99,6 @@ class DHoverCard extends StatefulWidget {
     required this.trigger,
     required this.content,
     this.open,
-
     this.controller,
     this.onOpenChange,
     this.onOpenChangeComplete,
@@ -897,9 +896,7 @@ class DHoverCardContent extends StatelessWidget {
   const DHoverCardContent({
     super.key,
     required this.child,
-
     this.align = DPopoverAlign.center,
-
     this.width = 256,
   }) : assert(width > 0);
 

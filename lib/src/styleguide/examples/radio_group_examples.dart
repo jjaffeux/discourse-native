@@ -226,7 +226,6 @@ class _ReferenceState extends State<_Reference> {
   Widget _group(Widget child, {bool invalid = false}) =>
       DRadioGroup<String>.controlled(
         groupValue: _value,
-
         onChanged: (next) => setState(() => _value = next!),
         child: child,
       );
@@ -259,7 +258,6 @@ class _ReferenceState extends State<_Reference> {
             for (var i = 0; i < 3; i++)
               DRadioGroupItem<String>(
                 value: values[i],
-
                 label: DLabel(child: Text(labels[i])),
               ),
           ]),
@@ -268,7 +266,6 @@ class _ReferenceState extends State<_Reference> {
         'Choice Card' => _choiceCards(),
         'Fieldset' => DFieldSet(
           semanticLabel: 'Subscription Plan',
-
           children: [
             const DFieldContent(
               children: [
@@ -286,7 +283,6 @@ class _ReferenceState extends State<_Reference> {
         'Disabled' => _group(_items(firstDisabled: true)),
         'Invalid' => DFieldSet(
           semanticLabel: 'Notification Preferences',
-
           children: [
             const DFieldContent(
               children: [
@@ -374,7 +370,6 @@ class _FormPreviewState extends State<_FormPreview> {
         DRadioGroup<String>.controlled(
           groupValue: _value,
           onChanged: (value) => setState(() => _value = value),
-
           child: const Column(
             spacing: 8,
             children: [
@@ -426,9 +421,7 @@ class _ReadOnlyPreviewState extends State<_ReadOnlyPreview> {
       children: [
         DRadioGroup<String>.controlled(
           groupValue: _value,
-
           onChanged: (next) => setState(() => _value = next),
-
           child: const Column(
             spacing: 8,
             children: [

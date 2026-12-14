@@ -4334,7 +4334,6 @@ Future<({ShellController shell, FakeDiscourseApi api})> _fixture({
   bool following = true,
   bool canJoin = false,
   WriteException? followFailure,
-
   CookingServicePort? cookingService,
 }) async {
   final account =

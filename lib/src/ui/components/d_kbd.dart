@@ -153,7 +153,6 @@ class DKbdGroup extends StatelessWidget {
     super.key,
     required this.children,
     this.spacing = DSpacing.xs,
-
     this.textDirection,
     this.semanticLabel,
   }) : assert(spacing >= 0);

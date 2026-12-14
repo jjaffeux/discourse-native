@@ -64,7 +64,6 @@ final class VoiceMembershipEditor extends ChangeNotifier {
       username: username,
       role: role,
     ),
-
     failure: appL10n.couldnTAddTheMember,
     onAccepted: onAccepted,
   );
@@ -80,7 +79,6 @@ final class VoiceMembershipEditor extends ChangeNotifier {
       apiKey: credentials.apiKey!,
       role: role,
     ),
-
     failure: appL10n.couldnTChangeTheMemberSRole,
   );
 
@@ -91,7 +89,6 @@ final class VoiceMembershipEditor extends ChangeNotifier {
       membershipId: membershipId,
       apiKey: credentials.apiKey!,
     ),
-
     failure: appL10n.couldnTRemoveTheMember,
   );
 

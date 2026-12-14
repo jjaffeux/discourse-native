@@ -386,29 +386,24 @@ class _AvatarReferenceDemo extends StatelessWidget {
       children: [
         DAvatar(
           semanticLabel: '@alex',
-
           fallback: DAvatarFallback(child: Text('CN')),
         ),
         DAvatar(
           semanticLabel: '@evilrabbit',
-
           fallback: DAvatarFallback(child: Text('ER')),
         ),
         DAvatarGroup(
           children: [
             DAvatar(
               semanticLabel: '@alex',
-
               fallback: DAvatarFallback(child: Text('CN')),
             ),
             DAvatar(
               semanticLabel: '@maxleiter',
-
               fallback: DAvatarFallback(child: Text('LR')),
             ),
             DAvatar(
               semanticLabel: '@evilrabbit',
-
               fallback: DAvatarFallback(child: Text('ER')),
             ),
             DAvatarGroupCount(child: Text('+3')),
@@ -481,7 +476,6 @@ class _ImageStatesState extends State<_ImageStates> {
     children: [
       const DAvatar(
         semanticLabel: 'Local member',
-
         fallback: DAvatarFallback(child: Text('CN')),
       ),
       const SizedBox(height: 12),

@@ -625,7 +625,6 @@ final class ChatLiveSyncCoordinator {
       tracker,
       '/chat/$channelId',
       lastId: site.rootMessageCursors[channelId],
-
       onMessage: (data, messageId) {
         _applyRootEvent(site.siteUrl, channelId, data);
       },
@@ -658,7 +657,6 @@ final class ChatLiveSyncCoordinator {
       tracker,
       '/chat/${target.channelId}/thread/${target.threadId}',
       lastId: cursor,
-
       onMessage: (data, messageId) {
         _applyThreadEvent(site.siteUrl, target, data);
       },
@@ -922,7 +920,6 @@ final class ChatLiveSyncCoordinator {
       tracker,
       '/presence/chat/online',
       lastId: presence.lastMessageId,
-
       onMessage: (data, messageId) {
         final held = site.presence;
         if (held == null || site.presenceResyncing) return;
@@ -958,7 +955,6 @@ final class ChatLiveSyncCoordinator {
         tracker,
         '/chat/new-channel',
         lastId: site.newChannelCursor,
-
         onMessage: (data, messageId) {
           _applyNewChannel(site, data);
         },
@@ -1009,7 +1005,6 @@ final class ChatLiveSyncCoordinator {
       bool add(
         String channel,
         int? lastId,
-
         void Function(Object? data) apply,
         void Function(int messageId) advance,
       ) {
@@ -1030,7 +1025,6 @@ final class ChatLiveSyncCoordinator {
       var complete = add(
         '/chat/channel-metadata',
         site.channelMetadataCursor,
-
         (data) => _applyChannelMetadata(site.siteUrl, data),
         (messageId) => site.channelMetadataCursor = _newerCursor(
           site.channelMetadataCursor,
@@ -1041,7 +1035,6 @@ final class ChatLiveSyncCoordinator {
           add(
             '/chat/channel-edits',
             site.channelEditCursor,
-
             (data) => _applyChannelEdit(site.siteUrl, data),
             (messageId) => site.channelEditCursor = _newerCursor(
               site.channelEditCursor,
@@ -1053,7 +1046,6 @@ final class ChatLiveSyncCoordinator {
           add(
             '/chat/channel-status',
             site.channelStatusCursor,
-
             (data) => _applyChannelStatus(site.siteUrl, data),
             (messageId) => site.channelStatusCursor = _newerCursor(
               site.channelStatusCursor,
@@ -1085,7 +1077,6 @@ final class ChatLiveSyncCoordinator {
               tracker,
               channel,
               lastId: site.userTrackingCursor,
-
               onMessage: (data, messageId) {
                 if (channel.contains('/bulk-')) {
                   _applyBulkUserTrackingState(site.siteUrl, data);
@@ -1120,7 +1111,6 @@ final class ChatLiveSyncCoordinator {
         tracker,
         '/chat/user-has-threads/$userId',
         lastId: site.userHasThreadsCursor,
-
         onMessage: (data, messageId) {
           if (data is Map<String, dynamic> &&
               data['has_threads'] == true &&
@@ -1148,7 +1138,6 @@ final class ChatLiveSyncCoordinator {
         tracker,
         '/chat/$channelId/new-messages',
         lastId: entry.value,
-
         onMessage: (data, messageId) {
           _applyNewMessage(site, channelId, data);
         },
@@ -1175,7 +1164,6 @@ final class ChatLiveSyncCoordinator {
         tracker,
         '/chat/$channelId/new-mentions',
         lastId: entry.value,
-
         onMessage: (data, messageId) {
           _applyNewMention(site.siteUrl, channelId, data);
         },
@@ -1201,7 +1189,6 @@ final class ChatLiveSyncCoordinator {
         tracker,
         '/chat/$channelId/kick',
         lastId: entry.value,
-
         onMessage: (data, messageId) {
           if (data is Map<String, dynamic> &&
               jsonIntOrNull(data['channel_id']) == channelId &&
@@ -1743,7 +1730,6 @@ final class ChatLiveSyncCoordinator {
     PluginLiveChannelHandle tracker,
     String channel, {
     required int? lastId,
-
     required void Function(Object? data, int messageId) onMessage,
     void Function(int messageId)? onDelivered,
     required void Function(_OwnedLiveSubscription subscription) install,

@@ -160,7 +160,6 @@ class TopicListScrollFixture extends StatelessWidget {
   const TopicListScrollFixture({
     super.key,
     required this.controller,
-
     this.listKey,
     this.width = 800,
     this.height = 600,

@@ -205,9 +205,7 @@ class DDataTableColumn<T> {
     this.cellContextMenuBuilder,
     this.headerContextMenu,
     this.compare,
-
     this.hideable = true,
-
     this.width,
     this.resizable = false,
     this.minWidth = 64,
@@ -398,17 +396,13 @@ class DDataTable<T> extends StatefulWidget {
     required this.columns,
     required this.rowId,
     this.variant = DDataTableVariant.standard,
-
     this.state,
     this.onStateChanged,
     this.operationMode = DDataTableOperationMode.local,
     this.rowCount,
-
     this._empty,
     this.semanticLabel,
-
     this.scrollController,
-
     this.columnWidths = const {},
     this.onColumnWidthsChanged,
     this.onColumnResizeEnd,
@@ -735,7 +729,6 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
                 cells: [
                   if (visible.isEmpty)
                     const DTableHead(child: SizedBox.shrink()),
-
                   for (final (index, column) in visible.indexed)
                     DTableHead(
                       alignment: _directory
@@ -969,7 +962,6 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
       selected: selected,
       cells: [
         if (columns.isEmpty) const DTableCell(child: SizedBox.shrink()),
-
         for (final (index, column) in columns.indexed)
           DTableCell(
             alignment: column.alignment,
@@ -1010,7 +1002,6 @@ class DDataTableColumnHeader extends StatelessWidget {
     this.sortDirection,
     this.onSortChanged,
     this.onHide,
-
     this.size = DControlSize.small,
   });
 
@@ -1122,7 +1113,6 @@ class DDataTableColumnToggle<T> extends StatelessWidget {
     required this.columns,
     required this.hiddenColumnIds,
     required this.onChanged,
-
     this._menuLabel,
     this.size = DControlSize.regular,
   });

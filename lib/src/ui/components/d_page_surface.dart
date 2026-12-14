@@ -117,7 +117,6 @@ class DPageSurface extends StatefulWidget {
     this.minimumScrollExtent,
     this.revealHeaderAtEnd = false,
     this.headerSuppressed,
-
     this.limitContentSize,
     required this.child,
     this.identity,

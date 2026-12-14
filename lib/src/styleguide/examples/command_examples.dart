@@ -283,7 +283,6 @@ class _CustomCommandState extends State<_CustomCommand> {
       DCommand<String>(
         outlined: true,
         loading: _loading,
-
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

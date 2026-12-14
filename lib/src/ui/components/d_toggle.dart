@@ -113,7 +113,6 @@ class DToggle extends StatefulWidget {
     this.interactiveIcon,
     this.iconPosition = DToggleIconPosition.start,
     this.pressed,
-
     this.onPressedChanged,
     this.onLongPress,
     this.enabled = true,
@@ -138,7 +137,6 @@ class DToggle extends StatefulWidget {
     this.interactiveIcon,
     required this.semanticLabel,
     this.pressed,
-
     this.onPressedChanged,
     this.onLongPress,
     this.enabled = true,

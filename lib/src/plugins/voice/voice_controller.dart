@@ -193,7 +193,6 @@ final class VoiceController extends ChangeNotifier {
     VoiceCapabilityResolver? capabilityEnabledFor,
     this.mediaFactory = const NativeVoiceMediaFactory(),
     VoiceSystemCall? systemCall,
-
     VoicePreferences? preferences,
     VoiceIdleThresholdsLookup? idleThresholdsFor,
     int Function(String siteUrl)? videoMaxPublishersFor,
@@ -223,7 +222,6 @@ final class VoiceController extends ChangeNotifier {
        _userIdFor = userIdFor,
        _onCallSiteChanged = onCallSiteChanged,
        _capabilityEnabledFor = capabilityEnabledFor ?? _unknownVoiceCapability,
-
        systemCall = systemCall ?? NativeVoiceSystemCall(),
        _preferences = preferences ?? const SharedPreferencesVoicePreferences() {
     _systemActions = this.systemCall.actions.listen(_onSystemAction);
@@ -568,7 +566,6 @@ final class VoiceController extends ChangeNotifier {
   Future<VoiceRoom?> resolveRoom(String siteUrl, String slug) =>
       _runHandledValue<VoiceRoom?>(
         () => _resolveRoom(siteUrl, slug),
-
         fallback: null,
       );
 
@@ -806,7 +803,6 @@ final class VoiceController extends ChangeNotifier {
       deviceId,
       choice: _devicePreferences.audioInput,
       preference: VoiceDevicePreference.audioInput,
-
       selectDevice: (media) => media.selectAudioInput(deviceId),
     );
   }
@@ -819,7 +815,6 @@ final class VoiceController extends ChangeNotifier {
       deviceId,
       choice: _devicePreferences.audioOutput,
       preference: VoiceDevicePreference.audioOutput,
-
       selectDevice: (media) => media.selectAudioOutput(deviceId),
     );
   }
@@ -828,7 +823,6 @@ final class VoiceController extends ChangeNotifier {
     String deviceId, {
     required _VoicePreferenceChoice<String?> choice,
     required VoiceDevicePreference preference,
-
     required Future<void> Function(VoiceMediaSession) selectDevice,
   }) async {
     if (_disposed) return;
@@ -998,7 +992,6 @@ final class VoiceController extends ChangeNotifier {
 
   Future<void> _selectSavedAudioDevice({
     required String deviceId,
-
     required VoiceMediaSession media,
     required VoiceDevicePreference preference,
     required _VoicePreferenceChoice<String?> choice,
@@ -1041,7 +1034,6 @@ final class VoiceController extends ChangeNotifier {
     int? roomId,
   }) => _runHandledValue<VoiceRoom?>(
     () => _roomDirectory(siteUrl).saveRoom(draft: draft, roomId: roomId),
-
     fallback: null,
   );
 

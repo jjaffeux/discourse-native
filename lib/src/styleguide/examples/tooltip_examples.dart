@@ -238,7 +238,6 @@ DButton.iconOnly(
         ),
       ),
     ),
-
     StyleguideExample(
       title: 'Rich content and narrow boundaries',
       description:

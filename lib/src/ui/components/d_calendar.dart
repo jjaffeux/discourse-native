@@ -300,30 +300,22 @@ class DCalendar extends StatefulWidget {
     super.key,
     this.mode = DCalendarSelectionMode.single,
     this.selection,
-
     this.onSelectionChanged,
-
     this.initialDisplayedMonth,
-
     this.controller,
-
     this.locale,
-
     this.labels = const DCalendarLabels(),
     this.captionLayout = DCalendarCaptionLayout.label,
     this.numberOfMonths = 1,
     this.firstDayOfWeek = DateTime.sunday,
     this.stretchSingleMonth = false,
-
     this.responsiveCellSize,
     this.startMonth,
     this.endMonth,
     this.disabled,
-
     this.minRangeDays,
     this.maxRangeDays,
     this.excludeDisabledInRange = false,
-
     this.today,
   }) : assert(
          selection == null ||
@@ -335,9 +327,7 @@ class DCalendar extends StatefulWidget {
                  selection is DCalendarRangeSelection),
          'selection must match mode',
        ),
-
        assert(numberOfMonths > 0),
-
        assert(
          firstDayOfWeek >= DateTime.monday && firstDayOfWeek <= DateTime.sunday,
        ),

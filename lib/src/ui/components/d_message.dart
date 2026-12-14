@@ -49,10 +49,8 @@ class DMessage extends StatelessWidget {
     super.key,
     required this.children,
     this.align = DMessageAlign.start,
-
     this.avatarAlignment = DMessageAvatarAlignment.bottom,
     this.spacing = DSpacing.sm,
-
     this.footer,
   });
 
@@ -169,7 +167,6 @@ class DMessageAvatar extends StatelessWidget {
   const DMessageAvatar({
     super.key,
     this.child,
-
     this.shiftForFooter = true,
     this.minimumExtent = 32,
   }) : assert(minimumExtent >= 0);
@@ -292,7 +289,6 @@ class DMessageHeader extends StatelessWidget {
     super.key,
     required this.children,
     this.spacing = 0,
-
     this.followMessageAlignment = false,
   });
 
@@ -308,7 +304,6 @@ class DMessageHeader extends StatelessWidget {
             _DMessageScope.of(context).align == DMessageAlign.end
         ? WrapAlignment.end
         : WrapAlignment.start,
-
     spacing: spacing,
     runSpacing: DSpacing.xs,
     children: children,
@@ -328,7 +323,6 @@ class DMessageFooter extends StatelessWidget {
       alignment: _DMessageScope.of(context).align == DMessageAlign.end
           ? WrapAlignment.end
           : WrapAlignment.start,
-
       spacing: spacing,
       runSpacing: DSpacing.xs,
       children: children,

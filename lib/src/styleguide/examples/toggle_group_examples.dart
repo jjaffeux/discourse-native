@@ -361,9 +361,7 @@ class _FormattingGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DToggleGroup<String>(
     multiple: true,
-
     spacing: vertical ? 1 : 8,
-
     variant: vertical ? DToggleVariant.standard : DToggleVariant.outline,
     semanticLabel: 'Text formatting',
     items: _formattingItems(),
@@ -509,7 +507,6 @@ class _DynamicGroupState extends State<_DynamicGroup> {
         controller: _controller,
         onChanged: (_) => setState(() {}),
         allowEmptySelection: false,
-
         variant: DToggleVariant.outline,
         semanticLabel: 'Layout',
         items: [

@@ -1002,7 +1002,6 @@ class _GroupServer {
             registry: PluginRegistry.empty,
             data: GroupPageData(
               detail: detail,
-
               currentUserStaff: staff,
               isAdmin: admin,
               smtpEnabled: smtpEnabled,

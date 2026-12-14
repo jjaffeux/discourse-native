@@ -18,7 +18,6 @@ final class CustomSidebarSections with AccountScopedState {
     required this._instanceFor,
     required this._selectedSite,
     required this._onChanged,
-
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 

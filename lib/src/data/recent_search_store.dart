@@ -16,7 +16,6 @@ class RecentSearchStore {
     id: 'search.removed',
     scope: SitePreferenceScope.account,
     value: SitePreferenceValue.stringList,
-
     legacy: keys,
   );
 

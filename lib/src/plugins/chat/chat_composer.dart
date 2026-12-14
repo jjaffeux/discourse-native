@@ -230,7 +230,6 @@ class _ChatComposerState extends State<ChatComposer> {
     _useComposer(
       PluginUiScope.require(context, chatComposerHostService),
       PluginUiScope.require(context, chatEmojiHostService),
-
       PluginUiScope.require(context, chatControllerService),
     );
   }
@@ -238,7 +237,6 @@ class _ChatComposerState extends State<ChatComposer> {
   void _useComposer(
     PluginComposerHost host,
     PluginEmojiHost emoji,
-
     ChatController chat,
   ) {
     chat.setCookingLocale(widget.siteUrl, _cookingLocale);

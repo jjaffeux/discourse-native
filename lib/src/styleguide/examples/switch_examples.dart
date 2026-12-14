@@ -161,7 +161,6 @@ class _SwitchDemoState extends State<_SwitchDemo> {
           choiceCard: kind == 'card',
           hoverHighlight: kind == 'settings',
           invalid: kind == 'invalid',
-
           title: Text(
             kind == 'invalid'
                 ? 'Accept terms and conditions'

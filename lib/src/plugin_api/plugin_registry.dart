@@ -2911,7 +2911,6 @@ final class _InstalledDeclarations {
         plugins,
         (plugin) => plugin.homepageId,
       ),
-
       preferenceCodecs =
           _captureDeclarations<
             UserPreferencesPlugin,

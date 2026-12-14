@@ -448,7 +448,6 @@ class _BadgeLoadingState extends State<_BadgeLoading> {
               trailing: _busy && variant == DBadgeVariant.secondary
                   ? const DSpinner(size: 12, semanticLabel: null)
                   : null,
-
               child: Text(switch ((variant, _busy)) {
                 (DBadgeVariant.primary, true) => 'Deleting',
                 (DBadgeVariant.primary, false) => 'Deleted',

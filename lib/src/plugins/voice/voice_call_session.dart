@@ -1364,7 +1364,6 @@ final class _VoiceCallSession {
 
   Future<void> close({
     required bool notifyServer,
-
     bool clearImmediately = false,
   }) {
     controller._incoming.retireAnswer();

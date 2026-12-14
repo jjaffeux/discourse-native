@@ -209,7 +209,6 @@ final class TopicViewportCoordinator extends FrameSafeNotifier
     DateTime Function()? clock,
     TopicViewportControllersFactory? controllersFactory,
     TopicViewportControllersDisposer? controllersDisposer,
-
     this.pagingThreshold = 900,
   }) : _postFrame = postFrame,
        _geometry = geometry,

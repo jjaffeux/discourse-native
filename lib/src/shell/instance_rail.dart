@@ -1026,7 +1026,6 @@ class _RailFooterButton extends StatelessWidget {
     interactiveBackgroundColor: Colors.transparent,
     foregroundColor: _railActionForeground(context),
     size: DButtonSize.large,
-
     onPressed: onTap,
     icon: icon,
   );

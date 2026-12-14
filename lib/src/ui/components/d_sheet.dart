@@ -92,12 +92,9 @@ class DSheet<T> extends StatelessWidget {
     required this.content,
     this.controller,
     this.open,
-
     this.onOpenChanged,
     this.onOpenChangeComplete,
-
     this._barrierLabel,
-
     this.initialFocusNode,
     this.finalFocusNode,
     this.restoreFocus = true,
@@ -216,7 +213,6 @@ class DSheetViewport extends StatefulWidget {
   const DSheetViewport({
     super.key,
     required this.content,
-
     this.onDismiss,
     this.dismissOnBackdrop = false,
     this.onSwipeDismissRequested,
@@ -2791,14 +2787,12 @@ class DSheetContent extends StatelessWidget {
     this.expandedChrome,
     this.showCloseButton = true,
     this.card = false,
-
     this.semanticLabel,
     this.backgroundColor,
     this.headerImage,
     this.sidePanelMaxWidth = 384,
     this.sidePanelWidth,
     this.inset = false,
-
     this.scrollWholeSheet,
     this.slivers,
     this.topBottomMaxHeightFactor,
@@ -2817,7 +2811,6 @@ class DSheetContent extends StatelessWidget {
        assert(!holdContentHeight || keepFootInView),
        assert(slivers == null || scrollWholeSheet == true),
        assert(expandedChrome == null || (restAt != null && slivers != null)),
-
        assert(sidePanelMaxWidth > 0),
        assert(sidePanelWidth == null || sidePanelWidth > 0),
        assert(
@@ -3502,7 +3495,6 @@ class DSheetBody extends StatelessWidget {
   const DSheetBody({
     super.key,
     required this.child,
-
     this.padding = const EdgeInsets.symmetric(horizontal: DSpacing.lg),
   });
 
@@ -3565,7 +3557,6 @@ Future<T?> showDSheet<T>({
   required BuildContext context,
   required DSheetContentBuilder<T> builder,
   DSheetSide side = DSheetSide.right,
-
   bool inset = false,
   DSheetVariant variant = DSheetVariant.standard,
   bool sizeToContent = true,
@@ -3593,9 +3584,7 @@ Future<T?> showDSheet<T>({
 
   /// Caps and centers fixed-edge top and bottom surfaces.
   double? topBottomMaxWidth,
-
   String? barrierLabel,
-
   FocusNode? initialFocusNode,
   FocusNode? finalFocusNode,
 }) {

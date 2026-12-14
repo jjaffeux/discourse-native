@@ -22,7 +22,6 @@ class DMarker extends StatefulWidget {
     this.variant = DMarkerVariant.inline,
     this.axis = Axis.horizontal,
     this.liveRegion = false,
-
     this.borderColor,
   });
 

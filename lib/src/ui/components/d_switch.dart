@@ -23,7 +23,6 @@ class DSwitch extends StatefulWidget {
   const DSwitch({
     super.key,
     this.value,
-
     this.onChanged,
     this.enabled = true,
     this.readOnly = false,
@@ -279,7 +278,6 @@ class DSwitchTile extends StatelessWidget {
     this.invalid = false,
     this.choiceCard = false,
     this.hoverHighlight = false,
-
     this.size = DSwitchSize.standard,
     this.contentPadding = EdgeInsets.zero,
     this.focusNode,

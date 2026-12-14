@@ -63,7 +63,6 @@ class DiscourseApp extends StatefulWidget {
     this.trackers,
     this.updater,
     this.updateStore,
-
     this.plugins,
     this.pluginManifest = corePluginManifest,
     this.initialRootMode = ShellRootMode.forum,

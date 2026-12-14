@@ -140,14 +140,12 @@ final class _VoiceCallManager {
 
   Future<void> leave({
     required bool notifyServer,
-
     bool clearImmediately = false,
   }) {
     controller._incoming.retireAnswer();
     final session = current;
     return session?.close(
           notifyServer: notifyServer,
-
           clearImmediately: clearImmediately,
         ) ??
         Future<void>.value();

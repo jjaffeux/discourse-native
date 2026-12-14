@@ -1156,7 +1156,6 @@ final class GroupsController extends FrameSafeNotifier with AccountScopedState {
     return _mutate(
       instance,
       group,
-
       (apiKey, clientId) => api.leave(
         siteUrl: instance.url,
         apiKey: apiKey,
@@ -1296,7 +1295,6 @@ final class GroupsController extends FrameSafeNotifier with AccountScopedState {
   ) => _mutate(
     instance,
     group,
-
     (apiKey, clientId) => api.removeMembers(
       siteUrl: instance.url,
       apiKey: apiKey,
@@ -1377,7 +1375,6 @@ final class GroupsController extends FrameSafeNotifier with AccountScopedState {
     final saved = await _mutate(
       instance,
       group,
-
       (apiKey, clientId) => owner
           ? api.addOwners(
               siteUrl: instance.url,
@@ -1421,7 +1418,6 @@ final class GroupsController extends FrameSafeNotifier with AccountScopedState {
     final saved = await _mutate(
       instance,
       group,
-
       (apiKey, clientId) => api.setPrimaryGroup(
         siteUrl: instance.url,
         apiKey: apiKey,
@@ -1445,7 +1441,6 @@ final class GroupsController extends FrameSafeNotifier with AccountScopedState {
     final saved = await _mutate(
       instance,
       group,
-
       (apiKey, clientId) => api.deleteGroup(
         siteUrl: instance.url,
         apiKey: apiKey,

@@ -117,7 +117,6 @@ class DBadge extends StatefulWidget {
        leading = null,
        trailing = null,
        borderColor = null,
-
        onPressed = null;
 
   /// An unread count capped at 99+, with larger type and insets on phones.
@@ -162,7 +161,6 @@ class DBadge extends StatefulWidget {
     super.key,
     required this.child,
     required this.onPressed,
-
     this.variant = DBadgeVariant.primary,
     this.size = DBadgeSize.regular,
     this.leading,

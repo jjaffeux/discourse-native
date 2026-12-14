@@ -83,7 +83,6 @@ class DSkeletonRegion extends StatelessWidget {
     required this.semanticsLabel,
     required this.child,
     this.color,
-
     this.liveRegion = true,
     this.expand = false,
   }) : assert(semanticsLabel != '');

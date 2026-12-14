@@ -37,10 +37,8 @@ class DAttachment extends StatefulWidget {
     this.orientation = DAttachmentOrientation.horizontal,
     this.width,
     this.constraints,
-
     this.liveRegion = false,
     this.backgroundColor,
-
     this.borderRadius,
   });
 

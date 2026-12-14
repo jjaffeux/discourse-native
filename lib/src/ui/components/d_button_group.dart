@@ -386,7 +386,6 @@ class DButtonGroupText extends StatelessWidget {
   const DButtonGroupText({
     super.key,
     required this.child,
-
     this.padding = const EdgeInsetsDirectional.symmetric(horizontal: 10),
   });
 

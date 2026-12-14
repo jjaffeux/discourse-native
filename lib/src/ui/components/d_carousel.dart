@@ -65,12 +65,9 @@ class DCarousel extends StatefulWidget {
     super.key,
     required this.children,
     this.controller,
-
     this.loop = false,
-
     this.semanticLabel,
     this.onSelected,
-
     this.navigationInsets = true,
   });
 
@@ -198,9 +195,7 @@ class DCarouselContent extends StatefulWidget {
   const DCarouselContent({
     super.key,
     required this.children,
-
     this.spacing = DSpacing.lg,
-
     this.height,
     this.initialIndex = 0,
     this.viewportPeek = 0,

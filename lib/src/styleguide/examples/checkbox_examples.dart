@@ -537,7 +537,6 @@ class _NotificationCardState extends State<_NotificationCard> {
         ),
         child: DCheckbox(
           value: checked,
-
           onChanged: (value) => setState(() => checked = value == true),
           contentPadding: const EdgeInsets.all(10),
           title: const DLabel(

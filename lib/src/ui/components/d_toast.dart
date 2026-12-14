@@ -429,7 +429,6 @@ class _DToasterState extends State<DToaster> with WidgetsBindingObserver {
             _DToastViewport(
               controller: _controller,
               focusNode: _viewportFocus,
-
               padding: const EdgeInsets.all(16),
             ),
           ],
@@ -456,7 +455,6 @@ class _DToastViewport extends StatefulWidget {
   const _DToastViewport({
     required this.controller,
     required this.focusNode,
-
     required this.padding,
   });
   final DToastController controller;

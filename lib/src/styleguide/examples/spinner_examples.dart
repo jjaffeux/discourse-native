@@ -495,7 +495,6 @@ class _SpinnerBadgesState extends State<_SpinnerBadges> {
           ])
             DBadge(
               variant: variant,
-
               leading: _busy && !_trailing
                   ? const DSpinner(size: 12, semanticLabel: null)
                   : null,
@@ -601,7 +600,6 @@ class _SpinnerInputsState extends State<_SpinnerInputs> {
                           ),
                         ),
                         tooltip: 'Send',
-
                         onPressed: _validating
                             ? null
                             : () => setState(

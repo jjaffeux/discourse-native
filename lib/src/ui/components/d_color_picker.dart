@@ -54,9 +54,7 @@ class DColorPickerPresets extends StatelessWidget {
     required this.onChanged,
     this.selected,
     this.recentColors = const [],
-
     this.onReset,
-
     this.appearance = DColorPresetAppearance.text,
   });
 

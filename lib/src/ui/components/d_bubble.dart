@@ -292,16 +292,13 @@ class DBubbleContent extends StatefulWidget {
     super.key,
     required this.child,
     this.compact = false,
-
     this.trailingAction,
     this.quote,
     this.action,
     this.onPressed,
-
     this.semanticLabel,
   }) : _typing = false,
        assert(action != null || onPressed == null),
-
        assert(action == null || (trailingAction == null && quote == null));
 
   /// The chat typing bubble uses a 38-point pill around its animated dots.
@@ -657,7 +654,6 @@ class DBubbleQuote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _DBubbleScope(
     variant: DBubbleVariant.muted,
-
     quote: true,
     child: DBubbleContent(
       action: onPressed == null ? null : DBubbleContentAction.link,

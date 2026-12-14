@@ -150,7 +150,6 @@ class _AlignedRowsExampleState extends State<_AlignedRowsExample> {
         ),
         DControlWrap(
           wrap: false,
-
           children: [
             DButton(
               size: DControlSize.chip,

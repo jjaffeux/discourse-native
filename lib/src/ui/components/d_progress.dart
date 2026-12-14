@@ -18,11 +18,8 @@ class DProgress extends StatelessWidget {
   const DProgress({
     super.key,
     this.value,
-
     this.max = 100,
-
     this.track = const DProgressTrack(),
-
     this.semanticsLabel,
   }) : assert(max > 0 && max < double.infinity);
 

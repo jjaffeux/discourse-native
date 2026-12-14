@@ -26,10 +26,8 @@ class DAvatar extends StatelessWidget {
     super.key,
     this.size = DAvatarSize.standard,
     this.dimension,
-
     this.fallback = const DAvatarFallback(child: SizedBox.shrink()),
     this.child,
-
     this.border = true,
     this.ring = false,
     this.ringStyle = DAvatarRingStyle.inset,
@@ -39,7 +37,6 @@ class DAvatar extends StatelessWidget {
     this.decorative = false,
     this.borderRadius,
   }) : assert(dimension == null || dimension > 0),
-
        _intrinsic = false;
 
   /// Presents already-sized content, including application image adapters.
@@ -47,7 +44,6 @@ class DAvatar extends StatelessWidget {
   const DAvatar.frame({
     super.key,
     required this.child,
-
     this.border = true,
     this.ring = false,
     this.ringStyle = DAvatarRingStyle.inset,
@@ -58,7 +54,6 @@ class DAvatar extends StatelessWidget {
     this.borderRadius,
   }) : size = DAvatarSize.standard,
        dimension = null,
-
        fallback = const SizedBox.shrink(),
        _intrinsic = true;
 
@@ -335,7 +330,6 @@ class DAvatarFallback extends StatelessWidget {
   const DAvatarFallback({
     super.key,
     required this.child,
-
     this.backgroundColor,
     this.foregroundColor,
   });

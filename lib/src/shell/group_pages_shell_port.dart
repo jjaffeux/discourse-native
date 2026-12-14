@@ -304,11 +304,9 @@ final class ShellGroupPagesPort implements GroupPagesPort {
       mentionsEnabled: config.mentionsEnabled,
       smtpEnabled: config.smtpEnabled,
       taggingEnabled: config.taggingEnabled,
-
       sectionLoading: sectionLoading,
       loadingMore: loadingMore,
       mutating: detail.mutating,
-
       error: detail.error,
       sectionError: sectionError,
       hasMore: hasMore,

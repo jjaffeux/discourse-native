@@ -4207,7 +4207,6 @@ MeshVoiceMediaSession _meshSession({
   String remoteUsername = 'remote',
   VoiceUserMediaGetter? getUserMedia,
   VoiceUserMediaGetter? getDisplayMedia,
-
   VoiceMediaDeviceEnumerator? enumerateDevices,
   VoiceSignalSender? sendSignal,
   VoiceTrackVolumeSetter? setTrackVolume,

@@ -1115,7 +1115,6 @@ class DDialogFooter extends StatelessWidget {
   const DDialogFooter({
     super.key,
     required this.children,
-
     this.wideAlignment = WrapAlignment.end,
   });
 

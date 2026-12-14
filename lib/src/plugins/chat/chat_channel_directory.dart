@@ -11,7 +11,6 @@ final class _ChatChannelDirectory {
     required this.currentUserFor,
     required this.onChanged,
     required this.onPinCountAccepted,
-
     required this.onChatNotificationsDelta,
     required this.hasThreads,
     required this.replaceHasThreads,

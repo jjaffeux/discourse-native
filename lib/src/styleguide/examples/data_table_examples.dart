@@ -458,7 +458,6 @@ class _DataTableInteractiveExampleState
           data: _extendedPayments,
           columns: columns,
           rowId: (row) => row.id,
-
           semanticLabel: t('Payments', 'المدفوعات'),
         ),
         if (_status.isNotEmpty) ...[

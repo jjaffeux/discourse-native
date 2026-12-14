@@ -37,11 +37,9 @@ class DToggleGroupItem<T extends Object> {
     required this.value,
     required this.child,
     this.semanticLabel,
-
     this.tooltip,
     this.icon,
     this.selectedIcon,
-
     this.visualStyle,
   }) : _iconOnly = false;
 
@@ -49,13 +47,10 @@ class DToggleGroupItem<T extends Object> {
     required this.value,
     required this.icon,
     required this.semanticLabel,
-
     this.tooltip,
     this.selectedIcon,
-
     this.visualStyle,
   }) : child = const SizedBox.shrink(),
-
        _iconOnly = true;
 
   final T value;
@@ -82,13 +77,11 @@ class DToggleGroup<T extends Object> extends StatefulWidget {
     super.key,
     required this.items,
     this.values,
-
     this.controller,
     this.onChanged,
     this.onItemActivated,
     this.multiple = false,
     this.allowEmptySelection = true,
-
     this.variant = DToggleVariant.standard,
     this.size = DToggleSize.regular,
     this.density = DToggleDensity.standard,

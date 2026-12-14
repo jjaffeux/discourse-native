@@ -213,7 +213,6 @@ class _TableActionsExampleState extends State<TableActionsExample> {
             for (final product in _products)
               DTableRow(
                 key: ValueKey(product.$1),
-
                 cells: [
                   DTableCell(
                     textStyle: const TextStyle(fontWeight: FontWeight.w500),

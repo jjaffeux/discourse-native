@@ -44,9 +44,7 @@ class DCheckbox extends StatefulWidget {
     this.semanticLabel,
     this.focusNode,
     this.autofocus = false,
-
     this.contentPadding = EdgeInsets.zero,
-
     this.inline = false,
     this.inlineTextStyle,
   }) : _controlled = true,
@@ -54,7 +52,6 @@ class DCheckbox extends StatefulWidget {
 
   const DCheckbox.defaultValue({
     super.key,
-
     this.onChanged,
     this.tristate = false,
     this.enabled = true,
@@ -67,9 +64,7 @@ class DCheckbox extends StatefulWidget {
     this.semanticLabel,
     this.focusNode,
     this.autofocus = false,
-
     this.contentPadding = EdgeInsets.zero,
-
     this.inline = false,
     this.inlineTextStyle,
   }) : value = false,

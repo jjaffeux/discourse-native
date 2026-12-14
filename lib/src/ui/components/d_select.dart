@@ -146,11 +146,9 @@ class DSelect<T> extends FormField<T> {
   DSelect({
     super.key,
     required this.entries,
-
     this.value,
     super.initialValue,
     this.onChanged,
-
     this._placeholder,
     this.label,
     this.description,
@@ -159,23 +157,17 @@ class DSelect<T> extends FormField<T> {
     this.valueBuilder,
     this.triggerBuilder,
     this.swatches = false,
-
     this.size = DSelectSize.regular,
     this.width = 180,
     this.isExpanded = false,
     this.filled = false,
-
     this.readOnly = false,
     this.required = false,
-
     this.focusNode,
-
     this.alignItemWithTrigger = true,
     this.side = DPopoverSide.bottom,
     this.align = DPopoverAlign.center,
-
     this.maxPopupHeight = 320,
-
     super.enabled = true,
     super.validator,
     super.onSaved,
@@ -183,7 +175,6 @@ class DSelect<T> extends FormField<T> {
     super.forceErrorText,
   }) : assert(width > 0),
        assert(maxPopupHeight > 0),
-
        _controlled = value != null,
        super(builder: (state) => (state as _DSelectFormState<T>)._build());
 
@@ -192,7 +183,6 @@ class DSelect<T> extends FormField<T> {
     required this.entries,
     required this.value,
     required this.onChanged,
-
     super.initialValue,
     this._placeholder,
     this.label,
@@ -202,23 +192,17 @@ class DSelect<T> extends FormField<T> {
     this.valueBuilder,
     this.triggerBuilder,
     this.swatches = false,
-
     this.size = DSelectSize.regular,
     this.width = 180,
     this.isExpanded = false,
     this.filled = false,
-
     this.readOnly = false,
     this.required = false,
-
     this.focusNode,
-
     this.alignItemWithTrigger = true,
     this.side = DPopoverSide.bottom,
     this.align = DPopoverAlign.center,
-
     this.maxPopupHeight = 320,
-
     super.enabled = true,
     super.validator,
     super.onSaved,

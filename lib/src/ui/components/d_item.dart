@@ -120,7 +120,6 @@ class DItem extends StatefulWidget {
     this.focusNode,
     this.mouseCursor,
     this.clipBehavior = Clip.none,
-
     this.semanticLabel,
     this.padding,
     this.gap,

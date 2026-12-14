@@ -1535,7 +1535,6 @@ class _HistoryHarnessState extends State<_HistoryHarness> {
                 ),
               )
             : null,
-
         onBack: index > 0
             ? () {
                 swipes++;
