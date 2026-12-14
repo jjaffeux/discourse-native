@@ -144,11 +144,7 @@ final class TopicReaderGeometry implements TopicViewportGeometry {
 
   int? Function(Key) get findChildIndexCallback {
     final mapping = window;
-    return (key) {
-      final child = mapping.childIndexForKey(key);
-
-      return child;
-    };
+    return (key) => mapping.childIndexForKey(key);
   }
 
   int get attachedPostCount => _postContexts.length;
@@ -302,9 +298,9 @@ final class TopicReaderGeometry implements TopicViewportGeometry {
     postFrame(() {
       final current = _list;
       if (!identical(current, list) || extentGeneration != generation) return;
-      if (current == null || !current.isAttached || current.isLocked) return;
+      if (!list.isAttached || list.isLocked) return;
 
-      current.invalidateAllExtents();
+      list.invalidateAllExtents();
     });
   }
 

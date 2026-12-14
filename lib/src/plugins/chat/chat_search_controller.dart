@@ -143,7 +143,7 @@ final class ChatSearchController {
           sort: held.sort,
           phase: ChatSearchPhase.failed,
           error: appL10n.searchTermsMustBeAtMostCharacters(
-            (maximumQueryLength).toString(),
+            maximumQueryLength.toString(),
           ),
         ),
       );
@@ -152,7 +152,6 @@ final class ChatSearchController {
     // Listeners may replace or cancel this operation while state is published.
     final run = Object();
     account.request = run;
-    final lease = account.lease;
     _setGlobal(
       siteUrl,
       account,
@@ -162,15 +161,11 @@ final class ChatSearchController {
         phase: ChatSearchPhase.waiting,
       ),
     );
-    if (!_owns(siteUrl, account) ||
-        !lease.isCurrent ||
-        !identical(account.request, run)) {
+    if (!_owns(siteUrl, account) || !identical(account.request, run)) {
       return;
     }
     account.timer = Timer(debounceDuration, () {
-      if (_owns(siteUrl, account) &&
-          lease.isCurrent &&
-          identical(account.request, run)) {
+      if (_owns(siteUrl, account) && identical(account.request, run)) {
         unawaited(_searchGlobal(siteUrl, account));
       }
     });
@@ -227,7 +222,7 @@ final class ChatSearchController {
           error: term.isEmpty
               ? null
               : appL10n.searchTermsMustBeAtMostCharacters(
-                  (maximumQueryLength).toString(),
+                  maximumQueryLength.toString(),
                 ),
         ),
       );
@@ -238,9 +233,7 @@ final class ChatSearchController {
     account.request = run;
     final lease = account.lease;
     bool current() =>
-        _owns(siteUrl, account) &&
-        lease.isCurrent &&
-        identical(account.request, run);
+        _owns(siteUrl, account) && identical(account.request, run);
 
     try {
       if (!current()) return;

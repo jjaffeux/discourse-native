@@ -13,7 +13,7 @@ import '../foundation/focus_highlight.dart';
 /// The caller supplies the image, its layout, and the action that opens it.
 /// Metadata never changes that layout or intercepts image/GIF controls.
 /// Keyboard focus reveals the bar; touch platforms show a compact expand hint.
-/// [focusNode] is borrowed. A null [onPressed] disables the preview affordances.
+/// A null [onPressed] disables the preview affordances.
 class DImagePreview extends StatefulWidget {
   const DImagePreview({
     super.key,
@@ -80,7 +80,6 @@ class _DImagePreviewState extends State<DImagePreview> {
             child: Material(
               type: MaterialType.transparency,
               child: InkWell(
-                focusNode: null,
                 canRequestFocus: enabled,
                 onFocusChange: (value) => setState(() => _focused = value),
                 onTap: widget.onPressed,

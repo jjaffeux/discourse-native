@@ -170,12 +170,10 @@ class ChatMessageTile extends StatelessWidget {
                   builder: (context, policy) => DCheckbox(
                     key: ValueKey('chat-message-selector-${message.id}'),
                     semanticLabel: context.l10n.selectMessageFrom(
-                      policy
-                          .author(
-                            username: message.author.username,
-                            name: message.author.name,
-                          )
-                          .toString(),
+                      policy.author(
+                        username: message.author.username,
+                        name: message.author.name,
+                      ),
                     ),
                     value: selected,
                     onChanged: onSelectedChanged == null
@@ -1297,7 +1295,7 @@ class _Tile extends StatelessWidget {
                 label: message.sendError == null || message.sendError!.isEmpty
                     ? null
                     : context.l10n.failedToSendChatmessagetile(
-                        message.sendError.toString(),
+                        message.sendError!,
                       ),
               ),
             if (message.delivery == ChatMessageDelivery.failed &&
@@ -1447,8 +1445,8 @@ class _Tile extends StatelessWidget {
                       semanticLabel: message.author.flair == null
                           ? null
                           : context.l10n.viewProfileFor(
-                              (message.author.username).toString(),
-                              (message.author.flair!.label).toString(),
+                              message.author.username,
+                              message.author.flair!.label,
                             ),
                       child: ChatUserAvatar(
                         siteUrl: siteUrl,
@@ -1587,9 +1585,9 @@ class _ReplyIndicator extends StatelessWidget {
     key: ChatMessageTile.replyIndicatorKey(reply.id),
     semanticLabel: context.l10n.jumpToMessageFrom(
       (reply.flair == null).toString(),
-      reply.username.toString(),
-      reply.excerpt.toString(),
-      ((!(reply.flair == null)) ? (reply.flair!.label) : '').toString(),
+      reply.username,
+      reply.excerpt,
+      reply.flair?.label ?? '',
     ),
     onPressed: onJump,
     author: Text(reply.username, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -1894,10 +1892,10 @@ class _ThreadSummaryCard extends StatelessWidget {
     };
     final participants = _participantTotal(thread);
 
-    final label = StringBuffer(appL10n.openThreadWith((replies).toString()));
+    final label = StringBuffer(appL10n.openThreadWith(replies));
     if (name != null || excerpt != null || time != null) {
       label.write(appL10n.latestReply);
-      if (name != null) label.write(appL10n.from((name).toString()));
+      if (name != null) label.write(appL10n.from(name));
       if (user?.flair case final flair?) label.write(', ${flair.label}');
       if (time != null) label.write(', $time');
       if (excerpt != null) label.write(': $excerpt');

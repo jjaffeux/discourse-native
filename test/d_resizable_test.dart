@@ -69,7 +69,6 @@ void main() {
         'workspace grip stays centered and resizes in $axis $direction',
         (tester) async {
           final c = _LayoutProbe();
-          addTearDown(c.dispose);
           const gestureKey = ValueKey('gutter-gesture');
           await tester.pumpWidget(
             _host(
@@ -229,7 +228,6 @@ void main() {
   for (final direction in TextDirection.values) {
     testWidgets('$direction arrows and Home resize with focus', (tester) async {
       final c = _LayoutProbe();
-      addTearDown(c.dispose);
       await tester.pumpWidget(_host(c, direction: direction));
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
@@ -251,7 +249,6 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     final c = _LayoutProbe();
-    addTearDown(c.dispose);
     const focusKey = ValueKey('handle-focus');
     const semanticsKey = ValueKey('handle-semantics');
     await tester.pumpWidget(
@@ -288,7 +285,6 @@ void main() {
 
   testWidgets('controlled parent may reject proposed layout', (tester) async {
     final c = _LayoutProbe();
-    addTearDown(c.dispose);
     DResizableLayout? proposed;
     await tester.pumpWidget(
       _host(
@@ -314,7 +310,6 @@ void main() {
     tester,
   ) async {
     final c = _LayoutProbe();
-    addTearDown(c.dispose);
     List<Widget> panels(List<String> ids) => [
       for (var i = 0; i < ids.length; i++) ...[
         if (i > 0) const DResizableHandle(),
@@ -393,5 +388,4 @@ void main() {
 
 class _LayoutProbe {
   DResizableLayout layout = {};
-  void dispose() {}
 }

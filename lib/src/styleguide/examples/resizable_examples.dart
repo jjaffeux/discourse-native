@@ -13,9 +13,8 @@ final resizableExamples = ComponentExamples(
       'Base Nova: 1px divider, optional 4×36px rounded pill. Sizes use explicit '
       'DResizableSize.pixels or .percent; percentages exclude divider space. '
       'IDs retain sizes and child state across reorder. Removed IDs are forgotten. '
-      'Controllers are borrowed and attach to one group; dispose them in the host. '
-      'Arrow keys resize, Shift accelerates, Home/End reach limits, Enter toggles '
-      'collapse, double-click restores the default. RTL mirrors horizontal input. '
+      'Arrow keys resize, Shift accelerates, Home/End reach limits, '
+      'double-click restores the default. RTL mirrors horizontal input. '
       'Resize gestures start on the divider or anywhere in a 12px workspace gutter. '
       'Infeasible minima are clipped and excess maximum space stays empty; switch '
       'responsive modes before that point. Layout is not a Form input.',
@@ -32,13 +31,8 @@ final resizableExamples = ComponentExamples(
     StyleguideExample(
       title: 'Controlled, constrained and dynamic',
       description:
-          'Three panels, a fixed middle panel, collapse/expand, programmatic sizing and dynamic insertion. Changes stay local.',
-      states: const [
-        'Controlled',
-        'Collapsed',
-        'Disabled panel',
-        'Dynamic IDs',
-      ],
+          'Three panels with minimum sizes on the outer two, a parent-controlled layout and dynamic insertion. Changes stay local.',
+      states: const ['Controlled', 'Dynamic IDs'],
       code: _controlledUsage,
       builder: (_) => const _Controlled(),
     ),
@@ -109,7 +103,6 @@ class _Reference extends StatelessWidget {
             children: [
               DResizablePanel(
                 id: 'first',
-
                 child: _Label(
                   nested
                       ? 'One'
@@ -121,7 +114,6 @@ class _Reference extends StatelessWidget {
               DResizableHandle(withHandle: variant == 'Handle' || nested),
               DResizablePanel(
                 id: 'content',
-
                 child: nested
                     ? const DResizablePanelGroup(
                         orientation: Axis.vertical,
@@ -151,11 +143,6 @@ class _ControlledState extends State<_Controlled> {
   bool _extra = true;
   DResizableLayout _reported = {};
   @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) => Column(
     children: [
       Wrap(
@@ -182,9 +169,7 @@ class _ControlledState extends State<_Controlled> {
           children: [
             const DResizablePanel(
               id: 'left',
-
               minSize: DResizableSize.pixels(60),
-
               child: _Label('Left'),
             ),
             const DResizableHandle(withHandle: true),
@@ -342,13 +327,14 @@ class _OtherAdaptersState extends State<_OtherAdapters> {
 }
 
 const _referenceUsage =
-    "import 'package:discourse_native/discourse_ui.dart';\nimport 'package:flutter/material.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    home: Scaffold(\n      body: Center(\n        child: SizedBox(width: 640, child: _Reference(variant: 'REFERENCE_VARIANT')),\n      ),\n    ),\n  ),\n);\n\nclass _Label extends StatelessWidget {\n  const _Label(this.text);\n  final String text;\n  @override\n  Widget build(BuildContext context) => Center(\n    child: Padding(\n      padding: const EdgeInsets.all(24),\n      child: Text(\n        text,\n        style: TextStyle(\n          fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,\n          fontSize: DiscourseTypography.sm,\n          height: 20 / 14,\n          fontWeight: FontWeight.w600,\n        ),\n      ),\n    ),\n  );\n}\n\nclass _Reference extends StatelessWidget {\n  const _Reference({required this.variant});\n  final String variant;\n  @override\n  Widget build(BuildContext context) {\n    final t = DTokens.of(context);\n    final nested = variant == 'Nested';\n    return Center(\n      child: ConstrainedBox(\n        constraints: const BoxConstraints(maxWidth: 384),\n        child: Container(\n          height: 200,\n          clipBehavior: Clip.antiAlias,\n          decoration: BoxDecoration(\n            border: Border.all(color: t.border),\n            borderRadius: BorderRadius.circular(t.radius),\n          ),\n          child: DResizablePanelGroup(\n            orientation: variant == 'Vertical'\n                ? Axis.vertical\n                : Axis.horizontal,\n            children: [\n              DResizablePanel(\n                id: 'first',\n                \n                child: _Label(\n                  nested\n                      ? 'One'\n                      : variant == 'Vertical'\n                      ? 'Header'\n                      : 'Sidebar',\n                ),\n              ),\n              DResizableHandle(withHandle: variant == 'Handle' || nested),\n              DResizablePanel(\n                id: 'content',\n                \n                child: nested\n                    ? const DResizablePanelGroup(\n                        orientation: Axis.vertical,\n                        children: [\n                          DResizablePanel(\n                            id: 'two',\n                            \n                            child: _Label('Two'),\n                          ),\n                          DResizableHandle(withHandle: true),\n                          DResizablePanel(\n                            id: 'three',\n                            \n                            child: _Label('Three'),\n                          ),\n                        ],\n                      )\n                    : const _Label('Content'),\n              ),\n            ],\n          ),\n        ),\n      ),\n    );\n  }\n}\n";
+    "import 'package:discourse_native/discourse_ui.dart';\nimport 'package:discourse_native/src/theme/discourse_typography.dart';\nimport 'package:flutter/material.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    home: Scaffold(\n      body: Center(\n        child: SizedBox(width: 640, child: _Reference(variant: 'REFERENCE_VARIANT')),\n      ),\n    ),\n  ),\n);\n\nclass _Label extends StatelessWidget {\n  const _Label(this.text);\n  final String text;\n  @override\n  Widget build(BuildContext context) => Center(\n    child: Padding(\n      padding: const EdgeInsets.all(24),\n      child: Text(\n        text,\n        style: TextStyle(\n          fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,\n          fontSize: DiscourseTypography.sm,\n          height: 20 / 14,\n          fontWeight: FontWeight.w600,\n        ),\n      ),\n    ),\n  );\n}\n\nclass _Reference extends StatelessWidget {\n  const _Reference({required this.variant});\n  final String variant;\n  @override\n  Widget build(BuildContext context) {\n    final t = DTokens.of(context);\n    final nested = variant == 'Nested';\n    return Center(\n      child: ConstrainedBox(\n        constraints: const BoxConstraints(maxWidth: 384),\n        child: Container(\n          height: 200,\n          clipBehavior: Clip.antiAlias,\n          decoration: BoxDecoration(\n            border: Border.all(color: t.border),\n            borderRadius: BorderRadius.circular(t.radius),\n          ),\n          child: DResizablePanelGroup(\n            orientation: variant == 'Vertical'\n                ? Axis.vertical\n                : Axis.horizontal,\n            children: [\n              DResizablePanel(\n                id: 'first',\n                child: _Label(\n                  nested\n                      ? 'One'\n                      : variant == 'Vertical'\n                      ? 'Header'\n                      : 'Sidebar',\n                ),\n              ),\n              DResizableHandle(withHandle: variant == 'Handle' || nested),\n              DResizablePanel(\n                id: 'content',\n                child: nested\n                    ? const DResizablePanelGroup(\n                        orientation: Axis.vertical,\n                        children: [\n                          DResizablePanel(\n                            id: 'two',\n                            child: _Label('Two'),\n                          ),\n                          DResizableHandle(withHandle: true),\n                          DResizablePanel(\n                            id: 'three',\n                            child: _Label('Three'),\n                          ),\n                        ],\n                      )\n                    : const _Label('Content'),\n              ),\n            ],\n          ),\n        ),\n      ),\n    );\n  }\n}\n";
 
 const _controlledUsage =
-    "import 'package:discourse_native/discourse_ui.dart';\nimport 'package:flutter/material.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    home: Scaffold(\n      body: Center(child: SizedBox(width: 640, child: _Controlled())),\n    ),\n  ),\n);\n\nclass _Label extends StatelessWidget {\n  const _Label(this.text);\n  final String text;\n  @override\n  Widget build(BuildContext context) => Center(\n    child: Padding(\n      padding: const EdgeInsets.all(24),\n      child: Text(\n        text,\n        style: TextStyle(\n          fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,\n          fontSize: DiscourseTypography.sm,\n          height: 20 / 14,\n          fontWeight: FontWeight.w600,\n        ),\n      ),\n    ),\n  );\n}\n\nclass _Controlled extends StatefulWidget {\n  const _Controlled();\n  @override\n  State<_Controlled> createState() => _ControlledState();\n}\n\nclass _ControlledState extends State<_Controlled> {\n\n  bool _extra = true;\n  DResizableLayout _reported = {};\n  @override\n  void dispose() {\n\n    super.dispose();\n  }\n\n  @override\n  Widget build(BuildContext context) => Column(\n    children: [\n      Wrap(\n        spacing: 8,\n        runSpacing: 8,\n        children: [\n          DButton(\n            label: const Text('Collapse'),\n            onPressed: () => _controller.collapse('left'),\n          ),\n          DButton(\n            label: const Text('Expand'),\n            onPressed: () => _controller.expand('left'),\n          ),\n          DButton(\n            label: const Text('30%'),\n            onPressed: () =>\n                _controller.resize('left', const DResizableSize.percent(30)),\n          ),\n          DButton(\n            label: Text(_extra ? 'Remove middle' : 'Insert middle'),\n            onPressed: () => setState(() => _extra = !_extra),\n          ),\n          DButton(\n            label: Text(_disabled ? 'Enable' : 'Disable'),\n            onPressed: () => setState(() => _disabled = !_disabled),\n          ),\n        ],\n      ),\n      const SizedBox(height: 12),\n      SizedBox(\n        height: 200,\n        child: DResizablePanelGroup(\n          \n          \n          layout: _reported.isEmpty\n              ? null\n              : {\n                  for (final e in _reported.entries)\n                    e.key: DResizableSize.pixels(e.value),\n                },\n          onLayoutChange: (v) => setState(() => _reported = v),\n          children: [\n            const DResizablePanel(\n              id: 'left',\n              \n              minSize: DResizableSize.pixels(60),\n              \n              child: _Label('Left'),\n            ),\n            const DResizableHandle(withHandle: true),\n            if (_extra) ...[\n              const DResizablePanel(\n                id: 'middle',\n                \n                \n                \n                child: _Label('Fixed'),\n              ),\n              const DResizableHandle(withHandle: true),\n            ],\n            const DResizablePanel(\n              id: 'right',\n              minSize: DResizableSize.pixels(60),\n              child: _Label('Right'),\n            ),\n          ],\n        ),\n      ),\n      Text(\n        _reported.entries\n            .map((e) => '\${e.key}: \${e.value.round()}px')\n            .join(' · '),\n      ),\n    ],\n  );\n}\n";
+    "import 'package:discourse_native/discourse_ui.dart';\nimport 'package:discourse_native/src/theme/discourse_typography.dart';\nimport 'package:flutter/material.dart';\n\nvoid main() => runApp(\n  const MaterialApp(\n    home: Scaffold(\n      body: Center(child: SizedBox(width: 640, child: _Controlled())),\n    ),\n  ),\n);\n\nclass _Label extends StatelessWidget {\n  const _Label(this.text);\n  final String text;\n  @override\n  Widget build(BuildContext context) => Center(\n    child: Padding(\n      padding: const EdgeInsets.all(24),\n      child: Text(\n        text,\n        style: TextStyle(\n          fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,\n          fontSize: DiscourseTypography.sm,\n          height: 20 / 14,\n          fontWeight: FontWeight.w600,\n        ),\n      ),\n    ),\n  );\n}\n\nclass _Controlled extends StatefulWidget {\n  const _Controlled();\n  @override\n  State<_Controlled> createState() => _ControlledState();\n}\n\nclass _ControlledState extends State<_Controlled> {\n  bool _extra = true;\n  DResizableLayout _reported = {};\n  @override\n  Widget build(BuildContext context) => Column(\n    children: [\n      Wrap(\n        spacing: 8,\n        runSpacing: 8,\n        children: [\n          DButton(\n            label: Text(_extra ? 'Remove middle' : 'Insert middle'),\n            onPressed: () => setState(() => _extra = !_extra),\n          ),\n        ],\n      ),\n      const SizedBox(height: 12),\n      SizedBox(\n        height: 200,\n        child: DResizablePanelGroup(\n          layout: _reported.isEmpty\n              ? null\n              : {\n                  for (final e in _reported.entries)\n                    e.key: DResizableSize.pixels(e.value),\n                },\n          onLayoutChange: (v) => setState(() => _reported = v),\n          children: [\n            const DResizablePanel(\n              id: 'left',\n              minSize: DResizableSize.pixels(60),\n              child: _Label('Left'),\n            ),\n            const DResizableHandle(withHandle: true),\n            if (_extra) ...[\n              const DResizablePanel(id: 'middle', child: _Label('Fixed')),\n              const DResizableHandle(withHandle: true),\n            ],\n            const DResizablePanel(\n              id: 'right',\n              minSize: DResizableSize.pixels(60),\n              child: _Label('Right'),\n            ),\n          ],\n        ),\n      ),\n      Text(\n        _reported.entries\n            .map((e) => '\${e.key}: \${e.value.round()}px')\n            .join(' · '),\n      ),\n    ],\n  );\n}\n";
 
 const _paneUsage = r'''import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/shell/resizable_pane.dart';
+import 'package:discourse_native/src/theme/discourse_typography.dart';
 import 'package:flutter/material.dart';
 
 void main() => runApp(
@@ -430,6 +416,7 @@ class _ResizableProductionFixtureState
 
 const _adapterUsage = r'''import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/plugins/chat/chat_thread_view.dart';
+import 'package:discourse_native/src/theme/discourse_typography.dart';
 import 'package:flutter/material.dart';
 
 void main() => runApp(

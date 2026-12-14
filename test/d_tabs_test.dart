@@ -91,12 +91,10 @@ void main() {
   });
 
   Widget tabs({
-    bool selectFirst = true,
     bool activateOnFocus = false,
     Axis orientation = Axis.horizontal,
     ValueChanged<String?>? onChanged,
   }) => DTabs<String>(
-    selectFirstOnMount: selectFirst,
     orientation: orientation,
     onChanged: onChanged,
 
@@ -529,10 +527,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     BoxDecoration decoration() =>
-        (tester
+        tester
                 .widget<AnimatedContainer>(find.byType(AnimatedContainer).first)
                 .decoration
-            as BoxDecoration);
+            as BoxDecoration;
     final light = decoration();
     update(() => theme = AppTheme.dark);
     await tester.pumpAndSettle();

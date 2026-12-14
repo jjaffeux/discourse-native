@@ -14,8 +14,8 @@ enum DSwitchSize { standard, preference }
 
 /// A switch with native focus, keyboard and accessibility interaction.
 ///
-/// Supply [value] for controlled state, or omit it to own state initialized by
-/// [initialValue]. A controlled switch with no [onChanged] is disabled unless
+/// Supply [value] for controlled state, or omit it to own state that starts
+/// off. A controlled switch with no [onChanged] is disabled unless
 /// it is [readOnly]. Uncontrolled switches can omit the callback. [readOnly]
 /// keeps focus and the value available while preventing edits. Borrowed
 /// [focusNode] is never disposed.
@@ -23,7 +23,6 @@ class DSwitch extends StatefulWidget {
   const DSwitch({
     super.key,
     this.value,
-
     this.onChanged,
     this.enabled = true,
     this.readOnly = false,
@@ -123,7 +122,6 @@ class _DSwitchState extends State<DSwitch> {
         enabled: _enabled,
         readOnly: widget.readOnly,
         label: widget.semanticLabel,
-        hint: null,
         validationResult: widget.invalid
             ? SemanticsValidationResult.invalid
             : SemanticsValidationResult.none,
@@ -280,7 +278,6 @@ class DSwitchTile extends StatelessWidget {
     this.invalid = false,
     this.choiceCard = false,
     this.hoverHighlight = false,
-
     this.size = DSwitchSize.standard,
     this.contentPadding = EdgeInsets.zero,
     this.focusNode,
@@ -372,14 +369,14 @@ class DSwitchTile extends StatelessWidget {
                   title is DLabel
                       ? DLabel(
                           style: TextStyle(
-                            height: choiceCard ? 20 / 14 : (1.375),
+                            height: choiceCard ? 20 / 14 : 1.375,
                             color: invalid ? tokens.destructive : null,
                           ).merge((title as DLabel).style),
                           child: (title as DLabel).child,
                         )
                       : DLabel(
                           style: TextStyle(
-                            height: choiceCard ? 20 / 14 : (1.375),
+                            height: choiceCard ? 20 / 14 : 1.375,
                             color: invalid ? tokens.destructive : null,
                           ),
                           child: title,
@@ -398,7 +395,8 @@ class DSwitchTile extends StatelessWidget {
                 ],
               ),
             ),
-            ...[const SizedBox(width: 8), artwork],
+            const SizedBox(width: 8),
+            artwork,
           ],
         ),
       );

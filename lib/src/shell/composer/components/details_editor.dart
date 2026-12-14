@@ -152,18 +152,18 @@ class _ComposerDetailsEditorState extends State<ComposerDetailsEditor>
     }
   }
 
-  bool _change(String source) {
+  void _change(String source) {
     if (source == _block.source) {
       if (_error != null) setState(() => _error = null);
-      return true;
+      return;
     }
     final blocks = parseComposerDetails(source);
-    if (!replaceComposerDetails(widget.composer, _block, source)) return false;
+    if (!replaceComposerDetails(widget.composer, _block, source)) return;
     if (blocks.length != 1 || blocks.single.source != source) {
       // Incomplete nested markup remains canonical draft text. Let the outer
       // composer display it for correction rather than keeping unsaved input.
       widget.composer.requestFocus();
-      return true;
+      return;
     }
     final updated = parseComposerDetails(
       widget.composer.text.text,
@@ -172,7 +172,6 @@ class _ComposerDetailsEditorState extends State<ComposerDetailsEditor>
       _body.updateBlock(updated);
       _error = null;
     });
-    return true;
   }
 
   void _changeSummary(String value) {

@@ -11,7 +11,6 @@ import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
-// ignore: implementation_imports
 import 'package:flutter_widget_from_html_core/src/internal/core_build_tree.dart';
 import 'package:html/parser.dart' as parser;
 import 'package:vm_service/vm_service.dart' as vm;
@@ -103,9 +102,10 @@ Future<void> main() async {
               'functions': [
                 for (final f in cpu.functions ?? <vm.ProfileFunction>[])
                   {
-                    'name': f.function is vm.FuncRef
-                        ? (f.function as vm.FuncRef).name
-                        : '${f.function}',
+                    'name': switch (f.function) {
+                      final vm.FuncRef ref => ref.name,
+                      final other => '$other',
+                    },
                     'url': f.resolvedUrl,
                     'exclusive': f.exclusiveTicks,
                     'inclusive': f.inclusiveTicks,

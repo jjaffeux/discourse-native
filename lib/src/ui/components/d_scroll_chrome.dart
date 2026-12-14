@@ -725,8 +725,8 @@ class _DScrollChromeState extends State<DScrollChrome>
     }
     if (notification is UserScrollNotification) {
       intent.userScrolling = notification.direction != ScrollDirection.idle;
-      if (intent.userScrolling) _controller._revealHeld = false;
-      if (intent.userScrolling && intent.direction != notification.direction) {
+      if (intent.userScrolling) {
+        _controller._revealHeld = false;
         intent.direction = notification.direction;
       }
     }

@@ -137,9 +137,8 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 final class _Reader {
-  _Reader(this.controller, this.tracker, this.api);
+  _Reader(this.tracker, this.api);
 
-  final ShellController controller;
   final FakeSiteTracker tracker;
   final _TopicApi api;
 }
@@ -235,7 +234,7 @@ Future<_Reader> _openTopic(
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
-  return _Reader(controller, FakeSiteTracker.built.single, api);
+  return _Reader(FakeSiteTracker.built.single, api);
 }
 
 final class _TopicFieldModule implements PluginModule {

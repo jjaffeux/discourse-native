@@ -93,7 +93,7 @@ final class PollComposerSyntaxPolicy implements ComposerSyntaxPolicy {
 
   bool get freshUserIsStaff => freshUserIsStaffReader?.call() == true;
 
-  int? voterCount(ComposerEditorHost editor, PollComposerBlock block) =>
+  int? voterCount(PollComposerBlock block) =>
       editingPollsReader?.call()?[block.name]?.voters;
 }
 
@@ -211,7 +211,7 @@ Future<void> openPollComposer(
   };
   final published =
       block != null && editor.isEdit && originalPollNames.contains(block.name);
-  final voters = block == null ? null : policy.voterCount(editor, block);
+  final voters = block == null ? null : policy.voterCount(block);
 
   bool stillCurrent() =>
       context.mounted &&
@@ -302,7 +302,7 @@ Future<void> removePollComposer(
       original.name,
   };
   final published = editor.isEdit && originalPollNames.contains(block.name);
-  final voters = policy.voterCount(editor, block);
+  final voters = policy.voterCount(block);
 
   bool stillCurrent() =>
       context.mounted &&

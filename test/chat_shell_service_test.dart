@@ -311,19 +311,13 @@ void main() {
   });
 }
 
-ChatChannel _channel(
-  int id, {
-  String title = 'Support',
-  bool starred = false,
-  bool muted = false,
-  ChatTracking tracking = const ChatTracking(),
-}) => ChatChannel(
+ChatChannel _channel(int id, {bool starred = false}) => ChatChannel(
   id: id,
-  title: title,
-  slug: title.toLowerCase(),
+  title: 'Support',
+  slug: 'support',
   kind: ChatChannelKind.category,
-  membership: ChatMembership(following: true, starred: starred, muted: muted),
-  tracking: tracking,
+  membership: ChatMembership(following: true, starred: starred),
+  tracking: const ChatTracking(),
   threadingEnabled: true,
 );
 
@@ -372,7 +366,6 @@ Future<_Fixture> _fixture({
   await chat.loadChannels(_site);
 
   final host = _NavigationHost(instance: instance, totals: totals);
-  final settingsListenable = ValueNotifier(config);
   final shell = ChatShellService(
     chat: chat,
     host: host,
@@ -381,31 +374,19 @@ Future<_Fixture> _fixture({
     store: store,
     postFlagCatalog: (_) => const [],
   );
-  return _Fixture(
-    chat: chat,
-    host: host,
-    shell: shell,
-    settingsListenable: settingsListenable,
-  );
+  return _Fixture(chat: chat, host: host, shell: shell);
 }
 
 final class _Fixture {
-  const _Fixture({
-    required this.chat,
-    required this.host,
-    required this.shell,
-    required this.settingsListenable,
-  });
+  const _Fixture({required this.chat, required this.host, required this.shell});
 
   final ChatController chat;
   final _NavigationHost host;
   final ChatShellService shell;
-  final ValueNotifier<SiteConfig> settingsListenable;
 
   void dispose() {
     shell.dispose();
     chat.dispose();
-    settingsListenable.dispose();
     host.dispose();
   }
 }
@@ -486,12 +467,6 @@ final class _NavigationHost
 
   @override
   void selectInstance(int index) {}
-
-  void switchTo(DiscourseInstance next) {
-    instance = next;
-    _contentStack = [ContentRoute.fromDestination(next.defaultDestination)];
-    _changes.notifyListeners();
-  }
 
   @override
   void selectDestination(SidebarDestination destination) {

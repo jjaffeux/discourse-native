@@ -372,7 +372,7 @@ class _LightboxTileState extends State<LightboxTile> {
             : null;
         final label = switch (image.description) {
           final description? when description.isNotEmpty =>
-            context.l10n.openImageLightbox((description).toString()),
+            context.l10n.openImageLightbox(description),
           _ => context.l10n.openImageLightboxValue,
         };
         void activate() => _open(context);

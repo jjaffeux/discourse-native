@@ -163,12 +163,8 @@ class ImageGridData {
           _nonEmpty(img?.attributes['alt']) ??
           _nonEmpty(img?.attributes['title']),
       declared: declared,
-      intrinsic: _parseInformations(informations?.text),
+      intrinsic: parseSafeImageInformationSize(informations?.text),
     );
-  }
-
-  static Size? _parseInformations(String? text) {
-    return parseSafeImageInformationSize(text);
   }
 }
 
@@ -857,8 +853,8 @@ class _DotButtonState extends State<_DotButton> {
   Widget build(BuildContext context) {
     final number = widget.index + 1;
     final label = context.l10n.goToImageOf(
-      (number).toString(),
-      (widget.total).toString(),
+      number.toString(),
+      widget.total.toString(),
     );
 
     return DCarouselDot(

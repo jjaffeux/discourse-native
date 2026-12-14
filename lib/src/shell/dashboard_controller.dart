@@ -41,7 +41,7 @@ final class DashboardController extends FrameSafeNotifier {
     _detach = lease.onRetire(() {
       _generation++;
       _state = DashboardState();
-      if (!isDisposed) notifySafely();
+      notifySafely();
     });
   }
   final DashboardApi api;
@@ -303,18 +303,16 @@ final class DashboardController extends FrameSafeNotifier {
     } catch (_) {
       failed = true;
     }
-    if (_current) {
-      _publish(
-        DashboardState(
-          period: state.period,
-          snapshot: state.snapshot,
-          reports: state.reports,
-          loading: state.loading,
-          error: state.error,
-          mutationError: failed,
-        ),
-      );
-    }
+    _publish(
+      DashboardState(
+        period: state.period,
+        snapshot: state.snapshot,
+        reports: state.reports,
+        loading: state.loading,
+        error: state.error,
+        mutationError: failed,
+      ),
+    );
   }
 
   @override

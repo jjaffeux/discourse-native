@@ -11,8 +11,7 @@ final markerExamples = ComponentExamples(
   notes:
       'Source, rendered reference and native macOS review complete. '
       '14/20 text, 16px decorative icons, 8px gap, 1px borders and 12px separator gaps. '
-      'Status is opt-in with liveRegion; actions use explicit button/link semantics and caller callbacks. '
-      'Actions use their visible bounds; large labels wrap. No Form value is owned. '
+      'Status is opt-in with liveRegion. Large labels wrap. No Form value is owned. '
       'MarkerIcon suppresses focus, pointer input and semantics. Reduced motion renders plain text. '
       'Navigation and asynchronous work stay outside Marker.',
   examples: [
@@ -89,9 +88,9 @@ const DMarker(axis: Axis.vertical,
     StyleguideExample(
       title: 'Links and buttons',
       description:
-          'Tab then Return or Space activates each enabled marker. The link opens a local detail panel; Revert updates local state.',
+          'Inline buttons carry the actions; a marker itself is not interactive. Tab then Return or Space activates each button. View opens a local detail panel; Revert updates local state.',
       code:
-          "DMarker( \n  child: const DMarkerContent(child: Text('View the pull request')))\nDMarker( \n  child: const DMarkerContent(child: Text('Revert this change')))\nconst DMarker(\n  child: DMarkerContent(child: Text('Revert unavailable')))",
+          "DButton(variant: DButtonVariant.inline,\n  icon: DMarkerIcon(child: branchIcon),\n  label: const Text('View the pull request'), onPressed: openDetails)\nDButton(variant: DButtonVariant.inline,\n  label: const Text('Revert this change'), onPressed: revert)\nconst DMarker(\n  child: DMarkerContent(child: Text('Revert unavailable')))",
       builder: (_) => const _MarkerActions(),
     ),
   ],

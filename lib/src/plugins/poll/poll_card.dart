@@ -168,9 +168,7 @@ class _PollCardState extends State<PollCard> {
         (name) => accountGroups.contains(name.trim().toLowerCase()),
       );
       if (!eligible) {
-        return appL10n.onlyMembersOfCanVoteInThisPoll(
-          (_humanList(_poll.groups)).toString(),
-        );
+        return appL10n.onlyMembersOfCanVoteInThisPoll(_humanList(_poll.groups));
       }
     }
     return null;
@@ -289,9 +287,7 @@ class _PollCardState extends State<PollCard> {
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Text(
                             context.l10n.weightedAverage(
-                              (_formatAverage(
-                                calculateNumberPollAverage(_poll),
-                              )).toString(),
+                              _formatAverage(calculateNumberPollAverage(_poll)),
                             ),
                             style: Theme.of(context).textTheme.labelLarge,
                           ),
@@ -340,11 +336,11 @@ class _PollCardState extends State<PollCard> {
                       Text(
                         _draft.minimum == _draft.maximum
                             ? context.l10n.chooseExactly(
-                                (_draft.minimum).toString(),
+                                _draft.minimum.toString(),
                               )
                             : context.l10n.chooseBetweenAndOptions(
-                                (_draft.minimum).toString(),
-                                (_draft.maximum).toString(),
+                                _draft.minimum.toString(),
+                                _draft.maximum.toString(),
                               ),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
@@ -471,14 +467,14 @@ class _PollMetadata extends StatelessWidget {
     final labels = <String>[
       poll.voters == 1
           ? context.l10n.message1Voter
-          : context.l10n.voters((poll.voters).toString()),
+          : context.l10n.voters(poll.voters.toString()),
       effectivelyOpen ? context.l10n.open : context.l10n.closed,
       poll.isPublic
           ? context.l10n.publicVoterIdentities
           : context.l10n.privateVoterIdentities,
       if (poll.isDynamic) context.l10n.dynamicOptions,
       if (poll.groups.isNotEmpty)
-        context.l10n.restrictedTo((_humanList(poll.groups)).toString()),
+        context.l10n.restrictedTo(_humanList(poll.groups)),
       if (automaticallyClosed) context.l10n.automaticallyClosed,
     ];
 
@@ -542,9 +538,9 @@ class _PollOptionRow extends StatelessWidget {
         ? ''
         : context.l10n.percent(
             votes,
-            ((votes == 1) ? (context.l10n.message1Vote) : '').toString(),
-            (percentage).toString(),
-            ((!(votes == 1)) ? (votes) : '').toString(),
+            (votes == 1) ? context.l10n.message1Vote : '',
+            percentage.toString(),
+            (!(votes == 1) ? votes : '').toString(),
           );
 
     if (accessible.hasDisclosure) {
@@ -586,10 +582,9 @@ class _PollOptionRow extends StatelessWidget {
                           Text(
                             context.l10n.messagePollcard(
                               votes,
-                              ((votes == 1) ? (context.l10n.message1Vote) : '')
-                                  .toString(),
-                              (percentage).toString(),
-                              ((!(votes == 1)) ? (votes) : '').toString(),
+                              (votes == 1) ? context.l10n.message1Vote : '',
+                              percentage.toString(),
+                              (!(votes == 1) ? votes : '').toString(),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -639,7 +634,7 @@ class _PollOptionRow extends StatelessWidget {
                           Text(
                             votes == 1
                                 ? context.l10n.message1Vote
-                                : context.l10n.votes((votes).toString()),
+                                : context.l10n.votes(votes.toString()),
                           ),
                           Text('$percentage%'),
                         ],
@@ -681,10 +676,9 @@ class _PollOptionRow extends StatelessWidget {
                   Text(
                     context.l10n.messagePollcard(
                       votes,
-                      ((votes == 1) ? (context.l10n.message1Vote) : '')
-                          .toString(),
-                      (percentage).toString(),
-                      ((!(votes == 1)) ? (votes) : '').toString(),
+                      (votes == 1) ? context.l10n.message1Vote : '',
+                      percentage.toString(),
+                      (!(votes == 1) ? votes : '').toString(),
                     ),
                     style: theme.textTheme.bodyLarge?.copyWith(color: whisper),
                   ),
@@ -739,8 +733,8 @@ class _RankedChoiceBody extends StatelessWidget {
             label: ranks[option.id] == null
                 ? _accessiblePollHtml(option, option.html).label
                 : context.l10n.ranked(
-                    (_accessiblePollHtml(option, option.html).label).toString(),
-                    (ranks[option.id]).toString(),
+                    _accessiblePollHtml(option, option.html).label,
+                    ranks[option.id].toString(),
                   ),
             child: ExcludeSemantics(
               excluding: !_accessiblePollHtml(
@@ -848,11 +842,8 @@ class _CloseTime extends StatelessWidget {
     final time = clockTimeLabel(context, local);
     return Text(
       closed
-          ? context.l10n.automaticallyClosedAt(
-              (date).toString(),
-              (time).toString(),
-            )
-          : context.l10n.closesAt((date).toString(), (time).toString()),
+          ? context.l10n.automaticallyClosedAt(date, time)
+          : context.l10n.closesAt(date, time),
       style: Theme.of(context).textTheme.bodyMedium,
     );
   }
@@ -1061,10 +1052,10 @@ String _humanList(Iterable<String> values) {
       .toList(growable: false);
   if (names.length < 2) return names.join();
   if (names.length == 2) {
-    return appL10n.or((names.first).toString(), (names.last).toString());
+    return appL10n.or(names.first, names.last);
   }
   return appL10n.orPollcard(
-    (names.take(names.length - 1).join(', ')).toString(),
-    (names.last).toString(),
+    names.take(names.length - 1).join(', '),
+    names.last,
   );
 }

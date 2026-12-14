@@ -1619,14 +1619,12 @@ final class PluginRegistry
     final installed = _installed;
     if (installed != null) {
       final entry = installed.hashtagsByWireType[request.type];
-      return entry == null
-          ? null
-          : _presentHashtag(() => entry.owner, entry.kind, request);
+      return entry == null ? null : _presentHashtag(entry.kind, request);
     }
     for (final plugin in plugins.whereType<HashtagKindPlugin>()) {
       for (final kind in _hashtagKindsFor(plugin)) {
         if (kind.wireType == request.type) {
-          return _presentHashtag(() => _ownerOf(plugin), kind, request);
+          return _presentHashtag(kind, request);
         }
       }
     }
@@ -1634,7 +1632,6 @@ final class PluginRegistry
   }
 
   static HashtagPresentation? _presentHashtag(
-    String Function() readOwner,
     PluginHashtagKind kind,
     HashtagPresentationRequest request,
   ) {
@@ -2914,7 +2911,6 @@ final class _InstalledDeclarations {
         plugins,
         (plugin) => plugin.homepageId,
       ),
-
       preferenceCodecs =
           _captureDeclarations<
             UserPreferencesPlugin,

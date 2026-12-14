@@ -130,12 +130,10 @@ enum TopicListMode {
 }
 
 enum MessageListMode {
-  inbox(),
-  unread(),
-  sent(),
-  archive();
-
-  const MessageListMode();
+  inbox,
+  unread,
+  sent,
+  archive;
 
   String get label => switch (this) {
     inbox => appL10n.inbox,
@@ -527,7 +525,7 @@ class ContentRoute {
       TopicListMode.unseen => appL10n.unseen,
       TopicListMode.popular => appL10n.trending,
       final mode? => appL10n.topContentroute(
-        (mode.topPeriod!.label.toLowerCase()).toString(),
+        mode.topPeriod!.label.toLowerCase(),
       ),
       null => title,
     };

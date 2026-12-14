@@ -79,9 +79,9 @@ class WriteException implements Exception {
 
   @override
   String toString() => appL10n.writeExceptionStatusCodeRetryAfter(
-    (notSent).toString(),
-    (failure).toString(),
-    (statusCode).toString(),
-    (retryAfter).toString(),
+    notSent.toString(),
+    failure.toString(),
+    statusCode.toString(),
+    retryAfter.toString(),
   );
 }

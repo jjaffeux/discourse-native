@@ -15,8 +15,8 @@ final tooltipExamples = ComponentExamples(
       'including its arrow and muted shortcut badges. The reference '
       'compositions use the accepted outline and icon-sm DButton owners. '
       'Hover waits 250 ms by default; keyboard focus opens immediately. '
-      'Leaving the trigger or popup dismisses only a hover-engaged hint; keyboard, '
-      'controller and parent-controlled openings wait for their own dismissal. '
+      'Leaving the trigger or popup dismisses only a hover-engaged hint; a '
+      'keyboard opening waits for its own dismissal. '
       'Tooltips supplement a named trigger; put essential instructions inline. '
       'Hover or Tab to a control, move into its tooltip, and press Escape to dismiss. '
       'Long press is a native app extension; it never invokes the child action. '
@@ -185,11 +185,10 @@ DButton.iconOnly(
     ),
     StyleguideExample(
       title: 'Alignment and offsets',
-      description:
-          'Start, center and end alignment, with an 8px side gap and a 4px directional alignment offset.',
+      description: 'Start, center and end alignment, with a 4px side gap.',
       states: const ['Start', 'Center', 'End', 'Offsets'],
       code:
-          "DTooltip(\n  message: 'Aligned information', align: DTooltipAlign.start,\n   \n  child: DButton(label: const Text('Start'), onPressed: inspect),\n)",
+          "DTooltip(\n  message: 'Aligned information', align: DTooltipAlign.start,\n  child: DButton(label: const Text('Start'), onPressed: inspect),\n)",
       builder: (_) => _Space(
         child: Wrap(
           spacing: 8,
@@ -239,14 +238,13 @@ DButton.iconOnly(
         ),
       ),
     ),
-
     StyleguideExample(
       title: 'Rich content and narrow boundaries',
       description:
           'Rich labels and keycaps wrap at large text sizes. Open this hint near the preview edge to exercise viewport constraints, arrow clamping and flipping.',
       states: const ['Rich content', 'Wrapping', 'Keycaps', 'Narrow viewport'],
       code:
-          "DTooltip(\n  message: 'Save your current changes, then publish with Control plus Enter.',\n  \n  content: const Wrap(spacing: 6, runSpacing: 6, children: [\n    Text('Save your current changes, then publish'),\n    DKbdGroup(children: [DKbd('Ctrl'), DKbd('↵')]),\n  ]),\n  child: DButton(label: const Text('Publishing hint', maxLines: null),\n    onPressed: inspect),\n)",
+          "DTooltip(\n  message: 'Save your current changes, then publish with Control plus Enter.',\n  content: const Wrap(spacing: 6, runSpacing: 6, children: [\n    Text('Save your current changes, then publish'),\n    DKbdGroup(children: [DKbd('Ctrl'), DKbd('↵')]),\n  ]),\n  child: DButton(label: const Text('Publishing hint', maxLines: null),\n    onPressed: inspect),\n)",
       builder: (_) => _Space(
         child: Align(
           alignment: AlignmentDirectional.centerEnd,

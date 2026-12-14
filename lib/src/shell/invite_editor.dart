@@ -197,11 +197,11 @@ class _InviteEditorState extends State<InviteEditor> {
                   ],
 
                   labelText: context.l10n.maximumUses,
-                  helperText: context.l10n.upTo((limit).toString()),
+                  helperText: context.l10n.upTo(limit.toString()),
                   validator: (value) {
                     final count = int.tryParse(value ?? '');
                     return count == null || count < 1 || count > limit
-                        ? context.l10n.enterANumberFrom1To((limit).toString())
+                        ? context.l10n.enterANumberFrom1To(limit.toString())
                         : null;
                   },
                 ),

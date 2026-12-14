@@ -42,12 +42,12 @@ ComposerComponent<LocalDateComposerBlock> buildLocalDateComposerComponent({
   },
   semanticLabel: (context, component) =>
       appL10n.activateToEditLocaldatecomposercomponent(
-        (_summary(
+        _summary(
           context,
           component.value,
           formatter: formatter,
           accountTimezone: accountTimezone(),
-        )).toString(),
+        ),
       ),
   onEdit: onEdit,
   onRemove: onRemove,

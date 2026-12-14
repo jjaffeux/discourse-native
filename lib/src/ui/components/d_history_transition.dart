@@ -103,7 +103,6 @@ class DHistoryTransition extends StatefulWidget {
     this.rebuildPreview,
     this.navigation,
     this.backSwipeAnywhere = false,
-
     this.onBack,
     this.onForward,
     this.tab,

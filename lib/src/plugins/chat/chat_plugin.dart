@@ -433,20 +433,15 @@ class ChatPlugin
           );
   }
 
-  static ({bool browse, bool myThreads, bool startMessage}) _panelActions(
+  static ({bool startMessage}) _panelActions(
     ChatShellService shell,
     String siteUrl,
   ) {
     final user = shell.currentUser;
     if (user == null || !shell.chatAvailable(siteUrl)) {
-      return (browse: false, myThreads: false, startMessage: false);
+      return (startMessage: false);
     }
-    final settings = shell.chat.siteConfigFor(siteUrl).chatSettings;
-    return (
-      browse: settings.publicChannelsEnabled,
-      myThreads: settings.threadsEnabled,
-      startMessage: user.staff || user.canDirectMessage == true,
-    );
+    return (startMessage: user.staff || user.canDirectMessage == true);
   }
 
   static void _startMessage(
@@ -779,7 +774,7 @@ class ChatPlugin
 
   static SidebarDestination _destination(
     ChatChannel channel, {
-    String? siteUrl,
+    required String siteUrl,
     VoidCallback? onTap,
   }) {
     final directUser = channel.directUser;
@@ -788,7 +783,7 @@ class ChatPlugin
     return chatChannelDestination(
       channel,
       onTap: onTap,
-      prefixBuilder: siteUrl == null || directUser == null || avatarUrl == null
+      prefixBuilder: directUser == null || avatarUrl == null
           ? null
           : (context, size) => ChatUserAvatar(
               siteUrl: siteUrl,
@@ -799,7 +794,7 @@ class ChatPlugin
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
               ),
             ),
-      labelSuffixBuilder: siteUrl == null || status == null
+      labelSuffixBuilder: status == null
           ? null
           : (context, size) => UserStatusMessage(
               siteUrl: siteUrl,
@@ -808,13 +803,11 @@ class ChatPlugin
               size: size,
               leadingGap: size <= 13 ? 4 : 5,
             ),
-      contextMenuBuilder: siteUrl == null
-          ? null
-          : (context, child) => ChatChannelMenu(
-              siteUrl: siteUrl,
-              channelId: channel.id,
-              child: child,
-            ),
+      contextMenuBuilder: (context, child) => ChatChannelMenu(
+        siteUrl: siteUrl,
+        channelId: channel.id,
+        child: child,
+      ),
     );
   }
 }

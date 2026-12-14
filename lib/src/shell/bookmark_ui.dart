@@ -155,13 +155,12 @@ Future<T?> _showBookmarkSheet<T>({
   required BuildContext context,
   required String title,
   required WidgetBuilder builder,
-  bool dialogOnDesktop = true,
 }) {
   if (!context.isTouch) {
     return showShellSheet<T>(
       context: context,
       title: title,
-      dialogOnDesktop: dialogOnDesktop,
+      dialogOnDesktop: true,
       builder: builder,
     );
   }
@@ -207,7 +206,6 @@ Future<void> showPostBookmarkMenu({
       ? await _showBookmarkSheet<_QuickMenuResult>(
           context: context,
           title: title,
-          dialogOnDesktop: true,
           builder: contents,
         )
       : await showDDropdownMenu<_QuickMenuResult>(
@@ -246,7 +244,6 @@ Future<void> showPluginBookmarkMenu({
   final result = await _showBookmarkSheet<_QuickMenuResult>(
     context: context,
     title: bookmark == null ? createTitle : existingTitle,
-    dialogOnDesktop: true,
     builder: (_) => _BookmarkQuickSheet(
       controller: uiActions,
       siteUrl: siteUrl,
@@ -281,7 +278,6 @@ Future<void> showTopicBookmarkMenu({
       title: topic.topicBookmark == null
           ? appL10n.bookmarkTopic
           : appL10n.topicBookmark,
-      dialogOnDesktop: true,
       builder: (_) => _BookmarkQuickSheet(
         controller: topicUiActions,
         siteUrl: siteUrl,
@@ -304,7 +300,6 @@ Future<void> showTopicBookmarkMenu({
   final result = await _showBookmarkSheet<_TopicBookmarksAction>(
     context: context,
     title: appL10n.topicBookmarks,
-    dialogOnDesktop: true,
     builder: (_) => _TopicBookmarksSheet(
       session: session,
       siteUrl: siteUrl,
@@ -327,7 +322,6 @@ Future<void> showTopicBookmarkMenu({
         title: current.topicBookmark == null
             ? appL10n.bookmarkTopic
             : appL10n.topicBookmark,
-        dialogOnDesktop: true,
         builder: (_) => _BookmarkQuickSheet(
           controller: topicUiActions,
           siteUrl: siteUrl,
@@ -1173,7 +1167,7 @@ class _TopicBookmarksSheet extends StatelessWidget {
   final int topicId;
 
   void _choose(BuildContext context, _TopicBookmarksAction action) {
-    if (!context.mounted || !_canAct(context, session)) return;
+    if (!_canAct(context, session)) return;
     DDialogClose.close<_TopicBookmarksAction>(context, action);
   }
 
@@ -1405,9 +1399,7 @@ Widget? _bookmarkContext(
   final lines = <String>[
     if (bookmark.name case final name? when name.isNotEmpty) name,
     if (bookmark.reminderAt case final reminder?)
-      context.l10n.reminder(
-        (_formatReminder(context, reminder, zoneName)).toString(),
-      ),
+      context.l10n.reminder(_formatReminder(context, reminder, zoneName)),
   ];
   if (lines.isEmpty) return null;
   return Text(lines.join('\n'), maxLines: 3, overflow: TextOverflow.ellipsis);
@@ -1473,8 +1465,8 @@ String _formatReminder(
   final wall = tzDate(instant, environment.location(zoneName)!);
   final localizations = MaterialLocalizations.of(context);
   return appL10n.at(
-    (localizations.formatMediumDate(wall)).toString(),
-    (clockTimeLabel(context, wall)).toString(),
+    localizations.formatMediumDate(wall),
+    clockTimeLabel(context, wall),
   );
 }
 

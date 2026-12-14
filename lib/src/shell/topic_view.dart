@@ -19,7 +19,6 @@ import '../foundation/frame_safe_notifier.dart';
 import '../foundation/icons/d_icons.dart';
 import '../models/content_route.dart';
 import '../models/post.dart';
-import '../models/post_flag.dart';
 import '../models/site_config.dart';
 import '../models/topic.dart';
 import '../plugin_api/plugin_registry.dart';
@@ -398,7 +397,6 @@ class _TopicViewState extends State<TopicView>
         list: ListController(),
       ),
       listLayoutChanged: _onListLayoutChanged,
-
       pagingThreshold: TopicView._loadPostsThreshold,
     );
     _interaction = TopicReaderInteraction(
@@ -1239,10 +1237,6 @@ class _TopicViewState extends State<TopicView>
     });
   }
 
-  void _registerPostContext(int postId, BuildContext context) {
-    _reader.attachPost(postId, context);
-  }
-
   void _unregisterPostContext(
     int postId,
     BuildContext context,
@@ -1957,7 +1951,7 @@ class _TopicViewState extends State<TopicView>
               controller.expandPostGap(anchorPostId: postId, before: true),
           expandGapAfter: () =>
               controller.expandPostGap(anchorPostId: postId, before: false),
-          onAttach: _registerPostContext,
+          onAttach: _reader.attachPost,
           onDetach: _unregisterPostContext,
           onBodyComplete: _scheduleLook,
           bodyStaging: _bodyStaging(context, postId),
@@ -2601,7 +2595,7 @@ class _TopicPostSelectionToolbar extends StatelessWidget {
     final confirmed = await _confirm(
       context,
       title: appL10n.mergeSelectedPosts,
-      message: appL10n.mergePostsByTheSameAuthorIntoOnePost((count).toString()),
+      message: appL10n.mergePostsByTheSameAuthorIntoOnePost(count.toString()),
       action: appL10n.merge,
     );
     if (!confirmed || !context.mounted || !lease.isCurrent) return;
@@ -3009,9 +3003,6 @@ class _TopicViewHeader extends StatelessWidget {
     );
     final topic = this.topic;
     final siteUrl = this.siteUrl;
-    final topicFlags = topic == null || siteUrl == null
-        ? const <PostFlagType>[]
-        : controller.availableTopicFlagTypes(siteUrl, topic);
     return Container(
       key: const ValueKey('topic-content-header'),
       height: shellHeaderHeight,
@@ -3071,11 +3062,7 @@ class _TopicViewHeader extends StatelessWidget {
                 ),
                 if (topic != null && siteUrl != null) ...[
                   const SizedBox(width: 4),
-                  TopicStatusButton(
-                    siteUrl: siteUrl,
-                    topic: topic,
-                    topicFlags: topicFlags,
-                  ),
+                  TopicStatusButton(siteUrl: siteUrl, topic: topic),
                 ],
               ],
             ),
@@ -3263,17 +3250,12 @@ class _TopicSidebarActions extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (onCollapsed != null)
+          if (onCollapsed case final onPressed?)
             Row(
               children: [
                 const Spacer(),
-                if (onCollapsed case final onPressed?) ...[
-                  const SizedBox(width: 4),
-                  _TopicSidebarToggle(
-                    sidebarVisible: true,
-                    onPressed: onPressed,
-                  ),
-                ],
+                const SizedBox(width: 4),
+                _TopicSidebarToggle(sidebarVisible: true, onPressed: onPressed),
               ],
             ),
           if (secondaryActions.isNotEmpty) ...[
@@ -3842,7 +3824,6 @@ class _TopicPostItem extends StatefulWidget {
     required this.post,
     required this.retention,
     required this.animatedPostIds,
-
     required this.viewportState,
     required this.retainedMinimumHeight,
     required this.day,
@@ -4068,7 +4049,6 @@ class _TopicPostItemState extends State<_TopicPostItem>
       },
       child: _RetainedMinimumHeight(
         minimumHeight: retainedMinimumHeight ?? 0,
-
         onNaturalHeightRestored: retainedMinimumHeight == null
             ? null
             : _releaseRetainedMinimumHeight,
@@ -4109,7 +4089,7 @@ class _PostGapState extends State<_PostGap> {
 
   String get _label => widget.count == 1
       ? appL10n.view1HiddenReply
-      : appL10n.viewHiddenReplies((widget.count).toString());
+      : appL10n.viewHiddenReplies(widget.count.toString());
 
   Future<void> _expand() async {
     if (_loading) return;
@@ -4141,7 +4121,7 @@ class _PostGapState extends State<_PostGap> {
     return DItem(
       size: DItemSize.sm,
       semanticLabel: label,
-      onPressed: _loading ? null : _expand,
+      onPressed: _expand,
       children: [
         DItemContent(
           children: [
@@ -4932,7 +4912,7 @@ class _PostNoticeBanner extends StatelessWidget {
     final cooked = notice.cooked;
     final label = switch (notice.type) {
       'new_user' => context.l10n.thisIsTheFirstTimeHasPostedLetSWelcomeThem(
-        (post.username).toString(),
+        post.username,
       ),
       'returning_user' =>
         notice.lastPostedAt == null
@@ -4943,9 +4923,9 @@ class _PostNoticeBanner extends StatelessWidget {
                   DateTime.now().difference(notice.lastPostedAt!).inSeconds,
                 ).long,
               ),
-      _ => notice.raw ?? context.l10n.staffNotice,
+      _ => null,
     };
-    if (notice.type == 'new_user' || notice.type == 'returning_user') {
+    if (label != null) {
       final viewerId = controller.currentUserFor(siteUrl)?.id;
       return DAlert.postNotice(
         key: ValueKey('post-notice-${post.id}'),
@@ -5496,7 +5476,7 @@ class _TopicReadTime extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
-          context.l10n.min((minutes).toString()),
+          context.l10n.min(minutes.toString()),
           style: theme.textTheme.bodyMedium,
         ),
         Text(
@@ -5541,7 +5521,6 @@ class _RetainedMinimumHeight extends SingleChildRenderObjectWidget {
   const _RetainedMinimumHeight({
     required this.minimumHeight,
     required this.onNaturalHeightRestored,
-
     required super.child,
   });
 

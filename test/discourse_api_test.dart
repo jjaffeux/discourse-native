@@ -4139,7 +4139,6 @@ void _writeGroups() {
     DiscourseApi api, {
     int? replyToPostNumber = 3,
     String? draftKey = 'topic_12',
-    Duration typing = const Duration(seconds: 9),
     bool whisper = false,
     bool noBump = false,
   }) => api.createPost(
@@ -4151,7 +4150,7 @@ void _writeGroups() {
     whisper: whisper,
     noBump: noBump,
     draftKey: draftKey,
-    typingDuration: typing,
+    typingDuration: const Duration(seconds: 9),
     composerOpenDuration: const Duration(seconds: 30),
   );
 

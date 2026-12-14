@@ -110,16 +110,13 @@ class DEmptyTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolved = _textStyle(context)
-        .copyWith(
-          fontSize: DiscourseTypography.lg,
-          height: 28 / 18,
-          fontFamily: Theme.of(context).textTheme.titleMedium?.fontFamily,
-          fontWeight: FontWeight.w500,
-          letterSpacing:
-              DiscourseTypography.lg * DiscourseTypography.trackingTight,
-        )
-        .merge(null);
+    final resolved = _textStyle(context).copyWith(
+      fontSize: DiscourseTypography.lg,
+      height: 28 / 18,
+      fontFamily: Theme.of(context).textTheme.titleMedium?.fontFamily,
+      fontWeight: FontWeight.w500,
+      letterSpacing: DiscourseTypography.lg * DiscourseTypography.trackingTight,
+    );
     return Semantics(
       headingLevel: headingLevel,
       child: child == null

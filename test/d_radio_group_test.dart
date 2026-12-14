@@ -449,9 +449,9 @@ void main() {
                 find.byType(DRadioGroupItem<String>),
               )
               .map(
-                (item) => (item.label is DFieldLabel
+                (item) => item.label is DFieldLabel
                     ? ((item.label as DFieldLabel).child as Text).data!
-                    : ((item.label as DFieldTitle).child as Text).data!),
+                    : ((item.label as DFieldTitle).child as Text).data!,
               )
               .toList();
           expect(nodes, hasLength(3), reason: title);
@@ -486,8 +486,6 @@ void main() {
   testWidgets(
     'card focus paints outer rings without darkening translucent content',
     (tester) async {
-      final node = FocusNode();
-      addTearDown(node.dispose);
       await tester.pumpWidget(
         host(
           DRadioGroup<String>(

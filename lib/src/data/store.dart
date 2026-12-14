@@ -516,7 +516,7 @@ class Store {
     for (final dependency in dependencies) {
       dependency._token = Object();
     }
-    final _ = _generations.removeWhere((key, _) => key.$1 == siteUrl);
+    _generations.removeWhere((key, _) => key.$1 == siteUrl);
     _structureGenerations.removeWhere((key, _) => key.$1 == siteUrl);
     _entriesBySite.remove(siteUrl);
     _partitions.remove(siteUrl);

@@ -147,8 +147,6 @@ final class UserSummaryController extends FrameSafeNotifier
         entry.state = entry.state.withSummary(summary);
       });
     } catch (error) {
-      if (!_isCurrent(siteUrl, account, entry, request)) return;
-
       _commit(siteUrl, account, entry, request, () {
         entry.state = entry.state.withError(
           own

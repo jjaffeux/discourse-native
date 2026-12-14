@@ -7,9 +7,8 @@ import '../../theme/tokens.dart';
 
 /// An indeterminate busy indicator. The caller owns loading and completion.
 ///
-/// Uses shadcn's Lucide Loader2 artwork on every platform. Supply [child] to
-/// rotate custom artwork instead. Neither artwork nor its descendants receive
-/// focus, pointer input or semantics.
+/// Uses shadcn's Lucide Loader2 artwork on every platform. The artwork
+/// receives no focus, pointer input or semantics.
 ///
 /// The indicator remains visible without motion when [animating] is false,
 /// reduced motion is requested, or its ticker subtree is disabled. Like the
@@ -32,11 +31,10 @@ class DSpinner extends StatelessWidget {
   final double size;
 
   /// Inherits the surrounding icon color, then the host's foreground token.
-  /// Custom artwork receives this color through IconTheme and DefaultTextStyle.
   final Color? color;
 
   /// Stroke width in the reference icon's 24-unit view box (2 by default).
-  /// Scales with [size], as in SVG. Custom artwork owns its strokes.
+  /// Scales with [size], as in SVG.
   final double strokeWidth;
 
   final String? _semanticLabel;
@@ -63,7 +61,7 @@ class DSpinner extends StatelessWidget {
     // Preserve its view box and path verbatim; attribution: licenses/lucide.txt.
     final artwork = _SpinnerArtwork(
       animating: animate,
-      child: (SvgPicture.string(
+      child: SvgPicture.string(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
         'fill="none" stroke="currentColor" stroke-width="$strokeWidth" '
         'stroke-linecap="round" stroke-linejoin="round">'
@@ -71,7 +69,7 @@ class DSpinner extends StatelessWidget {
         width: size,
         height: size,
         theme: SvgTheme(currentColor: color),
-      )),
+      ),
     );
 
     final indicator = ExcludeSemantics(

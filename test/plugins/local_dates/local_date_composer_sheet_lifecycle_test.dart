@@ -13,32 +13,6 @@ void main() {
     LocalDateEnvironment.instance.setDeviceTimezone('Etc/UTC');
   });
 
-  Future<void> removeSheetWhilePickerIsOpen(WidgetTester tester) async {
-    final hostKey = GlobalKey<_PickerHostState>();
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.dark,
-        home: _PickerHost(key: hostKey),
-      ),
-    );
-
-    final time = find.byType(DTimeInput).first;
-    await tester.ensureVisible(time);
-    await tester.tap(
-      find.descendant(of: time, matching: find.byType(TextField)),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(DSheetContent), findsOneWidget);
-
-    hostKey.currentState!.removeSheet();
-    await tester.pump();
-    expect(find.byType(LocalDateComposerSheet), findsNothing);
-
-    await tester.tap(find.widgetWithText(DButton, 'Apply'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-  }
-
   testWidgets('removing the sheet retires its open date picker', (
     tester,
   ) async {
@@ -63,7 +37,29 @@ void main() {
   testWidgets('time picker completion ignores a disposed sheet', (
     tester,
   ) async {
-    await removeSheetWhilePickerIsOpen(tester);
+    final hostKey = GlobalKey<_PickerHostState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: _PickerHost(key: hostKey),
+      ),
+    );
+
+    final time = find.byType(DTimeInput).first;
+    await tester.ensureVisible(time);
+    await tester.tap(
+      find.descendant(of: time, matching: find.byType(TextField)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(DSheetContent), findsOneWidget);
+
+    hostKey.currentState!.removeSheet();
+    await tester.pump();
+    expect(find.byType(LocalDateComposerSheet), findsNothing);
+
+    await tester.tap(find.widgetWithText(DButton, 'Apply'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('invalid date is announced from the keyboard action', (

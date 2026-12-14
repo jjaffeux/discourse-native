@@ -56,11 +56,8 @@ class Reaction {
   int get hashCode => Object.hash(id, count, canUndo);
 
   @override
-  String toString() => appL10n.reactionCountCanUndo(
-    (id).toString(),
-    (count).toString(),
-    (canUndo).toString(),
-  );
+  String toString() =>
+      appL10n.reactionCountCanUndo(id, count.toString(), canUndo.toString());
 }
 
 @immutable
@@ -207,8 +204,8 @@ class Reactions {
 
   @override
   String toString() => appL10n.reactionsMineUsers(
-    (entries).toString(),
-    (mine).toString(),
-    (userCount).toString(),
+    entries.toString(),
+    mine.toString(),
+    userCount.toString(),
   );
 }

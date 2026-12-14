@@ -137,9 +137,7 @@ class _Image extends StatelessWidget {
         maxHeight: ChatUploads.maxHeight,
       ),
       child: DImagePreview(
-        semanticLabel: context.l10n.openImage(
-          (upload.originalFilename).toString(),
-        ),
+        semanticLabel: context.l10n.openImage(upload.originalFilename),
         filename: upload.originalFilename,
         details: [
           if (upload.width case final width? when width > 0)
@@ -195,10 +193,10 @@ class _Attachment extends StatelessWidget {
   Widget build(BuildContext context) {
     final filesize = upload.humanFilesize?.trim();
     final label = filesize == null || filesize.isEmpty
-        ? context.l10n.openAttachment((upload.originalFilename).toString())
+        ? context.l10n.openAttachment(upload.originalFilename)
         : context.l10n.openAttachmentChatuploads(
-            (upload.originalFilename).toString(),
-            (filesize).toString(),
+            upload.originalFilename,
+            filesize,
           );
 
     return ConstrainedBox(

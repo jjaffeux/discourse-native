@@ -158,10 +158,9 @@ class _ParticipantsState extends State<_Participants> {
               value: _session.type ?? 'all',
               semanticLabel: context.l10n.participantsEventparticipants(
                 (_session.type == null).toString(),
-                ((!(_session.type == null))
-                        ? (eventResponseLabel(_session.type))
-                        : '')
-                    .toString(),
+                !(_session.type == null)
+                    ? eventResponseLabel(_session.type)
+                    : '',
               ),
               child: SizedBox(
                 height: math.min(336, MediaQuery.sizeOf(context).height * .5),
@@ -193,7 +192,7 @@ class _ParticipantsState extends State<_Participants> {
                         _session.rows == null
                             ? ''
                             : context.l10n.shown(
-                                (_session.rows!.length).toString(),
+                                _session.rows!.length.toString(),
                               ),
                         style: Theme.of(context).textTheme.bodySmall!.copyWith(
                           color: tokens.mutedForeground,

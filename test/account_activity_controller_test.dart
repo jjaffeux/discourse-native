@@ -309,18 +309,14 @@ AccountActivityController _controller(
   FakeApiCredentialReader credentials, {
   SiteLifecycle? lifecycle,
   TotalsLoaded? onTotalsLoaded,
-  TotalsChanged? onTotalsChanged,
   GroupedUnreadAuthorityAdvanced? onGroupedUnreadAuthorityAdvanced,
-  Duration minimumRefreshInterval = const Duration(minutes: 5),
   DateTime Function()? clock,
 }) => AccountActivityController(
   api: api,
   credentials: credentials,
   lifecycle: lifecycle ?? SiteLifecycle(),
   onTotalsLoaded: onTotalsLoaded,
-  onTotalsChanged: onTotalsChanged,
   onGroupedUnreadAuthorityAdvanced: onGroupedUnreadAuthorityAdvanced,
-  minimumRefreshInterval: minimumRefreshInterval,
   clock: clock,
 );
 

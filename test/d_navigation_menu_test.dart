@@ -957,10 +957,6 @@ class _DynamicControlledHarnessState extends State<_DynamicControlledHarness> {
           ],
         ),
       ),
-      TextButton(
-        onPressed: () => setState(() => showItem = false),
-        child: const Text('Remove item'),
-      ),
     ],
   );
 }

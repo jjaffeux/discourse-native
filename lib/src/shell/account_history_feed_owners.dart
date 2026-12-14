@@ -153,9 +153,7 @@ final class BookmarkListOwner extends FrameSafeNotifier {
       }
       if (apiKey == null) {
         request.commit(() {
-          fail(
-            appL10n.reconnectToToSeeYourBookmarks((instance.host).toString()),
-          );
+          fail(appL10n.reconnectToToSeeYourBookmarks(instance.host));
           _publish();
         });
         return;
@@ -182,10 +180,6 @@ final class BookmarkListOwner extends FrameSafeNotifier {
         _publish();
       });
     } on SiteLookupException catch (error) {
-      if (!request.isCurrent) {
-        return;
-      }
-
       request.commit(() {
         final host = instance.host;
         fail(switch (error) {
@@ -197,12 +191,8 @@ final class BookmarkListOwner extends FrameSafeNotifier {
         _publish();
       });
     } catch (error) {
-      if (!request.isCurrent) {
-        return;
-      }
-
       request.commit(() {
-        fail(appL10n.couldnTLoadBookmarksFrom((instance.host).toString()));
+        fail(appL10n.couldnTLoadBookmarksFrom(instance.host));
         _publish();
       });
     }
@@ -326,10 +316,7 @@ final class UserActivityOwner extends FrameSafeNotifier {
     return account.run(
       refresh: refresh,
       publishLoading: () {
-        account.feed = held.loadingPage(
-          replace: replace,
-          prepend: loadPrevious,
-        );
+        account.feed = held.loadingPage(prepend: loadPrevious);
         _publish();
       },
       load: (request) => _loadPage(
@@ -371,9 +358,7 @@ final class UserActivityOwner extends FrameSafeNotifier {
       }
       if (apiKey == null) {
         request.commit(() {
-          fail(
-            appL10n.reconnectToToSeeYourActivity((instance.host).toString()),
-          );
+          fail(appL10n.reconnectToToSeeYourActivity(instance.host));
           _publish();
         });
         return;
@@ -402,10 +387,6 @@ final class UserActivityOwner extends FrameSafeNotifier {
         _publish();
       });
     } on SiteLookupException catch (error) {
-      if (!request.isCurrent) {
-        return;
-      }
-
       request.commit(() {
         final host = instance.host;
         fail(switch (error) {
@@ -417,12 +398,8 @@ final class UserActivityOwner extends FrameSafeNotifier {
         _publish();
       });
     } catch (error) {
-      if (!request.isCurrent) {
-        return;
-      }
-
       request.commit(() {
-        fail(appL10n.couldnTLoadActivityFrom((instance.host).toString()));
+        fail(appL10n.couldnTLoadActivityFrom(instance.host));
         _publish();
       });
     }

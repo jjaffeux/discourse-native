@@ -640,7 +640,7 @@ final class SiteImageUnavailableException implements Exception {
   final String url;
 
   @override
-  String toString() => appL10n.siteImageIsUnavailable((url).toString());
+  String toString() => appL10n.siteImageIsUnavailable(url);
 }
 
 typedef SiteImageFactoryConfiguration = ({
@@ -729,7 +729,7 @@ final class SiteImageWidgetFactory extends WidgetFactory {
         try {
           fragmentId = Uri.decodeComponent(href.substring(1));
         } on FormatException {
-          fragmentId = null;
+          // A malformed fragment names no anchor.
         }
       }
       if (fragmentId != null) {

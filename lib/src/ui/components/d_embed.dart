@@ -384,9 +384,7 @@ class _DEmbedState extends State<DEmbed> {
                   ),
                   if (_loading)
                     DSkeletonRegion(
-                      semanticsLabel: context.l10n.loadingDembed(
-                        (widget.title).toString(),
-                      ),
+                      semanticsLabel: context.l10n.loadingDembed(widget.title),
                       child: const DSkeleton(),
                     ),
                 ],

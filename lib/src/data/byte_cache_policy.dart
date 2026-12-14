@@ -25,7 +25,7 @@ DateTime? persistentByteCacheExpiry(Map<String, String> headers, DateTime now) {
 
   final expiresHeader = _headerValue(headers, 'expires');
   if (expiresHeader == null || expiresHeader.isEmpty) return null;
-  late final DateTime expires;
+  final DateTime expires;
   try {
     expires = HttpDate.parse(expiresHeader);
   } on HttpException {

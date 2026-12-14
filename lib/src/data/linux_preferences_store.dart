@@ -17,8 +17,8 @@ File linuxPreferencesFile(Directory support) =>
 /// with an owner-only file. This protects other processes' edits and leaves
 /// the previous document intact if a save is interrupted.
 ///
-/// A damaged document is set aside, reported once and read as empty so the
-/// app can still start.
+/// A damaged document is set aside and read as empty so the app can still
+/// start.
 final class LinuxPreferencesStore extends SharedPreferencesStorePlatform {
   LinuxPreferencesStore({required this._file});
 

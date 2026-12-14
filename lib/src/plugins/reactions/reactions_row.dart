@@ -75,7 +75,7 @@ class ReactionsRow extends StatelessWidget {
                   density: DButtonDensity.postReaction,
                   variant: DButtonVariant.outline,
                   semanticLabel: context.l10n.showAllReactions(
-                    (countLabel(count, CountNoun.reaction)).toString(),
+                    countLabel(count, CountNoun.reaction),
                   ),
                   tooltip: context.l10n.showAllReactionsReactionsrow,
                   icon: Row(
@@ -325,7 +325,7 @@ class ReactionsRow extends StatelessWidget {
     return switch (post.reactions?.mine?.id) {
       final id when id == reaction => appL10n.removeYourReaction,
       null => appL10n.addThisReaction,
-      _ => appL10n.changeYourReactionTo((reaction).toString()),
+      _ => appL10n.changeYourReactionTo(reaction),
     };
   }
 }

@@ -1012,7 +1012,6 @@ final class _FakeAssignedGroupPresentation extends ChangeNotifier
 
   AssignedGroupPresentationState _state;
   final List<bool> loads = [];
-  Completer<void>? refreshResponse;
   final List<AssignedGroupFilter> selectedFilters = [];
   final List<AssignedGroupTopicQuery> queries = [];
   final List<String> memberSearches = [];
@@ -1033,7 +1032,6 @@ final class _FakeAssignedGroupPresentation extends ChangeNotifier
   @override
   Future<void> load({bool refresh = false}) async {
     loads.add(refresh);
-    if (refresh) await refreshResponse?.future;
   }
 
   @override

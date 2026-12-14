@@ -195,9 +195,8 @@ final class BoardsController extends FrameSafeNotifier
       if (_directory[site] case final boards? when !force) return boards;
     }
     final lease = account.lease;
-    final revision = _revisions[site] ?? 0;
-    bool current() =>
-        lease.isCurrent && enabled(site) && revision == (_revisions[site] ?? 0);
+    final revision = accountRevision(site);
+    bool current() => sourceCurrent(site, lease, revision);
     final future = () async {
       final credentials = await requests.credentialsFor(site);
       if (!current()) return <BoardSnapshot>[];

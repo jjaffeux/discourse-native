@@ -107,11 +107,7 @@ class RedditOneboxData {
         host: 'www.reddit.com',
         pathSegments: segments,
       ),
-      title: appL10n.reddit(
-        (comment).toString(),
-        (path[0]).toString(),
-        (path[1]).toString(),
-      ),
+      title: appL10n.reddit(comment.toString(), path[0], path[1]),
       height: height,
     );
   }

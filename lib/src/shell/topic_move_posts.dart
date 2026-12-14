@@ -95,7 +95,6 @@ Future<void> showTopicMovePosts({
     showPostMutationFeedback(context, result.outcome, isCurrent: current);
     return;
   }
-  if (!context.mounted) return;
   final absoluteDestination = controller.absoluteUrl(
     destinationUrl,
     siteUrl: target.siteUrl,
@@ -489,11 +488,10 @@ class _TopicMovePostsDialogState extends State<_TopicMovePostsDialog> {
                         label: Text(destination.title),
                         description: Text(
                           appL10n.messageTopicmovepostsValue(
-                            (_message).toString(),
-                            ((_message) ? (appL10n.messageTopicmoveposts) : '')
-                                .toString(),
-                            (destination.id).toString(),
-                            ((!(_message)) ? (appL10n.topic) : '').toString(),
+                            _message.toString(),
+                            _message ? appL10n.messageTopicmoveposts : '',
+                            destination.id.toString(),
+                            !_message ? appL10n.topic : '',
                           ),
                         ),
                       ),

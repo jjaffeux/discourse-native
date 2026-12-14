@@ -637,8 +637,7 @@ class MarkdownEditingController extends TextEditingController {
     final offset = document.selection.extentOffset;
     for (final syntax in _syntaxBlocksFor(document.text)) {
       if (syntax.start > offset) break;
-      if (syntax.start <= offset &&
-          offset < syntax.end &&
+      if (offset < syntax.end &&
           syntax.projection is ComposerBlockSyntaxProjection) {
         return syntax.start == offset &&
                 !syntax.projection.needsRawSource(
@@ -716,8 +715,7 @@ class MarkdownEditingController extends TextEditingController {
       final isBlockGap = blockGaps.any(
         (range) => range.start == contentEnd && range.end == caret,
       );
-      if (gap.isNotEmpty &&
-          gap != '\n' &&
+      if (gap != '\n' &&
           gap != '\r\n' &&
           !isBlockGap &&
           !(caret == end && gap.trim().isEmpty)) {

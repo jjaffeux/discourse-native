@@ -84,7 +84,6 @@ final class PostVotingServices extends FrameSafeNotifier
   PostVotingSettings settingsFor(String site) =>
       siteState.siteConfigFor(site).plugins.get(postVotingSettingsKey) ??
       const PostVotingSettings();
-  bool staffFor(String site) => siteState.currentUserFor(site)?.staff == true;
   bool canFlag(String site) =>
       siteState
           .currentUserFor(site)
@@ -272,11 +271,7 @@ final class PostVotingServices extends FrameSafeNotifier
       siteUrl: (site) => site.url,
     );
     if (owner == null) return false;
-    final index = navigation.instances.indexWhere(
-      (site) => site.url == owner.forum.url,
-    );
-    if (index < 0) return false;
-    final site = navigation.instances[index].url;
+    final site = owner.forum.url;
     if (settingsFor(site).enabled == false) return false;
     final parts = DiscourseInstance.pathSegmentsWithin(site, uri);
     if (parts == null) return false;

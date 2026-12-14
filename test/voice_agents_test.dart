@@ -156,13 +156,9 @@ void main() {
     () async {
       final gate = Completer<bool>();
       final names = <String>[];
-      var fail = true;
       final state = VoiceAgentInvitation(
         isCurrent: () => true,
-        load: (_) async {
-          if (fail) throw StateError('unavailable');
-          return ['assistant'];
-        },
+        load: (_) async => throw StateError('unavailable'),
         invite: (name) {
           names.add(name);
           return gate.future;
@@ -184,7 +180,6 @@ void main() {
       expect(names, ['custom']);
       expect(state.sent, isTrue);
       expect(state.error, isNull);
-      fail = false;
     },
   );
 

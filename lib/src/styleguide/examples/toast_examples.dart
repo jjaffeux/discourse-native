@@ -49,7 +49,7 @@ final toastExamples = ComponentExamples(
       code: r'''DToast.show(context, 'Event has been created.',
   type: DToastType.success);
 DToast.show(context, 'Creating event…',
-  type: DToastType.loading, duration: null);''',
+  type: DToastType.loading);''',
       builder: (_) => const _TypesToastExample(),
     ),
     StyleguideExample(
@@ -87,7 +87,7 @@ DToast.show(context, 'Creating event…',
       description:
           'The bottom-end viewport follows RTL and retains state through live theme and text-scale changes.',
       states: const ['RTL', '200% text', 'Narrow', 'Live theme'],
-      code: "DToaster(\n  \n  child: page,\n)",
+      code: "DToaster(\n  child: page,\n)",
       builder: (_) => const _PositionToastExample(),
     ),
   ],

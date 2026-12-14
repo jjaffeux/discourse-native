@@ -642,22 +642,17 @@ List<SemanticsNode> _nodes(SemanticsNode node) => [
   ],
 ];
 
-Future<void> _pump(
-  WidgetTester tester,
-  Widget child, {
-  double width = 600,
-  ThemeData? theme,
-}) => tester.pumpWidget(
-  MaterialApp(
-    theme: theme,
-    home: Scaffold(
-      body: Align(
-        alignment: Alignment.topLeft,
-        child: SizedBox(width: width, child: child),
+Future<void> _pump(WidgetTester tester, Widget child, {double width = 600}) =>
+    tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(width: width, child: child),
+          ),
+        ),
       ),
-    ),
-  ),
-);
+    );
 
 class _MeasuredCell extends DTableCell {
   const _MeasuredCell({required this.onLayout})

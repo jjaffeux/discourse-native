@@ -380,7 +380,7 @@ final class ForumThemePreferences {
     var copy = 1;
     String name() => copy == 1
         ? appL10n.myTheme
-        : appL10n.myThemeForumthemepreferences((copy).toString());
+        : appL10n.myThemeForumthemepreferences(copy.toString());
     String id() => copy == 1 ? 'custom-migrated' : 'custom-migrated-$copy';
     while (customs.any((theme) => theme.name == name() || theme.id == id())) {
       copy++;

@@ -70,16 +70,16 @@ class PostRevisionIndicator extends StatelessWidget {
     final tooltip = age == null
         ? (count == 1
               ? context.l10n.message1Edit
-              : context.l10n.edits((count).toString()))
+              : context.l10n.edits(count.toString()))
         : context.l10n.lastEdited(
             (age == 'now').toString(),
-            ((!(age == 'now')) ? (age) : '').toString(),
+            !(age == 'now') ? age : '',
           );
 
     return Semantics(
       label: count == 1
           ? context.l10n.message1Edit
-          : context.l10n.edits((count).toString()),
+          : context.l10n.edits(count.toString()),
       excludeSemantics: true,
       child: DTooltip(
         message: tooltip,
@@ -365,7 +365,7 @@ class _PostRevisionHistoryBodyState extends State<_PostRevisionHistoryBody> {
       categoryLabel?.call(id) ??
       (id == null
           ? appL10n.uncategorized
-          : appL10n.categoryPostactions((id).toString()));
+          : appL10n.categoryPostactions(id.toString()));
 
   static String _replyLabel(PostRevisionReplyTarget? target) {
     if (target == null) return appL10n.none;
@@ -388,7 +388,7 @@ class _PostRevisionHistoryBodyState extends State<_PostRevisionHistoryBody> {
     Post.regularPostType => appL10n.regular,
     Post.moderatorPostType => appL10n.moderator,
     Post.whisperPostType => appL10n.whisper,
-    final value? => appL10n.type((value).toString()),
+    final value? => appL10n.type(value.toString()),
     null => appL10n.unknown,
   };
 }
@@ -448,8 +448,7 @@ class _RevisionDiffView extends StatefulWidget {
 }
 
 /// The diff HTML is parsed once per revision, not per build: a view-mode
-/// toggle, a hidden-revision toggle or a theme change must not re-parse a
-/// large edit.
+/// toggle or a theme change must not re-parse a large edit.
 class _RevisionDiffViewState extends State<_RevisionDiffView> {
   String? _fragmentsSource;
   ({String previous, String current})? _fragments;
@@ -765,7 +764,7 @@ class _RevisionAttribution extends StatelessWidget {
                   builder: (context, age) => Text(
                     age == context.l10n.relativeNow
                         ? context.l10n.relativeNow
-                        : context.l10n.ago((age).toString()),
+                        : context.l10n.ago(age),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

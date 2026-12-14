@@ -84,9 +84,7 @@ abstract interface class _DMessageScrollerBinding {
 /// Imperative commands and externally observable state for one viewport.
 ///
 /// The controller may be supplied to [DMessageScrollerProvider]. Borrowed
-/// controllers are never disposed by the component. A command targeting an id
-/// before the first items mount is queued; after a non-empty transcript mounts,
-/// an unknown id returns false.
+/// controllers are never disposed by the component.
 class DMessageScrollerController extends ChangeNotifier {
   DMessageScrollerState get state => _state;
   DMessageScrollerState _state = const DMessageScrollerState();
@@ -128,7 +126,6 @@ class DMessageScrollerProvider extends StatefulWidget {
     super.key,
     required this.child,
     this.controller,
-
     this.manageInitialPosition = true,
   });
 
@@ -137,7 +134,7 @@ class DMessageScrollerProvider extends StatefulWidget {
 
   /// Set false only when an application adapter already owns a specialized
   /// restoration target. The generic default and all catalogue compositions
-  /// apply [initialPosition].
+  /// open at the transcript's end.
   final bool manageInitialPosition;
 
   @override
@@ -159,9 +156,7 @@ class _DMessageScrollerProviderState extends State<DMessageScrollerProvider> {
   @override
   Widget build(BuildContext context) => _DMessageScrollerScope(
     controller: _controller,
-
     manageInitialPosition: widget.manageInitialPosition,
-
     child: widget.child,
   );
 }
@@ -169,9 +164,7 @@ class _DMessageScrollerProviderState extends State<DMessageScrollerProvider> {
 class _DMessageScrollerScope extends InheritedWidget {
   const _DMessageScrollerScope({
     required this.controller,
-
     required this.manageInitialPosition,
-
     required super.child,
   });
 
@@ -191,8 +184,8 @@ class _DMessageScrollerScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_DMessageScrollerScope oldWidget) =>
-      (((((controller != oldWidget.controller)) ||
-      manageInitialPosition != oldWidget.manageInitialPosition)));
+      controller != oldWidget.controller ||
+      manageInitialPosition != oldWidget.manageInitialPosition;
 }
 
 /// The base-nova frame. It fills its constrained parent and layers controls
@@ -291,25 +284,16 @@ class DMessageScrollerViewport extends StatefulWidget {
     required DMessageScrollerContent this._content,
     this.scrollController,
     this.listController,
-
     this.preserveScrollOnPrepend = true,
     this.preserveReaderPositionOnResize = true,
-
     this.reverse = false,
-
     this.cacheExtent,
-
     this.onScrollNotification,
-
     this.scrollableBuilder,
-  }) : // Named private formals would make this public constructor unusable.
-       // ignore: prefer_initializing_formals
-
-       _itemCount = null,
+  }) : _itemCount = null,
        _itemBuilder = null,
        _itemIdBuilder = null,
        _scrollAnchorBuilder = null,
-       _announcementBuilder = null,
        contentPadding = null,
        gap = null,
        busy = null;
@@ -320,43 +304,33 @@ class DMessageScrollerViewport extends StatefulWidget {
     required DMessageScrollerIndexedWidgetBuilder itemBuilder,
     required DMessageScrollerIndexedIdBuilder itemIdBuilder,
     DMessageScrollerIndexedBoolBuilder? scrollAnchorBuilder,
-
     this.contentPadding = EdgeInsets.zero,
     this.gap = 24,
     this.busy = false,
     this.scrollController,
     this.listController,
-
     this.preserveScrollOnPrepend = true,
     this.preserveReaderPositionOnResize = true,
-
     this.reverse = false,
-
     this.cacheExtent,
-
     this.onScrollNotification,
-
     this.scrollableBuilder,
   }) : assert(itemCount >= 0),
        assert((gap ?? 0) >= 0),
        _content = null,
        _itemCount = itemCount,
-       // Named private formals would make this public constructor unusable.
        // ignore: prefer_initializing_formals
        _itemBuilder = itemBuilder,
        // ignore: prefer_initializing_formals
        _itemIdBuilder = itemIdBuilder,
        // ignore: prefer_initializing_formals
-       _scrollAnchorBuilder = scrollAnchorBuilder,
-       // ignore: prefer_initializing_formals
-       _announcementBuilder = null;
+       _scrollAnchorBuilder = scrollAnchorBuilder;
 
   final DMessageScrollerContent? _content;
   final int? _itemCount;
   final DMessageScrollerIndexedWidgetBuilder? _itemBuilder;
   final DMessageScrollerIndexedIdBuilder? _itemIdBuilder;
   final DMessageScrollerIndexedBoolBuilder? _scrollAnchorBuilder;
-  final DMessageScrollerIndexedStringBuilder? _announcementBuilder;
 
   final EdgeInsetsGeometry? contentPadding;
   final double? gap;
@@ -392,9 +366,7 @@ class DMessageScrollerViewport extends StatefulWidget {
   bool itemIsAnchor(int index) =>
       _content?.children[index].scrollAnchor ??
       (_scrollAnchorBuilder?.call(index) ?? false);
-  String? itemAnnouncement(int index) =>
-      _content?.children[index].announcement ??
-      _announcementBuilder?.call(index);
+  String? itemAnnouncement(int index) => _content?.children[index].announcement;
   Widget buildItem(BuildContext context, int index) =>
       _content?.children[index] ?? _itemBuilder!(context, index);
 
@@ -883,9 +855,6 @@ class _DMessageScrollerViewportState extends State<DMessageScrollerViewport>
   }
 
   void _finishItemScroll({required bool keepAnchored}) {
-    // The initial estimate can overstate an unmounted tail. Reconsider the
-    // saved-turn fit only after the jump has measured its real rows.
-
     if (!keepAnchored) _mode = _ScrollerMode.free;
     _readerHold = null;
     _scheduleReaderHoldCapture();

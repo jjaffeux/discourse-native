@@ -185,7 +185,7 @@ final class AssignedGroupPresentationController extends FrameSafeNotifier
   }
 
   void _domainChanged() {
-    if (!isDisposed) notifySafely();
+    notifySafely();
   }
 
   @override

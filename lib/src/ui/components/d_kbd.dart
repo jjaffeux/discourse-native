@@ -10,10 +10,10 @@ import '../foundation/control_style.dart';
 
 /// A keyboard hint, with no tap target, focus node, or shortcut binding.
 ///
-/// Text uses the host's sans-serif family and the reference's 12/16 metrics,
-/// with intrinsic height and the inherited text scaler. Icons inherit the
-/// reference 12px size and foreground independently of [style]. Symbols have
-/// spoken defaults; override [semanticLabel] for localization or a longer
+/// Text uses the host's sans-serif family at 12px with the caption line
+/// height, with intrinsic height and the inherited text scaler. Icons inherit
+/// the reference 12px size and the keycap foreground. Symbols have spoken
+/// defaults; override [semanticLabel] for localization or a longer
 /// explanation. Compose custom icons with [DKbd.child], keeping the
 /// surrounding control as the action owner.
 class DKbd extends StatelessWidget {
@@ -42,23 +42,19 @@ class DKbd extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DTokens.of(context);
     final contextual = DKbdTheme.maybeOf(context);
-    final textStyle = Theme.of(context).textTheme.labelSmall!
-        .copyWith(
-          fontSize: DiscourseTypography.xs,
-          height: DiscourseTypography.lineHeightCaption,
-          leadingDistribution: TextLeadingDistribution.even,
-          letterSpacing: 0,
-          wordSpacing: 0,
-          fontStyle: FontStyle.normal,
-          color: highlighted
-              ? tokens.primaryForeground
-              : contextual?.foregroundColor ?? tokens.mutedForeground,
-          fontWeight: highlighted ? FontWeight.w600 : FontWeight.w500,
-          decoration: highlighted
-              ? TextDecoration.underline
-              : TextDecoration.none,
-        )
-        .merge(null);
+    final textStyle = Theme.of(context).textTheme.labelSmall!.copyWith(
+      fontSize: DiscourseTypography.xs,
+      height: DiscourseTypography.lineHeightCaption,
+      leadingDistribution: TextLeadingDistribution.even,
+      letterSpacing: 0,
+      wordSpacing: 0,
+      fontStyle: FontStyle.normal,
+      color: highlighted
+          ? tokens.primaryForeground
+          : contextual?.foregroundColor ?? tokens.mutedForeground,
+      fontWeight: highlighted ? FontWeight.w600 : FontWeight.w500,
+      decoration: highlighted ? TextDecoration.underline : TextDecoration.none,
+    );
     final duration = DMotion.duration(context, DMotion.exit);
     return SelectionContainer.disabled(
       child: IgnorePointer(
@@ -157,11 +153,9 @@ class DKbdGroup extends StatelessWidget {
     super.key,
     required this.children,
     this.spacing = DSpacing.xs,
-
     this.textDirection,
     this.semanticLabel,
-  }) : assert(spacing >= 0),
-       assert(DSpacing.xs >= 0);
+  }) : assert(spacing >= 0);
 
   final List<Widget> children;
   final double spacing;
@@ -241,7 +235,8 @@ class DShortcut {
 /// steps. Unrelated keys, the final key-up, changed bindings, hidden TickerMode,
 /// app inactivity and window focus loss reset feedback. No focus is acquired.
 /// Set [listenToKeyboard] false for a static hint. All handlers are removed when
-/// disabled or disposed. [platform] affects labels only, never key matching.
+/// disabled or disposed. Labels follow the theme's platform, which never
+/// affects key matching.
 /// Key events that leave the painted feedback unchanged, such as typing or
 /// key repeats while a hint is visible, do not rebuild the keycaps.
 /// Hints are hidden on mobile platforms, regardless of label formatting.
@@ -385,16 +380,15 @@ class _ShortcutKeycapsState extends State<DShortcutKeycaps>
   Widget build(BuildContext context) {
     if (DControlStyle.isTouch(context)) return const SizedBox.shrink();
     final shortcut = widget.shortcut;
-    final platform = (Theme.of(context).platform);
+    final platform = Theme.of(context).platform;
     _renderedFeedback = _feedback(_completedSteps);
     if (widget.compact) {
       final tokens = DTokens.of(context);
       return IgnorePointer(
         child: Semantics(
-          label: (shortcut.semanticLabel(platform)),
+          label: shortcut.semanticLabel(platform),
           excludeSemantics: true,
           child: Wrap(
-            textDirection: null,
             spacing: 8,
             children: [
               for (var step = 0; step < shortcut.length; step++)
@@ -437,8 +431,7 @@ class _ShortcutKeycapsState extends State<DShortcutKeycaps>
       );
     }
     return DKbdGroup(
-      textDirection: null,
-      semanticLabel: (shortcut.semanticLabel(platform)),
+      semanticLabel: shortcut.semanticLabel(platform),
       spacing: DSpacing.sm,
       children: [
         for (var step = 0; step < shortcut.length; step++) ...[

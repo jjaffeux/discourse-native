@@ -531,9 +531,10 @@ void main() {
         );
       }
       expect(feed.items.length, lessThan(80));
-      final failed = feed
-          .loadingPage(replace: true)
-          .withError('offline', retryFromStart: true);
+      final failed = feed.loadingPage().withError(
+        'offline',
+        retryFromStart: true,
+      );
       expect(failed.items, feed.items);
       expect(failed.firstOffset, feed.firstOffset);
       expect(failed.nextOffset, feed.nextOffset);

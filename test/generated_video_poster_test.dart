@@ -409,7 +409,6 @@ final class _Harness {
     List<String> names = const ['clip', 'second'],
     ValueListenable<double>? leadingSpace,
     bool offstage = false,
-    double viewportHeight = 240,
   }) {
     final videos = Column(
       children: [
@@ -440,7 +439,7 @@ final class _Harness {
             offstage: offstage,
             child: SizedBox(
               width: 320,
-              height: viewportHeight,
+              height: 240,
               child: SingleChildScrollView(
                 controller: scroll,
                 child: leadingSpace == null

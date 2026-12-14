@@ -139,7 +139,6 @@ Future<double> _reconcile() async {
           true,
       'retained feed ready',
     );
-    api.feedReads = 0;
     api.repair = true;
     final watch = Stopwatch()..start();
     final result = await fixture.module.refresh.refreshAfterMutation!(
@@ -267,7 +266,6 @@ final class _Api extends FakeDiscourseApi {
   var channelReads = 0;
   var topicReads = 0;
   var categoryReads = 0;
-  var feedReads = 0;
   var repairFeedReads = 0;
   var repair = false;
 
@@ -356,7 +354,6 @@ final class _Api extends FakeDiscourseApi {
     String? apiKey,
     String? clientId,
   }) async {
-    feedReads++;
     final retained = path == '/latest.json?benchmark=retained';
     if (repair && retained) {
       repairFeedReads++;

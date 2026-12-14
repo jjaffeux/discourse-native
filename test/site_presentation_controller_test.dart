@@ -55,13 +55,7 @@ void main() {
   test(
     'each retired site presentation read leaves its replacement joined',
     () async {
-      for (final kind in [
-        'config',
-        'appearance',
-        'custom',
-        'catalog',
-        'aliases',
-      ]) {
+      for (final kind in resources) {
         const site = 'https://meta.example';
         final retired = Completer<void>();
         final replacement = Completer<void>();

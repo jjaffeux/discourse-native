@@ -24,7 +24,10 @@ class PostNotice {
     if (type == null) return null;
     return PostNotice(
       type: type,
-      raw: json['raw'] is String ? json['raw'] as String : null,
+      raw: switch (json['raw']) {
+        final String raw => raw,
+        _ => null,
+      },
       cooked: jsonText(json['cooked']),
       lastPostedAt: jsonDate(json['last_posted_at']),
     );

@@ -73,9 +73,7 @@ void main() {
       expect(bounds.size, const Size.square(36));
       expect(tester.getSize(find.byType(DLayoutGlyph)), const Size(20, 15));
       expect(ink(), neutral);
-      {
-        expect(decoration().gradient, isNull);
-      }
+      expect(decoration().gradient, isNull);
       expect(decoration().borderRadius, BorderRadius.circular(999));
       Future<List<int>> pixels() async => (await tester.runAsync(() async {
         final boundary = tester.renderObject<RenderRepaintBoundary>(
@@ -103,18 +101,16 @@ void main() {
       expect(hoverPixels[sideAlpha], greaterThan(0));
       expect(hoverPixels[cornerAlpha], 0);
       expect(ink(), neutral);
-      {
-        // The top catches light, while the lower fill remains a thin
-        // tint. A uniform white overlay or shader opacity multiplication
-        // fails these checks even when the circular button is still
-        // visible.
-        const topAlpha = (4 * 36 + 18) * 4 + 3;
-        const bottomAlpha = (31 * 36 + 18) * 4 + 3;
-        expect(hoverPixels[topAlpha], hoverPixels[bottomAlpha]);
-        expect(hoverPixels[bottomAlpha], closeTo(.28 * 255, 1));
-        expect(decoration().color, tint);
-        expect(decoration().gradient, isNull);
-      }
+      // The top catches light, while the lower fill remains a thin
+      // tint. A uniform white overlay or shader opacity multiplication
+      // fails these checks even when the circular button is still
+      // visible.
+      const topAlpha = (4 * 36 + 18) * 4 + 3;
+      const bottomAlpha = (31 * 36 + 18) * 4 + 3;
+      expect(hoverPixels[topAlpha], hoverPixels[bottomAlpha]);
+      expect(hoverPixels[bottomAlpha], closeTo(.28 * 255, 1));
+      expect(decoration().color, tint);
+      expect(decoration().gradient, isNull);
       expect(tester.getRect(toggle), bounds);
       expect(
         tester.widget<DLayoutGlyph>(find.byType(DLayoutGlyph)).mainVisible,
@@ -132,9 +128,7 @@ void main() {
       await mouse.moveTo(Offset.zero);
       await tester.pumpAndSettle();
       expect(activations, 1);
-      {
-        expect(decoration().gradient, isNull);
-      }
+      expect(decoration().gradient, isNull);
       expect(ink(), neutral);
       expect(
         tester.widget<DLayoutGlyph>(find.byType(DLayoutGlyph)).mainVisible,

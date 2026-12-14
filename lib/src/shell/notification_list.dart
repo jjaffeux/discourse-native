@@ -738,7 +738,7 @@ class NotificationRow extends StatelessWidget {
       null => presentation.phrase,
     };
     final accessibilityLabel = notification.isUnread
-        ? context.l10n.unreadNotificationlist((line).toString())
+        ? context.l10n.unreadNotificationlist(line)
         : line;
 
     Widget standardRow() => Padding(

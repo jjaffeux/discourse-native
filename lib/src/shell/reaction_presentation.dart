@@ -51,9 +51,6 @@ class ReactionPill extends StatefulWidget {
     this.density = DToggleDensity.standard,
   });
 
-  // Retained for the legacy post reaction-picker adapter. Native controls
-  // determine their own platform-appropriate target size.
-
   final String siteUrl;
   final String reaction;
   final int count;
@@ -138,12 +135,10 @@ class _ReactionPillState extends State<ReactionPill> {
   @override
   Widget build(BuildContext context) {
     final label = widget.count == 1
-        ? context.l10n.message1ReactionReactionpresentation(
-            widget.reaction.toString(),
-          )
+        ? context.l10n.message1ReactionReactionpresentation(widget.reaction)
         : context.l10n.reactionsReactionpresentationValue(
             widget.count.toString(),
-            widget.reaction.toString(),
+            widget.reaction,
           );
     return DHoverCard(
       controller: _panel,
@@ -397,7 +392,7 @@ class _ReactionUsersListState extends State<ReactionUsersList> {
             child: Text(
               hidden == 1
                   ? context.l10n.and1Other
-                  : context.l10n.andOthers((hidden).toString()),
+                  : context.l10n.andOthers(hidden.toString()),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

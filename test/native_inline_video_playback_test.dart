@@ -292,10 +292,7 @@ void main() {
             source: Uri.parse('https://example.com/audio.mp3'),
             title: 'Audio',
           ),
-          sessionFactory: (request) => createInlineVideoPlaybackSession(
-            request,
-            platform: TargetPlatform.macOS,
-          ),
+          sessionFactory: _nativeSession,
         ),
       ),
     );
@@ -976,10 +973,7 @@ Widget _app({WidgetBuilder? actionsBuilder}) => MaterialApp(
       siteUrl: null,
       credentials: null,
       lifecycle: null,
-      sessionFactory: (request) => createInlineVideoPlaybackSession(
-        request,
-        platform: TargetPlatform.macOS,
-      ),
+      sessionFactory: _nativeSession,
       actionsBuilder: actionsBuilder,
     ),
   ),

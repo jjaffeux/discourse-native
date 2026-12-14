@@ -128,7 +128,6 @@ class _EventCardState extends State<EventCard> {
                 if (status == 'going' && event.recurring)
                   Builder(
                     builder: (menuContext) {
-                      void onSelect(VoidCallback callback) => callback();
                       return Semantics(
                         container: true,
                         explicitChildNodes: true,
@@ -146,9 +145,8 @@ class _EventCardState extends State<EventCard> {
                                     selected == 'going' &&
                                     event.watching?.recurring == false,
                                 closeOnSelect: true,
-                                onChanged: (_) => onSelect(
-                                  () => _openingRespond?.call(status, false),
-                                ),
+                                onChanged: (_) =>
+                                    _openingRespond?.call(status, false),
                                 child: Text(context.l10n.thisOccurrenceOnly),
                               ),
                               DDropdownMenuCheckboxItem(
@@ -156,9 +154,8 @@ class _EventCardState extends State<EventCard> {
                                     selected == 'going' &&
                                     event.watching?.recurring == true,
                                 closeOnSelect: true,
-                                onChanged: (_) => onSelect(
-                                  () => _openingRespond?.call(status, true),
-                                ),
+                                onChanged: (_) =>
+                                    _openingRespond?.call(status, true),
                                 child: Text(context.l10n.everyOccurrence),
                               ),
                             ],
@@ -207,10 +204,10 @@ class _EventCardState extends State<EventCard> {
         for (final invitee in event.sampleInvitees)
           _Avatar(user: invitee.user, site: siteUrl, size: 24),
         if (stats?['going'] case final int count)
-          Text(context.l10n.goingEventcard((count).toString())),
+          Text(context.l10n.goingEventcard(count.toString())),
         if (stats?['interested'] case final int count)
           Text(
-            context.l10n.interestedEventcard((count).toString()),
+            context.l10n.interestedEventcard(count.toString()),
             style: TextStyle(color: tokens.mutedForeground),
           ),
         if (event.sampleInvitees.isEmpty && stats == null)
@@ -227,9 +224,9 @@ class _EventCardState extends State<EventCard> {
             semanticLabel: [
               context.l10n.viewParticipants,
               if (stats?['going'] case final int count)
-                context.l10n.goingEventcard((count).toString()),
+                context.l10n.goingEventcard(count.toString()),
               if (stats?['interested'] case final int count)
-                context.l10n.interestedEventcardValue((count).toString()),
+                context.l10n.interestedEventcardValue(count.toString()),
             ].join(', '),
             tooltip: context.l10n.viewParticipants,
             icon: const DIcon(DIcons.users),
@@ -285,9 +282,7 @@ class _EventCardState extends State<EventCard> {
                             height: 180,
                             fit: BoxFit.cover,
                             coverDecodeSize: Size(constraints.maxWidth, 180),
-                            semanticLabel: context.l10n.cover(
-                              (event.title).toString(),
-                            ),
+                            semanticLabel: context.l10n.cover(event.title),
                           ),
                         ),
                       ),

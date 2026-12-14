@@ -12,21 +12,15 @@ final radioGroupExamples = ComponentExamples(
       'A 16px radio with an 8px dot, 1px border and 3px focus/invalid ring follows base-nova. '
       'Label rows use 12px gaps and 14px labels; rows follow intrinsic content height on every platform. '
       'Use DRadioGroup for local initialValue or DRadioGroup.controlled for parent-owned groupValue. '
-      'Both integrate with Form validator/onSaved/reset. readOnly preserves focus and blocks selection; nullable item overrides inherit it. required announces the requirement while validator owns enforcement and error text. Tab enters once, arrows wrap and skip disabled items; Space selects and Enter is inert, as on the reference span. The pointer cursor stays the default arrow; only a disabled item shows the forbidden cursor. The root is a grid with 8px gaps, supplied here by the caller\'s Column spacing or the Field composition. '
+      'Both integrate with Form reset. Tab enters once, arrows wrap and skip disabled items; Space selects and Enter is inert, as on the reference span. The pointer cursor stays the default arrow; only a disabled item shows the forbidden cursor. The root is a grid with 8px gaps, supplied here by the caller\'s Column spacing or the Field composition. '
       'The frozen Default example composes DLabel; Description, Choice Card, Fieldset, Disabled, Invalid and RTL compose the accepted DField family while each DRadioGroupItem remains the sole radio, focus and selection owner. '
       'All samples use local state. The preview toolbar changes live theme, direction, scaling and motion.',
   examples: [
     StyleguideExample(
       title: 'Read-only and required',
       description:
-          'Toggle the group policy live. Inherited stays read-only with the group, Editable always permits selection, and Locked always prevents it. Arrow keys still move focus. Parent updates and Form validation remain available.',
-      states: const [
-        'Read-only',
-        'Required',
-        'Item override',
-        'Controlled',
-        'Live props',
-      ],
+          'The parent owns the controlled value; Clear from parent empties it.',
+      states: const ['Controlled', 'Live props'],
       code: _code('Read-only and required'),
       builder: (_) => const _ReadOnlyPreview(),
     ),
@@ -67,14 +61,8 @@ final radioGroupExamples = ComponentExamples(
     StyleguideExample(
       title: 'Controlled form and dynamic options',
       description:
-          'Validate an empty selection, choose a delivery method, save, then reset. The disabled option is skipped by arrow navigation.',
-      states: const [
-        'Controlled',
-        'Form',
-        'Reset',
-        'Validation',
-        'Disabled item',
-      ],
+          'Choose a delivery method, then reset. The disabled option is skipped by arrow navigation.',
+      states: const ['Controlled', 'Form', 'Reset', 'Disabled item'],
       code: _code('Controlled form and dynamic options'),
       builder: (_) => const _FormPreview(),
     ),
@@ -238,7 +226,6 @@ class _ReferenceState extends State<_Reference> {
   Widget _group(Widget child, {bool invalid = false}) =>
       DRadioGroup<String>.controlled(
         groupValue: _value,
-
         onChanged: (next) => setState(() => _value = next!),
         child: child,
       );
@@ -271,7 +258,6 @@ class _ReferenceState extends State<_Reference> {
             for (var i = 0; i < 3; i++)
               DRadioGroupItem<String>(
                 value: values[i],
-
                 label: DLabel(child: Text(labels[i])),
               ),
           ]),
@@ -280,7 +266,6 @@ class _ReferenceState extends State<_Reference> {
         'Choice Card' => _choiceCards(),
         'Fieldset' => DFieldSet(
           semanticLabel: 'Subscription Plan',
-
           children: [
             const DFieldContent(
               children: [
@@ -298,7 +283,6 @@ class _ReferenceState extends State<_Reference> {
         'Disabled' => _group(_items(firstDisabled: true)),
         'Invalid' => DFieldSet(
           semanticLabel: 'Notification Preferences',
-
           children: [
             const DFieldContent(
               children: [
@@ -386,7 +370,6 @@ class _FormPreviewState extends State<_FormPreview> {
         DRadioGroup<String>.controlled(
           groupValue: _value,
           onChanged: (value) => setState(() => _value = value),
-
           child: const Column(
             spacing: 8,
             children: [
@@ -438,9 +421,7 @@ class _ReadOnlyPreviewState extends State<_ReadOnlyPreview> {
       children: [
         DRadioGroup<String>.controlled(
           groupValue: _value,
-
           onChanged: (next) => setState(() => _value = next),
-
           child: const Column(
             spacing: 8,
             children: [

@@ -138,7 +138,7 @@ final class ProfileAvatarTransactions extends FrameSafeNotifier
       final owned = identical(_accounts[siteUrl], account);
       if (owned) _accounts.remove(siteUrl);
       account.retire();
-      if (owned && !isDisposed) notifySafely();
+      if (owned) notifySafely();
     });
     return account;
   }
@@ -263,7 +263,7 @@ final class ProfileAvatarTransactions extends FrameSafeNotifier
     final account = _accounts.remove(siteUrl);
     if (account == null) return;
     account.retire();
-    if (!isDisposed) notifySafely();
+    notifySafely();
   }
 
   @override

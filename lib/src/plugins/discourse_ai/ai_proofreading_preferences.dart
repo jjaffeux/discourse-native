@@ -128,11 +128,7 @@ final class AiProofreadingPreferenceStore {
 
   Future<void> _removeSiteWide(String siteUrl) async {
     try {
-      if (!await _persistence.removeSiteWideEnabled(siteUrl: siteUrl)) {
-        throw StateError(
-          'Could not remove the forum-wide AI proofreading preference.',
-        );
-      }
+      await _persistence.removeSiteWideEnabled(siteUrl: siteUrl);
     } catch (_) {}
   }
 
@@ -158,14 +154,11 @@ final class AiProofreadingPreferenceStore {
     required bool enabled,
   }) async {
     try {
-      final saved = await _persistence.writeEnabled(
+      await _persistence.writeEnabled(
         siteUrl: siteUrl,
         userId: userId,
         enabled: enabled,
       );
-      if (!saved) {
-        throw StateError('Could not persist the AI proofreading preference.');
-      }
     } catch (_) {}
   }
 }

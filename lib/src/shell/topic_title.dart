@@ -349,7 +349,7 @@ class _InlineTopicTitleEditorState extends State<InlineTopicTitleEditor> {
               ? value.text
               : widget.localizedTitle ?? value.text;
           final displayedTitle = shown.isEmpty ? ' ' : shown;
-          final editor = MouseRegion(
+          return MouseRegion(
             key: const ValueKey('topic-header-title-pointer'),
             cursor: SystemMouseCursors.text,
             child: DTooltip(
@@ -407,7 +407,6 @@ class _InlineTopicTitleEditorState extends State<InlineTopicTitleEditor> {
               ),
             ),
           );
-          return editor;
         },
       );
 

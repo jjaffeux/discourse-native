@@ -46,10 +46,8 @@ class DContextMenu extends StatelessWidget {
     required this.child,
     required this.content,
     this.open,
-
     this.controller,
     this.onOpenChange,
-
     this.restoreFocus = true,
   });
 
@@ -64,46 +62,25 @@ class DContextMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DDropdownMenu(
-    open: (open),
-    defaultOpen: false,
+    open: open,
     controller: controller,
-    onOpenChange: (onOpenChange),
-    onOpenChangeComplete: null,
+    onOpenChange: onOpenChange,
     restoreFocus: restoreFocus,
     content: content,
-    child: _ContextMenuEnabled(enabled: true, child: child),
+    child: child,
   );
-}
-
-class _ContextMenuEnabled extends InheritedWidget {
-  const _ContextMenuEnabled({required this.enabled, required super.child});
-
-  final bool enabled;
-
-  static bool of(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<_ContextMenuEnabled>()
-          ?.enabled ??
-      true;
-
-  @override
-  bool updateShouldNotify(_ContextMenuEnabled oldWidget) =>
-      enabled != oldWidget.enabled;
 }
 
 /// The region that owns context invocation without adding a visible control.
 ///
 /// Secondary pointer presses open at their local position. Touch long press,
 /// the Context Menu key, Shift+F10, and the accessibility long-press action use
-/// the same popup and restore focus to [focusNode] (or the internally-owned
-/// node) after keyboard dismissal.
+/// the same popup and restore focus to the region after keyboard dismissal.
 class DContextMenuTrigger extends StatefulWidget {
   const DContextMenuTrigger({
     super.key,
     required this.child,
-
     this.controller,
-
     this.focusable = true,
     this.longPressEnabled = true,
     this.captureSecondaryTap = false,
@@ -127,8 +104,6 @@ class DContextMenuTrigger extends StatefulWidget {
 class _DContextMenuTriggerState extends State<DContextMenuTrigger> {
   Offset _anchor = Offset.zero;
   DDropdownMenuTriggerState? _trigger;
-
-  bool get _enabled => (_ContextMenuEnabled.of(context));
 
   Size get _size => context.size ?? Size.zero;
 
@@ -162,7 +137,6 @@ class _DContextMenuTriggerState extends State<DContextMenuTrigger> {
     DDropdownMenuTriggerState trigger,
     DPopoverInteraction interaction,
   ) {
-    if (!_enabled) return;
     // The 1px anchor must lie inside the region: at the far edge it would sit
     // outside a region flush with the viewport, and the popover closes an
     // anchor that misses its collision boundary.
@@ -186,7 +160,7 @@ class _DContextMenuTriggerState extends State<DContextMenuTrigger> {
   }
 
   KeyEventResult _onKey(KeyEvent event, DDropdownMenuTriggerState trigger) {
-    if (event is! KeyDownEvent || !_enabled) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final contextKey = event.logicalKey == LogicalKeyboardKey.contextMenu;
     final shiftedF10 =
         event.logicalKey == LogicalKeyboardKey.f10 &&
@@ -198,31 +172,29 @@ class _DContextMenuTriggerState extends State<DContextMenuTrigger> {
 
   @override
   Widget build(BuildContext context) => DDropdownMenuTrigger(
-    focusNode: null,
     builder: (context, trigger) {
       _trigger = trigger;
       final region = Semantics(
-        label: null,
-        enabled: _enabled,
-        onLongPress: _enabled && widget.longPressEnabled
+        enabled: true,
+        onLongPress: widget.longPressEnabled
             ? () => _openFromKeyboard(trigger)
             : null,
         child: Focus(
           focusNode: trigger.focusNode,
-          canRequestFocus: _enabled && widget.focusable,
+          canRequestFocus: widget.focusable,
           skipTraversal: !widget.focusable,
           onKeyEvent: (_, event) => _onKey(event, trigger),
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             excludeFromSemantics: true,
-            onSecondaryTapDown: _enabled && !widget.captureSecondaryTap
+            onSecondaryTapDown: !widget.captureSecondaryTap
                 ? (details) => _openAt(
                     details.localPosition,
                     trigger,
                     DPopoverInteraction.mouse,
                   )
                 : null,
-            onLongPressStart: _enabled && widget.longPressEnabled
+            onLongPressStart: widget.longPressEnabled
                 ? (details) => _openAt(
                     details.localPosition,
                     trigger,
@@ -246,7 +218,7 @@ class _DContextMenuTriggerState extends State<DContextMenuTrigger> {
           ),
         ),
       );
-      if (!_enabled || !widget.captureSecondaryTap) return region;
+      if (!widget.captureSecondaryTap) return region;
       return RawGestureDetector(
         gestures: {
           EagerGestureRecognizer:
@@ -284,7 +256,6 @@ class DContextMenuContent extends DDropdownMenuContent {
     super.key,
     required super.children,
     super.semanticLabel,
-
     super.width = 144,
     super.constraints = const BoxConstraints(minWidth: 144),
   }) : super(
@@ -351,7 +322,6 @@ class DContextMenuItem extends StatelessWidget {
     this.onPressed,
     this.leading,
     this.trailing,
-
     this.variant = DContextMenuItemVariant.standard,
   });
 
@@ -367,13 +337,9 @@ class DContextMenuItem extends StatelessWidget {
     onPressed: onPressed,
     leading: leading,
     trailing: trailing,
-    inset: false,
     variant: variant == DContextMenuItemVariant.destructive
         ? DDropdownMenuItemVariant.destructive
         : DDropdownMenuItemVariant.standard,
-    closeOnSelect: true,
-    semanticLabel: null,
-    focusNode: null,
     child: child,
   );
 }

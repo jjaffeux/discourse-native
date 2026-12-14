@@ -37,10 +37,8 @@ class DAttachment extends StatefulWidget {
     this.orientation = DAttachmentOrientation.horizontal,
     this.width,
     this.constraints,
-
     this.liveRegion = false,
     this.backgroundColor,
-
     this.borderRadius,
   });
 
@@ -82,9 +80,9 @@ class _DAttachmentState extends State<DAttachment> {
           tokens.radius * (widget.size == DAttachmentSize.extraSmall ? 1 : 1.4),
         );
     final error = widget.state == DAttachmentState.error;
-    final borderColor = ((error
+    final borderColor = error
         ? tokens.destructive.withValues(alpha: tokens.destructive.a * .3)
-        : tokens.border));
+        : tokens.border;
     final background =
         widget.backgroundColor ??
         (trigger != null && _hovered
@@ -186,7 +184,6 @@ class _DAttachmentState extends State<DAttachment> {
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      label: null,
       liveRegion: widget.liveRegion,
       child: card,
     );
@@ -232,7 +229,7 @@ class _DAttachmentState extends State<DAttachment> {
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: _spaced(visual, gap, Axis.vertical),
+        children: _spaced(visual, gap),
       );
     }
     final children = <Widget>[];
@@ -250,16 +247,10 @@ class _DAttachmentState extends State<DAttachment> {
     return Row(mainAxisSize: MainAxisSize.min, children: children);
   }
 
-  static List<Widget> _spaced(List<Widget> children, double gap, Axis axis) {
+  static List<Widget> _spaced(List<Widget> children, double gap) {
     final result = <Widget>[];
     for (final child in children) {
-      if (result.isNotEmpty) {
-        result.add(
-          axis == Axis.horizontal
-              ? SizedBox(width: gap)
-              : SizedBox(height: gap),
-        );
-      }
+      if (result.isNotEmpty) result.add(SizedBox(height: gap));
       result.add(child);
     }
     return result;
@@ -362,9 +353,9 @@ class DAttachmentMedia extends StatelessWidget {
     artwork = ClipRRect(
       borderRadius: radius,
       child: ColoredBox(
-        color: ((error
+        color: error
             ? tokens.destructive.withValues(alpha: tokens.destructive.a * .1)
-            : tokens.muted)),
+            : tokens.muted,
         child: artwork,
       ),
     );
@@ -488,7 +479,7 @@ class DAttachmentActions extends StatelessWidget {
 
 /// The default icon-only ghost button used by attachment actions.
 ///
-/// [focusNode] is borrowed. The caller owns callback work and loading state.
+/// The caller owns callback work.
 class DAttachmentAction extends StatelessWidget {
   const DAttachmentAction({
     super.key,
@@ -506,11 +497,8 @@ class DAttachmentAction extends StatelessWidget {
     return DButton.iconOnly(
       icon: icon,
       tooltip: tooltip,
-      semanticLabel: (tooltip),
+      semanticLabel: tooltip,
       onPressed: onPressed,
-      focusNode: null,
-      autofocus: false,
-      loading: false,
       variant: DButtonVariant.ghost,
       size: DButtonSize.small,
     );
@@ -519,7 +507,7 @@ class DAttachmentAction extends StatelessWidget {
 
 /// A transparent full-card button or link layered behind attachment actions.
 ///
-/// [focusNode] is borrowed. Use [isLink] when activation performs navigation.
+/// Use [isLink] when activation performs navigation.
 class DAttachmentTrigger extends StatefulWidget {
   const DAttachmentTrigger({
     super.key,
@@ -539,21 +527,12 @@ class DAttachmentTrigger extends StatefulWidget {
 }
 
 class _DAttachmentTriggerState extends State<DAttachmentTrigger> {
-  FocusNode? _ownedFocusNode;
-
-  FocusNode get _focusNode => (_ownedFocusNode!);
+  final _focusNode = FocusNode(debugLabel: 'Attachment trigger');
 
   @override
   void initState() {
     super.initState();
-    _ownedFocusNode = (FocusNode(debugLabel: 'Attachment trigger'));
     _focusNode.addListener(_focusChanged);
-  }
-
-  @override
-  void didUpdateWidget(DAttachmentTrigger oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    return;
   }
 
   void _focusChanged() {
@@ -563,7 +542,7 @@ class _DAttachmentTriggerState extends State<DAttachmentTrigger> {
   @override
   void dispose() {
     _focusNode.removeListener(_focusChanged);
-    _ownedFocusNode?.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 

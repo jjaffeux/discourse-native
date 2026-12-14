@@ -213,7 +213,7 @@ final class BoardsFixture {
     for (final column in columns) {
       final cards = column['cards'] as List;
       for (final raw in cards) {
-        if ((raw as Map)['id'] == id) held = (raw).cast<String, dynamic>();
+        if ((raw as Map)['id'] == id) held = raw.cast<String, dynamic>();
       }
       cards.removeWhere((Object? card) => boardObject(card)['id'] == id);
     }
@@ -277,7 +277,7 @@ final class BoardsFixtureNavigation
       selectInstance(index);
     }
     currentContent = route;
-    if (currentContent?.sameDestinationAs(route) == true) onNavigated?.call();
+    onNavigated?.call();
     return true;
   }
 

@@ -4,7 +4,7 @@ const _topicTailGap = 14.0;
 const _topicTagGap = 5.0;
 
 // A row asks for this style about a dozen times as it mounts; deriving it
-// looked the theme up three times and allocated a new style each time.
+// each time looks the theme up three times and allocates a new style.
 final _topicMetadataStyles = Expando<TextStyle>('topic metadata style');
 final _searchMetadataStyles = Expando<TextStyle>('search row metadata style');
 

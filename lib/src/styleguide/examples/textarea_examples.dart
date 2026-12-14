@@ -17,10 +17,9 @@ final textareaExamples = ComponentExamples(
       'default; the reference rows attribute is inert under field-sizing: '
       'content, so minLines/maxLines are native extensions that reserve and '
       'bound lines. Native layouts omit the browser resize grip. '
-      'Controller/value/initialValue are exclusive. Form reset restores the '
-      'mount snapshot and emits onChanged; equal parent strings preserve '
-      'composition. Borrowed editing/focus/scroll/undo owners are never '
-      'disposed. Field composes DField, DFieldLabel, DFieldDescription and '
+      'Form reset restores the mount snapshot and emits onChanged. A borrowed '
+      'controller or focus node is never disposed. Field composes DField, '
+      'DFieldLabel, DFieldDescription and '
       'DFieldControl; DButton supplies the Button composition.',
   examples: [
     StyleguideExample(
@@ -70,7 +69,7 @@ DField(children: [
           'a visible error. The error stays present when focused.',
       states: const ['Invalid', 'Error', 'Focus'],
       code:
-          "DTextarea(labelText: 'Message', hintText: 'Type your message here.',  )",
+          "DTextarea(labelText: 'Message', hintText: 'Type your message here.')",
       builder: (_) =>
           DTextarea(labelText: 'Message', hintText: 'Type your message here.'),
     ),
@@ -124,18 +123,17 @@ Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
           'Native Form owns validation, save and reset.',
       states: const ['Submit', 'Validation', 'Save', 'Reset'],
       code:
-          "// State owns form = GlobalKey<FormState>() and String? saved.\nForm(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,\n  spacing: 8, children: [\n    DTextarea(hintText: 'Type your message here.', \n      validator: (text) => text!.trim().isEmpty ? 'Enter a message.' : null,\n      ),\n    DButton(label: const Text('Send message'), onPressed: () {\n      if (form.currentState!.validate()) {\n        form.currentState!.save();\n        setState(() {});\n      }\n    }),\n    DButton(label: const Text('Reset'), onPressed: () {\n      form.currentState!.reset();\n      setState(() => saved = null);\n    }),\n    if (saved != null) Text('Saved: \$saved'),\n  ]))",
+          "// State owns form = GlobalKey<FormState>() and String? saved.\nForm(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,\n  spacing: 8, children: [\n    DTextarea(hintText: 'Type your message here.',\n      validator: (text) => text!.trim().isEmpty ? 'Enter a message.' : null,\n      ),\n    DButton(label: const Text('Send message'), onPressed: () {\n      if (form.currentState!.validate()) {\n        form.currentState!.save();\n        setState(() {});\n      }\n    }),\n    DButton(label: const Text('Reset'), onPressed: () {\n      form.currentState!.reset();\n      setState(() => saved = null);\n    }),\n    if (saved != null) Text('Saved: \$saved'),\n  ]))",
       builder: (_) => const _FormExample(),
     ),
     StyleguideExample(
       title: 'Bounded editing and read-only',
       description:
           'A borrowed controller keeps selection/composition. This '
-          'field grows to four lines then scrolls; the counter counts graphemes. '
-          'Toggle read-only to keep selection/copy while preventing edits.',
+          'field grows to four lines then scrolls.',
       states: const ['Controller', 'Max length', 'Scrolling', 'Read-only'],
       code:
-          "// State owns/disposes controller; bool readOnly = false.\nColumn(crossAxisAlignment: CrossAxisAlignment.stretch, children: [\n  DTextarea(controller: controller, labelText: 'Notes',\n    minLines: 2, maxLines: 4, maxLength: 280, \n    ),\n  DButton(label: Text(readOnly ? 'Enable editing' : 'Make read-only'),\n    onPressed: () => setState(() => readOnly = !readOnly)),\n])",
+          "// State owns/disposes controller; bool readOnly = false.\nColumn(crossAxisAlignment: CrossAxisAlignment.stretch, children: [\n  DTextarea(controller: controller, labelText: 'Notes',\n    minLines: 2, maxLines: 4, maxLength: 280,\n    ),\n  DButton(label: Text(readOnly ? 'Enable editing' : 'Make read-only'),\n    onPressed: () => setState(() => readOnly = !readOnly)),\n])",
       builder: (_) => const _BoundedExample(),
     ),
   ],
@@ -229,7 +227,6 @@ class _FormExampleState extends State<_FormExample> {
         DTextarea(
           hintText: 'Type your message here.',
           onChanged: (value) => _message = value,
-
           validator: (text) => text!.trim().isEmpty ? 'Enter a message.' : null,
         ),
         DButton(

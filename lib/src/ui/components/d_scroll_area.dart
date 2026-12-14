@@ -117,14 +117,13 @@ class DScrollViewport extends StatelessWidget {
   );
 }
 
-/// The 10px intersection of two overflowing scrollbars. Transparent by
-/// default, as in base-nova; a caller can color it to match an opaque surface.
+/// The 10px intersection of two overflowing scrollbars. Transparent, as in
+/// base-nova.
 class DScrollCorner extends StatelessWidget {
   const DScrollCorner({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const SizedBox(width: 10, height: 10, child: null);
+  Widget build(BuildContext context) => const SizedBox(width: 10, height: 10);
 }
 
 /// Native scrolling with base-nova scrollbar artwork. Constrain the enabled
@@ -136,7 +135,6 @@ class DScrollArea extends StatefulWidget {
     required this.child,
     this.axes = DScrollAxes.vertical,
     this.controller,
-
     this.padding = EdgeInsets.zero,
     this.showScrollbar = true,
     this.thumbVisibility = true,
@@ -195,7 +193,7 @@ class _DScrollAreaState extends State<DScrollArea> {
       _metricsScheduled = false;
       if (!mounted) return;
       final vertical = widget.controller ?? _owned;
-      final horizontal = (_ownedHorizontal);
+      final horizontal = _ownedHorizontal;
       bool overflows(ScrollController controller) =>
           controller.hasClients &&
           controller.positions.length == 1 &&
@@ -235,7 +233,7 @@ class _DScrollAreaState extends State<DScrollArea> {
     final showCorner =
         widget.showScrollbar && _hasCorner && !DControlStyle.isTouch(context);
     final primary = widget.controller ?? _owned;
-    final horizontal = (_ownedHorizontal);
+    final horizontal = _ownedHorizontal;
     Widget content = widget.child;
     if (both) {
       content = Padding(padding: widget.padding, child: content);

@@ -54,7 +54,6 @@ final class ScalarPreferenceRepository<T extends Object> {
   const ScalarPreferenceRepository({
     required this.persistence,
     required this.key,
-
     this.isCurrent,
     Object? owner,
   }) : owner = owner ?? persistence;

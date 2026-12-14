@@ -611,7 +611,6 @@ void main() {
       await leaveUnconfirmedReads();
       final second = launch();
       await second.settled();
-      second.controller.lastReadPostNumberFor(_site, 1);
       final restored = second.controller.flush(_site);
       await second.settled();
       second.api.requests.single.response.completeError(_offline);

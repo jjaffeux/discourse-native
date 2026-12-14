@@ -37,9 +37,9 @@ String clockTime(
         DateFormat.localeExists,
         onFailure: (_) => 'en_US',
       )!;
-  final format = (_formats[(known, use24HourClock)] ??= use24HourClock
+  final format = _formats[(known, use24HourClock)] ??= use24HourClock
       ? DateFormat.Hm(known)
-      : DateFormat.jm(known));
+      : DateFormat.jm(known);
   // CLDR separates the day period with a narrow no-break space; web's `LT`
   // and Material's time format use a plain one.
   return format.format(value).replaceAll('\u202f', ' ');

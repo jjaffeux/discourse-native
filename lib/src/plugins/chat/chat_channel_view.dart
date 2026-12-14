@@ -369,9 +369,7 @@ class _ChatChannelBodyState extends State<_ChatChannelBody> {
         : composer;
     return ChatUploadDropRegion(
       controller: _uploadDropController,
-      title: appL10n.dropFilesToUploadTo(
-        (channel?.title ?? appL10n.chat).toString(),
-      ),
+      title: appL10n.dropFilesToUploadTo(channel?.title ?? appL10n.chat),
       child: LayoutBuilder(
         builder: (context, constraints) => DPageSurface.scrollable(
           framed: false,
@@ -572,7 +570,7 @@ class _ChatChannelBodyState extends State<_ChatChannelBody> {
       channelId: widget.channelId,
       originalMessageId: message.id,
     );
-    if (!mounted || !context.mounted) return;
+    if (!context.mounted) return;
     if (created == null) {
       DToast.show(
         context,
@@ -1658,7 +1656,7 @@ class _StreamState extends State<ChatMessageStream>
         widget.target == target;
 
     while (isCurrent()) {
-      final stream = (widget.reader?.stream ?? chat.streamFor(siteUrl, target));
+      final stream = widget.reader?.stream ?? chat.streamFor(siteUrl, target);
       final oldest = stream.oldestId;
       if (!stream.canLoadMorePast ||
           oldest == null ||
@@ -1968,16 +1966,16 @@ class _StreamState extends State<ChatMessageStream>
                     notification.metrics.extentAfter <
                         paginationPrefetchDistance(notification.metrics)) {
                   unawaited(
-                    (widget.reader?.loadOlder() ??
-                        chat.loadOlderFor(siteUrl, widget.target)),
+                    widget.reader?.loadOlder() ??
+                        chat.loadOlderFor(siteUrl, widget.target),
                   );
                 }
                 if (live.newerPaging.admits &&
                     notification.metrics.extentBefore <
                         paginationPrefetchDistance(notification.metrics)) {
                   unawaited(
-                    (widget.reader?.loadNewer() ??
-                        chat.loadNewerFor(siteUrl, widget.target)),
+                    widget.reader?.loadNewer() ??
+                        chat.loadNewerFor(siteUrl, widget.target),
                   );
                 }
                 _syncAwayFromPresent();
@@ -2226,14 +2224,13 @@ class _StreamState extends State<ChatMessageStream>
           widget.channelId != channelId ||
           !identical(widget.stream, stream) ||
           !identical(
-            (widget.reader?.stream ?? chat.streamFor(siteUrl, widget.target)),
+            widget.reader?.stream ?? chat.streamFor(siteUrl, widget.target),
             stream,
           )) {
         return;
       }
       unawaited(
-        (widget.reader?.loadOlder() ??
-            chat.loadOlderFor(siteUrl, widget.target)),
+        widget.reader?.loadOlder() ?? chat.loadOlderFor(siteUrl, widget.target),
       );
     });
   }
@@ -2614,8 +2611,7 @@ class _ChatMessageSelectionBarState extends State<ChatMessageSelectionBar> {
                     variant: DButtonVariant.ghost,
                     tooltip: count > ChatController.maximumBulkDeleteMessages
                         ? context.l10n.selectNoMoreThanMessages(
-                            (ChatController.maximumBulkDeleteMessages)
-                                .toString(),
+                            ChatController.maximumBulkDeleteMessages.toString(),
                           )
                         : context.l10n.deleteSelectedMessagesChatchannelview,
                     loading: _deleting,
@@ -2667,7 +2663,7 @@ class _JumpToPresent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = pendingCount > 0
-        ? context.l10n.jumpToLatestMessagesNew((pendingCount).toString())
+        ? context.l10n.jumpToLatestMessagesNew(pendingCount.toString())
         : context.l10n.jumpToLatestMessages;
     final chip = StreamChip.of(context, floating: true);
     return Stack(
@@ -2875,7 +2871,7 @@ class _DeletedRun extends StatelessWidget {
         final label = messageIds.length == 1
             ? context.l10n.aMessageWasDeletedView
             : context.l10n.messagesWereDeletedViewAll(
-                (messageIds.length).toString(),
+                messageIds.length.toString(),
               );
         return ColoredBox(
           color: theme.colorScheme.errorContainer,

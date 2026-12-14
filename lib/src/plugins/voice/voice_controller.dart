@@ -69,10 +69,7 @@ String _joinFailureMessage(Object error, VoiceRoom room) {
         appL10n.weCouldnTAccessYourMicrophoneCheckThatItIsConnected,
     };
   }
-  return failureText(
-    error,
-    fallback: appL10n.couldnTJoin((room.name).toString()),
-  );
+  return failureText(error, fallback: appL10n.couldnTJoin(room.name));
 }
 
 /// Message bus positions only move forward: a cursor served or delivered
@@ -196,7 +193,6 @@ final class VoiceController extends ChangeNotifier {
     VoiceCapabilityResolver? capabilityEnabledFor,
     this.mediaFactory = const NativeVoiceMediaFactory(),
     VoiceSystemCall? systemCall,
-
     VoicePreferences? preferences,
     VoiceIdleThresholdsLookup? idleThresholdsFor,
     int Function(String siteUrl)? videoMaxPublishersFor,
@@ -226,7 +222,6 @@ final class VoiceController extends ChangeNotifier {
        _userIdFor = userIdFor,
        _onCallSiteChanged = onCallSiteChanged,
        _capabilityEnabledFor = capabilityEnabledFor ?? _unknownVoiceCapability,
-
        systemCall = systemCall ?? NativeVoiceSystemCall(),
        _preferences = preferences ?? const SharedPreferencesVoicePreferences() {
     _systemActions = this.systemCall.actions.listen(_onSystemAction);
@@ -465,7 +460,7 @@ final class VoiceController extends ChangeNotifier {
     final previous = _roomVideoWatchers[key] ?? 0;
     _roomVideoWatchers[key] = previous + 1;
     if (previous == 0 && _isCurrentWatchedRoom(siteUrl, roomId)) {
-      unawaited((_calls.current?._requestStateSync() ?? Future<void>.value()));
+      unawaited(_calls.current?._requestStateSync() ?? Future<void>.value());
       _calls.current?._restorePreferredCamera();
     }
   }
@@ -478,9 +473,7 @@ final class VoiceController extends ChangeNotifier {
       _roomVideoWatchers.remove(key);
       if (previous == 1 && _isCurrentWatchedRoom(siteUrl, roomId)) {
         _calls.current?.invalidateCamera();
-        unawaited(
-          (_calls.current?._requestStateSync() ?? Future<void>.value()),
-        );
+        unawaited(_calls.current?._requestStateSync() ?? Future<void>.value());
       }
     } else {
       _roomVideoWatchers[key] = previous - 1;
@@ -573,7 +566,6 @@ final class VoiceController extends ChangeNotifier {
   Future<VoiceRoom?> resolveRoom(String siteUrl, String slug) =>
       _runHandledValue<VoiceRoom?>(
         () => _resolveRoom(siteUrl, slug),
-
         fallback: null,
       );
 
@@ -736,7 +728,7 @@ final class VoiceController extends ChangeNotifier {
     }
     if (foreground) _calls.current?._userActed();
     if (_call != null) {
-      unawaited((_calls.current?._requestHeartbeat() ?? Future<void>.value()));
+      unawaited(_calls.current?._requestHeartbeat() ?? Future<void>.value());
     }
   }
 
@@ -766,11 +758,8 @@ final class VoiceController extends ChangeNotifier {
 
   Future<void> setDeafened(bool deafened) {
     _userActed();
-    return _setDeafened(deafened);
+    return _calls.current?._setDeafened(deafened) ?? Future<void>.value();
   }
-
-  Future<void> _setDeafened(bool deafened) =>
-      _calls.current?._setDeafened(deafened) ?? Future<void>.value();
 
   Future<void> setCameraEnabled(bool enabled, {String? deviceId}) {
     _userActed();
@@ -814,7 +803,6 @@ final class VoiceController extends ChangeNotifier {
       deviceId,
       choice: _devicePreferences.audioInput,
       preference: VoiceDevicePreference.audioInput,
-
       selectDevice: (media) => media.selectAudioInput(deviceId),
     );
   }
@@ -827,7 +815,6 @@ final class VoiceController extends ChangeNotifier {
       deviceId,
       choice: _devicePreferences.audioOutput,
       preference: VoiceDevicePreference.audioOutput,
-
       selectDevice: (media) => media.selectAudioOutput(deviceId),
     );
   }
@@ -836,7 +823,6 @@ final class VoiceController extends ChangeNotifier {
     String deviceId, {
     required _VoicePreferenceChoice<String?> choice,
     required VoiceDevicePreference preference,
-
     required Future<void> Function(VoiceMediaSession) selectDevice,
   }) async {
     if (_disposed) return;
@@ -850,9 +836,8 @@ final class VoiceController extends ChangeNotifier {
         session.isActive &&
         identical(session._call?.media, media);
 
-    await (() async {
-      await _runHandled(() => _preferences.writeDevice(preference, deviceId));
-      if (media == null || !isCurrent()) return;
+    await _runHandled(() => _preferences.writeDevice(preference, deviceId));
+    if (media != null && isCurrent()) {
       await _devicePreferences.audioOperations.run(
         owner: media,
         key: preference,
@@ -860,7 +845,7 @@ final class VoiceController extends ChangeNotifier {
           if (isCurrent()) await selectDevice(media);
         },
       );
-    })();
+    }
     if (_disposed) return;
     notifyListeners();
   }
@@ -899,18 +884,14 @@ final class VoiceController extends ChangeNotifier {
       return;
     }
     notifyListeners();
-
-    await (() async {
-      if (deviceId != null) {
-        await _runHandled(
-          () =>
-              _preferences.writeDevice(VoiceDevicePreference.camera, deviceId),
-        );
-      }
-      if (!_disposed && _devicePreferences.camera.isCurrent(selection)) {
-        _calls.current?._restorePreferredCamera();
-      }
-    })();
+    if (deviceId != null) {
+      await _runHandled(
+        () => _preferences.writeDevice(VoiceDevicePreference.camera, deviceId),
+      );
+    }
+    if (!_disposed && _devicePreferences.camera.isCurrent(selection)) {
+      _calls.current?._restorePreferredCamera();
+    }
     if (!_disposed) notifyListeners();
   }
 
@@ -1011,7 +992,6 @@ final class VoiceController extends ChangeNotifier {
 
   Future<void> _selectSavedAudioDevice({
     required String deviceId,
-
     required VoiceMediaSession media,
     required VoiceDevicePreference preference,
     required _VoicePreferenceChoice<String?> choice,
@@ -1039,24 +1019,14 @@ final class VoiceController extends ChangeNotifier {
 
   Future<void> setScreenSharing(bool enabled) {
     _userActed();
-    return _setScreenSharing(enabled);
+    return _calls.current?._setScreenSharing(enabled) ?? Future<void>.value();
   }
-
-  Future<void> _setScreenSharing(bool enabled) =>
-      _calls.current?._setScreenSharing(enabled) ?? Future<void>.value();
 
   Future<void> leave({bool notifyServer = true}) =>
       _leave(notifyServer: notifyServer);
 
-  Future<void> _leave({
-    required bool notifyServer,
-
-    bool clearImmediately = false,
-  }) => _calls.leave(
-    notifyServer: notifyServer,
-
-    clearImmediately: clearImmediately,
-  );
+  Future<void> _leave({required bool notifyServer}) =>
+      _calls.leave(notifyServer: notifyServer);
 
   Future<VoiceRoom?> saveRoom({
     required String siteUrl,
@@ -1064,7 +1034,6 @@ final class VoiceController extends ChangeNotifier {
     int? roomId,
   }) => _runHandledValue<VoiceRoom?>(
     () => _roomDirectory(siteUrl).saveRoom(draft: draft, roomId: roomId),
-
     fallback: null,
   );
 

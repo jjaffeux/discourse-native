@@ -246,8 +246,7 @@ void main() {
     );
     final mouse = await approach(tester);
     expect(api.requests, hasLength(1));
-    final scroll = tester.startGesture(const Offset(600, 400));
-    final drag = await scroll;
+    final drag = await tester.startGesture(const Offset(600, 400));
     await drag.moveBy(const Offset(0, -100));
     await tester.pump();
     expect(api.requests.single.aborted, isTrue);

@@ -383,7 +383,6 @@ class _Fixture {
 
   static Future<_Fixture> open(
     WidgetTester tester, {
-    Size? size,
     Widget Function(ShellController shell)? sibling,
   }) async {
     final api = _Api();
@@ -405,7 +404,7 @@ class _Fixture {
     shell.openTopicPost(siteUrl: _siteA, topicId: 7, postNumber: 2);
     await tester.runAsync(() => pumpEventQueue());
     final width = defaultTargetPlatform == TargetPlatform.iOS ? 390.0 : 1000.0;
-    tester.view.physicalSize = size ?? Size(width, 1000);
+    tester.view.physicalSize = Size(width, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     replaceEmojiCache(MockClient((_) async => http.Response('', 404)));

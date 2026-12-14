@@ -366,53 +366,51 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  {
-    testWidgets('topic header controls stay flat and share one pill radius in '
-        'flat', (tester) async {
-      final setup = await _setup(
-        tester,
-        theme: AppTheme.dark.copyWith(platform: TargetPlatform.macOS),
-      );
-      setup.controller.openTopicFromList(setup.rows.first);
-      await tester.pumpAndSettle();
-      await _scrollReaderToTop(tester);
+  testWidgets('topic header controls stay flat and share one pill radius in '
+      'flat', (tester) async {
+    final setup = await _setup(
+      tester,
+      theme: AppTheme.dark.copyWith(platform: TargetPlatform.macOS),
+    );
+    setup.controller.openTopicFromList(setup.rows.first);
+    await tester.pumpAndSettle();
+    await _scrollReaderToTop(tester);
 
-      final category = find.descendant(
-        of: find.byKey(const ValueKey('topic-header-parent-category')),
-        matching: find.byType(DButton),
-      );
-      final buttons = [
-        category.first,
-        find.byKey(const ValueKey('topic-header-bookmark-button')),
-        find.byKey(const ValueKey('topic-header-notification-button')),
-        find.byKey(const ValueKey('topic-more-actions')),
-        find.byKey(const ValueKey('topic-status-button')),
-        find.byKey(const ValueKey(('topic-header-tag', 'community'))),
-      ];
-      // Joined groups square their inner corners; every rounded corner matches.
-      Set<Radius> corners(BorderRadiusGeometry? radius) {
-        final resolved = radius!.resolve(TextDirection.ltr);
-        return {
-          resolved.topLeft,
-          resolved.topRight,
-          resolved.bottomLeft,
-          resolved.bottomRight,
-        }..remove(Radius.zero);
-      }
+    final category = find.descendant(
+      of: find.byKey(const ValueKey('topic-header-parent-category')),
+      matching: find.byType(DButton),
+    );
+    final buttons = [
+      category.first,
+      find.byKey(const ValueKey('topic-header-bookmark-button')),
+      find.byKey(const ValueKey('topic-header-notification-button')),
+      find.byKey(const ValueKey('topic-more-actions')),
+      find.byKey(const ValueKey('topic-status-button')),
+      find.byKey(const ValueKey(('topic-header-tag', 'community'))),
+    ];
+    // Joined groups square their inner corners; every rounded corner matches.
+    Set<Radius> corners(BorderRadiusGeometry? radius) {
+      final resolved = radius!.resolve(TextDirection.ltr);
+      return {
+        resolved.topLeft,
+        resolved.topRight,
+        resolved.bottomLeft,
+        resolved.bottomRight,
+      }..remove(Radius.zero);
+    }
 
-      // Every rounded corner is a full pill's: at least half the height.
-      for (final button in buttons) {
-        final rounded = corners(buttonSurface(tester, of: button).borderRadius);
-        expect(rounded, isNotEmpty, reason: '$button');
-        final half = tester.getSize(button).height / 2;
-        for (final corner in rounded) {
-          expect(corner.x, greaterThanOrEqualTo(half), reason: '$button');
-          expect(corner.y, greaterThanOrEqualTo(half), reason: '$button');
-        }
+    // Every rounded corner is a full pill's: at least half the height.
+    for (final button in buttons) {
+      final rounded = corners(buttonSurface(tester, of: button).borderRadius);
+      expect(rounded, isNotEmpty, reason: '$button');
+      final half = tester.getSize(button).height / 2;
+      for (final corner in rounded) {
+        expect(corner.x, greaterThanOrEqualTo(half), reason: '$button');
+        expect(corner.y, greaterThanOrEqualTo(half), reason: '$button');
       }
-      expect(tester.takeException(), isNull);
-    });
-  }
+    }
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('normal width caps content inside a full-width reader pane', (
     tester,
@@ -962,7 +960,7 @@ void main() {
         of: viewport,
         matching: find.byType(DScrollBar),
       );
-      // Activity moved below the opening post; the taxonomy row closes the
+      // Activity sits below the opening post; the taxonomy row closes the
       // header.
       expect(find.byKey(const ValueKey('topic-header-activity')), findsNothing);
       final paintedActions = find.descendant(
@@ -3127,8 +3125,8 @@ void main() {
             for (final key in [
               'topic-reply-button',
               'topic-progress-button',
-              if (touch) 'inbox-previous-topic',
-              if (touch) 'inbox-next-topic',
+              'inbox-previous-topic',
+              'inbox-next-topic',
             ]) {
               final control = find.byKey(ValueKey(key));
               expect(

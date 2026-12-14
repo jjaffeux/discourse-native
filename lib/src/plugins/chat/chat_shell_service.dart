@@ -568,10 +568,10 @@ final class ChatShellService
         : '#${title.replaceFirst(RegExp(r'^#'), '')}';
     return BookmarkPresentation(
       title: title.isEmpty
-          ? appL10n.inChat((author ?? appL10n.someone).toString())
+          ? appL10n.inChat(author ?? appL10n.someone)
           : appL10n.messageInChatshellservice(
-              (author ?? appL10n.someone).toString(),
-              (channelLabel).toString(),
+              author ?? appL10n.someone,
+              channelLabel,
             ),
       typeLabel: appL10n.chat,
       contextLabel: title.isEmpty ? null : title,
@@ -1079,7 +1079,7 @@ final class ChatShellService
   }
 
   bool _openInfoRoute(String siteUrl, ChatChannel channel, ChatRoute route) {
-    if (_host.currentInstance?.url != siteUrl || !route.isInfo) return false;
+    if (_host.currentInstance?.url != siteUrl) return false;
     if (desktopPanelsEnabled) return _openRoute(siteUrl, route);
 
     _activateSeparatedPane();

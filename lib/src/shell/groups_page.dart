@@ -400,7 +400,7 @@ String _groupTypeLabel(String type) => switch (type) {
   'public' => appL10n.publicGroups,
   'close' || 'closed' => appL10n.closedGroups,
   'automatic' => appL10n.automaticGroups,
-  _ => appL10n.groupsGroupspage((_humanize(type)).toString()),
+  _ => appL10n.groupsGroupspage(_humanize(type)),
 };
 
 class _GroupDirectoryRow extends StatelessWidget {

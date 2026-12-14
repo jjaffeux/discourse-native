@@ -140,23 +140,19 @@ class DComboboxController<T> extends ChangeNotifier {
 /// adapter is loading; selection is retained and stale highlights are removed.
 /// Networking, debouncing and result authority remain outside this widget.
 class DCombobox<T> extends FormField<List<T>> {
-  // The validator is adapted from T? to List<T>.
   DCombobox({
     super.key,
     required this.options,
     required this.anchor,
     required this.content,
-
     this.groups = const [],
     this.onChanged,
     this.controller,
     this.textController,
     this.focusNode,
     this.query,
-
     this.onQueryChanged,
     this.open,
-
     this.onOpenChanged,
     this.highlightedValue,
     this.highlightControlled = false,
@@ -164,31 +160,25 @@ class DCombobox<T> extends FormField<List<T>> {
     this.autoHighlight = false,
     this.loopFocus = true,
     this.restoreFocus = true,
-
     this.filterLocally = true,
     this.filter,
     this.equals,
     this.itemToStringLabel,
-
     this.closeOnSelect = true,
-
     super.enabled = true,
   }) : multiple = false,
        controlled = false,
        controlledValues = const [],
-       initialValues = List<T>.unmodifiable([?null]),
+       initialValues = List<T>.unmodifiable(const []),
        onValuesChanged = null,
        singleValidator = null,
        assert(options.isEmpty || groups.isEmpty),
        assert(textController == null || query == null),
        super(
-         initialValue: List<T>.unmodifiable([?null]),
-         validator: null,
-         onSaved: null,
+         initialValue: List<T>.unmodifiable(const []),
          builder: (state) => (state as _DComboboxState<T>)._build(),
        );
 
-  // The validator is adapted from T? to List<T>.
   DCombobox.controlled({
     super.key,
     required T? value,
@@ -201,10 +191,8 @@ class DCombobox<T> extends FormField<List<T>> {
     this.textController,
     this.focusNode,
     this.query,
-
     this.onQueryChanged,
     this.open,
-
     this.onOpenChanged,
     this.highlightedValue,
     this.highlightControlled = false,
@@ -212,14 +200,11 @@ class DCombobox<T> extends FormField<List<T>> {
     this.autoHighlight = false,
     this.loopFocus = true,
     this.restoreFocus = true,
-
     this.filterLocally = true,
     this.filter,
     this.equals,
     this.itemToStringLabel,
-
     this.closeOnSelect = true,
-
     super.enabled = true,
   }) : multiple = false,
        controlled = true,
@@ -231,28 +216,22 @@ class DCombobox<T> extends FormField<List<T>> {
        assert(textController == null || query == null),
        super(
          initialValue: List<T>.unmodifiable([?value]),
-         validator: null,
-         onSaved: null,
          builder: (state) => (state as _DComboboxState<T>)._build(),
        );
 
-  // ignore: use_super_parameters, named constructor keeps the public API symmetric.
   DCombobox.multiple({
     super.key,
     required this.options,
     required this.anchor,
     required this.content,
-
     this.groups = const [],
     this.onValuesChanged,
     this.controller,
     this.textController,
     this.focusNode,
     this.query,
-
     this.onQueryChanged,
     this.open,
-
     this.onOpenChanged,
     this.highlightedValue,
     this.highlightControlled = false,
@@ -260,14 +239,11 @@ class DCombobox<T> extends FormField<List<T>> {
     this.autoHighlight = false,
     this.loopFocus = true,
     this.restoreFocus = true,
-
     this.filterLocally = true,
     this.filter,
     this.equals,
     this.itemToStringLabel,
-
     this.closeOnSelect = true,
-
     super.enabled = true,
   }) : multiple = true,
        controlled = false,
@@ -279,11 +255,9 @@ class DCombobox<T> extends FormField<List<T>> {
        assert(textController == null || query == null),
        super(
          initialValue: List<T>.unmodifiable(const []),
-         validator: null,
          builder: (state) => (state as _DComboboxState<T>)._build(),
        );
 
-  // ignore: use_super_parameters, named constructor keeps the public API symmetric.
   DCombobox.multipleControlled({
     super.key,
     required List<T> value,
@@ -296,10 +270,8 @@ class DCombobox<T> extends FormField<List<T>> {
     this.textController,
     this.focusNode,
     this.query,
-
     this.onQueryChanged,
     this.open,
-
     this.onOpenChanged,
     this.highlightedValue,
     this.highlightControlled = false,
@@ -307,14 +279,11 @@ class DCombobox<T> extends FormField<List<T>> {
     this.autoHighlight = false,
     this.loopFocus = true,
     this.restoreFocus = true,
-
     this.filterLocally = true,
     this.filter,
     this.equals,
     this.itemToStringLabel,
-
     this.closeOnSelect = true,
-
     super.enabled = true,
   }) : multiple = true,
        controlled = true,
@@ -326,7 +295,6 @@ class DCombobox<T> extends FormField<List<T>> {
        assert(textController == null || query == null),
        super(
          initialValue: List<T>.unmodifiable(value),
-         validator: null,
          builder: (state) => (state as _DComboboxState<T>)._build(),
        );
 
@@ -405,7 +373,7 @@ class _DComboboxState<T> extends FormFieldState<List<T>> {
   String get query => combobox.query ?? textController.text;
   bool get isOpen => combobox.content.isInline || (combobox.open ?? _open);
   bool get enabled => combobox.enabled;
-  bool get mutable => (enabled);
+  bool get mutable => enabled;
 
   List<DComboboxOption<T>> get _allOptions => combobox.groups.isEmpty
       ? combobox.options
@@ -493,7 +461,6 @@ class _DComboboxState<T> extends FormFieldState<List<T>> {
     _ownedTextController = TextEditingController(text: '');
     _ownedFocusNode = FocusNode(debugLabel: 'DCombobox input');
     _popoverController = DPopoverController();
-    _open = false;
     _highlighted = combobox.highlightedValue;
     _controller._attach(this);
     HardwareKeyboard.instance.addHandler(_handleHardwareKey);
@@ -985,11 +952,8 @@ class _DComboboxState<T> extends FormFieldState<List<T>> {
           side: combobox.content.side,
           align: DPopoverAlign.start,
           sideOffset: 6,
-          alignOffset: 0,
           sideCollision: DPopoverCollision.flip,
           alignCollision: DPopoverCollision.shift,
-          collisionPadding: 5,
-          collisionBoundary: null,
           width: popupWidth,
           constraints: BoxConstraints(maxHeight: combobox.content.maxHeight),
           padding: EdgeInsets.zero,
@@ -1149,7 +1113,6 @@ class DComboboxInput<T> extends StatelessWidget {
     this.variant = DInputGroupVariant.standard,
     this.placeholder,
     this.showTrigger = true,
-
     this.addons = const [],
     this.autofocus = false,
     this.registerAsAnchor = true,
@@ -1176,7 +1139,7 @@ class DComboboxInput<T> extends StatelessWidget {
     final root = _DComboboxScope.of<T>(context);
     final isInvalid = root.hasError;
 
-    final action = (showTrigger && !root.combobox.content.isInline
+    final action = showTrigger && !root.combobox.content.isInline
         ? Semantics(
             expanded: root.isOpen,
             child: DInputGroupButton.icon(
@@ -1200,7 +1163,7 @@ class DComboboxInput<T> extends StatelessWidget {
               ),
             ),
           )
-        : null);
+        : null;
     final input = Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -1325,7 +1288,6 @@ class _ComboboxTextEditor<T> extends StatelessWidget {
         focusNode: focusNode,
         autofocus: autofocus,
         enabled: root.enabled,
-        readOnly: false,
         autocorrect: false,
         enableSuggestions: false,
         textInputAction: TextInputAction.done,
@@ -1396,7 +1358,6 @@ class DComboboxContent extends StatelessWidget {
     required this.children,
     this.semanticLabel,
     this.side = DPopoverSide.bottom,
-
     this.width,
     this.maxHeight = 288,
     this.sheetOnMobile = false,
@@ -1841,7 +1802,7 @@ class DComboboxItem<T> extends StatelessWidget {
     return MouseRegion(
       cursor: itemEnabled ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) {
-        if ((itemEnabled)) {
+        if (itemEnabled) {
           root._requestHighlight(option.value, DComboboxChangeReason.pointer);
         }
       },
@@ -2113,10 +2074,10 @@ class DComboboxChips<T> extends StatelessWidget {
             runSpacing: 4,
             children: [
               for (final value in root.selectedValues)
-                (DComboboxChip<T>(
+                DComboboxChip<T>(
                   value: value,
                   child: Text(root.labelFor(value)),
-                )),
+                ),
               input,
             ],
           ),
@@ -2193,10 +2154,8 @@ class _DComboboxChipState<T> extends State<DComboboxChip<T>> {
   void didUpdateWidget(covariant DComboboxChip<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     final root = _DComboboxScope.of<T>(context);
-    if (!root._equal(oldWidget.value, widget.value)) {
-      root.unregisterChip(oldWidget.value, _focusNode);
-      root.registerChip(widget.value, _focusNode);
-    } else if (!identical(oldWidget.value, widget.value)) {
+    if (!root._equal(oldWidget.value, widget.value) ||
+        !identical(oldWidget.value, widget.value)) {
       root.unregisterChip(oldWidget.value, _focusNode);
       root.registerChip(widget.value, _focusNode);
     }
@@ -2258,7 +2217,7 @@ class _DComboboxChipState<T> extends State<DComboboxChip<T>> {
                   if (canRemove)
                     _ComboboxIconAction(
                       semanticLabel: context.l10n.remove(
-                        (root.labelFor(widget.value)).toString(),
+                        root.labelFor(widget.value),
                       ),
                       icon: const DIcon(DIcons.xmark, size: 16),
                       onPressed: () => root._remove(
@@ -2308,7 +2267,6 @@ class DComboboxChipsInput<T> extends StatelessWidget {
         controller: root.textController,
         focusNode: root.focusNode,
         enabled: root.enabled,
-        readOnly: false,
         autofocus: autofocus,
         autocorrect: false,
         enableSuggestions: false,
@@ -2357,10 +2315,8 @@ class DComboboxTrigger<T> extends StatelessWidget {
         key: key,
         builder: (context, state) => DButton(
           label: label,
-          icon: null,
           size: DControlSize.regular,
           variant: DButtonVariant.outline,
-          semanticLabel: null,
           focusNode: state.focusNode,
           hasPopup: true,
           expanded: state.open,

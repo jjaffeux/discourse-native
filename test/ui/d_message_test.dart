@@ -7,7 +7,6 @@ void main() {
   Widget host(
     Widget child, {
     TextDirection direction = TextDirection.ltr,
-    TargetPlatform platform = TargetPlatform.macOS,
     double width = 400,
     double scale = 1,
     ThemeData? theme,
@@ -15,7 +14,7 @@ void main() {
     theme:
         theme ??
         ThemeData(
-          platform: platform,
+          platform: TargetPlatform.macOS,
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
           extensions: const [
             DTokens(

@@ -237,7 +237,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
       }
       if (current >= 0) {
         _actions[current].open();
-      } else if (submit != null && widget.controller.stagedFilter == null) {
+      } else if (submit != null) {
         submit();
       } else {
         return false;
@@ -1427,7 +1427,7 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
       return _status(
         context.l10n.keepTyping,
         context.l10n.enterAtLeastCharactersToSearch(
-          (controller.capabilities.minimumLength).toString(),
+          controller.capabilities.minimumLength.toString(),
         ),
       );
     }
@@ -2086,34 +2086,32 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
     final site = controller.siteUrl;
     return KeyedSubtree(
       key: _resultKeys.putIfAbsent(result.id, GlobalKey.new),
-      child: KeyedSubtree(
-        child: NamePolicyBuilder(
-          siteUrl: site ?? '',
-          builder: (context, policy) => LinkTarget(
-            url: site == null
-                ? result.path
-                : resolveSiteRootPath(site, result.path),
-            siteUrl: site,
-            title: result.titleFor(policy),
-            child: Focus(
-              canRequestFocus: false,
-              onFocusChange: (focused) {
-                if (focused) widget.onSelect?.call(result.id);
-              },
-              // The shell notifies for every navigation and tracking event; only
-              // this row's category may change what the row draws.
-              child: ShellSelector<TopicCategory?>(
-                select: (shell) => shell.categoryFor(
-                  result.categoryId,
-                  siteUrl: controller.siteUrl,
-                ),
-                builder: (context, category, _) =>
-                    ValueListenableBuilder<String?>(
-                      valueListenable: _resultSelection,
-                      builder: (context, _, _) =>
-                          _resultItem(context, result, category),
-                    ),
+      child: NamePolicyBuilder(
+        siteUrl: site ?? '',
+        builder: (context, policy) => LinkTarget(
+          url: site == null
+              ? result.path
+              : resolveSiteRootPath(site, result.path),
+          siteUrl: site,
+          title: result.titleFor(policy),
+          child: Focus(
+            canRequestFocus: false,
+            onFocusChange: (focused) {
+              if (focused) widget.onSelect?.call(result.id);
+            },
+            // The shell notifies for every navigation and tracking event; only
+            // this row's category may change what the row draws.
+            child: ShellSelector<TopicCategory?>(
+              select: (shell) => shell.categoryFor(
+                result.categoryId,
+                siteUrl: controller.siteUrl,
               ),
+              builder: (context, category, _) =>
+                  ValueListenableBuilder<String?>(
+                    valueListenable: _resultSelection,
+                    builder: (context, _, _) =>
+                        _resultItem(context, result, category),
+                  ),
             ),
           ),
         ),
@@ -2451,11 +2449,11 @@ class GlobalSearchPanelState extends State<GlobalSearchPanel> {
         ),
       if (properties.contains(GlobalSearchDisplayProperty.tags))
         for (final tag in result.tags) Text('#$tag'),
-      if ((individualPost ? result.likes : topicRow?.likeCount ?? result.likes)
+      if (individualPost ? result.likes : topicRow?.likeCount ?? result.likes
           case final likes?
           when properties.contains(GlobalSearchDisplayProperty.likes))
         Text(countLabel(likes, CountNoun.like)),
-      if ((topicRow?.replyCount ?? result.replies) case final replies?
+      if (topicRow?.replyCount ?? result.replies case final replies?
           when !individualPost &&
               (properties.contains(GlobalSearchDisplayProperty.replies) ||
                   result.scope == GlobalSearchScope.forum ||

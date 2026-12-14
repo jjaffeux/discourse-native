@@ -139,8 +139,7 @@ final comboboxExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Multiple',
-      description:
-          'Starts with Next.js selected and closes after each choice like the reference.',
+      description: 'Closes after each choice.',
       code: _multipleCode,
       builder: (_) => const _MultipleCombobox(),
     ),
@@ -149,8 +148,8 @@ final comboboxExamples = ComponentExamples(
       description:
           'A clear action replaces the trigger whenever the field has a value.',
       code:
-          "DCombobox<String>(\n  \n  options: frameworks,\n  anchor: const DComboboxInput<String>(),\n  content: content,\n)",
-      builder: (_) => const _BasicCombobox(clear: true, initialValue: 'next'),
+          "DCombobox<String>(\n  options: frameworks,\n  anchor: const DComboboxInput<String>(),\n  content: content,\n)",
+      builder: (_) => const _BasicCombobox(),
     ),
     StyleguideExample(
       title: 'Groups',
@@ -166,7 +165,7 @@ final comboboxExamples = ComponentExamples(
       states: const ['Invalid', 'Focus ring'],
       code:
           "DCombobox<String>(\n  options: frameworks,\n  anchor: const DComboboxInput<String>(),\n  content: content,\n)",
-      builder: (_) => const _BasicCombobox(invalid: true),
+      builder: (_) => const _BasicCombobox(),
     ),
     StyleguideExample(
       title: 'Disabled',
@@ -204,7 +203,7 @@ final comboboxExamples = ComponentExamples(
       description:
           'A globe addon shares the compact input surface and the popup aligns past it.',
       code:
-          "DComboboxInput<String>(\n  addons: const [\n    DInputGroupAddon(child: DIcon(DIcons.globe, size: 16)),\n  ],\n  placeholder: 'Select a timezone',\n)\n\nDComboboxContent<String>(\n  width: 240,\n  \n)",
+          "DComboboxInput<String>(\n  addons: const [\n    DInputGroupAddon(child: DIcon(DIcons.globe, size: 16)),\n  ],\n  placeholder: 'Select a timezone',\n)\n\nDComboboxContent(\n  width: 240,\n)",
       builder: (_) => const _GroupsCombobox(inputGroup: true),
     ),
     StyleguideExample(
@@ -289,7 +288,7 @@ const _basicCode = '''DCombobox<String>(
 )''';
 
 const _multipleCode =
-    "DCombobox<String>.multiple(\n  \n  autoHighlight: true,\n  options: frameworks,\n  anchor: const DComboboxChips<String>(\n    input: DComboboxChipsInput<String>(placeholder: 'Add framework'),\n  ),\n  content: const DComboboxContent(children: [\n    DComboboxEmpty<String>(child: Text('No items found.')),\n    DComboboxList<String>(),\n  ]),\n)";
+    "DCombobox<String>.multiple(\n  autoHighlight: true,\n  options: frameworks,\n  anchor: const DComboboxChips<String>(\n    input: DComboboxChipsInput<String>(placeholder: 'Add framework'),\n  ),\n  content: const DComboboxContent(children: [\n    DComboboxEmpty<String>(child: Text('No items found.')),\n    DComboboxList<String>(),\n  ]),\n)";
 
 const _groupsCode = '''DCombobox<String>(
   options: const [],
@@ -318,22 +317,15 @@ const _customCode = '''DCombobox<String>(
 )''';
 
 const _popupCode =
-    "DCombobox<String>(\n  \n  options: countries,\n  anchor: DComboboxTrigger<String>(builder: (context, trigger) => DButton(\n    label: DComboboxValue<String>(placeholder: 'Select country'),\n    variant: DButtonVariant.outline,\n    focusNode: trigger.focusNode,\n    onPressed: trigger.toggle,\n  )),\n  content: const DComboboxContent(children: [\n    Padding(padding: EdgeInsets.all(4), child:\n      DComboboxInput<String>(registerAsAnchor: false, showTrigger: false)),\n    DComboboxEmpty<String>(child: Text('No items found.')),\n    DComboboxList<String>(),\n  ]),\n)";
+    "DCombobox<String>(\n  options: countries,\n  anchor: DComboboxTrigger<String>(builder: (context, trigger) => DButton(\n    label: DComboboxValue<String>(placeholder: 'Select country'),\n    variant: DButtonVariant.outline,\n    focusNode: trigger.focusNode,\n    onPressed: trigger.toggle,\n  )),\n  content: const DComboboxContent(children: [\n    Padding(padding: EdgeInsets.all(4), child:\n      DComboboxInput<String>(registerAsAnchor: false, showTrigger: false)),\n    DComboboxEmpty<String>(child: Text('No items found.')),\n    DComboboxList<String>(),\n  ]),\n)";
 
 const _rtlCode =
-    "Directionality(\n  textDirection: TextDirection.rtl,\n  child: DCombobox<String>.multiple(\n    \n    options: categories,\n    anchor: const DComboboxChips<String>(\n      input: DComboboxChipsInput<String>(placeholder: 'أضف فئات'),\n    ),\n    content: const DComboboxContent(children: [DComboboxList<String>()]),\n  ),\n)";
+    "Directionality(\n  textDirection: TextDirection.rtl,\n  child: DCombobox<String>.multiple(\n    options: categories,\n    anchor: const DComboboxChips<String>(\n      input: DComboboxChipsInput<String>(placeholder: 'أضف فئات'),\n    ),\n    content: const DComboboxContent(children: [DComboboxList<String>()]),\n  ),\n)";
 
 class _BasicCombobox extends StatelessWidget {
-  const _BasicCombobox({
-    this.clear = false,
-    this.initialValue,
-    this.invalid = false,
-    this.enabled = true,
-    this.autoHighlight = false,
-  });
+  const _BasicCombobox({this.enabled = true, this.autoHighlight = false});
 
-  final bool clear, invalid, enabled, autoHighlight;
-  final String? initialValue;
+  final bool enabled, autoHighlight;
 
   @override
   Widget build(BuildContext context) => DCombobox<String>(
@@ -385,7 +377,6 @@ class _GroupsCombobox extends StatelessWidget {
     ),
     content: DComboboxContent(
       width: inputGroup ? 240 : 280,
-
       children: const [
         DComboboxEmpty<String>(child: Text('No timezones found.')),
         DComboboxList<String>(),

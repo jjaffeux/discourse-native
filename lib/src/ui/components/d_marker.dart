@@ -6,16 +6,14 @@ import '../../foundation/oklab.dart';
 import '../../theme/discourse_typography.dart';
 import '../../theme/tokens.dart';
 
-/// The three conversation marker layouts from shadcn Base UI.
+/// Conversation marker layouts from shadcn Base UI.
 enum DMarkerVariant { inline, separator }
 
-/// A conversation note, status, action, or labeled boundary.
+/// A conversation note, status, or labeled boundary.
 ///
-/// Presentational by default. [liveRegion] announces changing status text;
+/// Presentational. [liveRegion] announces changing status text;
 /// it does not invent a numeric progress value. Compose a decorative DSpinner
 /// in [icon] for busy work. Editable state and Form ownership belong to callers.
-/// Set [action] for an interactive marker; a null [onPressed] then disables it.
-/// A supplied [focusNode] is borrowed and never disposed.
 class DMarker extends StatefulWidget {
   const DMarker({
     super.key,
@@ -24,7 +22,6 @@ class DMarker extends StatefulWidget {
     this.variant = DMarkerVariant.inline,
     this.axis = Axis.horizontal,
     this.liveRegion = false,
-
     this.borderColor,
   });
 
@@ -119,9 +116,6 @@ class _DMarkerState extends State<DMarker> {
     content = Container(
       constraints: const BoxConstraints(minHeight: 16),
       width: double.infinity,
-      padding: null,
-      decoration: null,
-      foregroundDecoration: null,
       child: Align(
         heightFactor: 1,
         alignment: separator || widget.axis == Axis.vertical
@@ -147,8 +141,7 @@ class _DMarkerState extends State<DMarker> {
 
 /// Decorative, non-interactive artwork. Adjacent content carries its meaning.
 class DMarkerIcon extends StatelessWidget {
-  const DMarkerIcon({super.key, required this.child})
-    : assert((16 < double.infinity));
+  const DMarkerIcon({super.key, required this.child});
   final Widget child;
 
   @override

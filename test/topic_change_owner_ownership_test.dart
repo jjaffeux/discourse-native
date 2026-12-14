@@ -911,13 +911,6 @@ class _SearchGateApi extends _OwnerApi {
       userSearchesRequested.add((term: term, topicId: topicId));
       return slow.future;
     }
-    if (term == 'pair') {
-      userSearchesRequested.add((term: term, topicId: topicId));
-      return Future.value(const [
-        FoundUser(username: 'bob', name: 'Bob'),
-        FoundUser(username: 'carol', name: 'Carol'),
-      ]);
-    }
     if (term == 'everyone') {
       userSearchesRequested.add((term: term, topicId: topicId));
       return Future.value(const [

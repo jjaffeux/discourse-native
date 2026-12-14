@@ -19,8 +19,8 @@ final class HttpResponseTooLargeException implements Exception {
 
   @override
   String toString() => appL10n.httpResponseTooLargeExceptionBytes(
-    (url).toString(),
-    (maxBytes).toString(),
+    url.toString(),
+    maxBytes.toString(),
   );
 }
 
@@ -160,8 +160,7 @@ Future<http.Response> sendBoundedHttpRequest(
     bytes,
     streamed.statusCode,
     // The abortable transport request is an implementation detail. Preserve
-    // the caller's request identity in the buffered response, as this helper
-    // did before deadline cancellation was added.
+    // the caller's request identity in the buffered response.
     request: request,
     headers: streamed.headers,
     isRedirect: streamed.isRedirect,

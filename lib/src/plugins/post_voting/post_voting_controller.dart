@@ -269,11 +269,11 @@ final class PostVotingController extends FrameSafeNotifier {
     if (reader.foreground && !_wasForeground) {
       unawaited(refresh());
       for (final id in visibleIds) {
-        if ((services.actions
+        if (services.actions
                 .record(reader.siteUrl, id)
                 ?.initialComments
                 ?.isNotEmpty ??
-            false)) {
+            false) {
           _dirtyComments.add(id);
         }
       }

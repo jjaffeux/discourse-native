@@ -253,7 +253,7 @@ void main() {
     );
     final name = tester.getRect(_in(2, find.text('design')));
     final line = tester.getRect(_in(2, find.text('Ready for the next review')));
-    final time = tester.getRect(_in(2, _timeOf(tester, 2)));
+    final time = tester.getRect(_in(2, _timeOf()));
     expect(_in(2, find.text('3')), findsOneWidget);
     expect(row.right - count.right, 12);
     expect(count.center.dy, closeTo(name.center.dy, 1));
@@ -701,7 +701,7 @@ Finder _in(int id, Finder matching) =>
 Finder _mark(int id) => _in(id, find.byType(ChatConversationAvatar));
 
 /// The row's tail is its only text that is neither its name nor its line.
-Finder _timeOf(WidgetTester tester, int id) => find.byWidgetPredicate(
+Finder _timeOf() => find.byWidgetPredicate(
   (widget) =>
       widget is Text &&
       widget.data != null &&

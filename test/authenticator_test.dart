@@ -996,16 +996,12 @@ final class _MemoryClientIds implements ClientIdPersistence {
   _MemoryClientIds([this.value]);
 
   String? value;
-  int reads = 0;
   Object? writeError;
   Completer<void>? writeGate;
   final writeStarted = Completer<void>();
 
   @override
-  Future<String?> read() async {
-    reads += 1;
-    return value;
-  }
+  Future<String?> read() async => value;
 
   @override
   Future<void> write(String value) async {

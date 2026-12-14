@@ -63,7 +63,6 @@ Future<void> openEmojiPickerForComposer({
     }
 
     if (expectedSelection.isValid &&
-        expectedSelection.start >= 0 &&
         expectedSelection.end <= composer.text.text.length) {
       composer.text.value = composer.text.value.copyWith(
         selection: expectedSelection,

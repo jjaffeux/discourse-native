@@ -400,35 +400,33 @@ class _InviteRow extends StatelessWidget {
           if (!redeemed && invite.email == null)
             Text(
               context.l10n.ofUses(
-                (invite.redemptionCount).toString(),
-                (invite.maxRedemptions).toString(),
+                invite.redemptionCount.toString(),
+                invite.maxRedemptions.toString(),
               ),
               style: theme.textTheme.bodySmall,
             ),
           if (invite.domain != null)
             Text(
-              context.l10n.restrictedToInvitelist((invite.domain).toString()),
+              context.l10n.restrictedToInvitelist(invite.domain!),
               style: theme.textTheme.bodySmall,
             ),
           if (date != null)
             Text(
               context.l10n.messageInvitelist(
-                (redeemed).toString(),
-                ((redeemed) ? (context.l10n.joined) : '').toString(),
-                (MaterialLocalizations.of(
+                redeemed.toString(),
+                redeemed ? context.l10n.joined : '',
+                MaterialLocalizations.of(
                   context,
-                ).formatMediumDate(date.toLocal())).toString(),
-                ((!(redeemed)) ? (expired) : '').toString(),
-                (((!(redeemed)) && (expired)) ? (context.l10n.expired) : '')
-                    .toString(),
-                (((!(redeemed)) && (!(expired))) ? (context.l10n.expires) : '')
-                    .toString(),
+                ).formatMediumDate(date.toLocal()),
+                (!redeemed ? expired : '').toString(),
+                (!redeemed && expired) ? context.l10n.expired : '',
+                (!redeemed && !expired) ? context.l10n.expires : '',
               ),
               style: theme.textTheme.bodySmall,
             ),
           if (redeemed && invite.inviteSource != null)
             Text(
-              context.l10n.invitedVia((invite.inviteSource).toString()),
+              context.l10n.invitedVia(invite.inviteSource!),
               style: theme.textTheme.bodySmall,
             ),
           if (confirmingRemoval) ...[

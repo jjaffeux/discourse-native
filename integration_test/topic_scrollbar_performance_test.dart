@@ -122,16 +122,13 @@ void main() {
     final phases = <String, Object?>{};
     binding.reportData = {};
     const profileCpu = bool.fromEnvironment('PROFILE_CPU');
-    vm.VmService? service;
-    {
-      final uri = (await developer.Service.getInfo()).serverUri!;
-      service = await vmServiceConnectUri(
-        'ws://localhost:${uri.port}${uri.path}ws',
-      );
-      await service.setFlag('profiler', '$profileCpu');
-      if (profileCpu) await service.setFlag('profile_period', '250');
-      addTearDown(service.dispose);
-    }
+    final uri = (await developer.Service.getInfo()).serverUri!;
+    final service = await vmServiceConnectUri(
+      'ws://localhost:${uri.port}${uri.path}ws',
+    );
+    await service.setFlag('profiler', '$profileCpu');
+    if (profileCpu) await service.setFlag('profile_period', '250');
+    addTearDown(service.dispose);
     final isolateId = developer.Service.getIsolateId(Isolate.current)!;
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
@@ -164,7 +161,7 @@ void main() {
       final frames = <ui.FrameTiming>[];
       final inputMicros = <int>[];
       void collect(List<ui.FrameTiming> batch) => frames.addAll(batch);
-      if (profileCpu) await service!.clearCpuSamples(isolateId);
+      if (profileCpu) await service.clearCpuSamples(isolateId);
       await mouse.moveTo(origin);
       binding.addTimingsCallback(collect);
       final startUs = developer.Timeline.now;
@@ -241,7 +238,7 @@ void main() {
           ],
       ];
       if (profileCpu) {
-        final samples = await service!.getCpuSamples(
+        final samples = await service.getCpuSamples(
           isolateId,
           startUs,
           endUs - startUs,

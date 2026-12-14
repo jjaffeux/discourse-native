@@ -8,12 +8,9 @@ import 'package:discourse_native/src/data/linux_preferences_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 // The Linux plugins this store replaces, to prove it reads and leaves their
 // file exactly where and how they keep it.
-// ignore: depend_on_referenced_packages
 import 'package:path_provider_linux/path_provider_linux.dart';
-// ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-// ignore: depend_on_referenced_packages
 import 'package:shared_preferences_linux/shared_preferences_linux.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';

@@ -94,8 +94,8 @@ final datePickerExamples = ComponentExamples(
     ),
     _example(
       'Natural Language Picker',
-      'Relative input parsed against an explicit deterministic clock.',
-      "DDatePickerInput.controlled(\n  label: 'Schedule Date',\n  \n  \n)",
+      'A controlled input whose date and text controller are owned by the caller.',
+      "DDatePickerInput.controlled(\n  label: 'Schedule Date',\n)",
       (_) => const _NaturalExample(),
     ),
     _example(
@@ -161,7 +161,6 @@ class _NaturalExample extends StatefulWidget {
 }
 
 class _NaturalExampleState extends State<_NaturalExample> {
-  final reference = DateTime(2026, 9, 9);
   final controller = TextEditingController(text: 'In 2 days');
   DCalendarDate? date = DCalendarDate(2026, 9, 11);
   @override
@@ -175,7 +174,6 @@ class _NaturalExampleState extends State<_NaturalExample> {
           controller: controller,
           onChanged: (value) => setState(() => date = value),
           label: 'Schedule Date',
-
           width: 320,
         ),
         const SizedBox(height: 8),

@@ -440,8 +440,8 @@ class _PostActionsState extends State<PostActions> {
             tooltip: appL10n.viewThisPostSEditHistory,
             onInvoke: () => _openRevisionHistory(controller),
           ),
-        if (controller.currentInstance?.url == widget.siteUrl &&
-            controller.currentInstance?.user != null &&
+        if (instance?.url == widget.siteUrl &&
+            instance?.user != null &&
             topic != null)
           PostAction(
             icon: switch (post.bookmark?.reminderAt) {
@@ -737,7 +737,7 @@ class _PostActionsState extends State<PostActions> {
         categoryLabel: (id) {
           if (id == null) return appL10n.uncategorized;
           return controller.categoryFor(id, siteUrl: siteUrl)?.name ??
-              appL10n.categoryPostactions((id).toString());
+              appL10n.categoryPostactions(id.toString());
         },
       ),
     );
@@ -782,22 +782,19 @@ class _PostActionsState extends State<PostActions> {
   }
 
   Future<void> _copyLink(ShellController controller, String url) async {
-    String message;
+    var copied = true;
     try {
       await Clipboard.setData(ClipboardData(text: url));
-      message = appL10n.linkCopied;
     } catch (_) {
-      message = appL10n.couldnTCopyLink;
+      copied = false;
     }
     if (!mounted || !identical(ShellScope.maybeRead(context), controller)) {
       return;
     }
     DToast.show(
       context,
-      message,
-      type: message.startsWith("Couldn't")
-          ? DToastType.error
-          : DToastType.success,
+      copied ? appL10n.linkCopied : appL10n.couldnTCopyLink,
+      type: copied ? DToastType.success : DToastType.error,
     );
   }
 
@@ -1177,14 +1174,7 @@ class _PostActionsMenu extends StatelessWidget {
               container: true,
               explicitChildNodes: true,
               child: DDropdownMenu(
-                onOpenChange: (open, reason) {
-                  if (open) {
-                    onOverflowChanged(true);
-                  }
-                  if (!open) {
-                    onOverflowChanged(false);
-                  }
-                },
+                onOpenChange: (open, reason) => onOverflowChanged(open),
                 content: DDropdownMenuContent(
                   semanticLabel: context.l10n.actions,
                   width: 300,
@@ -1404,11 +1394,11 @@ class PostMoreActionsButton extends StatelessWidget {
         mobileSheetVariant: DSheetVariant.adaptiveMenu,
         onOpenChange: (open, reason) {
           if (open) {
-            (() => WidgetsBinding.instance.addPostFrameCallback((_) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
               if (context.mounted && scope.menu.isOpen) {
                 scope.firstFocus.requestFocus();
               }
-            }))();
+            });
           }
         },
         content: DDropdownMenuContent(
@@ -1430,10 +1420,10 @@ class PostMoreActionsButton extends StatelessWidget {
             key: ValueKey('post-more-actions-${scope.postNumber}'),
             icon: const DIcon(DIcons.ellipsis),
             tooltip: context.l10n.moreActionsForPost(
-              (scope.postNumber).toString(),
+              scope.postNumber.toString(),
             ),
             semanticLabel: context.l10n.moreActionsForPost(
-              (scope.postNumber).toString(),
+              scope.postNumber.toString(),
             ),
             variant: DButtonVariant.ghost,
             density: DButtonDensity.postAction,

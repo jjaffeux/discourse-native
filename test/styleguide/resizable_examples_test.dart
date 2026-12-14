@@ -89,9 +89,7 @@ void main() {
       );
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: Builder(builder: (context) => example.builder(context)),
-          ),
+          home: Scaffold(body: Builder(builder: example.builder)),
         ),
       );
       final handle = find.byType(DResizableHandle).first;

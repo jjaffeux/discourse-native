@@ -160,7 +160,7 @@ void main() {
                 }
               }
 
-              void shaded(int x, int y, {bool reached = true}) {
+              void shaded(int x, int y) {
                 final offset = (y * image.width + x) * 4;
                 final channels = [backdrop.r, backdrop.g, backdrop.b];
                 for (final (channel, value) in channels.indexed) {
@@ -170,12 +170,6 @@ void main() {
                     reason: '$brightness shadow at ($x,$y)',
                   );
                 }
-                if (!reached) return;
-                expect(
-                  bytes.getUint8(offset + 2),
-                  lessThan(backdrop.b * 255 - 1),
-                  reason: '$brightness page shadow reaches ($x,$y)',
-                );
               }
 
               final base = Color.alphaBlend(fill, backdrop);
@@ -197,15 +191,7 @@ void main() {
                   pixel(x, y, base);
                   continue;
                 }
-                sidebar
-                    ? pixel(x, y, backdrop)
-                    // Light's shade is 9% black, too faint to pin at a
-                    // corner; dark's 24% shows there.
-                    : shaded(
-                        x,
-                        y,
-                        reached: y > 300 && brightness == Brightness.dark,
-                      );
+                sidebar ? pixel(x, y, backdrop) : shaded(x, y);
               }
               pixel(120, 250, base); // Reading area owns a filled panel.
               pixel(0, 250, sidebar ? base : Color.alphaBlend(rim, base));

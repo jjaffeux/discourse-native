@@ -114,9 +114,7 @@ final class VoiceReconnectCoordinator {
       _setConnectionState(VoiceMediaConnectionState.connected);
       return;
     }
-    if (!_cancelled) {
-      _setConnectionState(VoiceMediaConnectionState.failed);
-    }
+    _setConnectionState(VoiceMediaConnectionState.failed);
   }
 
   Future<bool> _wait(Duration delay) async {

@@ -326,8 +326,6 @@ class _InsetEdgePainter extends CustomPainter {
       old.highlight != highlight;
 }
 
-/// CSS's padding box: the border box less its border, each corner's curve
-/// less the border widths that meet there.
 /// The part of [shape] that a 1px rim along its edge cannot touch, even
 /// through antialiasing: clear of every corner by 2px.
 Rect _middle(RRect shape) => Rect.fromLTRB(
@@ -337,6 +335,8 @@ Rect _middle(RRect shape) => Rect.fromLTRB(
   shape.bottom - math.max(shape.blRadiusY, shape.brRadiusY) - 2,
 );
 
+/// CSS's padding box: the border box less its border, each corner's curve
+/// less the border widths that meet there.
 RRect _paddingBox(RRect outer, EdgeInsets border) {
   Radius less(Radius corner, double x, double y) =>
       Radius.elliptical(math.max(0, corner.x - x), math.max(0, corner.y - y));

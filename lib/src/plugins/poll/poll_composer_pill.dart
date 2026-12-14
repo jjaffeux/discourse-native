@@ -30,9 +30,9 @@ String pollComposerSummary(PollComposerBlock block, {int maximumOptions = 20}) {
   final noun = optionCount == 1 ? 'option' : 'options';
   return appL10n.pollPollcomposerpill(
     (title == null || title.isEmpty).toString(),
-    (optionCount).toString(),
-    (noun).toString(),
-    ((!(title == null || title.isEmpty)) ? (title) : '').toString(),
+    optionCount.toString(),
+    noun,
+    !(title == null || title.isEmpty) ? title : '',
   );
 }
 
@@ -150,7 +150,7 @@ class PollComposerPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: context.l10n.activateToEdit((label).toString()),
+    label: context.l10n.activateToEdit(label),
     button: true,
     selected: highlighted,
     child: DBadge.inline(

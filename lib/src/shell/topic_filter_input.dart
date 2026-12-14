@@ -289,13 +289,11 @@ class _TopicFilterInputState extends State<TopicFilterInput> {
           : null,
       categoryLookup: (term) =>
           shell.searchFilterCategories(siteUrl: widget.siteUrl, term: term),
-      tags: (term) async {
-        return shell.searchFilterTags(
-          siteUrl: widget.siteUrl,
-          term: term,
-          categoryId: _tagCategoryId,
-        );
-      },
+      tags: (term) => shell.searchFilterTags(
+        siteUrl: widget.siteUrl,
+        term: term,
+        categoryId: _tagCategoryId,
+      ),
       tagGroups: (term) => shell.topicFilterLookups.searchTagGroups(
         siteUrl: widget.siteUrl,
         term: term,

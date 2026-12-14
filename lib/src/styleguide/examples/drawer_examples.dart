@@ -47,12 +47,11 @@ final drawerExamples = ComponentExamples(
     StyleguideExample(
       title: 'Custom sizes and styling',
       description:
-          'A half-height inset bottom drawer with a host-token bleed background.',
+          'A half-height bottom drawer with a host-token bleed background.',
       code: _customSizeCode,
       builder: (_) => const _BasicDrawer(
         title: 'Custom size',
         height: 300,
-        inset: 12,
         showHandle: true,
       ),
     ),
@@ -142,7 +141,7 @@ const _deliveryCode = '''DDrawer<String>(
 )''';
 
 const _customSizeCode =
-    "DDrawer(\n  showSwipeHandle: true,\n  content: DDrawerContent(height: 300, \n    \n    children: [...]),\n)";
+    "DDrawer(\n  showSwipeHandle: true,\n  content: DDrawerContent(height: 300,\n    children: [...]),\n)";
 
 const _positionCode = '''for (final direction in DDrawerSwipeDirection.values)
   DDrawer(swipeDirection: direction, content: drawerContent)''';
@@ -198,7 +197,6 @@ class _BasicDrawer extends StatelessWidget {
     this.swipeDirection = DDrawerSwipeDirection.down,
     this.showHandle = false,
     this.height,
-    this.inset = 0,
   });
 
   final String title;
@@ -206,7 +204,6 @@ class _BasicDrawer extends StatelessWidget {
   final DDrawerSwipeDirection swipeDirection;
   final bool showHandle;
   final double? height;
-  final double inset;
 
   @override
   Widget build(BuildContext context) => DDrawer<void>(
@@ -221,7 +218,6 @@ class _BasicDrawer extends StatelessWidget {
     ),
     content: DDrawerContent(
       height: height,
-
       semanticLabel: title,
       children: [
         DDrawerHeader(

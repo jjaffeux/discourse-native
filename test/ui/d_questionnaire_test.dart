@@ -4,16 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  DQuestionnaireChoice<Object> choice(
-    String value, {
-    String? description,
-    bool enabled = true,
-  }) => DQuestionnaireChoice<Object>(
-    value: value,
-    label: Text(value),
-    description: description == null ? null : Text(description),
-    enabled: enabled,
-  );
+  DQuestionnaireChoice<Object> choice(String value, {String? description}) =>
+      DQuestionnaireChoice<Object>(
+        value: value,
+        label: Text(value),
+        description: description == null ? null : Text(description),
+      );
 
   DQuestionnaireItem item(
     String id, {

@@ -13,7 +13,7 @@ final messageExamples = ComponentExamples(
       'Frozen base-nova source: 8px row/group gap, 10px content gap, 32px avatar slot and footer shift, 12px metadata inset, 14/20 row text, and 12/16 medium metadata. '
       'Message is presentational: identity, scrolling, delivery, permissions and network work stay with callers. '
       'Use matching DMessageAlign and DBubbleAlign values because Bubble owns its own content alignment. '
-      'Icon-only actions retain independent labels. DMessageStatus and DMarker live regions are opt-in status announcements. '
+      'Icon-only actions retain independent labels. DMessageStatus is always a live region; DMarker live regions are opt-in. '
       'The app adapter may explicitly keep top-anchored avatars and existing spacing; the default remains the reference bottom anchoring. '
       'The conversation example uses neutral incoming bubbles, accent outgoing bubbles, an inset reply quote, and independent menu and reaction controls.',
   examples: [
@@ -70,7 +70,7 @@ final messageExamples = ComponentExamples(
           'The frozen conversation composition with sender/receiver alignment, delivery metadata, a same-sender bubble group, reactions, and typing status.',
       states: const ['Start', 'End', 'Footer', 'Group', 'Status'],
       code:
-          "DMessage(\n  \n  children: [\n    DMessageAvatar(child: DAvatar(...)),\n    DMessageContent(children: [\n      DBubble( children: [\n        DBubbleContent(child: Text('Deploying to prod real quick.')),\n      ]),\n      DMessageFooter(children: [Text('Delivered')]),\n    ]),\n  ],\n)",
+          "DMessage(\n  children: [\n    DMessageAvatar(child: DAvatar(...)),\n    DMessageContent(children: [\n      DBubble(children: [\n        DBubbleContent(child: Text('Deploying to prod real quick.')),\n      ]),\n      DMessageFooter(children: [Text('Delivered')]),\n    ]),\n  ],\n)",
       builder: (_) => const _OverviewExample(),
     ),
     StyleguideExample(
@@ -151,7 +151,7 @@ final messageExamples = ComponentExamples(
           'Toggle pending, failed, deleted and complete states. Only changing status nodes are live regions; ordinary message content stays presentational.',
       states: const ['Pending', 'Failed', 'Deleted', 'Marker live status'],
       code:
-          "DMarker(\n  liveRegion: true,\n  child: DMarkerContent(child: Text('Checking the logs...')),\n)\nDMessageStatus(\n  state: DMessageDeliveryState.deleted,\n  \n)",
+          "DMarker(\n  liveRegion: true,\n  child: DMarkerContent(child: Text('Checking the logs...')),\n)\nDMessageStatus(\n  state: DMessageDeliveryState.deleted,\n)",
       builder: (_) => const _StatusExample(),
     ),
   ],

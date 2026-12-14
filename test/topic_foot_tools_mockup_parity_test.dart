@@ -58,8 +58,8 @@ void main() {
     final more = find.byKey(const ValueKey('topic-more-actions'));
     final progress = find.byKey(const ValueKey('topic-progress-button'));
 
-    // What acts on the topic at once shares one pill, the level button no
-    // longer saying it opens with a chevron.
+    // What acts on the topic at once shares one pill, the level button
+    // drawing no chevron to say it opens.
     final pill = find.ancestor(
       of: bookmark,
       matching: find.byType(DButtonGroup),

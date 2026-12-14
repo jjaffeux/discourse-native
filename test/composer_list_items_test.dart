@@ -379,8 +379,8 @@ void main() {
           ('indented separator', '\n  '),
         ]) {
           final source =
-              ('- [ ] Task\n  ![photo|100x80](upload://photo)$suffix\n'
-                      '- [ ] Next\n  - Child')
+              '- [ ] Task\n  ![photo|100x80](upload://photo)$suffix\n'
+                      '- [ ] Next\n  - Child'
                   .replaceAll('\n', newline);
           final root = await pumpEditor(
             tester,

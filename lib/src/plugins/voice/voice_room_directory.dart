@@ -429,7 +429,6 @@ final class _VoiceRoomDirectory {
     final root = controller.api.namespaceFor(siteUrl).root;
     final run = _subscriptionRun;
     bool ownsSubscription() => isCurrent && identical(run, _subscriptionRun);
-    var changed = false;
     if (directory != null && _directorySubscription == null) {
       _directorySubscription = tracker.subscribe('$root/rooms/index', (
         data,
@@ -437,7 +436,6 @@ final class _VoiceRoomDirectory {
       ) {
         if (ownsSubscription()) _onDirectoryEvent(data, messageId);
       }, lastId: directoryCursor);
-      changed = true;
     }
     for (final id
         in _roomSubscriptions.keys
@@ -446,7 +444,6 @@ final class _VoiceRoomDirectory {
       final subscription = _roomSubscriptions.remove(id);
       if (subscription != null) _cancelSubscription(subscription);
       _liveCursors.dropRoom(id);
-      changed = true;
     }
     for (final room in wanted.values) {
       final roomCursor = _liveCursors.roomCursor(
@@ -469,11 +466,9 @@ final class _VoiceRoomDirectory {
         }
       }, lastId: roomCursor);
       _roomSubscriptions[room.id] = subscription;
-      changed = true;
     }
     _syncCallSignals(tracker, root);
-    changed =
-        controller._syncAuxiliarySubscriptions(siteUrl, tracker) || changed;
+    controller._syncAuxiliarySubscriptions(siteUrl, tracker);
   }
 
   void _syncCallSignals(PluginLiveChannelHandle tracker, String root) {

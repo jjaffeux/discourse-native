@@ -183,7 +183,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('topic-card-7')));
       await tester.pumpAndSettle();
       // A phone assigns from its own part of the foot's pill, beside the
-      // bookmark and the bell, and no longer from the topic's actions sheet.
+      // bookmark and the bell, not from the topic's actions sheet.
       final assignment = find.byKey(const Key('assign-topic-header'));
       expect(assignment, enabled && allowed ? findsOneWidget : findsNothing);
       if (enabled && allowed) {

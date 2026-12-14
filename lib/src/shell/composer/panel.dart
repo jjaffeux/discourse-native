@@ -2046,7 +2046,7 @@ class _ComposerEditorState extends State<ComposerEditor>
       ),
       for (var level = 1; level <= 4; level++)
         ComposerSlashAction(
-          label: appL10n.headingComposerpanel((level).toString()),
+          label: appL10n.headingComposerpanel(level.toString()),
           leadingText: 'H${const ['₁', '₂', '₃', '₄'][level - 1]}',
           hint: '#' * level,
           group: appL10n.formatting,
@@ -2677,8 +2677,7 @@ class _ComposerEditorState extends State<ComposerEditor>
           ? widget.composer.text.collapsedImageAtOffset(offset)
           : null;
       _pointerDownBesideImage = image != null;
-      _pointerDownSyntax =
-          _pointerDownQuote == null && image == null && gallery == null
+      _pointerDownSyntax = _pointerDownQuote == null && image == null
           ? widget.composer.text.collapsedSyntaxAtOffset(offset)
           : null;
     }
@@ -2714,8 +2713,7 @@ class _ComposerEditorState extends State<ComposerEditor>
 
   void _holdPointerDownPillCollapsed() {
     final text = widget.composer.text;
-    if ((_pointerDownSyntax ?? _pointerDownAfterBlockSyntax)
-        case final syntax?) {
+    if (_pointerDownSyntax ?? _pointerDownAfterBlockSyntax case final syntax?) {
       text.keepSyntaxCollapsedForPointerEdit(
         syntax,
         preserveSelection:
@@ -3944,18 +3942,14 @@ final class _ComposerSelectionOverlay {
   void _attach() {
     _composer.addListener(sync);
     _composer.text.addListener(sync);
-    _composer.focus.addListener(_editorFocusChanged);
+    _composer.focus.addListener(sync);
     scroll.addListener(sync);
-  }
-
-  void _editorFocusChanged() {
-    sync();
   }
 
   void _detach() {
     _composer.removeListener(sync);
     _composer.text.removeListener(sync);
-    _composer.focus.removeListener(_editorFocusChanged);
+    _composer.focus.removeListener(sync);
     scroll.removeListener(sync);
   }
 
@@ -4137,10 +4131,7 @@ class _ComposerPasteAction extends Action<PasteTextIntent> {
   final Future<bool> Function() _paste;
 
   @override
-  Object? invoke(PasteTextIntent intent) {
-    final fallback = callingAction;
-    return _invoke(intent, fallback);
-  }
+  Object? invoke(PasteTextIntent intent) => _invoke(intent, callingAction);
 
   Future<Object?> _invoke(
     PasteTextIntent intent,

@@ -101,8 +101,7 @@ void main() {
       expect(cardWidget.dashedBorder, isTrue);
       expect(cardWidget.backgroundColor, Colors.transparent);
 
-      // The byline is ruled off 12 under the news; the old corner icon is
-      // gone.
+      // The byline is ruled off 12 under the news, with no corner icon.
       final rule = find.byKey(const ValueKey('post-news-rule-2'));
       final headRect = tester.getRect(
         find.byKey(const ValueKey('post-news-head-2')),

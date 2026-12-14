@@ -22,27 +22,19 @@ Widget _host(
 );
 
 Widget _drawer<T>({
-  DDrawerController<T>? controller,
   bool? open,
   ValueChanged<DDrawerChangeDetails<T>>? onOpenChanged,
   DDrawerSwipeDirection direction = DDrawerSwipeDirection.down,
   DDrawerModalMode modalMode = DDrawerModalMode.modal,
   bool disablePointerDismissal = false,
-  List<DDrawerSnapPoint> snapPoints = const [],
-  DDrawerSnapPoint? snapPoint,
-  ValueChanged<DDrawerSnapChangeDetails>? onSnapPointChanged,
   Widget? body,
   T? result,
 }) => DDrawer<T>(
-  controller: controller,
   open: open,
   onOpenChanged: onOpenChanged,
   swipeDirection: direction,
   modalMode: modalMode,
   disablePointerDismissal: disablePointerDismissal,
-  snapPoints: snapPoints,
-  snapPoint: snapPoint,
-  onSnapPointChanged: onSnapPointChanged,
   showSwipeHandle: true,
   trigger: DDrawerTrigger(
     builder: (context, open) =>
@@ -1061,7 +1053,7 @@ void main() {
     }
     expect(body, findsNothing);
     // The last frame leaves at most a sliver on screen rather than dropping
-    // the body from partway down, which travel by the opening height did.
+    // the body from partway down, as travel by the opening height would.
     expect(lastTop - openTop, greaterThan(400 * .9));
   });
 

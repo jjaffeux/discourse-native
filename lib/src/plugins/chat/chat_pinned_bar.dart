@@ -103,10 +103,7 @@ class _ChatPinnedBarState extends State<ChatPinnedBar> {
               .author(username: pin.pinnedBy.username, name: pin.pinnedBy.name)
               .trim();
           Widget metadata(String? when) => Text(
-            [
-              if (by.isNotEmpty) appL10n.pinnedBy((by).toString()),
-              ?when,
-            ].join(' · '),
+            [if (by.isNotEmpty) appL10n.pinnedBy(by), ?when].join(' · '),
           );
           return DItem(
             key: ValueKey('chat-pin-${pin.id}'),
@@ -122,12 +119,10 @@ class _ChatPinnedBarState extends State<ChatPinnedBar> {
               DItemMedia(
                 child: Semantics(
                   label: appL10n.messageBy(
-                    policy
-                        .author(
-                          username: pin.message.author.username,
-                          name: pin.message.author.name,
-                        )
-                        .toString(),
+                    policy.author(
+                      username: pin.message.author.username,
+                      name: pin.message.author.name,
+                    ),
                   ),
                   child: ChatUserAvatar(
                     siteUrl: widget.siteUrl,

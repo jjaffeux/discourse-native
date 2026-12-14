@@ -117,7 +117,6 @@ Future<bool> stageComposerMedia({
       copied += chunk.length;
       if (copied > length) return false;
       for (var start = 0; start < chunk.length; start += 64 * 1024) {
-        if (cancelled) return false;
         final end = (start + 64 * 1024).clamp(0, chunk.length);
         final written = await waitForStep(() {
           final pending = sink!.writeFrom(chunk, start, end);

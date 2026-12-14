@@ -319,8 +319,7 @@ final class _PluginHostApi extends DiscourseApi {
     required String? apiKey,
     String? clientId,
   }) {
-    final transport = _pluginTransport;
-    if (transport case final PluginJsonListTransport listTransport) {
+    if (_pluginTransport case final PluginJsonListTransport listTransport) {
       return listTransport.pluginGetJsonList(
         siteUrl: siteUrl,
         path: path,

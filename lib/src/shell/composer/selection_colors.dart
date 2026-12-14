@@ -38,10 +38,10 @@ class ComposerSelectionColors extends StatelessWidget {
       DColorPreset(
         color: Color(background ? fill : text),
         label: appL10n.colorComposerselectioncolors(
-          (background).toString(),
-          ((background) ? (appL10n.background) : '').toString(),
-          (name).toString(),
-          ((!(background)) ? (appL10n.text) : '').toString(),
+          background.toString(),
+          background ? appL10n.background : '',
+          name,
+          !background ? appL10n.text : '',
         ),
         appearance: background
             ? DColorPresetAppearance.background

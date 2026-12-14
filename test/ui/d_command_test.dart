@@ -33,7 +33,6 @@ Widget _command({
   ValueChanged<String>? onQueryChanged,
   ValueChanged<String?>? onValueChanged,
   ValueChanged<String>? onSelected,
-  bool shouldFilter = true,
   bool loop = false,
   bool loading = false,
   TextEditingController? editingController,
@@ -48,8 +47,6 @@ Widget _command({
   onQueryChanged: onQueryChanged,
   onValueChanged: onValueChanged,
   onSelected: onSelected,
-
-  shouldFilter: shouldFilter,
   loop: loop,
   loading: loading,
 

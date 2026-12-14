@@ -97,7 +97,7 @@ class _ControlComparisonExampleState extends State<ControlComparisonExample> {
         ],
         const Text('Contextual actions'),
         const SizedBox(height: DSpacing.sm),
-        // Wrap keeps the group usable at large text and narrow preview widths.
+        // Scrolling keeps the group usable at large text and narrow widths.
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(

@@ -156,12 +156,10 @@ final class TopicCalendarPlugin
 final class TopicCalendarFallback extends StatelessWidget {
   const TopicCalendarFallback({
     super.key,
-    this.text = '',
     this.html,
     this.siteUrl,
     this.onOpenWeb,
   });
-  final String text;
   final String? html;
   final String? siteUrl;
   final VoidCallback? onOpenWeb;
@@ -178,9 +176,7 @@ final class TopicCalendarFallback extends StatelessWidget {
             html: content,
             siteUrl: siteUrl,
             textStyle: DefaultTextStyle.of(context).style,
-          )
-        else if (text.isNotEmpty)
-          Text(text),
+          ),
         if (onOpenWeb != null)
           DButton(
             variant: DButtonVariant.link,

@@ -196,18 +196,11 @@ void main() {
     testWidgets('native clipboard images become retryable PNG uploads', (
       tester,
     ) async {
-      const channel = MethodChannel('pasteboard');
-      final messenger = tester.binding.defaultBinaryMessenger;
-      final calls = <String>[];
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        calls.add(call.method);
-        return switch (call.method) {
-          'files' => const <String>[],
-          'image' => Uint8List.fromList(const [1, 2, 3]),
-          _ => fail('Unexpected pasteboard method: ${call.method}'),
-        };
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final calls = _mockPasteboardPlugin(
+        tester,
+        files: const [],
+        image: Uint8List.fromList(const [1, 2, 3]),
+      );
       // A screenshot copied to the clipboard publishes pixels and no text.
       final textCalls = _mockClipboardText(tester, null);
 
@@ -288,18 +281,11 @@ void main() {
           final copiedFile = File('${directory.path}/$name');
           copiedFile.writeAsBytesSync(const [4, 5, 6, 7]);
 
-          const channel = MethodChannel('pasteboard');
-          final messenger = tester.binding.defaultBinaryMessenger;
-          final calls = <String>[];
-          messenger.setMockMethodCallHandler(channel, (call) async {
-            calls.add(call.method);
-            return switch (call.method) {
-              'files' => <String>[copiedFile.path],
-              'image' => Uint8List.fromList(const [80, 78, 71]),
-              _ => fail('Unexpected pasteboard method: ${call.method}'),
-            };
-          });
-          addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+          final calls = _mockPasteboardPlugin(
+            tester,
+            files: [copiedFile.path],
+            image: Uint8List.fromList(const [80, 78, 71]),
+          );
           // Finder also publishes the copied file's name as plain text.
           final textCalls = _mockClipboardText(tester, name);
 
@@ -386,20 +372,7 @@ void main() {
           files: [private.path],
         );
         _mockPasteboardFileUrls(tester, const []);
-        final messenger = tester.binding.defaultBinaryMessenger;
-        messenger.setMockMethodCallHandler(SystemChannels.platform, (
-          call,
-        ) async {
-          return switch (call.method) {
-            'Clipboard.getData' => {'text': link},
-            'Clipboard.hasStrings' => {'value': true},
-            _ => null,
-          };
-        });
-        addTearDown(
-          () =>
-              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
-        );
+        _mockClipboardText(tester, link);
         const config = SiteConfig(authorizedExtensions: ['*']);
         final uploaded = <String>[];
         final composer = ComposerController(
@@ -1797,7 +1770,7 @@ void main() {
           '![dog|640x480](upload://dog)';
       // RenderEditable can leave the caret at the first layout-neutral source
       // offset even though it is painted immediately before the following
-      // prose. Typing Enter from this reported state used to split `[grid]`.
+      // prose. Typing Enter from this reported state must not split `[grid]`.
       composer.text.value = const TextEditingValue(
         text: source,
         selection: TextSelection.collapsed(offset: 2),

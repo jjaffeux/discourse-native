@@ -26,20 +26,12 @@ final skeletonExamples = ComponentExamples(
       title: 'Geometry and motion',
       description:
           'The reference demo and 100×20 pill precede the interactive controls. '
-          'Change the standalone shape, dimensions, corner radius and pulse. '
-          'Tab to a slider and use arrow keys. Reduce motion overrides Pulse; '
-          'changing theme or direction preserves all controls. The second '
-          'shape explicitly opts out of a region’s pulse.',
-      states: const [
-        'Standalone',
-        'Circle',
-        'Pill',
-        'Radius',
-        'Static',
-        'Pulse',
-      ],
+          'Change the standalone shape, dimensions and corner radius. '
+          'Tab to a slider and use arrow keys. Reduced motion keeps shapes '
+          'static; changing theme or direction preserves all controls.',
+      states: const ['Standalone', 'Circle', 'Pill', 'Radius', 'Static'],
       code:
-          "DSkeletonRegion(\n  semanticsLabel: 'Loading profile',\n  child: SizedBox(width: 314, child: Row(children: [\n    const DSkeleton.circle(diameter: 48),\n    const SizedBox(width: 16),\n    Expanded(child: Column(\n      crossAxisAlignment: CrossAxisAlignment.start,\n      children: [\n      const DSkeleton(width: 250, height: 16),\n      const SizedBox(height: 8),\n      const DSkeleton(width: 200, height: 16),\n    ])),\n  ])),\n)\nDSkeleton(width: 100, height: 20,\n  borderRadius: BorderRadius.circular(999))\nDSkeleton(width: 160, height: 32) // Medium radius: site base × 0.8.\nDSkeleton.circle(diameter: 48)\nDSkeleton(\n  width: 160,\n  height: 32,\n  borderRadius: BorderRadius.circular(999),\n  \n)\nDSkeletonRegion(\n  semanticsLabel: 'Loading preview',\n  child: Row(children: [\n    const Expanded(child: DSkeleton(height: 16)),\n    const SizedBox(width: DSpacing.sm),\n    const DSkeleton(width: 48, height: 16, ),\n  ]),\n)",
+          "DSkeletonRegion(\n  semanticsLabel: 'Loading profile',\n  child: SizedBox(width: 314, child: Row(children: [\n    const DSkeleton.circle(diameter: 48),\n    const SizedBox(width: 16),\n    Expanded(child: Column(\n      crossAxisAlignment: CrossAxisAlignment.start,\n      children: [\n      const DSkeleton(width: 250, height: 16),\n      const SizedBox(height: 8),\n      const DSkeleton(width: 200, height: 16),\n    ])),\n  ])),\n)\nDSkeleton(width: 100, height: 20,\n  borderRadius: BorderRadius.circular(999))\nDSkeleton(width: 160, height: 32) // Medium radius: site base × 0.8.\nDSkeleton.circle(diameter: 48)\nDSkeleton(\n  width: 160,\n  height: 32,\n  borderRadius: BorderRadius.circular(999),\n)\nDSkeletonRegion(\n  semanticsLabel: 'Loading preview',\n  child: Row(children: [\n    const Expanded(child: DSkeleton(height: 16)),\n    const SizedBox(width: DSpacing.sm),\n    const DSkeleton(width: 48, height: 16),\n  ]),\n)",
       builder: (_) => const _GeometryPreview(),
     ),
     StyleguideExample(
@@ -381,7 +373,6 @@ class _GeometryPreviewState extends State<_GeometryPreview> {
                 key: const ValueKey('skeleton-geometry-shape'),
                 width: _width,
                 height: _height,
-
                 borderRadius: _shape == 'Pill'
                     ? BorderRadius.circular(999)
                     : (_radius == null
@@ -390,11 +381,10 @@ class _GeometryPreviewState extends State<_GeometryPreview> {
               ),
       ),
       const SizedBox(height: DSpacing.xl),
-      const Text('Shared pulse with a static companion'),
+      const Text('Shared pulse'),
       const SizedBox(height: DSpacing.sm),
       const DSkeletonRegion(
         semanticsLabel: 'Loading preview',
-
         child: Row(
           children: [
             Expanded(child: DSkeleton(height: 16)),
@@ -409,7 +399,6 @@ class _GeometryPreviewState extends State<_GeometryPreview> {
       const DSkeleton(
         width: 160,
         height: 32,
-
         borderRadius: BorderRadiusDirectional.only(
           topStart: Radius.circular(20),
           bottomEnd: Radius.circular(20),

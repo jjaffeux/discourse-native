@@ -92,12 +92,9 @@ class DSheet<T> extends StatelessWidget {
     required this.content,
     this.controller,
     this.open,
-
     this.onOpenChanged,
     this.onOpenChangeComplete,
-
     this._barrierLabel,
-
     this.initialFocusNode,
     this.finalFocusNode,
     this.restoreFocus = true,
@@ -135,15 +132,9 @@ class DSheet<T> extends StatelessWidget {
   Widget build(BuildContext context) => DDialog<T>(
     controller: controller,
     open: open,
-    initiallyOpen: false,
     onOpenChanged: onOpenChanged,
     onOpenChangeComplete: onOpenChangeComplete,
-    useRootNavigator: false,
-    modal: true,
-    dismissOnBarrier: true,
-    dismissOnEscape: true,
     barrierLabel: barrierLabel,
-    routeSettings: null,
     initialFocusNode: _focusAfterLayout ? null : initialFocusNode,
     finalFocusNode: finalFocusNode,
     restoreFocus: restoreFocus,
@@ -222,7 +213,6 @@ class DSheetViewport extends StatefulWidget {
   const DSheetViewport({
     super.key,
     required this.content,
-
     this.onDismiss,
     this.dismissOnBackdrop = false,
     this.onSwipeDismissRequested,
@@ -492,7 +482,7 @@ class _DSheetViewportState extends State<DSheetViewport>
 
   Widget _buildPage(BuildContext context) {
     final content = widget.content!;
-    assert((!content.showCloseButton));
+    assert(!content.showCloseButton);
     final overlap = widget.readerStart != null
         ? math.max(
             0.0,
@@ -1002,11 +992,7 @@ class _DSheetKeyboardCornersState extends State<_DSheetKeyboardCorners>
           : frame?.remaining ?? DMotion.change,
       curve: frame?.remainingCurve ?? Curves.easeOutCubic,
       builder: (context, progress, _) => widget.builder(
-        BorderRadius.lerp(
-          widget.viewportCorners,
-          widget.keyboardCorners,
-          progress,
-        )!,
+        BorderRadius.lerp(widget.viewportCorners, BorderRadius.zero, progress)!,
       ),
     );
   }
@@ -1594,9 +1580,7 @@ Widget _sheetLayout(
           ? topBottomMaxWidth.clamp(0.0, availableWidth).toDouble()
           : null;
       final positioned = AnimatedPositioned(
-        duration: animateSize
-            ? DMotion.duration(context, DMotion.change)
-            : Duration.zero,
+        duration: Duration.zero,
         curve: Curves.easeOutCubic,
         left: topBottomWidth != null
             ? (bounds.maxWidth - topBottomWidth) / 2
@@ -2803,14 +2787,12 @@ class DSheetContent extends StatelessWidget {
     this.expandedChrome,
     this.showCloseButton = true,
     this.card = false,
-
     this.semanticLabel,
     this.backgroundColor,
     this.headerImage,
     this.sidePanelMaxWidth = 384,
     this.sidePanelWidth,
     this.inset = false,
-
     this.scrollWholeSheet,
     this.slivers,
     this.topBottomMaxHeightFactor,
@@ -2829,7 +2811,6 @@ class DSheetContent extends StatelessWidget {
        assert(!holdContentHeight || keepFootInView),
        assert(slivers == null || scrollWholeSheet == true),
        assert(expandedChrome == null || (restAt != null && slivers != null)),
-
        assert(sidePanelMaxWidth > 0),
        assert(sidePanelWidth == null || sidePanelWidth > 0),
        assert(
@@ -2886,7 +2867,9 @@ class DSheetContent extends StatelessWidget {
 
   /// The surface fill override.
   ///
-  /// Defaults to opaque [DTokens.background] for full-height sheets and
+  /// Defaults to [DTokens.panelBackground] for pages and menus, thinned by
+  /// [DFrost.menu] for a menu that does not extend behind the keyboard;
+  /// opaque [DTokens.background] for other full-height sheets; and
   /// [DTokens.surface] otherwise.
   final Color? backgroundColor;
 
@@ -3308,13 +3291,13 @@ class DSheetContent extends StatelessWidget {
                         Positioned(
                           top: DSpacing.md,
                           right: DSpacing.md,
-                          child: (DSheetClose<void>(
+                          child: DSheetClose<void>(
                             builder: (context, close) =>
                                 DModalHeaderAction.close(
                                   onPressed: close,
                                   tooltip: closeSemanticLabel,
                                 ),
-                          )),
+                          ),
                         ),
                     ],
                   ),
@@ -3512,7 +3495,6 @@ class DSheetBody extends StatelessWidget {
   const DSheetBody({
     super.key,
     required this.child,
-
     this.padding = const EdgeInsets.symmetric(horizontal: DSpacing.lg),
   });
 
@@ -3521,12 +3503,8 @@ class DSheetBody extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    controller: null,
-    primary: false,
-    padding: padding,
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      SingleChildScrollView(primary: false, padding: padding, child: child);
 }
 
 class DSheetFooter extends StatelessWidget {
@@ -3568,8 +3546,7 @@ class DSheetClose<T> extends StatelessWidget {
   final DSheetCloseBuilder builder;
 
   @override
-  Widget build(BuildContext context) =>
-      DDialogClose<T>(result: null, builder: builder);
+  Widget build(BuildContext context) => DDialogClose<T>(builder: builder);
 }
 
 typedef DSheetContentBuilder<T> =
@@ -3580,7 +3557,6 @@ Future<T?> showDSheet<T>({
   required BuildContext context,
   required DSheetContentBuilder<T> builder,
   DSheetSide side = DSheetSide.right,
-
   bool inset = false,
   DSheetVariant variant = DSheetVariant.standard,
   bool sizeToContent = true,
@@ -3608,9 +3584,7 @@ Future<T?> showDSheet<T>({
 
   /// Caps and centers fixed-edge top and bottom surfaces.
   double? topBottomMaxWidth,
-
   String? barrierLabel,
-
   FocusNode? initialFocusNode,
   FocusNode? finalFocusNode,
 }) {
@@ -3630,12 +3604,8 @@ Future<T?> showDSheet<T>({
         ? _routeSheetBackground
         : null,
     useRootNavigator: useRootNavigator,
-    modal: true,
-    dismissOnBarrier: true,
-    dismissOnEscape: true,
     canDismiss: canDismiss,
     barrierLabel: barrierLabel ?? appL10n.dismissSheet,
-    routeSettings: null,
     initialFocusNode: initialFocusNode,
     finalFocusNode: finalFocusNode,
     presentationBuilder: (context, presentation) => _sheetPresentation(

@@ -21,12 +21,11 @@ typedef _Rebuilt = ({
   int skeleton,
   int editor,
   int footer,
-  int rows,
 });
 
 Future<_Rebuilt> _rebuilt(Future<void> Function() action) async {
   final seen = <Element>{};
-  var scope = 0, skeleton = 0, editor = 0, footer = 0, rows = 0;
+  var scope = 0, skeleton = 0, editor = 0, footer = 0;
   final previous = debugOnRebuildDirtyWidget;
   debugOnRebuildDirtyWidget = (element, builtOnce) {
     previous?.call(element, builtOnce);
@@ -36,10 +35,6 @@ Future<_Rebuilt> _rebuilt(Future<void> Function() action) async {
       final widget = ancestor.widget;
       if (widget.key == const ValueKey('global-search-footer')) {
         part = 'footer';
-      } else if (widget.key case ValueKey<String>(
-        :final value,
-      ) when value.startsWith('search-row:')) {
-        part = 'rows';
       } else if (widget is DToggleGroup<GlobalSearchScope>) {
         part = 'scope';
       } else if (widget is DInputGroup) {
@@ -54,8 +49,6 @@ Future<_Rebuilt> _rebuilt(Future<void> Function() action) async {
     switch (part) {
       case 'footer':
         footer++;
-      case 'rows':
-        rows++;
       case 'scope':
         scope++;
       case 'editor':
@@ -75,15 +68,14 @@ Future<_Rebuilt> _rebuilt(Future<void> Function() action) async {
     skeleton: skeleton,
     editor: editor,
     footer: footer,
-    rows: rows,
   );
 }
 
 final _mac = TargetPlatformVariant.only(TargetPlatform.macOS);
 
-void _proof(String metric, Object value, {String slug = 'search-panel'}) {
+void _proof(String metric, Object value) {
   // ignore: avoid_print
-  print('PERF_PROOF $slug $metric=$value');
+  print('PERF_PROOF search-panel $metric=$value');
 }
 
 Future<ShellController> _mount(

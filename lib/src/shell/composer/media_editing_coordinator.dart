@@ -763,7 +763,6 @@ final class ComposerMediaEditingCoordinator extends FrameSafeNotifier
     ComposerImageGalleryBlock selected,
   ) {
     final galleries = _composer.text.galleryBlocks;
-    if (galleries.isEmpty) return null;
     final exact = galleries
         .where((gallery) => _sameGallery(gallery, selected))
         .firstOrNull;

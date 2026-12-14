@@ -283,9 +283,8 @@ class _ContentStyle {
 
 /// The framed content inside a [DBubble].
 ///
-/// Set [action] to expose a real button or link. [focusNode] is borrowed and
-/// never disposed; an omitted node is owned internally. [busy] is controlled
-/// by the caller and blocks activation without owning asynchronous work.
+/// Set [action] to expose a real button or link; its focus node is owned
+/// internally.
 /// Presentational content participates in any surrounding SelectionArea;
 /// interactive content disables text selection so pointer activation is clear.
 class DBubbleContent extends StatefulWidget {
@@ -293,16 +292,13 @@ class DBubbleContent extends StatefulWidget {
     super.key,
     required this.child,
     this.compact = false,
-
     this.trailingAction,
     this.quote,
     this.action,
     this.onPressed,
-
     this.semanticLabel,
   }) : _typing = false,
        assert(action != null || onPressed == null),
-
        assert(action == null || (trailingAction == null && quote == null));
 
   /// The chat typing bubble uses a 38-point pill around its animated dots.
@@ -347,9 +343,9 @@ class _DBubbleContentState extends State<DBubbleContent> {
   bool _focused = false;
 
   FocusNode get _focus =>
-      ((_ownedFocus ??= FocusNode(debugLabel: 'DBubbleContent action')));
+      _ownedFocus ??= FocusNode(debugLabel: 'DBubbleContent action');
 
-  bool get _enabled => ((widget.action != null && widget.onPressed != null));
+  bool get _enabled => widget.action != null && widget.onPressed != null;
 
   @override
   void dispose() {
@@ -436,7 +432,6 @@ class _DBubbleContentState extends State<DBubbleContent> {
             ? BorderRadius.zero
             : BorderRadius.circular(widget._typing ? 19 : DRadius.bubble));
     final phone = DControlStyle.isTouch(context);
-    const Widget? status = null;
     final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
       color: style.foreground,
       fontSize: chatMessage && phone
@@ -472,7 +467,7 @@ class _DBubbleContentState extends State<DBubbleContent> {
                 fontSize: DiscourseTypography.preview,
                 height: 1.3,
               ),
-              child: _contents(context, status),
+              child: _contents(context),
             ),
           ),
         ),
@@ -501,23 +496,15 @@ class _DBubbleContentState extends State<DBubbleContent> {
         style: textStyle,
         child: IconTheme.merge(
           data: IconThemeData(color: style.foreground, size: 16),
-          child: _contents(context, status),
+          child: _contents(context),
         ),
       ),
     );
   }
 
-  Widget _contents(BuildContext context, Widget? status) {
+  Widget _contents(BuildContext context) {
     if (widget.trailingAction == null && widget.quote == null) {
-      if (status == null) return widget.child;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: DSpacing.sm,
-        children: [
-          Flexible(child: widget.child),
-          status,
-        ],
-      );
+      return widget.child;
     }
     final body = Column(
       mainAxisSize: MainAxisSize.min,
@@ -539,7 +526,6 @@ class _DBubbleContentState extends State<DBubbleContent> {
               if (widget.trailingAction case final action?)
                 Align(alignment: AlignmentDirectional.centerEnd, child: action),
               body,
-              ?status,
             ],
           );
         }
@@ -549,7 +535,6 @@ class _DBubbleContentState extends State<DBubbleContent> {
           spacing: DSpacing.xs,
           children: [
             Flexible(child: body),
-            ?status,
             ?widget.trailingAction,
           ],
         );
@@ -581,8 +566,6 @@ class _DBubbleContentState extends State<DBubbleContent> {
         const SingleActivator(LogicalKeyboardKey.space):
             const DoNothingIntent(),
     };
-    const semanticValue = '';
-
     return linkActivation.wrap(
       Semantics(
         container: true,
@@ -591,8 +574,6 @@ class _DBubbleContentState extends State<DBubbleContent> {
         enabled: _enabled,
         selected: false,
         label: widget.semanticLabel,
-        hint: null,
-        value: semanticValue.isEmpty ? null : semanticValue,
         liveRegion: false,
         onTap: _enabled ? activate : null,
         child: FocusableActionDetector(
@@ -639,7 +620,7 @@ class _DBubbleContentState extends State<DBubbleContent> {
                   child: ExcludeSemantics(
                     excluding: widget.semanticLabel != null,
                     child: Opacity(
-                      opacity: (_enabled) ? 1 : .5,
+                      opacity: _enabled ? 1 : .5,
                       child: _surface(context, interactive: true),
                     ),
                   ),
@@ -673,7 +654,6 @@ class DBubbleQuote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _DBubbleScope(
     variant: DBubbleVariant.muted,
-
     quote: true,
     child: DBubbleContent(
       action: onPressed == null ? null : DBubbleContentAction.link,

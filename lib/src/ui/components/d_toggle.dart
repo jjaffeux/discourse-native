@@ -98,9 +98,10 @@ class DToggleVisualStyle {
 
 /// A two-state button with native pressed-toggle semantics.
 ///
-/// Supply [pressed] for controlled state, or omit it to own state initialized
-/// by [initialPressed]. [onPressedChanged] observes or updates that state but
-/// is not required for the control to remain focusable. [focusNode] is
+/// Supply [pressed] for controlled state, or omit it to own state that starts
+/// unpressed, or at the last [pressed] value when the parent stops supplying
+/// one. [onPressedChanged] observes or updates that state but is not required
+/// for the control to remain focusable. [focusNode] is
 /// borrowed and never disposed. Desktop artwork follows base-nova's compact
 /// bounds on every platform; a phone adds only the kit's [DTouchTarget] area.
 class DToggle extends StatefulWidget {
@@ -112,7 +113,6 @@ class DToggle extends StatefulWidget {
     this.interactiveIcon,
     this.iconPosition = DToggleIconPosition.start,
     this.pressed,
-
     this.onPressedChanged,
     this.onLongPress,
     this.enabled = true,
@@ -137,7 +137,6 @@ class DToggle extends StatefulWidget {
     this.interactiveIcon,
     required this.semanticLabel,
     this.pressed,
-
     this.onPressedChanged,
     this.onLongPress,
     this.enabled = true,
@@ -167,7 +166,8 @@ class DToggle extends StatefulWidget {
   final Widget? interactiveIcon;
   final DToggleIconPosition iconPosition;
 
-  /// Non-null values are parent-owned. Null uses [initialPressed].
+  /// Non-null values are parent-owned. Null starts unpressed, or keeps the last
+  /// non-null value.
   final bool? pressed;
 
   final ValueChanged<bool>? onPressedChanged;
@@ -234,7 +234,7 @@ class DToggle extends StatefulWidget {
 }
 
 class _DToggleState extends State<DToggle> {
-  late bool _pressed = false;
+  bool _pressed = false;
   bool _focusVisible = false;
   bool _hovered = false;
   bool _pointerPressed = false;
@@ -367,7 +367,7 @@ class _DToggleState extends State<DToggle> {
         ? 54.0
         : chatReaction
         ? (scaler.scale(12) * 1.5 + 6).clamp(24.0, double.infinity)
-        : (DControlStyle.scaledHeight(widget.size, scaler, context: context));
+        : DControlStyle.scaledHeight(widget.size, scaler, context: context);
     final visualWidth = pickerCategory ? 0.0 : visualDimension;
     final iconDimension = disclosure
         ? 10.0
@@ -392,7 +392,7 @@ class _DToggleState extends State<DToggle> {
         ? 11.5
         : chatReaction
         ? 12.0
-        : (DControlStyle.fontSize(widget.size, context: context));
+        : DControlStyle.fontSize(widget.size, context: context);
     final lineHeight = postReaction
         ? DPostReactionStyle.fontSize * 1.5
         : sheetMenuFilter
@@ -403,7 +403,7 @@ class _DToggleState extends State<DToggle> {
         ? 17.0
         : chatReaction
         ? 18.0
-        : (DControlStyle.lineHeight(widget.size, context: context));
+        : DControlStyle.lineHeight(widget.size, context: context);
     final activeSurface = _current || interacting;
 
     final borderColor = widget.invalid
@@ -628,7 +628,7 @@ class _DToggleState extends State<DToggle> {
         minWidth: visualWidth,
         minHeight: visualDimension,
       ),
-      padding: (pickerCategory
+      padding: pickerCategory
           ? const EdgeInsets.symmetric(
               horizontal: 11 - DControlDecoration.borderWidth,
             )
@@ -648,12 +648,12 @@ class _DToggleState extends State<DToggle> {
             )
           : chatReaction
           ? const EdgeInsets.symmetric(horizontal: 9, vertical: 2)
-          : (DToggle._paddingFor(
+          : DToggle._paddingFor(
               widget.size,
               context: context,
               hasIcon: effectiveIcon != null,
               iconPosition: widget.iconPosition,
-            ))),
+            ),
       decoration: BoxDecoration(
         color: surfaceColor,
         borderRadius: radius,
@@ -876,7 +876,7 @@ class _RenderIconLabel extends RenderBox
   }
 
   /// Children sit at the start of the reading direction and are centred
-  /// across it, as they were in the row this replaces.
+  /// across it, as a [Row] places them.
   (Offset icon, Offset label) _offsets(_IconLabelMetrics metrics) {
     final iconStart = _iconAtEnd ? metrics.label.width + metrics.gap : 0.0;
     final labelStart = _iconAtEnd ? 0.0 : metrics.icon.width + metrics.gap;

@@ -158,7 +158,7 @@ final class ChatLink {
     if (uri.hasScheme && uri.scheme != 'http' && uri.scheme != 'https') {
       return null;
     }
-    if (uri.hasScheme && (!uri.hasAuthority || uri.host.isEmpty)) return null;
+    if (uri.hasScheme && !uri.hasAuthority) return null;
     if (uri.hasAuthority && uri.host.isEmpty) return null;
 
     final path = siteUrl == null

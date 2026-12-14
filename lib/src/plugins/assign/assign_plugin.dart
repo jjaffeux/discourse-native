@@ -689,21 +689,17 @@ final class AssignPlugin
     return PluginSmallAction(
       icon: _smallActionIcon(code),
       phrase: switch (code) {
-        'assigned' ||
-        'assigned_group' => appL10n.assignedAssignplugin((who).toString()),
+        'assigned' || 'assigned_group' => appL10n.assignedAssignplugin(who),
         'assigned_to_post' ||
-        'assigned_group_to_post' => appL10n.assignedToAPost((who).toString()),
+        'assigned_group_to_post' => appL10n.assignedToAPost(who),
         'unassigned' ||
-        'unassigned_group' => appL10n.unassignedAssignplugin((who).toString()),
-        'unassigned_from_post' || 'unassigned_group_from_post' =>
-          appL10n.unassignedFromAPost((who).toString()),
-        'reassigned' ||
-        'reassigned_group' => appL10n.reassigned((who).toString()),
-        'details_change' => appL10n.changedAssignmentDetailsFor(
-          (who).toString(),
-        ),
-        'note_change' => appL10n.changedAssignmentNoteFor((who).toString()),
-        'status_change' => appL10n.changedAssignmentStatusFor((who).toString()),
+        'unassigned_group' => appL10n.unassignedAssignplugin(who),
+        'unassigned_from_post' ||
+        'unassigned_group_from_post' => appL10n.unassignedFromAPost(who),
+        'reassigned' || 'reassigned_group' => appL10n.reassigned(who),
+        'details_change' => appL10n.changedAssignmentDetailsFor(who),
+        'note_change' => appL10n.changedAssignmentNoteFor(who),
+        'status_change' => appL10n.changedAssignmentStatusFor(who),
         _ => code,
       },
     );
@@ -971,7 +967,7 @@ bool _canAssignRecord(
 
 String _postLabel(int? postNumber) => postNumber == null
     ? appL10n.post
-    : appL10n.postAssignplugin((postNumber).toString());
+    : appL10n.postAssignplugin(postNumber.toString());
 
 int _comparePostAssignments(Assignment left, Assignment right) {
   final leftNumber = _validPostNumber(left);

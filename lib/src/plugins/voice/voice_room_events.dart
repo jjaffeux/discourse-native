@@ -153,7 +153,7 @@ final class _VoiceRoomEvents {
           appL10n.raisedTheirHandToSpeak(
             _namePolicyFor(
               siteUrl,
-            ).person(username: raiser.username, name: raiser.name).toString(),
+            ).person(username: raiser.username, name: raiser.name),
           ),
         );
       }

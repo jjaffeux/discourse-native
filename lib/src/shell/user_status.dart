@@ -311,9 +311,9 @@ class _ExpiringUserStatusState extends State<_ExpiringUserStatus> {
       )!,
     );
     return appL10n.untilUserstatus(
-      (status.description).toString(),
-      (MaterialLocalizations.of(context).formatMediumDate(until)).toString(),
-      (clockTimeLabel(context, until)).toString(),
+      status.description,
+      MaterialLocalizations.of(context).formatMediumDate(until),
+      clockTimeLabel(context, until),
     );
   }
 

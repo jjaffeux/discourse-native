@@ -685,8 +685,6 @@ void main() {
     expect(retried.newerPaging.admits, isTrue);
   });
 
-  // The controller uses frame-safe notifiers, whose scheduler-phase check needs
-  // a binding even in these non-widget tests.
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(

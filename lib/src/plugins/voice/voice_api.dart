@@ -334,11 +334,9 @@ final class VoiceApi {
       apiKey: apiKey,
       clientId: clientId,
     );
-    final raw = body['memberships'];
     return List.unmodifiable([
-      if (raw is List)
-        for (final value in raw)
-          if (value is Map<String, dynamic>) VoiceMembership.fromJson(value),
+      for (final value in jsonObjects(body['memberships']))
+        VoiceMembership.fromJson(value),
     ]);
   }
 
@@ -442,11 +440,8 @@ final class VoiceApi {
       apiKey: apiKey,
       clientId: clientId,
     );
-    final types = body['post_action_types'];
-    if (types is! List) return null;
-    for (final value in types) {
-      if (value is Map<String, dynamic> &&
-          value['name_key'] == 'notify_moderators') {
+    for (final value in jsonObjects(body['post_action_types'])) {
+      if (value['name_key'] == 'notify_moderators') {
         final id = value['id'];
         if (id is num) return id.toInt();
         if (id is String) return int.tryParse(id);

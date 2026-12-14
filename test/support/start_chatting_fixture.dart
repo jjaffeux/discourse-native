@@ -273,12 +273,9 @@ class _StartChattingFixtureState extends State<StartChattingFixture> {
     ),
   );
 
-  ThemeData get theme {
-    final theme = (dark ? AppTheme.dark : AppTheme.light).copyWith(
-      platform: widget.platform,
-    );
-    return theme;
-  }
+  ThemeData get theme => (dark ? AppTheme.dark : AppTheme.light).copyWith(
+    platform: widget.platform,
+  );
 
   @override
   Widget build(BuildContext context) => MaterialApp(

@@ -83,7 +83,6 @@ class DSkeletonRegion extends StatelessWidget {
     required this.semanticsLabel,
     required this.child,
     this.color,
-
     this.liveRegion = true,
     this.expand = false,
   }) : assert(semanticsLabel != '');
@@ -168,11 +167,6 @@ class _SkeletonPulseState extends State<_SkeletonPulse>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _updateAnimation();
-  }
-
-  @override
-  void didUpdateWidget(_SkeletonPulse oldWidget) {
-    super.didUpdateWidget(oldWidget);
   }
 
   void _updateAnimation() {

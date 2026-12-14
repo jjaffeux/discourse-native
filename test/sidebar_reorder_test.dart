@@ -108,13 +108,13 @@ Future<FakeDiscourseApi> _pump(
 }
 
 // The dragged label lives in the overlay until its drop animation completes.
-List<String> _order(WidgetTester tester) => (_names.values.toList()
+List<String> _order(WidgetTester tester) => _names.values.toList()
   ..sort(
     (a, b) => tester
         .getTopLeft(find.text(a))
         .dy
         .compareTo(tester.getTopLeft(find.text(b)).dy),
-  ));
+  );
 
 Future<void> _drag(
   WidgetTester tester,

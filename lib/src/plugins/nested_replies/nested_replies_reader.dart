@@ -543,7 +543,6 @@ class _NestedRepliesReaderState extends State<NestedRepliesReader> {
       if (node.data.isRoot) {
         if (!_controller.contextMode) _controller.queueRoot(node, own: own);
       } else if (own &&
-          mounted &&
           MediaQuery.sizeOf(context).width < 600 &&
           (node.data.replyToPostNumber ?? 0) > 1) {
         _navigate(target: node.data.replyToPostNumber, context: 0);

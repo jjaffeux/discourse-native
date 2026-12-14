@@ -199,9 +199,7 @@ final class _ControlledUpdatePersistence implements UpdatePersistence {
   Future<bool> writeChannelName(String value) async {
     channelWriteCount++;
     if (channelWriteCount == 1) {
-      if (!firstChannelWriteStarted.isCompleted) {
-        firstChannelWriteStarted.complete();
-      }
+      firstChannelWriteStarted.complete();
       await firstChannelWriteGate?.future;
     }
     if (!acceptChannelWrites) return false;

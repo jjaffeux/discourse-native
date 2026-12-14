@@ -21,7 +21,7 @@ Widget? groupTimezonesFallback(dom.Element element) {
           DText(
             group == null || group.isEmpty
                 ? appL10n.groupTimezones
-                : appL10n.timezonesFor((group).toString()),
+                : appL10n.timezonesFor(group),
             variant: DTextVariant.large,
           ),
           Text(appL10n.groupMemberTimezonesAreNotAvailableHere),

@@ -226,7 +226,7 @@ class PollComposerDraft {
         if (generated > maximumOptions) {
           errors.add(
             appL10n.aPollCanHaveAtMostGeneratedOptions(
-              (maximumOptions).toString(),
+              maximumOptions.toString(),
             ),
           );
         }
@@ -242,9 +242,7 @@ class PollComposerDraft {
       errors.add(appL10n.aPollNeedsAtLeastTwoOptions);
     }
     if (trimmed.length > maximumOptions) {
-      errors.add(
-        appL10n.aPollCanHaveAtMostOptions((maximumOptions).toString()),
-      );
+      errors.add(appL10n.aPollCanHaveAtMostOptions(maximumOptions.toString()));
     }
     if (trimmed.toSet().length != trimmed.length) {
       errors.add(appL10n.pollOptionsMustBeUnique);

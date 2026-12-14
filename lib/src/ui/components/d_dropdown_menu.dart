@@ -192,18 +192,13 @@ class DDropdownMenuTrigger extends StatelessWidget {
   factory DDropdownMenuTrigger.button({
     Key? key,
     required Widget label,
-
     FocusNode? focusNode,
   }) => DDropdownMenuTrigger(
     key: key,
     focusNode: focusNode,
     builder: (context, state) => DButton(
       label: label,
-      icon: null,
-      iconPosition: DButtonIconPosition.start,
       variant: DButtonVariant.outline,
-      size: DButtonSize.regular,
-      semanticLabel: null,
       focusNode: state.focusNode,
       hasPopup: true,
       expanded: state.open,
@@ -215,14 +210,13 @@ class DDropdownMenuTrigger extends StatelessWidget {
   final FocusNode? focusNode;
 
   @override
-  Widget build(BuildContext context) => DPopoverTrigger(
-    focusNode: focusNode,
-    builder: (context, state) => builder(context, state),
-  );
+  Widget build(BuildContext context) =>
+      DPopoverTrigger(focusNode: focusNode, builder: builder);
 }
 
-/// The menu popup. Geometry follows base-nova: 128px minimum width, 4px
-/// internal padding, the theme’s control radius, a 1px translucent ring, and 4px offset.
+/// The menu popup: a 160px default width (128px minimum when [width] is
+/// null), 6px internal padding, the popover radius, a 0.5px outline ring, and
+/// a 6px offset.
 class DDropdownMenuContent extends StatefulWidget {
   const DDropdownMenuContent({
     super.key,
@@ -745,7 +739,7 @@ class _DDropdownMenuContentState extends State<DDropdownMenuContent> {
   }
 
   void _typeahead(String character) {
-    if (character.isEmpty || character.trim().isEmpty) return;
+    if (character.trim().isEmpty) return;
     _searchTimer?.cancel();
     final normalized = character.toLowerCase();
     _search = _search == normalized ? normalized : '$_search$normalized';
@@ -1852,7 +1846,7 @@ class _DropdownMenuItemSurfaceState extends State<_DropdownMenuItemSurface>
     final referencePalette =
         _content?.widget.variant == DPopoverVariant.timeline;
 
-    final referenceHover = (tokens.foreground).withValues(alpha: .08);
+    final referenceHover = tokens.foreground.withValues(alpha: .08);
     final background = interactive
         ? referencePalette
               ? referenceHover

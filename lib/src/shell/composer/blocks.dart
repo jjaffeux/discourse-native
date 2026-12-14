@@ -667,8 +667,7 @@ class _BlockScanner {
               _todoStarts.contains(lines[i].start) ||
               _rule.hasMatch(lines[i].text) ||
               _atomAt(lines[i].start) != null ||
-              (_bbOpen.hasMatch(lines[i].text) &&
-                  !_todoStarts.contains(lines[i].start)) ||
+              _bbOpen.hasMatch(lines[i].text) ||
               _html.hasMatch(lines[i].text)) {
             break;
           }
@@ -798,13 +797,7 @@ class _BlockScanner {
       if (start < 0 || atom.end <= start || atom.end > source.length) {
         continue;
       }
-      // Component parsers sometimes include separators. They belong to the
-      // structural index, not the movable payload.
-      var end = atom.end;
-      while (end > start &&
-          (source[end - 1] == '\n' || source[end - 1] == '\r')) {
-        end--;
-      }
+      final end = atom.end;
       if (end < source.length && source[end] != '\n' && source[end] != '\r') {
         continue;
       }

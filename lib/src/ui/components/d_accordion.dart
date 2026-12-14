@@ -43,11 +43,8 @@ class DAccordion<T> extends StatefulWidget {
   const DAccordion({
     super.key,
     required this.children,
-
     this.defaultValues = const [],
-
     this.controller,
-
     this.keepMounted = false,
   });
 
@@ -90,7 +87,7 @@ class _DAccordionState<T> extends State<DAccordion<T>> {
     final oldValues = Set<T>.of(oldActive.values);
     oldActive.removeListener(_controllerChanged);
 
-    final becomingLocal = (widget.controller == null);
+    final becomingLocal = widget.controller == null;
     if (becomingLocal && oldWidget.controller != null) {
       _ownedController._replace(oldValues);
     }
@@ -104,13 +101,11 @@ class _DAccordionState<T> extends State<DAccordion<T>> {
   void _change(T value, bool open) {
     var next = LinkedHashSet<T>.of(values);
     if (open) {
-      next = (LinkedHashSet.of([value]));
+      next = LinkedHashSet.of([value]);
     } else {
       next.remove(value);
     }
-    {
-      _activeController._replace(next);
-    }
+    _activeController._replace(next);
   }
 
   void _register(T value) {
@@ -132,11 +127,11 @@ class _DAccordionState<T> extends State<DAccordion<T>> {
     } else {
       _registrations[value] = count - 1;
     }
-    if ((_pruneScheduled)) return;
+    if (_pruneScheduled) return;
     _pruneScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _pruneScheduled = false;
-      if ((!mounted)) return;
+      if (!mounted) return;
       _activeController._replace(
         _activeController.values.where(_registrations.containsKey),
       );
@@ -177,7 +172,6 @@ class _DAccordionState<T> extends State<DAccordion<T>> {
       child: _DAccordionScope<T>(
         owner: this,
         values: Set<T>.unmodifiable(values),
-
         child: result,
       ),
     );
@@ -188,7 +182,6 @@ class _DAccordionScope<T> extends InheritedWidget {
   const _DAccordionScope({
     required this.owner,
     required this.values,
-
     required super.child,
   });
   final _DAccordionState<T> owner;
@@ -203,7 +196,7 @@ class _DAccordionScope<T> extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_DAccordionScope<T> oldWidget) =>
-      ((!setEquals(values, oldWidget.values)));
+      !setEquals(values, oldWidget.values);
 }
 
 class _DAccordionVisualScope extends InheritedWidget {
@@ -235,7 +228,7 @@ class _DAccordionPosition extends InheritedWidget {
 }
 
 /// Groups one heading and its panel. [value] is the stable identity used by the
-/// root. [onOpenChange] observes user requests after root/item disabled checks.
+/// root.
 class DAccordionItem<T> extends StatefulWidget {
   const DAccordionItem({super.key, required this.value, required this.child});
 
@@ -278,45 +271,25 @@ class _DAccordionItemState<T> extends State<DAccordionItem<T>> {
   @override
   Widget build(BuildContext context) {
     final scope = _DAccordionScope.of<T>(context);
-    const disabled = false;
     final open = scope.values.contains(widget.value);
-    final showBorder = (!_DAccordionPosition.isLastOf(context));
-    return _DAccordionItemScope<T>(
-      value: widget.value,
-      disabled: disabled,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 0),
-        decoration: showBorder
-            ? BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: DTokens.of(context).border),
-                ),
-              )
-            : null,
-        child: DCollapsible(
-          open: open,
-          disabled: disabled,
-          onOpenChange: (next) {
-            scope.owner._change(widget.value, next);
-          },
-          child: widget.child,
-        ),
+    final showBorder = !_DAccordionPosition.isLastOf(context);
+    return Container(
+      decoration: showBorder
+          ? BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: DTokens.of(context).border),
+              ),
+            )
+          : null,
+      child: DCollapsible(
+        open: open,
+        onOpenChange: (next) {
+          scope.owner._change(widget.value, next);
+        },
+        child: widget.child,
       ),
     );
   }
-}
-
-class _DAccordionItemScope<T> extends InheritedWidget {
-  const _DAccordionItemScope({
-    required this.value,
-    required this.disabled,
-    required super.child,
-  });
-  final T value;
-  final bool disabled;
-  @override
-  bool updateShouldNotify(_DAccordionItemScope<T> oldWidget) =>
-      value != oldWidget.value || disabled != oldWidget.disabled;
 }
 
 /// Native heading boundary. It deliberately does not merge the trigger or
@@ -343,8 +316,6 @@ class DAccordionTrigger extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DTokens.of(context);
     return DCollapsibleTrigger(
-      focusNode: null,
-      semanticLabel: null,
       focusBorderRadius: BorderRadius.circular(tokens.radius),
       focusBorder: true,
       focusRingWidth: 3,
@@ -373,13 +344,11 @@ class DAccordionTrigger extends StatelessWidget {
                     child: child,
                   ),
                 ),
-                ...[
-                  const SizedBox(width: 16),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: _DAccordionChevron(open: state.open),
-                  ),
-                ],
+                const SizedBox(width: 16),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: _DAccordionChevron(open: state.open),
+                ),
               ],
             ),
           ),
@@ -446,7 +415,7 @@ class DAccordionContent extends StatelessWidget {
       container: true,
       explicitChildNodes: true,
       child: DCollapsibleContent(
-        keepMounted: (inheritedKeepMounted) ?? false,
+        keepMounted: inheritedKeepMounted ?? false,
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeInOut,
         child: Padding(

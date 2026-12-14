@@ -110,8 +110,7 @@ class UserCardTarget extends StatelessWidget {
           variant: DButtonVariant.inline,
           density: DButtonDensity.inlineMetadata,
           semanticLabel:
-              semanticLabel ??
-              context.l10n.viewProfileForUsercard((username).toString()),
+              semanticLabel ?? context.l10n.viewProfileForUsercard(username),
           // The button speaks its semantic label and excludes the label's own.
           label: DefaultTextStyle(
             style: DefaultTextStyle.of(context).style,

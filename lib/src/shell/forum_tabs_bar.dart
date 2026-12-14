@@ -523,9 +523,7 @@ class _ForumTabsBarState extends State<ForumTabsBar> {
                           role: SemanticsRole.tabBar,
                           container: true,
                           explicitChildNodes: true,
-                          label: context.l10n.openTabsIn(
-                            (widget.forumName).toString(),
-                          ),
+                          label: context.l10n.openTabsIn(widget.forumName),
                           child: Row(
                             key: _tabRowKey,
                             mainAxisSize: MainAxisSize.min,
@@ -790,7 +788,7 @@ class _ForumTabDropPlaceholder extends StatelessWidget {
     role: SemanticsRole.tab,
     selected: false,
     enabled: false,
-    label: context.l10n.dropHere((item.title).toString()),
+    label: context.l10n.dropHere(item.title),
     liveRegion: true,
     child: Center(
       child: Container(
@@ -827,7 +825,7 @@ class ForumTabDragFeedback extends StatelessWidget {
           selected: true,
           onSelect: () {},
           onClose: () {},
-          closeLabel: context.l10n.closeForumtabsbar((item.title).toString()),
+          closeLabel: context.l10n.closeForumtabsbar(item.title),
           child: Row(
             children: [
               if (item.icon case final icon?) ...[
@@ -1065,17 +1063,17 @@ class _ForumTabState extends State<_ForumTab> {
     if (!badge.isVisible) return title;
     if (badge.dot) {
       return appL10n.messageForumtabsbar(
-        (badge.urgent).toString(),
-        (title).toString(),
-        ((badge.urgent) ? (appL10n.urgentUnreadActivity) : '').toString(),
-        ((!(badge.urgent)) ? (appL10n.unreadActivity) : '').toString(),
+        badge.urgent.toString(),
+        title,
+        badge.urgent ? appL10n.urgentUnreadActivity : '',
+        !badge.urgent ? appL10n.unreadActivity : '',
       );
     }
     return appL10n.messageForumtabsbarValue(
       badge.count,
-      (title).toString(),
-      ((badge.count == 1) ? (appL10n.unreadItem) : '').toString(),
-      ((!(badge.count == 1)) ? (appL10n.unreadItems) : '').toString(),
+      title,
+      (badge.count == 1) ? appL10n.unreadItem : '',
+      !(badge.count == 1) ? appL10n.unreadItems : '',
     );
   }
 
@@ -1302,9 +1300,7 @@ class _ForumTabState extends State<_ForumTab> {
             onTapCancel: _handleTapCancel,
             onDoubleTap: widget.onRename == null ? null : _startRenaming,
             onClose: () => widget.onClose(),
-            closeLabel: context.l10n.closeForumtabsbar(
-              (widget.item.title).toString(),
-            ),
+            closeLabel: context.l10n.closeForumtabsbar(widget.item.title),
             closeShortcut: DShortcut(
               primaryShortcutForPlatform(
                 Theme.of(context).platform,
@@ -1543,7 +1539,7 @@ class CurrentForumTabsBar extends StatelessWidget {
 
           final controller = ShellScope.read(context);
           final tabs = state.tabs
-              .where((tab) => (panel == null || tab.panel == panel))
+              .where((tab) => panel == null || tab.panel == panel)
               .toList();
           final selectedId = panel == null
               ? activeTabId

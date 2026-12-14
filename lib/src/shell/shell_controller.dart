@@ -323,7 +323,6 @@ class ShellController extends FrameSafeNotifier
        _rootMode = initialRootMode,
        _providedCookingService = cookingService,
        _ownsPlugins = plugins == null,
-
        plugins = plugins ?? PluginInstaller.install(corePluginManifest),
        updates = UpdateController(
          updater: updater,
@@ -600,7 +599,6 @@ class ShellController extends FrameSafeNotifier
         corePluginAccountConnectionPort,
         _ShellPluginAccountConnectionHost(this),
       ),
-
       PluginHostPort<Object>(
         corePluginSiteStatePort,
         PluginSiteStateHost(
@@ -691,7 +689,7 @@ class ShellController extends FrameSafeNotifier
         final counter = plugins.registry.notificationCounter(id);
         if (counter == null) {
           throw PluginInstallationException(
-            appL10n.notificationCounterIsNotRegistered((id.id).toString()),
+            appL10n.notificationCounterIsNotRegistered(id.id),
           );
         }
         accountActivity.applyPluginCounter(siteUrl, counter, reduce);
@@ -706,8 +704,8 @@ class ShellController extends FrameSafeNotifier
           if (id.owner != consumer) {
             throw PluginInstallationException(
               appL10n.pluginCannotUpdateNotificationCounter(
-                (consumer).toString(),
-                (id.id).toString(),
+                consumer.toString(),
+                id.id,
               ),
             );
           }
@@ -755,8 +753,8 @@ class ShellController extends FrameSafeNotifier
           if (request.kind.owner != consumer) {
             throw PluginInstallationException(
               appL10n.pluginCannotBuildComposerTarget(
-                (consumer).toString(),
-                (request.kind.id).toString(),
+                consumer.toString(),
+                request.kind.id,
               ),
             );
           }
@@ -1365,9 +1363,8 @@ class ShellController extends FrameSafeNotifier
     return owned ? link.replace(scheme: 'https') : link;
   }
 
-  bool _revealNotificationTarget() {
+  void _revealNotificationTarget() {
     if (_revealMobileDocument()) _notify();
-    return true;
   }
 
   bool _setForumContentRoot() {
@@ -1629,7 +1626,6 @@ class ShellController extends FrameSafeNotifier
       mobile: _MobileVisitCommit.push,
     );
     _setForumContentRoot();
-    _mobilePane = MobilePane.content;
     _syncTopicChannels();
     _notify();
     _hydrateActiveTab(instance);
@@ -2148,7 +2144,6 @@ class ShellController extends FrameSafeNotifier
     final held = _instanceAt(instance.url);
     if (held == null) return false;
     final index = _instances.indexOf(held);
-    if (index < 0) return false;
     final selected = currentInstance;
     final removingSelected = selected?.url == held.url;
     final signedOut = held.copyWith(
@@ -2491,7 +2486,6 @@ class ShellController extends FrameSafeNotifier
     instanceFor: _instanceAt,
     selectedSite: () => currentInstance?.url,
     onChanged: _notify,
-
     clock: _clock,
   );
 
@@ -3601,12 +3595,6 @@ class ShellController extends FrameSafeNotifier
     _topicChannels.watch(siteUrl, tracker, slugsByTopic);
   }
 
-  void _acceptLiveNotificationState(
-    String siteUrl,
-    Object? data,
-    SiteLease lease,
-  ) => _notificationFeeds.acceptLiveState(siteUrl, data, lease);
-
   bool supportsComposerColors(String siteUrl) =>
       _siteCapabilities.hasServerPlugin(siteUrl, 'discourse-bbcode-color');
 
@@ -3700,7 +3688,7 @@ class ShellController extends FrameSafeNotifier
         apiKey: apiKey,
         lease: lease,
       ),
-      appL10n.noLongerAcceptsThisSignInSignInAgainToContinue((host).toString()),
+      appL10n.noLongerAcceptsThisSignInSignInAgainToContinue(host),
     );
   }
 
@@ -3714,7 +3702,7 @@ class ShellController extends FrameSafeNotifier
     _offerSignInAgain(
       siteUrl,
       await _accountSessions.expireMissingKey(siteUrl, lease: lease),
-      appL10n.theSignInForIsNoLongerSavedOnThisDevice((host).toString()),
+      appL10n.theSignInForIsNoLongerSavedOnThisDevice(host),
     );
   }
 
@@ -4136,7 +4124,6 @@ class ShellController extends FrameSafeNotifier
       final instance = _instanceAt(siteUrl);
       if (instance != null) await _taxonomy.ensureCategoryIds(instance, ids);
     },
-
     loadTimeout: topicLoadTimeout,
     bookmarkReads: (siteUrl, lease) => _bookmarks.forLease(siteUrl, lease)!,
     ignoredUsernames: (siteUrl) {
@@ -4697,9 +4684,7 @@ class ShellController extends FrameSafeNotifier
         ? search.wordsFor(currentInstance!.url, document.tabId, source.id)
         : '';
 
-    if (currentInstance case final instance?) {
-      _topicData.forSite(instance.url).clearSummary(topicId);
-    }
+    _topicData.forSite(currentInstance!.url).clearSummary(topicId);
     final route = ContentRoute.topic(
       topicId: topicId,
       slug: slug,
@@ -5910,7 +5895,7 @@ class ShellController extends FrameSafeNotifier
       pluginStateReader: readPluginState,
       metadataBindings: plugins.registry.composerMetadataBindings,
       // Plugin surfaces own and dispose their composers; only topic composers
-      // are registered in the shell's per-tab map.
+      // are registered in the shell's composer registry.
       isCurrentComposer: () =>
           !isDisposed && (target.isPlugin || _composerRegistry.owns(composer)),
       imageUploader: !(pluginPolicy?.uploadsEnabled ?? true)
@@ -6855,21 +6840,11 @@ class ShellController extends FrameSafeNotifier
   bool canMoveTopicPostsToNewMessage(TopicPostMoveTarget target) =>
       currentUserFor(target.siteUrl)?.admin == true;
 
-  PostMutationOutcome? _topicPostMoveBlock(
-    TopicPostMoveTarget target, {
-    List<int>? postIds,
-    bool newTopic = false,
-  }) => _postMutationPolicy.moveBlock(
-    target,
-    postIds: postIds,
-    newTopic: newTopic,
-  );
-
   String? _topicPostMoveRefusal(
     TopicPostMoveTarget target, {
     List<int>? postIds,
     bool newTopic = false,
-  }) => switch (_topicPostMoveBlock(
+  }) => switch (_postMutationPolicy.moveBlock(
     target,
     postIds: postIds,
     newTopic: newTopic,
@@ -7055,11 +7030,8 @@ class ShellController extends FrameSafeNotifier
 
   bool canPermanentlyDeletePost(Post post) {
     final topic = currentTopic;
-    return topic != null && _canPermanentlyDeletePost(topic, post);
+    return topic != null && _topicActions.canPermanentlyDeletePost(topic, post);
   }
-
-  bool _canPermanentlyDeletePost(TopicDetail topic, Post post) =>
-      _topicActions.canPermanentlyDeletePost(topic, post);
 
   PostPermanentDeleteTarget capturePostPermanentDeleteTarget({
     required String siteUrl,
@@ -8160,7 +8132,6 @@ class ShellController extends FrameSafeNotifier
   ) async {
     final lease = lifecycle.capture(instance.url);
     await _presentation.ensureConfig(instance.url);
-    if (!lease.isCurrent) return;
     if (isDisposed ||
         !lease.isCurrent ||
         currentInstance?.url != instance.url ||
@@ -8608,7 +8579,7 @@ class ShellController extends FrameSafeNotifier
     final index = _instances.indexWhere((instance) => instance.url == siteUrl);
     if (index < 0) return;
     if (index != _instanceIndex) selectInstance(index);
-    if (_instances[index].isConnected != true) return;
+    if (!_instances[index].isConnected) return;
     final own =
         _instances[index].user?.username.toLowerCase() ==
         username?.toLowerCase();
@@ -9307,10 +9278,7 @@ final class _ScopedEmojiPreferenceStore implements EmojiPreferenceStore {
   void _requireOwned(EmojiUsageContext context) {
     if (context.isValidFor(_consumer)) return;
     throw PluginInstallationException(
-      appL10n.pluginCannotUseEmojiContext(
-        (_consumer).toString(),
-        (context.id).toString(),
-      ),
+      appL10n.pluginCannotUseEmojiContext(_consumer.toString(), context.id),
     );
   }
 
@@ -9445,8 +9413,8 @@ final class _ShellPluginTargetHost implements PluginTargetHost {
     if (key.owner != _consumer.value) {
       throw PluginInstallationException(
         appL10n.pluginCannotInspectPluginDataOwnedBy(
-          (_consumer).toString(),
-          (key.owner).toString(),
+          _consumer.toString(),
+          key.owner,
         ),
       );
     }
@@ -9476,8 +9444,8 @@ final class _ShellPluginFreshAccountHost implements PluginFreshAccountHost {
     if (key.owner != _consumer.value) {
       throw PluginInstallationException(
         appL10n.pluginCannotInspectCurrentUserDataOwnedBy(
-          (_consumer).toString(),
-          (key.owner).toString(),
+          _consumer.toString(),
+          key.owner,
         ),
       );
     }
@@ -9509,8 +9477,8 @@ final class _ShellPluginPostHost implements PluginPostHost {
     if (key.owner != _consumer.value) {
       throw PluginInstallationException(
         appL10n.pluginCannotUpdatePluginDataOwnedBy(
-          (_consumer).toString(),
-          (key.owner).toString(),
+          _consumer.toString(),
+          key.owner,
         ),
       );
     }
@@ -9828,8 +9796,8 @@ final class _ShellScopedPluginBookmarkHostFactory
     if (targetType.owner != _consumer) {
       throw PluginInstallationException(
         appL10n.pluginCannotRequestBookmarkTarget(
-          (_consumer).toString(),
-          (targetType.id).toString(),
+          _consumer.toString(),
+          targetType.id,
         ),
       );
     }

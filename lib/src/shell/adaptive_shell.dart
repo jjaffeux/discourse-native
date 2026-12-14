@@ -65,7 +65,6 @@ class AdaptiveShell extends StatefulWidget {
   const AdaptiveShell({super.key});
 
   static const double railWidth = 53;
-  static const double compactRailWidth = 53;
 
   /// The mockup's sidebar transition.
   static const sidebarRevealDuration = Duration(milliseconds: 220);
@@ -515,7 +514,6 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                     sidebarWidth: _sidebarWidth,
                     sidebarExpanded: _sidebarExpanded,
                     panelsLayout: _panelsLayout,
-                    atWindowEdge: true,
                   );
             return Stack(
               children: [
@@ -681,19 +679,14 @@ class _ForumBoundaryShell extends StatelessWidget {
       children: [
         const ShellTitleBar(showControls: false),
         Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final layout = ShellLayout.forWidth(constraints.maxWidth);
-              final railWidth = layout.isCompact
-                  ? AdaptiveShell.compactRailWidth
-                  : AdaptiveShell.railWidth;
-              return Row(
-                children: [
-                  SizedBox(width: railWidth, child: const InstanceRail()),
-                  Expanded(child: ShellPanel(child: child)),
-                ],
-              );
-            },
+          child: Row(
+            children: [
+              const SizedBox(
+                width: AdaptiveShell.railWidth,
+                child: InstanceRail(),
+              ),
+              Expanded(child: ShellPanel(child: child)),
+            ],
           ),
         ),
       ],
@@ -743,7 +736,7 @@ class _PrivateForumSignIn extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     context.l10n.isAPrivateForumSignInToViewItsTopicsAnd(
-                      (siteTitle).toString(),
+                      siteTitle,
                     ),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -1031,7 +1024,6 @@ class _WideShell extends StatefulWidget {
     required this.sidebarWidth,
     required this.sidebarExpanded,
     required this.panelsLayout,
-    required this.atWindowEdge,
   });
 
   final ShellLayout layout;
@@ -1041,7 +1033,6 @@ class _WideShell extends StatefulWidget {
   /// sidebar follows the window's width.
   final ValueNotifier<bool?> sidebarExpanded;
   final DesktopPanelsLayout panelsLayout;
-  final bool atWindowEdge;
 
   @override
   State<_WideShell> createState() => _WideShellState();
@@ -1282,7 +1273,6 @@ class _WideShellState extends State<_WideShell>
                                     child: ReaderMotionScope(
                                       motion: _reveal,
                                       child: ShellWorkspace(
-                                        atWindowEdge: widget.atWindowEdge,
                                         child: _PageComposerDock(
                                           child:
                                               !context.isTouch &&

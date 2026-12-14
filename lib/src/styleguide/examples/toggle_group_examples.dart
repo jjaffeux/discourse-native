@@ -12,7 +12,7 @@ final toggleGroupExamples = ComponentExamples(
       'A shared single- or multiple-selection state for two-state buttons.',
   status: ComponentStatus.implemented,
   notes:
-      'Accepted after independent rendered and native review. The frozen 2026-05-17 behavior uses 8px default spacing; spacing 0 joins edges, collapses inner outline borders and uses 8px horizontal padding. Inset standard groups have a recessed frame, muted inactive labels and a full-width active segment. DToggle remains the visual and activation owner. Values may be parent-controlled, borrowed from a DToggleGroupController, or internally owned. Arrow keys follow orientation and RTL, Home/End move to edges, disabled items are skipped, and loopFocus controls wrapping. The documented 64px font-weight tiles compose the accepted DField label and description around the group without transferring control ownership.',
+      'Accepted after independent rendered and native review. The frozen 2026-05-17 behavior uses 8px default spacing; spacing 0 joins edges, collapses inner outline borders and uses 8px horizontal padding. Inset standard groups have a recessed frame, muted inactive labels and a full-width active segment. DToggle remains the visual and activation owner. Values may be parent-controlled, borrowed from a DToggleGroupController, or internally owned. Left and Right follow the reading direction and always wrap; Home/End move to edges. The documented 64px font-weight tiles compose the accepted DField label and description around the group without transferring control ownership.',
   examples: [
     StyleguideExample(
       title: 'Wrapping menu choices',
@@ -82,7 +82,7 @@ final toggleGroupExamples = ComponentExamples(
           'Equal-width inset choices use muted labels and a stronger selected segment. The icons and labels stay centered together.',
       states: const ['Inset', 'Equal width', 'Icons', 'Keyboard'],
       code:
-          "DToggleGroup<String>(\n  inset: true,\n  expanded: true,\n  allowEmptySelection: false,\n  \n  items: const [\n    DToggleGroupItem(value: 'light', icon: ThemeIcon(ThemeIcons.sun, size: 12), child: Text('Light')),\n    DToggleGroupItem(value: 'dark', icon: ThemeIcon(ThemeIcons.moon, size: 12), child: Text('Dark')),\n    DToggleGroupItem(value: 'auto', icon: ThemeIcon(ThemeIcons.automatic, size: 12), child: Text('Auto')),\n  ],\n)",
+          "DToggleGroup<String>(\n  inset: true,\n  expanded: true,\n  allowEmptySelection: false,\n  items: const [\n    DToggleGroupItem(value: 'light', icon: ThemeIcon(ThemeIcons.sun, size: 12), child: Text('Light')),\n    DToggleGroupItem(value: 'dark', icon: ThemeIcon(ThemeIcons.moon, size: 12), child: Text('Dark')),\n    DToggleGroupItem(value: 'auto', icon: ThemeIcon(ThemeIcons.automatic, size: 12), child: Text('Auto')),\n  ],\n)",
       builder: (_) => const DToggleGroup<String>(
         inset: true,
         expanded: true,
@@ -112,7 +112,7 @@ final toggleGroupExamples = ComponentExamples(
       description:
           'Equal-width inset choices place an icon above each label. The selected tile fills its whole slot; arrow keys move focus.',
       code:
-          "DToggleGroup<String>(expanded: true, inset: true, density: DToggleDensity.tile, allowEmptySelection: false,  items: items)",
+          "DToggleGroup<String>(expanded: true, inset: true, density: DToggleDensity.tile, allowEmptySelection: false, items: items)",
       builder: (_) => const DToggleGroup<String>(
         expanded: true,
         inset: true,
@@ -149,7 +149,7 @@ final toggleGroupExamples = ComponentExamples(
           'A recessed frame groups mutually exclusive layout choices. Arrow keys move between choices.',
       states: const ['Single selection', 'Inset', 'Icons'],
       code:
-          "DToggleGroup<bool>(inset: true, allowEmptySelection: false,  items: items)",
+          "DToggleGroup<bool>(inset: true, allowEmptySelection: false, items: items)",
       builder: (_) => const DToggleGroup<bool>(
         inset: true,
         allowEmptySelection: false,
@@ -192,7 +192,7 @@ final toggleGroupExamples = ComponentExamples(
           'A single-select text group starts with All selected and permits deselection like Base UI.',
       states: const ['Single', 'Outline', 'Text', 'Deselectable'],
       code:
-          "DToggleGroup<String>( variant: DToggleVariant.outline, items: const [DToggleGroupItem(value: 'all', child: Text('All')), DToggleGroupItem(value: 'missed', child: Text('Missed'))])",
+          "DToggleGroup<String>(variant: DToggleVariant.outline, items: const [DToggleGroupItem(value: 'all', child: Text('All')), DToggleGroupItem(value: 'missed', child: Text('Missed'))])",
       builder: (_) => const _SimpleGroup(
         labels: ['All', 'Missed'],
         initial: ['All'],
@@ -205,7 +205,7 @@ final toggleGroupExamples = ComponentExamples(
           'Small and default groups retain the accepted 28px and 32px Toggle artwork.',
       states: const ['Small 28px', 'Default 32px', 'Outline'],
       code:
-          "DToggleGroup<String>(size: DToggleSize.small,  variant: DToggleVariant.outline, items: items)",
+          "DToggleGroup<String>(size: DToggleSize.small, variant: DToggleVariant.outline, items: items)",
       builder: (_) => const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -230,7 +230,7 @@ final toggleGroupExamples = ComponentExamples(
           'Compare the frozen 8px default with connected spacing 0 and a 4px vertical group.',
       states: const ['Default 8px', 'Connected 0px', 'Vertical 4px'],
       code:
-          "DToggleGroup<String>(spacing: 0, variant: DToggleVariant.outline,  items: items)",
+          "DToggleGroup<String>(spacing: 0, variant: DToggleVariant.outline, items: items)",
       builder: (_) => const Wrap(
         spacing: 20,
         runSpacing: 16,
@@ -255,10 +255,10 @@ final toggleGroupExamples = ComponentExamples(
     StyleguideExample(
       title: 'Vertical',
       description:
-          'Multiple formatting choices stack vertically with 4px spacing and vertical arrow focus.',
+          'Multiple formatting choices with 4px spacing and the standard variant.',
       states: const ['Vertical', 'Multiple', '4px gap', 'Arrow keys'],
       code:
-          "DToggleGroup<String>(multiple: true,  spacing: 1,  items: formattingItems)",
+          "DToggleGroup<String>(multiple: true, spacing: 1, items: formattingItems)",
       builder: (_) => const _FormattingGroup(vertical: true),
     ),
     StyleguideExample(
@@ -266,8 +266,8 @@ final toggleGroupExamples = ComponentExamples(
       description:
           'A disabled group preserves selection semantics but blocks pointer, keyboard and semantic activation.',
       states: const ['Disabled group', 'Pressed state retained'],
-      code: "DToggleGroup<String>(  items: formattingItems)",
-      builder: (_) => const _FormattingGroup(enabled: false),
+      code: "DToggleGroup<String>(items: formattingItems)",
+      builder: (_) => const _FormattingGroup(),
     ),
     StyleguideExample(
       title: 'Custom font weight',
@@ -308,7 +308,7 @@ final toggleGroupExamples = ComponentExamples(
           'Arabic text follows reading order; Left/Right arrows move visually in RTL.',
       states: const ['RTL', 'Arabic', 'Single', 'Outline'],
       code:
-          "Directionality(textDirection: TextDirection.rtl, child: DToggleGroup<String>(variant: DToggleVariant.outline,  items: arabicItems))",
+          "Directionality(textDirection: TextDirection.rtl, child: DToggleGroup<String>(variant: DToggleVariant.outline, items: arabicItems))",
       builder: (_) => const Directionality(
         textDirection: TextDirection.rtl,
         child: _SimpleGroup(
@@ -321,7 +321,7 @@ final toggleGroupExamples = ComponentExamples(
     StyleguideExample(
       title: 'Ownership and dynamic items',
       description:
-          'Exercise a borrowed controller, required selection, disabled-item focus skipping, looping and item removal.',
+          'Exercise a borrowed controller, required selection, looping and item removal.',
       states: const [
         'Borrowed controller',
         'Required choice',
@@ -355,16 +355,13 @@ List<DToggleGroupItem<String>> _formattingItems() => const [
 ];
 
 class _FormattingGroup extends StatelessWidget {
-  const _FormattingGroup({this.vertical = false, this.enabled = true});
+  const _FormattingGroup({this.vertical = false});
   final bool vertical;
-  final bool enabled;
 
   @override
   Widget build(BuildContext context) => DToggleGroup<String>(
     multiple: true,
-
     spacing: vertical ? 1 : 8,
-
     variant: vertical ? DToggleVariant.standard : DToggleVariant.outline,
     semanticLabel: 'Text formatting',
     items: _formattingItems(),
@@ -510,7 +507,6 @@ class _DynamicGroupState extends State<_DynamicGroup> {
         controller: _controller,
         onChanged: (_) => setState(() {}),
         allowEmptySelection: false,
-
         variant: DToggleVariant.outline,
         semanticLabel: 'Layout',
         items: [

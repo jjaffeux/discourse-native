@@ -185,7 +185,7 @@ class BadgesPage extends StatelessWidget {
               child: Text(
                 route.username == null
                     ? context.l10n.recentlyAwarded
-                    : context.l10n.awardedTo((route.username).toString()),
+                    : context.l10n.awardedTo(route.username!),
                 style: Theme.of(
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
@@ -269,14 +269,13 @@ class BadgesPage extends StatelessWidget {
 }
 
 enum _BadgeFilter {
-  all(),
-  earned(),
-  unearned(),
-  bronze(),
-  silver(),
-  gold();
+  all,
+  earned,
+  unearned,
+  bronze,
+  silver,
+  gold;
 
-  const _BadgeFilter();
   String get label => switch (this) {
     all => appL10n.allBadges,
     earned => appL10n.earned,
@@ -375,10 +374,9 @@ class _BadgeDirectoryState extends State<_BadgeDirectory> {
             final summary = Text(
               context.l10n.messageBadgespage(
                 catalog.total,
-                (catalog.hasPersonalState).toString(),
-                (_number(catalog.total)).toString(),
-                ((catalog.hasPersonalState) ? (_number(catalog.earned)) : '')
-                    .toString(),
+                catalog.hasPersonalState.toString(),
+                _number(catalog.total),
+                catalog.hasPersonalState ? _number(catalog.earned) : '',
               ),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.shell.marker,
@@ -778,4 +776,4 @@ Color _tierColor(BuildContext context, BadgeTier tier) =>
     };
 
 String _number(int value) => NumberFormat.decimalPattern().format(value);
-String _awarded(int count) => appL10n.awarded((_number(count)).toString());
+String _awarded(int count) => appL10n.awarded(_number(count));

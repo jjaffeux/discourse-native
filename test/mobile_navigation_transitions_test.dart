@@ -281,48 +281,43 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: _platforms);
 
-  testWidgets(
-    'chat restores chrome after topic and search dismissal',
-    (tester) async {
-      final shell = await pumpMobileShellFixture(tester);
-      shell.selectMobilePanel('chat');
-      await tester.pumpAndSettle();
-      expect(find.byType(ChatMobileSidebar), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(ForumSearch.inputKey), findsOneWidget);
-      shell.openSearchResult(
-        const SearchPostHit(
-          postId: 1,
-          topicId: 7,
-          postNumber: 1,
-          topicTitle: 'Shared topic card',
-          topicSlug: 'shared',
-          username: 'reader',
-          excerpt: SearchExcerpt([]),
-        ),
-        words: 'shared',
-      );
-      await tester.pumpAndSettle();
-      expect(shell.currentContent?.topicId, 7);
-      expect(shell.handleBack(), isTrue);
-      await tester.pumpAndSettle();
-      expect(find.byKey(ForumSearch.inputKey), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.byType(ChatMobileSidebar), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('mobile-header')).hitTestable(),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('mobile-bottom-bar')), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-    variant: const TargetPlatformVariant({
-      TargetPlatform.iOS,
-      TargetPlatform.android,
-    }),
-  );
+  testWidgets('chat restores chrome after topic and search dismissal', (
+    tester,
+  ) async {
+    final shell = await pumpMobileShellFixture(tester);
+    shell.selectMobilePanel('chat');
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatMobileSidebar), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('mobile-search-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ForumSearch.inputKey), findsOneWidget);
+    shell.openSearchResult(
+      const SearchPostHit(
+        postId: 1,
+        topicId: 7,
+        postNumber: 1,
+        topicTitle: 'Shared topic card',
+        topicSlug: 'shared',
+        username: 'reader',
+        excerpt: SearchExcerpt([]),
+      ),
+      words: 'shared',
+    );
+    await tester.pumpAndSettle();
+    expect(shell.currentContent?.topicId, 7);
+    expect(shell.handleBack(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byKey(ForumSearch.inputKey), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ChatMobileSidebar), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('mobile-header')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('mobile-bottom-bar')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, variant: _platforms);
   for (final source in ['topics', 'messages', 'users', 'chat', 'voice']) {
     testWidgets('$source search returns with chrome after each dismissal', (
       tester,

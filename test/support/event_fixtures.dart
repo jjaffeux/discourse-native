@@ -183,7 +183,7 @@ final class EventTestRoutes implements PluginRouteNavigationHost {
   }) {
     if (siteUrl != null && siteUrl != currentSite.url) return false;
     currentContent = route;
-    if (currentContent?.sameDestinationAs(route) == true) onNavigated?.call();
+    onNavigated?.call();
     return true;
   }
 

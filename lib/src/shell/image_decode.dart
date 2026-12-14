@@ -23,7 +23,6 @@ Size? safeImageLayoutSize(double? width, double? height) {
   const minimumAspectRatio = 1 / 4;
   const maximumAspectRatio = 4.0;
   final ratio = width / height;
-  if (!ratio.isFinite || ratio <= 0) return null;
   final safeWidth = width.clamp(1.0, maximumWidth).toDouble();
   final safeRatio = ratio
       .clamp(minimumAspectRatio, maximumAspectRatio)
@@ -234,8 +233,8 @@ final class ImageTooLargeException implements Exception {
 
   @override
   String toString() => appL10n.imageOfXPixelsExceedsTheDecodeLimit(
-    (width).toString(),
-    (height).toString(),
+    width.toString(),
+    height.toString(),
   );
 }
 

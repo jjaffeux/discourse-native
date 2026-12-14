@@ -4228,7 +4228,6 @@ MeshVoiceMediaSession _meshSession({
   String remoteUsername = 'remote',
   VoiceUserMediaGetter? getUserMedia,
   VoiceUserMediaGetter? getDisplayMedia,
-
   VoiceMediaDeviceEnumerator? enumerateDevices,
   VoiceSignalSender? sendSignal,
   VoiceTrackVolumeSetter? setTrackVolume,
@@ -4358,7 +4357,6 @@ final class _FakePeerConnection implements rtc.RTCPeerConnection {
   rtc.RTCSignalingState _signalingState =
       rtc.RTCSignalingState.RTCSignalingStateStable;
   int createdAnswers = 0;
-  int rollbackCount = 0;
   bool closed = false;
 
   @override
@@ -4471,10 +4469,8 @@ final class _FakePeerConnection implements rtc.RTCPeerConnection {
     _localDescription = description;
     _signalingState = switch (description.type) {
       'offer' => rtc.RTCSignalingState.RTCSignalingStateHaveLocalOffer,
-      'rollback' => rtc.RTCSignalingState.RTCSignalingStateStable,
       _ => rtc.RTCSignalingState.RTCSignalingStateStable,
     };
-    if (description.type == 'rollback') rollbackCount++;
   }
 
   @override
@@ -4575,7 +4571,12 @@ final class _FakeLiveKitRoomAdapter implements VoiceLiveKitRoomAdapter {
   }
 
   @override
-  Future<void> cancelListener() => _finish('cancel-listener');
+  Future<void> cancelListener() async {
+    calls.add('cancel-listener');
+    if (failingStage == 'cancel-listener') {
+      throw StateError('cancel-listener failed');
+    }
+  }
 
   @override
   Future<void> disconnect() async {
@@ -4597,11 +4598,6 @@ final class _FakeLiveKitRoomAdapter implements VoiceLiveKitRoomAdapter {
     if (failingStage == 'dispose-room') {
       throw StateError('dispose-room failed');
     }
-  }
-
-  Future<void> _finish(String stage) async {
-    calls.add(stage);
-    if (failingStage == stage) throw StateError('$stage failed');
   }
 }
 

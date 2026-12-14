@@ -33,7 +33,6 @@ import 'topic_filter_controller.dart';
 import 'topic_filter_input.dart';
 import 'topic_filter_scope.dart';
 
-/// Global search with one editor shared by the navbar and its open surface.
 typedef _FieldLayout = ({
   double? openWidth,
   bool showsInlineConditions,
@@ -56,6 +55,7 @@ typedef _GlobalReads = ({
   bool browsingCategories,
 });
 
+/// Global search with one editor shared by the navbar and its open surface.
 class ForumSearch extends StatefulWidget {
   const ForumSearch({
     super.key,
@@ -535,7 +535,7 @@ class _ForumSearchState extends State<ForumSearch> {
       GlobalSearchCondition(filterId: 'order', value: [order]),
   ];
 
-  String get _query => (_open ? _global.query : _closedExpression.query);
+  String get _query => _open ? _global.query : _closedExpression.query;
 
   void _closeSearch() {
     if (widget._pageContent) {

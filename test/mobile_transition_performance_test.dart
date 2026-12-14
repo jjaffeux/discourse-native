@@ -18,7 +18,6 @@ import 'mobile_shell_test.dart' as fixture;
 import 'support/chat_shell.dart';
 
 /// Work counts, not frame-time estimates: layout logging changes execution cost.
-final transitionReports = <Map<String, Object?>>[];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -169,7 +168,6 @@ void main() {
               if (composer != null) 'composerFocused': composer.focus.hasFocus,
               ...probe.report(),
             };
-            transitionReports.add(report);
             debugPrint(
               'MOBILE_TRANSITION_PROFILE ${jsonEncode(report)}',
               wrapWidth: 4096,

@@ -120,7 +120,6 @@ final class AiConversationsSession extends FrameSafeNotifier {
         page: held.page,
       );
     }
-    if (!_owns(request)) return;
     _request = null;
     notifySafely();
   }

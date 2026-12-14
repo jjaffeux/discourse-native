@@ -111,7 +111,6 @@ export 'src/ui/components/d_reveal.dart';
 export 'src/ui/components/d_scroll_area.dart';
 export 'src/ui/components/d_scroll_behavior.dart';
 export 'src/ui/components/d_scroll_chrome.dart';
-// Baseline exports move into src/ui/components in their catalogue tasks.
 export 'src/ui/components/d_select.dart';
 export 'src/ui/components/d_separator.dart';
 export 'src/ui/components/d_sheet.dart';

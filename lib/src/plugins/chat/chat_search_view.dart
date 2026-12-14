@@ -273,7 +273,7 @@ class _ChatSearchViewState extends State<ChatSearchView> {
     final words = results.value.query;
     try {
       final channel = await chat.ensureChannel(siteUrl, hit.channel.id);
-      if (!mounted || !ownsActivation()) return;
+      if (!ownsActivation()) return;
       if (channel == null) throw StateError('Channel unavailable');
       if (hit.message.threadId case final threadId?) {
         shell.openThread(
@@ -512,7 +512,7 @@ class _ChatSearchResult extends StatelessWidget {
     final label = [
       '$author:',
       if (preview.isNotEmpty) preview,
-      if (threadTitle != null) context.l10n.inThread((threadTitle).toString()),
+      if (threadTitle != null) context.l10n.inThread(threadTitle),
     ].join(' ');
     return DItem(
       size: DItemSize.sm,

@@ -96,9 +96,9 @@ final class IncomingTopicsFilter {
 
   @override
   String toString() => appL10n.incomingTopicsFilterCategoryIdTagIds(
-    (countsBumps).toString(),
-    (categoryId).toString(),
-    (tagIds).toString(),
+    countsBumps.toString(),
+    categoryId.toString(),
+    tagIds.toString(),
   );
 }
 

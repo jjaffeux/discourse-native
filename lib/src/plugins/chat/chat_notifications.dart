@@ -79,9 +79,9 @@ ResolvedNotification? _decodeChatNotification(
       },
       actor: actor,
       phrase: switch (type) {
-        29 => appL10n.mentionedYouIn((channel).toString()),
-        30 => appL10n.sentAMessageIn((channel).toString()),
-        31 => appL10n.invitedYouTo((channel).toString()),
+        29 => appL10n.mentionedYouIn(channel),
+        30 => appL10n.sentAMessageIn(channel),
+        31 => appL10n.invitedYouTo(channel),
         33 => appL10n.quotedYourChatMessage,
         40 => appL10n.thereIsANewReplyInAThreadYouFollow,
         _ => appL10n.newChatNotification,

@@ -815,11 +815,7 @@ Future<void> _pumpButton(
         home: Scaffold(
           body: mobile
               ? TopicActionsButton(siteUrl: site, topic: topic)
-              : TopicStatusButton(
-                  siteUrl: site,
-                  topic: topic,
-                  topicFlags: shell.availableTopicFlagTypes(site, topic),
-                ),
+              : TopicStatusButton(siteUrl: site, topic: topic),
         ),
       ),
     ),

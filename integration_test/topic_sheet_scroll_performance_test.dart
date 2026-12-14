@@ -74,78 +74,73 @@ void main() {
       }
     }
 
-    {
-      await shell.forumSettings.setShared(
-        shell.forumSettings.shared.copyWith(),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(DSheetViewport), findsOneWidget);
-      expect(scroll.position.maxScrollExtent, greaterThan(4000));
-      scroll.jumpTo(600);
-      await sweep();
-      final frames = <ui.FrameTiming>[];
-      void collect(List<ui.FrameTiming> batch) => frames.addAll(batch);
-      final startUs = Timeline.now;
-      final elapsed = Stopwatch()..start();
-      binding.addTimingsCallback(collect);
-      late final int endUs;
-      try {
-        for (var repeat = 0; repeat < 3; repeat++) {
-          await sweep();
-        }
-        endUs = Timeline.now;
-        elapsed.stop();
-        await Future<void>.delayed(const Duration(seconds: 1));
-      } finally {
-        binding.removeTimingsCallback(collect);
+    await shell.forumSettings.setShared(shell.forumSettings.shared.copyWith());
+    await tester.pumpAndSettle();
+    expect(find.byType(DSheetViewport), findsOneWidget);
+    expect(scroll.position.maxScrollExtent, greaterThan(4000));
+    scroll.jumpTo(600);
+    await sweep();
+    final frames = <ui.FrameTiming>[];
+    void collect(List<ui.FrameTiming> batch) => frames.addAll(batch);
+    final startUs = Timeline.now;
+    final elapsed = Stopwatch()..start();
+    binding.addTimingsCallback(collect);
+    late final int endUs;
+    try {
+      for (var repeat = 0; repeat < 3; repeat++) {
+        await sweep();
       }
-      frames.removeWhere((f) {
-        final t = f.timestampInMicroseconds(ui.FramePhase.buildStart);
-        return t < startUs || t > endUs;
-      });
-      expect(elapsed.elapsed, lessThan(const Duration(seconds: 18)));
-      expect(frames.length, greaterThan(100));
-      Map<String, Object> summary(Duration Function(ui.FrameTiming) duration) {
-        final values =
-            frames.map((f) => duration(f).inMicroseconds / 1000).toList()
-              ..sort();
-        return {
-          'meanMs': values.reduce((a, b) => a + b) / values.length,
-          'p50Ms': values[(values.length * .5).floor()],
-          'p95Ms': values[(values.length * .95).floor()],
-          'p99Ms': values[(values.length * .99).floor()],
-          'over16ms': values.where((v) => v > 16.667).length,
-          'over8ms': values.where((v) => v > 8.333).length,
-        };
-      }
-
-      final report = {
-        'label': const String.fromEnvironment(
-          'PROFILE_LABEL',
-          defaultValue: 'current',
-        ),
-        'debug': kDebugMode,
-        'pixelRatio': tester.view.devicePixelRatio,
-        'refreshRate': tester.view.display.refreshRate,
-        'physicalSize': [
-          tester.view.physicalSize.width,
-          tester.view.physicalSize.height,
-        ],
-        'frames': frames.length,
-        'build': summary((f) => f.buildDuration),
-        'raster': summary((f) => f.rasterDuration),
+      endUs = Timeline.now;
+      elapsed.stop();
+      await Future<void>.delayed(const Duration(seconds: 1));
+    } finally {
+      binding.removeTimingsCallback(collect);
+    }
+    frames.removeWhere((f) {
+      final t = f.timestampInMicroseconds(ui.FramePhase.buildStart);
+      return t < startUs || t > endUs;
+    });
+    expect(elapsed.elapsed, lessThan(const Duration(seconds: 18)));
+    expect(frames.length, greaterThan(100));
+    Map<String, Object> summary(Duration Function(ui.FrameTiming) duration) {
+      final values =
+          frames.map((f) => duration(f).inMicroseconds / 1000).toList()..sort();
+      return {
+        'meanMs': values.reduce((a, b) => a + b) / values.length,
+        'p50Ms': values[(values.length * .5).floor()],
+        'p95Ms': values[(values.length * .95).floor()],
+        'p99Ms': values[(values.length * .99).floor()],
+        'over16ms': values.where((v) => v > 16.667).length,
+        'over8ms': values.where((v) => v > 8.333).length,
       };
-      debugPrint(
-        'TOPIC_SHEET_SCROLL_PROFILE ${jsonEncode(report)}',
-        wrapWidth: 2048,
-      );
-      binding.reportData ??= {};
-      binding.reportData!['flat'] = report;
-      expect(scroll.position.pixels, closeTo(600, 1));
-      expect(tester.takeException(), isNull);
-      if (const bool.fromEnvironment('CAPTURE_TOPIC_SHEET')) {
-        await binding.takeScreenshot('topic-sheet-flat');
-      }
+    }
+
+    final report = {
+      'label': const String.fromEnvironment(
+        'PROFILE_LABEL',
+        defaultValue: 'current',
+      ),
+      'debug': kDebugMode,
+      'pixelRatio': tester.view.devicePixelRatio,
+      'refreshRate': tester.view.display.refreshRate,
+      'physicalSize': [
+        tester.view.physicalSize.width,
+        tester.view.physicalSize.height,
+      ],
+      'frames': frames.length,
+      'build': summary((f) => f.buildDuration),
+      'raster': summary((f) => f.rasterDuration),
+    };
+    debugPrint(
+      'TOPIC_SHEET_SCROLL_PROFILE ${jsonEncode(report)}',
+      wrapWidth: 2048,
+    );
+    binding.reportData ??= {};
+    binding.reportData!['flat'] = report;
+    expect(scroll.position.pixels, closeTo(600, 1));
+    expect(tester.takeException(), isNull);
+    if (const bool.fromEnvironment('CAPTURE_TOPIC_SHEET')) {
+      await binding.takeScreenshot('topic-sheet-flat');
     }
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

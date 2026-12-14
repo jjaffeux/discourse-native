@@ -47,14 +47,13 @@ enum DDatePickerFooterStyle { named, dayNumber }
 /// A typed shadcn Date Picker composition built from Button, Popover and the
 /// kalender-backed Calendar.
 ///
-/// The unnamed constructor owns its value from [initialValue]. Use
+/// The unnamed constructor owns its value, which starts empty. Use
 /// [DDatePicker.controlled] when the parent owns [value]. Calendar and Popover
 /// keep their own public controllers; a borrowed trigger [focusNode] is never
 /// disposed. The selected value is a civil [DCalendarDate], not an instant.
 class DDatePicker extends StatefulWidget {
   const DDatePicker({
     super.key,
-
     this.onChanged,
     this.label,
     this.description,
@@ -67,7 +66,6 @@ class DDatePicker extends StatefulWidget {
     this.showChevron = true,
     this.footerStyle,
     this.closeBehavior = DDatePickerCloseBehavior.never,
-
     this.popoverController,
     this.calendarController,
     this.focusNode,
@@ -101,7 +99,6 @@ class DDatePicker extends StatefulWidget {
     this.showChevron = true,
     this.footerStyle,
     this.closeBehavior = DDatePickerCloseBehavior.never,
-
     this.popoverController,
     this.calendarController,
     this.focusNode,
@@ -215,8 +212,6 @@ class _DDatePickerState extends State<DDatePicker> {
     final picker = DPopover(
       controller: _popover,
       open: widget.enabled ? null : false,
-      defaultOpen: false,
-      onOpenChange: null,
       sheetOnMobile: header != null,
       mobileSheetVariant: DSheetVariant.adaptiveMenu,
       mobileSheetSizeToContent: false,
@@ -801,13 +796,9 @@ class DDatePickerInput extends StatefulWidget {
     this.initialValue,
     this.onChanged,
     this.controller,
-
     this.label,
-
     this.width = 288,
-
     this.dateCodec = const DIntlDateTextCodec(),
-
     this.startMonth,
     this.endMonth,
     this.disabled,
@@ -820,13 +811,9 @@ class DDatePickerInput extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.controller,
-
     this.label,
-
     this.width = 288,
-
     this.dateCodec = const DIntlDateTextCodec(),
-
     this.startMonth,
     this.endMonth,
     this.disabled,
@@ -863,9 +850,9 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
   bool _invalidText = false;
 
   TextEditingController get _text => widget.controller ?? _ownedController!;
-  FocusNode get _focus => (_ownedFocus!);
-  DPopoverController get _popover => (_ownedPopover!);
-  DCalendarController get _calendar => (_ownedCalendar!);
+  FocusNode get _focus => _ownedFocus!;
+  DPopoverController get _popover => _ownedPopover!;
+  DCalendarController get _calendar => _ownedCalendar!;
   DCalendarDate? get _effectiveValue =>
       widget._controlled ? widget.value : _value;
 
@@ -874,13 +861,9 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
     super.initState();
     _value = widget.initialValue;
     if (widget.controller == null) _ownedController = TextEditingController();
-    {
-      _ownedFocus = FocusNode(debugLabel: 'DDatePickerInput editor');
-    }
+    _ownedFocus = FocusNode(debugLabel: 'DDatePickerInput editor');
     _ownedPopover = DPopoverController();
-    {
-      _ownedCalendar = DCalendarController();
-    }
+    _ownedCalendar = DCalendarController();
   }
 
   @override
@@ -930,13 +913,13 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
   }
 
   void _syncText(DCalendarDate value) {
-    final locale = (Localizations.localeOf(context));
+    final locale = Localizations.localeOf(context);
     _replaceText(widget.dateCodec.format(value.dateTimeUtc, locale));
   }
 
   DCalendarDate? _parse(String raw) {
-    final locale = (Localizations.localeOf(context));
-    final parsed = (widget.dateCodec.tryParse(raw, locale));
+    final locale = Localizations.localeOf(context);
+    final parsed = widget.dateCodec.tryParse(raw, locale);
     return parsed == null ? null : DCalendarDate.fromDateTime(parsed);
   }
 
@@ -994,14 +977,11 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
   @override
   Widget build(BuildContext context) {
     final value = _effectiveValue;
-    final locale = (Localizations.localeOf(context));
+    final locale = Localizations.localeOf(context);
     final geometry = _calendarGeometry(context);
-    final invalid = (_invalidText);
+    final invalid = _invalidText;
     final picker = DPopover(
       controller: _popover,
-      open: null,
-      defaultOpen: false,
-      onOpenChange: null,
       content: DPopoverContent(
         width: geometry.popoverWidth,
         padding: EdgeInsets.zero,
@@ -1032,7 +1012,6 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
           onKeyEvent: _key,
           child: DInputGroup(
             invalid: invalid,
-            enabled: true,
             semanticLabel: widget.label,
             children: [
               DInputGroupInput(
@@ -1069,24 +1048,14 @@ class _DDatePickerInputState extends State<DDatePickerInput> {
     if (widget.label == null) {
       return SizedBox(width: widget.width, child: picker);
     }
-    final errors = <String?>[
-      null,
-      if (_invalidText) context.l10n.enterAValidDate,
-    ];
+    final errors = <String?>[if (_invalidText) context.l10n.enterAValidDate];
     return SizedBox(
       width: widget.width,
       child: DField(
-        enabled: true,
         invalid: invalid,
         children: [
           DFieldLabel(focusNode: _focus, child: Text(widget.label!)),
-          DFieldControl(
-            label: widget.label!,
-            description: null,
-            errors: errors,
-            child: picker,
-          ),
-
+          DFieldControl(label: widget.label!, errors: errors, child: picker),
           if (invalid) DFieldError(errors: errors),
         ],
       ),
@@ -1111,7 +1080,6 @@ class DTimeInput extends StatefulWidget {
     this.onChanged,
     this.onValidityChanged,
     this.label,
-
     this.includeSeconds = true,
     this.mobilePicker = false,
     this.width = 112,
@@ -1151,7 +1119,7 @@ class _DTimeInputState extends State<DTimeInput> {
   }
 
   Future<void> _pickTime() async {
-    if ((_picking)) return;
+    if (_picking) return;
     _picking = true;
     final initial = DTimeValue.tryParse(_controller.text);
     var draft = Duration(
@@ -1213,7 +1181,7 @@ class _DTimeInputState extends State<DTimeInput> {
           ],
         ),
       );
-      if ((!mounted) || picked == null) return;
+      if (!mounted || picked == null) return;
       final value = DTimeValue(
         hour: picked.inHours,
         minute: picked.inMinutes % 60,
@@ -1270,7 +1238,7 @@ class _DTimeInputState extends State<DTimeInput> {
   double minimumWidth = 0,
 }) {
   final scaledText = MediaQuery.textScalerOf(context).scale(14);
-  final cell = [28.0, scaledText + 12].reduce(math.max);
+  final cell = math.max(28.0, scaledText + 12);
   final available = math.max(1.0, MediaQuery.sizeOf(context).width - 10);
   final preferred = math.min(minimumWidth, available);
   final monthWidth = math.max(preferred, 16 + 7 * cell);
@@ -1332,7 +1300,6 @@ abstract interface class DDateTextCodec {
 class DIntlDateTextCodec implements DDateTextCodec {
   const DIntlDateTextCodec({
     this.formatPattern = 'MMMM dd, y',
-
     this.useLocaleDateOrder = true,
   });
 
@@ -1363,7 +1330,6 @@ class DIntlDateTextCodec implements DDateTextCodec {
       DateFormat(formatPattern, localeName),
       DateFormat.yMd(localeName),
       DateFormat('MMM dd, y', localeName),
-      for (final pattern in const <String>[]) DateFormat(pattern, localeName),
     ];
     for (final format in formats) {
       try {

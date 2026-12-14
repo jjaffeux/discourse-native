@@ -66,7 +66,6 @@ class DRadioGroup<T> extends FormField<T> {
     required this.child,
     this.label,
     this.navigation,
-
     super.enabled = true,
   }) : groupValue = null,
        _controlled = false,
@@ -80,7 +79,6 @@ class DRadioGroup<T> extends FormField<T> {
     super.initialValue,
     this.label,
     this.navigation,
-
     super.enabled = true,
   }) : _controlled = true,
        super(builder: (state) => (state as _DRadioGroupState<T>)._build());
@@ -223,12 +221,8 @@ class _DRadioGroupState<T> extends FormFieldState<T> {
 
   void _select(T? next, {bool navigating = false}) {
     final target = next ?? _selection;
-    final item = _items.values
-        .where((item) => item.value == target)
-        .firstOrNull;
     final navigation = widget.navigation;
     if (!_enabled ||
-        (item?.readOnly ?? false) ||
         (navigation != null &&
             (!navigation.values.contains(target) ||
                 navigation.disabledValues.contains(target)))) {
@@ -359,7 +353,7 @@ class _DRadioGroupState<T> extends FormFieldState<T> {
       onItemFocused: widget.navigation == null ? null : _itemFocused,
       onItemsChanged: widget.navigation == null ? null : _itemsChanged,
       enabled: enabled,
-      invalid: (hasError),
+      invalid: hasError,
       errorText: errorText,
       child: RadioGroup<T>(
         groupValue: selection,
@@ -418,7 +412,6 @@ class _RadioScope<T> extends InheritedWidget {
     required this.enabled,
     required this.invalid,
     required this.errorText,
-
     required this.items,
     required this.onItemFocused,
     required this.onItemsChanged,
@@ -444,9 +437,9 @@ class _RadioScope<T> extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_RadioScope<T> oldWidget) =>
-      ((enabled != oldWidget.enabled ||
+      (enabled != oldWidget.enabled ||
           invalid != oldWidget.invalid ||
-          errorText != oldWidget.errorText)) ||
+          errorText != oldWidget.errorText) ||
       items != oldWidget.items;
 }
 
@@ -454,8 +447,9 @@ class _RadioScope<T> extends InheritedWidget {
 ///
 /// The entire label row activates the radio and has one focus/semantics owner.
 /// Keep independent links outside [label] and [description]. A bare item needs
-/// [semanticLabel]. Borrowed [focusNode] is never disposed by this widget.
-/// A bare item's hit area is its 16px circle. An associated label or Field row
+/// [semanticLabel].
+/// A bare item draws a 16px circle, and [DTouchTarget] widens its press area
+/// on touch platforms. An associated label or Field row
 /// activates the complete visible choice. Like the reference, the pointer cursor
 /// stays the default arrow, Space is the only activation key and Enter is
 /// inert; label slots activate through [ActivateIntent] rather than a key.
@@ -468,7 +462,6 @@ class DRadioGroupItem<T> extends StatefulWidget {
     this.trailing,
     this.semanticLabel,
     this.enabled = true,
-
     this.card = false,
     this.toggleable = false,
   }) : assert(label != null || semanticLabel != null);
@@ -503,7 +496,7 @@ class _DRadioGroupItemState<T> extends State<DRadioGroupItem<T>>
   }
 
   void _attach() {
-    _focus = (FocusNode());
+    _focus = FocusNode();
     _focus.addListener(_focusChanged);
   }
 
@@ -559,7 +552,7 @@ class _DRadioGroupItemState<T> extends State<DRadioGroupItem<T>>
       'DRadioGroupItem requires a DRadioGroup of the same type.',
     );
     final enabled = widget.enabled && (scope?.enabled ?? true);
-    final invalid = ((scope?.invalid ?? false));
+    final invalid = scope?.invalid ?? false;
     final tokens = DTokens.of(context);
     final checked = registry?.groupValue == widget.value;
     final focused =
@@ -632,7 +625,7 @@ class _DRadioGroupItemState<T> extends State<DRadioGroupItem<T>>
                     ? 1.375
                     : 1,
                 color: invalid ? tokens.destructive : null,
-              ).merge(null),
+              ),
               child: widget.label!,
             ),
             if (widget.description != null) ...[
@@ -653,7 +646,7 @@ class _DRadioGroupItemState<T> extends State<DRadioGroupItem<T>>
       final radio = widget.description != null || widget.card
           ? Padding(padding: const EdgeInsets.only(top: 1), child: indicator)
           : indicator;
-      final gap = ((widget.description != null || widget.card ? 8.0 : 12.0));
+      final gap = widget.description != null || widget.card ? 8.0 : 12.0;
       content = Row(
         crossAxisAlignment: widget.description != null || widget.card
             ? CrossAxisAlignment.start
@@ -673,7 +666,7 @@ class _DRadioGroupItemState<T> extends State<DRadioGroupItem<T>>
       // Hovering a card that a click would select previews the selected
       // treatment at half strength, so the target reads as a choice rather
       // than a surface; the selected card keeps its own tint.
-      final previewing = (enabled) && !checked && _hovered;
+      final previewing = enabled && !checked && _hovered;
       content = Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(

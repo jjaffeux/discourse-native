@@ -19,7 +19,6 @@ class DContentDrag<T extends Object> extends StatelessWidget {
     required this.data,
     required this.feedback,
     required this.child,
-
     this.onDragStarted,
     this.onDragEnd,
   });
@@ -188,9 +187,7 @@ class _DDragHandleState<T extends Object> extends State<DDragHandle<T>> {
     final button = DButton.iconOnly(
       tooltip: widget.label,
       density: widget.density,
-      semanticLabel: context.l10n.dragToMoveOrActivateForActions(
-        widget.label.toString(),
-      ),
+      semanticLabel: context.l10n.dragToMoveOrActivateForActions(widget.label),
       variant: DButtonVariant.ghost,
       // The source highlight owns the shared backdrop, including on hover.
       backgroundColor: Colors.transparent,

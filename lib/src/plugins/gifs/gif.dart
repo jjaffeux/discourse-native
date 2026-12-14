@@ -120,10 +120,10 @@ final class GifSearchPage {
   }) {
     final next = jsonText(json['next']);
     return GifSearchPage(
-      results: List.unmodifiable([
+      results: [
         for (final value in jsonArray(json['results']).take(maximumPageSize))
           ?GifResult.fromJson(value, fileDetail: fileDetail),
-      ]),
+      ],
       nextPosition: next,
     );
   }
@@ -132,7 +132,7 @@ final class GifSearchPage {
 
   final String? nextPosition;
 
-  bool get hasMore => nextPosition?.trim().isNotEmpty == true;
+  bool get hasMore => nextPosition != null;
 
   @override
   bool operator ==(Object other) =>

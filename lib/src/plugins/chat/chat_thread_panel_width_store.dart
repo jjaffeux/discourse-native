@@ -45,7 +45,7 @@ final class ChatThreadPanelWidthStore {
       try {
         final width = await _persistence.readWidth();
         return width != null && width.isFinite && width > 0 ? width : null;
-      } catch (error) {
+      } catch (_) {
         return null;
       }
     },

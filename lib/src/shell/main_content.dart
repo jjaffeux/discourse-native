@@ -1373,9 +1373,7 @@ class _ContentHeader extends StatelessWidget {
                                 size: DButtonSize.large,
                                 variant: DButtonVariant.ghost,
                                 semanticLabel: context.l10n
-                                    .openDetailsMaincontent(
-                                      route.title.toString(),
-                                    ),
+                                    .openDetailsMaincontent(route.title),
                                 icon: contentHeaderLeading == null
                                     ? DIcon(route.icon)
                                     : KeyedSubtree(
@@ -1391,18 +1389,9 @@ class _ContentHeader extends StatelessWidget {
                           ],
                         )
                       : Semantics(
-                          button: contentHeaderTitleAction != null,
-                          label: contentHeaderTitleAction == null
-                              ? null
-                              : context.l10n.openDetailsMaincontent(
-                                  route.title.toString(),
-                                ),
+                          button: false,
                           child: DItem(
                             size: DItemSize.artwork,
-                            key: contentHeaderTitleAction == null
-                                ? null
-                                : const ValueKey('content-header-title-action'),
-                            onPressed: contentHeaderTitleAction,
                             children: [
                               Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1542,9 +1531,7 @@ class _TopicListHeadingTitle extends StatelessWidget {
         builder: (context, mode, _) => title(
           mode == null
               ? pageTitle
-              : context.l10n.topicsMaincontent(
-                  (TopicFeedMenu.label(mode)).toString(),
-                ),
+              : context.l10n.topicsMaincontent(TopicFeedMenu.label(mode)),
         ),
       );
     }
@@ -1646,9 +1633,7 @@ class _CategoryHeaderIdentity extends StatelessWidget {
                 link: true,
                 onPressed: () =>
                     controller.openCategory(parent, siteUrl: siteUrl),
-                semanticLabel: context.l10n.parentCategory(
-                  parent.name.toString(),
-                ),
+                semanticLabel: context.l10n.parentCategory(parent.name),
                 children: [
                   ExcludeSemantics(
                     child: Row(
@@ -1738,7 +1723,7 @@ class _CategoryHeaderTitle extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: context.l10n.openDetailsMaincontent(route.title.toString()),
+      label: context.l10n.openDetailsMaincontent(route.title),
       child: DItem(
         size: DItemSize.sm,
         key: const ValueKey('content-header-title-action'),
@@ -1769,7 +1754,7 @@ class _GroupsDirectoryCount extends StatelessWidget {
           key: const ValueKey('groups-header-count'),
           count == 1
               ? context.l10n.message1Group
-              : context.l10n.groupsMaincontent((count).toString()),
+              : context.l10n.groupsMaincontent(count.toString()),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(

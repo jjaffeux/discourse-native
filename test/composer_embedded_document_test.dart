@@ -208,8 +208,7 @@ void main() {
 class BoxPolicy implements ComposerSyntaxPolicy {
   const BoxPolicy();
   @override
-  ComposerSyntaxKind get kind => kindValue;
-  static const kindValue = boxKind;
+  ComposerSyntaxKind get kind => boxKind;
   @override
   Object? get projectionState => null;
   @override

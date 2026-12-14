@@ -567,8 +567,8 @@ Map<String, dynamic> _result(String title) => {
 class _SearchClient extends http.BaseClient {
   final requests = <_SearchRequest>[];
 
-  /// Poster-stack reads that follow a page of post hits; answered with no
-  /// rows so the search page stands as the server returned it.
+  /// Topic-row reads (`/filter.json`, `/t/`) that a search must not send;
+  /// answered empty and recorded so tests can assert that none were sent.
   final rowLookups = <Uri>[];
 
   @override

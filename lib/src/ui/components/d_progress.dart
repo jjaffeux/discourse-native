@@ -6,7 +6,7 @@ import '../../theme/discourse_typography.dart';
 import '../../theme/tokens.dart';
 import 'd_label.dart';
 
-/// Read-only progress. Values use [min]..[max] (0..100 by default); null or
+/// Read-only progress. Values use 0..[max] (100 by default); null or
 /// non-finite values represent unknown progress. Finite values are clamped.
 /// The caller owns asynchronous work and can use ValueListenableBuilder for
 /// controller composition. This is not an editable field or a keyboard stop.
@@ -18,11 +18,8 @@ class DProgress extends StatelessWidget {
   const DProgress({
     super.key,
     this.value,
-
     this.max = 100,
-
     this.track = const DProgressTrack(),
-
     this.semanticsLabel,
   }) : assert(max > 0 && max < double.infinity);
 
@@ -47,10 +44,10 @@ class DProgress extends StatelessWidget {
             ? SemanticsRole.loadingSpinner
             : SemanticsRole.progressBar,
         label: semanticsLabel,
-        value: fraction == null ? null : ('${(fraction * 100).round()}'),
+        value: fraction == null ? null : '${(fraction * 100).round()}',
         minValue: fraction == null ? null : '0',
         maxValue: fraction == null ? null : '100',
-        child: (((track))),
+        child: track,
       ),
     );
   }
@@ -93,7 +90,7 @@ class _ProgressScope extends InheritedWidget {
 }
 
 /// Rounded muted track. Thin application loading strips can override [height].
-/// Give progress finite horizontal constraints (or an explicit [width]).
+/// Give progress finite horizontal constraints.
 class DProgressTrack extends StatelessWidget {
   const DProgressTrack({super.key, this.height = 4})
     : assert(height >= 0 && height < double.infinity);
@@ -102,11 +99,10 @@ class DProgressTrack extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
-    width: null,
     child: ClipRRect(
       borderRadius: BorderRadius.circular(height / 2),
       child: ColoredBox(
-        color: (DTokens.of(context).muted),
+        color: DTokens.of(context).muted,
         child: const DProgressIndicator(),
       ),
     ),
@@ -153,7 +149,7 @@ class _DProgressIndicatorState extends State<DProgressIndicator>
   Widget build(BuildContext context) {
     final fraction = _ProgressScope.of(context).fraction;
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final fill = ColoredBox(color: (DTokens.of(context).primary));
+    final fill = ColoredBox(color: DTokens.of(context).primary);
     if (fraction == null) {
       return AnimatedBuilder(
         animation: _animation,

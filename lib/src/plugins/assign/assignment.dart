@@ -421,7 +421,6 @@ Assignment? _parseDirectAssignment(
 }
 
 AssignmentAssignee? _parseUnknownAssignee(Object? value, String siteUrl) {
-  if (value is! Map<String, dynamic>) return null;
   return _parseUser(value, siteUrl) ?? _parseGroup(value);
 }
 

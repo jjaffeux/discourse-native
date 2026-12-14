@@ -789,12 +789,12 @@ void main() {
       tester,
     ) async {
       // Every keystroke rebuilds the composer's span tree, and each quote in it
-      // is a `WidgetSpan` whose child comes with it. The controller used to mint
-      // a fresh `GlobalKey` per quote on every text change, so that child was not
-      // rebuilt but *recreated* — new element, new render objects, and every
-      // memo below them thrown away, including the scan of the quoted text. A
-      // reply is mostly quotation often enough for that to be the largest thing
-      // on the typing path.
+      // is a `WidgetSpan` whose child comes with it. A fresh `GlobalKey` per
+      // quote on every text change would not rebuild that child but *recreate*
+      // it — new element, new render objects, and every memo below them thrown
+      // away, including the scan of the quoted text. A reply is mostly
+      // quotation often enough for that to be the largest thing on the typing
+      // path.
       //
       // Typing under a quote does not move it, so nothing about it has changed.
       final composer = ComposerController(_target);

@@ -120,18 +120,14 @@ class DTooltip extends RawTooltip {
     required super.child,
     this.content,
     this.shortcut,
-
     this.excludeFromSemantics = false,
     this.labelTrigger = false,
     this.side = DTooltipSide.top,
     this.align = DTooltipAlign.center,
-
     this.disabled = false,
     this.focusable = false,
-
     Duration? hoverDelay,
     Duration? dismissDelay,
-
     super.triggerMode = TooltipTriggerMode.longPress,
     super.enableFeedback = true,
   }) : _hoverDelay = hoverDelay,
@@ -141,7 +137,6 @@ class DTooltip extends RawTooltip {
          tooltipBuilder: _buildContent,
          hoverDelay: hoverDelay ?? DTooltipMetrics.hoverDelay,
          dismissDelay: dismissDelay ?? Duration.zero,
-         ignorePointer: false,
          animationStyle: const AnimationStyle(
            duration: Duration(milliseconds: 150),
            reverseDuration: Duration(milliseconds: 150),
@@ -425,7 +420,7 @@ class DTooltipState extends State<DTooltip>
     if (status == AnimationStatus.dismissed) {
       _stopScrollTracking();
       _hidePortal();
-    } else if (status == AnimationStatus.completed) {}
+    }
   }
 
   void _enter(PointerEnterEvent event) {
@@ -658,23 +653,20 @@ class DTooltipState extends State<DTooltip>
                 .12,
               )!,
               radius: DTokens.of(context).radius * 0.8,
-              child: IgnorePointer(
-                ignoring: false,
-                child: MouseRegion(
-                  onEnter: (_) {
-                    _popupHovered = true;
-                    _pointerEngaged = true;
-                    _hideTimer?.cancel();
-                  },
-                  onExit: (event) {
-                    _popupHovered = false;
-                    _pointer = event.position;
-                    _scheduleHide();
-                  },
-                  child: SingleChildScrollView(
-                    key: _surfaceKey,
-                    child: widget.tooltipBuilder(overlayContext, _curve),
-                  ),
+              child: MouseRegion(
+                onEnter: (_) {
+                  _popupHovered = true;
+                  _pointerEngaged = true;
+                  _hideTimer?.cancel();
+                },
+                onExit: (event) {
+                  _popupHovered = false;
+                  _pointer = event.position;
+                  _scheduleHide();
+                },
+                child: SingleChildScrollView(
+                  key: _surfaceKey,
+                  child: widget.tooltipBuilder(overlayContext, _curve),
                 ),
               ),
             ),
@@ -712,7 +704,6 @@ class DTooltipState extends State<DTooltip>
         ),
         textDirection: Directionality.maybeOf(context),
         child: Focus(
-          focusNode: null,
           includeSemantics: widget.focusable,
           canRequestFocus: widget.focusable,
           skipTraversal: !widget.focusable,
@@ -785,7 +776,7 @@ class _TooltipContent extends StatelessWidget {
             padding: EdgeInsetsDirectional.fromSTEB(
               12,
               6,
-              showKeycaps && ((tooltip.shortcut != null)) ? 6 : 12,
+              showKeycaps && (tooltip.shortcut != null) ? 6 : 12,
               6,
             ),
             child: Wrap(
@@ -1013,28 +1004,21 @@ class _RenderTooltip extends RenderShiftedBox {
         final body = (offset + origin) & child!.size;
         var outline = Path()
           ..addRRect(RRect.fromRectAndRadius(body, Radius.circular(c.radius)));
-        {
-          final arrow = Path()
-            ..addRRect(
-              RRect.fromRectAndRadius(
-                const Rect.fromLTWH(-5, -5, 10, 10),
-                const Radius.circular(2),
-              ),
-            );
-          final transform = Matrix4.identity()
-            ..translateByDouble(
-              body.left + _arrow.dx,
-              body.top + _arrow.dy,
-              0,
-              1,
-            )
-            ..rotateZ(math.pi / 4);
-          outline = Path.combine(
-            PathOperation.union,
-            outline,
-            arrow.transform(transform.storage),
+        final arrow = Path()
+          ..addRRect(
+            RRect.fromRectAndRadius(
+              const Rect.fromLTWH(-5, -5, 10, 10),
+              const Radius.circular(2),
+            ),
           );
-        }
+        final transform = Matrix4.identity()
+          ..translateByDouble(body.left + _arrow.dx, body.top + _arrow.dy, 0, 1)
+          ..rotateZ(math.pi / 4);
+        outline = Path.combine(
+          PathOperation.union,
+          outline,
+          arrow.transform(transform.storage),
+        );
         canvas.drawPath(outline, Paint()..color = c.color);
         canvas.drawPath(
           outline,
@@ -1054,11 +1038,11 @@ class _RenderTooltip extends RenderShiftedBox {
 /// A tooltip's trigger: the region whose hover shows the hint, the press
 /// that withdraws or starts it, and the focus ring of a focusable trigger.
 ///
-/// Each of these used to be its own render object, and every attached render
-/// object keeps a semantics configuration whether or not semantics is on, so
-/// a row of tooltips paid for three per trigger. Hit testing is unchanged:
-/// presses reach every trigger under the pointer, as a translucent listener
-/// would, while hover belongs to the innermost one.
+/// One render object holds all three: every attached render object keeps a
+/// semantics configuration whether or not semantics is on, so a row of
+/// tooltips would otherwise pay for three per trigger. Presses reach every
+/// trigger under the pointer, as a translucent listener would, while hover
+/// belongs to the innermost one.
 class _TooltipTrigger extends MouseRegion {
   const _TooltipTrigger({
     super.onEnter,

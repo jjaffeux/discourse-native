@@ -48,15 +48,15 @@ class DFieldSet extends StatelessWidget {
                   legendChild.data ??
                   legendChild.textSpan?.toPlainText()
             : null);
-    final active = ((inherited?.enabled ?? true));
+    final active = inherited?.enabled ?? true;
     final gap =
-        ((children.any(
+        children.any(
           (child) =>
               child is DFieldGroup &&
               child.variant == DFieldGroupVariant.choice,
         )
         ? 12.0
-        : 16.0));
+        : 16.0;
     return _FieldScope(
       enabled: active,
       invalid: false,
@@ -89,7 +89,7 @@ class DFieldLegend extends StatelessWidget {
         context,
         size: DiscourseTypography.base,
         weight: FontWeight.w500,
-        height: (1.5),
+        height: 1.5,
       ),
       child: child,
     ),
@@ -295,16 +295,16 @@ class DFieldControl extends StatelessWidget {
 /// It adds no tab stop. The caller owns and disposes [focusNode].
 ///
 /// The choice constructor wraps a DField in the outlined reference surface.
-/// Pass selection and enabled state from the control owner. Its descendant
-/// control remains the keyboard/semantics owner; onPressed activates the card's
-/// otherwise empty area. Do not place unrelated interactive links in a card.
+/// Pass selection from the control owner; enabled state comes from the
+/// enclosing DField or DFieldSet. Its descendant control remains the
+/// keyboard/semantics owner; onPressed activates the card's otherwise empty
+/// area. Do not place unrelated interactive links in a card.
 class DFieldLabel extends StatefulWidget {
   const DFieldLabel({
     super.key,
     required this.child,
     this.focusNode,
     this.onPressed,
-
     this.excludeSemantics = false,
   }) : choice = false,
        selected = false;
@@ -314,7 +314,6 @@ class DFieldLabel extends StatefulWidget {
     required this.selected,
     required this.onPressed,
     this.focusNode,
-
     this.excludeSemantics = false,
   }) : choice = true;
   final Widget child;
@@ -353,7 +352,7 @@ class _DFieldLabelState extends State<DFieldLabel> {
   @override
   Widget build(BuildContext context) {
     final scope = _FieldScope.maybeOf(context);
-    final enabled = ((scope?.enabled ?? true));
+    final enabled = scope?.enabled ?? true;
     final tokens = DTokens.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final focusVisible =
@@ -367,7 +366,7 @@ class _DFieldLabelState extends State<DFieldLabel> {
       style: TextStyle(
         height: 1.375,
         color: scope?.invalid == true ? tokens.destructive : tokens.foreground,
-      ).merge(null),
+      ),
       child: ExcludeSemantics(
         excluding: widget.excludeSemantics,
         child: widget.child,
@@ -452,19 +451,16 @@ class DFieldTitle extends StatelessWidget {
     final scope = _FieldScope.maybeOf(context);
     return Opacity(
       opacity: scope?.enabled == false ? 0.5 : 1,
-      child: ExcludeSemantics(
-        excluding: false,
-        child: DefaultTextStyle(
-          style: _textStyle(
-            context,
-            weight: FontWeight.w500,
-            height: 20 / 14,
-            color: scope?.invalid == true
-                ? DTokens.of(context).destructive
-                : null,
-          ),
-          child: child,
+      child: DefaultTextStyle(
+        style: _textStyle(
+          context,
+          weight: FontWeight.w500,
+          height: 20 / 14,
+          color: scope?.invalid == true
+              ? DTokens.of(context).destructive
+              : null,
         ),
+        child: child,
       ),
     );
   }
@@ -484,8 +480,8 @@ class DFieldDescription extends StatelessWidget {
   );
 }
 
-/// Decorative line with optional readable content. FieldGroup accounts for the
-/// source's -8px vertical margins. Text grows beyond 20px when necessary.
+/// A decorative line centered in a 20px-tall box. FieldGroup accounts for the
+/// source's -8px vertical margins.
 class DFieldSeparator extends StatelessWidget {
   const DFieldSeparator({super.key});
 
@@ -588,7 +584,7 @@ double _gap(List<Widget> children, int index, double spacing) {
   var gap = spacing;
   if (previous is DFieldLegend) gap += 6;
   if (current is DFieldDescription) {
-    if ((previous is DFieldLegend)) {
+    if (previous is DFieldLegend) {
       gap -= 6;
     } else if (index == children.length - 2) {
       gap -= 4;

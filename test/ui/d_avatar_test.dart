@@ -39,10 +39,9 @@ Future<void> _pump(
   Widget child, {
   TextDirection direction = TextDirection.ltr,
   double scale = 1,
-  ThemeData? theme,
 }) => tester.pumpWidget(
   MaterialApp(
-    theme: theme ?? AppTheme.light,
+    theme: AppTheme.light,
     home: Scaffold(
       body: MediaQuery(
         data: MediaQueryData(textScaler: TextScaler.linear(scale)),

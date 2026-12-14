@@ -74,7 +74,7 @@ void main() {
           .length,
       3,
     );
-    expect((selected[controller] ?? 0), 0);
+    expect(selected[controller] ?? 0, 0);
     expect(controller.canScrollPrevious, isFalse);
     expect(controller.canScrollNext, isTrue);
     expect(
@@ -86,12 +86,12 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('d-carousel-next')));
     await tester.pumpAndSettle();
-    expect((selected[controller] ?? 0), 1);
+    expect(selected[controller] ?? 0, 1);
     expect(changes, [1]);
 
     await controller.select(2, animated: false);
     await tester.pump();
-    expect((selected[controller] ?? 0), 2);
+    expect(selected[controller] ?? 0, 2);
     expect(controller.canScrollNext, isFalse);
   });
 
@@ -154,7 +154,7 @@ void main() {
       const Offset(-260, 0),
     );
     await tester.pumpAndSettle();
-    expect((selected[controller] ?? 0), 1);
+    expect(selected[controller] ?? 0, 1);
 
     final mouse = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('d-carousel-viewport'))),
@@ -163,7 +163,7 @@ void main() {
     await mouse.moveBy(const Offset(-260, 0));
     await mouse.up();
     await tester.pumpAndSettle();
-    expect((selected[controller] ?? 0), 2);
+    expect(selected[controller] ?? 0, 2);
     semantics.dispose();
   });
 
@@ -224,13 +224,13 @@ void main() {
     final previous = controller.previous();
     await tester.pumpAndSettle();
     await previous;
-    expect((selected[controller] ?? 0), 2);
+    expect(selected[controller] ?? 0, 2);
     expect(physicalPage(), initialPage - 1);
 
     final next = controller.next();
     await tester.pumpAndSettle();
     await next;
-    expect((selected[controller] ?? 0), 0);
+    expect(selected[controller] ?? 0, 0);
     expect(physicalPage(), initialPage);
 
     await tester.drag(
@@ -238,7 +238,7 @@ void main() {
       const Offset(260, 0),
     );
     await tester.pumpAndSettle();
-    expect((selected[controller] ?? 0), 2);
+    expect(selected[controller] ?? 0, 2);
     expect(physicalPage(), initialPage - 1);
 
     await tester.drag(
@@ -246,7 +246,7 @@ void main() {
       const Offset(-260, 0),
     );
     await tester.pumpAndSettle();
-    expect((selected[controller] ?? 0), 0);
+    expect(selected[controller] ?? 0, 0);
     expect(physicalPage(), initialPage);
   });
 
@@ -273,7 +273,7 @@ void main() {
     expect(find.text('Slide 2').hitTestable(), findsOneWidget);
     update(() => width = 440);
     await tester.pump();
-    expect((selected[controller] ?? 0), 1);
+    expect(selected[controller] ?? 0, 1);
     expect(find.text('Slide 2').hitTestable(), findsOneWidget);
     expect(find.text('Slide 1').hitTestable(), findsNothing);
     expect(find.text('Slide 3').hitTestable(), findsNothing);

@@ -91,7 +91,6 @@ class AssignmentController extends FrameSafeNotifier
     AssignmentStatusOptionsReader? statusOptionsReader,
     this.siteState,
     required AssignmentTopicReloader reloadTopic,
-
     AssignmentFallbackInvalidator? invalidateLegacyFallback,
   }) : assert(canAssign != null || permissionSnapshot != null),
        _requests = requests,
@@ -477,11 +476,11 @@ class AssignmentController extends FrameSafeNotifier
 
   Future<PluginRequestCredentials> _session(
     String siteUrl, {
-    PluginSiteLease? lease,
+    required PluginSiteLease lease,
   }) async {
     try {
       final credentials = await _requests.credentialsFor(siteUrl);
-      if (lease != null && !_isCurrent(lease)) {
+      if (!_isCurrent(lease)) {
         throw const WriteException(WriteFailure.forbidden);
       }
       final apiKey = credentials.apiKey;

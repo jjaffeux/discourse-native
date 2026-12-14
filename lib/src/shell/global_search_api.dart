@@ -10,7 +10,6 @@ import '../models/search_results.dart';
 import '../models/topic.dart';
 import '../plugin_api/global_search.dart';
 
-/// Requests retain the transport's same-origin, credential and payload bounds.
 /// Discovery read what it could, but the forum never answered part of it.
 final class GlobalSearchCapabilitiesIncomplete implements Exception {
   const GlobalSearchCapabilitiesIncomplete(this.answered);
@@ -18,6 +17,7 @@ final class GlobalSearchCapabilitiesIncomplete implements Exception {
   final GlobalSearchCapabilities answered;
 }
 
+/// Requests retain the transport's same-origin, credential and payload bounds.
 class GlobalSearchApi {
   const GlobalSearchApi({required this.transport, this.topicFeeds});
 
@@ -694,7 +694,7 @@ class GlobalSearchApi {
     } else if (filter.id == 'tags') {
       // The server defaults to its max_tag_search_results setting and rejects
       // larger limits. Let it choose the page size, including for an empty query.
-      path = _path('/tags/filter/search.json', {'q': term.trim()});
+      path = _path('/tags/filter/search.json', {'q': term});
       key = 'results';
     } else if (filter.lookup == GlobalSearchLookup.groups) {
       path = _path('/groups.json', {
@@ -760,9 +760,10 @@ class GlobalSearchApi {
     if (query.length > 250) {
       throw FormatException(appL10n.useAShorterCategoryName);
     }
-    final queryTransport = transport is PluginJsonQueryTransport
-        ? transport as PluginJsonQueryTransport
-        : null;
+    final queryTransport = switch (transport) {
+      final PluginJsonQueryTransport queryable => queryable,
+      _ => null,
+    };
     // Older transports can read a complete anonymous taxonomy. Lazy loading
     // also applies to anonymous users, whose site metadata can contain no
     // categories, so never present that preload as the complete list.

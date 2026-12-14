@@ -241,9 +241,9 @@ class PostRevision {
     final previous = current > 1 ? current - 1 : 1;
     final total = versionCount > 0 ? versionCount : current;
     return appL10n.comparingVersionToOf(
-      (previous).toString(),
-      (current).toString(),
-      (total).toString(),
+      previous.toString(),
+      current.toString(),
+      total.toString(),
     );
   }
 }

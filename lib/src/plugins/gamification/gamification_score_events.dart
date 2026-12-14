@@ -126,10 +126,8 @@ class _GamificationScoreEventsState extends State<GamificationScoreEvents> {
   }
 
   void _filter() {
-    final id = _id.text.trim().isEmpty ? null : int.tryParse(_id.text.trim());
-    final user = _user.text.trim().isEmpty
-        ? null
-        : int.tryParse(_user.text.trim());
+    final id = int.tryParse(_id.text.trim());
+    final user = int.tryParse(_user.text.trim());
     if ((_id.text.trim().isNotEmpty && (id == null || id <= 0)) ||
         (_user.text.trim().isNotEmpty && user == null)) {
       setState(() => _error = context.l10n.gamificationEventValidation);

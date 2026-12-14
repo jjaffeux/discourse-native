@@ -681,7 +681,7 @@ void main() {
       });
     }
 
-    // An 8x input separates linear growth from the former ~64x cost, with room
+    // An 8x input separates linear growth from a quadratic ~64x, with room
     // for VM and scheduling noise. Keep markdown scanning outside timed work.
     for (final referenceLabel in [false, true]) {
       test(
@@ -725,7 +725,7 @@ void main() {
 
     // A paste with no space in it, such as a base64 blob or a minified token,
     // is one run that every later start position shares. A failed candidate
-    // must not reread the rest of it; the former pattern grew ~60x here.
+    // must not reread the rest of it; rereading grows ~60x here.
     const spacelessRuns = {
       'letters': 'a',
       'base64': 'Ab3+/',

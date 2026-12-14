@@ -61,10 +61,10 @@ class ComposerUploadAttachment extends StatelessWidget {
               ? context.l10n.processingImage
               : context.l10n.preparingUpload
         : context.l10n.messageComposeruploadattachment(
-            (retrying).toString(),
-            ((retrying) ? (context.l10n.retrying) : '').toString(),
-            ((upload.progress * 100).round()).toString(),
-            ((!(retrying)) ? (context.l10n.uploading) : '').toString(),
+            retrying.toString(),
+            retrying ? context.l10n.retrying : '',
+            (upload.progress * 100).round().toString(),
+            !retrying ? context.l10n.uploading : '',
           );
     final canPreview =
         (isImage || upload.file.isVideo) &&
@@ -299,7 +299,7 @@ class _ComposerUploadThumbnail extends StatelessWidget {
             width: size,
             height: size,
             coverDecodeSize: constraints.constrain(const Size.square(size)),
-            semanticLabel: context.l10n.previewOf((filename).toString()),
+            semanticLabel: context.l10n.previewOf(filename),
             loadingBuilder: (_) => SizedBox.square(
               dimension: size,
               child: Center(child: fallback),

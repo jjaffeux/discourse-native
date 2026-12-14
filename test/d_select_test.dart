@@ -1009,10 +1009,9 @@ void main() {
             ),
           ),
         );
-        final visual = tester.getRect(
+        final target = tester.getRect(
           find.byKey(const Key('d-select-trigger-visual')),
         );
-        final target = visual;
         final popup = find.text('Joined');
 
         for (final point in [

@@ -137,19 +137,18 @@ List<DSelectEntry<T>> _entriesFromDropdownItems<T>(
 
 /// A complete shadcn/Base UI-style single-value Select and Flutter FormField.
 ///
-/// The default constructor owns its value, initialized by [initialValue]. Use
-/// [DSelect.controlled] when a parent owns [value], including a controlled null
-/// value. A borrowed [focusNode], [popoverController], or [scrollController] is
-/// never disposed. Internally-created resources are disposed with the widget.
+/// The default constructor owns its value, initialized by [initialValue],
+/// unless it is given a non-null [value]. Use [DSelect.controlled] when a
+/// parent owns [value], including a controlled null value. A borrowed
+/// [focusNode] is never disposed. Internally-created resources are disposed
+/// with the widget.
 class DSelect<T> extends FormField<T> {
   DSelect({
     super.key,
     required this.entries,
-
     this.value,
     super.initialValue,
     this.onChanged,
-
     this._placeholder,
     this.label,
     this.description,
@@ -158,23 +157,17 @@ class DSelect<T> extends FormField<T> {
     this.valueBuilder,
     this.triggerBuilder,
     this.swatches = false,
-
     this.size = DSelectSize.regular,
     this.width = 180,
     this.isExpanded = false,
     this.filled = false,
-
     this.readOnly = false,
     this.required = false,
-
     this.focusNode,
-
     this.alignItemWithTrigger = true,
     this.side = DPopoverSide.bottom,
     this.align = DPopoverAlign.center,
-
     this.maxPopupHeight = 320,
-
     super.enabled = true,
     super.validator,
     super.onSaved,
@@ -182,7 +175,6 @@ class DSelect<T> extends FormField<T> {
     super.forceErrorText,
   }) : assert(width > 0),
        assert(maxPopupHeight > 0),
-
        _controlled = value != null,
        super(builder: (state) => (state as _DSelectFormState<T>)._build());
 
@@ -191,7 +183,6 @@ class DSelect<T> extends FormField<T> {
     required this.entries,
     required this.value,
     required this.onChanged,
-
     super.initialValue,
     this._placeholder,
     this.label,
@@ -201,23 +192,17 @@ class DSelect<T> extends FormField<T> {
     this.valueBuilder,
     this.triggerBuilder,
     this.swatches = false,
-
     this.size = DSelectSize.regular,
     this.width = 180,
     this.isExpanded = false,
     this.filled = false,
-
     this.readOnly = false,
     this.required = false,
-
     this.focusNode,
-
     this.alignItemWithTrigger = true,
     this.side = DPopoverSide.bottom,
     this.align = DPopoverAlign.center,
-
     this.maxPopupHeight = 320,
-
     super.enabled = true,
     super.validator,
     super.onSaved,
@@ -314,14 +299,12 @@ class _DSelectFormState<T> extends FormFieldState<T> {
     valueBuilder: widget.valueBuilder,
     triggerBuilder: widget.triggerBuilder,
     swatches: widget.swatches,
-    icon: null,
-    indicator: null,
     size: widget.size,
     width: widget.width,
     isExpanded: widget.isExpanded,
     filled: widget.filled,
     enabled: widget.enabled,
-    invalid: (hasError),
+    invalid: hasError,
     readOnly: widget.readOnly,
     required: widget.required,
     highlightItemOnHover: true,
@@ -345,12 +328,12 @@ class _DSelectFormState<T> extends FormFieldState<T> {
     collisionPadding: 5,
     collisionBoundary: null,
     maxPopupHeight: widget.maxPopupHeight,
-    equals: ((left, right) => left == right),
+    equals: (left, right) => left == right,
   );
 }
 
-/// Compatibility FormField adapter for callers that previously supplied
-/// Flutter [DropdownMenuItem]s and [InputDecoration].
+/// Compatibility FormField adapter for callers that supply Flutter
+/// [DropdownMenuItem]s and [InputDecoration].
 class DSelectField<T> extends StatelessWidget {
   const DSelectField({
     super.key,
@@ -1182,10 +1165,7 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
       return Text(
         items.length == 1
             ? first
-            : appL10n.moreDselect(
-                (first).toString(),
-                (items.length - 1).toString(),
-              ),
+            : appL10n.moreDselect(first, (items.length - 1).toString()),
       );
     }
     final item = items.firstOrNull;
@@ -1273,7 +1253,6 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
           });
         },
         item: item,
-        index: index,
         focusNode: _optionFocus[index],
         selected: _selected(item),
         enabled: widget.enabled,
@@ -1923,7 +1902,6 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
 class _DSelectOptionRow<T> extends StatefulWidget {
   const _DSelectOptionRow({
     required this.item,
-    required this.index,
     required this.pointerHighlighted,
     required this.onHover,
     required this.focusNode,
@@ -1939,7 +1917,6 @@ class _DSelectOptionRow<T> extends StatefulWidget {
   });
 
   final DSelectItem<T> item;
-  final int index;
   final bool? pointerHighlighted;
   final ValueChanged<bool> onHover;
   final FocusNode focusNode;
@@ -2134,7 +2111,7 @@ class _DSelectScrollArrowState extends State<_DSelectScrollArrow> {
       position.maxScrollExtent,
     );
     widget.controller.animateTo(
-      next.toDouble(),
+      next,
       duration: DMotion.duration(context, const Duration(milliseconds: 80)),
       curve: Curves.easeOut,
     );

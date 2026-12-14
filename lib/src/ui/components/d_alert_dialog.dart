@@ -108,9 +108,9 @@ class DAlertDialogContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = DTokens.of(context);
     final windowWide = MediaQuery.sizeOf(context).width >= 640;
-    final width = ((size == DAlertDialogSize.regular && windowWide
+    final width = size == DAlertDialogSize.regular && windowWide
         ? 384.0
-        : 320.0));
+        : 320.0;
     final radius = BorderRadius.circular(DRadius.panel);
     final body = Material(
       animationDuration: Duration.zero,
@@ -425,30 +425,23 @@ class DAlertDialogCancel<T> extends StatelessWidget {
       result: result,
       builder: (context, close) => DButton(
         label: label,
-        semanticLabel: null,
-        loading: false,
         variant: DButtonVariant.outline,
         // Dialog only focuses its own scope on open; an alert's safe response
         // must hold initial focus so Enter or Space can never confirm by
         // accident, matching the reference's cancel-first focus.
         autofocus: true,
-        onPressed: (() {
-          close();
-        }),
+        onPressed: close,
       ),
     ),
   );
 }
 
-/// The affirmative action. By default it closes with [result]. Set
-/// [closeOnPressed] to false for caller-owned async work and close through the
-/// root controller only after success, or use [onSubmit] with [controller].
+/// The affirmative action, which closes the dialog with [result].
 class DAlertDialogAction<T> extends StatelessWidget {
   const DAlertDialogAction({
     super.key,
     required this.label,
     this.result,
-
     this.variant = DButtonVariant.primary,
   });
 
@@ -459,28 +452,12 @@ class DAlertDialogAction<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget buildButton(bool controllerBusy, VoidCallback close) => DButton(
-      label: label,
-      semanticLabel: null,
-      variant: variant,
-      loading: (controllerBusy),
-      invalid: false,
-      onPressed: (!controllerBusy)
-          ? () {
-              {
-                close();
-              }
-            }
-          : null,
-    );
-
     return FocusTraversalOrder(
       order: const NumericFocusOrder(2),
       child: DDialogClose<T>(
         result: result,
-        builder: (context, close) {
-          return buildButton(false, close);
-        },
+        builder: (context, close) =>
+            DButton(label: label, variant: variant, onPressed: close),
       ),
     );
   }
@@ -491,17 +468,12 @@ class DAlertDialogAction<T> extends StatelessWidget {
 Future<T?> showDAlertDialog<T>({
   required BuildContext context,
   required DDialogContentBuilder<T> builder,
-
   bool dismissOnEscape = true,
   String? barrierLabel,
 }) => showDDialog<T>(
   context: context,
   builder: builder,
-  useRootNavigator: false,
   dismissOnBarrier: false,
   dismissOnEscape: dismissOnEscape,
   barrierLabel: barrierLabel ?? appL10n.alertDialog,
-  routeSettings: null,
-  initialFocusNode: null,
-  finalFocusNode: null,
 );

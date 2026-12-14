@@ -67,7 +67,7 @@ final class _ReaderMediaHostBinding with WidgetsBindingObserver {
   void update() {
     final shell = ShellScope.maybeIdentityOf(host.context);
     final replacedShell = !identical(shell, _shell);
-    if (!identical(shell, _shell)) {
+    if (replacedShell) {
       _shell?.removeListener(_accountChanged);
       _shell = shell;
       shell?.addListener(_accountChanged);

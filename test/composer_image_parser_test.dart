@@ -551,7 +551,7 @@ int _expectImageInvariants(String source) {
   return images.length;
 }
 
-int _expectLegacyUnescapedImages(String source) {
+void _expectLegacyUnescapedImages(String source) {
   final code = CodeRanges.of(scanMarkdown(source));
   final expected = _legacyUnescapedImages(source, code);
   expect(
@@ -566,7 +566,6 @@ int _expectLegacyUnescapedImages(String source) {
       reason: 'source: ${source.codeUnits}; code: ${ranges.ranges.toList()}',
     );
   }
-  return expected.length;
 }
 
 final _legacyImagePattern = RegExp(

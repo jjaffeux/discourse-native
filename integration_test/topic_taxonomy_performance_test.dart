@@ -64,7 +64,6 @@ void main() {
       messenger.setMockMethodCallHandler(keyboard, null);
       messenger.setMockMethodCallHandler(notifications, null);
     });
-    debugPrint('TAXONOMY_SETUP loading shaders');
 
     debugPrint('TAXONOMY_SETUP loading fonts');
     final fonts =
@@ -233,228 +232,224 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    {
-      await shell.forumSettings.setShared(const SharedAppearance());
-      await tester.pumpAndSettle();
-      for (final component in touchOnly ? ['tag'] : ['category', 'tag']) {
-        await measure(component, 'open', () => open(component));
-        final initialResults = _resultCount(tester);
-        expect(
-          initialResults,
-          greaterThanOrEqualTo(
-            component == 'tag' ? tags.length : categories.length,
-          ),
-        );
-        final results = find.descendant(
-          of: _list,
-          matching: find.byType(Scrollable),
-        );
-        expect(results, findsOneWidget);
-        final position = tester.state<ScrollableState>(results).position;
-        expect(position.maxScrollExtent, greaterThan(3000));
-        if (touchOnly) {
-          await measure(component, 'touch-expand', () async {
-            await tester.timedDrag(
-              results,
-              const Offset(0, -300),
-              const Duration(milliseconds: 600),
-              frequency: 120,
-            );
-            await tester.pumpAndSettle();
-          });
-          // Measure content movement after the sheet's expansion gesture.
-          position.jumpTo(1000);
+    await shell.forumSettings.setShared(const SharedAppearance());
+    await tester.pumpAndSettle();
+    for (final component in touchOnly ? ['tag'] : ['category', 'tag']) {
+      await measure(component, 'open', () => open(component));
+      final initialResults = _resultCount(tester);
+      expect(
+        initialResults,
+        greaterThanOrEqualTo(
+          component == 'tag' ? tags.length : categories.length,
+        ),
+      );
+      final results = find.descendant(
+        of: _list,
+        matching: find.byType(Scrollable),
+      );
+      expect(results, findsOneWidget);
+      final position = tester.state<ScrollableState>(results).position;
+      expect(position.maxScrollExtent, greaterThan(3000));
+      if (touchOnly) {
+        await measure(component, 'touch-expand', () async {
+          await tester.timedDrag(
+            results,
+            const Offset(0, -300),
+            const Duration(milliseconds: 600),
+            frequency: 120,
+          );
           await tester.pumpAndSettle();
-          final point = tester.getCenter(results);
-          final records = <PointerEventRecord>[
-            PointerEventRecord(Duration.zero, [
-              PointerAddedEvent(position: point, viewId: tester.view.viewId),
-              PointerDownEvent(
-                position: point,
-                pointer: 31,
-                viewId: tester.view.viewId,
-              ),
-            ]),
-          ];
-          var previous = point;
-          for (var frame = 1; frame <= 360; frame++) {
-            final step = frame % 120;
-            final y = step < 30
-                ? -step * 4.0
-                : step < 90
-                ? (step - 60) * 4.0
-                : (120 - step) * 4.0;
-            final next = point + Offset(0, y);
-            final time = Duration(microseconds: frame * 1000000 ~/ 120);
-            records.add(
-              PointerEventRecord(time, [
-                PointerMoveEvent(
-                  position: next,
-                  delta: next - previous,
-                  timeStamp: time,
-                  pointer: 31,
-                  viewId: tester.view.viewId,
-                ),
-              ]),
-            );
-            previous = next;
-          }
+        });
+        // Measure content movement after the sheet's expansion gesture.
+        position.jumpTo(1000);
+        await tester.pumpAndSettle();
+        final point = tester.getCenter(results);
+        final records = <PointerEventRecord>[
+          PointerEventRecord(Duration.zero, [
+            PointerAddedEvent(position: point, viewId: tester.view.viewId),
+            PointerDownEvent(
+              position: point,
+              pointer: 31,
+              viewId: tester.view.viewId,
+            ),
+          ]),
+        ];
+        var previous = point;
+        for (var frame = 1; frame <= 360; frame++) {
+          final step = frame % 120;
+          final y = step < 30
+              ? -step * 4.0
+              : step < 90
+              ? (step - 60) * 4.0
+              : (120 - step) * 4.0;
+          final next = point + Offset(0, y);
+          final time = Duration(microseconds: frame * 1000000 ~/ 120);
           records.add(
-            PointerEventRecord(const Duration(seconds: 3), [
-              PointerCancelEvent(
-                position: previous,
+            PointerEventRecord(time, [
+              PointerMoveEvent(
+                position: next,
+                delta: next - previous,
+                timeStamp: time,
                 pointer: 31,
                 viewId: tester.view.viewId,
               ),
             ]),
           );
-          await measure(component, 'touch-drag', () async {
-            var minimum = position.pixels;
-            var maximum = minimum;
-            void moved() {
-              if (position.pixels < minimum) minimum = position.pixels;
-              if (position.pixels > maximum) maximum = position.pixels;
-            }
-
-            position.addListener(moved);
-            late final List<Duration> lateEvents;
-            try {
-              lateEvents = await tester.handlePointerEventRecord(records);
-            } finally {
-              position.removeListener(moved);
-            }
-            expect(maximum - minimum, greaterThan(200));
-            final lateness =
-                lateEvents.map((d) => d.inMicroseconds / 1000).toList()..sort();
-            details = {
-              'inputLatenessP95Ms': lateness[(lateness.length * .95).floor()],
-              'inputLatenessMaxMs': lateness.last,
-              'scrollTravel': maximum - minimum,
-            };
-            await tester.pumpAndSettle();
-          });
-          await measure(component, 'touch-fling', () async {
-            for (var repeat = 0; repeat < 3; repeat++) {
-              final before = position.pixels;
-              await tester.fling(results, const Offset(0, -250), 2000);
-              await tester.pumpAndSettle();
-              expect(position.pixels, greaterThan(before + 250));
-            }
-          });
-          position.jumpTo(0);
-          await tester.pumpAndSettle();
-          await tester.tap(_choice('tag-000'));
-          await tester.pumpAndSettle();
-          await close(component);
-          continue;
+          previous = next;
         }
-        Future<void> sweep() async {
-          await position.animateTo(
-            1500,
-            duration: const Duration(seconds: 1),
-            curve: Curves.linear,
-          );
-          expect(
-            position.pixels,
-            closeTo(1500, 1),
-            reason:
-                'Scroll interrupted: activity=${position.activity} extent=${position.maxScrollExtent}',
-          );
-          await position.animateTo(
-            100,
-            duration: const Duration(seconds: 1),
-            curve: Curves.linear,
-          );
-          expect(position.pixels, closeTo(100, 1));
-        }
-
-        await sweep();
-        await measure(component, 'scroll', () async {
-          final elapsed = Stopwatch()..start();
-          for (var repeat = 0; repeat < 3; repeat++) {
-            await sweep();
+        records.add(
+          PointerEventRecord(const Duration(seconds: 3), [
+            PointerCancelEvent(
+              position: previous,
+              pointer: 31,
+              viewId: tester.view.viewId,
+            ),
+          ]),
+        );
+        await measure(component, 'touch-drag', () async {
+          var minimum = position.pixels;
+          var maximum = minimum;
+          void moved() {
+            if (position.pixels < minimum) minimum = position.pixels;
+            if (position.pixels > maximum) maximum = position.pixels;
           }
-          expect(
-            elapsed.elapsed,
-            lessThan(const Duration(seconds: 10)),
-            reason: 'Reject captures interrupted by sleep or a paused target.',
-          );
+
+          position.addListener(moved);
+          late final List<Duration> lateEvents;
+          try {
+            lateEvents = await tester.handlePointerEventRecord(records);
+          } finally {
+            position.removeListener(moved);
+          }
+          expect(maximum - minimum, greaterThan(200));
+          final lateness =
+              lateEvents.map((d) => d.inMicroseconds / 1000).toList()..sort();
+          details = {
+            'inputLatenessP95Ms': lateness[(lateness.length * .95).floor()],
+            'inputLatenessMaxMs': lateness.last,
+            'scrollTravel': maximum - minimum,
+          };
+          await tester.pumpAndSettle();
+        });
+        await measure(component, 'touch-fling', () async {
+          for (var repeat = 0; repeat < 3; repeat++) {
+            final before = position.pixels;
+            await tester.fling(results, const Offset(0, -250), 2000);
+            await tester.pumpAndSettle();
+            expect(position.pixels, greaterThan(before + 250));
+          }
         });
         position.jumpTo(0);
         await tester.pumpAndSettle();
-        if (defaultTargetPlatform == TargetPlatform.macOS) {
-          final mouse = await tester.createGesture(
-            kind: PointerDeviceKind.mouse,
-          );
-          await mouse.addPointer(location: Offset.zero);
-          await measure(component, 'hover', () async {
-            final rect = tester.getRect(results);
-            final controller = tester
-                .widget<DCommand<String>>(find.byType(DCommand<String>))
-                .controller!;
-            var changes = 0;
-            String? previous;
-            for (var step = 0; step < 90; step++) {
-              final index = step % (component == 'tag' ? 3 : 6);
-              final target = _choice(
-                component == 'tag'
-                    ? 'tag-${index.toString().padLeft(3, '0')}'
-                    : 'Category ${index.toString().padLeft(3, '0')}',
-              );
-              final point = tester.getCenter(target);
-              expect(rect.contains(point), isTrue);
-              await mouse.moveTo(point);
-              await Future<void>.delayed(const Duration(milliseconds: 17));
-              if (controller.value != previous) changes++;
-              previous = controller.value;
-            }
-            expect(
-              changes,
-              greaterThan(60),
-              reason: 'Hover must actually change highlighted rows.',
-            );
-          });
-          await mouse.removePointer();
+        await tester.tap(_choice('tag-000'));
+        await tester.pumpAndSettle();
+        await close(component);
+        continue;
+      }
+      Future<void> sweep() async {
+        await position.animateTo(
+          1500,
+          duration: const Duration(seconds: 1),
+          curve: Curves.linear,
+        );
+        expect(
+          position.pixels,
+          closeTo(1500, 1),
+          reason:
+              'Scroll interrupted: activity=${position.activity} extent=${position.maxScrollExtent}',
+        );
+        await position.animateTo(
+          100,
+          duration: const Duration(seconds: 1),
+          curve: Curves.linear,
+        );
+        expect(position.pixels, closeTo(100, 1));
+      }
+
+      await sweep();
+      await measure(component, 'scroll', () async {
+        final elapsed = Stopwatch()..start();
+        for (var repeat = 0; repeat < 3; repeat++) {
+          await sweep();
         }
-        await measure(component, 'search', () async {
-          for (final query in [
-            component == 'tag' ? 'tag-0' : 'Category 0',
-            '',
-            component == 'tag' ? 'tag-01' : 'Category 01',
-            '',
-          ]) {
-            await tester.enterText(_field, query);
-            await tester.pumpAndSettle();
-            expect(
-              _resultCount(tester),
-              query.isEmpty
-                  ? initialResults
-                  : allOf(greaterThan(0), lessThan(initialResults)),
+        expect(
+          elapsed.elapsed,
+          lessThan(const Duration(seconds: 10)),
+          reason: 'Reject captures interrupted by sleep or a paused target.',
+        );
+      });
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      if (defaultTargetPlatform == TargetPlatform.macOS) {
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        await measure(component, 'hover', () async {
+          final rect = tester.getRect(results);
+          final controller = tester
+              .widget<DCommand<String>>(find.byType(DCommand<String>))
+              .controller!;
+          var changes = 0;
+          String? previous;
+          for (var step = 0; step < 90; step++) {
+            final index = step % (component == 'tag' ? 3 : 6);
+            final target = _choice(
+              component == 'tag'
+                  ? 'tag-${index.toString().padLeft(3, '0')}'
+                  : 'Category ${index.toString().padLeft(3, '0')}',
             );
+            final point = tester.getCenter(target);
+            expect(rect.contains(point), isTrue);
+            await mouse.moveTo(point);
+            await Future<void>.delayed(const Duration(milliseconds: 17));
+            if (controller.value != previous) changes++;
+            previous = controller.value;
+          }
+          expect(
+            changes,
+            greaterThan(60),
+            reason: 'Hover must actually change highlighted rows.',
+          );
+        });
+        await mouse.removePointer();
+      }
+      await measure(component, 'search', () async {
+        for (final query in [
+          component == 'tag' ? 'tag-0' : 'Category 0',
+          '',
+          component == 'tag' ? 'tag-01' : 'Category 01',
+          '',
+        ]) {
+          await tester.enterText(_field, query);
+          await tester.pumpAndSettle();
+          expect(
+            _resultCount(tester),
+            query.isEmpty
+                ? initialResults
+                : allOf(greaterThan(0), lessThan(initialResults)),
+          );
+        }
+      });
+      if (component == 'tag') {
+        final selected = <String>{};
+        await measure(component, 'select', () async {
+          for (final name in ['tag-000', 'tag-001', 'tag-000', 'tag-002']) {
+            await tester.tap(_choice(name));
+            await tester.pumpAndSettle();
+            if (!selected.add(name)) selected.remove(name);
+            expect(_appliedTags(shell), unorderedEquals(selected));
+            expect(_list, findsOneWidget);
           }
         });
-        if (component == 'tag') {
-          final selected = <String>{};
-          await measure(component, 'select', () async {
-            for (final name in ['tag-000', 'tag-001', 'tag-000', 'tag-002']) {
-              await tester.tap(_choice(name));
-              await tester.pumpAndSettle();
-              if (!selected.add(name)) selected.remove(name);
-              expect(_appliedTags(shell), unorderedEquals(selected));
-              expect(_list, findsOneWidget);
-            }
-          });
-          await measure(component, 'match-mode', () async {
-            for (final label in ['All', 'None', 'Not all', 'Any']) {
-              await tester.tap(find.widgetWithText(DToggle, label));
-              await tester.pumpAndSettle();
-              expect(_list, findsOneWidget);
-              expect(_appliedTags(shell), unorderedEquals(selected));
-            }
-          });
-        }
-        await measure(component, 'close', () => close(component));
+        await measure(component, 'match-mode', () async {
+          for (final label in ['All', 'None', 'Not all', 'Any']) {
+            await tester.tap(find.widgetWithText(DToggle, label));
+            await tester.pumpAndSettle();
+            expect(_list, findsOneWidget);
+            expect(_appliedTags(shell), unorderedEquals(selected));
+          }
+        });
       }
+      await measure(component, 'close', () => close(component));
     }
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

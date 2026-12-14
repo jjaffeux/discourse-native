@@ -9,7 +9,6 @@ export 'chat_preview_contract.dart';
 final class ChatPreviewEngine {
   ChatPreviewEngine({
     Iterable<ChatPreviewPluginAdapter> plugins = const [],
-
     this.maxSourceLength = 20000,
     this.maxPluginClaims = 128,
     this.maxDocumentNodes = 4096,
@@ -39,7 +38,6 @@ final class ChatPreviewEngine {
   ChatPreviewEngine withPlugins(Iterable<ChatPreviewPluginAdapter> plugins) =>
       ChatPreviewEngine(
         plugins: plugins,
-
         maxSourceLength: maxSourceLength,
         maxPluginClaims: maxPluginClaims,
         maxDocumentNodes: maxDocumentNodes,

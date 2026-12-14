@@ -8,10 +8,9 @@ Widget host(
   Widget child, {
   TextDirection direction = TextDirection.ltr,
   double textScale = 1,
-  TargetPlatform platform = TargetPlatform.macOS,
   ThemeData? theme,
 }) => MaterialApp(
-  theme: theme ?? ThemeData(platform: platform),
+  theme: theme ?? ThemeData(platform: TargetPlatform.macOS),
   home: MediaQuery(
     data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
     child: Directionality(

@@ -73,7 +73,10 @@ class PluginUiScope extends InheritedWidget {
   PluginId get owner => services.owner;
 
   static BuildContext contextFor(BuildContext context, PluginId owner) =>
-      _PluginUiBuildContext(context, _rootServices(context, owner));
+      _PluginUiBuildContext(
+        context,
+        PluginServicesScope._servicesFor(context, owner),
+      );
 
   static Widget own(PluginId owner, Widget child) =>
       _PluginUiOwnerBoundary(owner: owner, child: child);
@@ -84,11 +87,6 @@ class PluginUiScope extends InheritedWidget {
   static PageStorageBucket? visitStorageOf(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<_PluginVisitStorage>()
       ?.storage;
-
-  static PluginOwnedServices _rootServices(
-    BuildContext context,
-    PluginId owner,
-  ) => PluginServicesScope._servicesFor(context, owner);
 
   static PluginId? maybeOwnerOf(BuildContext context) {
     if (context case _PluginUiBuildContext(:final services)) {

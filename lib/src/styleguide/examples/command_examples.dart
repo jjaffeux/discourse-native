@@ -21,7 +21,7 @@ final commandExamples = ComponentExamples(
       'scrollbar shares that color. '
       'DCommandGroup.showGuide indents kinds beneath a heading along a faint directional rule, in both short and lazy lists. '
       'Search uses case-insensitive ranked matching across value and keywords, '
-      'or accepts a custom score/filtering opt-out for server-owned results. '
+      'or accepts a filtering opt-out (shouldFilter) for server-owned results. '
       'Arrow, Home/End, modified-arrow and Ctrl-N/P/J/K navigation keeps the '
       'text editor focused; IME composition suppresses command bindings, Return '
       'activates after commit, and highlights scroll into view. Separators hide '
@@ -283,7 +283,6 @@ class _CustomCommandState extends State<_CustomCommand> {
       DCommand<String>(
         outlined: true,
         loading: _loading,
-
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -434,10 +433,10 @@ const _dialogCode = '''DCommandDialog<String>(
 )''';
 
 const _customCode =
-    "DCommand<String>(\n  loading: loading,\n  \n  child: DCommandList<String>(children: [\n    DCommandLoading(child: Text('Fetching…')),\n    DCommandGroup<String>(items: remoteItems),\n  ]),\n)";
+    "DCommand<String>(\n  loading: loading,\n  child: DCommandList<String>(children: [\n    DCommandLoading(child: Text('Fetching…')),\n    DCommandGroup<String>(items: remoteItems),\n  ]),\n)";
 
 const _scrollableCode =
-    "DCommandList<String>(\n  maxHeight: 288,\n  \n  children: groupedActions,\n)";
+    "DCommandList<String>(\n  maxHeight: 288,\n  children: groupedActions,\n)";
 
 const _rtlCode = '''Directionality(
   textDirection: TextDirection.rtl,

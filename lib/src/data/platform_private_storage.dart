@@ -333,14 +333,9 @@ final class MigratingPrivateStorage implements PrivateStorage {
       final lockFile = this.lockFile;
       return lockFile == null
           ? await operation()
-          : await _withFileLock(await lockFile(), operation);
+          : await withPrivateAdvisoryFileLock(await lockFile(), operation);
     },
   );
-
-  static Future<T> _withFileLock<T>(
-    File file,
-    Future<T> Function() operation,
-  ) => withPrivateAdvisoryFileLock(file, operation);
 }
 
 /// A serialized JSON store at
@@ -417,9 +412,7 @@ final class LinuxFileStorage implements EnumerablePrivateStorage {
     try {
       decoded = jsonDecode(contents);
     } on FormatException catch (error) {
-      throw FormatException(
-        appL10n.invalidPrivateStorage((error.message).toString()),
-      );
+      throw FormatException(appL10n.invalidPrivateStorage(error.message));
     }
 
     if (decoded case {

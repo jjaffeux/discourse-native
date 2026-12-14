@@ -5,13 +5,10 @@ import 'context.dart';
 export 'context.dart';
 export 'configuration.dart';
 
-/// Selects an explicit cooking feature profile, independent of the renderer.
-
 /// Immutable context captured for one site/account. No live service references.
 ///
 /// The dictionaries preserve upstream metadata shapes. Their JSON values are
-/// recursively copied and frozen; later milestones can add richer field types
-/// without changing the single serialized request boundary.
+/// recursively copied and frozen.
 final class CookingSnapshot {
   /// Rejects oversized/non-JSON metadata with [ArgumentError] before copying it.
   /// Snapshot producers should select relevant context, not entire site caches.

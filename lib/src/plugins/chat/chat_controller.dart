@@ -438,7 +438,6 @@ class ChatController extends FrameSafeNotifier {
     PluginTimezoneHost? timezoneHost,
     this.decodeMessage = ChatMessage.fromJson,
     this.messageContributions = const [],
-
     this.onChatNotificationsDelta,
     this.onSiteUnreachable,
     this.minimumWindowRefreshInterval = const Duration(seconds: 30),
@@ -827,7 +826,6 @@ class ChatController extends FrameSafeNotifier {
       onChanged: notifySafely,
       onPinCountAccepted: (channelId) =>
           _messageWriteOwners[siteUrl]?.acceptPinCount(channelId),
-
       onChatNotificationsDelta: onChatNotificationsDelta,
       hasThreads: () => hasThreads(siteUrl),
       replaceHasThreads: (previous, next) {
@@ -926,10 +924,7 @@ class ChatController extends FrameSafeNotifier {
   _AccountMessageWrites _messageWritesFor(String siteUrl) {
     final held = _messageWriteOwners[siteUrl];
     if (held != null && held.isCurrent) return held;
-    if (held != null) {
-      _messageWriteOwners.remove(siteUrl);
-      held.retire();
-    }
+    _messageWriteOwners.remove(siteUrl)?.retire();
     final owner = _AccountMessageWrites(
       this,
       siteUrl,
@@ -2243,8 +2238,8 @@ class ChatController extends FrameSafeNotifier {
       _messageWriteOwners[siteUrl]?.inFlight(
         messageId,
         _MessageWriteKind.interaction,
-      ) ==
-      true;
+      ) ??
+      false;
 
   Future<String?> interactWithMessage(
     String siteUrl,

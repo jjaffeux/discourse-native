@@ -475,9 +475,7 @@ class _ChatChannelPanelState extends State<ChatChannelPanel> {
     ChatChannel? resolved;
     try {
       resolved = await widget.chat.ensureChannel(widget.siteUrl, channel.id);
-    } catch (_) {
-      resolved = null;
-    }
+    } catch (_) {}
     if (!mounted || !lease.isCurrent || route?.isActive != true) return;
     if (resolved == null) {
       if (toast?.isDisposed == false) {

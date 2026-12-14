@@ -220,11 +220,9 @@ class _TopicListFilterBarState extends State<TopicListFilterBar> {
               ? context.l10n.filterByTag
               : selectedTags.length > 1
               ? context.l10n.filterByTags(
-                  (selectedTags.map((tag) => tag.name).join(', ')).toString(),
+                  selectedTags.map((tag) => tag.name).join(', '),
                 )
-              : context.l10n.tagTopiclistfilterbar(
-                  (selectedTags.first.name).toString(),
-                ),
+              : context.l10n.tagTopiclistfilterbar(selectedTags.first.name),
           search: (query) async => TopicTagSearch(
             tags: [
               for (final tag in await widget.searchTags(query))

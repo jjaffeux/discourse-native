@@ -77,15 +77,14 @@ typedef DSidebarMenuButtonSize = DControlSize;
 
 enum DSidebarMenuButtonVariant { menu, navigation }
 
-/// State and shortcuts for a bounded sidebar composition. Persistence belongs
-/// to the caller through [open] and [onOpenChange], not to a browser cookie.
+/// State and shortcuts for a bounded sidebar composition. The desktop panel
+/// starts open and toggles; a non-null [open] fixes it, and toggles then leave
+/// it unchanged. Unlike the reference, nothing persists it in a cookie.
 class DSidebarProvider extends StatefulWidget {
   const DSidebarProvider({
     super.key,
     required this.child,
-
     this.open,
-
     this.mobileBreakpoint = 768,
   }) : assert(mobileBreakpoint >= 0);
   final Widget child;
@@ -167,7 +166,6 @@ class _ProviderScope extends InheritedWidget {
 class _PanelScope extends InheritedWidget {
   const _PanelScope({
     required this.icon,
-
     required this.background,
     required super.child,
   });
@@ -191,9 +189,7 @@ class DSidebar extends StatefulWidget {
     required this.child,
     this.header,
     this.footer,
-
     this.width = 256,
-
     this.collapsible = DSidebarCollapsible.offcanvas,
     this.backgroundColor,
     this._semanticLabel,
@@ -256,12 +252,11 @@ class _DSidebarState extends State<DSidebar> {
   Widget _panel(BuildContext context, bool icon, {bool mobile = false}) {
     final t = DTokens.of(context);
 
-    final background = widget.backgroundColor ?? (t.muted);
+    final background = widget.backgroundColor ?? t.muted;
     return Material(
       type: MaterialType.transparency,
       child: _PanelScope(
         icon: icon,
-
         background: background,
         child: DSidebarRowScope(
           drawer: mobile || DControlStyle.isTouch(context),
@@ -269,12 +264,7 @@ class _DSidebarState extends State<DSidebar> {
             container: !mobile,
             label: mobile ? null : widget.semanticLabel,
             child: Container(
-              decoration: BoxDecoration(
-                color: background,
-                borderRadius: null,
-                boxShadow: null,
-              ),
-              foregroundDecoration: null,
+              decoration: BoxDecoration(color: background),
               child: DefaultTextStyle(
                 style: Theme.of(context).textTheme.bodyMedium!.copyWith(
                   color: t.foreground,
@@ -377,10 +367,7 @@ class _DSidebarState extends State<DSidebar> {
       clipBehavior: Clip.hardEdge,
       decoration: BoxDecoration(
         border: !static
-            ? Border(
-                left: BorderSide.none,
-                right: BorderSide(color: DTokens.of(context).border),
-              )
+            ? Border(right: BorderSide(color: DTokens.of(context).border))
             : null,
       ),
       child: OverflowBox(
@@ -391,10 +378,7 @@ class _DSidebarState extends State<DSidebar> {
           excluding: hidden,
           child: ExcludeSemantics(
             excluding: hidden,
-            child: Padding(
-              padding: const EdgeInsets.all(0),
-              child: RepaintBoundary(child: _panel(context, icon)),
-            ),
+            child: RepaintBoundary(child: _panel(context, icon)),
           ),
         ),
       ),
@@ -440,7 +424,6 @@ class DSidebarContent extends StatelessWidget {
   Widget build(BuildContext context) => _slivers
       ? _SidebarSliverContent(slivers: children, header: header)
       : DScrollArea(
-          controller: null,
           showScrollbar: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -481,7 +464,7 @@ class _SidebarSliverContentState extends State<_SidebarSliverContent> {
 
   @override
   Widget build(BuildContext context) {
-    final controller = (_ownedController);
+    final controller = _ownedController;
     final drawer = DSidebarRowScope.drawerOf(context);
     return DScrollFadeScope(
       topExtent: drawer || widget.header != null ? 0 : 14,
@@ -592,7 +575,6 @@ class DSidebarGroup extends StatelessWidget {
   const DSidebarGroup({
     super.key,
     required this.child,
-
     this.padding = const EdgeInsets.all(8),
   }) : _sliver = false,
        header = null;
@@ -602,7 +584,6 @@ class DSidebarGroup extends StatelessWidget {
     super.key,
     required Widget sliver,
     this.header,
-
     this.padding = const EdgeInsets.all(8),
   }) : child = sliver,
        _sliver = true;
@@ -1064,10 +1045,7 @@ class _DSidebarReorderableMenuState extends State<DSidebarReorderableMenu> {
         },
         onReorderItem: (oldIndex, newIndex) {
           if (!_transferred && newIndex != oldIndex) {
-            reorder.call(
-              oldIndex,
-              newIndex > oldIndex ? newIndex + 1 : newIndex,
-            );
+            reorder(oldIndex, newIndex > oldIndex ? newIndex + 1 : newIndex);
           }
         },
         proxyDecorator: (child, index, animation) => Opacity(
@@ -1453,10 +1431,8 @@ class DSidebarMenuButton extends StatefulWidget {
     this.isActive = false,
     this.variant = DSidebarMenuButtonVariant.menu,
     this.size = DSidebarMenuButtonSize.regular,
-
     this.semanticLabel,
     this.focusNode,
-
     this.expanded,
   }) : _groupLabel = false,
        assert(iconSize > 0);
@@ -1472,9 +1448,7 @@ class DSidebarMenuButton extends StatefulWidget {
        isActive = false,
        variant = DSidebarMenuButtonVariant.menu,
        size = DSidebarMenuButtonSize.regular,
-
        focusNode = null,
-
        expanded = null;
 
   final bool _groupLabel;
@@ -1597,7 +1571,6 @@ class _DSidebarMenuButtonState extends State<DSidebarMenuButton> {
         child: FocusableActionDetector(
           enabled: enabled,
           focusNode: _focusNode,
-          autofocus: false,
           onFocusChange: _handleFocusChange,
           onShowFocusHighlight: _handleFocusHighlight,
           mouseCursor: enabled
@@ -1703,9 +1676,9 @@ class _DSidebarMenuButtonState extends State<DSidebarMenuButton> {
                                     child: widget.icon,
                                   ),
                                 ),
-                              if ((iconOnly &&
+                              if (iconOnly &&
                                   widget.icon != null &&
-                                  widget.semanticLabel == null))
+                                  widget.semanticLabel == null)
                                 SizedBox.shrink(
                                   child: Opacity(
                                     opacity: 0,
@@ -1726,7 +1699,7 @@ class _DSidebarMenuButtonState extends State<DSidebarMenuButton> {
                               if (iconOnly && widget.icon == null)
                                 Expanded(
                                   child: ExcludeSemantics(
-                                    excluding: (widget.semanticLabel != null),
+                                    excluding: widget.semanticLabel != null,
                                     child: widget.child,
                                   ),
                                 ),
@@ -1766,7 +1739,7 @@ class _DSidebarMenuActionState extends State<DSidebarMenuAction> {
   // Retain pointer-acquired focus without painting keyboard-only artwork.
   bool _pointerFocused = false;
   final _ownedFocus = FocusNode();
-  FocusNode get _focusNode => (_ownedFocus);
+  FocusNode get _focusNode => _ownedFocus;
   void _activate() {
     _focusNode.requestFocus();
     widget.onPressed?.call();
@@ -1828,7 +1801,6 @@ class _DSidebarMenuActionState extends State<DSidebarMenuAction> {
       child: Semantics(
         button: true,
         enabled: widget.onPressed != null,
-        expanded: null,
         label: widget.semanticLabel,
         child: DTouchTarget(
           child: GestureDetector(
@@ -1842,13 +1814,13 @@ class _DSidebarMenuActionState extends State<DSidebarMenuAction> {
                   }),
             onTapCancel: _handlePointerCancel,
             child: Opacity(
-              opacity: ((widget.onPressed != null ? 1 : .5)),
+              opacity: widget.onPressed != null ? 1 : .5,
               child: Container(
                 width: 20,
                 height: 20,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: (hover) ? t.hover : null,
+                  color: hover ? t.hover : null,
                   borderRadius: BorderRadius.circular(t.radius * .8),
                 ),
                 foregroundDecoration: focus

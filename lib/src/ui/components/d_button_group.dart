@@ -352,9 +352,9 @@ class DButtonGroupExpanded extends StatelessWidget {
 
 /// A visual divider between adjacent group controls.
 ///
-/// The default vertical rule matches a horizontal group. Set [orientation] to
-/// horizontal when dividing controls in a vertical group. Two full-length
-/// shades of [color] create a recessed edge matching the adjacent buttons.
+/// A vertical rule for dividing controls in a horizontal group. Two
+/// full-length shades of [color] create a recessed edge matching the adjacent
+/// buttons.
 class DButtonGroupSeparator extends StatelessWidget {
   const DButtonGroupSeparator({super.key, this.color});
 
@@ -368,12 +368,10 @@ class DButtonGroupSeparator extends StatelessWidget {
       child: ColoredBox(
         color: Color.lerp(base, const Color(0xff000000), .25)!,
         child: Padding(
-          padding: (const EdgeInsetsDirectional.only(start: 1)),
+          padding: const EdgeInsetsDirectional.only(start: 1),
           child: DSeparator(
             orientation: Axis.vertical,
             color: Color.lerp(base, const Color(0xffffffff), .15),
-            decorative: true,
-            semanticLabel: null,
           ),
         ),
       ),
@@ -383,13 +381,11 @@ class DButtonGroupSeparator extends StatelessWidget {
 
 /// Passive rich content aligned with controls in a [DButtonGroup].
 ///
-/// Use [semanticLabel] to replace complex visual content with concise spoken
-/// text. This part is not focusable and does not add a button role.
+/// This part is not focusable and does not add a button role.
 class DButtonGroupText extends StatelessWidget {
   const DButtonGroupText({
     super.key,
     required this.child,
-
     this.padding = const EdgeInsetsDirectional.symmetric(horizontal: 10),
   });
 
@@ -441,30 +437,24 @@ class DButtonGroupText extends StatelessWidget {
         child: child,
       ),
     );
-    return Semantics(
-      label: null,
-      excludeSemantics: false,
-      child: _GroupTextExtent(
-        child: DecoratedBox(
-          decoration: DControlDecoration(
-            strokeWidth: 1,
-            color: tokens.buttonTheme.outline.background,
-            borderColor: joined?.sharedOutline == true
-                ? Colors.transparent
-                : tokens.buttonTheme.outline.border,
-            borderRadius: resolvedRadius,
-            joinedAxis: joined?.omitsLeadingBorder ?? false
-                ? joined!.axis
-                : null,
-          ),
-          child: Padding(
-            padding: padding,
-            child: Align(
-              alignment: AlignmentDirectional.center,
-              widthFactor: 1,
-              heightFactor: 1,
-              child: text,
-            ),
+    return _GroupTextExtent(
+      child: DecoratedBox(
+        decoration: DControlDecoration(
+          strokeWidth: 1,
+          color: tokens.buttonTheme.outline.background,
+          borderColor: joined?.sharedOutline == true
+              ? Colors.transparent
+              : tokens.buttonTheme.outline.border,
+          borderRadius: resolvedRadius,
+          joinedAxis: joined?.omitsLeadingBorder ?? false ? joined!.axis : null,
+        ),
+        child: Padding(
+          padding: padding,
+          child: Align(
+            alignment: AlignmentDirectional.center,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: text,
           ),
         ),
       ),
@@ -613,12 +603,6 @@ class _GroupSeparatorExtent extends SingleChildRenderObjectWidget {
   @override
   _RenderGroupSeparatorExtent createRenderObject(BuildContext context) =>
       _RenderGroupSeparatorExtent(Axis.vertical);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderGroupSeparatorExtent renderObject,
-  ) => renderObject.orientation = Axis.vertical;
 }
 
 class _RenderGroupSeparatorExtent extends RenderProxyBox {

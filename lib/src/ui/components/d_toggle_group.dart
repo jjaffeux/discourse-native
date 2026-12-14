@@ -37,11 +37,9 @@ class DToggleGroupItem<T extends Object> {
     required this.value,
     required this.child,
     this.semanticLabel,
-
     this.tooltip,
     this.icon,
     this.selectedIcon,
-
     this.visualStyle,
   }) : _iconOnly = false;
 
@@ -49,13 +47,10 @@ class DToggleGroupItem<T extends Object> {
     required this.value,
     required this.icon,
     required this.semanticLabel,
-
     this.tooltip,
     this.selectedIcon,
-
     this.visualStyle,
   }) : child = const SizedBox.shrink(),
-
        _iconOnly = true;
 
   final T value;
@@ -73,22 +68,20 @@ class DToggleGroupItem<T extends Object> {
 /// A shadcn/Base UI selection group composed from real [DToggle] controls.
 ///
 /// Supply [values] for controlled state, [controller] for externally mutable
-/// state, or neither for state initialized by [initialValues]. Controlled state
-/// requires [onChanged] to be interactive. A borrowed controller and borrowed
-/// item focus nodes are never disposed. Arrow keys follow [orientation],
-/// Home/End jump to an edge, and [loopFocus] controls wrapping.
+/// state, or neither for local state that starts empty. Controlled state
+/// requires [onChanged] to be interactive. A borrowed controller is never
+/// disposed. Left and Right follow the reading direction and wrap; Home/End
+/// jump to an edge.
 class DToggleGroup<T extends Object> extends StatefulWidget {
   const DToggleGroup({
     super.key,
     required this.items,
     this.values,
-
     this.controller,
     this.onChanged,
     this.onItemActivated,
     this.multiple = false,
     this.allowEmptySelection = true,
-
     this.variant = DToggleVariant.standard,
     this.size = DToggleSize.regular,
     this.density = DToggleDensity.standard,
@@ -139,7 +132,7 @@ class DToggleGroup<T extends Object> extends StatefulWidget {
   /// text choices also use equal widths when sized to their content, except on
   /// touch platforms, where each half is only as wide as its own label so two
   /// such switches share a line. Disables scrolling; callers must provide
-  /// bounded width (or height when vertical).
+  /// bounded width.
   final bool expanded;
 
   /// Number of 4px spacing units. The frozen default is 2 (8px).
@@ -161,7 +154,6 @@ class DToggleGroup<T extends Object> extends StatefulWidget {
 class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
   late List<T> _localValues = List.unmodifiable(const <Never>[]);
   final Map<T, FocusNode> _ownedFocusNodes = {};
-  final Map<FocusNode, bool> _borrowedSkipTraversal = {};
   int _rovingIndex = 0;
   final Map<T, GlobalKey> _indicatorKeys = {};
 
@@ -173,7 +165,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
       widget.values ?? widget.controller?.values ?? _localValues;
 
   bool get _groupInteractive =>
-      ((widget.values == null || widget.onChanged != null));
+      widget.values == null || widget.onChanged != null;
 
   @override
   void initState() {
@@ -218,9 +210,6 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
     for (final node in _ownedFocusNodes.values) {
       node.dispose();
     }
-    for (final entry in _borrowedSkipTraversal.entries) {
-      entry.key.skipTraversal = entry.value;
-    }
     super.dispose();
   }
 
@@ -237,29 +226,26 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
       _ownedFocusNodes.remove(value)?.dispose();
     }
     for (final item in widget.items) {
-      {
-        _ownedFocusNodes.putIfAbsent(
-          item.value,
-          () => FocusNode(debugLabel: 'Toggle Group ${item.value}'),
-        );
-      }
+      _ownedFocusNodes.putIfAbsent(
+        item.value,
+        () => FocusNode(debugLabel: 'Toggle Group ${item.value}'),
+      );
     }
   }
 
   FocusNode _focusFor(DToggleGroupItem<T> item) =>
-      (_ownedFocusNodes[item.value]!);
+      _ownedFocusNodes[item.value]!;
 
   bool _isFocusableIndex(int index) =>
-      (index >= 0 && index < widget.items.length && _groupInteractive);
+      index >= 0 && index < widget.items.length && _groupInteractive;
 
   int _preferredRovingIndex() {
     final selected = _currentValues.toSet();
     final selectedIndex = widget.items.indexWhere(
-      (item) => (selected.contains(item.value)),
+      (item) => selected.contains(item.value),
     );
     if (selectedIndex >= 0) return selectedIndex;
-    final enabledIndex = widget.items.indexWhere((item) => true);
-    return enabledIndex < 0 ? 0 : enabledIndex;
+    return 0;
   }
 
   void _toggleItem(T value) {
@@ -306,18 +292,12 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
       return KeyEventResult.ignored;
     }
     final direction = Directionality.of(context);
-    final forwardKey = switch (Axis.horizontal) {
-      Axis.vertical => LogicalKeyboardKey.arrowDown,
-      Axis.horizontal when direction == TextDirection.rtl =>
-        LogicalKeyboardKey.arrowLeft,
-      Axis.horizontal => LogicalKeyboardKey.arrowRight,
-    };
-    final backwardKey = switch (Axis.horizontal) {
-      Axis.vertical => LogicalKeyboardKey.arrowUp,
-      Axis.horizontal when direction == TextDirection.rtl =>
-        LogicalKeyboardKey.arrowRight,
-      Axis.horizontal => LogicalKeyboardKey.arrowLeft,
-    };
+    final forwardKey = direction == TextDirection.rtl
+        ? LogicalKeyboardKey.arrowLeft
+        : LogicalKeyboardKey.arrowRight;
+    final backwardKey = direction == TextDirection.rtl
+        ? LogicalKeyboardKey.arrowRight
+        : LogicalKeyboardKey.arrowLeft;
     if (event.logicalKey == LogicalKeyboardKey.home) {
       return _moveToEdge(first: true);
     }
@@ -346,10 +326,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
     final focused = widget.items.indexWhere((item) => _focusFor(item).hasFocus);
     var index = focused >= 0 ? focused : _rovingIndex;
     for (var count = 0; count < widget.items.length; count++) {
-      final next = index + delta;
-
-      index = next % widget.items.length;
-      if (index < 0) index += widget.items.length;
+      index = (index + delta) % widget.items.length;
       if (_isFocusableIndex(index)) {
         _focusIndex(index);
         return KeyEventResult.handled;
@@ -359,8 +336,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
   }
 
   void _focusIndex(int index) {
-    final previousIndex = _rovingIndex;
-    if (previousIndex != index) {
+    if (_rovingIndex != index) {
       setState(() => _rovingIndex = index);
     }
     final item = widget.items[index];
@@ -371,8 +347,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
 
   void _handleItemFocusChanged(int index, bool focused) {
     if (!focused) return;
-    final previousIndex = _rovingIndex;
-    if (previousIndex != index) {
+    if (_rovingIndex != index) {
       setState(() => _rovingIndex = index);
       _revealAfterLayout(widget.items[index].value);
     }
@@ -445,17 +420,17 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
     for (var index = 0; index < widget.items.length; index++) {
       final item = widget.items[index];
       final variant =
-          (widget.inset &&
+          widget.inset &&
               widget.density == DToggleDensity.standard &&
               widget.variant == DToggleVariant.standard
           ? DToggleVariant.segmented
-          : widget.variant);
+          : widget.variant;
       final size = widget.size;
       final baseStyle = item.visualStyle;
       final groupRadius = BorderRadius.circular(DRadius.control);
       final joinedRadius = !connected
           ? baseStyle?.borderRadius
-          : (BorderRadiusDirectional.only(
+          : BorderRadiusDirectional.only(
               topStart: index == 0 ? groupRadius.topLeft : Radius.zero,
               bottomStart: index == 0 ? groupRadius.bottomLeft : Radius.zero,
               topEnd: index == widget.items.length - 1
@@ -464,14 +439,9 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
               bottomEnd: index == widget.items.length - 1
                   ? groupRadius.bottomRight
                   : Radius.zero,
-            ));
+            );
       final edges = connected && variant == DToggleVariant.outline
-          ? DToggleBorderEdges(
-              top: true,
-              bottom: true,
-              start: (index == 0),
-              end: true,
-            )
+          ? DToggleBorderEdges(start: index == 0)
           : baseStyle?.borderEdges ?? DToggleBorderEdges.all;
       final style = DToggleVisualStyle(
         borderRadius: widget.inset
@@ -480,7 +450,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
         borderEdges: edges,
         expandArtwork: equalWidth,
       );
-      final itemEnabled = (_groupInteractive);
+      final itemEnabled = _groupInteractive;
       _focusFor(item).skipTraversal = index != _rovingIndex;
       Widget toggle = item._iconOnly
           ? DToggle.iconOnly(
@@ -488,18 +458,15 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
               icon: item.icon!,
               selectedIcon: item.selectedIcon,
               semanticLabel: item.semanticLabel!,
-              semanticHint: null,
               pressed: selected.contains(item.value),
               onPressedChanged: itemEnabled
                   ? (_) => _toggleItem(item.value)
                   : null,
               enabled: itemEnabled,
-              invalid: false,
               variant: variant,
               size: size,
               density: widget.density,
               focusNode: _focusFor(item),
-              autofocus: false,
               onFocusChanged: (focused) =>
                   _handleItemFocusChanged(index, focused),
               visualStyle: style,
@@ -510,18 +477,15 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
               selectedIcon: item.selectedIcon,
               iconPosition: DToggleIconPosition.start,
               semanticLabel: item.semanticLabel,
-              semanticHint: null,
               pressed: selected.contains(item.value),
               onPressedChanged: itemEnabled
                   ? (_) => _toggleItem(item.value)
                   : null,
               enabled: itemEnabled,
-              invalid: false,
               variant: variant,
               size: size,
               density: widget.density,
               focusNode: _focusFor(item),
-              autofocus: false,
               onFocusChanged: (focused) =>
                   _handleItemFocusChanged(index, focused),
               visualStyle: style,
@@ -538,7 +502,7 @@ class _DToggleGroupState<T extends Object> extends State<DToggleGroup<T>> {
       }
       children.add(equalWidth ? Expanded(child: toggle) : toggle);
       if (!widget.wrap && index != widget.items.length - 1 && gap > 0) {
-        children.add(SizedBox(width: (gap), height: 0));
+        children.add(SizedBox(width: gap, height: 0));
       }
     }
 

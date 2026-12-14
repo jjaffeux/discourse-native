@@ -168,8 +168,8 @@ void main() {
       expect(connected.destinations[1].id, 'pm-tag-2');
       expect(
         connected.destinations[1].feedPath,
-        ('/topics/private-messages-tags/'
-            'sam%20name/priority%20%2F%20private.json'),
+        '/topics/private-messages-tags/'
+        'sam%20name/priority%20%2F%20private.json',
       );
     });
 

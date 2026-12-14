@@ -26,10 +26,8 @@ class DAvatar extends StatelessWidget {
     super.key,
     this.size = DAvatarSize.standard,
     this.dimension,
-
     this.fallback = const DAvatarFallback(child: SizedBox.shrink()),
     this.child,
-
     this.border = true,
     this.ring = false,
     this.ringStyle = DAvatarRingStyle.inset,
@@ -39,7 +37,6 @@ class DAvatar extends StatelessWidget {
     this.decorative = false,
     this.borderRadius,
   }) : assert(dimension == null || dimension > 0),
-
        _intrinsic = false;
 
   /// Presents already-sized content, including application image adapters.
@@ -47,7 +44,6 @@ class DAvatar extends StatelessWidget {
   const DAvatar.frame({
     super.key,
     required this.child,
-
     this.border = true,
     this.ring = false,
     this.ringStyle = DAvatarRingStyle.inset,
@@ -58,7 +54,6 @@ class DAvatar extends StatelessWidget {
     this.borderRadius,
   }) : size = DAvatarSize.standard,
        dimension = null,
-
        fallback = const SizedBox.shrink(),
        _intrinsic = true;
 
@@ -97,10 +92,7 @@ class DAvatar extends StatelessWidget {
     final effectiveSize = _AvatarGroupScope.of(context)?.overrideSize ?? size;
     final radius = borderRadius ?? BorderRadius.circular(9999);
     final tokens = DTokens.of(context);
-    Widget picture = ClipRRect(
-      borderRadius: radius,
-      child: (child) ?? fallback,
-    );
+    Widget picture = ClipRRect(borderRadius: radius, child: child ?? fallback);
     if (ring && ringStyle == DAvatarRingStyle.outside) {
       picture = DecoratedBox(
         decoration: BoxDecoration(
@@ -338,7 +330,6 @@ class DAvatarFallback extends StatelessWidget {
   const DAvatarFallback({
     super.key,
     required this.child,
-
     this.backgroundColor,
     this.foregroundColor,
   });
@@ -379,7 +370,7 @@ class DAvatarFallback extends StatelessWidget {
   }
 }
 
-/// A dot, icon or count at the avatar's physical bottom-right edge. Small
+/// A dot, icon or count for an avatar; the caller positions it. Small
 /// reference badges hide their icon; custom dimensions preserve application
 /// status/flair.
 class DAvatarBadge extends StatelessWidget {
@@ -582,39 +573,35 @@ class DAvatarGroupCount extends StatelessWidget {
     final size =
         _AvatarGroupScope.of(context)?.countSize ?? DAvatarSize.standard;
     final tokens = DTokens.of(context);
-    return Semantics(
-      label: null,
-      excludeSemantics: false,
-      child: SelectionContainer.disabled(
-        child: Container(
-          width: _scaledExtent(context, size),
-          height: _scaledExtent(context, size),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: tokens.muted,
-            boxShadow: [BoxShadow(color: tokens.background, spreadRadius: 2)],
-          ),
-          child: DefaultTextStyle(
-            style: (Theme.of(context).textTheme.bodyMedium ?? const TextStyle())
-                .copyWith(
-                  fontSize: DiscourseTypography.sm,
-                  height: 20 / 14,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: 0,
-                  color: tokens.mutedForeground,
-                ),
-            child: IconTheme(
-              data: IconThemeData(
+    return SelectionContainer.disabled(
+      child: Container(
+        width: _scaledExtent(context, size),
+        height: _scaledExtent(context, size),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: tokens.muted,
+          boxShadow: [BoxShadow(color: tokens.background, spreadRadius: 2)],
+        ),
+        child: DefaultTextStyle(
+          style: (Theme.of(context).textTheme.bodyMedium ?? const TextStyle())
+              .copyWith(
+                fontSize: DiscourseTypography.sm,
+                height: 20 / 14,
+                fontWeight: FontWeight.w400,
+                letterSpacing: 0,
                 color: tokens.mutedForeground,
-                size: switch (size) {
-                  DAvatarSize.sm => 12,
-                  DAvatarSize.standard => 16,
-                  DAvatarSize.lg => 20,
-                },
               ),
-              child: child,
+          child: IconTheme(
+            data: IconThemeData(
+              color: tokens.mutedForeground,
+              size: switch (size) {
+                DAvatarSize.sm => 12,
+                DAvatarSize.standard => 16,
+                DAvatarSize.lg => 20,
+              },
             ),
+            child: child,
           ),
         ),
       ),

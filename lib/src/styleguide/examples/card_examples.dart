@@ -315,9 +315,9 @@ final cardExamples = ComponentExamples(
     StyleguideExample(
       title: 'Edge-to-edge terms',
       description:
-          'Scrollable terms (192px maximum), edge-to-edge content and no gap above the footer.',
+          'Scrollable terms (192px maximum) and no gap above the footer.',
       code:
-          "DCard(children: [\n  DCardHeader(title: DCardTitle(child: Text('Terms of Service')),\n    description: DCardDescription(child: Text('Review the terms before accepting the agreement.'))),\n  DCardContent( joinNext: true, child: termsScrollView),\n], footer: DCardFooter(child: Wrap(spacing: 8, children: [\n  DButton(onPressed: decline, variant: DButtonVariant.outline,\n    label: Text('Decline')),\n  DButton(onPressed: accept, variant: DButtonVariant.primary,\n    label: Text('Accept')),\n])))",
+          "DCard(children: [\n  DCardHeader(title: DCardTitle(child: Text('Terms of Service')),\n    description: DCardDescription(child: Text('Review the terms before accepting the agreement.'))),\n  DCardContent(joinNext: true, child: termsScrollView),\n], footer: DCardFooter(child: Wrap(spacing: 8, children: [\n  DButton(onPressed: decline, variant: DButtonVariant.outline,\n    label: Text('Decline')),\n  DButton(onPressed: accept, variant: DButtonVariant.primary,\n    label: Text('Accept')),\n])))",
       builder: (_) => const _Terms(),
     ),
     StyleguideExample(
@@ -355,16 +355,16 @@ final cardExamples = ComponentExamples(
       description:
           'Select loaded, disabled, selected, busy, error or empty. '
           'Card stays passive; child controls and explicit status text carry state. '
-          'Bordered header and footer-free composition are also shown.',
+          'Content-only and empty cards are also shown.',
       code:
-          "DCard(children: [\n  DCardHeader( title: DCardTitle(child: Text('Community digest'))),\n  DCardContent(child: Text(status)),\n  DCardContent(child: DButton(onPressed: enabled ? activate : null,\n    label: Text('Open digest'))),\n])",
+          "DCard(children: [\n  DCardHeader(title: DCardTitle(child: Text('Community digest'))),\n  DCardContent(child: Text(status)),\n  DCardContent(child: DButton(onPressed: enabled ? activate : null,\n    label: Text('Open digest'))),\n])",
       builder: (_) => const _States(),
     ),
   ],
 );
 
 const _loginCode =
-    "DCard(spacing: spacing, children: [\n  DCardHeader(\n    title: DCardTitle(child: Text('Login to your account')),\n    description: DCardDescription(child: Text('Enter your email below to login to your account')),\n    action: DCardAction(child: DButton(onPressed: signUp,\n      variant: DButtonVariant.link, label: Text('Sign Up'))),\n  ),\n  DCardContent(child: Form(key: formKey, child: Column(\n    crossAxisAlignment: CrossAxisAlignment.stretch, children: [\n    DField(children: [\n      DFieldLabel(focusNode: emailFocus, excludeSemantics: true,\n        \n        child: Text('Email')),\n      DFieldControl(label: 'Email', required: true, child: DInput(\n        focusNode: emailFocus, keyboardType: TextInputType.emailAddress,\n        textInputAction: TextInputAction.next,\n        onSubmitted: (_) => passwordFocus.requestFocus(),\n        hintText: 'm@example.com', isRequired: true, validator: validateEmail)),\n    ]),\n    SizedBox(height: 24),\n    DField(children: [\n      Wrap(alignment: WrapAlignment.spaceBetween, children: [\n        DFieldLabel(focusNode: passwordFocus, excludeSemantics: true,\n          \n          child: Text('Password')),\n        // Inline text bounds, no padding; DButton retains native activation.\n        recoveryLink,\n      ]),\n      DFieldControl(label: 'Password', required: true, child: DInput(\n        focusNode: passwordFocus, obscureText: true, isRequired: true,\n        textInputAction: TextInputAction.done,\n        onSubmitted: (_) => submit(),\n        validator: validatePassword)),\n    ]),\n  ]))),\n], footer: DCardFooter(child: Column(\n  crossAxisAlignment: CrossAxisAlignment.stretch, children: [\n  DButton(onPressed: submit, variant: DButtonVariant.primary, label: Text('Login')),\n  SizedBox(height: 8),\n  DButton(onPressed: google, variant: DButtonVariant.outline,\n    label: Text('Login with Google')),\n])))";
+    "DCard(spacing: spacing, children: [\n  DCardHeader(\n    title: DCardTitle(child: Text('Login to your account')),\n    description: DCardDescription(child: Text('Enter your email below to login to your account')),\n    action: DCardAction(child: DButton(onPressed: signUp,\n      variant: DButtonVariant.link, label: Text('Sign Up'))),\n  ),\n  DCardContent(child: Form(key: formKey, child: Column(\n    crossAxisAlignment: CrossAxisAlignment.stretch, children: [\n    DField(children: [\n      DFieldLabel(focusNode: emailFocus, excludeSemantics: true,\n        child: Text('Email')),\n      DFieldControl(label: 'Email', required: true, child: DInput(\n        focusNode: emailFocus, keyboardType: TextInputType.emailAddress,\n        textInputAction: TextInputAction.next,\n        onSubmitted: (_) => passwordFocus.requestFocus(),\n        hintText: 'm@example.com', isRequired: true, validator: validateEmail)),\n    ]),\n    SizedBox(height: 24),\n    DField(children: [\n      Wrap(alignment: WrapAlignment.spaceBetween, children: [\n        DFieldLabel(focusNode: passwordFocus, excludeSemantics: true,\n          child: Text('Password')),\n        // Inline text bounds, no padding; DButton retains native activation.\n        recoveryLink,\n      ]),\n      DFieldControl(label: 'Password', required: true, child: DInput(\n        focusNode: passwordFocus, obscureText: true, isRequired: true,\n        textInputAction: TextInputAction.done,\n        onSubmitted: (_) => submit(),\n        validator: validatePassword)),\n    ]),\n  ]))),\n], footer: DCardFooter(child: Column(\n  crossAxisAlignment: CrossAxisAlignment.stretch, children: [\n  DButton(onPressed: submit, variant: DButtonVariant.primary, label: Text('Login')),\n  SizedBox(height: 8),\n  DButton(onPressed: google, variant: DButtonVariant.outline,\n    label: Text('Login with Google')),\n])))";
 
 const _spacingCode = """DToggleGroup<double>(
   values: [spacing],
@@ -522,7 +522,6 @@ class _LoginState extends State<_Login> {
                           DFieldLabel(
                             focusNode: _emailFocus,
                             excludeSemantics: true,
-
                             child: Text(ar ? 'البريد الإلكتروني' : 'Email'),
                           ),
                           DFieldControl(
@@ -554,7 +553,6 @@ class _LoginState extends State<_Login> {
                               DFieldLabel(
                                 focusNode: _passwordFocus,
                                 excludeSemantics: true,
-
                                 child: Text(ar ? 'كلمة المرور' : 'Password'),
                               ),
                               _RecoveryLink(

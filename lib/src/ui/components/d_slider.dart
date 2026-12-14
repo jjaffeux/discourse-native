@@ -11,13 +11,13 @@ import '../../theme/tokens.dart';
 import '../foundation/phone_sheet.dart';
 import '../foundation/surface_depth.dart';
 
-/// Filled uses a capsule track and a bar thumb with the same interactions.
 enum DSliderVariant {
   standard,
   ramp,
 
-  /// Timeline scrubber: 4px track and 14px accent thumb with a 2px panel
-  /// border. Pointer bounds follow the visible thumb and track extent.
+  /// Timeline scrubber: 6px track and 20px white thumb with a half-pixel
+  /// border, 8px and 26px inside a phone sheet. Pointer bounds follow the
+  /// visible thumb and track extent.
   timeline,
 }
 
@@ -53,8 +53,7 @@ enum DSliderThumbCollisionBehavior {
 /// [step] is relative to [min]; null allows continuous pointer input with a
 /// keyboard increment of one hundredth of the range. Values may be off-step
 /// (for example a live playback position); user input snaps to the step grid.
-/// The caller owns [focusNode]. Standard visuals use a 4px track and 12px thumb;
-/// [DSliderVariant.filled] uses a 40px capsule.
+/// Standard visuals use a 4px track and 12px thumb;
 /// [DSliderVariant.ramp] uses a 26px track. Interaction follows the visible
 /// track and thumb extent on every platform.
 class DSlider extends StatelessWidget {
@@ -66,10 +65,8 @@ class DSlider extends StatelessWidget {
     this.max = 100,
     this.step = 1,
     this.largeStep,
-
     this.variant = DSliderVariant.standard,
     this.ramp = const DSliderRamp(),
-
     this.semanticLabel,
     this.semanticFormatterCallback,
     this.secondaryTrackValue,
@@ -105,14 +102,8 @@ class DSlider extends StatelessWidget {
     step: step,
     largeStep: largeStep,
     onChanged: onChanged == null ? null : (values) => onChanged!(values.single),
-    onChangeStart: null,
-    onChangeEnd: null,
-    onChangeCancel: null,
-    orientation: Axis.horizontal,
     variant: variant,
     ramp: ramp,
-    focusNodes: null,
-    autofocus: false,
     semanticLabels: [semanticLabel ?? context.l10n.value],
     semanticFormatter: semanticFormatterCallback == null
         ? null
@@ -818,7 +809,6 @@ class _SliderThumb extends StatefulWidget {
     required this.enabled,
     required this.vertical,
     required this.offset,
-
     required this.ramp,
     required this.timeline,
     required this.timelineExtent,

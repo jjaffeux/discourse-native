@@ -149,9 +149,7 @@ final class GroupMemberAdditionController extends ChangeNotifier {
     GroupMembershipMutationResult? result;
     try {
       result = await addMembers(usernames, emails);
-    } catch (error) {
-      if (_disposed) return false;
-    }
+    } catch (_) {}
     if (_disposed) return false;
     if (result == null) {
       _saving = false;
@@ -161,9 +159,7 @@ final class GroupMemberAdditionController extends ChangeNotifier {
     }
     if (result.skippedUsernames.isNotEmpty) {
       _saving = false;
-      _error = appL10n.notAdded(
-        (result.skippedUsernames.join(', ')).toString(),
-      );
+      _error = appL10n.notAdded(result.skippedUsernames.join(', '));
       notifyListeners();
       return false;
     }
@@ -222,9 +218,7 @@ final class GroupInviteController extends ChangeNotifier {
         email: normalizedEmail.isEmpty ? null : normalizedEmail,
         customMessage: normalizedMessage.isEmpty ? null : normalizedMessage,
       );
-    } catch (error) {
-      if (_disposed) return GroupInviteSubmission.failed;
-    }
+    } catch (_) {}
     if (_disposed) return GroupInviteSubmission.failed;
     if (invite == null) {
       _saving = false;

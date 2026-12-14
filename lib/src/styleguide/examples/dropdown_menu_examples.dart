@@ -673,16 +673,25 @@ class _DropdownMenuExampleState extends State<_DropdownMenuExample> {
         triggerLabel: 'Actions',
         children: _destructive,
       ),
-      _DropdownExampleKind.avatar => _menu(
-        triggerLabel: 'Account',
-        align: DPopoverAlign.end,
-        children: _avatar,
-        trigger: DButton.iconOnly(
-          icon: const DAvatar(fallback: DAvatarFallback(child: Text('LR'))),
-          tooltip: 'Open account menu',
-          variant: DButtonVariant.ghost,
-          borderRadius: BorderRadius.circular(999),
-          onPressed: null,
+      // Avatar needs the trigger builder's live callback; keep the avatar as the
+      // button label rather than introducing a second action surface.
+      _DropdownExampleKind.avatar => DDropdownMenu(
+        content: DDropdownMenuContent(
+          semanticLabel: 'Account menu',
+          align: DPopoverAlign.end,
+          children: _avatar,
+        ),
+        child: DDropdownMenuTrigger(
+          builder: (context, state) => DButton.iconOnly(
+            icon: const DAvatar(fallback: DAvatarFallback(child: Text('LR'))),
+            tooltip: 'Open account menu',
+            variant: DButtonVariant.ghost,
+            borderRadius: BorderRadius.circular(999),
+            focusNode: state.focusNode,
+            hasPopup: true,
+            expanded: state.open,
+            onPressed: state.toggle,
+          ),
         ),
       ),
       _DropdownExampleKind.complex => _menu(
@@ -695,35 +704,10 @@ class _DropdownMenuExampleState extends State<_DropdownMenuExample> {
         child: _menu(triggerLabel: 'افتح القائمة', children: _rtl),
       ),
     };
-    // Avatar needs the trigger builder's live callback; keep the avatar as the
-    // button label rather than introducing a second action surface.
-    final resolved = kind == _DropdownExampleKind.avatar
-        ? DDropdownMenu(
-            content: DDropdownMenuContent(
-              semanticLabel: 'Account menu',
-              align: DPopoverAlign.end,
-              children: _avatar,
-            ),
-            child: DDropdownMenuTrigger(
-              builder: (context, state) => DButton.iconOnly(
-                icon: const DAvatar(
-                  fallback: DAvatarFallback(child: Text('LR')),
-                ),
-                tooltip: 'Open account menu',
-                variant: DButtonVariant.ghost,
-                borderRadius: BorderRadius.circular(999),
-                focusNode: state.focusNode,
-                hasPopup: true,
-                expanded: state.open,
-                onPressed: state.toggle,
-              ),
-            ),
-          )
-        : menu;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        resolved,
+        menu,
         if (kind != _DropdownExampleKind.composition ||
             _status != 'No action selected') ...[
           const SizedBox(height: 12),

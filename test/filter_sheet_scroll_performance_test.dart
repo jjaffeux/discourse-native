@@ -64,13 +64,10 @@ void main() {
       (tester) async {
         tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
         tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
-        final (shell: shell, api: _) = await fixture.fixture(
+        await fixture.fixture(
           tester,
           size: const Size(390, 700),
           filterOptions: fixture.filterMenuOptions,
-        );
-        await shell.forumSettings.setShared(
-          shell.forumSettings.shared.copyWith(),
         );
         await tester.pumpAndSettle();
         await fixture.openFilters(tester);

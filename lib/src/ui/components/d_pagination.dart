@@ -210,8 +210,8 @@ class DPaginationLink extends StatelessWidget {
       semanticLabel:
           semanticLabel ??
           (isCurrent
-              ? context.l10n.pageCurrentPage((page).toString())
-              : context.l10n.goToPage((page).toString())),
+              ? context.l10n.pageCurrentPage(page.toString())
+              : context.l10n.goToPage(page.toString())),
       focusNode: focusNode,
       autofocus: autofocus,
     ),
@@ -566,7 +566,6 @@ class _DPaginationNavigationState extends State<DPaginationNavigation> {
             widget.onPageChanged != null);
 
     void changePage(int next) {
-      if (!canActivate || !hasPages) return;
       final normalized = DPaginationController._clampPage(next, pageCount);
       final changed = controller?.goToPage(normalized) ?? normalized != page;
       if (changed) widget.onPageChanged?.call(normalized);
@@ -649,11 +648,11 @@ class _DPaginationNavigationState extends State<DPaginationNavigation> {
       alignment: widget.alignment,
       semanticLabel: widget.semanticLabel,
       semanticValue: pageCount == 0
-          ? context.l10n.noPagesItemsPerPage((pageSize).toString())
+          ? context.l10n.noPagesItemsPerPage(pageSize.toString())
           : context.l10n.pageOfItemsPerPage(
-              (page).toString(),
-              (pageCount).toString(),
-              (pageSize).toString(),
+              page.toString(),
+              pageCount.toString(),
+              pageSize.toString(),
             ),
       child: DPaginationContent(children: children),
     );
@@ -800,7 +799,6 @@ List<int?> _pageEntries({
   required int siblingCount,
   required int boundaryCount,
 }) {
-  if (pageCount <= 0) return const [];
   final visible = <int>{};
   for (var value = 1; value <= math.min(boundaryCount, pageCount); value++) {
     visible.add(value);

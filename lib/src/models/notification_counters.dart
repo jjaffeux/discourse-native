@@ -115,12 +115,11 @@ final class PluginNotificationCounters {
     final states =
         <PluginNotificationCounterId, PluginNotificationCounterState>{};
     for (final counter in counters) {
-      final hasValue = preserved.containsKey(counter.id.id);
       final parsed = jsonIntOrNull(preserved.remove(counter.id.id));
       states[counter.id] = PluginNotificationCounterState(
         counter: counter,
         count: _count(parsed),
-        available: hasValue && parsed != null,
+        available: parsed != null,
       );
     }
     return _from(states, preserved);

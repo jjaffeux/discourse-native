@@ -278,104 +278,100 @@ void main() {
     }
   });
 
-  {
-    testWidgets(
-      'chat directory filters omit headings and close buttons with flat',
-      (tester) async {
-        final mobile = defaultTargetPlatform != TargetPlatform.macOS;
-        final fixture = await _pump(
-          tester,
-          size: mobile ? const Size(430, 932) : const Size(900, 650),
-          platform: defaultTargetPlatform,
-          safeArea: mobile
-              ? const EdgeInsets.only(top: 47, bottom: 34)
-              : EdgeInsets.zero,
-        );
-        final provider = _Rooms();
-        addTearDown(fixture.rooms.attach(provider));
-        addTearDown(provider.dispose);
-        await tester.pumpAndSettle();
+  testWidgets(
+    'chat directory filters omit headings and close buttons with flat',
+    (tester) async {
+      final mobile = defaultTargetPlatform != TargetPlatform.macOS;
+      final fixture = await _pump(
+        tester,
+        size: mobile ? const Size(430, 932) : const Size(900, 650),
+        platform: defaultTargetPlatform,
+        safeArea: mobile
+            ? const EdgeInsets.only(top: 47, bottom: 34)
+            : EdgeInsets.zero,
+      );
+      final provider = _Rooms();
+      addTearDown(fixture.rooms.attach(provider));
+      addTearDown(provider.dispose);
+      await tester.pumpAndSettle();
 
-        await _capture(tester, 'chat-filters');
-        // What is unread leads every group, so no switch narrows to it.
-        expect(
-          find.byKey(const ValueKey('chat-inbox-activity-filter')),
-          findsNothing,
-        );
-        expect(find.byType(DToggleGroup<bool>), findsNothing);
-        expect(find.byTooltip('Newest'), findsNothing);
-        expect(find.byType(DDropdownMenuContent), findsNothing);
-        expect(find.byKey(const ValueKey('user-presence-menu')), findsNothing);
+      await _capture(tester, 'chat-filters');
+      // What is unread leads every group, so no switch narrows to it.
+      expect(
+        find.byKey(const ValueKey('chat-inbox-activity-filter')),
+        findsNothing,
+      );
+      expect(find.byType(DToggleGroup<bool>), findsNothing);
+      expect(find.byTooltip('Newest'), findsNothing);
+      expect(find.byType(DDropdownMenuContent), findsNothing);
+      expect(find.byKey(const ValueKey('user-presence-menu')), findsNothing);
 
-        await _tab(tester, ChatBrowsePage.threads);
-        final navigation = tester.getRect(
-          find.byKey(const ValueKey('chat-inbox-back')),
-        );
-        final channelFilter = tester.getRect(
-          find.byKey(const ValueKey('chat-threads-channel-filter')),
-        );
-        expect(channelFilter.center.dy, navigation.center.dy);
-        expect(channelFilter.left, greaterThan(navigation.right));
-        await _pickThreadChannel(tester, 'general');
-        expect(fixture.chat.inboxFilters.browseFor(_site).threadChannelId, 1);
-        expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+      await _tab(tester, ChatBrowsePage.threads);
+      final navigation = tester.getRect(
+        find.byKey(const ValueKey('chat-inbox-back')),
+      );
+      final channelFilter = tester.getRect(
+        find.byKey(const ValueKey('chat-threads-channel-filter')),
+      );
+      expect(channelFilter.center.dy, navigation.center.dy);
+      expect(channelFilter.left, greaterThan(navigation.right));
+      await _pickThreadChannel(tester, 'general');
+      expect(fixture.chat.inboxFilters.browseFor(_site).threadChannelId, 1);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
-  {
-    testWidgets(
-      'standalone presence menu uses a viewport-edge mobile sheet',
-      (tester) async {
-        final mobile = defaultTargetPlatform != TargetPlatform.macOS;
-        final fixture = await _pump(
-          tester,
-          size: mobile ? const Size(430, 932) : const Size(900, 650),
-          platform: defaultTargetPlatform,
-          safeArea: mobile
-              ? const EdgeInsets.only(top: 47, bottom: 34)
-              : EdgeInsets.zero,
-        );
-        await fixture.show(
-          const Align(
-            alignment: Alignment.topRight,
-            child: UserPresenceMenu(siteUrl: _site),
-          ),
-        );
-        await tester.tap(find.byKey(const ValueKey('user-presence-menu')));
-        await tester.pumpAndSettle();
+  testWidgets(
+    'standalone presence menu uses a viewport-edge mobile sheet',
+    (tester) async {
+      final mobile = defaultTargetPlatform != TargetPlatform.macOS;
+      final fixture = await _pump(
+        tester,
+        size: mobile ? const Size(430, 932) : const Size(900, 650),
+        platform: defaultTargetPlatform,
+        safeArea: mobile
+            ? const EdgeInsets.only(top: 47, bottom: 34)
+            : EdgeInsets.zero,
+      );
+      await fixture.show(
+        const Align(
+          alignment: Alignment.topRight,
+          child: UserPresenceMenu(siteUrl: _site),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('user-presence-menu')));
+      await tester.pumpAndSettle();
 
-        expect(
-          find.byKey(const ValueKey('pause-notifications-row')),
-          findsOneWidget,
+      expect(
+        find.byKey(const ValueKey('pause-notifications-row')),
+        findsOneWidget,
+      );
+      _expectMenuPresentation(tester, mobile: mobile);
+      await _capture(tester, 'status');
+      if (mobile) {
+        await tester.drag(
+          find.byKey(const ValueKey('sheet-drag-handle')),
+          const Offset(0, 400),
         );
-        _expectMenuPresentation(tester, mobile: mobile);
-        await _capture(tester, 'status');
-        if (mobile) {
-          await tester.drag(
-            find.byKey(const ValueKey('sheet-drag-handle')),
-            const Offset(0, 400),
-          );
-        } else {
-          await tester.tapAt(const Offset(10, 300));
-        }
-        await tester.pumpAndSettle();
-        expect(find.byType(DSheetContent), findsNothing);
-        expect(find.byType(DDropdownMenuContent), findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+      } else {
+        await tester.tapAt(const Offset(10, 300));
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(DSheetContent), findsNothing);
+      expect(find.byType(DDropdownMenuContent), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 
   for (final width in [320.0, 900.0]) {
     for (final page in ChatBrowsePage.values) {
@@ -1075,29 +1071,27 @@ void main() {
   ) async {
     final fixture = await _pump(tester);
     const canvas = Color(0xff153d99);
-    {
-      await fixture.show(
-        Theme(
-          data: AppTheme.forBrightness(
-            Brightness.dark,
-            background: const ForumBackground.appearance(transparency: .2),
-          ).copyWith(platform: TargetPlatform.macOS),
-          child: Center(
-            child: SizedBox(
-              width: 500,
-              height: 220,
-              child: RepaintBoundary(
-                key: const ValueKey('inbox-filter-canvas'),
-                child: ForumWindowBackground(
-                  child: ColoredBox(
-                    color: canvas,
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: _sidebarInbox(
-                        trailingSlivers: const [
-                          SliverToBoxAdapter(child: SizedBox(height: 800)),
-                        ],
-                      ),
+    await fixture.show(
+      Theme(
+        data: AppTheme.forBrightness(
+          Brightness.dark,
+          background: const ForumBackground.appearance(transparency: .2),
+        ).copyWith(platform: TargetPlatform.macOS),
+        child: Center(
+          child: SizedBox(
+            width: 500,
+            height: 220,
+            child: RepaintBoundary(
+              key: const ValueKey('inbox-filter-canvas'),
+              child: ForumWindowBackground(
+                child: ColoredBox(
+                  color: canvas,
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: _sidebarInbox(
+                      trailingSlivers: const [
+                        SliverToBoxAdapter(child: SizedBox(height: 800)),
+                      ],
                     ),
                   ),
                 ),
@@ -1105,41 +1099,39 @@ void main() {
             ),
           ),
         ),
-      );
-      final viewport = find.descendant(
-        of: find.byKey(const ValueKey('inbox-filter-canvas')),
-        matching: find.byType(CustomScrollView),
-      );
-      final scroll = tester.widget<CustomScrollView>(viewport).controller!;
-      await tester.pumpAndSettle();
-      final bar = tester.getRect(
-        find.byKey(const ValueKey('chat-search-entry')),
-      );
+      ),
+    );
+    final viewport = find.descendant(
+      of: find.byKey(const ValueKey('inbox-filter-canvas')),
+      matching: find.byType(CustomScrollView),
+    );
+    final scroll = tester.widget<CustomScrollView>(viewport).controller!;
+    await tester.pumpAndSettle();
+    final bar = tester.getRect(find.byKey(const ValueKey('chat-search-entry')));
 
-      final capture = find.byKey(const ValueKey('inbox-filter-canvas'));
-      final gap =
-          Offset(bar.left - 4, bar.center.dy) - tester.getTopLeft(capture);
-      final pixels = await tester.runAsync(() async {
-        final image = await tester
-            .renderObject<RenderRepaintBoundary>(capture)
-            .toImage();
-        final bytes = (await image.toByteData(
-          format: ui.ImageByteFormat.rawRgba,
-        ))!;
-        final offset = (gap.dy.floor() * image.width + gap.dx.floor()) * 4;
-        final pixel = bytes.buffer.asUint8List(offset, 4).toList();
-        image.dispose();
-        return pixel;
-      });
-      expect(pixels, [0x15, 0x3d, 0x99, 0xff], reason: 'flat');
-      scroll.jumpTo(60);
-      await tester.pumpAndSettle();
-      expect(
-        tester.getRect(find.byKey(const ValueKey('chat-search-entry'))),
-        bar,
-      );
-      expect(tester.takeException(), isNull);
-    }
+    final capture = find.byKey(const ValueKey('inbox-filter-canvas'));
+    final gap =
+        Offset(bar.left - 4, bar.center.dy) - tester.getTopLeft(capture);
+    final pixels = await tester.runAsync(() async {
+      final image = await tester
+          .renderObject<RenderRepaintBoundary>(capture)
+          .toImage();
+      final bytes = (await image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      ))!;
+      final offset = (gap.dy.floor() * image.width + gap.dx.floor()) * 4;
+      final pixel = bytes.buffer.asUint8List(offset, 4).toList();
+      image.dispose();
+      return pixel;
+    });
+    expect(pixels, [0x15, 0x3d, 0x99, 0xff], reason: 'flat');
+    scroll.jumpTo(60);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byKey(const ValueKey('chat-search-entry'))),
+      bar,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('thread rows show the latest reply, not a reply count', (

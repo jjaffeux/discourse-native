@@ -64,7 +64,6 @@ class TopicScrollFixture extends StatelessWidget {
   const TopicScrollFixture({
     super.key,
     required this.controller,
-
     this.inbox = true,
     this.dark = false,
   });
@@ -75,17 +74,13 @@ class TopicScrollFixture extends StatelessWidget {
   final bool dark;
 
   @override
-  Widget build(BuildContext context) {
-    final app = ShellScope(
-      controller: controller,
-      child: MaterialApp(
-        theme: dark ? AppTheme.dark : AppTheme.light,
-        home: Scaffold(
-          body: TopicView(inbox: inbox, route: controller.currentContent),
-        ),
+  Widget build(BuildContext context) => ShellScope(
+    controller: controller,
+    child: MaterialApp(
+      theme: dark ? AppTheme.dark : AppTheme.light,
+      home: Scaffold(
+        body: TopicView(inbox: inbox, route: controller.currentContent),
       ),
-    );
-
-    return app;
-  }
+    ),
+  );
 }

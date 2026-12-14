@@ -172,7 +172,7 @@ class _GlobalSearchFilterPickerState extends State<_GlobalSearchFilterPicker> {
         padding: EdgeInsets.zero,
         semanticLabel: editor == null
             ? context.l10n.addSearchFilter
-            : context.l10n.editCondition((editor.label).toString()),
+            : context.l10n.editCondition(editor.label),
         child: editor == null
             ? _catalogue(context)
             : editor.id == 'category'
@@ -241,8 +241,7 @@ class _GlobalSearchFilterPickerState extends State<_GlobalSearchFilterPicker> {
     final filters = widget.controller.availableFilters;
     final groups = <String, List<GlobalSearchFilter>>{};
     for (final filter in filters) {
-      final group = filter.group;
-      groups.putIfAbsent(group, () => []).add(filter);
+      groups.putIfAbsent(filter.group, () => []).add(filter);
     }
     return DCommand<String>(
       semanticLabel: context.l10n.searchFilters,
@@ -509,7 +508,7 @@ class _GlobalSearchConditionEditorState
                 key: const ValueKey('global-search-filter-value'),
                 controller: _text,
                 semanticLabel: context.l10n.valueGlobalsearchfilterpicker(
-                  (filter.label).toString(),
+                  filter.label,
                 ),
                 hintText: filter.placeholder,
                 autofocus: true,
@@ -570,7 +569,6 @@ class _GlobalSearchConditionEditorState
   }
 
   Widget _operatorPicker() {
-    String label(GlobalSearchFilterOperator op) => op.label;
     return DSelect<String>.controlled(
       key: const ValueKey('global-search-filter-operator'),
       value: _operator,
@@ -579,14 +577,14 @@ class _GlobalSearchConditionEditorState
       },
       semanticLabel: _tags
           ? appL10n.matchTopicsThat
-          : appL10n.condition((widget.filter.label).toString()),
+          : appL10n.condition(widget.filter.label),
       width: double.infinity,
       entries: [
         for (final op in widget.filter.operators)
           DSelectItem(
             value: op.value,
-            textValue: label(op),
-            child: Text(label(op)),
+            textValue: op.label,
+            child: Text(op.label),
           ),
       ],
     );
@@ -601,12 +599,12 @@ class _GlobalSearchConditionEditorState
           trailing: const DIcon(DIcons.xmark, size: 10),
           variant: DBadgeVariant.secondary,
           semanticLabel: context.l10n.removeGlobalsearchfilterpicker(
-            (_searchChoiceLabel(
+            _searchChoiceLabel(
               context,
               widget.controller,
               widget.filter,
               value,
-            )).toString(),
+            ),
           ),
           onPressed: () => _choose(value),
           child: Text(
@@ -693,7 +691,7 @@ class _GlobalSearchConditionEditorState
                     children: [
                       Text(
                         context.l10n.selectedGlobalsearchfilterpicker(
-                          (_values.length).toString(),
+                          _values.length.toString(),
                         ),
                         style: mutedStyle,
                       ),
@@ -747,18 +745,16 @@ class _GlobalSearchConditionEditorState
                   Expanded(
                     child: Text(
                       context.l10n.messageGlobalsearchfilterpicker(
-                        (saved).toString(),
-                        ((saved) ? (context.l10n.savedTags) : '').toString(),
-                        (_choices.length).toString(),
-                        ((!(saved)) ? (query.isEmpty) : '').toString(),
-                        (((!(saved)) && (query.isEmpty))
-                                ? (context.l10n.availableTags)
-                                : '')
-                            .toString(),
-                        (((!(saved)) && (query.isNotEmpty))
-                                ? (context.l10n.matchingTags)
-                                : '')
-                            .toString(),
+                        saved.toString(),
+                        saved ? context.l10n.savedTags : '',
+                        _choices.length.toString(),
+                        (!saved ? query.isEmpty : '').toString(),
+                        (!saved && query.isEmpty)
+                            ? context.l10n.availableTags
+                            : '',
+                        (!saved && query.isNotEmpty)
+                            ? context.l10n.matchingTags
+                            : '',
                       ),
                       style: mutedStyle,
                     ),
@@ -832,12 +828,10 @@ class _GlobalSearchConditionEditorState
                         query.isEmpty
                             ? context.l10n.noTagsAvailable
                             : context.l10n.messageGlobalsearchfilterpickerValue(
-                                (saved).toString(),
-                                ((saved) ? (context.l10n.noSavedTagsMatch) : '')
-                                    .toString(),
-                                (query).toString(),
-                                ((!(saved)) ? (context.l10n.noTagsMatch) : '')
-                                    .toString(),
+                                saved.toString(),
+                                saved ? context.l10n.noSavedTagsMatch : '',
+                                query,
+                                !saved ? context.l10n.noTagsMatch : '',
                               ),
                       ),
                       if (query.isNotEmpty)
@@ -901,7 +895,7 @@ class _GlobalSearchConditionEditorState
                 ? context.l10n.findAnOption
                 : widget.filter.placeholder,
             semanticLabel: context.l10n.valueGlobalsearchfilterpicker(
-              (widget.filter.label).toString(),
+              widget.filter.label,
             ),
           ),
           DCommandList<String>(
@@ -921,7 +915,7 @@ class _GlobalSearchConditionEditorState
                 DCommandItem<String>(
                   value: query.trim(),
                   forceMount: true,
-                  child: Text(context.l10n.use((query.trim()).toString())),
+                  child: Text(context.l10n.use(query.trim())),
                 ),
               if (_loading)
                 DCommandLoading(

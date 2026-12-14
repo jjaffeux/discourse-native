@@ -7,8 +7,8 @@ import 'package:flutter/widgets.dart';
 /// view focus and metrics) through one [WidgetsBindingObserver].
 ///
 /// A topic list mounts and unmounts dozens of tooltips, hover cards and
-/// popovers per row. Registering each with [WidgetsBinding.addObserver] made
-/// every unmount search the binding's list of observers, and every metrics
+/// popovers per row. Registering each with [WidgetsBinding.addObserver] would
+/// make every unmount search the binding's list of observers, and every metrics
 /// change call each of them. This set adds and removes in constant time.
 final class DOverlayObservers with WidgetsBindingObserver {
   DOverlayObservers._();

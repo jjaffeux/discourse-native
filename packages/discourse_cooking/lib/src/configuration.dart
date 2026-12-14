@@ -224,16 +224,6 @@ final class CookingConfiguration {
     if (modules.length > 64 || profiles.length > 64) {
       throw ArgumentError('Configuration exceeds limits');
     }
-    for (final m in modules) {
-      _boundedNames([
-        m.id,
-        m.owner,
-        m.version,
-        ...m.dependencies,
-        ...m.profiles,
-        if (m.enabledSetting != null) m.enabledSetting!,
-      ]);
-    }
     final copied = modules
         .map((m) => CookingModule.fromJson(m.toJson()))
         .toList();
@@ -293,7 +283,6 @@ final class CookingConfiguration {
       if (!names.add(profile.name)) {
         throw ArgumentError('Duplicate cooking profile: ${profile.name}');
       }
-      jsonEncode(profile.toJson());
     }
     for (final module in ordered) {
       if (module.profiles.any((name) => !names.contains(name))) {

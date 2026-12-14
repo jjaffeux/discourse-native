@@ -21,7 +21,7 @@ String downloadFilename({
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim()
       .replaceAll(RegExp(r'[. ]+$'), '');
-  if (filename.isEmpty || filename == '.' || filename == '..') {
+  if (filename.isEmpty) {
     filename = fallback;
   }
 

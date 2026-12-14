@@ -144,7 +144,7 @@ final contextMenuExamples = ComponentExamples(
         'Inline end',
         'Collision',
       ],
-      code: "DContextMenuContent(\n  \n  children: actions,\n)",
+      code: "DContextMenuContent(\n  children: actions,\n)",
       builder: (_) => const _SidesContextMenus(),
     ),
     StyleguideExample(
@@ -339,7 +339,6 @@ Widget _exampleMenu({required List<Widget> children, double width = 176}) =>
 Widget _contextMenu({
   required List<Widget> children,
   double width = 176,
-  DPopoverSide side = DPopoverSide.right,
   String label = 'Right click or long press here',
 }) => DContextMenu(
   content: DContextMenuContent(
@@ -567,7 +566,6 @@ class _SidesContextMenus extends StatelessWidget {
         SizedBox(
           width: 144,
           child: _contextMenu(
-            side: entry.$2,
             label: 'Right click (${entry.$1})',
             children: [
               DContextMenuItem(onPressed: () {}, child: const Text('Back')),

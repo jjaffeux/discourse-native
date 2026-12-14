@@ -348,21 +348,22 @@ final sheetExamples = ComponentExamples(
       ),
     ),
     StyleguideExample(
-      title: 'Side accessory',
+      title: 'Side panel width',
       description:
-          'Centered navigation keeps a reserved gutter outside the sheet surface, including at the first and last item.',
-      code: "DSheetContent(inset: true,   children: [body])",
+          'An inset sheet with an exact side panel width, clamped to its maximum and the viewport.',
+      code:
+          'DSheetContent(inset: true, sidePanelWidth: 500, sidePanelMaxWidth: 500, children: [body])',
       builder: (_) => const _AccessorySheet(),
-      states: const ['navigation', 'disabled', 'focus', 'reserved space'],
+      states: const ['fixed width'],
     ),
     StyleguideExample(
-      title: 'Non-modal',
+      title: 'Inset over controls',
       description:
-          'Open the sheet, then click or type in the exposed background. Outside clicks leave it open; use Close or Escape from the sheet to dismiss it.',
+          'An inset sheet over a background with its own controls. The sheet is modal: an outside click or Escape dismisses it.',
       code:
-          "DSheet<void>(\n  \n  trigger: trigger,\n  content: DSheetContent(\n    inset: true,\n    children: [header, DSheetBody(child: editor)],\n  ),\n)",
+          "DSheet<void>(\n  trigger: trigger,\n  content: DSheetContent(\n    inset: true,\n    children: [header, DSheetBody(child: editor)],\n  ),\n)",
       builder: (_) => const _NonModalSheet(),
-      states: const ['background interaction', 'retained input', 'focus'],
+      states: const ['open', 'outside dismissal', 'focus'],
     ),
     StyleguideExample(
       title: 'Edit profile',
@@ -417,11 +418,11 @@ final sheetExamples = ComponentExamples(
     StyleguideExample(
       title: 'Inset and expanding',
       description:
-          'An opt-in floating sheet keeps its content mounted as its width changes. Reduced motion disables resizing animation.',
+          'An opt-in floating sheet keeps its content mounted as its width changes.',
       code:
-          "DSheet<void>(\n  trigger: trigger,\n  content: DSheetContent(\n    inset: true,\n    \n    sidePanelWidth: expanded ? 700 : 400,\n    sidePanelMaxWidth: 900,\n    children: [header, DSheetBody(child: editor)],\n  ),\n)",
+          "DSheet<void>(\n  trigger: trigger,\n  content: DSheetContent(\n    inset: true,\n    sidePanelWidth: expanded ? 700 : 400,\n    sidePanelMaxWidth: 900,\n    children: [header, DSheetBody(child: editor)],\n  ),\n)",
       builder: (_) => const _ExpandingSheet(),
-      states: const ['reading', 'expanded', 'retained input', 'reduced motion'],
+      states: const ['reading', 'expanded', 'retained input'],
     ),
   ],
 );
@@ -528,17 +529,14 @@ class _NonModalSheetState extends State<_NonModalSheet> {
             children: [
               DButton(
                 onPressed: open,
-                label: const Text('Open non-modal sheet'),
+                label: const Text('Open sheet over controls'),
               ),
               DButton(
                 onPressed: () => setState(() => _clicks++),
                 variant: DButtonVariant.outline,
                 label: Text('Background clicks: $_clicks'),
               ),
-              DInput(
-                semanticLabel: 'Background input',
-                hintText: 'Type here while the sheet is open',
-              ),
+              DInput(semanticLabel: 'Background input', hintText: 'Type here'),
             ],
           ),
         ),
@@ -548,13 +546,10 @@ class _NonModalSheetState extends State<_NonModalSheet> {
       inset: true,
       children: [
         const DSheetHeader(
-          children: [DSheetTitle(child: Text('Keep the background available'))],
+          children: [DSheetTitle(child: Text('Sheet over controls'))],
         ),
         DSheetBody(
-          child: DInput(
-            semanticLabel: 'Sheet input',
-            hintText: 'This draft stays while you use the background',
-          ),
+          child: DInput(semanticLabel: 'Sheet input', hintText: 'Type a draft'),
         ),
       ],
     ),
@@ -580,7 +575,6 @@ class _ExpandingSheetState extends State<_ExpandingSheet> {
     ),
     content: DSheetContent(
       inset: true,
-
       sidePanelWidth: _expanded ? 700 : 400,
       sidePanelMaxWidth: 900,
       children: [
@@ -1061,36 +1055,22 @@ class _ControlledSheetState extends State<_ControlledSheet> {
   );
 }
 
-class _AccessorySheet extends StatefulWidget {
+class _AccessorySheet extends StatelessWidget {
   const _AccessorySheet();
-
-  @override
-  State<_AccessorySheet> createState() => _AccessorySheetState();
-}
-
-class _AccessorySheetState extends State<_AccessorySheet> {
-  final int _index = 0;
 
   @override
   Widget build(BuildContext context) => DSheet<void>(
     trigger: DSheetTrigger(
       builder: (context, open) =>
-          DButton(label: const Text('Open with navigation'), onPressed: open),
+          DButton(label: const Text('Open inset sheet'), onPressed: open),
     ),
-    content: DSheetContent(
+    content: const DSheetContent(
       inset: true,
       sidePanelWidth: 500,
       sidePanelMaxWidth: 500,
-
       children: [
-        DSheetHeader(
-          children: [DSheetTitle(child: Text('Item ${_index + 1} of 3'))],
-        ),
-        const DSheetBody(
-          child: Text(
-            'Move between items with the arrows beside this sheet. Both controls keep their place at either end.',
-          ),
-        ),
+        DSheetHeader(children: [DSheetTitle(child: Text('Fixed width'))]),
+        DSheetBody(child: Text('This inset sheet is up to 500px wide.')),
       ],
     ),
   );

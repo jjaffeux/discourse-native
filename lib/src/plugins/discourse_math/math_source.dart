@@ -25,10 +25,9 @@ final class MathOccurrence {
     this.expression, {
     required this.open,
     required this.close,
-    this.prefix = '',
   });
   final int start, end;
-  final String original, open, close, prefix;
+  final String original, open, close;
   final DMathExpression expression;
   String replace(String body) {
     if (body == expression.source) return original;
@@ -39,7 +38,7 @@ final class MathOccurrence {
       return '$open$body$close';
     }
     final newline = original.contains('\r\n') ? '\r\n' : '\n';
-    return '$open$newline${body.split(RegExp(r'\r?\n')).map((line) => '$prefix$line').join(newline)}$newline$prefix$close';
+    return '$open$newline${body.split(RegExp(r'\r?\n')).join(newline)}$newline$close';
   }
 }
 
@@ -162,10 +161,7 @@ List<MathOccurrence> scanMath(String source, MathSettings settings) {
     var bodyEnd = closed ? lines[endLine].start : source.length;
     if (bodyEnd > line.end && source[bodyEnd - 1] == '\n') bodyEnd--;
     if (bodyEnd > line.end && source[bodyEnd - 1] == '\r') bodyEnd--;
-    final body = source.substring(
-      line.end,
-      bodyEnd.clamp(line.end, source.length),
-    );
+    final body = source.substring(line.end, bodyEnd);
     result.add(
       MathOccurrence(
         start,

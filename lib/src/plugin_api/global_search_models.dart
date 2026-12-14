@@ -150,7 +150,7 @@ class GlobalSearchCapabilities {
   final Set<String> enabledContributions;
   List<GlobalSearchScope> get scopes => [
     ...GlobalSearchScope.values.where(
-      (scope) => (scope != GlobalSearchScope.messages || authenticated),
+      (scope) => scope != GlobalSearchScope.messages || authenticated,
     ),
     for (final contribution in contributions)
       if (enabledContributions.contains(contribution.owner))

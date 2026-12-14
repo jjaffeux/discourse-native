@@ -34,7 +34,6 @@ class DResizablePanel extends StatelessWidget {
     super.key,
     required this.id,
     required this.child,
-
     this.minSize = const DResizableSize.pixels(0),
   });
   final String id;
@@ -47,8 +46,8 @@ class DResizablePanel extends StatelessWidget {
 }
 
 /// Bounded horizontal/vertical layout. Constraints that cannot fit are retained:
-/// excess minimum space is clipped; excess maximum space is left empty. Hosts
-/// should switch responsive modes before reaching infeasible constraints.
+/// excess minimum space is clipped. Hosts should switch responsive modes before
+/// reaching infeasible constraints.
 /// [layout] is controlled: callbacks propose pixels, the parent supplies sizes.
 /// Without it, the group owns sizes. Persistence belongs in the caller.
 class DResizablePanelGroup extends StatefulWidget {
@@ -56,7 +55,6 @@ class DResizablePanelGroup extends StatefulWidget {
     super.key,
     required this.children,
     this.orientation = Axis.horizontal,
-
     this.layout,
     this.onLayoutChange,
     this.onLayoutChanged,
@@ -98,11 +96,6 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
     }
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
   DResizablePanel _panel(String id) => _panels.firstWhere(
     (p) => p.id == id,
     orElse: () => throw ArgumentError.value(id, 'id', 'Unknown panel'),
@@ -124,15 +117,13 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
     for (var pass = 0; pass < ps.length * 2 + 1; pass++) {
       final remainder = _extent - result.values.fold(0.0, (a, b) => a + b);
       if (remainder.abs() < .001) break;
-      var eligible = ps
+      final eligible = ps
           .where(
-            (p) => ((remainder > 0
+            (p) => remainder > 0
                 ? (result[p.id]! < _max(p))
-                : result[p.id]! > _min(p))),
+                : result[p.id]! > _min(p),
           )
           .toList();
-      final relative = eligible.where((p) => true).toList();
-      if (relative.isNotEmpty) eligible = relative;
       if (eligible.isEmpty) break;
       for (final p in eligible) {
         result[p.id] = (result[p.id]! + remainder / eligible.length)
@@ -157,16 +148,8 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
   }
 
   void _report(Map<String, double> snapshot, {bool commit = true}) {
-    final previous = _reported;
-    final previousExtent = _reportedExtent;
     _reported = Map.of(snapshot);
     _reportedExtent = _extent;
-    for (final p in _panels) {
-      if (!mounted) return;
-      if (previous?[p.id] == snapshot[p.id] && previousExtent == _extent) {
-        continue;
-      }
-    }
     if (!mounted) return;
     widget.onLayoutChange?.call(Map.unmodifiable(snapshot));
     if (commit && mounted) {
@@ -214,14 +197,14 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
     double capacity(List<DResizablePanel> ps, bool growing) => ps.fold(
       0.0,
       (sum, p) =>
-          sum +
-          ((growing ? _max(p) - _sizes[p.id]! : _sizes[p.id]! - ((_min(p))))),
+          sum + (growing ? _max(p) - _sizes[p.id]! : _sizes[p.id]! - _min(p)),
     );
     final growCapacity = capacity(grow, true);
     final shrinkCapacity = capacity(shrink, false);
-    var requested = delta.abs();
-
-    final amount = math.min(requested, math.min(growCapacity, shrinkCapacity));
+    final amount = math.min(
+      delta.abs(),
+      math.min(growCapacity, shrinkCapacity),
+    );
     Map<String, double> apply(
       List<DResizablePanel> ps,
       bool growing,
@@ -231,7 +214,7 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
       final out = <String, double>{};
       var usedTotal = 0.0;
       for (final p in ps) {
-        if ((usedTotal >= requested)) continue;
+        if (usedTotal >= requested) continue;
         final old = _sizes[p.id]!;
         final target = _clamp(
           p,
@@ -330,7 +313,7 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
       }
       final automatic = ps
           .where(
-            (p) => (!_sizes.containsKey(p.id)) && widget.layout?[p.id] == null,
+            (p) => !_sizes.containsKey(p.id) && widget.layout?[p.id] == null,
           )
           .toList();
       if (automatic.isNotEmpty) {
@@ -429,7 +412,7 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
               max: handleMax,
               increase: positionIn(_transfer(before, after, h.keyboardStep)),
               decrease: positionIn(_transfer(before, after, -h.keyboardStep)),
-              disabled: (handleMax - handleMin < .001),
+              disabled: handleMax - handleMin < .001,
               onDelta: (d) => _drag(handleIndex, d),
               onKeyboardDelta: (d) => _drag(handleIndex, d, keyboard: true),
               onCommit: () {
@@ -439,7 +422,7 @@ class _DResizablePanelGroupState extends State<DResizablePanelGroup> {
               },
 
               onReset: () =>
-                  _resizePanel(p.id, (DResizableSize.percent(100 / ps.length))),
+                  _resizePanel(p.id, DResizableSize.percent(100 / ps.length)),
               child: h,
             ),
             handleStart,
@@ -466,7 +449,6 @@ class _HandleBinding extends InheritedWidget {
     required this.increase,
     required this.decrease,
     required this.onCommit,
-
     this.onReset,
     required super.child,
   });
@@ -504,11 +486,8 @@ class DResizableHandle extends StatefulWidget {
   const DResizableHandle({
     super.key,
     this.withHandle = false,
-
     this._semanticLabel,
-
     this.keyboardStep = 10,
-
     this.dividerThickness = 1,
     this.focusedDividerThickness,
     this.focusKey,
@@ -517,7 +496,6 @@ class DResizableHandle extends StatefulWidget {
     this.dividerKey,
     this.valueFormatter,
   }) : dividerAlignment = Alignment.center,
-
        value = 0,
        min = 0,
        max = double.infinity,
@@ -526,15 +504,12 @@ class DResizableHandle extends StatefulWidget {
        onChangeEnd = null,
        reverse = false,
        trackUnrenderedChanges = true,
-
        assert(keyboardStep > 0);
 
   const DResizableHandle.standalone({
     super.key,
     this.withHandle = false,
-
     this._semanticLabel,
-
     required this.value,
     this.min = 0,
     this.max = double.infinity,
@@ -544,7 +519,6 @@ class DResizableHandle extends StatefulWidget {
     this.reverse = false,
     this.trackUnrenderedChanges = true,
     this.keyboardStep = 10,
-
     this.dividerThickness = 1,
     this.focusedDividerThickness,
     this.dividerAlignment = Alignment.center,
@@ -576,7 +550,7 @@ class DResizableHandle extends StatefulWidget {
 }
 
 class _DResizableHandleState extends State<DResizableHandle> {
-  late final FocusNode _focus = (FocusNode());
+  late final FocusNode _focus = FocusNode();
   bool _focused = false, _pending = false, _hovered = false;
   double? _pendingValue;
   _HandleBinding? get _binding =>
@@ -589,19 +563,14 @@ class _DResizableHandleState extends State<DResizableHandle> {
       _binding?.decrease ?? math.max(_min, _value - widget.keyboardStep);
   double get _min => _binding?.min ?? widget.min;
   double get _max => _binding?.max ?? widget.max;
-  bool get _disabled => ((_binding?.disabled ?? widget.onChanged == null));
+  bool get _disabled => _binding?.disabled ?? widget.onChanged == null;
   double get _sign =>
       (widget.reverse ? -1 : 1) *
       (_axis == Axis.horizontal && DDirection.of(context) == TextDirection.rtl
           ? -1
           : 1);
   String _format(double v) =>
-      widget.valueFormatter?.call(v) ?? appL10n.pixels((v.round()).toString());
-  @override
-  void didUpdateWidget(DResizableHandle oldWidget) {
-    super.didUpdateWidget(oldWidget);
-  }
-
+      widget.valueFormatter?.call(v) ?? appL10n.pixels(v.round().toString());
   void _begin() {
     if (_pending) return;
     _pending = true;
@@ -675,7 +644,7 @@ class _DResizableHandleState extends State<DResizableHandle> {
               (k.isShiftPressed && delta.abs() == widget.keyboardStep ? 10 : 1),
           keyboard: true,
         );
-      } else {}
+      }
     }
     return KeyEventResult.handled;
   }
@@ -823,7 +792,7 @@ class _DResizableHandleState extends State<DResizableHandle> {
                 onVerticalDragUpdate: enabled && !horizontal ? update : null,
                 onVerticalDragEnd: enabled && !horizontal ? (_) => end() : null,
                 onVerticalDragCancel: enabled && !horizontal ? end : null,
-                onDoubleTap: (enabled) ? (_binding?.onReset) : null,
+                onDoubleTap: enabled ? _binding?.onReset : null,
                 // The focus ring and focused divider are wider than the hit
                 // strip; they paint past it while hit testing stays within it.
                 child: Stack(

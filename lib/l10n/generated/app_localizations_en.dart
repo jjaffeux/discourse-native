@@ -157,9 +157,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nestedRepliesExpandPost => 'Expand post';
 
   @override
-  String get nestedRepliesLoadMore => 'Load more replies';
-
-  @override
   String get nestedRepliesNewReplies => 'New replies';
 
   @override
@@ -182,9 +179,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nestedRepliesSortOld => 'Oldest';
-
-  @override
-  String get nestedRepliesFullTopic => 'View full topic';
 
   @override
   String get nestedRepliesNoReplies => 'No replies yet.';
@@ -992,9 +986,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagramImageIsTooLarge => 'Diagram image is too large.';
-
-  @override
-  String get invalidMermaidSyntax => 'Invalid Mermaid syntax.';
 
   @override
   String get couldNotReadTheRenderedDiagram =>
@@ -2035,9 +2026,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browseChannels => 'Browse channels';
 
   @override
-  String get browseChat => 'Browse chat';
-
-  @override
   String get chats => 'Chats';
 
   @override
@@ -2124,9 +2112,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceRooms => 'Voice rooms';
-
-  @override
-  String get conversationType => 'Conversation type';
 
   @override
   String get browse => 'Browse';
@@ -2245,9 +2230,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearSearch => 'Clear search';
-
-  @override
-  String get sortSearchResults => 'Sort search results';
 
   @override
   String sortSearchResultsBy(String label) {
@@ -2584,9 +2566,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noMembersFound => 'No members found.';
-
-  @override
-  String get invalidPlaceholderStore => 'Invalid placeholder store';
 
   @override
   String get selectAValue => 'Select a value';
@@ -2957,11 +2936,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addTimezone => 'Add timezone';
 
   @override
-  String chooseTime(String label) {
-    return 'Choose $label time';
-  }
-
-  @override
   String includeTime(String label) {
     return 'Include $label time';
   }
@@ -2990,11 +2964,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callTranscriptDraft => 'Call transcript draft';
-
-  @override
-  String voiceOperationFailed(String operation, String errorType) {
-    return 'Voice operation $operation failed ($errorType).';
-  }
 
   @override
   String
@@ -3148,16 +3117,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendingInvitation => 'Sending invitation';
-
-  @override
-  String get recentRecordsOnlyUseShareSaveForTheFullReport =>
-      'Recent records only. Use Share/Save for the full report.';
-
-  @override
-  String get saveReport => 'Save report';
-
-  @override
-  String get shareReport => 'Share report';
 
   @override
   String get couldnTStartTheCall => 'Couldn\'t start the call.';
@@ -3315,20 +3274,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get theMicrophoneIsUnavailable => 'The microphone is unavailable.';
 
   @override
-  String voiceMediaOperationFailed(String operation) {
-    return 'Voice media operation $operation failed.';
-  }
-
-  @override
   String get missingLiveKitCredentials => 'Missing LiveKit credentials';
-
-  @override
-  String get voiceMedia => 'Voice media';
-
-  @override
-  String duringLiveKit(String operation) {
-    return 'during LiveKit $operation';
-  }
 
   @override
   String get voiceCallingIsUnavailable => 'Voice calling is unavailable.';
@@ -3635,9 +3581,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noMessagesYetVoiceroomview => 'No messages yet.';
-
-  @override
-  String get loadOlderMessages => 'Load older messages';
 
   @override
   String get couldnTLoadTheRoomSMembers =>
@@ -3966,9 +3909,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get everyone => 'Everyone';
-
-  @override
-  String get loadMoreAssignments => 'Load more assignments';
 
   @override
   String get hidePersonSearch => 'Hide person search';
@@ -5249,9 +5189,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String lastActivityAgo(String age) {
     return 'last activity $age ago';
   }
-
-  @override
-  String get topicReminders => 'Topic reminders';
 
   @override
   String get removeSubcategory => 'Remove subcategory';
@@ -6571,11 +6508,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noMatchingOptions => 'No matching options.';
 
   @override
-  String dismissChoicemenu(String title) {
-    return 'Dismiss $title';
-  }
-
-  @override
   String get clearFilter => 'Clear filter';
 
   @override
@@ -6764,14 +6696,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tryDifferentWordsOrRemoveACondition =>
       'Try different words or remove a condition.';
-
-  @override
-  String get seeAllSearchResults => 'See all';
-
-  @override
-  String viewAllResults(String sectionScopeLabel) {
-    return 'View all $sectionScopeLabel results';
-  }
 
   @override
   String noResultsForQuery(String query) {
@@ -6964,11 +6888,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resizeMainPanel => 'Resize main panel';
 
   @override
-  String message1pxSolid(String horizontalRuleColor) {
-    return '1px solid $horizontalRuleColor';
-  }
-
-  @override
   String get linkClicked1Time => 'link clicked 1 time';
 
   @override
@@ -6977,21 +6896,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get headerAHref => 'header a[href]';
-
-  @override
   String get addTag => 'Add tag';
 
   @override
   String get savingTags => 'Saving tags';
-
-  @override
-  String tagsTopicheadertags(String tagsLength) {
-    return 'Tags · $tagsLength';
-  }
-
-  @override
-  String get topicTags => 'Topic tags';
 
   @override
   String editTopicTags(String tagsIndexName) {
@@ -7004,23 +6912,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String viewAndEditAllTopicTags(String tagsLength) {
-    return 'View and edit all $tagsLength topic tags';
-  }
-
-  @override
   String viewAllTopicTags(String tagsLength) {
     return 'View all $tagsLength topic tags';
   }
 
   @override
   String get addOrRemoveTopicTags => 'Add or remove topic tags';
-
-  @override
-  String get findATopicTag => 'Find a topic tag';
-
-  @override
-  String get noMatchingTagsTopicheadertags => 'No matching tags';
 
   @override
   String get detailsEditor => 'Details editor';
@@ -8330,9 +8227,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get closeNavigation => 'Close navigation';
-
-  @override
   String get openNavigation => 'Open navigation';
 
   @override
@@ -8340,9 +8234,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get replyToThisTopic => 'Reply to this topic';
-
-  @override
-  String get selectedComposerrecipients => 'Selected';
 
   @override
   String get recipients => 'Recipients';
@@ -9313,9 +9204,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get codeCopied => 'Code copied';
 
   @override
-  String get newTopicInstancesidebar => 'New Topic';
-
-  @override
   String get shortcutsInstancesidebar => 'Shortcuts';
 
   @override
@@ -10003,15 +9891,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchPageIsOutOfRange => 'Search page is out of range.';
 
   @override
-  String get topicsUsersAndGroupsCouldNotLoad =>
-      'Topics, users and groups could not load.';
-
-  @override
-  String searchCouldNotLoadGlobalsearchapi(String scopeLabel) {
-    return '$scopeLabel search could not load.';
-  }
-
-  @override
   String get useAShorterCategoryName => 'Use a shorter category name.';
 
   @override
@@ -10230,9 +10109,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterByGroup => 'Filter by group';
 
   @override
-  String get noGroupsFound => 'No groups found.';
-
-  @override
   String get directoryUnavailable => 'Directory unavailable';
 
   @override
@@ -10350,16 +10226,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String goToStartOf(String label) {
     return 'Go to start of $label';
   }
-
-  @override
-  String get couldNotOpenNotificationPreferences =>
-      'Could not open notification preferences.';
-
-  @override
-  String get pauseNotificationsFor => 'Pause notifications for…';
-
-  @override
-  String get setANotificationSchedule => 'Set a notification schedule';
 
   @override
   String get appUpdates => 'App updates';
@@ -11606,11 +11472,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Preferences are not a JSON object.';
 
   @override
-  String unreadablePreferencesWereSetAsideAs(String uriPathSegmentsLast) {
-    return 'Unreadable preferences were set aside as $uriPathSegmentsLast.';
-  }
-
-  @override
   String siteAppearanceLoadException(
     String failure,
     String url,
@@ -11633,14 +11494,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authenticatedRedirectCrossedOrigins =>
       'authenticated redirect crossed origins';
-
-  @override
-  String get couldNotPersistTheSidebarWidth =>
-      'Could not persist the sidebar width.';
-
-  @override
-  String get downloadedImageCouldNotBeDecoded =>
-      'Downloaded image could not be decoded.';
 
   @override
   String get tooManyImageRedirects => 'Too many image redirects';
@@ -11730,9 +11583,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String retryAfter(String retryAfter) {
     return ' (retry after $retryAfter)';
   }
-
-  @override
-  String get messageBusPollTimedOut => 'Message bus poll timed out';
 
   @override
   String invalidDraftStorage(String errorMessage) {
@@ -11915,9 +11765,6 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return 'Media request backlog for $origin already contains $maxQueued operations.';
   }
-
-  @override
-  String get couldNotSaveTopicView => 'Could not save topic view.';
 
   @override
   String pixels(String vRound) {
@@ -12282,11 +12129,6 @@ class AppLocalizationsEn extends AppLocalizations {
     String clockTimeLabelContextUntil,
   ) {
     return '$statusDescription — until $contextFormatMediumDateUntil $clockTimeLabelContextUntil';
-  }
-
-  @override
-  String recipientsComposerrecipientsValue(String recipientsLength) {
-    return '$recipientsLength recipients';
   }
 
   @override
@@ -14325,10 +14167,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openChatMenu => 'Open chat';
 
   @override
-  String get searchNavigationHelp =>
-      '↑ ↓ Move · Enter Open · Tab Next type · Esc Close';
-
-  @override
   String get inThisTopicSearch => 'In this topic';
 
   @override
@@ -14418,11 +14256,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get userCardEditProfileAction => 'Edit profile';
-
-  @override
-  String userCardMoreBadges(int count) {
-    return '+$count more';
-  }
 
   @override
   String userCardAdditionalBadges(int count) {
@@ -14610,9 +14443,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardName => 'Name';
 
   @override
-  String get dashboardCount => 'Count';
-
-  @override
   String get dashboardShare => 'Share';
 
   @override
@@ -14674,9 +14504,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashboardDismiss => 'Dismiss notice';
-
-  @override
-  String get dashboardFirstResponse => 'Time to first response';
 
   @override
   String get dashboardSelectedPageviews => 'Selected pageviews';
@@ -14820,13 +14647,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boardsAttachTopic => 'Attach created topic';
 
   @override
-  String get boardsPromotionPending =>
-      'The topic was created. Attach it to this card to finish conversion.';
-
-  @override
-  String get boardsDescription => 'Create and manage boards with columns.';
-
-  @override
   String get boardsFilter => 'Find a board';
 
   @override
@@ -14843,28 +14663,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get boardsNoMatches => 'No boards match your filters.';
-
-  @override
-  String get boardsSimple => 'Simple';
-
-  @override
-  String get boardsPrivate => 'Private board';
-
-  @override
-  String boardsCreatedBy(String username) {
-    return 'Created by $username';
-  }
-
-  @override
-  String boardsColumnCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count columns',
-      one: '1 column',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get boardsAddCard => 'Add card';
@@ -15081,16 +14879,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newVoiceRoom => 'New voice room';
 
   @override
-  String chatJoinedChannelCount(String number) {
-    return '$number joined';
-  }
-
-  @override
-  String chatThreadCountLowerBound(String number) {
-    return '$number+ threads';
-  }
-
-  @override
   String get voiceRoomNameAlreadyExists =>
       'A voice room with this name already exists.';
 
@@ -15177,9 +14965,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gamificationRefresh => 'Refresh';
-
-  @override
-  String get gamificationMore => 'Load more';
 
   @override
   String get gamificationRank => 'Rank';
@@ -15479,12 +15264,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gamificationChatMessageCreated => 'Chat messages created';
 
   @override
-  String get gamificationStarted => 'Contest from';
-
-  @override
-  String get gamificationEnded => 'Contest through';
-
-  @override
   String get gamificationScopeHelp =>
       'Visibility and ranking groups are independent. Empty visibility permits all members who can access the forum.';
 
@@ -15524,9 +15303,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get gamificationCategoryScopeHelp =>
       'Category-scoped boards exclude visits, reading, invitations, flags and chat activity.';
-
-  @override
-  String get gamificationCreator => 'Creator';
 
   @override
   String get gamificationView => 'View leaderboard';
@@ -15644,9 +15420,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cakedayLoadMore => 'Load more members';
-
-  @override
   String get policyTitle => 'Policy';
 
   @override
@@ -15663,10 +15436,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get policyNoPossibleUsers => 'This policy has no possible users';
-
-  @override
-  String get policyParticipantsPrivate =>
-      'Participant status is private to administrators.';
 
   @override
   String get policyCheckStatus => 'Check status';
@@ -15908,10 +15677,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get postVotingCreationToggle => 'Post voting topic';
 
   @override
-  String get postVotingCategoryRequired =>
-      'This category requires Post Voting topics.';
-
-  @override
   String get postVotingCategorySettings => 'Post Voting category settings';
 
   @override
@@ -15952,15 +15717,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get postVotingDeletedUser => '(user deleted)';
-
-  @override
-  String get postVotingNoMoreComments => 'All comments are shown.';
-
-  @override
-  String get postVotingVoteFailed => 'Could not update your vote.';
-
-  @override
-  String get postVotingCommentFailed => 'Could not update this comment.';
 
   @override
   String postVotingAnswerCount(int count) {
@@ -16029,9 +15785,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get postVotingFlagMessage => 'Message';
 
   @override
-  String get postVotingLoadEarlier => 'Load earlier answers';
-
-  @override
   String get postVotingReviewComment => 'Review comment on the forum';
 
   @override
@@ -16043,11 +15796,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String userNotesCount(int count) {
     return 'User notes ($count)';
-  }
-
-  @override
-  String userNotesAbout(String username) {
-    return 'About @$username';
   }
 
   @override
@@ -16099,9 +15847,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The note may have been saved. Refresh and check the list before deciding whether to try again.';
 
   @override
-  String get userNotesRefresh => 'Refresh notes';
-
-  @override
   String get userNotesBlank => 'Enter a note before saving.';
 
   @override
@@ -16115,9 +15860,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get userNotesOnWeb => 'View notes on the website';
-
-  @override
-  String get userNotesRetry => 'Retry';
 
   @override
   String get userNotesCancel => 'Cancel';

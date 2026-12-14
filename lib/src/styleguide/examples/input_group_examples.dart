@@ -227,7 +227,7 @@ final inputGroupExamples = ComponentExamples(
           'A block-end addon can hold counters and buttons below a multiline editor.',
       states: const ['Textarea', 'Counter', 'Block end', 'Submit'],
       code:
-          "DInputGroup(children: [\n  DInputGroupTextarea(controller: controller, \n    hintText: 'Write a message...', semanticLabel: 'Message'),\n  DInputGroupAddon(alignment: DInputGroupAddonAlignment.blockEnd, child:\n    Row(children: [\n      Expanded(child: Text('\${controller.text.length}/280')),\n      DInputGroupButton(label: Text('Post'), onPressed: post),\n    ])),\n])",
+          "DInputGroup(children: [\n  DInputGroupTextarea(controller: controller,\n    hintText: 'Write a message...', semanticLabel: 'Message'),\n  DInputGroupAddon(alignment: DInputGroupAddonAlignment.blockEnd, child:\n    Row(children: [\n      Expanded(child: Text('\${controller.text.length}/280')),\n      DInputGroupButton(label: Text('Post'), onPressed: post),\n    ])),\n])",
       builder: (_) => const _TextareaFooterExample(),
     ),
     StyleguideExample(
@@ -249,7 +249,7 @@ final inputGroupExamples = ComponentExamples(
           'Field owns the external label, description and error while the grouped editor retains Form, focus, save and reset ownership.',
       states: const ['Field', 'Form', 'Invalid', 'Reset', 'Read-only'],
       code:
-          "Form(key: form, child: DField(invalid: invalid, children: [\n  DFieldLabel(focusNode: focusNode, excludeSemantics: true,\n    child: Text('Username')),\n  DInputGroup(invalid: invalid, children: [\n    DInputGroupInput(focusNode: focusNode, \n      semanticLabel: 'Username',  ),\n    DInputGroupAddon(alignment: DInputGroupAddonAlignment.inlineEnd,\n      child: DInputGroupText(Text('@company.com'))),\n  ]),\n  DFieldDescription(child: Text('Choose your workspace username.')),\n  if (invalid) DFieldError(errors: ['Required']),\n]))",
+          "Form(key: form, child: DField(invalid: invalid, children: [\n  DFieldLabel(focusNode: focusNode, excludeSemantics: true,\n    child: Text('Username')),\n  DInputGroup(invalid: invalid, children: [\n    DInputGroupInput(focusNode: focusNode,\n      semanticLabel: 'Username'),\n    DInputGroupAddon(alignment: DInputGroupAddonAlignment.inlineEnd,\n      child: DInputGroupText(Text('@company.com'))),\n  ]),\n  DFieldDescription(child: Text('Choose your workspace username.')),\n  if (invalid) DFieldError(errors: ['Required']),\n]))",
       builder: (_) => const _FormExample(),
     ),
     StyleguideExample(

@@ -190,7 +190,6 @@ final class _Fixture {
         (siteUrl: siteUrl, topicId: topicId, postNumber: postNumber),
       ),
       prepareCategories: (_, _) async {},
-
       loadTimeout: loadTimeout,
       bookmarkReads: (siteUrl, lease) => bookmarks.forLease(siteUrl, lease)!,
       notificationReads: (siteUrl, lease, topicId) =>

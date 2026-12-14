@@ -15,9 +15,7 @@ import 'components/quote_source.dart';
 /// so the controllers compile without the shell's widget libraries or the UI
 /// kit.
 ///
-/// Each method returns the widget placed inside the component's span, with
-/// the same tree the component drew before the split, so hit regions,
-/// selection and keyed lookups are unchanged.
+/// Each method returns the widget placed inside the component's span.
 abstract interface class ComposerArtwork {
   Widget image({
     required ComposerImageBlock image,

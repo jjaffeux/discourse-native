@@ -454,7 +454,7 @@ class _ChatNewDirectMessageDialogState
                 size: DButtonSize.small,
                 variant: DButtonVariant.outline,
                 semanticLabel: appL10n.removeChatnewdirectmessage(
-                  (_memberLabel(member)).toString(),
+                  _memberLabel(member),
                 ),
                 onPressed: _editing.opening || !_sessionIsCurrent
                     ? null
@@ -474,8 +474,8 @@ class _ChatNewDirectMessageDialogState
           liveRegion: true,
           child: Text(
             appL10n.ofPeopleSelected(
-              (_editing.membersCount).toString(),
-              (_editing.maximumGroupMembers).toString(),
+              _editing.membersCount.toString(),
+              _editing.maximumGroupMembers.toString(),
             ),
             style: TextStyle(
               fontSize: DiscourseTypography.xs,

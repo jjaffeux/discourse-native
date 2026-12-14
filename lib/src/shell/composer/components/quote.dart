@@ -183,9 +183,7 @@ class _ComposerQuotePreviewState extends State<ComposerQuotePreview> {
 
     return Semantics(
       container: true,
-      label: title == null
-          ? context.l10n.quote
-          : context.l10n.quoteFrom((title).toString()),
+      label: title == null ? context.l10n.quote : context.l10n.quoteFrom(title),
       hint: widget.onRemove == null
           ? null
           : context.l10n.readOnlyUseTheRemoveQuoteButtonToDeleteIt,

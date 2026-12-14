@@ -53,7 +53,6 @@ void main() {
 
       expect(scaler.scale(12), platform.scale(12) * 1.25);
       expect(scaler.scale(24), platform.scale(24) * 1.25);
-      // ignore: deprecated_member_use
       expect(scaler.textScaleFactor, platform.scale(14) / 14 * 1.25);
       expect(
         scaler,
@@ -94,7 +93,6 @@ void main() {
 
       expect(scaler.scale(14), (17 + 4) * 1.25);
       expect(scaler.scale(28), (34 + 4) * 1.25);
-      // ignore: deprecated_member_use
       expect(scaler.textScaleFactor, scaler.scale(14) / 14);
       expect(
         scaler,

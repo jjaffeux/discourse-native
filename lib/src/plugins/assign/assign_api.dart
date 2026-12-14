@@ -132,7 +132,6 @@ final class AssignApi {
           (normalizedTerm.isNotEmpty && !entry.key.contains(normalizedTerm))) {
         continue;
       }
-      seenGroups.add(entry.key);
       assignees.add(AssignmentGroup(name: entry.value));
     }
 

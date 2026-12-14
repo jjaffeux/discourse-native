@@ -380,8 +380,8 @@ void main() {
   });
 
   test('exclusion scans and multiple blocks scale with the draft', () {
-    // Exercise both public entry points, including unmatched delimiters whose
-    // former regexes retried the remaining draft at every opening delimiter.
+    // Exercise both public entry points, including unmatched delimiters,
+    // which must not retry the remaining draft at every opening delimiter.
     for (final unit in [
       '$_event\n',
       '> quoted line\n$_event\n',

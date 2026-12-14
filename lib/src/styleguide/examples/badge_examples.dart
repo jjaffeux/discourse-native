@@ -27,8 +27,7 @@ final badgeExamples = ComponentExamples(
       'horizontal insets and a 20px minimum width. Its 11.5/16px desktop '
       'type becomes 12.5/18px on touch. '
       'No selected/toggle behavior is implied. '
-      'Use semanticValue and liveRegion for changes, invalid for validation, '
-      'and a descriptive label so status remains clear without color or motion.',
+      'Use a descriptive label so status remains clear without color or motion.',
   examples: [
     StyleguideExample(
       title: 'Variants',
@@ -134,7 +133,7 @@ DBadge(
         'Reduced motion',
       ],
       code:
-          "DBadge(\n  variant: DBadgeVariant.destructive,\n  leading: busy ? const DSpinner(size: 12, semanticLabel: null) : null,\n  \n  \n  child: Text(busy ? 'Deleting' : 'Deleted'),\n)\n// Use trailing for inline-end placement. The caller owns busy and completion.",
+          "DBadge(\n  variant: DBadgeVariant.destructive,\n  leading: busy ? const DSpinner(size: 12, semanticLabel: null) : null,\n  child: Text(busy ? 'Deleting' : 'Deleted'),\n)\n// Use trailing for inline-end placement. The caller owns busy and completion.",
       builder: (_) => const _BadgeLoading(),
     ),
     StyleguideExample(
@@ -151,7 +150,7 @@ DBadge(
         'Invalid',
       ],
       code:
-          "DBadge.link(\n  onPressed: () => Navigator.of(context).push<void>(\n    MaterialPageRoute(builder: (_) => const DetailPage()),\n  ),\n  trailing: externalLinkIcon,\n  child: const Text('Open Link'),\n)\nDBadge.action(\n  onPressed: enabled ? () => setState(() => count++) : null,\n  child: Text('Count \$count'),\n)\nconst DBadge( child: Text('Invalid status'))",
+          "DBadge.link(\n  onPressed: () => Navigator.of(context).push<void>(\n    MaterialPageRoute(builder: (_) => const DetailPage()),\n  ),\n  trailing: externalLinkIcon,\n  child: const Text('Open Link'),\n)\nDBadge.action(\n  onPressed: enabled ? () => setState(() => count++) : null,\n  child: Text('Count \$count'),\n)\nconst DBadge(child: Text('Invalid status'))",
       builder: (_) => const _BadgeActions(),
     ),
     StyleguideExample(
@@ -449,7 +448,6 @@ class _BadgeLoadingState extends State<_BadgeLoading> {
               trailing: _busy && variant == DBadgeVariant.secondary
                   ? const DSpinner(size: 12, semanticLabel: null)
                   : null,
-
               child: Text(switch ((variant, _busy)) {
                 (DBadgeVariant.primary, true) => 'Deleting',
                 (DBadgeVariant.primary, false) => 'Deleted',

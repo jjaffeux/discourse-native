@@ -419,8 +419,8 @@ final class DiscourseRequestOverloadException implements Exception {
 
   @override
   String toString() => appL10n.requestBacklogForAlreadyContainsOperations(
-    (origin).toString(),
-    (maxQueued).toString(),
+    origin,
+    maxQueued.toString(),
   );
 }
 

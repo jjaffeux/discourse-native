@@ -43,7 +43,7 @@ class _TopicTaxonomyPickerAnchorState extends State<TopicTaxonomyPickerAnchor> {
     if (context.isTouch) {
       return showDDrawer<T>(
         context: context,
-        barrierLabel: appL10n.dismissPicker((title.toLowerCase()).toString()),
+        barrierLabel: appL10n.dismissPicker(title.toLowerCase()),
         showSwipeHandle: true,
         builder: (context, drawer) => DDrawerContent(
           semanticLabel: title,

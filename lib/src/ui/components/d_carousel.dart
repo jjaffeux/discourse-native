@@ -65,12 +65,9 @@ class DCarousel extends StatefulWidget {
     super.key,
     required this.children,
     this.controller,
-
     this.loop = false,
-
     this.semanticLabel,
     this.onSelected,
-
     this.navigationInsets = true,
   });
 
@@ -115,12 +112,12 @@ class _DCarouselState extends State<DCarousel> {
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final previousKey = ((rtl
+    final previousKey = rtl
         ? LogicalKeyboardKey.arrowRight
-        : LogicalKeyboardKey.arrowLeft));
-    final nextKey = ((rtl
+        : LogicalKeyboardKey.arrowLeft;
+    final nextKey = rtl
         ? LogicalKeyboardKey.arrowLeft
-        : LogicalKeyboardKey.arrowRight));
+        : LogicalKeyboardKey.arrowRight;
     if (event.logicalKey == previousKey) {
       unawaited(_controller.previous());
       return KeyEventResult.handled;
@@ -150,8 +147,6 @@ class _DCarouselState extends State<DCarousel> {
         label: widget.semanticLabel,
         role: widget.semanticLabel == null ? null : SemanticsRole.region,
         child: Focus(
-          focusNode: null,
-          autofocus: false,
           onKeyEvent: _onKey,
           child: Stack(
             clipBehavior: Clip.none,
@@ -159,7 +154,7 @@ class _DCarouselState extends State<DCarousel> {
               for (final child in widget.children)
                 if (widget.navigationInsets && child is DCarouselContent)
                   Padding(
-                    padding: (const EdgeInsets.symmetric(horizontal: 48)),
+                    padding: const EdgeInsets.symmetric(horizontal: 48),
                     child: child,
                   )
                 else
@@ -200,9 +195,7 @@ class DCarouselContent extends StatefulWidget {
   const DCarouselContent({
     super.key,
     required this.children,
-
     this.spacing = DSpacing.lg,
-
     this.height,
     this.initialIndex = 0,
     this.viewportPeek = 0,
@@ -368,7 +361,6 @@ class _DCarouselContentState extends State<DCarouselContent> {
             key: const ValueKey('d-carousel-viewport'),
             controller: _pageController,
             scrollDirection: Axis.horizontal,
-            physics: null,
             padEnds: peek > 0,
             itemCount: _loops ? null : _count,
             onPageChanged: _changed,
@@ -378,7 +370,7 @@ class _DCarouselContentState extends State<DCarouselContent> {
                 container: true,
                 label: context.l10n.slideOf(
                   (index + 1).toString(),
-                  (_count).toString(),
+                  _count.toString(),
                 ),
                 child: Padding(
                   padding: peek == 0
@@ -458,13 +450,13 @@ class _DCarouselNavigationState extends State<DCarouselNavigation> {
     final horizontalIcon = directionality == TextDirection.rtl
         ? (previous ? DIcons.chevronRight : DIcons.chevronLeft)
         : (previous ? DIcons.chevronLeft : DIcons.chevronRight);
-    final icon = (DIcon(horizontalIcon, size: 16));
+    final icon = DIcon(horizontalIcon, size: 16);
     final label =
         widget.semanticLabel ??
         (previous ? context.l10n.previousSlide : context.l10n.nextSlide);
     return PositionedDirectional(
-      start: ((previous ? 0 : null)),
-      end: ((!previous ? 0 : null)),
+      start: previous ? 0 : null,
+      end: !previous ? 0 : null,
       top: 0,
       bottom: 0,
       child: Align(

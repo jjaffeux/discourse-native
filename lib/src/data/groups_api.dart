@@ -629,7 +629,7 @@ final class GroupsApi {
   }
 
   static bool _validGroupIdentity(Group group, int groupId) {
-    if (group.id != groupId || group.id <= 0) return false;
+    if (group.id != groupId) return false;
     try {
       GroupRoute.detail(group.name);
       return true;

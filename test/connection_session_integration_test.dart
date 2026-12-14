@@ -1703,7 +1703,7 @@ void _registerConnectionSessionTests() {
         findsOneWidget,
       );
 
-      // Lists no longer refresh on pull; refreshing the tab reloads the stream.
+      // Lists do not refresh on pull; refreshing the tab reloads the stream.
       expect(api.userActivityRequests, hasLength(1));
       unawaited(
         ShellScope.read(

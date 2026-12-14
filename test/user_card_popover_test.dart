@@ -54,7 +54,6 @@ void userCardBackdropTests({bool slowAnimations = false}) {
           final previousTimeDilation = timeDilation;
           if (slowAnimations) timeDilation = 5;
           try {
-            if (ui.ImageFilter.isShaderFilterSupported) {}
             final api = await _pumpTarget(
               tester,
               platform: platform,
@@ -235,154 +234,146 @@ void main() {
         username: 'reader',
         canSendPrivateMessages: true,
       );
-      {
-        for (final dark in [false, true]) {
-          for (final scale in [1.0, 2.0]) {
-            final api = await _pumpTarget(
-              tester,
-              platform: TargetPlatform.iOS,
-              size: const Size(390, 844),
-              dark: dark,
-              scale: scale,
-              currentUser: reader,
-              safeBottom: _foot,
-              cardPlugins: cardPlugins,
-            );
-            await _open(tester);
-            api.requests.single.complete(
-              UserCard(
-                username: 'sam',
-                id: 8,
-                name: 'Silas Vance',
-                cardBackgroundUrl: 'https://meta.example/banner.png',
-                canSendPrivateMessage: true,
-                bioExcerpt: '<p>Will happily talk switches for an hour.</p>',
-                timezone: 'America/Los_Angeles',
-                location: 'Portland, OR',
-                createdAt: DateTime(2017, 6, 1),
-                lastPostedAt: DateTime.now().subtract(const Duration(days: 20)),
-                timeRead: 30 * Duration.secondsPerDay,
-                badgeCount: 29,
-                featuredBadges: const [
-                  UserCardBadge(
-                    id: 1,
-                    name: 'Great reply',
-                    icon: 'reply',
-                    tier: BadgeTier.gold,
-                  ),
-                  UserCardBadge(id: 2, name: 'Autobiographer', icon: 'user'),
-                  UserCardBadge(
-                    id: 3,
-                    name: 'Popular link',
-                    icon: 'link',
-                    tier: BadgeTier.silver,
-                  ),
-                ],
-                plugins: PluginData.none
-                    .withValue(
-                      chatUserCardKey,
-                      const ChatUserCardData(canChat: true),
-                    )
-                    .withValue(
-                      voiceUserCardKey,
-                      const VoiceUserCardData(canCall: true),
-                    ),
-              ),
-            );
-            await tester.pumpAndSettle();
-            await tester.runAsync(
-              () => precacheImage(
-                tester
-                    .widget<Image>(
-                      find.descendant(
-                        of: _surface,
-                        matching: find.byType(Image),
-                      ),
-                    )
-                    .image,
-                tester.element(_surface),
-              ),
-            );
-            await tester.pumpAndSettle();
-            _expectPhoneCardAtViewportFoot(tester, safeBottom: _foot);
-            expect(find.text('Silas Vance'), findsOneWidget);
-            expect(find.text('Message'), findsOneWidget);
-            expect(find.text('Chat'), findsOneWidget);
-            expect(find.text('Call'), findsOneWidget);
-            final message = tester.getRect(
-              find.widgetWithText(DButton, 'Message'),
-            );
-            for (final label in ['Chat', 'Call']) {
-              final button = find.widgetWithText(DButton, label);
-              final bounds = tester.getRect(button);
-              expect(
-                bounds.height,
-                message.height,
-                reason: '$label must match Message at $scale text scale',
-              );
-              expect(bounds.width, closeTo(message.width, .01));
-              if (scale == 1) expect(bounds.top, message.top);
-              final surface = find.descendant(
-                of: button,
-                matching: find.byWidgetPredicate(
-                  (widget) =>
-                      widget is DecoratedBox &&
-                      widget.decoration is DButtonDecoration,
+      for (final dark in [false, true]) {
+        for (final scale in [1.0, 2.0]) {
+          final api = await _pumpTarget(
+            tester,
+            platform: TargetPlatform.iOS,
+            size: const Size(390, 844),
+            dark: dark,
+            scale: scale,
+            currentUser: reader,
+            safeBottom: _foot,
+            cardPlugins: cardPlugins,
+          );
+          await _open(tester);
+          api.requests.single.complete(
+            UserCard(
+              username: 'sam',
+              id: 8,
+              name: 'Silas Vance',
+              cardBackgroundUrl: 'https://meta.example/banner.png',
+              canSendPrivateMessage: true,
+              bioExcerpt: '<p>Will happily talk switches for an hour.</p>',
+              timezone: 'America/Los_Angeles',
+              location: 'Portland, OR',
+              createdAt: DateTime(2017, 6, 1),
+              lastPostedAt: DateTime.now().subtract(const Duration(days: 20)),
+              timeRead: 30 * Duration.secondsPerDay,
+              badgeCount: 29,
+              featuredBadges: const [
+                UserCardBadge(
+                  id: 1,
+                  name: 'Great reply',
+                  icon: 'reply',
+                  tier: BadgeTier.gold,
                 ),
-              );
-              expect(tester.getRect(surface), bounds);
-            }
-            expect(find.text('Portland, OR'), findsOneWidget);
+                UserCardBadge(id: 2, name: 'Autobiographer', icon: 'user'),
+                UserCardBadge(
+                  id: 3,
+                  name: 'Popular link',
+                  icon: 'link',
+                  tier: BadgeTier.silver,
+                ),
+              ],
+              plugins: PluginData.none
+                  .withValue(
+                    chatUserCardKey,
+                    const ChatUserCardData(canChat: true),
+                  )
+                  .withValue(
+                    voiceUserCardKey,
+                    const VoiceUserCardData(canCall: true),
+                  ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.runAsync(
+            () => precacheImage(
+              tester
+                  .widget<Image>(
+                    find.descendant(of: _surface, matching: find.byType(Image)),
+                  )
+                  .image,
+              tester.element(_surface),
+            ),
+          );
+          await tester.pumpAndSettle();
+          _expectPhoneCardAtViewportFoot(tester, safeBottom: _foot);
+          expect(find.text('Silas Vance'), findsOneWidget);
+          expect(find.text('Message'), findsOneWidget);
+          expect(find.text('Chat'), findsOneWidget);
+          expect(find.text('Call'), findsOneWidget);
+          final message = tester.getRect(
+            find.widgetWithText(DButton, 'Message'),
+          );
+          for (final label in ['Chat', 'Call']) {
+            final button = find.widgetWithText(DButton, label);
+            final bounds = tester.getRect(button);
             expect(
-              find.text('Last post 20d', findRichText: true),
-              findsOneWidget,
+              bounds.height,
+              message.height,
+              reason: '$label must match Message at $scale text scale',
             );
-            expect(
-              find.text('Joined Jun 2017', findRichText: true),
-              findsOneWidget,
-            );
-            expect(
-              find.text('Read time 1mon', findRichText: true),
-              findsOneWidget,
-            );
-            expect(find.widgetWithText(DBadge, '+26'), findsOneWidget);
-            final semantics = tester.ensureSemantics();
-            try {
-              expect(find.bySemanticsLabel('26 more badges'), findsOneWidget);
-            } finally {
-              semantics.dispose();
-            }
-            final handle = tester.widget<DecoratedBox>(
-              find.descendant(
-                of: find.byKey(const ValueKey('sheet-drag-handle')),
-                matching: find.byType(DecoratedBox),
+            expect(bounds.width, closeTo(message.width, .01));
+            if (scale == 1) expect(bounds.top, message.top);
+            final surface = find.descendant(
+              of: button,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is DecoratedBox &&
+                    widget.decoration is DButtonDecoration,
               ),
             );
-            expect(
-              (handle.decoration as BoxDecoration).color,
-              Colors.white.withValues(alpha: .9),
-            );
-            for (final label in [
-              'Great reply',
-              'Autobiographer',
-              'Popular link',
-            ]) {
-              final badge = find.widgetWithText(DBadge, label);
-              expect(tester.getSize(badge).height, 26 + (scale - 1) * 18);
-            }
-            await _captureCard(
-              tester,
-              'flat-${dark ? 'dark' : 'light'}-$scale',
-            );
-            expect(tester.takeException(), isNull);
-            await tester.drag(
-              find.byKey(const ValueKey('sheet-drag-handle')),
-              Offset(0, scale == 1 ? 180 : 400),
-              kind: PointerDeviceKind.touch,
-            );
-            await tester.pumpAndSettle();
-            expect(_surface, findsNothing);
+            expect(tester.getRect(surface), bounds);
           }
+          expect(find.text('Portland, OR'), findsOneWidget);
+          expect(
+            find.text('Last post 20d', findRichText: true),
+            findsOneWidget,
+          );
+          expect(
+            find.text('Joined Jun 2017', findRichText: true),
+            findsOneWidget,
+          );
+          expect(
+            find.text('Read time 1mon', findRichText: true),
+            findsOneWidget,
+          );
+          expect(find.widgetWithText(DBadge, '+26'), findsOneWidget);
+          final semantics = tester.ensureSemantics();
+          try {
+            expect(find.bySemanticsLabel('26 more badges'), findsOneWidget);
+          } finally {
+            semantics.dispose();
+          }
+          final handle = tester.widget<DecoratedBox>(
+            find.descendant(
+              of: find.byKey(const ValueKey('sheet-drag-handle')),
+              matching: find.byType(DecoratedBox),
+            ),
+          );
+          expect(
+            (handle.decoration as BoxDecoration).color,
+            Colors.white.withValues(alpha: .9),
+          );
+          for (final label in [
+            'Great reply',
+            'Autobiographer',
+            'Popular link',
+          ]) {
+            final badge = find.widgetWithText(DBadge, label);
+            expect(tester.getSize(badge).height, 26 + (scale - 1) * 18);
+          }
+          await _captureCard(tester, 'flat-${dark ? 'dark' : 'light'}-$scale');
+          expect(tester.takeException(), isNull);
+          await tester.drag(
+            find.byKey(const ValueKey('sheet-drag-handle')),
+            Offset(0, scale == 1 ? 180 : 400),
+            kind: PointerDeviceKind.touch,
+          );
+          await tester.pumpAndSettle();
+          expect(_surface, findsNothing);
         }
       }
       debugNetworkImageHttpClientProvider = null;

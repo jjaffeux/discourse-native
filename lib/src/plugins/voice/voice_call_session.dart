@@ -643,9 +643,7 @@ final class _VoiceCallSession {
 
     controller._setSiteError(
       call.siteUrl,
-      appL10n.youWereDisconnectedFromDueToInactivity(
-        (call.room.name).toString(),
-      ),
+      appL10n.youWereDisconnectedFromDueToInactivity(call.room.name),
     );
     controller._observe(() => close(notifyServer: true));
   }
@@ -1362,12 +1360,13 @@ final class _VoiceCallSession {
         if (stopCamera) await _setCameraEnabled(false);
         if (stopScreen) await _setScreenSharing(false);
         await controller._runHandled(
-          () => call.media is MeshVoiceMediaSession
-              ? (call.media as MeshVoiceMediaSession).syncParticipants(
-                  effectiveParticipants,
-                  resumingIds: resumable,
-                )
-              : call.media.syncParticipants(participants),
+          () => switch (call.media) {
+            final MeshVoiceMediaSession mesh => mesh.syncParticipants(
+              effectiveParticipants,
+              resumingIds: resumable,
+            ),
+            final media => media.syncParticipants(participants),
+          },
         );
       });
     }
@@ -1376,16 +1375,13 @@ final class _VoiceCallSession {
 
   Future<void> close({
     required bool notifyServer,
-
     bool clearImmediately = false,
   }) {
     controller._incoming.retireAnswer();
     final active = _leaveOperation;
     final call = _call;
     if (active != null) {
-      if (clearImmediately &&
-          call != null &&
-          identical(_call?.media, call.media)) {
+      if (clearImmediately && call != null) {
         _call = null;
         controller._onCallSiteChanged();
         if (!controller._disposed) controller._notifyCallChanged();
@@ -1413,13 +1409,7 @@ final class _VoiceCallSession {
     if (clearImmediately) controller._onCallSiteChanged();
     if (!controller._disposed) controller._notifyCallChanged();
     unawaited(
-      _finishLeave(
-        call,
-        notifyServer: notifyServer,
-
-        operation: operation,
-        completion: completion,
-      ),
+      _finishLeave(call, notifyServer: notifyServer, completion: completion),
     );
     return operation;
   }
@@ -1442,8 +1432,6 @@ final class _VoiceCallSession {
   Future<void> _finishLeave(
     VoiceCallSnapshot call, {
     required bool notifyServer,
-
-    required Future<void> operation,
     required Completer<void> completion,
   }) async {
     try {
@@ -1455,9 +1443,9 @@ final class _VoiceCallSession {
           );
           if (credentials != null) {
             await _leaveMembership(apiKey: credentials.apiKey!);
-          } else {}
+          }
         } catch (_) {}
-      } else {}
+      }
 
       await mediaDisposal;
 

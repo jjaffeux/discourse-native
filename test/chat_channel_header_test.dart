@@ -157,7 +157,6 @@ Future<void> _pump(
   ChatChannel? channel = _channel,
   VoidCallback? onOpenDetails,
   double scale = 1,
-  bool use24HourClock = false,
   TargetPlatform platform = TargetPlatform.macOS,
 }) async {
   final shell = ShellController(
@@ -184,10 +183,7 @@ Future<void> _pump(
           theme: AppTheme.dark.copyWith(platform: platform),
           home: Scaffold(
             body: MediaQuery(
-              data: MediaQueryData(
-                textScaler: TextScaler.linear(scale),
-                alwaysUse24HourFormat: use24HourClock,
-              ),
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
               child: Align(
                 alignment: Alignment.topCenter,
                 child: ChatChannelHeader(

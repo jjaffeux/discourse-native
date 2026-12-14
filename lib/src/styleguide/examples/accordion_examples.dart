@@ -27,7 +27,6 @@ final accordionExamples = ComponentExamples(
         child: _Example(items: _basicItems, initial: ['password']),
       ),
     ),
-
     StyleguideExample(
       title: 'Card',
       description:
@@ -111,7 +110,6 @@ class _Example extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DAccordion<String>(
     defaultValues: initial,
-
     children: [for (final entry in items) _item(entry)],
   );
 }
@@ -221,7 +219,6 @@ class _ControlledExampleState extends State<_ControlledExample> {
         DAccordion<String>(
           controller: _controller,
           keepMounted: true,
-
           children: [
             for (final entry in entries)
               _item(
@@ -351,5 +348,11 @@ const _cardCode = '''DCard(children: [
 const _rtlCode = '''Directionality(textDirection: TextDirection.rtl,
   child: DAccordion<String>(defaultValues: {'password'}, children: translatedItems))''';
 
-const _controlledCode =
-    "Set<String> values = {'profile'};\nDAccordion<String>( \n  \n  keepMounted: true,  children: dynamicItems)";
+const _controlledCode = '''final controller = DAccordionController<String>(
+  initialValues: ['profile'],
+);
+DAccordion<String>(
+  controller: controller,
+  keepMounted: true,
+  children: dynamicItems,
+)''';

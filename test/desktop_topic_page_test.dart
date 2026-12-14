@@ -9,10 +9,8 @@ import 'package:discourse_native/src/models/sidebar.dart';
 import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/models/topic_presentation.dart';
 import 'package:discourse_native/src/shell/adaptive_shell.dart';
-import 'package:discourse_native/src/shell/app_settings_controller.dart';
 import 'package:discourse_native/src/shell/composer/controller.dart';
 import 'package:discourse_native/src/shell/composer/panel.dart';
-import 'package:discourse_native/src/shell/content_reading_lane.dart';
 import 'package:discourse_native/src/shell/cooked_html.dart';
 import 'package:discourse_native/src/shell/forum_tab_scope.dart';
 import 'package:discourse_native/src/shell/instance_rail.dart';
@@ -1238,7 +1236,6 @@ _setup(
   WidgetTester tester, {
   Size size = const Size(1440, 900),
   TextDirection direction = TextDirection.ltr,
-  AppSettingsController? settings,
   ThemeData? theme,
 }) async {
   tester.view.physicalSize = size;
@@ -1300,12 +1297,7 @@ _setup(
         builder: (context, child) => DFocusHighlight(child: child!),
         home: DDirection(
           textDirection: direction,
-          child: settings == null
-              ? const AdaptiveShell()
-              : ContentSettingsScope(
-                  controller: settings,
-                  child: const AdaptiveShell(),
-                ),
+          child: const AdaptiveShell(),
         ),
       ),
     ),

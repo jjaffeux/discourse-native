@@ -364,21 +364,13 @@ class _TopicHeaderTaxonomyPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(DTokens.of(context).controlRadius);
-    final height = DControlStyle.scaledHeight(
-      DControlSize.filter,
-      MediaQuery.textScalerOf(context),
-      context: context,
-    );
+    final height = _taxonomyRowHeight(context);
     Widget chip(double width) => Flexible(
       child: DSkeleton(width: width, height: height, borderRadius: radius),
     );
     return ConstrainedBox(
       key: const ValueKey('topic-header-taxonomy-placeholder'),
-      constraints: BoxConstraints(
-        minHeight: ShellScope.read(context).mobileNavigationEnabled
-            ? height
-            : _taxonomyRowHeight(context),
-      ),
+      constraints: BoxConstraints(minHeight: height),
       child: TopicSkeletonReveal(
         child: DSkeletonRegion(
           semanticsLabel: context.l10n.loadingTopicDetails,
@@ -640,8 +632,8 @@ class TopicCloseButton extends StatelessWidget {
       tooltip: controller.mobileNavigationEnabled
           ? context.l10n.back
           : backToList
-          ? context.l10n.backToList((content).toString())
-          : context.l10n.collapseTopicinboxheader((content).toString()),
+          ? context.l10n.backToList(content)
+          : context.l10n.collapseTopicinboxheader(content),
       variant: DButtonVariant.inline,
       density: DButtonDensity.backLink,
       onPressed: () {
@@ -809,7 +801,7 @@ class _TopicActivityStats extends StatelessWidget {
           when: activity,
           builder: (context, age) => Text(switch (age) {
             'now' => context.l10n.lastActivityJustNow,
-            _ => context.l10n.lastActivityAgo((age).toString()),
+            _ => context.l10n.lastActivityAgo(age),
           }, style: style),
         ),
     ];
@@ -950,7 +942,6 @@ class _TopicHeaderTaxonomy extends StatelessWidget {
               floating: floating,
               siteUrl: siteUrl,
               topic: topic,
-              topicFlags: shell.availableTopicFlagTypes(siteUrl, topic),
               sectionActions: [
                 for (final section in sections)
                   if (gathered(section)) section.actions,
@@ -962,7 +953,6 @@ class _TopicHeaderTaxonomy extends StatelessWidget {
                 TopicStatusButton(
                   siteUrl: siteUrl,
                   topic: topic,
-                  topicFlags: shell.availableTopicFlagTypes(siteUrl, topic),
                   variant: DButtonVariant.tool,
                   size: floating ? DButtonSize.floating : DButtonSize.filter,
                 ),
@@ -1270,7 +1260,7 @@ class _CategoryChip extends StatelessWidget {
                 key: ValueKey('topic-header-browse-category-${category!.id}'),
                 icon: const DIcon(DIcons.upRightFromSquare),
                 tooltip: context.l10n.browseTopicinboxheaderValue(
-                  (category!.name).toString(),
+                  category!.name,
                 ),
                 isLink: true,
                 onPressed: navigate,

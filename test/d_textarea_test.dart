@@ -7,8 +7,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget host(Widget child, {ThemeData? theme}) => MaterialApp(
-  theme: theme ?? ThemeData(platform: TargetPlatform.macOS),
+Widget host(Widget child) => MaterialApp(
+  theme: ThemeData(platform: TargetPlatform.macOS),
   home: Scaffold(
     body: Align(
       alignment: Alignment.topLeft,

@@ -46,7 +46,7 @@ class ComposerLinkPill extends StatelessWidget {
     return Semantics(
       link: true,
       label: anchor,
-      hint: context.l10n.editLinkTo((url).toString()),
+      hint: context.l10n.editLinkTo(url),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: highlighted

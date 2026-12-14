@@ -1369,7 +1369,6 @@ class _DDrawerRoutePageState<T> extends State<_DDrawerRoutePage<T>>
       ..removeListener(_travelChanged)
       ..dispose();
     _stack.dispose();
-    if (widget.parentStack != null) widget.parentStack!.swiping = false;
     _focusScope.dispose();
     super.dispose();
   }
@@ -1462,7 +1461,7 @@ class _DDrawerStackHandle extends ChangeNotifier {
   void pop() {
     if (_disposed) return;
     if (depth == 0) return;
-    depth = math.max(0, depth - 1);
+    depth--;
     _swiping = false;
     _swipeProgress = 0;
     parent?.pop();
@@ -1603,9 +1602,7 @@ class DDrawerContent extends StatelessWidget {
   const DDrawerContent({
     super.key,
     required this.children,
-
     this.height,
-
     this.semanticLabel,
   }) : assert(height == null || height > 0);
 
@@ -1628,7 +1625,7 @@ class DDrawerContent extends StatelessWidget {
     final defaultWidth = wide ? 384.0 : viewportSize.width * .75;
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     final availableHeight = math
-        .max(0.0, viewportSize.height - keyboardInset - 0 * 2)
+        .max(0.0, viewportSize.height - keyboardInset)
         .toDouble();
     final defaultMaxHeight = math.max(0.0, availableHeight - 96).toDouble();
     final accessibleHeight = height == null
@@ -1645,15 +1642,15 @@ class DDrawerContent extends StatelessWidget {
         : accessibleHeight;
     final constraints = vertical
         ? BoxConstraints(
-            minWidth: math.max(0.0, viewportSize.width - 0 * 2).toDouble(),
-            maxWidth: math.max(0.0, viewportSize.width - 0 * 2).toDouble(),
-            maxHeight: ((scope.hasSnapPoints || height != null
+            minWidth: math.max(0.0, viewportSize.width).toDouble(),
+            maxWidth: math.max(0.0, viewportSize.width).toDouble(),
+            maxHeight: scope.hasSnapPoints || height != null
                 ? availableHeight
-                : defaultMaxHeight)),
+                : defaultMaxHeight,
           )
         : BoxConstraints(
-            minWidth: (defaultWidth),
-            maxWidth: (defaultWidth),
+            minWidth: defaultWidth,
+            maxWidth: defaultWidth,
             minHeight: availableHeight,
             maxHeight: availableHeight,
           );
@@ -1749,7 +1746,7 @@ class DDrawerContent extends StatelessWidget {
             height: 48,
             child: ColoredBox(color: bleed),
           )
-        else if (!vertical)
+        else
           Positioned(
             top: 0,
             bottom: 0,
@@ -1765,20 +1762,17 @@ class DDrawerContent extends StatelessWidget {
       container: true,
       explicitChildNodes: true,
       label: semanticLabel,
-      child: Padding(
-        padding: const EdgeInsets.all(0),
-        child: ConstrainedBox(
-          constraints: constraints,
-          child: SizedBox(
-            width: vertical ? double.infinity : (defaultWidth),
-            height: resolvedHeight,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: border,
-                borderRadius: borderRadius,
-              ),
-              child: body,
+      child: ConstrainedBox(
+        constraints: constraints,
+        child: SizedBox(
+          width: vertical ? double.infinity : defaultWidth,
+          height: resolvedHeight,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: border,
+              borderRadius: borderRadius,
             ),
+            child: body,
           ),
         ),
       ),
@@ -1955,7 +1949,6 @@ class DDrawerScrollArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Flexible(
     child: SingleChildScrollView(
-      controller: null,
       padding: padding,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
@@ -1975,21 +1968,13 @@ class DDrawerScrollArea extends StatelessWidget {
 Future<T?> showDDrawer<T>({
   required BuildContext context,
   required DDrawerContentBuilder<T> builder,
-
   bool showSwipeHandle = false,
-
   bool Function()? canDismiss,
-
   String? barrierLabel,
-
   FocusNode? initialFocusNode,
-
   bool requestInitialFocus = true,
 }) async {
-  final controller = DDrawerController<T>(
-    initiallyOpen: true,
-    initialSnapPoint: (const <DDrawerSnapPoint>[].firstOrNull),
-  );
+  final controller = DDrawerController<T>(initiallyOpen: true);
   final environment = ValueNotifier<DOverlayEnvironment?>(
     DOverlayEnvironment.capture(context),
   );
@@ -2004,7 +1989,7 @@ Future<T?> showDDrawer<T>({
       initialFocusNode: initialFocusNode,
       requestInitialFocus: requestInitialFocus,
       modalMode: DDrawerModalMode.modal,
-      snapPoints: List.unmodifiable(const []),
+      snapPoints: const [],
       snapPoint: controller.snapPoint,
       snapToSequentialPoints: false,
       swipeDirection: DDrawerSwipeDirection.down,
@@ -2023,25 +2008,6 @@ Future<T?> showDDrawer<T>({
   }
 
   watchEnvironment();
-  bool updateSnap(DDrawerSnapPoint? point, DDrawerSnapChangeReason reason) {
-    controller._setSnapPoint(point);
-    configuration.value = _DDrawerConfiguration<T>(
-      content: configuration.value!.content,
-      barrierLabel: barrierLabel ?? appL10n.dismissDrawer,
-      disablePointerDismissal: false,
-      dismissOnEscape: true,
-      initialFocusNode: initialFocusNode,
-      requestInitialFocus: requestInitialFocus,
-      modalMode: DDrawerModalMode.modal,
-      snapPoints: List.unmodifiable(const []),
-      snapPoint: point,
-      snapToSequentialPoints: false,
-      swipeDirection: DDrawerSwipeDirection.down,
-      showSwipeHandle: showSwipeHandle,
-    );
-    return true;
-  }
-
   late _DDrawerRoute<T> route;
   bool requestClose(T? result) {
     if (!(canDismiss?.call() ?? true)) return false;
@@ -2050,13 +2016,12 @@ Future<T?> showDDrawer<T>({
   }
 
   route = _DDrawerRoute<T>(
-    settings: null,
     environment: environment,
     configuration: configuration,
     modalMode: DDrawerModalMode.modal,
     onDismissRequested: (_) => requestClose(null),
     onCloseRequested: requestClose,
-    onSnapRequested: updateSnap,
+    onSnapRequested: (_, _) => false,
     onOpenComplete: () {},
     parentStack: null,
     requestInitialFocus: requestInitialFocus,
@@ -2076,7 +2041,7 @@ Future<T?> showDDrawer<T>({
     DDrawerSwipeDirection.down,
   );
   try {
-    return await Navigator.of(context, rootNavigator: false).push<T>(route);
+    return await Navigator.of(context).push<T>(route);
   } finally {
     watchingEnvironment = false;
     controller._detach(route);
@@ -2084,7 +2049,7 @@ Future<T?> showDDrawer<T>({
     environment.dispose();
     configuration.dispose();
     if (route.wasCurrentWhenAuthorized) {
-      final target = (previousFocus);
+      final target = previousFocus;
       if (target?.canRequestFocus ?? false) target!.requestFocus();
     }
   }

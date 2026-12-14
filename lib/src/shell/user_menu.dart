@@ -481,20 +481,10 @@ class _SectionBody extends StatelessWidget {
           context,
           PluginUserMenuRenderContext(onDismiss: onDismiss),
         )
-      else if (section.isNotifications && siteUrl != null)
-        NotificationSection(siteUrl: siteUrl, onOpened: onDismiss)
-      else if (section.isReplies && siteUrl != null)
-        RepliesSection(siteUrl: siteUrl, onOpened: onDismiss)
-      else if (section.isMessages && siteUrl != null)
-        MessageNotificationsSection(siteUrl: siteUrl, onOpened: onDismiss)
-      else if (section.isLikes && siteUrl != null)
-        LikesSection(siteUrl: siteUrl, onOpened: onDismiss)
       else if (section.isBookmarks && siteUrl != null)
         BookmarkSection(siteUrl: siteUrl, onOpened: onDismiss)
       else if (section.isInvites && siteUrl != null)
         InviteSection(siteUrl: siteUrl, onOpened: onDismiss)
-      else if (section.isOther && siteUrl != null)
-        OtherNotificationsSection(siteUrl: siteUrl, onOpened: onDismiss)
       else
         for (final row in section.rows)
           if (row.isHidePresence && siteUrl != null)
@@ -936,7 +926,7 @@ class _UserPresenceMenuState extends State<UserPresenceMenu> {
                   size: DControlSize.filter,
                   tooltip: context.l10n.statusAndNotifications,
                   semanticLabel: context.l10n.statusAndNotificationsUsermenu(
-                    (label).toString(),
+                    label,
                   ),
                   focusNode: state.focusNode,
                   hasPopup: true,
@@ -989,10 +979,8 @@ class _DoNotDisturbTile extends StatelessWidget {
             ? state.isEternal
                   ? context.l10n.onNoExpiration
                   : context.l10n.onUntil(
-                      (localizations.formatMediumDate(
-                        until!.toLocal(),
-                      )).toString(),
-                      (clockTimeLabel(context, until.toLocal())).toString(),
+                      localizations.formatMediumDate(until!.toLocal()),
+                      clockTimeLabel(context, until.toLocal()),
                     )
             : context.l10n.off;
         final toastController = DToast.maybeOf(context);
@@ -1223,8 +1211,8 @@ class _HidePresenceTile extends StatelessWidget {
               ),
               child: Text(hidden == null ? title : context.l10n.online),
             ),
-            if (state.error != null)
-              DDropdownMenuLabel(child: Text(state.error!)),
+            if (state.error case final error?)
+              DDropdownMenuLabel(child: Text(error)),
           ],
         );
       }
@@ -1357,7 +1345,7 @@ class _Badge extends StatelessWidget {
       size: DBadgeSize.compact,
       backgroundColor: colors.notificationIndicator,
       foregroundColor: colors.notificationForeground,
-      semanticLabel: context.l10n.unreadUsermenuValue((count).toString()),
+      semanticLabel: context.l10n.unreadUsermenuValue(count.toString()),
       child: Text(count > 99 ? '99+' : '$count'),
     );
   }

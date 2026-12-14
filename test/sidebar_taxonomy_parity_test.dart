@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:discourse_native/discourse_ui.dart';
@@ -120,7 +119,6 @@ Future<({ShellController shell, FakeDiscourseApi api, FakeInstanceStore store})>
 _fixture(
   WidgetTester tester, {
   bool phone = false,
-  Completer<void>? writeGate,
   WriteException? writeFailure,
   List<TopicCategory> categories = _categories,
 }) async {
@@ -130,7 +128,6 @@ _fixture(
           user: _user,
           categoryList: categories,
           tagList: _tags,
-          userPreferencesWriteGate: writeGate,
           writeFailure: writeFailure,
           siteConfigs: const {_site: _config},
           feeds: const {

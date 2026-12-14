@@ -145,7 +145,7 @@ class _ThumbnailStripState extends State<_ThumbnailStrip> {
     child: DImageThumbnail(
       semanticLabel: context.l10n.goToImageOf(
         (index + 1).toString(),
-        (widget.images.length).toString(),
+        widget.images.length.toString(),
       ),
       selected: index == widget.index,
       outlineColor: Colors.white,

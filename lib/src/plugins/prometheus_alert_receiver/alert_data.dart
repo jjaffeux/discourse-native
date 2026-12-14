@@ -11,12 +11,11 @@ const alertDataKey = PluginDataKey<AlertData>(
 );
 
 enum AlertStatus {
-  firing(),
-  suppressed(),
-  stale(),
-  resolved();
+  firing,
+  suppressed,
+  stale,
+  resolved;
 
-  const AlertStatus();
   String get label => switch (this) {
     firing => appL10n.firing,
     suppressed => appL10n.silenced,

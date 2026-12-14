@@ -8,13 +8,13 @@ final switchExamples = ComponentExamples(
   status: ComponentStatus.implemented,
   notes:
       'Source and native review complete. '
-      'DSwitch accepts controlled value/onChanged or uncontrolled initialValue. '
+      'DSwitch accepts controlled value/onChanged, or owns state that starts off when value is omitted. '
       'DSwitchTile associates wrapping title/subtitle with a single row action. '
       'Use hoverHighlight for padded settings rows with a rounded hover fill. '
       'DSwitchFormField supports validation/save/reset. Read-only retains focus; '
       'disabled prevents activation. Space and Enter toggle; Tab moves focus. '
-      'Default artwork is 32×18.4 with a 16px thumb; small is 24×14 with a 12px '
-      'thumb. Rows use intrinsic sizing on every platform. '
+      'Standard artwork is 30×20 with a 14px thumb; preference is 38×22 with an '
+      '18px thumb. Rows use intrinsic sizing on every platform. '
       'Choice cards compose local switch rows; richer grouped layouts compose '
       'the accepted DField API without changing Switch value ownership.',
   examples: [
@@ -23,7 +23,7 @@ final switchExamples = ComponentExamples(
       description: 'The reference default: a switch and an associated label.',
       states: const ['Default', 'Keyboard', 'Touch'],
       code:
-          "DSwitchTile( value: airplane, onChanged: (value) =>\n  setState(() => airplane = value), title: const Text('Airplane Mode'))",
+          "DSwitchTile(value: airplane, onChanged: (value) =>\n  setState(() => airplane = value), title: const Text('Airplane Mode'))",
       builder: (_) => const _SwitchDemo(kind: 'default'),
     ),
     StyleguideExample(
@@ -63,7 +63,7 @@ final switchExamples = ComponentExamples(
           'Disabled switches leave traversal. Read-only switches retain focus without edits.',
       states: const ['Disabled', 'Read-only'],
       code:
-          "const DSwitch(value: false, semanticLabel: 'Disabled');\nconst DSwitch( enabled: false, semanticLabel: 'Disabled checked');\nconst DSwitch( readOnly: true, semanticLabel: 'Read-only');",
+          "const DSwitch(value: false, semanticLabel: 'Disabled');\nconst DSwitch(enabled: false, semanticLabel: 'Disabled checked');\nconst DSwitch(readOnly: true, semanticLabel: 'Read-only');",
       builder: (_) => const Column(
         children: [
           DSwitchTile(value: false, onChanged: null, title: Text('Disabled')),
@@ -109,7 +109,7 @@ final switchExamples = ComponentExamples(
           'Small and default keep their exact artwork inside accessible targets.',
       states: const ['Small', 'Default', 'Associated label'],
       code:
-          "DSwitchTile( size: DSwitchSize.standard, value: small,\n  onChanged: (value) => setState(() => small = value),\n  title: const DLabel(style: TextStyle(height: 1.375), child: Text('Small')));\nDSwitchTile( value: standard,\n  onChanged: (value) => setState(() => standard = value),\n  title: const DLabel(style: TextStyle(height: 1.375), child: Text('Default')));",
+          "DSwitchTile(size: DSwitchSize.standard, value: small,\n  onChanged: (value) => setState(() => small = value),\n  title: const DLabel(style: TextStyle(height: 1.375), child: Text('Small')));\nDSwitchTile(value: standard,\n  onChanged: (value) => setState(() => standard = value),\n  title: const DLabel(style: TextStyle(height: 1.375), child: Text('Default')));",
       builder: (_) => const _SwitchSizes(),
     ),
     StyleguideExample(
@@ -161,7 +161,6 @@ class _SwitchDemoState extends State<_SwitchDemo> {
           choiceCard: kind == 'card',
           hoverHighlight: kind == 'settings',
           invalid: kind == 'invalid',
-
           title: Text(
             kind == 'invalid'
                 ? 'Accept terms and conditions'

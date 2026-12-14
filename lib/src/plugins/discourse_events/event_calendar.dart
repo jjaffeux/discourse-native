@@ -168,8 +168,7 @@ final class _EventCalendarState extends State<EventCalendar> {
     final scheduleLoaded =
         _awaitingScheduleEvents && dataChanged && widget.events.isNotEmpty;
     if (scheduleLoaded) _awaitingScheduleEvents = false;
-    if (oldWidget.page.date != widget.page.date &&
-        !_inPageMonth(oldWidget.page.date)) {
+    if (!_inPageMonth(oldWidget.page.date)) {
       if (_pickedDay case final picked? when !_inPageMonth(picked)) {
         _pickedDay = null;
         _phonePanelAnchor = null;
@@ -1612,10 +1611,9 @@ final class _EventCalendarState extends State<EventCalendar> {
                 if (!event.isAllDay && !compact)
                   TextSpan(
                     text: context.l10n.messageEventcalendarValue(
-                      (timeline).toString(),
-                      ((timeline) ? (_timeLabel(event)) : '').toString(),
-                      ((!(timeline)) ? (_time(event.localStart)) : '')
-                          .toString(),
+                      timeline.toString(),
+                      timeline ? _timeLabel(event) : '',
+                      !timeline ? _time(event.localStart) : '',
                     ),
                     style: TextStyle(
                       fontWeight: FontWeight.normal,

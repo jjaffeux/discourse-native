@@ -47,25 +47,19 @@ void main() {
     },
   );
 
-  Widget host({
-    String source = _source,
-    bool dark = false,
-    bool narrow = false,
-  }) => DefaultAssetBundle(
-    bundle: assets,
-    child: MaterialApp(
-      theme: dark ? ThemeData.dark() : ThemeData.light(),
-      home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: narrow ? 320 : 600,
-            child: DMermaid(source: source),
+  Widget host({String source = _source, bool dark = false}) =>
+      DefaultAssetBundle(
+        bundle: assets,
+        child: MaterialApp(
+          theme: dark ? ThemeData.dark() : ThemeData.light(),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(width: 600, child: DMermaid(source: source)),
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 
   void send(String message, [FakeMediaWebViewController? controller]) =>
       (controller ?? platform.controllers.last).channels['NativeMermaid']!

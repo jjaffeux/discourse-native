@@ -246,7 +246,7 @@ class _DQuestionnaireState extends State<DQuestionnaire> {
 
   Future<void> _next() async {
     final moved = await _controller.next();
-    if (!moved && mounted && _controller.currentItem != null) _focusCurrent();
+    if (!moved && mounted) _focusCurrent();
   }
 
   Future<void> _previous() async => _controller.previous();
@@ -535,9 +535,9 @@ class DQuestionnaireProgress extends StatelessWidget {
       liveRegion: true,
       role: SemanticsRole.progressBar,
       label: context.l10n.questionOfDquestionnaire(
-        (semanticLabel).toString(),
-        (value.current).toString(),
-        (value.total).toString(),
+        semanticLabel,
+        value.current.toString(),
+        value.total.toString(),
       ),
       value: value.total == 0 ? null : '${value.current}',
       // Flutter requires min < max; zero is the native range floor while the
@@ -554,8 +554,8 @@ class DQuestionnaireProgress extends StatelessWidget {
         ),
         child: Text(
           context.l10n.questionOf(
-            (value.current).toString(),
-            (value.total).toString(),
+            value.current.toString(),
+            value.total.toString(),
           ),
         ),
       ),
@@ -1265,12 +1265,5 @@ class DQuestionnaireReset extends StatelessWidget {
       variant: DButtonVariant.outline,
       label: Text(label),
     );
-  }
-}
-
-extension<T> on Iterable<T> {
-  T? get firstOrNull {
-    final iterator = this.iterator;
-    return iterator.moveNext() ? iterator.current : null;
   }
 }

@@ -158,7 +158,7 @@ final class MediaOriginRateLimitedException implements Exception {
 
   @override
   String toString() => appL10n.mediaRequestsToArePausedForS(
-    (origin).toString(),
+    origin,
     waitSeconds(retryAfter).toString(),
   );
 }
@@ -171,7 +171,7 @@ final class MediaRequestOverloadException implements Exception {
 
   @override
   String toString() => appL10n.mediaRequestBacklogForAlreadyContainsOperations(
-    (origin).toString(),
-    (maxQueued).toString(),
+    origin,
+    maxQueued.toString(),
   );
 }

@@ -102,7 +102,7 @@ class ForumAppearanceEffects extends StatelessWidget {
     label: appL10n.opacity,
     value: 1 - effects.transparency / ForumBackground.maxTransparency,
     readout:
-        '${(100 - effects.transparency / ForumBackground.maxTransparency * (40)).round()}%',
+        '${(100 - effects.transparency / ForumBackground.maxTransparency * 40).round()}%',
     ramp: DSliderRamp(
       startColor: tokens.background.withValues(alpha: .6),
       endColor: tokens.background,

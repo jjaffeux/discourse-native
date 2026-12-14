@@ -43,7 +43,8 @@ void main() {
               (700, 'normal'),
               (400, 'italic'),
               (700, 'italic'),
-              if (font == ForumFont.lora) ...{(600, 'normal'), (600, 'italic')},
+              (600, 'normal'),
+              (600, 'italic'),
             }),
           );
           final asset = faces.first['asset'] as String;

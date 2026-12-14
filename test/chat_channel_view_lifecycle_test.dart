@@ -1267,7 +1267,7 @@ void main() {
       await tester.pumpWidget(_TestView(controller: controller));
       await tester.pumpAndSettle();
       // Opening reads the page it stores, so the zeros below come from the
-      // store Chat actually reads rather than from one it no longer uses.
+      // store Chat actually reads rather than from a store it does not use.
       expect(reads.count, greaterThan(0));
       reads.count = 0;
 
@@ -2179,9 +2179,8 @@ void main() {
         expect(icon, findsOneWidget);
         final target = find.ancestor(of: icon, matching: find.byType(DButton));
         expect(tester.getSize(target), const Size.square(30));
-        final button = find.ancestor(of: icon, matching: find.byType(DButton));
-        final tokens = DTokens.of(tester.element(button));
-        final surface = buttonSurface(tester, of: button);
+        final tokens = DTokens.of(tester.element(target));
+        final surface = buttonSurface(tester, of: target);
         expect(surface.borderRadius, BorderRadius.circular(15));
         expect(surface.color, tokens.raisedBackground);
         expect(

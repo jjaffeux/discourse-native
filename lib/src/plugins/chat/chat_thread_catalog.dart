@@ -30,13 +30,11 @@ final class _ChatThreadListSnapshot {
     int offset = 0,
     bool hasMore = false,
     bool loading = false,
-    String? error,
   }) => _ChatThreadListSnapshot._(
     ids: ids == null ? null : List.unmodifiable(ids),
     offset: offset,
     hasMore: hasMore,
     loading: loading,
-    error: error,
   );
 
   const _ChatThreadListSnapshot._({

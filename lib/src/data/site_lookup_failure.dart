@@ -26,16 +26,14 @@ class SiteLookupException implements Exception {
 
   String get message => switch (failure) {
     SiteLookupFailure.notDiscourse =>
-      appL10n.isNotADiscourseForumOrIsRunningAVersionToo((term).toString()),
-    SiteLookupFailure.unreachable => appL10n.couldnTReachAddinstancesheet(
-      (term).toString(),
-    ),
+      appL10n.isNotADiscourseForumOrIsRunningAVersionToo(term),
+    SiteLookupFailure.unreachable => appL10n.couldnTReachAddinstancesheet(term),
   };
 
   @override
   String toString() => [
     'SiteLookupException($failure',
-    if (statusCode != null) appL10n.statusCode((statusCode).toString()),
+    if (statusCode != null) appL10n.statusCode(statusCode.toString()),
     ')',
   ].join();
 }

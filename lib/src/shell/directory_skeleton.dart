@@ -32,9 +32,7 @@ class DirectorySkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DSkeletonRegion(
-    semanticsLabel: context.l10n.loadingDirectoryskeleton(
-      (kind.name).toString(),
-    ),
+    semanticsLabel: context.l10n.loadingDirectoryskeleton(kind.name),
     color: skeletonFill(context),
     expand: true,
     child: LayoutBuilder(
@@ -98,14 +96,7 @@ class DirectorySkeleton extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (kind == DirectorySkeletonKind.categories)
-                DSkeleton(
-                  width: 40,
-                  height: 40,
-                  borderRadius: BorderRadius.circular(DRadius.popover),
-                )
-              else
-                DSkeleton.circle(diameter: users || tags ? 24 : 40),
+              DSkeleton.circle(diameter: users || tags ? 24 : 40),
               SizedBox(width: users ? DSpacing.sm : DSpacing.lg),
               Expanded(
                 child: Column(

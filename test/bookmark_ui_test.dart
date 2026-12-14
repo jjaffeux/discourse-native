@@ -26,7 +26,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // Fault injection at shared_preferences' platform boundary is test-only.
-// ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import 'support/bundled_plugins.dart';
@@ -536,7 +535,7 @@ void main() {
 
   testWidgets(
     'editor opens and saves with a wrong-typed last custom preference',
-    (tester) => (() async {
+    (tester) async {
       const malformed = <String>['private reminder suggestion'];
       SharedPreferences.setMockInitialValues({_lastCustomKey: malformed});
       final reminder = DateTime.utc(2026, 4, 17, 8);
@@ -555,13 +554,13 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(api.updatedBookmarks.single.reminderAt, reminder);
       expect(find.text('Open editor'), findsOneWidget);
-    })(),
+    },
   );
 
   for (final throwsError in [true, false]) {
     testWidgets(
       'custom reminder stays usable when preference write ${throwsError ? 'throws' : 'is rejected'}',
-      (tester) => (() async {
+      (tester) async {
         final now = DateTime.utc(2026, 4, 15, 12);
         final api = await _openEditor(tester, now: now);
         final preferences = _FailingBookmarkPreferences(
@@ -589,7 +588,7 @@ void main() {
         final cached = await SharedPreferences.getInstance();
         await cached.reload();
         expect(cached.containsKey(_lastCustomKey), isFalse);
-      })(),
+      },
     );
   }
 

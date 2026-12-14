@@ -283,14 +283,14 @@ class DKalenderTheme extends StatelessWidget {
   }
 }
 
-/// A compact base-nova date-selection calendar powered by kalender 0.33.0.
+/// A compact base-nova date-selection calendar powered by kalender.
 ///
-/// Non-null [selection] and [displayedMonth] are controlled. Otherwise initial
-/// values and the owned/borrowed [controller] drive state. Borrowed controllers
-/// and focus nodes are never disposed. This widget owns inline day selection;
+/// A non-null [selection] is controlled. Otherwise initial
+/// values and the owned/borrowed [controller] drive state. A borrowed
+/// controller is never disposed. This widget owns inline day selection;
 /// input and popover composition belongs to the Date Picker component.
 ///
-/// Kalender 0.31.3 uses Gregorian [DateTime] pages. Localized Gregorian labels
+/// Kalender uses Gregorian [DateTime] pages. Localized Gregorian labels
 /// and RTL are supported here. As with the official React example's engine
 /// replacement, Persian/Hijri/Jalali chronology requires a kalender engine that
 /// supplies that calendar math; relabeling Gregorian dates is intentionally not
@@ -300,30 +300,22 @@ class DCalendar extends StatefulWidget {
     super.key,
     this.mode = DCalendarSelectionMode.single,
     this.selection,
-
     this.onSelectionChanged,
-
     this.initialDisplayedMonth,
-
     this.controller,
-
     this.locale,
-
     this.labels = const DCalendarLabels(),
     this.captionLayout = DCalendarCaptionLayout.label,
     this.numberOfMonths = 1,
     this.firstDayOfWeek = DateTime.sunday,
     this.stretchSingleMonth = false,
-
     this.responsiveCellSize,
     this.startMonth,
     this.endMonth,
     this.disabled,
-
     this.minRangeDays,
     this.maxRangeDays,
     this.excludeDisabledInRange = false,
-
     this.today,
   }) : assert(
          selection == null ||
@@ -335,9 +327,7 @@ class DCalendar extends StatefulWidget {
                  selection is DCalendarRangeSelection),
          'selection must match mode',
        ),
-
        assert(numberOfMonths > 0),
-
        assert(
          firstDayOfWeek >= DateTime.monday && firstDayOfWeek <= DateTime.sunday,
        ),
@@ -392,8 +382,7 @@ class _DCalendarState extends State<DCalendar> {
 
   late DCalendarController _controller;
   late bool _ownsController;
-  late FocusNode _rootFocus;
-  late bool _ownsRootFocus;
+  final FocusNode _rootFocus = FocusNode(debugLabel: 'DCalendar');
   final List<kalender.KalenderController> _pageControllers = [];
   final List<kalender.DefaultEventsController> _eventsControllers = [];
   final Map<String, FocusNode> _dayFocusNodes = {};
@@ -415,7 +404,6 @@ class _DCalendarState extends State<DCalendar> {
   void initState() {
     super.initState();
     _attachController(widget.controller);
-    _attachFocus(null);
     _selection = widget.selection ?? _controller.selection ?? _emptySelection;
     final anchor =
         widget.initialDisplayedMonth ??
@@ -434,7 +422,7 @@ class _DCalendarState extends State<DCalendar> {
       displayedMonth: _month,
       focusedDate: _focusedDate,
     );
-    if (_focusedDate != null && ((requestedFocus != null))) {
+    if (_focusedDate != null && (requestedFocus != null)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _moveFocus(_focusedDate!);
       });
@@ -447,17 +435,11 @@ class _DCalendarState extends State<DCalendar> {
     _controller.addListener(_controllerChanged);
   }
 
-  void _attachFocus(FocusNode? value) {
-    _ownsRootFocus = value == null;
-    _rootFocus = value ?? FocusNode(debugLabel: 'DCalendar');
-  }
-
   void _ensurePages() {
     while (_pageControllers.length < widget.numberOfMonths) {
       _pageControllers.add(
         kalender.KalenderController(
           viewConfiguration: _pageConfiguration(_pageControllers.length),
-          location: null,
         ),
       );
       _eventsControllers.add(kalender.DefaultEventsController());
@@ -478,8 +460,8 @@ class _DCalendarState extends State<DCalendar> {
       if (widget.selection == null && _controller.selection != null) {
         _selection = _controller.selection;
       }
-      if ((_controller.displayedMonth != null)) {
-        _setMonth(_controller.displayedMonth!, notify: false);
+      if (_controller.displayedMonth != null) {
+        _setMonth(_controller.displayedMonth!);
       }
       if (_controller.focusedDate != null) {
         _focusedDate = _controller.focusedDate;
@@ -515,7 +497,7 @@ class _DCalendarState extends State<DCalendar> {
   void dispose() {
     _controller.removeListener(_controllerChanged);
     if (_ownsController) _controller.dispose();
-    if (_ownsRootFocus) _rootFocus.dispose();
+    _rootFocus.dispose();
     for (final controller in _pageControllers) {
       controller.dispose();
     }
@@ -563,8 +545,7 @@ class _DCalendarState extends State<DCalendar> {
 
   DCalendarDate get _todayDate {
     if (widget.today case final today?) return today;
-    final now = (DateTime.now());
-    return DCalendarDate.fromDateTime(now);
+    return DCalendarDate.fromDateTime(DateTime.now());
   }
 
   DCalendarDate _clampDisplayedMonth(DCalendarDate candidate) {
@@ -590,22 +571,16 @@ class _DCalendarState extends State<DCalendar> {
 
   bool _isDisabled(DCalendarDate date) =>
       _outsideBounds(date) || (widget.disabled?.call(date) ?? false);
-  bool _isHidden(DCalendarDate date) => false;
 
-  void _setMonth(DCalendarDate value, {bool notify = true}) {
+  void _setMonth(DCalendarDate value) {
     final next = DCalendarDate(value.year, value.month, 1);
     if (!_canShow(next)) return;
-    final changed = next != _month;
-
-    {
-      setState(() => _month = next);
-    }
-    if (((_focusedDate == null || !_isFocusableAndVisible(_focusedDate!)))) {
+    setState(() => _month = next);
+    if (_focusedDate == null || !_isFocusableAndVisible(_focusedDate!)) {
       _focusedDate = _focusableDateForMonth(next, _focusedDate?.day);
     }
-    _controller._sync(displayedMonth: next, focusedDate: (_focusedDate));
+    _controller._sync(displayedMonth: next, focusedDate: _focusedDate);
     _syncPages(next);
-    if (changed && notify) {}
   }
 
   DCalendarDate? _focusableDateForMonth(
@@ -624,14 +599,14 @@ class _DCalendarState extends State<DCalendar> {
       date.isBefore(visibleEnd);
       date = date.addDays(1)
     ) {
-      if (!_isDisabled(date) && !_isHidden(date)) return date;
+      if (!_isDisabled(date)) return date;
     }
     for (
       var date = candidate.addDays(-1);
       !date.isBefore(month);
       date = date.addDays(-1)
     ) {
-      if (!_isDisabled(date) && !_isHidden(date)) return date;
+      if (!_isDisabled(date)) return date;
     }
     return null;
   }
@@ -650,7 +625,7 @@ class _DCalendarState extends State<DCalendar> {
       date.isBefore(_month.addMonths(widget.numberOfMonths));
 
   bool _isFocusableAndVisible(DCalendarDate date) =>
-      _isVisible(date) && !_isDisabled(date) && !_isHidden(date);
+      _isVisible(date) && !_isDisabled(date);
 
   DCalendarDate? _firstFocusableVisible() {
     final today = _todayDate;
@@ -660,7 +635,7 @@ class _DCalendarState extends State<DCalendar> {
       date.isBefore(_month.addMonths(widget.numberOfMonths));
       date = date.addDays(1)
     ) {
-      if (!_isDisabled(date) && !_isHidden(date)) return date;
+      if (!_isDisabled(date)) return date;
     }
     return null;
   }
@@ -685,7 +660,7 @@ class _DCalendarState extends State<DCalendar> {
   }
 
   void _select(DCalendarDate date, DCalendarSelectReason reason) {
-    if (_isDisabled(date) || _isHidden(date)) return;
+    if (_isDisabled(date)) return;
     final current = _effectiveSelection;
     final next = switch (widget.mode) {
       DCalendarSelectionMode.single => DCalendarSingleSelection(
@@ -747,10 +722,10 @@ class _DCalendarState extends State<DCalendar> {
   void _moveFocus(DCalendarDate requested) {
     var date = requested;
     final step = requested.isBefore(_focusedDate ?? requested) ? -1 : 1;
-    for (var i = 0; i < 370 && (_isDisabled(date) || _isHidden(date)); i++) {
+    for (var i = 0; i < 370 && _isDisabled(date); i++) {
       date = date.addDays(step);
     }
-    if (_outsideBounds(date) || _isDisabled(date) || _isHidden(date)) return;
+    if (_outsideBounds(date) || _isDisabled(date)) return;
     final lastVisible = _month.addMonths(widget.numberOfMonths);
     if (date.isBefore(_month) || !date.isBefore(lastVisible)) {
       _setMonth(DCalendarDate(date.year, date.month, 1));
@@ -796,9 +771,7 @@ class _DCalendarState extends State<DCalendar> {
     } else if (event.logicalKey == LogicalKeyboardKey.pageUp ||
         event.logicalKey == LogicalKeyboardKey.pageDown) {
       final sign = event.logicalKey == LogicalKeyboardKey.pageUp ? -1 : 1;
-      target = current.addMonths(
-        HardwareKeyboard.instance.isShiftPressed ? sign * 12 : sign,
-      );
+      target = current.addMonths(shift ? sign * 12 : sign);
     } else if (event.logicalKey == LogicalKeyboardKey.enter ||
         event.logicalKey == LogicalKeyboardKey.space) {
       _select(_focusedDate ?? current, DCalendarSelectReason.keyboard);
@@ -814,7 +787,7 @@ class _DCalendarState extends State<DCalendar> {
     final tokens = DTokens.of(context);
     return Semantics(
       container: true,
-      label: (widget.labels.calendar),
+      label: widget.labels.calendar,
       child: Focus(
         focusNode: _rootFocus,
         skipTraversal: true,
@@ -862,7 +835,6 @@ class _DCalendarState extends State<DCalendar> {
                 decoration: BoxDecoration(
                   color: tokens.background,
                   borderRadius: BorderRadius.circular(tokens.radius * .8),
-                  border: null,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(8),
@@ -935,7 +907,7 @@ class _DCalendarState extends State<DCalendar> {
 
   Widget _monthPane(int pane, double cell, double width) {
     final month = _month.addMonths(pane);
-    final rows = (_rowsInMonth(month));
+    final rows = _rowsInMonth(month);
     final laneHeight = cell + 8;
     return SizedBox(
       width: width,
@@ -987,7 +959,7 @@ class _DCalendarState extends State<DCalendar> {
   );
 
   DateTime _externalDate(DCalendarDate date) =>
-      (DateTime(date.year, date.month, date.day, 12));
+      DateTime(date.year, date.month, date.day, 12);
 
   int _weekdayColumn(DCalendarDate date) =>
       (date.weekday - widget.firstDayOfWeek + 7) % 7;
@@ -1034,7 +1006,7 @@ class _DCalendarState extends State<DCalendar> {
             _dayBackground(context, month, details, cell),
         weekNumberWidth: (_) => cell,
         weekNumberBuilder: (context, range) {
-          final number = (_isoWeek(DCalendarDate.fromDateTime(range.start)));
+          final number = _isoWeek(DCalendarDate.fromDateTime(range.start));
           return Semantics(
             container: true,
             label: '${widget.labels.week} $number',
@@ -1078,7 +1050,7 @@ class _DCalendarState extends State<DCalendar> {
     );
     if (widget.captionLayout == DCalendarCaptionLayout.label) {
       return Text(
-        (DateFormat.yMMMM(locale).format(month.dateTimeUtc)),
+        DateFormat.yMMMM(locale).format(month.dateTimeUtc),
         style: style,
       );
     }
@@ -1094,11 +1066,11 @@ class _DCalendarState extends State<DCalendar> {
               for (var value = 1; value <= 12; value++)
                 DSelectOption<int>(
                   value: value,
-                  label: (DateFormat.MMM(
+                  label: DateFormat.MMM(
                     locale,
-                  ).format(DateTime.utc(2024, value))),
+                  ).format(DateTime.utc(2024, value)),
                   child: Text(
-                    (DateFormat.MMM(locale).format(DateTime.utc(2024, value))),
+                    DateFormat.MMM(locale).format(DateTime.utc(2024, value)),
                   ),
                 ),
             ],
@@ -1116,8 +1088,8 @@ class _DCalendarState extends State<DCalendar> {
               for (var year = startYear; year <= endYear; year++)
                 DSelectOption<int>(
                   value: year,
-                  label: ('$year'),
-                  child: Text(('$year')),
+                  label: '$year',
+                  child: Text('$year'),
                 ),
             ],
             value: month.year,
@@ -1147,9 +1119,6 @@ class _DCalendarState extends State<DCalendar> {
       date,
       widget.today == null ? packageDetails.isToday : date == widget.today,
     );
-    if (details.hidden) {
-      return const SizedBox.shrink();
-    }
     final tokens = DTokens.of(context);
     final fill = details.rangeMiddle || details.rangeStart || details.rangeEnd
         ? tokens.muted
@@ -1200,9 +1169,6 @@ class _DCalendarState extends State<DCalendar> {
   ) {
     final date = DCalendarDate.fromDateTime(rawDate);
     final details = _details(month, date, date == _todayDate);
-    if (details.hidden) {
-      return SizedBox(height: cell);
-    }
     final key = '$pane:$date';
     final focusNode = _dayFocusNodes.putIfAbsent(
       key,
@@ -1223,7 +1189,7 @@ class _DCalendarState extends State<DCalendar> {
     }
     final locale = (widget.locale ?? Localizations.localeOf(context))
         .toLanguageTag();
-    final defaultChild = Text(('${date.day}'));
+    final defaultChild = Text('${date.day}');
     return Align(
       alignment: Alignment.topCenter,
       child: SizedBox(
@@ -1231,7 +1197,7 @@ class _DCalendarState extends State<DCalendar> {
         child: DCalendarDayButton(
           details: details,
           focusNode: focusNode,
-          semanticLabel: (DateFormat.yMMMMEEEEd(locale).format(rawDate)),
+          semanticLabel: DateFormat.yMMMMEEEEd(locale).format(rawDate),
           bookedLabel: widget.labels.booked,
           onPressed: details.disabled
               ? null
@@ -1241,7 +1207,7 @@ class _DCalendarState extends State<DCalendar> {
             _controller._sync(focusedDate: date);
           },
           onKeyEvent: (event) => _onDayKey(date, event),
-          child: (defaultChild),
+          child: defaultChild,
         ),
       ),
     );
@@ -1253,15 +1219,14 @@ class _DCalendarState extends State<DCalendar> {
     bool isToday,
   ) {
     final outside = date.year != month.year || date.month != month.month;
-    final range = _effectiveSelection is DCalendarRangeSelection
-        ? (_effectiveSelection as DCalendarRangeSelection).range
-        : null;
+    final selection = _effectiveSelection;
+    final range = selection is DCalendarRangeSelection ? selection.range : null;
     return DCalendarDayDetails(
       date: date,
       outside: outside,
       today: isToday,
       disabled: _isDisabled(date),
-      hidden: _isHidden(date),
+      hidden: false,
       booked: false,
       selected: _isSelected(date),
       rangeStart: range?.from == date,
@@ -1511,12 +1476,12 @@ class _DMonthIndexCalculator extends kalender.MonthIndexCalculator {
 
   @override
   bool operator ==(Object other) =>
-      (other is _DMonthIndexCalculator &&
+      other is _DMonthIndexCalculator &&
       other.start == start &&
       other.end == end &&
-      other.firstDayOfWeek == firstDayOfWeek);
+      other.firstDayOfWeek == firstDayOfWeek;
 
   @override
   int get hashCode =>
-      Object.hash(_DMonthIndexCalculator, start, end, firstDayOfWeek, false);
+      Object.hash(_DMonthIndexCalculator, start, end, firstDayOfWeek);
 }

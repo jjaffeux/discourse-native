@@ -38,7 +38,6 @@ final class ChatSendCoordinatorHost {
     required this.onSent,
     required this.hasUnsettledMessages,
     required this.reconcileSentEvent,
-
     this.messageContextFor = _noChatMessageContext,
   });
 

@@ -400,15 +400,13 @@ void _expectFocusedLikeAction(WidgetTester tester) {
   );
 }
 
-FocusNode _focusButton(WidgetTester tester, Finder button) {
+void _focusButton(WidgetTester tester, Finder button) {
   final inkWell = find.descendant(of: button, matching: find.byType(InkWell));
   expect(inkWell, findsOneWidget);
   final focusChild = find
       .descendant(of: inkWell, matching: find.byType(MouseRegion))
       .first;
-  final focus = Focus.of(tester.element(focusChild));
-  focus.requestFocus();
-  return focus;
+  Focus.of(tester.element(focusChild)).requestFocus();
 }
 
 FocusNode _buttonFocus(WidgetTester tester, Finder tooltip) {

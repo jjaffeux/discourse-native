@@ -15,10 +15,8 @@ class DGradientBlur extends StatelessWidget {
   const DGradientBlur({
     super.key,
     this.edge = DGradientBlurEdge.top,
-
     this.fullStrengthExtent = 0,
-  }) : assert((12 < double.infinity)),
-       assert(fullStrengthExtent >= 0 && fullStrengthExtent < double.infinity);
+  }) : assert(fullStrengthExtent >= 0 && fullStrengthExtent < double.infinity);
 
   /// The edge from which the full-strength region extends.
   final DGradientBlurEdge edge;

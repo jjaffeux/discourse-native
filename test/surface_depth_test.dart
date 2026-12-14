@@ -24,7 +24,7 @@ class _Capture {
   final Rect surface;
 
   Color at(double x, double y) {
-    final offset = ((y.floor()) * width + x.floor()) * 4;
+    final offset = (y.floor() * width + x.floor()) * 4;
     return Color.fromARGB(
       bytes.getUint8(offset + 3),
       bytes.getUint8(offset),

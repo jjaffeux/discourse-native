@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 enum AppThemeMode { system, light, dark }
 
-/// Legacy persisted preference. Topic lists now always use full-width rows.
+/// Legacy persisted preference. Topic lists always use full-width rows.
 enum TopicListDisplayMode { card, compact }
 
 enum AppTextScale {

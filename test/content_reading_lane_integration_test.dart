@@ -355,16 +355,11 @@ void main() {
 Future<ShellController> _shell(
   DiscourseInstance primary,
   FakeDiscourseApi api, {
-  List<DiscourseInstance> extraSites = const [],
   InstalledPlugins? plugins,
 }) async {
-  final sites = [primary, ...extraSites];
-  final authenticator = FakeAuthenticator();
-  for (final site in sites) {
-    authenticator.keys[site.url] = 'key';
-  }
+  final authenticator = FakeAuthenticator()..keys[primary.url] = 'key';
   final controller = ShellController(
-    instanceStore: FakeInstanceStore(sites),
+    instanceStore: FakeInstanceStore([primary]),
     api: api,
     authenticator: authenticator,
     drafts: FakeDraftStore(),
@@ -404,12 +399,8 @@ Future<void> _withDesktop(
   }
 }
 
-double _laneLeft(
-  double availableWidth,
-  bool alignment, {
-  double width = ContentReadingLane.maxWidth,
-}) {
-  final extra = availableWidth - width;
+double _laneLeft(double availableWidth, bool alignment) {
+  final extra = availableWidth - ContentReadingLane.maxWidth;
   return alignment ? extra / 2 : 0;
 }
 

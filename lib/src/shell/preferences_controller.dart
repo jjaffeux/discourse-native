@@ -508,9 +508,7 @@ final class _PreferenceSectionTransaction {
       if (account.isCurrent && write.lease.isCurrent) {
         final current = account.state;
         account.state = current.copyWith(
-          pendingWrites: current.pendingWrites > 0
-              ? current.pendingWrites - 1
-              : 0,
+          pendingWrites: current.pendingWrites - 1,
         );
         if (identical(_latestWrite, write)) _latestWrite = null;
         owner._notifySession(account);

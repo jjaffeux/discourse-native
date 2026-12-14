@@ -9,7 +9,6 @@ import '../foundation/icons/d_icons.dart';
 import '../foundation/icons/d_native_icons.dart';
 import '../models/content_route.dart';
 import '../models/post.dart';
-import '../models/post_flag.dart';
 import '../models/topic.dart';
 import '../plugin_api/site_plugin_api.dart';
 import 'adaptive_dialog_action.dart';
@@ -198,7 +197,6 @@ class TopicStatusButton extends StatefulWidget {
     super.key,
     required this.siteUrl,
     required this.topic,
-    this.topicFlags = const [],
     this.variant = DButtonVariant.ghost,
     this.density = DButtonDensity.standard,
     this.size = DButtonSize.chip,
@@ -206,7 +204,6 @@ class TopicStatusButton extends StatefulWidget {
 
   final String siteUrl;
   final TopicDetail topic;
-  final List<PostFlagType> topicFlags;
   final DButtonVariant variant;
   final DButtonDensity density;
   final DButtonSize size;
@@ -732,7 +729,6 @@ class TopicActionsButton extends StatefulWidget {
     super.key,
     required this.siteUrl,
     required this.topic,
-    this.topicFlags = const [],
     this.floating = false,
     this.sectionActions = const [],
   });
@@ -740,7 +736,6 @@ class TopicActionsButton extends StatefulWidget {
   final bool floating;
   final String siteUrl;
   final TopicDetail topic;
-  final List<PostFlagType> topicFlags;
   final List<List<TopicMenuAction>> sectionActions;
 
   @override
@@ -757,7 +752,6 @@ class _TopicActionsButtonState extends State<TopicActionsButton> {
         final status = TopicStatusButton(
           siteUrl: widget.siteUrl,
           topic: widget.topic,
-          topicFlags: widget.topicFlags,
         );
         final current =
             _openCurrent ?? _currentCheck(this.context, widget.siteUrl);

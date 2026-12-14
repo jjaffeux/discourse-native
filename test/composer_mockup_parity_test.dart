@@ -597,32 +597,30 @@ void main() {
     },
   );
 
-  {
-    for (final dark in [false, true]) {
-      testWidgets('mobile sheet handle uses flat dark=$dark', (tester) async {
-        await _Harness.create(
-          tester,
-          mobile: true,
-          size: const Size(390, 844),
-          theme: dark ? AppTheme.dark : AppTheme.light,
+  for (final dark in [false, true]) {
+    testWidgets('mobile sheet handle uses flat dark=$dark', (tester) async {
+      await _Harness.create(
+        tester,
+        mobile: true,
+        size: const Size(390, 844),
+        theme: dark ? AppTheme.dark : AppTheme.light,
+      );
+      final handle = find.byKey(const ValueKey('sheet-drag-handle'));
+      expect(handle.hitTestable(), findsOneWidget);
+      final bounds = tester.getRect(handle);
+      expect(bounds.center.dx, 195);
+      for (final action in ['composer-close', 'composer-submit']) {
+        expect(
+          tester.getRect(find.byKey(ValueKey(action))).overlaps(bounds),
+          isFalse,
         );
-        final handle = find.byKey(const ValueKey('sheet-drag-handle'));
-        expect(handle.hitTestable(), findsOneWidget);
-        final bounds = tester.getRect(handle);
-        expect(bounds.center.dx, 195);
-        for (final action in ['composer-close', 'composer-submit']) {
-          expect(
-            tester.getRect(find.byKey(ValueKey(action))).overlaps(bounds),
-            isFalse,
-          );
-        }
-        await _render(
-          tester,
-          'phone-sheet-handle-flat-${dark ? 'dark' : 'light'}',
-        );
-        expect(tester.takeException(), isNull);
-      });
-    }
+      }
+      await _render(
+        tester,
+        'phone-sheet-handle-flat-${dark ? 'dark' : 'light'}',
+      );
+      expect(tester.takeException(), isNull);
+    });
   }
 
   for (final dark in [false, true]) {
@@ -704,174 +702,167 @@ void main() {
     );
   }
 
-  {
-    for (final dark in [false, true]) {
-      for (final scale in [1.0, 2.0]) {
-        testWidgets(
-          'phone dock actions are sized and colored for touch dark=$dark scale=$scale',
-          (tester) async {
-            final h = await _Harness.create(
-              tester,
-              mobile: true,
-              size: const Size(390, 844),
-              theme: dark ? AppTheme.dark : AppTheme.light,
-              scale: scale,
+  for (final dark in [false, true]) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets(
+        'phone dock actions are sized and colored for touch dark=$dark scale=$scale',
+        (tester) async {
+          final h = await _Harness.create(
+            tester,
+            mobile: true,
+            size: const Size(390, 844),
+            theme: dark ? AppTheme.dark : AppTheme.light,
+            scale: scale,
+          );
+          final bar = tester.getRect(find.byType(DComposerActionBar));
+          final handle = tester.getRect(
+            find.byKey(const ValueKey('sheet-drag-handle')),
+          );
+          final close = find.byKey(const ValueKey('composer-close'));
+          final undo = find.byKey(const ValueKey('composer-undo'));
+          final redo = find.byKey(const ValueKey('composer-redo'));
+          final submit = find.byKey(const ValueKey('composer-submit'));
+          final category = find.byKey(const ValueKey('composer-category'));
+          final tags = find.byKey(const ValueKey('composer-tags'));
+          final tools = [
+            for (final name in ['bold', 'italic', 'inlineCode', 'link'])
+              find.byKey(ValueKey('composer-format-$name')),
+          ];
+          final tokens = DTokens.of(tester.element(submit));
+          final quietFill = tokens.foreground.withValues(alpha: .05);
+          final categoryBounds = tester.getRect(category);
+          expect(categoryBounds.left, tester.getRect(close).left);
+          expect(tester.getRect(tags).left, categoryBounds.right);
+          expect(
+            tester.getRect(tools.first).left - tester.getRect(tags).right,
+            closeTo(8, .01),
+          );
+          final picker = find.ancestor(
+            of: category,
+            matching: find.byType(DButtonGroup),
+          );
+          expect(find.descendant(of: picker, matching: tags), findsOneWidget);
+          expect(
+            tester.widget<DButtonGroup>(picker).backgroundColor,
+            quietFill,
+          );
+          for (final tool in tools) {
+            expect(tester.getRect(tool).height, categoryBounds.height);
+            expect(tester.getCenter(tool).dy, categoryBounds.center.dy);
+            final icon = find.descendant(
+              of: tool,
+              matching: find.byType(DIcon),
             );
-            final bar = tester.getRect(find.byType(DComposerActionBar));
-            final handle = tester.getRect(
-              find.byKey(const ValueKey('sheet-drag-handle')),
-            );
-            final close = find.byKey(const ValueKey('composer-close'));
-            final undo = find.byKey(const ValueKey('composer-undo'));
-            final redo = find.byKey(const ValueKey('composer-redo'));
-            final submit = find.byKey(const ValueKey('composer-submit'));
-            final category = find.byKey(const ValueKey('composer-category'));
-            final tags = find.byKey(const ValueKey('composer-tags'));
-            final tools = [
-              for (final name in ['bold', 'italic', 'inlineCode', 'link'])
-                find.byKey(ValueKey('composer-format-$name')),
-            ];
-            final tokens = DTokens.of(tester.element(submit));
-            final quietFill = tokens.foreground.withValues(alpha: .05);
-            final categoryBounds = tester.getRect(category);
-            expect(categoryBounds.left, tester.getRect(close).left);
-            expect(tester.getRect(tags).left, categoryBounds.right);
             expect(
-              tester.getRect(tools.first).left - tester.getRect(tags).right,
-              closeTo(8, .01),
+              IconTheme.of(tester.element(icon)).color,
+              tokens.mutedControlForeground,
             );
-            final picker = find.ancestor(
-              of: category,
-              matching: find.byType(DButtonGroup),
-            );
-            expect(find.descendant(of: picker, matching: tags), findsOneWidget);
-            expect(
-              tester.widget<DButtonGroup>(picker).backgroundColor,
-              quietFill,
-            );
-            for (final tool in tools) {
-              expect(tester.getRect(tool).height, categoryBounds.height);
-              expect(tester.getCenter(tool).dy, categoryBounds.center.dy);
-              final icon = find.descendant(
-                of: tool,
-                matching: find.byType(DIcon),
+            if (tester.widget(tool) is DToggle) {
+              final surface = tester.widget<AnimatedContainer>(
+                find.descendant(
+                  of: tool,
+                  matching: find.byType(AnimatedContainer),
+                ),
               );
-              expect(
-                IconTheme.of(tester.element(icon)).color,
-                tokens.mutedControlForeground,
-              );
-              if (tester.widget(tool) is DToggle) {
-                final surface = tester.widget<AnimatedContainer>(
-                  find.descendant(
-                    of: tool,
-                    matching: find.byType(AnimatedContainer),
-                  ),
-                );
-                expect((surface.decoration as BoxDecoration).color, quietFill);
-              } else {
-                expect(buttonSurface(tester, of: tool).color, quietFill);
-              }
+              expect((surface.decoration as BoxDecoration).color, quietFill);
+            } else {
+              expect(buttonSurface(tester, of: tool).color, quietFill);
             }
-            final extent = tester.getSize(close).width;
-            expect(extent, scale == 1 ? 50 : greaterThan(50));
-            var previous = bar.left;
-            for (final button in [close, undo, redo, submit]) {
-              final bounds = tester.getRect(button);
-              expect(bounds.height, extent);
-              expect(bounds.left, greaterThanOrEqualTo(previous));
-              expect(bar.contains(bounds.center), isTrue);
-              expect(bounds.overlaps(handle), isFalse);
-              previous = bounds.right;
-            }
-            expect(tester.widget<DButton>(undo).onPressed, isNull);
-            expect(tester.widget<DButton>(redo).onPressed, isNull);
-            expect(tester.widget<DButton>(submit).onPressed, isNull);
-            expect(
-              find.descendant(of: submit, matching: find.text('Create topic')),
-              findsNothing,
-            );
-            expect(
-              tester
-                  .widget<DIcon>(
-                    find.descendant(of: submit, matching: find.byType(DIcon)),
-                  )
-                  .icon,
-              DIcons.plus,
-            );
-            expect(find.byTooltip('Create topic'), findsOneWidget);
-            expect(tester.getRect(submit).width, closeTo(72.4, .01));
-            final neutralFill = buttonSurface(tester, of: close).color;
+          }
+          final extent = tester.getSize(close).width;
+          expect(extent, scale == 1 ? 50 : greaterThan(50));
+          var previous = bar.left;
+          for (final button in [close, undo, redo, submit]) {
+            final bounds = tester.getRect(button);
+            expect(bounds.height, extent);
+            expect(bounds.left, greaterThanOrEqualTo(previous));
+            expect(bar.contains(bounds.center), isTrue);
+            expect(bounds.overlaps(handle), isFalse);
+            previous = bounds.right;
+          }
+          expect(tester.widget<DButton>(undo).onPressed, isNull);
+          expect(tester.widget<DButton>(redo).onPressed, isNull);
+          expect(tester.widget<DButton>(submit).onPressed, isNull);
+          expect(
+            find.descendant(of: submit, matching: find.text('Create topic')),
+            findsNothing,
+          );
+          expect(
+            tester
+                .widget<DIcon>(
+                  find.descendant(of: submit, matching: find.byType(DIcon)),
+                )
+                .icon,
+            DIcons.plus,
+          );
+          expect(find.byTooltip('Create topic'), findsOneWidget);
+          expect(tester.getRect(submit).width, closeTo(72.4, .01));
+          final neutralFill = buttonSurface(tester, of: close).color;
 
-            final composer = h.shell.visibleComposer!;
-            composer.title.text = 'Weekend ride along the river';
-            composer.text.text =
-                'I’m planning a Saturday ride along the river. Anyone want to join?';
-            await tester.pumpAndSettle();
-            expect(tester.widget<DButton>(submit).onPressed, isNotNull);
-            expect(submit.hitTestable(), findsOneWidget);
-            expect(buttonSurface(tester, of: submit).color, tokens.primary);
-            expect(buttonSurface(tester, of: close).color, neutralFill);
-            await _render(
-              tester,
-              'phone-dock-actions-${dark ? 'dark' : 'light'}-$scale',
-            );
-            await tester.runAsync(composer.finishDraftSaves);
-            await tester.pump();
-            expect(tester.takeException(), isNull);
-          },
-        );
-      }
+          final composer = h.shell.visibleComposer!;
+          composer.title.text = 'Weekend ride along the river';
+          composer.text.text =
+              'I’m planning a Saturday ride along the river. Anyone want to join?';
+          await tester.pumpAndSettle();
+          expect(tester.widget<DButton>(submit).onPressed, isNotNull);
+          expect(submit.hitTestable(), findsOneWidget);
+          expect(buttonSurface(tester, of: submit).color, tokens.primary);
+          expect(buttonSurface(tester, of: close).color, neutralFill);
+          await _render(
+            tester,
+            'phone-dock-actions-${dark ? 'dark' : 'light'}-$scale',
+          );
+          await tester.runAsync(composer.finishDraftSaves);
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   }
 
-  {
-    testWidgets(
-      'minimized new topic keeps contrast on a blue forum palette flat',
-      (tester) async {
-        final h = await _Harness.create(
-          tester,
-          theme: AppTheme.fromPalette(
-            const ForumTheme(
-              id: 'blue-fixture',
-              name: 'Blue',
-              brightness: Brightness.dark,
-              primary: Color(0xFFE0E8FF),
-              secondary: Color(0xFF2443A5),
-              tertiary: Color(0xFF88ADFF),
-              quaternary: Color(0xFF88ADFF),
-              danger: Color(0xFFFF7777),
-              success: Color(0xFF70DB82),
-              love: Color(0xFFFC94CB),
-            ).resolve(Brightness.dark),
-          ),
-        );
-        final composer = h.shell.visibleComposer!;
-        composer.text.text = 'Hello';
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('composer-minimize')));
-        await tester.pumpAndSettle();
-        final card = find.byKey(const ValueKey('composer-restore'));
-        final title = find.descendant(
-          of: card,
-          matching: find.text('New topic'),
-        );
-        final context = tester.element(title);
-        expect(
-          DefaultTextStyle.of(context).style.color,
-          DTokens.of(context).foreground,
-        );
-        expect(DefaultTextStyle.of(context).style.fontWeight, FontWeight.w600);
-        expect(find.text('1 word'), findsOneWidget);
-        await _render(tester, 'desktop-blue-flat-minimized');
-        await tester.tap(card);
-        await tester.pumpAndSettle();
-        expect(h.shell.visibleComposer, same(composer));
-        expect(composer.text.text, 'Hello');
-        await tester.runAsync(composer.finishDraftSaves);
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
+  testWidgets(
+    'minimized new topic keeps contrast on a blue forum palette flat',
+    (tester) async {
+      final h = await _Harness.create(
+        tester,
+        theme: AppTheme.fromPalette(
+          const ForumTheme(
+            id: 'blue-fixture',
+            name: 'Blue',
+            brightness: Brightness.dark,
+            primary: Color(0xFFE0E8FF),
+            secondary: Color(0xFF2443A5),
+            tertiary: Color(0xFF88ADFF),
+            quaternary: Color(0xFF88ADFF),
+            danger: Color(0xFFFF7777),
+            success: Color(0xFF70DB82),
+            love: Color(0xFFFC94CB),
+          ).resolve(Brightness.dark),
+        ),
+      );
+      final composer = h.shell.visibleComposer!;
+      composer.text.text = 'Hello';
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('composer-minimize')));
+      await tester.pumpAndSettle();
+      final card = find.byKey(const ValueKey('composer-restore'));
+      final title = find.descendant(of: card, matching: find.text('New topic'));
+      final context = tester.element(title);
+      expect(
+        DefaultTextStyle.of(context).style.color,
+        DTokens.of(context).foreground,
+      );
+      expect(DefaultTextStyle.of(context).style.fontWeight, FontWeight.w600);
+      expect(find.text('1 word'), findsOneWidget);
+      await _render(tester, 'desktop-blue-flat-minimized');
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+      expect(h.shell.visibleComposer, same(composer));
+      expect(composer.text.text, 'Hello');
+      await tester.runAsync(composer.finishDraftSaves);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Future<List<int>> _closeGlyphPixel(WidgetTester tester) async {

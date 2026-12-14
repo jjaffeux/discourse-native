@@ -556,12 +556,10 @@ class DInputGroupAddon extends StatelessWidget {
   const DInputGroupAddon({
     super.key,
     Widget? child,
-
     this.alignment = DInputGroupAddonAlignment.inlineStart,
   }) : assert((child != null)),
-
        child = child,
-       children = (const []);
+       children = const [];
 
   final List<Widget> children;
   final Widget? child;
@@ -644,7 +642,7 @@ class DInputGroupAddon extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       excludeFromSemantics: true,
-      onTap: DInputGroupControlScope.maybeOf(context)?.requestControlFocus,
+      onTap: group?.requestControlFocus,
       child: MouseRegion(
         cursor: SystemMouseCursors.text,
         child: Padding(
@@ -697,13 +695,10 @@ class DInputGroupButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
-
     this.size = DInputGroupButtonSize.small,
-
     this.tooltip,
     this.focusNode,
     this.foregroundColor,
-
     this.hasPopup = false,
   }) : _iconOnly = false;
 
@@ -712,15 +707,11 @@ class DInputGroupButton extends StatelessWidget {
     required Widget this.icon,
     required String this.tooltip,
     required this.onPressed,
-
     this.size = DInputGroupButtonSize.small,
-
     this.focusNode,
     this.foregroundColor,
-
     this.hasPopup = false,
   }) : label = const SizedBox.shrink(),
-
        _iconOnly = true;
 
   final bool _iconOnly;
@@ -762,10 +753,8 @@ class DInputGroupButton extends StatelessWidget {
                   )
                 : null),
         size: size,
-        semanticLabel: null,
         focusNode: focusNode,
         borderRadius: BorderRadius.circular(quiet ? DRadius.pill : radius),
-        loading: false,
         hasPopup: hasPopup,
       );
     }
@@ -777,11 +766,9 @@ class DInputGroupButton extends StatelessWidget {
       variant: DButtonVariant.ghost,
       foregroundColor: foregroundColor,
       size: size,
-      semanticLabel: null,
       tooltip: tooltip,
       focusNode: focusNode,
       borderRadius: BorderRadius.circular(radius),
-      loading: false,
       hasPopup: hasPopup,
     );
   }
@@ -792,26 +779,17 @@ class DInputGroupInput extends DInput {
   DInputGroupInput({
     super.key,
     super.controller,
-
     super.focusNode,
-
     super.semanticLabel,
     super.hintText,
-
     super.invalid,
-
     super.onChanged,
     super.onSubmitted,
-
     super.onTap,
-
     super.textInputAction,
-
     super.autofocus,
-
     super.autocorrect,
     super.enableSuggestions,
-
     super.enabled,
   });
 }
@@ -821,20 +799,14 @@ class DInputGroupTextarea extends DTextarea {
   DInputGroupTextarea({
     super.key,
     super.controller,
-
     super.focusNode,
-
     super.semanticLabel,
     super.hintText,
-
     super.onChanged,
-
     super.autocorrect,
     super.enableSuggestions,
-
     super.minLines,
     super.maxLines,
-
     super.enabled,
   });
 }

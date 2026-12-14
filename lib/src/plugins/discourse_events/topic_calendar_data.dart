@@ -240,16 +240,17 @@ List<CalendarOccurrence> calendarOccurrences(
       if (!topicCalendarDay(first).isBefore(until) || lastDay.isBefore(from)) {
         return;
       }
-      final occurrence = CalendarOccurrence(
-        title: title.isEmpty ? appL10n.calendarEntry : title,
-        description: description,
-        username: username,
-        start: first,
-        end: last,
-        allDay: allDay,
-        postNumber: grouped ? null : postNumber,
+      result.add(
+        CalendarOccurrence(
+          title: title.isEmpty ? appL10n.calendarEntry : title,
+          description: description,
+          username: username,
+          start: first,
+          end: last,
+          allDay: allDay,
+          postNumber: grouped ? null : postNumber,
+        ),
       );
-      result.add(occurrence);
     }
 
     if (detail['recurring'] != '1.weeks') {

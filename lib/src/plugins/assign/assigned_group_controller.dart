@@ -339,7 +339,6 @@ final class _AssignedMemberQuery {
         );
       });
     } catch (error) {
-      if (!_current(lease, request)) return;
       _commit(lease, request, () {
         state = held.withError(
           page
@@ -490,8 +489,6 @@ final class _AssignedTopicQuery {
         );
       });
     } catch (error) {
-      if (!_current(lease, request)) return;
-
       _commit(lease, request, () {
         feed = held.withError(
           page

@@ -113,7 +113,7 @@ void main() {
           final label = _paragraph(tester, size);
           expect(label.text.style!.fontSize, base);
           expect(
-            label.textScaler.scale(base.toDouble()),
+            label.textScaler.scale(base),
             closeTo(base * baselineScale * zoom.factor, .001),
           );
           expect(label.didExceedMaxLines, isFalse);

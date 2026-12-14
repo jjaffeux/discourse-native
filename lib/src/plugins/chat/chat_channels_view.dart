@@ -100,8 +100,8 @@ class ChatChannelsView extends StatelessWidget {
                 constraints: BoxConstraints(
                   minHeight: MediaQuery.textScalerOf(context).scale(36),
                 ),
-                child: LayoutBuilder(
-                  builder: (context, _) {
+                child: Builder(
+                  builder: (context) {
                     final heading = Row(
                       children: [
                         Flexible(
@@ -492,7 +492,7 @@ class _ChannelListBadge extends StatelessWidget {
       );
     }
     return DBadge(
-      semanticLabel: context.l10n.urgentNotifications((badge.count).toString()),
+      semanticLabel: context.l10n.urgentNotifications(badge.count.toString()),
       backgroundColor: Theme.of(context).discourse.success,
       foregroundColor: Theme.of(context).discourse.notificationForeground,
       child: Text(badge.count > 99 ? '99+' : '${badge.count}'),

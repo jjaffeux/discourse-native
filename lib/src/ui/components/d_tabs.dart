@@ -36,21 +36,20 @@ enum DTabListVariant {
 
 /// A compositional shadcn-style tabs root.
 ///
-/// Use the default constructor for locally owned selection, [DTabs.controlled]
-/// for parent-owned selection, or provide a borrowed [controller]. When no
-/// initial value is supplied, the first enabled trigger is selected after it
-/// mounts. Set [selectFirstOnMount] to false to intentionally start empty.
-/// Dynamic uncontrolled lists fall back to the first enabled trigger when the
-/// active trigger is removed or disabled. Controlled roots never rewrite the
-/// parent's value.
+/// Use the default constructor for locally owned selection or [DTabs.controlled]
+/// for parent-owned selection. The default constructor selects the first
+/// enabled trigger after it mounts; set [selectFirstOnMount] to false to
+/// intentionally start empty.
+/// Dynamic uncontrolled lists fall back to the first trigger when the active
+/// trigger is removed. Disabling the root disables every trigger, which clears
+/// an uncontrolled selection. Controlled roots never rewrite the parent's
+/// value.
 class DTabs<T> extends StatefulWidget {
   const DTabs({
     super.key,
     required this.children,
-
     this.onChanged,
     this.onActivated,
-
     this.orientation = Axis.horizontal,
     this.enabled = true,
     this.selectFirstOnMount = true,
@@ -63,7 +62,6 @@ class DTabs<T> extends StatefulWidget {
     required this.value,
     this.onChanged,
     this.onActivated,
-
     this.orientation = Axis.horizontal,
     this.enabled = true,
   }) : selectFirstOnMount = false,
@@ -94,23 +92,13 @@ class _DTabsState<T> extends State<DTabs<T>> {
   T? _highlightedForValue;
   bool _reconcileScheduled = false;
 
-  T? get value => widget._controlled ? widget.value : (_value);
-
-  @override
-  void initState() {
-    super.initState();
-  }
+  T? get value => widget._controlled ? widget.value : _value;
 
   @override
   void didUpdateWidget(DTabs<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
 
     _scheduleReconcile();
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 
   void register(_DTabTriggerState<T> trigger) {
@@ -222,9 +210,7 @@ class _DTabsState<T> extends State<DTabs<T>> {
   void _setValue(T? next) {
     if (value == next) return;
     if (!widget._controlled) {
-      {
-        setState(() => _value = next);
-      }
+      setState(() => _value = next);
     }
     widget.onChanged?.call(next);
   }
@@ -232,7 +218,6 @@ class _DTabsState<T> extends State<DTabs<T>> {
   void moveFocus(
     _DTabTriggerState<T> current,
     LogicalKeyboardKey key,
-    bool loop,
     bool activate,
   ) {
     final enabled = _orderedTriggers().where((item) => item.isEnabled).toList();
@@ -252,12 +237,7 @@ class _DTabsState<T> extends State<DTabs<T>> {
         _ => 0,
       };
       if (delta == 0) return;
-      nextIndex += delta;
-      if (loop) {
-        nextIndex %= enabled.length;
-      } else {
-        nextIndex = nextIndex.clamp(0, enabled.length - 1);
-      }
+      nextIndex = (nextIndex + delta) % enabled.length;
     }
     final next = enabled[nextIndex];
     highlight(next);
@@ -388,7 +368,6 @@ class DTabList<T> extends StatelessWidget {
     this.size = DControlSize.regular,
     this.variant = DTabListVariant.defaultStyle,
     this.activateOnFocus = false,
-
     this.expandSelected = false,
   });
 
@@ -491,7 +470,6 @@ class DTabList<T> extends StatelessWidget {
       variant: variant,
       size: size,
       activateOnFocus: activateOnFocus,
-
       child: Flex(
         direction: root.orientation,
         mainAxisSize: MainAxisSize.min,
@@ -526,7 +504,6 @@ class DTabList<T> extends StatelessWidget {
             border: Border(bottom: BorderSide(color: tokens.border)),
           ),
           child: SingleChildScrollView(
-            controller: null,
             scrollDirection: Axis.horizontal,
             child: scope,
           ),
@@ -546,7 +523,6 @@ class DTabList<T> extends StatelessWidget {
     );
     if (root.orientation == Axis.horizontal) {
       visual = SingleChildScrollView(
-        controller: null,
         scrollDirection: Axis.horizontal,
         child: visual,
       );
@@ -712,9 +688,9 @@ class _DTabListScope<T> extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_DTabListScope<T> oldWidget) =>
-      ((variant != oldWidget.variant || size != oldWidget.size) ||
+      (variant != oldWidget.variant || size != oldWidget.size) ||
       activateOnFocus != oldWidget.activateOnFocus ||
-      expandSelected != oldWidget.expandSelected);
+      expandSelected != oldWidget.expandSelected;
 }
 
 /// An individual tab button.
@@ -722,13 +698,11 @@ class _DTabListScope<T> extends InheritedWidget {
 /// [child] can compose text and a 16px icon. Keep independently interactive
 /// controls outside a trigger. Pointer activation retains focus without its
 /// outline; keyboard navigation and activation show the focus outline.
-/// Borrowed [focusNode] is never disposed.
 class DTabTrigger<T> extends StatefulWidget {
   const DTabTrigger({
     super.key,
     required this.value,
     required this.child,
-
     this.semanticLabel,
     this.icon,
     this.trailing,
@@ -756,13 +730,8 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
   bool _focused = false;
   bool _focusFromPointer = false;
 
-  FocusNode get focusNode => (_ownedFocusNode);
-  bool get isEnabled => ((_root?.widget.enabled ?? true));
-
-  @override
-  void initState() {
-    super.initState();
-  }
+  FocusNode get focusNode => _ownedFocusNode;
+  bool get isEnabled => _root?.widget.enabled ?? true;
 
   @override
   void didChangeDependencies() {
@@ -778,7 +747,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
   void didUpdateWidget(DTabTrigger<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if ((oldWidget.value != widget.value)) {
+    if (oldWidget.value != widget.value) {
       _root?._scheduleReconcile();
     }
   }
@@ -798,7 +767,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
   }
 
   bool get _skipsTraversal {
-    return (!isEnabled) || !(_root?.isTabStop(this) ?? false);
+    return !isEnabled || !(_root?.isTabStop(this) ?? false);
   }
 
   /// The flag is written only during build: the root moves the Tab stop from
@@ -838,8 +807,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
     final outlinePill = list.variant == DTabListVariant.outlinePill;
     final plain = list.variant == DTabListVariant.plain;
     final expanding = list.expandSelected;
-    const navigation = false;
-    final flat = (pill || outlinePill || plain);
+    final flat = pill || outlinePill || plain;
     final radius = expanding || outlinePill || !selected
         ? DRadius.pill
         : DRadius.panel;
@@ -930,7 +898,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
           : DMotion.duration(context, DMotion.change),
       curve: Curves.easeOut,
       constraints: BoxConstraints(
-        minHeight: (expanding
+        minHeight: expanding
             ? MediaQuery.textScalerOf(context).scale(12.5) * 1.5 + 10
             : horizontalLine
             ? 0
@@ -939,15 +907,15 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
                     MediaQuery.textScalerOf(context),
                     context: context,
                   ) -
-                  (flat ? 0 : 7)),
+                  (flat ? 0 : 7),
       ),
-      padding: (expanding
+      padding: expanding
           ? const EdgeInsets.symmetric(horizontal: 8)
           : horizontalLine
           ? const EdgeInsets.symmetric(vertical: 11)
           : flat
           ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2)
-          : const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5)),
+          : const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
       decoration: BoxDecoration(
         color: expanding
             ? expandingFill
@@ -1030,22 +998,10 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
       foregroundPainter: _DTabIndicatorPainter(
         color: tokens.foreground,
         orientation: root.orientation,
-        visible: ((line)) && selected,
-        topMarker: navigation,
+        visible: line && selected,
         direction: Directionality.of(context),
       ),
-      child: expanding
-          ? TweenAnimationBuilder<Color?>(
-              tween: ColorTween(end: expandingFill),
-              duration: DMotion.duration(
-                context,
-                const Duration(milliseconds: 200),
-              ),
-              curve: Curves.ease,
-              child: surface,
-              builder: (_, color, child) => child!,
-            )
-          : surface,
+      child: surface,
     );
     if (_focused && !_focusFromPointer) {
       artwork = CustomPaint(
@@ -1075,7 +1031,6 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
       child: FocusableActionDetector(
         enabled: enabled,
         focusNode: focusNode,
-        autofocus: false,
         descendantsAreFocusable: false,
         mouseCursor: enabled
             ? expanding && selected
@@ -1123,12 +1078,7 @@ class _DTabTriggerState<T> extends State<DTabTrigger<T>> {
           _MoveTabFocusIntent: CallbackAction<_MoveTabFocusIntent>(
             onInvoke: (intent) {
               _setFocusFromPointer(false);
-              root.state.moveFocus(
-                this,
-                intent.key,
-                true,
-                list.activateOnFocus,
-              );
+              root.state.moveFocus(this, intent.key, list.activateOnFocus);
               return null;
             },
           ),
@@ -1185,30 +1135,16 @@ class _DTabIndicatorPainter extends CustomPainter {
     required this.orientation,
     required this.visible,
     required this.direction,
-    this.topMarker = false,
   });
   final Color color;
   final Axis orientation;
   final bool visible;
   final TextDirection direction;
-  final bool topMarker;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (!visible) return;
     final paint = Paint()..color = color;
-    if (topMarker) {
-      final width = math.min(28.0, size.width);
-      canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH((size.width - width) / 2, 0, width, 4),
-          bottomLeft: const Radius.circular(4),
-          bottomRight: const Radius.circular(4),
-        ),
-        paint,
-      );
-      return;
-    }
     if (orientation == Axis.horizontal) {
       canvas.drawRect(Rect.fromLTWH(0, size.height - 2, size.width, 2), paint);
     } else {
@@ -1222,7 +1158,6 @@ class _DTabIndicatorPainter extends CustomPainter {
       color != oldDelegate.color ||
       orientation != oldDelegate.orientation ||
       visible != oldDelegate.visible ||
-      topMarker != oldDelegate.topMarker ||
       direction != oldDelegate.direction;
 }
 
@@ -1257,8 +1192,7 @@ class _DTabFocusPainter extends CustomPainter {
 
 /// Content associated with one [DTabTrigger].
 ///
-/// Hidden content is unmounted by default, matching Base UI. With
-/// [maintainState], it remains offstage with ticking and semantics disabled.
+/// Hidden content is unmounted, matching Base UI.
 /// If selection changes while focus is inside the old panel, focus returns to
 /// that panel's trigger instead of escaping unpredictably.
 class DTabPanel<T> extends StatefulWidget {
@@ -1266,7 +1200,6 @@ class DTabPanel<T> extends StatefulWidget {
     super.key,
     required this.value,
     required this.child,
-
     this.semanticLabel,
   });
 
@@ -1282,7 +1215,7 @@ class DTabPanel<T> extends StatefulWidget {
 class _DTabPanelState<T> extends State<DTabPanel<T>> {
   final FocusScopeNode _ownedFocusNode = FocusScopeNode();
   bool _wasActive = false;
-  FocusScopeNode get focusNode => (_ownedFocusNode);
+  FocusScopeNode get focusNode => _ownedFocusNode;
 
   @override
   void dispose() {
@@ -1333,12 +1266,10 @@ class DDocumentTab extends StatefulWidget {
     this.closeShortcut,
     this.selectionFocusNode,
     this.closeFocusNode,
-
     this.onDoubleTap,
     this.onTapDown,
     this.onTapCancel,
     this.editor,
-
     this.excludeSelectionSemantics = false,
     this.surfaceKey,
     this.pointerKey,
@@ -1481,10 +1412,10 @@ class _DDocumentTabState extends State<DDocumentTab> {
           color: widget.selected ? mix(.10) : Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: radius,
-            side: (BorderSide(
+            side: BorderSide(
               color: widget.selected ? mix(.22) : Colors.transparent,
               strokeAlign: BorderSide.strokeAlignInside,
-            )),
+            ),
           ),
         ),
         child: IconTheme.merge(

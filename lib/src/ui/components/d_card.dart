@@ -34,7 +34,6 @@ class DCard extends ImplicitlyAnimatedWidget {
   const DCard({
     super.key,
     super.duration = Duration.zero,
-
     this.children = const [],
     this.child,
     this.size = DCardSize.normal,
@@ -359,7 +358,6 @@ class DCardHeader extends StatelessWidget {
       _spacing(context),
       0,
     ),
-    decoration: null,
     child: LayoutBuilder(
       builder: (context, constraints) {
         final text = Column(
@@ -499,8 +497,8 @@ class _CardTintPainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.fade != fade;
 }
 
-/// [edgeToEdge] removes horizontal inset; [joinNext] removes the following gap.
-/// Together these express the reference's negative shared-spacing margins.
+/// [joinNext] removes the following gap, as the reference's negative
+/// shared-spacing margins do.
 class DCardContent extends StatelessWidget {
   const DCardContent({super.key, required this.child, this.joinNext = false});
   final Widget child;
@@ -508,7 +506,7 @@ class DCardContent extends StatelessWidget {
   final bool joinNext;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.symmetric(horizontal: (_spacing(context))),
+    padding: EdgeInsets.symmetric(horizontal: _spacing(context)),
     child: child,
   );
 }
@@ -518,7 +516,6 @@ class DCardFooter extends StatelessWidget {
   const DCardFooter({
     super.key,
     required this.child,
-
     this.rounded = false,
     this.padding,
     this.backgroundColor,
@@ -543,12 +540,12 @@ class DCardFooter extends StatelessWidget {
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
         borderRadius: radius,
-        border: (Border(top: BorderSide(color: borderColor ?? tokens.border))),
+        border: Border(top: BorderSide(color: borderColor ?? tokens.border)),
       ),
       child: ClipRRect(
         borderRadius: radius,
         child: ColoredBox(
-          color: backgroundColor ?? ((tokens.muted.withValues(alpha: .5))),
+          color: backgroundColor ?? tokens.muted.withValues(alpha: .5),
           child: Padding(
             padding:
                 padding ??

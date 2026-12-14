@@ -43,14 +43,7 @@ void main() {
       tester,
     ) async {
       final tracker = await _pumpBusyChannel(tester, platform);
-      final shell = ShellScope.read(tester.element(primaryMainContent));
-      if (platform != TargetPlatform.macOS) {
-        shell.selectMobilePanel('chat');
-        await tester.pumpAndSettle();
-      }
-      shell.openChatChannel(_channelId);
-      await tester.pumpAndSettle();
-      expect(find.byType(ChatComposer), findsOneWidget);
+      await _openChannel(tester, platform);
 
       final counts = await _countArrivalRebuilds(tester, (index) {
         tracker.deliverPluginMessage('/chat/$_channelId', _sent(200 + index));

@@ -49,13 +49,15 @@ String postShareUrl({
   String? slug,
   String? username,
 }) {
-  final url = postCanonicalUrl(
-    siteUrl: siteUrl,
-    topicId: topicId,
-    postNumber: postNumber,
-    slug: slug,
+  return config.shareUrl(
+    postCanonicalUrl(
+      siteUrl: siteUrl,
+      topicId: topicId,
+      postNumber: postNumber,
+      slug: slug,
+    ),
+    username: username,
   );
-  return config.shareUrl(url, username: username);
 }
 
 String topicContinuationMarkdown({required String title, required String url}) {
@@ -63,8 +65,5 @@ String topicContinuationMarkdown({required String title, required String url}) {
       .replaceAll(r'\', r'\\')
       .replaceAll('[', r'\[')
       .replaceAll(']', r'\]');
-  return appL10n.continueTheDiscussionFrom(
-    (escaped).toString(),
-    (url).toString(),
-  );
+  return appL10n.continueTheDiscussionFrom(escaped, url);
 }

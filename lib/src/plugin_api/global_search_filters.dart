@@ -1161,7 +1161,7 @@ GlobalSearchExpression parseGlobalSearchExpression(
     if (condition == null) {
       if (RegExp(r'^(in|status|order|include):').hasMatch(token)) {
         throw FormatException(
-          appL10n.unknownOrUnavailableSearchOperator((token).toString()),
+          appL10n.unknownOrUnavailableSearchOperator(token),
         );
       }
       plain.add(raw);

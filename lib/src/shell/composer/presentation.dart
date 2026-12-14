@@ -746,8 +746,7 @@ class _ComposerDockState extends State<ComposerDock> {
             ),
           );
         }
-        final minimized = entry.minimized;
-        if (minimized) {
+        if (entry.minimized) {
           final height = DButton.resumeHeight(context);
           final width = mobile
               ? constraints.maxWidth - 12
@@ -806,7 +805,7 @@ class _ComposerDockState extends State<ComposerDock> {
               },
             );
           }
-          final content = Column(
+          return Column(
             children: [
               Expanded(child: readerViewport()),
               Padding(
@@ -826,7 +825,6 @@ class _ComposerDockState extends State<ComposerDock> {
               ),
             ],
           );
-          return content;
         }
         if (mobile || placement == ComposerPlacement.fullScreen) {
           return Stack(
@@ -863,7 +861,7 @@ class _ComposerDockState extends State<ComposerDock> {
             : EdgeInsets.only(top: panelInset);
         // The divider's hit region extends into both panels. Reserve its
         // editor half so touch resizing never intercepts header buttons.
-        final dividerInset = side ? 0.0 : (mobile ? 24.0 : 12.0 - panelInset);
+        final dividerInset = side ? 0.0 : 12.0 - panelInset;
         final topic =
             composer!.target.createsTopic || composer.target.editsTopicMetadata;
         final preference = owner._presentation.preference;
@@ -907,12 +905,11 @@ class _ComposerDockState extends State<ComposerDock> {
             ),
           ),
         );
-        final direction = DDirection.of(context);
         final editorPanel = DResizablePanel(
           id: 'composer',
           minSize: DResizableSize.pixels(composerMin),
           child: DDirection(
-            textDirection: direction,
+            textDirection: DDirection.of(context),
             child: Padding(
               padding: editorPadding,
               child: WorkspacePanel(
@@ -969,8 +966,8 @@ class _ComposerDockState extends State<ComposerDock> {
                 readerPanel,
               DResizableHandle(
                 semanticLabel: context.l10n.resizeComposer,
-                withHandle: !mobile,
-                dividerThickness: mobile ? 1 : 0,
+                withHandle: true,
+                dividerThickness: 0,
                 focusedDividerThickness: 3,
               ),
               if (placement == ComposerPlacement.left)

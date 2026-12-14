@@ -353,7 +353,7 @@ void main() {
                 const edge = 2.0;
                 for (final point in [
                   bounds.topCenter - const Offset(0, edge),
-                  bounds.bottomCenter + const Offset(0, edge + (1)),
+                  bounds.bottomCenter + const Offset(0, edge + 1),
                   Offset(
                     key == 'composer-mention'
                         ? bounds.left - edge

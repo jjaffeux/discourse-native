@@ -218,7 +218,6 @@ Future<List<String>> _placesInOrder(WidgetTester tester) async {
   return {..._dockLabels(tester), ..._panelLabels(tester)}.toList();
 }
 
-/// Picks a place from the panel.
 Future<void> _chooseFromPanel(WidgetTester tester, String label) async {
   await openDockPanel(tester);
   final tile = _panelTile(label);
@@ -4284,11 +4283,7 @@ void main() {
           expect(tester.getRect(action), tester.getRect(actionSlot));
           expect(tester.getSize(action).width, greaterThan(52.36));
 
-          const iconDifference = 0;
-          expect(
-            tester.getSize(icon).height,
-            tester.getSize(dockIcon).height - iconDifference,
-          );
+          expect(tester.getSize(icon).height, tester.getSize(dockIcon).height);
           final actionLabel = tester.widget<DButton>(action).label;
           if (actionLabel is! Text) {
             expect(
@@ -5296,8 +5291,8 @@ void main() {
     expect(tester.getSize(action).width, greaterThanOrEqualTo(44));
     expect(tester.getSize(action).width, tester.getSize(action).height);
     await openDockPanel(tester);
-    for (final (label, listed) in [('Chat', true), ('Inbox', true)]) {
-      expect(_panelTile(label), listed ? findsOneWidget : findsNothing);
+    for (final label in ['Chat', 'Inbox']) {
+      expect(_panelTile(label), findsOneWidget);
     }
     expect(tester.takeException(), isNull);
   });
@@ -6353,34 +6348,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final directory in ['threads']) {
-    _mobileTest('Chat compose survives returning from $directory', (
-      tester,
-    ) async {
-      final shell = await pumpMobileShellFixture(tester);
-      await _tapDockTab(tester, 'panel/chat');
-      final action = find.byKey(const ValueKey('mobile-panel-action'));
-      expect(tester.widget<DButton>(action).tooltip, 'Start a message');
+  _mobileTest('Chat compose survives returning from threads', (tester) async {
+    final shell = await pumpMobileShellFixture(tester);
+    await _tapDockTab(tester, 'panel/chat');
+    final action = find.byKey(const ValueKey('mobile-panel-action'));
+    expect(tester.widget<DButton>(action).tooltip, 'Start a message');
 
-      await tester.tap(find.byKey(ValueKey('chat-inbox-$directory-card')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('chat-threads-sheet')), findsOneWidget);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('chat-inbox-threads-card')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chat-threads-sheet')), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
 
-      expect(find.byType(ChatMobileSidebar), findsOneWidget);
-      expect(find.byKey(const ValueKey('mobile-new-topic')), findsNothing);
-      expect(tester.widget<DButton>(action).tooltip, 'Start a message');
-      await tester.tap(action);
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('chat-new-direct-message-sheet')),
-        findsOneWidget,
-      );
-      expect(shell.visibleComposer, isNull);
-      expect(tester.takeException(), isNull);
-    });
-  }
+    expect(find.byType(ChatMobileSidebar), findsOneWidget);
+    expect(find.byKey(const ValueKey('mobile-new-topic')), findsNothing);
+    expect(tester.widget<DButton>(action).tooltip, 'Start a message');
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('chat-new-direct-message-sheet')),
+      findsOneWidget,
+    );
+    expect(shell.visibleComposer, isNull);
+    expect(tester.takeException(), isNull);
+  });
 
   _mobileTest('filters replace the tab root without adding Back steps', (
     tester,

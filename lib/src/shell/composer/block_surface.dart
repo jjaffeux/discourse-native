@@ -468,9 +468,7 @@ class _ComposerBlockSurfaceState extends State<ComposerBlockSurface> {
     return DDropdownMenu(
       sheetOnMobile: true,
       content: DDropdownMenuContent(
-        semanticLabel: appL10n.actionsComposerblocksurface(
-          block.label.toString(),
-        ),
+        semanticLabel: appL10n.actionsComposerblocksurface(block.label),
         children: [
           Builder(
             builder: (context) {

@@ -6394,7 +6394,6 @@ final class _Harness {
       onCallSiteChanged: () {},
       mediaFactory: media,
       systemCall: systemCall ?? _SystemCall(),
-
       preferences: persistentPreferences ?? this.preferences,
       heartbeatInterval: const Duration(days: 1),
       clock: clock,

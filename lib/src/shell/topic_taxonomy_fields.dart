@@ -170,12 +170,8 @@ class TopicCategoryValue extends StatelessWidget {
                     label: parentCategory.name,
                     readRestricted: parentCategory.readRestricted,
                     semanticLabel: context.l10n
-                        .parentCategoryTopictaxonomyfields(
-                          (parentCategory.name).toString(),
-                        ),
-                    tooltip: context.l10n.openCategory(
-                      (parentCategory.name).toString(),
-                    ),
+                        .parentCategoryTopictaxonomyfields(parentCategory.name),
+                    tooltip: context.l10n.openCategory(parentCategory.name),
                     onTap: onParentNavigate,
                     showChevron: true,
                   ),
@@ -184,10 +180,10 @@ class TopicCategoryValue extends StatelessWidget {
                     label: category.name,
                     readRestricted: category.readRestricted,
                     semanticLabel: context.l10n.categoryTopiclistview(
-                      (category.name).toString(),
+                      category.name,
                     ),
                     tooltip: context.l10n.openCategoryTopictaxonomyfields(
-                      (category.name).toString(),
+                      category.name,
                     ),
                     onTap: onNavigate,
                   ),
@@ -198,7 +194,7 @@ class TopicCategoryValue extends StatelessWidget {
         );
       } else {
         final message = context.l10n.openCategoryTopictaxonomyfieldsValue(
-          (label).toString(),
+          label,
         );
         value = DTooltip(
           message: message,
@@ -209,9 +205,7 @@ class TopicCategoryValue extends StatelessWidget {
             highlightOnInteraction: false,
             link: true,
             onPressed: onNavigate,
-            semanticLabel: context.l10n.categoryTopictaxonomyfields(
-              (label).toString(),
-            ),
+            semanticLabel: context.l10n.categoryTopictaxonomyfields(label),
             children: [
               ExcludeSemantics(
                 child: Align(
@@ -364,7 +358,7 @@ class TopicTagsValue extends StatelessWidget {
         onTap: onTagNavigate == null ? null : () => onTagNavigate!(tag),
         semanticLabel: onTagNavigate == null
             ? null
-            : context.l10n.tag((tag.name).toString()),
+            : context.l10n.tag(tag.name),
       );
       return onTagNavigate == null
           ? built
@@ -378,7 +372,7 @@ class TopicTagsValue extends StatelessWidget {
     final pills = [for (final tag in tags) pill(tag)];
     final Widget? trailingAction;
     if (saving) {
-      trailingAction = const _TopicTagsSavingIndicator();
+      trailingAction = const _TopicTaxonomySavingIndicator(dimension: 13);
     } else if (onEdit case final onEdit?) {
       trailingAction = _TopicTaxonomyEditButton(
         actionKey: addKey,
@@ -515,14 +509,6 @@ class _EditableEmptyTopicTags extends StatelessWidget {
       label: Text(saving ? context.l10n.saving : context.l10n.addTag),
     ),
   );
-}
-
-class _TopicTagsSavingIndicator extends StatelessWidget {
-  const _TopicTagsSavingIndicator();
-
-  @override
-  Widget build(BuildContext context) =>
-      const _TopicTaxonomySavingIndicator(dimension: 13);
 }
 
 class _TopicTaxonomySavingIndicator extends StatelessWidget {

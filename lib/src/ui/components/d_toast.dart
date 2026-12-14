@@ -104,16 +104,16 @@ class DToastOptions {
 
   DToastOptions copyWith({DToastType? type, bool clearDuration = false}) =>
       DToastOptions(
-        title: (title),
-        description: (description),
+        title: title,
+        description: description,
         type: type ?? this.type,
-        action: (action),
-        duration: clearDuration ? null : ((duration)),
-        priority: (priority),
-        contentBuilder: (contentBuilder),
-        data: (data),
-        showClose: (showClose),
-        onClose: (onClose),
+        action: action,
+        duration: clearDuration ? null : duration,
+        priority: priority,
+        contentBuilder: contentBuilder,
+        data: data,
+        showClose: showClose,
+        onClose: onClose,
       );
 }
 
@@ -176,13 +176,13 @@ class DToastController extends ChangeNotifier {
     );
     if (index < 0) {
       _toasts.add(entry);
+      _startTimer(entry);
     } else {
       final replaced = _toasts[index];
       _toasts[index] = entry;
       _startTimer(entry);
       replaced.options.onClose?.call(DToastCloseReason.replacement);
     }
-    if (index < 0) _startTimer(entry);
     while (_toasts.length > limit) {
       _remove(_toasts.first.id, DToastCloseReason.limit);
     }
@@ -346,28 +346,18 @@ abstract final class DToast {
   static Object? show(
     BuildContext context,
     String description, {
-
     DToastType type = DToastType.standard,
-
     Object? id,
   }) => maybeOf(context)?.add(
-    DToastOptions(
-      title: null,
-      description: description,
-      type: type,
-      action: null,
-      duration: const Duration(seconds: 5),
-      priority: DToastPriority.normal,
-    ),
+    DToastOptions(description: description, type: type),
     id: id,
   );
 }
 
 /// Hosts a locally scoped toast manager and renderer.
 ///
-/// When [controller] is null the host owns and disposes a controller. A passed
-/// controller is borrowed. Removing this widget therefore cancels only owned
-/// timers; late promise completions never target a replacement scope.
+/// The host owns and disposes its controller, so removing this widget cancels
+/// its timers; late promise completions never target a replacement scope.
 class DToaster extends StatefulWidget {
   const DToaster({super.key, required this.child});
 
@@ -379,7 +369,6 @@ class DToaster extends StatefulWidget {
 
 class _DToasterState extends State<DToaster> with WidgetsBindingObserver {
   late DToastController _controller;
-  late bool _ownsController;
   final FocusNode _viewportFocus = FocusNode(debugLabel: 'Toast viewport');
   final Object _lifecyclePauseOwner = Object();
   late bool _lifecyclePaused;
@@ -394,17 +383,8 @@ class _DToasterState extends State<DToaster> with WidgetsBindingObserver {
   }
 
   void _setController() {
-    _ownsController = true;
-    _controller = (DToastController(limit: 3));
+    _controller = DToastController(limit: 3);
     if (_lifecyclePaused) _controller._pause(_lifecyclePauseOwner);
-  }
-
-  @override
-  void didUpdateWidget(DToaster oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    {
-      return;
-    }
   }
 
   @override
@@ -422,7 +402,7 @@ class _DToasterState extends State<DToaster> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _viewportFocus.dispose();
     _controller._resume(_lifecyclePauseOwner);
-    if (_ownsController) _controller.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
@@ -449,7 +429,6 @@ class _DToasterState extends State<DToaster> with WidgetsBindingObserver {
             _DToastViewport(
               controller: _controller,
               focusNode: _viewportFocus,
-
               padding: const EdgeInsets.all(16),
             ),
           ],
@@ -476,7 +455,6 @@ class _DToastViewport extends StatefulWidget {
   const _DToastViewport({
     required this.controller,
     required this.focusNode,
-
     required this.padding,
   });
   final DToastController controller;
@@ -514,14 +492,6 @@ class _DToastViewportState extends State<_DToastViewport> {
   }
 
   @override
-  void didUpdateWidget(_DToastViewport oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (identical(oldWidget.controller, widget.controller)) return;
-    oldWidget.controller._resume(_interactionPauseOwner);
-    _syncInteractionPause();
-  }
-
-  @override
   void dispose() {
     widget.controller._resume(_interactionPauseOwner);
     super.dispose();
@@ -533,13 +503,10 @@ class _DToastViewportState extends State<_DToastViewport> {
     builder: (context, _) {
       final entries = widget.controller.toasts.reversed.toList();
       if (entries.isEmpty) return const SizedBox.shrink();
-      const top = false;
-      const alignment = AlignmentDirectional.bottomEnd;
-      final ordered = (entries);
       return SafeArea(
         minimum: widget.padding.resolve(Directionality.of(context)),
         child: Align(
-          alignment: alignment,
+          alignment: AlignmentDirectional.bottomEnd,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 384),
             child: _DToastInteractionRegion(
@@ -577,12 +544,12 @@ class _DToastViewportState extends State<_DToastViewport> {
                         label: context.l10n.notifications,
                         child: SingleChildScrollView(
                           primary: false,
-                          reverse: !top,
+                          reverse: true,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             verticalDirection: VerticalDirection.up,
                             children: [
-                              for (final entry in ordered)
+                              for (final entry in entries)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 4,
@@ -753,7 +720,6 @@ class _DToastCardState extends State<_DToastCard> {
                     const SizedBox(width: 12),
                     DButton(
                       label: Text(action.label),
-                      semanticLabel: null,
                       variant: DButtonVariant.outline,
                       size: DButtonSize.small,
                       onPressed: action.onPressed == null

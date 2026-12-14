@@ -11,7 +11,7 @@ final toggleExamples = ComponentExamples(
   status: ComponentStatus.implemented,
   notes:
       'Audited against the current base-nova Toggle source, examples and Base UI API. '
-      'DToggle accepts controlled pressed/onPressedChanged state or internally owned initialPressed state. '
+      'DToggle accepts controlled pressed/onPressedChanged state, or owns state that starts unpressed, or at the last pressed value when the parent stops supplying one. '
       'Controlled state remains interactive when its optional callback is omitted. Borrowed focus nodes are never disposed. '
       'Read-only toggles keep focus and secondary long-press inspection while preventing value changes. '
       'Long press never toggles the value and is suppressed when disabled. '
@@ -204,7 +204,7 @@ final toggleExamples = ComponentExamples(
           'Small, default and large preserve the measured base-nova bounds.',
       states: const ['Small 24px', 'Default 28px', 'Large 32px'],
       code:
-          "DToggle( size: DToggleSize.small, variant: DToggleVariant.outline, child: const Text('Small'))",
+          "DToggle(size: DToggleSize.small, variant: DToggleVariant.outline, child: const Text('Small'))",
       builder: (_) => const _SizeDemo(),
     ),
     StyleguideExample(
@@ -212,7 +212,7 @@ final toggleExamples = ComponentExamples(
       description:
           'Both variants retain pressed semantics while blocking every activation path.',
       states: const ['Disabled', 'Default', 'Outline', 'Pressed'],
-      code: "DToggle( enabled: false, child: const Text('Disabled'))",
+      code: "DToggle(enabled: false, child: const Text('Disabled'))",
       builder: (_) => const Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -241,7 +241,7 @@ final toggleExamples = ComponentExamples(
           'The Arabic bookmark composition uses logical icon placement and spacing.',
       states: const ['RTL', 'Arabic', 'Outline', 'Small'],
       code:
-          "Directionality(textDirection: TextDirection.rtl, child: DToggle( variant: DToggleVariant.outline, size: DToggleSize.small, icon: const ToggleReferenceIcon(ToggleReferenceIcon.bookmark), child: const Text('إشارة مرجعية'))) ",
+          "Directionality(textDirection: TextDirection.rtl, child: DToggle(variant: DToggleVariant.outline, size: DToggleSize.small, icon: const ToggleReferenceIcon(ToggleReferenceIcon.bookmark), child: const Text('إشارة مرجعية')))",
       builder: (_) => const Directionality(
         textDirection: TextDirection.rtl,
         child: _BookmarkDemo(arabic: true),
@@ -259,7 +259,7 @@ final toggleExamples = ComponentExamples(
         'External update',
       ],
       code:
-          "DToggle(pressed: controlled, onPressedChanged: setControlled, child: const Text('Controlled'));\nDToggle( onPressedChanged: observe, child: const Text('Uncontrolled'));\nDToggle.iconOnly(semanticLabel: 'Toggle bold', icon: const ToggleReferenceIcon(ToggleReferenceIcon.bold));",
+          "DToggle(pressed: controlled, onPressedChanged: setControlled, child: const Text('Controlled'));\nDToggle(onPressedChanged: observe, child: const Text('Uncontrolled'));\nDToggle.iconOnly(semanticLabel: 'Toggle bold', icon: const ToggleReferenceIcon(ToggleReferenceIcon.bold));",
       builder: (_) => const _OwnershipDemo(),
     ),
   ],

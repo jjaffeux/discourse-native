@@ -96,7 +96,6 @@ import 'examples/tooltip_examples.dart';
 import 'examples/typography_examples.dart';
 import 'styleguide_example.dart';
 
-/// Each component task replaces its baseline or adds its own example file.
 final componentExamples = <String, ComponentExamples>{
   'animated-emoji': animatedEmojiExamples,
   'reaction-overlay': reactionOverlayExamples,

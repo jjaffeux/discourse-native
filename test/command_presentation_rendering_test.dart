@@ -21,7 +21,6 @@ void commandPresentationRenderingTests({bool native = false}) {
           ..addFont(rootBundle.load('assets/fonts/Lato-Regular.ttf'))
           ..addFont(rootBundle.load('assets/fonts/Lato-Bold.ttf')))
         .load();
-    if (ui.ImageFilter.isShaderFilterSupported) {}
   });
   for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS]) {
     for (final dark in [false, true]) {

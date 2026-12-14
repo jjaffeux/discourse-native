@@ -21,8 +21,8 @@ final avatarExamples = ComponentExamples(
   status: ComponentStatus.implemented,
   notes:
       'Installation: import package:discourse_native/discourse_ui.dart. '
-      "Composition: DAvatar( fallback: "
-      'DAvatarFallback(child: Text("CN")), badge: DAvatarBadge()). '
+      'Composition: DAvatar(child: DAvatarImage(image: provider), fallback: '
+      'DAvatarFallback(child: Text("CN"))). '
       'The provider is supplied by the caller; app networking stays in AvatarImage. '
       'Reference sm/default/lg diameters are 24/32/40px; initials 12/14/14px; '
       'groups overlap 8px and rings are 2px. Circles stay circular independent '
@@ -47,7 +47,7 @@ final avatarExamples = ComponentExamples(
           'decorative avatars defer naming to adjacent text or the action owner.',
       states: const ['Image', 'Fallback', 'Decorative', 'Composition'],
       code:
-          "// provider is a local MemoryImage or AssetImage supplied by the caller.\nDAvatar(\n  semanticLabel: 'Community member',\n  \n  fallback: const DAvatarFallback(child: Text('CN')),\n)",
+          "DAvatar(\n  semanticLabel: 'Community member',\n  fallback: const DAvatarFallback(child: Text('CN')),\n)",
       builder: (_) => const Wrap(
         spacing: 24,
         runSpacing: 16,
@@ -171,11 +171,11 @@ $_plusUsage''',
   DAvatar(semanticLabel: 'Chris', fallback: DAvatarFallback(child: Text('CN'))),
   DAvatar(semanticLabel: 'Lee', fallback: DAvatarFallback(child: Text('LR'))),
   DAvatar(semanticLabel: 'Evil Rabbit', fallback: DAvatarFallback(child: Text('ER'))),
-  DAvatarGroupCount(semanticLabel: '3 more members', child: Text('+3')),
+  DAvatarGroupCount(child: Text('+3')),
 ])
 
 // Omit the count for the plain group, or replace its child with
-// AvatarExamplePlusIcon() and its semanticLabel with 'More members'.
+// AvatarExamplePlusIcon().
 $_plusUsage''',
       builder: (_) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -248,7 +248,6 @@ DAvatarGroup(children: [
     semanticLabel: 'Open Chris',
     tooltip: 'Open Chris',
     variant: DButtonVariant.ghost,
-    padding: EdgeInsets.zero,
     borderRadius: BorderRadius.circular(999),
     label: const DAvatar(
       decorative: true,
@@ -300,7 +299,7 @@ DAvatarGroup(children: [
           'this selection; Reset alone reconstructs it. Status is reported below.',
       states: const ['Loading', 'Error', 'Ready', 'Replacement', 'State'],
       code:
-          "DAvatar(\n  semanticLabel: 'Local member',\n  \n  fallback: const DAvatarFallback(\n     child: Text('CN'),\n  ),\n)",
+          "DAvatar(\n  semanticLabel: 'Local member',\n  fallback: const DAvatarFallback(\n     child: Text('CN'),\n  ),\n)",
       builder: (_) => const _ImageStates(),
     ),
     StyleguideExample(
@@ -326,7 +325,6 @@ DDropdownMenu(
       variant: DButtonVariant.ghost,
       hasPopup: true,
       expanded: menu.open,
-      padding: EdgeInsets.zero,
       borderRadius: BorderRadius.circular(999),
       label: const DAvatar(
         decorative: true,
@@ -346,7 +344,7 @@ DDropdownMenu(
           'without covering the badge.',
       states: const ['RTL', 'Arabic', 'Group', 'Badge'],
       code:
-          "const DDirection(textDirection: TextDirection.rtl, child:\n  DAvatarGroup(children: [\n    DAvatar(semanticLabel: 'نور', fallback: DAvatarFallback(child: Text('ن')),\n      ),\n    DAvatar(semanticLabel: 'ليلى', fallback: DAvatarFallback(child: Text('ل'))),\n    DAvatarGroupCount( child: Text('+٣')),\n  ]),\n)",
+          "const DDirection(textDirection: TextDirection.rtl, child:\n  DAvatarGroup(children: [\n    DAvatar(semanticLabel: 'نور', fallback: DAvatarFallback(child: Text('ن')),\n      ),\n    DAvatar(semanticLabel: 'ليلى', fallback: DAvatarFallback(child: Text('ل'))),\n    DAvatarGroupCount(child: Text('+٣')),\n  ]),\n)",
       builder: (_) => const DDirection(
         textDirection: TextDirection.rtl,
         child: DAvatarGroup(
@@ -370,7 +368,7 @@ DDropdownMenu(
           'The canonical image, status badge, and overlapping avatar group with a count.',
       states: const ['Image', 'Fallback', 'Badge', 'Group', 'Count'],
       code:
-          "Wrap(spacing: 24, children: [\n  DAvatar(\n    \n    fallback: DAvatarFallback(child: Text('CN')),\n  ),\n  DAvatar(\n    \n    fallback: DAvatarFallback(child: Text('ER')),\n    \n  ),\n  DAvatarGroup(children: [\n    DAvatar(fallback: DAvatarFallback(child: Text('CN'))),\n    DAvatar(fallback: DAvatarFallback(child: Text('LR'))),\n    DAvatar(fallback: DAvatarFallback(child: Text('ER'))),\n    DAvatarGroupCount(child: Text('+3')),\n  ]),\n])",
+          "Wrap(spacing: 24, children: [\n  DAvatar(\n    fallback: DAvatarFallback(child: Text('CN')),\n  ),\n  DAvatar(\n    fallback: DAvatarFallback(child: Text('ER')),\n  ),\n  DAvatarGroup(children: [\n    DAvatar(fallback: DAvatarFallback(child: Text('CN'))),\n    DAvatar(fallback: DAvatarFallback(child: Text('LR'))),\n    DAvatar(fallback: DAvatarFallback(child: Text('ER'))),\n    DAvatarGroupCount(child: Text('+3')),\n  ]),\n])",
       builder: (_) => const _AvatarReferenceDemo(),
     ),
   ],
@@ -388,29 +386,24 @@ class _AvatarReferenceDemo extends StatelessWidget {
       children: [
         DAvatar(
           semanticLabel: '@alex',
-
           fallback: DAvatarFallback(child: Text('CN')),
         ),
         DAvatar(
           semanticLabel: '@evilrabbit',
-
           fallback: DAvatarFallback(child: Text('ER')),
         ),
         DAvatarGroup(
           children: [
             DAvatar(
               semanticLabel: '@alex',
-
               fallback: DAvatarFallback(child: Text('CN')),
             ),
             DAvatar(
               semanticLabel: '@maxleiter',
-
               fallback: DAvatarFallback(child: Text('LR')),
             ),
             DAvatar(
               semanticLabel: '@evilrabbit',
-
               fallback: DAvatarFallback(child: Text('ER')),
             ),
             DAvatarGroupCount(child: Text('+3')),
@@ -483,7 +476,6 @@ class _ImageStatesState extends State<_ImageStates> {
     children: [
       const DAvatar(
         semanticLabel: 'Local member',
-
         fallback: DAvatarFallback(child: Text('CN')),
       ),
       const SizedBox(height: 12),

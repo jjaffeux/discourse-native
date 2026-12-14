@@ -742,9 +742,8 @@ Future<void> _pumpReader(WidgetTester tester, ShellController shell) async {
 }
 
 final class _RefreshTopicApi extends _TopicApi {
-  _RefreshTopicApi(this.server) : super(server);
+  _RefreshTopicApi(super.server);
 
-  final _TopicServer server;
   int reads = 0;
 
   @override

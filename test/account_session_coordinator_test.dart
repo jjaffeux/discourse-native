@@ -141,12 +141,10 @@ final class _SessionInstanceStore extends FakeInstanceStore {
   final List<String> events;
   final Set<int> failingSaveCalls;
   int attempts = 0;
-  final List<List<DiscourseInstance>> attemptedSnapshots = [];
 
   @override
   Future<void> save(List<DiscourseInstance> instances) async {
     attempts++;
-    attemptedSnapshots.add(List.of(instances));
     final user = instances.single.user?.username ?? 'signed-out';
     events.add('instances:save:$user');
     if (failingSaveCalls.contains(attempts)) {
@@ -289,7 +287,6 @@ final class _Fixture {
 
   final Set<_Failure> failures;
   final List<String> events = [];
-  final List<String> reportedOperations = [];
   final SiteLifecycle lifecycle = SiteLifecycle();
   late final _SessionAuthenticator authenticator;
   late final DraftStore drafts;

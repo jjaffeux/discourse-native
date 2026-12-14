@@ -286,13 +286,12 @@ final class _EmojiPickerPreferences {
     }
 
     final Object? rawHistory = decoded['history'];
-    if (rawHistory != null && rawHistory is! Map<Object?, Object?>) {
+    if (rawHistory is! Map<Object?, Object?>?) {
       throw FormatException(appL10n.invalidEmojiPickerHistory);
     }
-    final rawHistories = rawHistory as Map<Object?, Object?>?;
     final histories = <String, List<String>>{};
-    if (rawHistories != null) {
-      for (final entry in rawHistories.entries) {
+    if (rawHistory != null) {
+      for (final entry in rawHistory.entries) {
         final key = entry.key;
         if (key is! String || key.isEmpty) {
           throw FormatException(appL10n.invalidEmojiPickerContextKey);

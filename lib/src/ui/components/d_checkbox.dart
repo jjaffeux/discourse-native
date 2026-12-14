@@ -44,9 +44,7 @@ class DCheckbox extends StatefulWidget {
     this.semanticLabel,
     this.focusNode,
     this.autofocus = false,
-
     this.contentPadding = EdgeInsets.zero,
-
     this.inline = false,
     this.inlineTextStyle,
   }) : _controlled = true,
@@ -54,7 +52,6 @@ class DCheckbox extends StatefulWidget {
 
   const DCheckbox.defaultValue({
     super.key,
-
     this.onChanged,
     this.tristate = false,
     this.enabled = true,
@@ -67,9 +64,7 @@ class DCheckbox extends StatefulWidget {
     this.semanticLabel,
     this.focusNode,
     this.autofocus = false,
-
     this.contentPadding = EdgeInsets.zero,
-
     this.inline = false,
     this.inlineTextStyle,
   }) : value = false,
@@ -167,14 +162,14 @@ class _DCheckboxState extends State<DCheckbox> {
         ? (dark
               ? tokens.destructive.withValues(alpha: tokens.destructive.a * .5)
               : tokens.destructive)
-        : (_focusVisible)
+        : _focusVisible
         ? tokens.focusRing
         : tokens.colors.outlineVariant;
     final ring = widget.invalid
         ? tokens.destructive.withValues(
             alpha: tokens.destructive.a * (dark ? .4 : .2),
           )
-        : (_focusVisible)
+        : _focusVisible
         ? tokens.focusRing.withValues(alpha: tokens.focusRing.a * .5)
         : null;
     final artwork = AnimatedContainer(

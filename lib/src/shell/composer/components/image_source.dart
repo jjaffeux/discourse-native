@@ -263,7 +263,7 @@ String _unescapeImageDestination(String value) =>
         return match[0]!;
       }
       if (_imageCoreNumericEntity.hasMatch(entity)) {
-        final hex = entity.length > 1 && entity[1].toLowerCase() == 'x';
+        final hex = entity[1].toLowerCase() == 'x';
         final code = int.tryParse(
           entity.substring(hex ? 2 : 1),
           radix: hex ? 16 : 10,

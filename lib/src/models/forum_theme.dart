@@ -48,14 +48,14 @@ final class ForumTheme {
       final value = colors[key];
       final parsed = value is String ? parseHex(value) : null;
       if (parsed == null) {
-        throw FormatException(appL10n.invalidColor((key).toString()));
+        throw FormatException(appL10n.invalidColor(key));
       }
       return parsed;
     }
 
     for (final key in ['windowGradient', 'darkerSidebars']) {
       if (json.containsKey(key) && json[key] is! bool) {
-        throw FormatException(appL10n.invalidOption((key).toString()));
+        throw FormatException(appL10n.invalidOption(key));
       }
     }
 
@@ -318,7 +318,7 @@ final class ForumTheme {
     final accent = ink(tertiary);
     return ResolvedSitePalette.fromJson({
       'brightness': target.name,
-      if (this.background != null) 'background': this.background!.toJson(),
+      if (effects != null) 'background': effects.toJson(),
       'windowGradient': windowGradient,
       'darkerSidebars': darkerSidebars,
       'borderRadius':

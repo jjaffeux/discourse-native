@@ -150,10 +150,8 @@ class _EditorState extends State<_Editor> {
           DTextarea(
             focusNode: _focus,
             labelText: widget.label,
-
             maxLines: widget.lines,
             hintText: widget.placeholder,
-
             validator: widget.required
                 ? (value) =>
                       value == null || value.trim().isEmpty ? 'Required' : null
@@ -230,7 +228,6 @@ class _ChoiceState extends State<_Choice> {
                   : null,
               title: DFieldLabel(
                 excludeSemantics: true,
-
                 child: Text(widget.label),
               ),
               subtitle: widget.description == null

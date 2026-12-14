@@ -12,18 +12,13 @@ Widget _host(Widget child, {Size size = const Size(800, 600)}) => MaterialApp(
 );
 
 Widget _alert<T>({
-  DDialogController<T>? controller,
   DAlertDialogSize size = DAlertDialogSize.regular,
   ValueChanged<DDialogChangeDetails<T>>? onOpenChanged,
-  bool dismissOnEscape = true,
   Widget? media,
-  List<Widget>? extra,
   T? cancelResult,
   T? actionResult,
 }) => DAlertDialog<T>(
-  controller: controller,
   onOpenChanged: onOpenChanged,
-  dismissOnEscape: dismissOnEscape,
   trigger: DAlertDialogTrigger(
     builder: (context, open) => DButton(
       onPressed: open,
@@ -41,7 +36,6 @@ Widget _alert<T>({
         title: const Text('Confirm change?'),
         description: const Text('This action cannot be undone.'),
       ),
-      ...?extra,
       DAlertDialogFooter(
         children: [
           DAlertDialogCancel<T>(

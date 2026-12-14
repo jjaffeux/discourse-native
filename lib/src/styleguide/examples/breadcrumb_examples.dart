@@ -36,7 +36,7 @@ final breadcrumbExamples = ComponentExamples(
       title: 'Custom separator',
       description:
           'Any widget can replace the directional chevron. The dot remains hidden from accessibility clients.',
-      code: "DBreadcrumbSeparator(\n  \n)",
+      code: "DBreadcrumbSeparator(\n)",
       builder: (_) => const _CustomSeparatorBreadcrumb(),
     ),
     StyleguideExample(

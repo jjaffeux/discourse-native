@@ -131,8 +131,8 @@ class DDataTableState {
   );
 }
 
-/// Optional borrowed state owner for composing filters, view options and paging
-/// outside [DDataTable]. The widget never disposes a borrowed controller.
+/// Optional state owner for composing filters, view options and paging
+/// outside [DDataTable]; the caller owns and disposes it.
 class DDataTableController extends ChangeNotifier {
   DDataTableController({DDataTableState? initialState})
     : _value = initialState ?? DDataTableState();
@@ -205,9 +205,7 @@ class DDataTableColumn<T> {
     this.cellContextMenuBuilder,
     this.headerContextMenu,
     this.compare,
-
     this.hideable = true,
-
     this.width,
     this.resizable = false,
     this.minWidth = 64,
@@ -243,11 +241,10 @@ class DDataTableColumn<T> {
   final double maxWidth;
   final AlignmentGeometry alignment;
 
-  /// Explicit cell spacing, or the standard variant's default when omitted.
-  /// Omitted spacing follows the table's variant when rendered.
-  EdgeInsetsGeometry get padding => (const EdgeInsets.all(8));
+  /// The standard variant's cell spacing. Other variants use their own.
+  EdgeInsetsGeometry get padding => const EdgeInsets.all(8);
   EdgeInsetsGeometry get headerPadding =>
-      (const EdgeInsets.symmetric(horizontal: 8));
+      const EdgeInsets.symmetric(horizontal: 8);
 
   bool get sortable => compare != null;
   bool get filterable => false;
@@ -388,9 +385,9 @@ class _VirtualizedCellContent<T> extends StatelessWidget {
 
 /// A headless-friendly typed data table built from the shadcn Table primitives.
 ///
-/// Supply either [controller], or [state] with [onStateChanged], or neither for
+/// Supply [state] with [onStateChanged], or neither for
 /// local owned state. In [DDataTableOperationMode.manual], callers perform data
-/// operations and pass the prepared page plus [rowCount]/[pageCount]; loading,
+/// operations and pass the prepared page plus [rowCount]; loading,
 /// errors, requests and caching remain outside this generic widget.
 class DDataTable<T> extends StatefulWidget {
   const DDataTable({
@@ -399,17 +396,13 @@ class DDataTable<T> extends StatefulWidget {
     required this.columns,
     required this.rowId,
     this.variant = DDataTableVariant.standard,
-
     this.state,
     this.onStateChanged,
     this.operationMode = DDataTableOperationMode.local,
     this.rowCount,
-
     this._empty,
     this.semanticLabel,
-
     this.scrollController,
-
     this.columnWidths = const {},
     this.onColumnWidthsChanged,
     this.onColumnResizeEnd,
@@ -461,20 +454,13 @@ class DDataTable<T> extends StatefulWidget {
 class _DDataTableState<T> extends State<DDataTable<T>> {
   bool get _softHeader => widget.variant == DDataTableVariant.softHeader;
   bool get _directory => widget.variant == DDataTableVariant.directory;
-  late DDataTableState _ownedState = _defaultState();
+  late DDataTableState _ownedState = DDataTableState();
   bool _normalizationScheduled = false;
   final Map<String, double> _resizedWidths = {};
   final Map<Object, _HeldRow<T>> _heldRows = {};
   _LocalRowsSnapshot<T>? _localRowsSnapshot;
 
-  DDataTableState _defaultState() => DDataTableState(hiddenColumnIds: const {});
-
   DDataTableState get _sourceState => widget.state ?? _ownedState;
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   @override
   void didUpdateWidget(DDataTable<T> oldWidget) {
@@ -491,11 +477,6 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
       final ids = {for (final row in widget.data) widget.rowId(row)};
       _heldRows.removeWhere((id, _) => !ids.contains(id));
     }
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 
   void _request(DDataTableState next) {
@@ -555,7 +536,7 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
         ? effectiveRows.length
         : (widget.rowCount ?? widget.data.length);
     final computedPages = count == 0 ? 1 : (count / source.pageSize).ceil();
-    final pages = math.max(1, (computedPages));
+    final pages = math.max(1, computedPages);
     return source.copyWith(
       sort: normalizedSort,
       filters: filters,
@@ -616,14 +597,14 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
   _DDataTableView<T> _view(DDataTableState state) {
     if (widget.operationMode == DDataTableOperationMode.manual) {
       final count = widget.rowCount ?? widget.data.length;
-      final pages = ((count == 0 ? 0 : (count / state.pageSize).ceil()));
+      final pages = count == 0 ? 0 : (count / state.pageSize).ceil();
       return _DDataTableView(
         pageRows: List.unmodifiable(widget.data),
         metrics: DDataTableMetrics(
           state: state,
           pageCount: pages,
           filteredRowCount: count,
-          selectedFilteredRowCount: (state.selectedRowIds.length),
+          selectedFilteredRowCount: state.selectedRowIds.length,
         ),
       );
     }
@@ -681,8 +662,6 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
     void change(DDataTableState next) => _request(_normalized(next));
 
     final columnWidths = <int, TableColumnWidth>{};
-    var offset = 0;
-
     for (var index = 0; index < visible.length; index++) {
       final column = visible[index];
       final width =
@@ -692,7 +671,7 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
           ? FixedColumnWidth(_columnWidth(column))
           : column.width;
       if (width == null) continue;
-      columnWidths[index + offset] = width is FixedColumnWidth && _directory
+      columnWidths[index] = width is FixedColumnWidth && _directory
           ? FixedColumnWidth(
               width.value +
                   _directoryInsets(index, visible.length, 0, 0).horizontal,
@@ -742,7 +721,6 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
               ? (key) => rowIndices[key]
               : null,
           verticalScrollController: widget.verticalScrollController,
-          minimumWidth: 0,
           controller: widget.scrollController,
           columnWidths: columnWidths,
           header: DTableHeader(
@@ -751,7 +729,6 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
                 cells: [
                   if (visible.isEmpty)
                     const DTableHead(child: SizedBox.shrink()),
-
                   for (final (index, column) in visible.indexed)
                     DTableHead(
                       alignment: _directory
@@ -936,7 +913,7 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
             end: 0,
             width: DResizableHandle.visualExtent(),
             child: DResizableHandle.standalone(
-              semanticLabel: appL10n.resizeColumn(column.label.toString()),
+              semanticLabel: appL10n.resizeColumn(column.label),
               value: _columnWidth(column),
               min: column.minWidth,
               max: column.maxWidth,
@@ -985,7 +962,6 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
       selected: selected,
       cells: [
         if (columns.isEmpty) const DTableCell(child: SizedBox.shrink()),
-
         for (final (index, column) in columns.indexed)
           DTableCell(
             alignment: column.alignment,
@@ -1026,7 +1002,6 @@ class DDataTableColumnHeader extends StatelessWidget {
     this.sortDirection,
     this.onSortChanged,
     this.onHide,
-
     this.size = DControlSize.small,
   });
 
@@ -1060,7 +1035,7 @@ class DDataTableColumnHeader extends StatelessWidget {
     final iconSize = softHeader ? 12.0 : 16.0;
     return DDropdownMenu(
       content: DDropdownMenuContent(
-        semanticLabel: context.l10n.columnOptions((title).toString()),
+        semanticLabel: context.l10n.columnOptions(title),
         align: DPopoverAlign.start,
         children: [
           if (onSortChanged != null) ...[
@@ -1117,11 +1092,11 @@ class DDataTableColumnHeader extends StatelessWidget {
             focusNode: trigger.focusNode,
             semanticLabel: switch (sortDirection) {
               DDataTableSortDirection.ascending => context.l10n.sortedAscending(
-                (title).toString(),
+                title,
               ),
               DDataTableSortDirection.descending =>
-                context.l10n.sortedDescending((title).toString()),
-              null => context.l10n.notSorted((title).toString()),
+                context.l10n.sortedDescending(title),
+              null => context.l10n.notSorted(title),
             },
             onPressed: trigger.toggle,
           ),
@@ -1138,7 +1113,6 @@ class DDataTableColumnToggle<T> extends StatelessWidget {
     required this.columns,
     required this.hiddenColumnIds,
     required this.onChanged,
-
     this._menuLabel,
     this.size = DControlSize.regular,
   });
@@ -1272,8 +1246,8 @@ class DDataTableSelectionSummary extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     builder?.call(selectedCount, totalCount) ??
         context.l10n.ofRowSSelected(
-          (selectedCount).toString(),
-          (totalCount).toString(),
+          selectedCount.toString(),
+          totalCount.toString(),
         ),
     style: Theme.of(context).textTheme.bodySmall?.copyWith(
       color: DTokens.of(context).mutedForeground,
@@ -1286,9 +1260,9 @@ class DDataTableSelectionSummary extends StatelessWidget {
 /// The reusable Tasks-style Data Table footer: selection summary, page size,
 /// current page, and first/previous/next/last outline controls.
 ///
-/// Pass this from [DDataTable.footerBuilder] so [metrics] are derived from the
-/// exact filtered model. Page and page-size callbacks may update a shared
-/// [DDataTableController] or request an external server query.
+/// Derive [metrics] from the same filtered model the table shows. Page and
+/// page-size callbacks may update a shared [DDataTableController] or request
+/// an external server query.
 class DDataTablePagination extends StatelessWidget {
   DDataTablePagination({
     super.key,
@@ -1304,7 +1278,7 @@ class DDataTablePagination extends StatelessWidget {
     this._nextLabel,
     this.enabled = true,
   }) : assert(pageSizeOptions.isNotEmpty),
-       assert(pageSizeOptions.isEmpty || pageSizeOptions.first > 0),
+       assert(pageSizeOptions.first > 0),
        pageSizeOptions = List.unmodifiable(pageSizeOptions);
 
   final DDataTableMetrics metrics;
@@ -1356,10 +1330,10 @@ class DDataTablePagination extends StatelessWidget {
     // Keep the reference minimum while allowing the Select value, padding,
     // border, gap and chevron to fit with large text or custom page sizes.
     final pageSizeWidth = math.max(70.0, widestValue.ceilToDouble() + 42);
-    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final scale = textScaler.scale(1);
     final directionHeight = DControlStyle.scaledHeight(
       DControlSize.small,
-      MediaQuery.textScalerOf(context),
+      textScaler,
       context: context,
     );
 
@@ -1407,8 +1381,8 @@ class DDataTablePagination extends StatelessWidget {
       child: Text(
         pageLabel?.call(state.page, metrics.pageCount) ??
             context.l10n.pageOf(
-              (state.page).toString(),
-              (metrics.pageCount).toString(),
+              state.page.toString(),
+              metrics.pageCount.toString(),
             ),
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(

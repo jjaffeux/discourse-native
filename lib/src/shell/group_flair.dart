@@ -70,7 +70,7 @@ class GroupFlair extends StatelessWidget {
   }
 }
 
-/// Shared rendering for group search results and user avatar badges.
+/// The group flair badge drawn on a user's avatar.
 class GroupFlairBadge extends StatelessWidget {
   const GroupFlairBadge({
     super.key,

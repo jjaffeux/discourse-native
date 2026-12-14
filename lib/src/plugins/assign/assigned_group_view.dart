@@ -163,9 +163,7 @@ class AssignedGroupPresentationView extends StatelessWidget {
   final ValueChanged<Topic> onOpenTopic;
 
   @override
-  Widget build(BuildContext context) => _build(context);
-
-  Widget _build(BuildContext context) => DPageSurface.headed(
+  Widget build(BuildContext context) => DPageSurface.headed(
     identity: (siteUrl, state.groupName),
     title: Text(context.l10n.topics),
     controls: Row(
@@ -248,7 +246,7 @@ class AssignedGroupPresentationView extends StatelessWidget {
           ? null
           : () => onOpenTopic(state.topics.first),
     ),
-    child: _buildFeed(context, horizontalPadding: 0),
+    child: _buildFeed(context),
   );
 
   void _sortTopics(String column) {
@@ -265,11 +263,7 @@ class AssignedGroupPresentationView extends StatelessWidget {
     );
   }
 
-  Widget _buildFeed(
-    BuildContext context, {
-    required double horizontalPadding,
-    EdgeInsets insets = EdgeInsets.zero,
-  }) {
+  Widget _buildFeed(BuildContext context) {
     final feed = state.feed;
     final topics = state.topics;
     final content = CustomScrollView(
@@ -278,79 +272,69 @@ class AssignedGroupPresentationView extends StatelessWidget {
       ),
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        SliverPadding(
-          padding: insets,
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              if (feed.error case final error?)
-                SliverToBoxAdapter(
-                  child: _AssignedError(
-                    message: error,
-                    onRetry: feed.pageError ? onLoadMoreTopics : onRefresh,
-                  ),
-                ),
-              if (!feed.loaded && feed.loading)
-                const SliverFillRemaining(
-                  child: TopicListLoadingSkeleton(destination: 'assigned'),
-                )
-              else if (topics.isEmpty && feed.error == null && !feed.hasMore)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _AssignedEmpty(),
-                )
-              else
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    horizontalPadding,
-                    4,
-                    horizontalPadding,
-                    28,
-                  ),
-                  sliver: SliverList.separated(
-                    itemCount: topics.length,
-                    separatorBuilder: (context, index) => TopicListSeparator(
-                      topic: topics[index],
-                      nextTopic: topics[index + 1],
-                      siteUrl: siteUrl,
-                    ),
-                    itemBuilder: (context, index) => TopicListRow(
-                      topic: topics[index],
-                      nextTopic: index + 1 < topics.length
-                          ? topics[index + 1]
-                          : null,
-                      closedRuleAbove: index > 0,
-                      closedRuleBelow: index + 1 < topics.length,
-                      showViews: true,
-                      onSort: _sortTopics,
-                      order: state.query.order?.wireName,
-                      ascending: state.query.ascending,
-                      siteUrl: siteUrl,
-                      onTap: () => onOpenTopic(topics[index]),
-                    ),
-                  ),
-                ),
+        SliverMainAxisGroup(
+          slivers: [
+            if (feed.error case final error?)
               SliverToBoxAdapter(
-                child: ScrollPageTrigger(
-                  enabled:
-                      feed.hasMore &&
-                      !feed.loading &&
-                      !feed.loadingMore &&
-                      feed.error == null,
-                  onLoad: onLoadMoreTopics,
-                  child: feed.loadingMore
-                      ? Padding(
-                          padding: const EdgeInsets.only(bottom: 28),
-                          child: Center(
-                            child: DSpinner(
-                              semanticLabel: context.l10n.loading,
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+                child: _AssignedError(
+                  message: error,
+                  onRetry: feed.pageError ? onLoadMoreTopics : onRefresh,
                 ),
               ),
-            ],
-          ),
+            if (!feed.loaded && feed.loading)
+              const SliverFillRemaining(
+                child: TopicListLoadingSkeleton(destination: 'assigned'),
+              )
+            else if (topics.isEmpty && feed.error == null && !feed.hasMore)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: _AssignedEmpty(),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 28),
+                sliver: SliverList.separated(
+                  itemCount: topics.length,
+                  separatorBuilder: (context, index) => TopicListSeparator(
+                    topic: topics[index],
+                    nextTopic: topics[index + 1],
+                    siteUrl: siteUrl,
+                  ),
+                  itemBuilder: (context, index) => TopicListRow(
+                    topic: topics[index],
+                    nextTopic: index + 1 < topics.length
+                        ? topics[index + 1]
+                        : null,
+                    closedRuleAbove: index > 0,
+                    closedRuleBelow: index + 1 < topics.length,
+                    showViews: true,
+                    onSort: _sortTopics,
+                    order: state.query.order?.wireName,
+                    ascending: state.query.ascending,
+                    siteUrl: siteUrl,
+                    onTap: () => onOpenTopic(topics[index]),
+                  ),
+                ),
+              ),
+            SliverToBoxAdapter(
+              child: ScrollPageTrigger(
+                enabled:
+                    feed.hasMore &&
+                    !feed.loading &&
+                    !feed.loadingMore &&
+                    feed.error == null,
+                onLoad: onLoadMoreTopics,
+                child: feed.loadingMore
+                    ? Padding(
+                        padding: const EdgeInsets.only(bottom: 28),
+                        child: Center(
+                          child: DSpinner(semanticLabel: context.l10n.loading),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
+          ],
         ),
       ],
     );

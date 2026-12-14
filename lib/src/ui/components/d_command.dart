@@ -206,26 +206,23 @@ class DCommandController<T> extends ChangeNotifier {
 /// A searchable command surface with Flutter-native input and focus behavior.
 ///
 /// [query] and [value] make their respective state controlled. Otherwise the
-/// root owns it, seeded by [initialQuery] and [initialValue]. Arrow navigation
-/// keeps the editable input focused so selection, composition, and IME state
-/// remain native. [controller] is borrowed; an omitted controller is owned.
+/// controller holds it: a borrowed [controller] starts from its constructor's
+/// initialQuery and initialValue, and an omitted one is owned and starts
+/// empty. Arrow navigation keeps the editable input focused so selection,
+/// composition, and IME state remain native.
 class DCommand<T> extends StatefulWidget {
   const DCommand({
     super.key,
     required this.child,
     this.controller,
     this.query,
-
     this.onQueryChanged,
     this.value,
-
     this.onValueChanged,
     this.onSelected,
-
     this.shouldFilter = true,
     this.loop = false,
     this.vimBindings = true,
-
     this.loading = false,
     this.onEscape,
     this._semanticLabel,
@@ -510,7 +507,6 @@ class DCommandInput<T> extends StatefulWidget {
     this._placeholder,
     this.controller,
     this.focusNode,
-
     this.enabled = true,
     this.borderless = false,
     this.size = DControlSize.regular,
@@ -850,7 +846,6 @@ class DCommandList<T> extends StatefulWidget {
   const DCommandList({
     super.key,
     required this.children,
-
     this.maxHeight = 288,
     this.height,
     this.lazy = false,
@@ -879,23 +874,11 @@ class DCommandList<T> extends StatefulWidget {
 }
 
 class _DCommandListState<T> extends State<DCommandList<T>> {
-  ScrollController? _owned;
+  final ScrollController _scroll = ScrollController();
   final Map<Object, GlobalKey> _itemKeys = {};
   final Expando<_DCommandSearchData> _searchData = Expando();
   final Map<Object, int> _lazyIndices = {};
   int _revealGeneration = 0;
-  ScrollController get _scroll => (_owned!);
-
-  @override
-  void initState() {
-    super.initState();
-    _owned = ScrollController();
-  }
-
-  @override
-  void didUpdateWidget(DCommandList<T> oldWidget) {
-    super.didUpdateWidget(oldWidget);
-  }
 
   Future<void> _revealItem(Object identity) async {
     final generation = ++_revealGeneration;
@@ -1078,7 +1061,7 @@ class _DCommandListState<T> extends State<DCommandList<T>> {
             final items = _score([child], scope, query);
             if (items.isNotEmpty) resultNodes.add(_DItemNode(items.single));
           } else if (child is DCommandSeparator<T>) {
-            if ((scope.controller.query.isEmpty)) {
+            if (scope.controller.query.isEmpty) {
               resultNodes.add(_DSeparatorNode(child));
             }
           } else if (child is DCommandEmpty) {
@@ -1232,7 +1215,7 @@ class _DCommandListState<T> extends State<DCommandList<T>> {
 
   @override
   void dispose() {
-    _owned?.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 }
@@ -1338,7 +1321,7 @@ class _DSeparatorNode<T> extends _DResultNode<T> {
     BuildContext context,
     _DCommandScope<T> scope,
     Map<Object, GlobalKey> keys,
-  ) => Divider(height: 1, thickness: 1, color: (DTokens.of(context).border));
+  ) => Divider(height: 1, thickness: 1, color: DTokens.of(context).border);
 }
 
 class _DScoredItem<T> {
@@ -1403,7 +1386,7 @@ class _DCommandEntry<T> {
   final VoidCallback reveal;
 }
 
-/// A labelled result group. Filtering hides empty groups unless [forceMount].
+/// A labelled result group. Filtering hides empty groups.
 class DCommandGroup<T> extends StatelessWidget {
   const DCommandGroup({
     super.key,
@@ -1433,7 +1416,6 @@ class DCommandItem<T> extends StatelessWidget {
     this.leading,
     this.trailing,
     this.enabled = true,
-
     this.checked = false,
     this.forceMount = false,
     this.onSelected,
