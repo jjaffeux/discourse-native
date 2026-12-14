@@ -6,7 +6,7 @@ final mathExamples = ComponentExamples(
   description:
       'Offline TeX and ASCII math with source fallback and Native actions.',
   notes:
-      'Uses MathJax 4.1.0 (HTML or SVG) and KaTeX 0.16.27, with bundled fonts, chemistry, and accessibility resources. Context actions expose available MathML, SVG, speech and braille. Native selection does not span the WebView and surrounding Flutter text.',
+      'Uses MathJax 4.1.3 (HTML or SVG) and KaTeX 0.19.1, with bundled fonts, chemistry, and accessibility resources. Context actions expose available MathML, SVG, speech and braille. Native selection does not span the WebView and surrounding Flutter text.',
   examples: [
     StyleguideExample(
       title: 'Inline',

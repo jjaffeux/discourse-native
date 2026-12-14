@@ -130,10 +130,40 @@ final progressExamples = ComponentExamples(
       title: 'Explicit parts',
       description:
           'The root can supply state and semantics to a caller-owned '
-          'layout. Track and indicator colors remain live tokens by default.',
-      states: const ['Track', 'Indicator', 'Custom composition'],
-      code: "const DProgress(value: 40)",
-      builder: (_) => const DProgress(value: 40),
+          'layout. Track and indicator colors remain live tokens.',
+      states: const ['Track', 'Custom composition'],
+      code: '''const DProgress(
+  value: 40,
+  semanticsLabel: 'Processing attachments',
+  track: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ExcludeSemantics(
+        child: DProgressLabel(child: Text('Processing attachments')),
+      ),
+      SizedBox(height: 12),
+      DProgressTrack(),
+      SizedBox(height: 12),
+      DProgressValue(),
+    ],
+  ),
+)''',
+      builder: (_) => const DProgress(
+        value: 40,
+        semanticsLabel: 'Processing attachments',
+        track: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: DProgressLabel(child: Text('Processing attachments')),
+            ),
+            SizedBox(height: 12),
+            DProgressTrack(),
+            SizedBox(height: 12),
+            DProgressValue(),
+          ],
+        ),
+      ),
     ),
   ],
 );
