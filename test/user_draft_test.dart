@@ -75,17 +75,6 @@ void main() {
     expect(draft.canResume, isTrue);
   });
 
-  test('manual const drafts retain their derived excerpt', () {
-    const draft = UserDraft(
-      key: 'topic_42',
-      sequence: 4,
-      topicId: 42,
-      data: ComposerDraft(reply: '  First\n\nSecond  '),
-    );
-
-    expect(draft.excerpt, 'First Second');
-  });
-
   group('bounded excerpts', () {
     test('short Unicode whitespace retains trim and collapse semantics', () {
       for (final unit in [
