@@ -1033,7 +1033,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(popup, findsNothing);
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+      }),
     );
   }
 
