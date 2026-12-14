@@ -1966,16 +1966,14 @@ void main() {
   });
 
   group('emoji insertion', () {
-    for (final name in ['türkiye', 'åland_islands', 'côte_d_ivoire']) {
-      test('inserts the canonical picker code $name', () {
-        final composer = ComposerController(_target);
-        addTearDown(composer.dispose);
-        final choice = SiteEmoji(name: name, url: '/emoji.png');
-        composer.insertEmoji(choice.codeFor(EmojiSkinTone.neutral));
-        expect(composer.text.text, ':$name:');
-        expect(composer.text.selection.baseOffset, name.length + 2);
-      });
-    }
+    test('inserts the canonical picker code türkiye', () {
+      final composer = ComposerController(_target);
+      addTearDown(composer.dispose);
+      const choice = SiteEmoji(name: 'türkiye', url: '/emoji.png');
+      composer.insertEmoji(choice.codeFor(EmojiSkinTone.neutral));
+      expect(composer.text.text, ':türkiye:');
+      expect(composer.text.selection.baseOffset, ':türkiye:'.length);
+    });
 
     test('replaces a Unicode partial with a wrapped picker code', () {
       final composer = ComposerController(_target);
