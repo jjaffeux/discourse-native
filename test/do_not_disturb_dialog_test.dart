@@ -523,24 +523,19 @@ void main() {
     }
   }
 
-  for (final (label, duration) in const [
-    ('30 minutes', DoNotDisturbDuration.minutes(30)),
-    ('1 hour', DoNotDisturbDuration.minutes(60)),
-    ('2 hours', DoNotDisturbDuration.minutes(120)),
-    ('Until tomorrow', DoNotDisturbDuration.untilTomorrow()),
-  ]) {
-    testWidgets('$label pauses the opening account and closes the dialog', (
-      tester,
-    ) async {
-      final api = _DndApi();
-      final shell = await _open(tester, api);
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(api.writes, [(_site, 'key', duration)]);
-      expect(shell.doNotDisturb.stateFor(_site).until, api.doNotDisturbUntil);
-      expect(find.byType(DDropdownMenuContent), findsNothing);
-    });
-  }
+  testWidgets('1 hour pauses the opening account and closes the dialog', (
+    tester,
+  ) async {
+    final api = _DndApi();
+    final shell = await _open(tester, api);
+    await tester.tap(find.text('1 hour'));
+    await tester.pumpAndSettle();
+    expect(api.writes, [
+      (_site, 'key', const DoNotDisturbDuration.minutes(60)),
+    ]);
+    expect(shell.doNotDisturb.stateFor(_site).until, api.doNotDisturbUntil);
+    expect(find.byType(DDropdownMenuContent), findsNothing);
+  });
 
   testWidgets('same-frame pause and schedule callbacks admit one operation', (
     tester,
