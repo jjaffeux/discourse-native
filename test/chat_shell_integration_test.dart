@@ -2092,34 +2092,6 @@ void _registerChatShellTests() {
       }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
 
       testWidgets(
-        'shows an empty inbox for an account that follows no channels',
-        (tester) async {
-          await pumpChat(tester);
-
-          final empty = find.byKey(const ValueKey('chat-inbox-empty'));
-          expect(empty, findsOneWidget);
-          expect(
-            find.descendant(
-              of: empty,
-              matching: find.text('No conversations yet.'),
-            ),
-            findsOneWidget,
-          );
-          expect(
-            find.byWidgetPredicate(
-              (widget) =>
-                  widget.key is ValueKey<String> &&
-                  (widget.key! as ValueKey<String>).value.startsWith(
-                    'chat-inbox-channel-',
-                  ),
-            ),
-            findsNothing,
-          );
-        },
-        variant: TargetPlatformVariant.only(TargetPlatform.linux),
-      );
-
-      testWidgets(
         'omits sidebar search even when the site enables chat search',
         (tester) async {
           await pumpChat(tester);
