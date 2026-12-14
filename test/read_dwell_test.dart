@@ -1,5 +1,4 @@
-// Kept free of testWidgets: the owner has to run with no Flutter binding, which
-// the private state it replaced in the chat view could not.
+// Kept free of testWidgets: the owner has to run with no Flutter binding.
 import 'package:discourse_native/src/foundation/read_dwell.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';

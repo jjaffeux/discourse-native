@@ -593,8 +593,8 @@ void _registerReactionAndLikeTests() {
         beforeSettle: beforeSettle == null
             ? null
             : () async {
-                // The topic list now waits for site configuration. Open the
-                // known fixture topic directly while this test holds it back.
+                // The topic list waits for site configuration. Open the known
+                // fixture topic directly while this test holds it back.
                 tester
                     .widget<ShellScope>(find.byType(ShellScope))
                     .notifier!
@@ -1578,9 +1578,9 @@ void _registerReactionAndLikeTests() {
     testWidgets('a custom emoji is drawn from its upload, not the set', (
       tester,
     ) async {
-      // Custom emoji are uploads: they 404 at the set's address, which is
-      // what used to leave the pill drawing its name as text. The site's own
-      // map is what knows where they live.
+      // Custom emoji are uploads: they 404 at the set's address, which would
+      // leave the pill drawing its name as text. The site's own map is what
+      // knows where they live.
       const upload = 'https://meta.discourse.org/uploads/default/party.png';
       await openTopic(
         tester,

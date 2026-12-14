@@ -123,8 +123,8 @@ void main() {
     await _tapAndSettle(tester, _newTopic);
     expectHeldIn(held: true);
 
-    // Each trip swaps the dock's layout under a live semantics tree, and it is
-    // the change after a restore that used to corrupt it.
+    // Each trip swaps the dock's layout under a live semantics tree, and the
+    // change after a restore is the one that can corrupt it.
     for (final held in [false, true, false, true]) {
       await _tapAndSettle(tester, _toggle);
       expectHeldIn(held: held);

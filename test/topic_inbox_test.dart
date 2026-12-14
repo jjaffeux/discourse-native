@@ -962,7 +962,7 @@ void main() {
         of: viewport,
         matching: find.byType(DScrollBar),
       );
-      // Activity moved below the opening post; the taxonomy row closes the
+      // Activity sits below the opening post; the taxonomy row closes the
       // header.
       expect(find.byKey(const ValueKey('topic-header-activity')), findsNothing);
       final paintedActions = find.descendant(

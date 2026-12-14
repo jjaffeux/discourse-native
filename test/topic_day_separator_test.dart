@@ -742,7 +742,7 @@ void main() {
             .controller!;
         scroll.jumpTo(0);
         await tester.pumpAndSettle();
-        // The taxonomy row is the header's last row; activity moved below the
+        // The taxonomy row is the header's last row; activity sits below the
         // opening post.
         final header = find.byKey(const ValueKey('topic-header-taxonomy'));
         final date = find.byKey(ValueKey(('topic-day', day)));

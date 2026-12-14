@@ -1061,7 +1061,7 @@ void main() {
     }
     expect(body, findsNothing);
     // The last frame leaves at most a sliver on screen rather than dropping
-    // the body from partway down, which travel by the opening height did.
+    // the body from partway down, as travel by the opening height would.
     expect(lastTop - openTop, greaterThan(400 * .9));
   });
 
