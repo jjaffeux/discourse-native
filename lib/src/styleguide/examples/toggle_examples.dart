@@ -202,7 +202,7 @@ final toggleExamples = ComponentExamples(
       title: 'Size',
       description:
           'Small, default and large preserve the measured base-nova bounds.',
-      states: const ['Small 24px', 'Default 28px', 'Large 32px'],
+      states: const ['Small 24px', 'Default 30px', 'Large 40px'],
       code:
           "DToggle(size: DToggleSize.small, variant: DToggleVariant.outline, child: const Text('Small'))",
       builder: (_) => const _SizeDemo(),
@@ -212,13 +212,15 @@ final toggleExamples = ComponentExamples(
       description:
           'Both variants retain pressed semantics while blocking every activation path.',
       states: const ['Disabled', 'Default', 'Outline', 'Pressed'],
-      code: "DToggle(enabled: false, child: const Text('Disabled'))",
+      code:
+          "DToggle(enabled: false, child: const Text('Disabled'))\nDToggle(pressed: true, enabled: false, variant: DToggleVariant.outline, child: const Text('Disabled'))",
       builder: (_) => const Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
           DToggle(enabled: false, child: Text('Disabled')),
           DToggle(
+            pressed: true,
             enabled: false,
             variant: DToggleVariant.outline,
             child: Text('Disabled'),

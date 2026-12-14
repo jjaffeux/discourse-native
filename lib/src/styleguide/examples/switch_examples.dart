@@ -63,7 +63,7 @@ final switchExamples = ComponentExamples(
           'Disabled switches leave traversal. Read-only switches retain focus without edits.',
       states: const ['Disabled', 'Read-only'],
       code:
-          "const DSwitch(value: false, semanticLabel: 'Disabled');\nconst DSwitch(enabled: false, semanticLabel: 'Disabled checked');\nconst DSwitch(readOnly: true, semanticLabel: 'Read-only');",
+          "const DSwitch(value: false, semanticLabel: 'Disabled');\nconst DSwitch(value: true, semanticLabel: 'Disabled checked');\nconst DSwitch(readOnly: true, semanticLabel: 'Read-only');",
       builder: (_) => const Column(
         children: [
           DSwitchTile(value: false, onChanged: null, title: Text('Disabled')),
@@ -106,10 +106,10 @@ final switchExamples = ComponentExamples(
     StyleguideExample(
       title: 'Size',
       description:
-          'Small and default keep their exact artwork inside accessible targets.',
-      states: const ['Small', 'Default', 'Associated label'],
+          'Standard and preference keep their exact artwork inside accessible targets.',
+      states: const ['Standard', 'Preference', 'Associated label'],
       code:
-          "DSwitchTile(size: DSwitchSize.standard, value: small,\n  onChanged: (value) => setState(() => small = value),\n  title: const DLabel(style: TextStyle(height: 1.375), child: Text('Small')));\nDSwitchTile(value: standard,\n  onChanged: (value) => setState(() => standard = value),\n  title: const DLabel(style: TextStyle(height: 1.375), child: Text('Default')));",
+          "DSwitchTile(value: standard,\n  onChanged: (value) => setState(() => standard = value),\n  title: const DLabel(style: TextStyle(height: 1.375), child: Text('Standard')));\nDSwitchTile(size: DSwitchSize.preference, value: preference,\n  onChanged: (value) => setState(() => preference = value),\n  title: const DLabel(style: TextStyle(height: 1.375), child: Text('Preference')));",
       builder: (_) => const _SwitchSizes(),
     ),
     StyleguideExample(
@@ -275,8 +275,8 @@ class _SwitchSizes extends StatefulWidget {
 }
 
 class _SwitchSizesState extends State<_SwitchSizes> {
-  bool _small = false;
   bool _standard = false;
+  bool _preference = false;
   @override
   Widget build(BuildContext context) => Align(
     child: IntrinsicWidth(
@@ -284,21 +284,21 @@ class _SwitchSizesState extends State<_SwitchSizes> {
         mainAxisSize: MainAxisSize.min,
         children: [
           DSwitchTile(
-            size: DSwitchSize.standard,
-            value: _small,
-            onChanged: (value) => setState(() => _small = value),
-            title: const DLabel(
-              style: TextStyle(height: 1.375),
-              child: Text('Small'),
-            ),
-          ),
-          const SizedBox(height: 20),
-          DSwitchTile(
             value: _standard,
             onChanged: (value) => setState(() => _standard = value),
             title: const DLabel(
               style: TextStyle(height: 1.375),
-              child: Text('Default'),
+              child: Text('Standard'),
+            ),
+          ),
+          const SizedBox(height: 20),
+          DSwitchTile(
+            size: DSwitchSize.preference,
+            value: _preference,
+            onChanged: (value) => setState(() => _preference = value),
+            title: const DLabel(
+              style: TextStyle(height: 1.375),
+              child: Text('Preference'),
             ),
           ),
         ],

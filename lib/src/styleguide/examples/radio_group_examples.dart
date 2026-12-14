@@ -9,7 +9,7 @@ final radioGroupExamples = ComponentExamples(
   status: ComponentStatus.implemented,
   description: 'Select one option from a group of choices.',
   notes:
-      'A 16px radio with an 8px dot, 1px border and 3px focus/invalid ring follows base-nova. '
+      'A 16px radio with an 8px dot, 1px border and 3px focus ring follows base-nova. '
       'Label rows use 12px gaps and 14px labels; rows follow intrinsic content height on every platform. '
       'Use DRadioGroup for local initialValue or DRadioGroup.controlled for parent-owned groupValue. '
       'Both integrate with Form reset. Tab enters once, arrows wrap and skip disabled items; Space selects and Enter is inert, as on the reference span. The pointer cursor stays the default arrow; only a disabled item shows the forbidden cursor. The root is a grid with 8px gaps, supplied here by the caller\'s Column spacing or the Field composition. '
@@ -17,12 +17,12 @@ final radioGroupExamples = ComponentExamples(
       'All samples use local state. The preview toolbar changes live theme, direction, scaling and motion.',
   examples: [
     StyleguideExample(
-      title: 'Read-only and required',
+      title: 'Controlled value',
       description:
           'The parent owns the controlled value; Clear from parent empties it.',
-      states: const ['Controlled', 'Live props'],
-      code: _code('Read-only and required'),
-      builder: (_) => const _ReadOnlyPreview(),
+      states: const ['Controlled'],
+      code: _code('Controlled value'),
+      builder: (_) => const _ControlledPreview(),
     ),
 
     for (final mode in [
@@ -42,7 +42,7 @@ final radioGroupExamples = ComponentExamples(
             'A labelled subscription group with descriptive context.',
           'Disabled' =>
             'The first choice is disabled; the other two remain selectable.',
-          'Invalid' => 'Invalid radios display error-colored labels and rings.',
+          'Invalid' => 'Invalid fields display error-colored labels.',
           'RTL' =>
             'Choose English, Arabic or Hebrew: labels, descriptions and the indicator side follow that language\'s direction while the selector stays LTR. The selection survives the switch.',
           _ =>
@@ -59,11 +59,11 @@ final radioGroupExamples = ComponentExamples(
         builder: (_) => _Reference(mode: mode),
       ),
     StyleguideExample(
-      title: 'Controlled form and dynamic options',
+      title: 'Controlled form',
       description:
           'Choose a delivery method, then reset. The disabled option is skipped by arrow navigation.',
       states: const ['Controlled', 'Form', 'Reset', 'Disabled item'],
-      code: _code('Controlled form and dynamic options'),
+      code: _code('Controlled form'),
       builder: (_) => const _FormPreview(),
     ),
   ],
@@ -71,8 +71,8 @@ final radioGroupExamples = ComponentExamples(
 
 String _code(String mode) {
   final (source, example) = switch (mode) {
-    'Read-only and required' => ('readOnly', 'const _ReadOnlyPreview()'),
-    'Controlled form and dynamic options' => ('form', 'const _FormPreview()'),
+    'Controlled value' => ('controlled', 'const _ControlledPreview()'),
+    'Controlled form' => ('form', 'const _FormPreview()'),
     _ => ('reference', "_Reference(mode: '$mode')"),
   };
   return "import 'package:discourse_native/discourse_ui.dart';\n"
@@ -223,12 +223,11 @@ class _ReferenceState extends State<_Reference> {
     ],
   );
 
-  Widget _group(Widget child, {bool invalid = false}) =>
-      DRadioGroup<String>.controlled(
-        groupValue: _value,
-        onChanged: (next) => setState(() => _value = next!),
-        child: child,
-      );
+  Widget _group(Widget child) => DRadioGroup<String>.controlled(
+    groupValue: _value,
+    onChanged: (next) => setState(() => _value = next!),
+    child: child,
+  );
 
   Widget _choiceCards() => _group(
     _spaced([
@@ -292,7 +291,7 @@ class _ReferenceState extends State<_Reference> {
                 ),
               ],
             ),
-            _group(_items(invalid: true), invalid: true),
+            _group(_items(invalid: true)),
           ],
         ),
         _ => const SizedBox.shrink(),
@@ -360,7 +359,6 @@ class _FormPreview extends StatefulWidget {
 class _FormPreviewState extends State<_FormPreview> {
   final _form = GlobalKey<FormState>();
   String? _value;
-  String? _saved;
   @override
   Widget build(BuildContext context) => Form(
     key: _form,
@@ -385,74 +383,53 @@ class _FormPreviewState extends State<_FormPreview> {
           runSpacing: 8,
           children: [
             DButton(
-              label: const Text('Save'),
-              onPressed: () {
-                if (_form.currentState!.validate()) _form.currentState!.save();
-              },
-            ),
-            DButton(
               label: const Text('Reset'),
               onPressed: () => _form.currentState!.reset(),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Text('Saved: ${_saved ?? 'none'}'),
       ],
     ),
   );
 }
 
-class _ReadOnlyPreview extends StatefulWidget {
-  const _ReadOnlyPreview();
+class _ControlledPreview extends StatefulWidget {
+  const _ControlledPreview();
   @override
-  State<_ReadOnlyPreview> createState() => _ReadOnlyPreviewState();
+  State<_ControlledPreview> createState() => _ControlledPreviewState();
 }
 
-class _ReadOnlyPreviewState extends State<_ReadOnlyPreview> {
-  final _form = GlobalKey<FormState>();
-  bool _readOnly = true;
+class _ControlledPreviewState extends State<_ControlledPreview> {
   String? _value = 'a';
   @override
-  Widget build(BuildContext context) => Form(
-    key: _form,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        DRadioGroup<String>.controlled(
-          groupValue: _value,
-          onChanged: (next) => setState(() => _value = next),
-          child: const Column(
-            spacing: 8,
-            children: [
-              DRadioGroupItem(value: 'a', label: Text('Inherited')),
-              DRadioGroupItem(value: 'b', label: Text('Editable')),
-              DRadioGroupItem(value: 'c', label: Text('Locked')),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text('Group read-only: $_readOnly; value: ${_value ?? 'none'}'),
-        const SizedBox(height: 8),
-        Wrap(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      DRadioGroup<String>.controlled(
+        groupValue: _value,
+        onChanged: (next) => setState(() => _value = next),
+        child: const Column(
           spacing: 8,
-          runSpacing: 8,
           children: [
-            DButton(
-              label: const Text('Toggle read-only'),
-              onPressed: () => setState(() => _readOnly = !_readOnly),
-            ),
-            DButton(
-              label: const Text('Clear from parent'),
-              onPressed: () => setState(() => _value = null),
-            ),
-            DButton(
-              label: const Text('Validate'),
-              onPressed: () => _form.currentState!.validate(),
-            ),
+            DRadioGroupItem(value: 'a', label: Text('Option A')),
+            DRadioGroupItem(value: 'b', label: Text('Option B')),
+            DRadioGroupItem(value: 'c', label: Text('Option C')),
           ],
         ),
-      ],
-    ),
+      ),
+      const SizedBox(height: 12),
+      Text('Value: ${_value ?? 'none'}'),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          DButton(
+            label: const Text('Clear from parent'),
+            onPressed: () => setState(() => _value = null),
+          ),
+        ],
+      ),
+    ],
   );
 }

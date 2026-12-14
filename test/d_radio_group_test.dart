@@ -51,14 +51,11 @@ void main() {
     ).readAsStringSync();
     final reference = source.indexOf('class _Reference extends');
     final form = source.indexOf('class _FormPreview extends');
-    final readOnly = source.indexOf('class _ReadOnlyPreview extends');
+    final controlled = source.indexOf('class _ControlledPreview extends');
     for (final example in radioGroupExamples.examples) {
       final implementation = switch (example.title) {
-        'Read-only and required' => source.substring(readOnly),
-        'Controlled form and dynamic options' => source.substring(
-          form,
-          readOnly,
-        ),
+        'Controlled value' => source.substring(controlled),
+        'Controlled form' => source.substring(form, controlled),
         _ => source.substring(reference, form),
       };
       expect(example.code, contains('void main() => runApp('));
@@ -149,8 +146,8 @@ void main() {
         'Default',
         'Description',
         'Fieldset',
-        'Controlled form and dynamic options',
-        'Read-only and required',
+        'Controlled form',
+        'Controlled value',
       ]) {
         await tester.pumpWidget(
           host(
