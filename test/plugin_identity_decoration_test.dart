@@ -169,6 +169,8 @@ void main() {
                 );
           await tester.pumpWidget(_host(shell, child, mobile: mobile));
           await tester.pumpAndSettle();
+          expect(plugin.postInput, (_site, _post));
+          expect(find.text('post-owned'), findsOneWidget);
           final name = tester.getRect(find.text('author'));
           expect(
             tester.getRect(find.text('before-owned')).right,
@@ -188,47 +190,12 @@ void main() {
           );
           await tester.tap(find.byTooltip('avatar-owned'));
           expect(plugin.activations, 1);
+          await tester.tap(find.text('post-owned'));
+          expect(plugin.activations, 2);
           expect(tester.takeException(), isNull);
         },
       );
     }
-  }
-
-  for (final pluginReader in [false, true]) {
-    testWidgets(
-      'shared post identity keeps caller badges and one contribution, pluginReader=$pluginReader',
-      (tester) async {
-        final plugin = _IdentityPlugin();
-        final shell = await _controller(plugin);
-        addTearDown(shell.dispose);
-        final child = pluginReader
-            ? PluginTopicPost(
-                reader: _Reader(),
-                postId: 1,
-                layout: TopicPostLayout.compact,
-                authorBadges: const [DBadge.inline(child: Text('caller'))],
-              )
-            : const TopicPostPresentation(
-                siteUrl: _site,
-                topicId: 7,
-                postId: 1,
-                authorBadges: [DBadge.inline(child: Text('caller'))],
-              );
-        await tester.pumpWidget(_host(shell, child));
-        await tester.pumpAndSettle();
-        expect(plugin.postInput, (_site, _post));
-        expect(find.text('post-owned'), findsOneWidget);
-        await tester.tap(find.text('post-owned'));
-        expect(plugin.activations, 1);
-        expect(find.text('caller'), findsOneWidget);
-        expect(find.text('author'), findsOneWidget);
-        expect(
-          tester.getRect(find.text('post-owned')).left,
-          greaterThan(tester.getRect(find.text('author')).right),
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
   }
 }
 
