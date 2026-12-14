@@ -126,9 +126,7 @@ void main() {
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.macOS,
-      TargetPlatform.linux,
       TargetPlatform.iOS,
-      TargetPlatform.android,
     }),
   );
 }
