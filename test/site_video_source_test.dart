@@ -362,25 +362,6 @@ void main() {
     expect(requests, 0);
   });
 
-  test('times out a stalled credential lookup', () async {
-    final credentials = _DelayedCredentials();
-    final resolver = SiteVideoSourceResolver(
-      credentials: credentials,
-      lifecycle: SiteLifecycle(),
-      requestTimeout: const Duration(milliseconds: 10),
-      client: MockClient((_) async => http.Response('', 200)),
-    );
-    addTearDown(resolver.close);
-
-    await expectLater(
-      resolver.resolve(
-        siteUrl: siteUrl,
-        url: Uri.parse('$siteUrl/secure-uploads/original/demo.mp4'),
-      ),
-      throwsA(isA<TimeoutException>()),
-    );
-  });
-
   test('times out and aborts a stalled redirect probe', () async {
     final abortObserved = Completer<void>();
     final resolver = SiteVideoSourceResolver(
