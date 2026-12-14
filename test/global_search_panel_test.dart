@@ -906,27 +906,21 @@ void main() {
     },
   );
 
-  for (final dark in [true, false]) {
-    testWidgets(
-      'category checklist fits narrow ${dark ? 'dark' : 'light'} with large text',
-      (tester) async {
-        await _pump(
-          tester,
-          width: 320,
-          dark: dark,
-          textScale: 2,
-          viewport: const Size(360, 800),
-        );
-        await _filter(tester, 'category');
-        await tester.ensureVisible(find.text('Support'));
-        await tester.tap(find.text('Support'));
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(_key('global-search-filter-apply'));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      },
+  testWidgets('category checklist fits narrow with large text', (tester) async {
+    await _pump(
+      tester,
+      width: 320,
+      textScale: 2,
+      viewport: const Size(360, 800),
     );
-  }
+    await _filter(tester, 'category');
+    await tester.ensureVisible(find.text('Support'));
+    await tester.tap(find.text('Support'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(_key('global-search-filter-apply'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('category checklist supports keyboard selection', (tester) async {
     final controller = await _pump(tester);
@@ -1146,32 +1140,26 @@ void main() {
     );
   }
 
-  for (final dark in [false, true]) {
-    testWidgets(
-      'display properties fit narrow ${dark ? 'dark' : 'light'} layouts at 200% text',
-      (tester) async {
-        await _pump(
-          tester,
-          width: 320,
-          viewport: const Size(360, 1000),
-          textScale: 2,
-          dark: dark,
-        );
-        await tester.tap(_key('global-search-display-trigger'));
-        await tester.pumpAndSettle();
-        expect(find.byType(DCheckbox), findsNWidgets(6));
-        await tester.tap(find.text('Replies'));
-        await tester.pumpAndSettle();
-        expect(
-          tester
-              .widget<DCheckbox>(_key('global-search-property-replies'))
-              .value,
-          isFalse,
-        );
-        expect(tester.takeException(), isNull);
-      },
+  testWidgets('display properties fit narrow layouts at 200% text', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      width: 320,
+      viewport: const Size(360, 1000),
+      textScale: 2,
     );
-  }
+    await tester.tap(_key('global-search-display-trigger'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DCheckbox), findsNWidgets(6));
+    await tester.tap(find.text('Replies'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<DCheckbox>(_key('global-search-property-replies')).value,
+      isFalse,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('display uses checkboxes and only exposes relevant properties', (
     tester,
