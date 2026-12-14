@@ -350,7 +350,7 @@ class ComposerHeader extends StatelessWidget {
       if (!atDestination && target is ExistingTopicComposerTarget)
         DButton.iconOnly(
           key: const ValueKey('composer-return-to-topic'),
-          tooltip: context.l10n.returnTo(target.topicTitle.toString()),
+          tooltip: context.l10n.returnTo(target.topicTitle),
           icon: const DIcon(DIcons.arrowLeft),
           variant: DButtonVariant.quiet,
           onPressed: () => ShellScope.read(context).openTopicPost(

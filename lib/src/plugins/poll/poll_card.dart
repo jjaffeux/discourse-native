@@ -169,7 +169,7 @@ class _PollCardState extends State<PollCard> {
       );
       if (!eligible) {
         return appL10n.onlyMembersOfCanVoteInThisPoll(
-          (_humanList(_poll.groups)).toString(),
+          (_humanList(_poll.groups)),
         );
       }
     }
@@ -291,7 +291,7 @@ class _PollCardState extends State<PollCard> {
                             context.l10n.weightedAverage(
                               (_formatAverage(
                                 calculateNumberPollAverage(_poll),
-                              )).toString(),
+                              )),
                             ),
                             style: Theme.of(context).textTheme.labelLarge,
                           ),
@@ -478,7 +478,7 @@ class _PollMetadata extends StatelessWidget {
           : context.l10n.privateVoterIdentities,
       if (poll.isDynamic) context.l10n.dynamicOptions,
       if (poll.groups.isNotEmpty)
-        context.l10n.restrictedTo((_humanList(poll.groups)).toString()),
+        context.l10n.restrictedTo((_humanList(poll.groups))),
       if (automaticallyClosed) context.l10n.automaticallyClosed,
     ];
 
@@ -542,7 +542,7 @@ class _PollOptionRow extends StatelessWidget {
         ? ''
         : context.l10n.percent(
             votes,
-            ((votes == 1) ? (context.l10n.message1Vote) : '').toString(),
+            ((votes == 1) ? (context.l10n.message1Vote) : ''),
             (percentage).toString(),
             ((!(votes == 1)) ? (votes) : '').toString(),
           );
@@ -586,8 +586,7 @@ class _PollOptionRow extends StatelessWidget {
                           Text(
                             context.l10n.messagePollcard(
                               votes,
-                              ((votes == 1) ? (context.l10n.message1Vote) : '')
-                                  .toString(),
+                              ((votes == 1) ? (context.l10n.message1Vote) : ''),
                               (percentage).toString(),
                               ((!(votes == 1)) ? (votes) : '').toString(),
                             ),
@@ -681,8 +680,7 @@ class _PollOptionRow extends StatelessWidget {
                   Text(
                     context.l10n.messagePollcard(
                       votes,
-                      ((votes == 1) ? (context.l10n.message1Vote) : '')
-                          .toString(),
+                      ((votes == 1) ? (context.l10n.message1Vote) : ''),
                       (percentage).toString(),
                       ((!(votes == 1)) ? (votes) : '').toString(),
                     ),
@@ -739,7 +737,7 @@ class _RankedChoiceBody extends StatelessWidget {
             label: ranks[option.id] == null
                 ? _accessiblePollHtml(option, option.html).label
                 : context.l10n.ranked(
-                    (_accessiblePollHtml(option, option.html).label).toString(),
+                    (_accessiblePollHtml(option, option.html).label),
                     (ranks[option.id]).toString(),
                   ),
             child: ExcludeSemantics(
@@ -848,11 +846,8 @@ class _CloseTime extends StatelessWidget {
     final time = clockTimeLabel(context, local);
     return Text(
       closed
-          ? context.l10n.automaticallyClosedAt(
-              (date).toString(),
-              (time).toString(),
-            )
-          : context.l10n.closesAt((date).toString(), (time).toString()),
+          ? context.l10n.automaticallyClosedAt((date), (time))
+          : context.l10n.closesAt((date), (time)),
       style: Theme.of(context).textTheme.bodyMedium,
     );
   }
@@ -1061,10 +1056,10 @@ String _humanList(Iterable<String> values) {
       .toList(growable: false);
   if (names.length < 2) return names.join();
   if (names.length == 2) {
-    return appL10n.or((names.first).toString(), (names.last).toString());
+    return appL10n.or((names.first), (names.last));
   }
   return appL10n.orPollcard(
-    (names.take(names.length - 1).join(', ')).toString(),
-    (names.last).toString(),
+    (names.take(names.length - 1).join(', ')),
+    (names.last),
   );
 }

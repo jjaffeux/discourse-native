@@ -868,7 +868,7 @@ class _Reading extends StatelessWidget {
                       DText(
                         time.short,
                         semanticsLabel: context.l10n.readTimeAllTime(
-                          (time.long).toString(),
+                          (time.long),
                         ),
                         style: const TextStyle(
                           fontSize: DiscourseTypography.xxxl,
@@ -880,11 +880,9 @@ class _Reading extends StatelessWidget {
                       const SizedBox(height: DSpacing.xs),
                       if (summary.showRecentTimeRead)
                         _Caption(
-                          context.l10n.inTheLast60Days(
-                            (recent.short).toString(),
-                          ),
+                          context.l10n.inTheLast60Days((recent.short)),
                           semantics: context.l10n.recentReadTimeInTheLast60Days(
-                            (recent.long).toString(),
+                            (recent.long),
                           ),
                         )
                       else
@@ -1258,7 +1256,7 @@ class _SummaryTopicRow extends StatelessWidget {
     ).categoryFor(topic.categoryId, siteUrl: siteUrl);
     final tokens = DTokens.of(context);
     final label = [
-      context.l10n.openUsersummary((topic.title).toString()),
+      context.l10n.openUsersummary((topic.title)),
       ?date,
       if (likes > 0) countLabel(likes, CountNoun.like),
     ].join(', ');
@@ -1737,21 +1735,13 @@ class _CategoryRows extends StatelessWidget {
                       semanticLabel: context.l10n.searchByIn(
                         (topics).toString(),
                         ((topics)
-                                ? (countLabel(
-                                    category.topicCount,
-                                    CountNoun.topic,
-                                  ))
-                                : '')
-                            .toString(),
-                        (username).toString(),
-                        (category.name).toString(),
+                            ? (countLabel(category.topicCount, CountNoun.topic))
+                            : ''),
+                        (username),
+                        (category.name),
                         ((!(topics))
-                                ? (countLabel(
-                                    category.postCount,
-                                    CountNoun.reply,
-                                  ))
-                                : '')
-                            .toString(),
+                            ? (countLabel(category.postCount, CountNoun.reply))
+                            : ''),
                       ),
                       onPressed: () =>
                           _search(context, category, topics: topics),
@@ -1786,10 +1776,7 @@ class _BadgeRows extends StatelessWidget {
           for (final badge in badges)
             Semantics(
               container: true,
-              label: context.l10n.earnedUsersummary(
-                badge.count,
-                (badge.name).toString(),
-              ),
+              label: context.l10n.earnedUsersummary(badge.count, (badge.name)),
               child: DTooltip(
                 message: badge.description ?? badge.name,
                 focusable: true,

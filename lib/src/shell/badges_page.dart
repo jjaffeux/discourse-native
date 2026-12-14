@@ -376,9 +376,8 @@ class _BadgeDirectoryState extends State<_BadgeDirectory> {
               context.l10n.messageBadgespage(
                 catalog.total,
                 (catalog.hasPersonalState).toString(),
-                (_number(catalog.total)).toString(),
-                ((catalog.hasPersonalState) ? (_number(catalog.earned)) : '')
-                    .toString(),
+                (_number(catalog.total)),
+                ((catalog.hasPersonalState) ? (_number(catalog.earned)) : ''),
               ),
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.shell.marker,
@@ -778,4 +777,4 @@ Color _tierColor(BuildContext context, BadgeTier tier) =>
     };
 
 String _number(int value) => NumberFormat.decimalPattern().format(value);
-String _awarded(int count) => appL10n.awarded((_number(count)).toString());
+String _awarded(int count) => appL10n.awarded((_number(count)));

@@ -69,10 +69,7 @@ String _joinFailureMessage(Object error, VoiceRoom room) {
         appL10n.weCouldnTAccessYourMicrophoneCheckThatItIsConnected,
     };
   }
-  return failureText(
-    error,
-    fallback: appL10n.couldnTJoin((room.name).toString()),
-  );
+  return failureText(error, fallback: appL10n.couldnTJoin((room.name)));
 }
 
 /// Message bus positions only move forward: a cursor served or delivered

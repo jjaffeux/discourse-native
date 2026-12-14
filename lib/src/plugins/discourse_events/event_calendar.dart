@@ -1613,9 +1613,8 @@ final class _EventCalendarState extends State<EventCalendar> {
                   TextSpan(
                     text: context.l10n.messageEventcalendarValue(
                       (timeline).toString(),
-                      ((timeline) ? (_timeLabel(event)) : '').toString(),
-                      ((!(timeline)) ? (_time(event.localStart)) : '')
-                          .toString(),
+                      ((timeline) ? (_timeLabel(event)) : ''),
+                      ((!(timeline)) ? (_time(event.localStart)) : ''),
                     ),
                     style: TextStyle(
                       fontWeight: FontWeight.normal,

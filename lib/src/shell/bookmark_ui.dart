@@ -1405,9 +1405,7 @@ Widget? _bookmarkContext(
   final lines = <String>[
     if (bookmark.name case final name? when name.isNotEmpty) name,
     if (bookmark.reminderAt case final reminder?)
-      context.l10n.reminder(
-        (_formatReminder(context, reminder, zoneName)).toString(),
-      ),
+      context.l10n.reminder((_formatReminder(context, reminder, zoneName))),
   ];
   if (lines.isEmpty) return null;
   return Text(lines.join('\n'), maxLines: 3, overflow: TextOverflow.ellipsis);
@@ -1473,8 +1471,8 @@ String _formatReminder(
   final wall = tzDate(instant, environment.location(zoneName)!);
   final localizations = MaterialLocalizations.of(context);
   return appL10n.at(
-    (localizations.formatMediumDate(wall)).toString(),
-    (clockTimeLabel(context, wall)).toString(),
+    (localizations.formatMediumDate(wall)),
+    (clockTimeLabel(context, wall)),
   );
 }
 

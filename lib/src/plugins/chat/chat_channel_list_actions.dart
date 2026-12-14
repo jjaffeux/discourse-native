@@ -52,11 +52,11 @@ class ChatChannelListActions extends StatelessWidget {
               key: ValueKey('chat-filter-toggle-${section.name}'),
               icon: DIcon(bypassed ? DIcons.filter : DIcons.farEye),
               tooltip: bypassed
-                  ? context.l10n.reapplyFilter((_label).toString())
-                  : context.l10n.showAll((_label).toString()),
+                  ? context.l10n.reapplyFilter((_label))
+                  : context.l10n.showAll((_label)),
               semanticLabel: bypassed
-                  ? context.l10n.reapplyFilter((_label).toString())
-                  : context.l10n.showAll((_label).toString()),
+                  ? context.l10n.reapplyFilter((_label))
+                  : context.l10n.showAll((_label)),
               variant: DButtonVariant.ghost,
               size: DButtonSize.small,
               onPressed: savingFilter
@@ -66,7 +66,7 @@ class ChatChannelListActions extends StatelessWidget {
           DDropdownMenu(
             content: DDropdownMenuContent(
               semanticLabel: context.l10n.optionsChatchannellistactions(
-                (_label).toString(),
+                (_label),
               ),
               children: [
                 if (controller.errorFor(siteUrl, section) case final error?)
@@ -122,11 +122,9 @@ class ChatChannelListActions extends StatelessWidget {
             child: DDropdownMenuTrigger(
               builder: (context, state) => DButton.iconOnly(
                 key: ValueKey('chat-list-options-${section.name}'),
-                tooltip: context.l10n.optionsChatchannellistactions(
-                  (_label).toString(),
-                ),
+                tooltip: context.l10n.optionsChatchannellistactions((_label)),
                 semanticLabel: context.l10n.optionsChatchannellistactions(
-                  (_label).toString(),
+                  (_label),
                 ),
                 icon: const DIcon(DIcons.ellipsis),
                 variant: DButtonVariant.ghost,

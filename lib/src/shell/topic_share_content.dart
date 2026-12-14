@@ -63,8 +63,5 @@ String topicContinuationMarkdown({required String title, required String url}) {
       .replaceAll(r'\', r'\\')
       .replaceAll('[', r'\[')
       .replaceAll(']', r'\]');
-  return appL10n.continueTheDiscussionFrom(
-    (escaped).toString(),
-    (url).toString(),
-  );
+  return appL10n.continueTheDiscussionFrom((escaped), (url));
 }

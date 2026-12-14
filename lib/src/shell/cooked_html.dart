@@ -312,9 +312,7 @@ class CookedHtml extends StatelessWidget {
     // border has no explicit colour, so it inherits the foreground text colour
     // and becomes much more prominent, especially in dark themes.
     if (element.localName == 'hr') {
-      styles['border-top'] = appL10n.message1pxSolid(
-        (horizontalRuleColor).toString(),
-      );
+      styles['border-top'] = appL10n.message1pxSolid((horizontalRuleColor));
     }
 
     // `.chat-cooked > p`: nested paragraphs retain their ordinary cooked

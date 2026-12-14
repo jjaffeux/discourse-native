@@ -53,9 +53,8 @@ class SmallActionDescription {
       'split_topic' => appL10n.splitThisTopic,
       'moved_post' => appL10n.movedThisPost,
       'invited_user' ||
-      'invited_group' => appL10n.invitedSmallaction((subject).toString()),
-      'removed_user' ||
-      'removed_group' => appL10n.removed((subject).toString()),
+      'invited_group' => appL10n.invitedSmallaction((subject)),
+      'removed_user' || 'removed_group' => appL10n.removed((subject)),
       'user_left' => appL10n.removedThemselvesFromThisMessage,
       'autobumped' => appL10n.automaticallyBumpedThisTopic,
       'public_topic' => appL10n.madeThisTopicPublic,

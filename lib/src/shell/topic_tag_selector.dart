@@ -270,7 +270,7 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
       if (newTag != null)
         DComboboxOption(
           value: newTag,
-          label: context.l10n.createNewTag((newTag.name).toString()),
+          label: context.l10n.createNewTag((newTag.name)),
           itemKey: ValueKey('$prefix-create'),
         ),
       for (final tag in visibleResults.where((tag) => !_selected(tag)))
@@ -294,8 +294,7 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
                   (selected.isEmpty
                       ? widget.placeholder
                       : context.l10n.tagsTopictagselector(
-                          (selected.map((tag) => tag.name).join(', '))
-                              .toString(),
+                          (selected.map((tag) => tag.name).join(', ')),
                         )),
               onPressed: widget.onChanged == null ? null : trigger.toggle,
               focusNode: trigger.focusNode,

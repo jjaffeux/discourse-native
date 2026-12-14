@@ -47,7 +47,7 @@ ComposerComponent<LocalDateComposerBlock> buildLocalDateComposerComponent({
           component.value,
           formatter: formatter,
           accountTimezone: accountTimezone(),
-        )).toString(),
+        )),
       ),
   onEdit: onEdit,
   onRemove: onRemove,

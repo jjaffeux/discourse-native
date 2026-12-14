@@ -318,8 +318,8 @@ class _YoutubePoster extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final playLabel = context.l10n.playVideo((data.title).toString());
-    final openLabel = context.l10n.openOnYouTube((data.title).toString());
+    final playLabel = context.l10n.playVideo((data.title));
+    final openLabel = context.l10n.openOnYouTube((data.title));
     void openOnYoutube() =>
         unawaited(openExternalLink(data.watchUri.toString()));
 
@@ -689,7 +689,7 @@ class _YoutubePlayerSurfaceState extends State<YoutubePlayerSurface>
         scheduleMediaGeometry();
         return Semantics(
           key: _surfaceKey,
-          label: context.l10n.youTubePlayer((widget.data.title).toString()),
+          label: context.l10n.youTubePlayer((widget.data.title)),
           child: WebViewWidget(
             controller: controller,
             gestureRecognizers: youtubePlayerGestureRecognizers,

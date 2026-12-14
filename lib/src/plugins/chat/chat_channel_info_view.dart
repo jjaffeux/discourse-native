@@ -535,7 +535,7 @@ class _ChannelSettings extends StatelessWidget {
                                   value: Text(
                                     context.l10n
                                         .removeFromYourSidebarAndStopFollowingItsConversations(
-                                          (channel.title).toString(),
+                                          (channel.title),
                                         ),
                                     style: Theme.of(context)
                                         .textTheme

@@ -1183,10 +1183,7 @@ class _DSelectBodyState<T> extends State<_DSelectBody<T>> {
       return Text(
         items.length == 1
             ? first
-            : appL10n.moreDselect(
-                (first).toString(),
-                (items.length - 1).toString(),
-              ),
+            : appL10n.moreDselect((first), (items.length - 1).toString()),
       );
     }
     final item = items.firstOrNull;

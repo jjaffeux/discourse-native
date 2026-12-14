@@ -153,10 +153,10 @@ final class ComposerUploadException implements Exception {
     int? statusCode,
   }) : this(
          maxBytes == null
-             ? appL10n.isTooLargeToUpload((filename).toString())
+             ? appL10n.isTooLargeToUpload((filename))
              : appL10n.isTooLargeMaximumSizeIs(
-                 (filename).toString(),
-                 (_humanFileSize(maxBytes)).toString(),
+                 (filename),
+                 (_humanFileSize(maxBytes)),
                ),
          statusCode: statusCode,
          retryable: false,
@@ -172,15 +172,13 @@ final class ComposerUploadException implements Exception {
     final wait = retryAfter;
     if (wait == null) return appL10n.tooManyUploadsPleaseWaitAndRetry;
     return appL10n.tooManyUploadsTryAgainIn(
-      (countLabel(waitSeconds(wait), CountNoun.second)).toString(),
+      (countLabel(waitSeconds(wait), CountNoun.second)),
     );
   }
 
   @override
-  String toString() => appL10n.composerUploadException(
-    (statusCode).toString(),
-    (message).toString(),
-  );
+  String toString() =>
+      appL10n.composerUploadException((statusCode).toString(), (message));
 }
 
 /// The web client's `I18n.toHumanSize`, so a limit reads as it does there.

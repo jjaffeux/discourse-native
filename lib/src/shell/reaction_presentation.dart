@@ -135,12 +135,10 @@ class _ReactionPillState extends State<ReactionPill> {
   @override
   Widget build(BuildContext context) {
     final label = widget.count == 1
-        ? context.l10n.message1ReactionReactionpresentation(
-            widget.reaction.toString(),
-          )
+        ? context.l10n.message1ReactionReactionpresentation(widget.reaction)
         : context.l10n.reactionsReactionpresentationValue(
             widget.count.toString(),
-            widget.reaction.toString(),
+            widget.reaction,
           );
     return DHoverCard(
       controller: _panel,

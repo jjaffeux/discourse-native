@@ -549,7 +549,7 @@ class _RingingTile extends StatelessWidget {
     final user = entry.user;
     final name = policy.person(username: user.username, name: user.name);
     return Semantics(
-      label: context.l10n.calling(name.toString()),
+      label: context.l10n.calling(name),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerLow,
@@ -582,7 +582,7 @@ class _RingingTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  context.l10n.callingVoiceroomview(name.toString()),
+                  context.l10n.callingVoiceroomview(name),
                   style: theme.textTheme.bodyMedium,
                 ),
               ],
@@ -658,7 +658,7 @@ class _EmptyRoomState extends State<_EmptyRoom> {
                 variant: DEmptyMediaVariant.icon,
                 child: DIcon(DIcons.microphoneLines),
               ),
-              DEmptyTitle(context.l10n.nobodyIsInYet((room.name).toString())),
+              DEmptyTitle(context.l10n.nobodyIsInYet((room.name))),
               // Preserve cooked markup ownership, including links and embedded content.
               if (room.cookedDescription case final cooked?)
                 DEmptyDescription.child(child: CookedHtml(html: cooked))
@@ -1581,8 +1581,7 @@ class _VoiceInviteDialogState extends State<_VoiceInviteDialog> {
           DToast.show(
             context,
             appL10n.canTBeInvitedBecauseTheyDonTHaveAccessTo(
-              (result.skippedUsernames.map((name) => '@$name').join(', '))
-                  .toString(),
+              (result.skippedUsernames.map((name) => '@$name').join(', ')),
             ),
             type: DToastType.warning,
           );
@@ -2041,11 +2040,11 @@ class _DevicePicker extends StatelessWidget {
         DSelectOption(
           value: device.deviceId,
           label: device.label.isEmpty
-              ? context.l10n.messageDefaultVoiceroomview((label).toString())
+              ? context.l10n.messageDefaultVoiceroomview((label))
               : device.label,
           child: Text(
             device.label.isEmpty
-                ? context.l10n.messageDefaultVoiceroomview((label).toString())
+                ? context.l10n.messageDefaultVoiceroomview((label))
                 : device.label,
           ),
         ),

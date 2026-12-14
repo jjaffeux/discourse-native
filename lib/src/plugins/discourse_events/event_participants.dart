@@ -159,9 +159,8 @@ class _ParticipantsState extends State<_Participants> {
               semanticLabel: context.l10n.participantsEventparticipants(
                 (_session.type == null).toString(),
                 ((!(_session.type == null))
-                        ? (eventResponseLabel(_session.type))
-                        : '')
-                    .toString(),
+                    ? (eventResponseLabel(_session.type))
+                    : ''),
               ),
               child: SizedBox(
                 height: math.min(336, MediaQuery.sizeOf(context).height * .5),

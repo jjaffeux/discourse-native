@@ -295,7 +295,7 @@ class ComposerImageGalleryControl extends StatelessWidget {
 
     return MergeSemantics(
       child: Semantics(
-        hint: context.l10n.addOrRemoveImages((count).toString()),
+        hint: context.l10n.addOrRemoveImages((count)),
         child: DButton.iconOnly(
           onPressed: onEdit,
           tooltip: context.l10n.galleryOptions,

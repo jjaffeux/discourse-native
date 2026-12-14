@@ -640,8 +640,8 @@ class TopicCloseButton extends StatelessWidget {
       tooltip: controller.mobileNavigationEnabled
           ? context.l10n.back
           : backToList
-          ? context.l10n.backToList((content).toString())
-          : context.l10n.collapseTopicinboxheader((content).toString()),
+          ? context.l10n.backToList((content))
+          : context.l10n.collapseTopicinboxheader((content)),
       variant: DButtonVariant.inline,
       density: DButtonDensity.backLink,
       onPressed: () {
@@ -809,7 +809,7 @@ class _TopicActivityStats extends StatelessWidget {
           when: activity,
           builder: (context, age) => Text(switch (age) {
             'now' => context.l10n.lastActivityJustNow,
-            _ => context.l10n.lastActivityAgo((age).toString()),
+            _ => context.l10n.lastActivityAgo((age)),
           }, style: style),
         ),
     ];
@@ -1270,7 +1270,7 @@ class _CategoryChip extends StatelessWidget {
                 key: ValueKey('topic-header-browse-category-${category!.id}'),
                 icon: const DIcon(DIcons.upRightFromSquare),
                 tooltip: context.l10n.browseTopicinboxheaderValue(
-                  (category!.name).toString(),
+                  (category!.name),
                 ),
                 isLink: true,
                 onPressed: navigate,

@@ -57,7 +57,7 @@ class Reaction {
 
   @override
   String toString() => appL10n.reactionCountCanUndo(
-    (id).toString(),
+    (id),
     (count).toString(),
     (canUndo).toString(),
   );

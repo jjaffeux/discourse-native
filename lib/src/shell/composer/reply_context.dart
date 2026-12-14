@@ -72,7 +72,7 @@ class _ComposerReplyContextState extends State<ComposerReplyContext> {
             ?.avatarUrl;
     final replyLabel = username == null
         ? context.l10n.replyingToThisTopic
-        : context.l10n.replyingToComposerreplycontext((username).toString());
+        : context.l10n.replyingToComposerreplycontext((username));
     final postNumber = target.replyToPostNumber;
     final destination =
         '$replyLabel${postNumber == null ? '' : ' · #$postNumber'}';

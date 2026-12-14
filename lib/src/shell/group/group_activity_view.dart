@@ -177,7 +177,7 @@ class _ActivityRows extends StatelessWidget {
         error == null) {
       return _GroupState(
         icon: DIcons.comment,
-        title: context.l10n.noYet((kind).toString()),
+        title: context.l10n.noYet((kind)),
       );
     }
     final content = ContentReadingLane(

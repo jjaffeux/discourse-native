@@ -196,7 +196,7 @@ class _ComposerRecipientsState extends State<ComposerRecipients> {
                 semanticLabel: recipients.isEmpty
                     ? context.l10n.chooseRecipients
                     : context.l10n.recipientsComposerrecipients(
-                        (recipients.join(', ')).toString(),
+                        (recipients.join(', ')),
                       ),
                 onPressed: widget.composer.isEditing ? trigger.toggle : null,
                 focusNode: trigger.focusNode,

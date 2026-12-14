@@ -159,9 +159,9 @@ class _EventSchedule {
       final days = _day(end!).difference(_day(start)).inDays + 1;
       return appL10n.messageEventtopictitle(
         (allDay).toString(),
-        (date.format(start)).toString(),
-        (date.format(end!)).toString(),
-        ((allDay) ? (appL10n.allDay) : '').toString(),
+        (date.format(start)),
+        (date.format(end!)),
+        ((allDay) ? (appL10n.allDay) : ''),
         ((!(allDay)) ? (days) : '').toString(),
       );
     }
@@ -172,9 +172,9 @@ class _EventSchedule {
         : DateFormat.E(locale);
     return appL10n.messageEventtopictitleValue(
       (allDay).toString(),
-      (date.format(start)).toString(),
-      ((allDay) ? (appL10n.allDay) : '').toString(),
-      ((!(allDay)) ? (_time(start)) : '').toString(),
+      (date.format(start)),
+      ((allDay) ? (appL10n.allDay) : ''),
+      ((!(allDay)) ? (_time(start)) : ''),
     );
   }
 

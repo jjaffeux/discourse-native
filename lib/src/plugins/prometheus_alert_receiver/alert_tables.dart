@@ -178,15 +178,13 @@ class _AlertTableState extends State<_AlertTable> {
                                 '${group.heading} (${group.alerts.length})',
                                 semanticsLabel: context.l10n.messageAlerttables(
                                   (collapsed).toString(),
-                                  ((collapsed) ? (context.l10n.expand) : '')
-                                      .toString(),
-                                  (group.status.label).toString(),
-                                  (group.heading).toString(),
+                                  ((collapsed) ? (context.l10n.expand) : ''),
+                                  (group.status.label),
+                                  (group.heading),
                                   (group.alerts.length).toString(),
                                   ((!(collapsed))
-                                          ? (context.l10n.collapse)
-                                          : '')
-                                      .toString(),
+                                      ? (context.l10n.collapse)
+                                      : ''),
                                 ),
                               ),
                             ),
@@ -311,7 +309,7 @@ class _AlertTableState extends State<_AlertTable> {
                   message: appL10n.previouslySilencedOn(
                     (DateFormat.yMMMd().format(
                       alert.lastSuppressedAt!.toLocal(),
-                    )).toString(),
+                    )),
                   ),
                   child: Text(
                     appL10n.previouslySilenced,

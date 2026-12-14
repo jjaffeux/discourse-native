@@ -98,7 +98,7 @@ Future<bool> confirmPublishedPollRemoval(
         context: context,
         title: Text(appL10n.removePublishedPoll),
         description: Text(
-          appL10n.removingItWillRemoveThePollFromThePost((detail).toString()),
+          appL10n.removingItWillRemoveThePollFromThePost((detail)),
         ),
         cancelLabel: Text(appL10n.cancel),
         actionLabel: Text(appL10n.removePoll),
@@ -426,11 +426,11 @@ class _PollComposerSheetState extends State<PollComposerSheet> {
             value: result,
             enabled: result != PollResultMode.unknown,
             label: result == PollResultMode.unknown
-                ? appL10n.preserve((widget.draft.resultsSource).toString())
+                ? appL10n.preserve((widget.draft.resultsSource))
                 : result.label,
             child: Text(
               result == PollResultMode.unknown
-                  ? appL10n.preserve((widget.draft.resultsSource).toString())
+                  ? appL10n.preserve((widget.draft.resultsSource))
                   : result.label,
             ),
           ),

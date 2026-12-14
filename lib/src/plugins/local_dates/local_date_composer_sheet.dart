@@ -372,7 +372,7 @@ class _LocalDateComposerSheetState extends State<LocalDateComposerSheet> {
                         helperText: widget.siteFormats.isEmpty
                             ? context.l10n.forExampleLLLOrYYYYMMDDAtHHMm
                             : context.l10n.siteFormats(
-                                (widget.siteFormats.join(', ')).toString(),
+                                (widget.siteFormats.join(', ')),
                               ),
                       ),
                       if (widget.siteFormats.isNotEmpty) ...[
@@ -497,7 +497,7 @@ class _LocalDateComposerSheetState extends State<LocalDateComposerSheet> {
           Widget dateField(double width) => DDatePickerInput(
             controller: date,
             initialValue: _civilDate(date.text),
-            label: appL10n.dateLocaldatecomposersheet((label).toString()),
+            label: appL10n.dateLocaldatecomposersheet((label)),
             width: width,
             startMonth: DCalendarDate(1900, 1, 1),
             endMonth: DCalendarDate(2200, 12, 31),
@@ -545,9 +545,7 @@ class _LocalDateComposerSheetState extends State<LocalDateComposerSheet> {
       const SizedBox(height: 8),
       DCheckbox(
         contentPadding: EdgeInsets.zero,
-        title: DLabel(
-          child: Text(appL10n.includeTime((label.toLowerCase()).toString())),
-        ),
+        title: DLabel(child: Text(appL10n.includeTime((label.toLowerCase())))),
         value: hasTime,
         onChanged: (value) {
           _timeValidity.remove(time);

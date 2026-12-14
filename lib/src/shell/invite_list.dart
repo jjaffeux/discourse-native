@@ -414,15 +414,13 @@ class _InviteRow extends StatelessWidget {
             Text(
               context.l10n.messageInvitelist(
                 (redeemed).toString(),
-                ((redeemed) ? (context.l10n.joined) : '').toString(),
+                ((redeemed) ? (context.l10n.joined) : ''),
                 (MaterialLocalizations.of(
                   context,
-                ).formatMediumDate(date.toLocal())).toString(),
+                ).formatMediumDate(date.toLocal())),
                 ((!(redeemed)) ? (expired) : '').toString(),
-                (((!(redeemed)) && (expired)) ? (context.l10n.expired) : '')
-                    .toString(),
-                (((!(redeemed)) && (!(expired))) ? (context.l10n.expires) : '')
-                    .toString(),
+                (((!(redeemed)) && (expired)) ? (context.l10n.expired) : ''),
+                (((!(redeemed)) && (!(expired))) ? (context.l10n.expires) : ''),
               ),
               style: theme.textTheme.bodySmall,
             ),

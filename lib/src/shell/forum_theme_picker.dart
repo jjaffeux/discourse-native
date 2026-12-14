@@ -75,9 +75,7 @@ class _ForumThemePickerState extends State<ForumThemePicker> {
                   theme.id == preferences.customId,
               onPressed: () => widget.onTheme(theme.id),
               onEdit: () => widget.onEdit(theme),
-              editLabel: context.l10n.editForumthemepicker(
-                (theme.name).toString(),
-              ),
+              editLabel: context.l10n.editForumthemepicker((theme.name)),
             ),
           _row(
             widget.forum,
@@ -85,9 +83,7 @@ class _ForumThemePickerState extends State<ForumThemePicker> {
             chosen: preferences.themeFor(widget.brightness) == null,
             onPressed: widget.onForum,
             onEdit: () => widget.onNewTheme(base: widget.forum.id),
-            editLabel: context.l10n.createThemeBasedOn(
-              (widget.forum.name).toString(),
-            ),
+            editLabel: context.l10n.createThemeBasedOn((widget.forum.name)),
           ),
           for (final option in forumThemePresets)
             _row(
@@ -98,7 +94,7 @@ class _ForumThemePickerState extends State<ForumThemePicker> {
               onPressed: () => widget.onPreset(widget.brightness, option.id),
               onEdit: () => widget.onNewTheme(base: option.id),
               editLabel: context.l10n.createThemeBasedOnForumthemepicker(
-                (option.name).toString(),
+                (option.name),
               ),
             ),
         ]),

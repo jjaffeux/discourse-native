@@ -114,9 +114,7 @@ class _DraftListViewState extends State<DraftListView> {
       context: context,
       title: Text(appL10n.removeDraft),
       description: Text(
-        appL10n.willBePermanentlyRemovedFromThisAccount(
-          (draft.displayTitle).toString(),
-        ),
+        appL10n.willBePermanentlyRemovedFromThisAccount((draft.displayTitle)),
       ),
       cancelLabel: Text(appL10n.cancel),
       actionLabel: Text(appL10n.removeLocaldatecomposersheet),

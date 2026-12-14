@@ -42,14 +42,14 @@ class _UpdatePanel extends StatelessWidget {
               updates.runningVersion.isEmpty
                   ? context.l10n.discourseNative
                   : context.l10n.discourseNativeUpdatesheet(
-                      (updates.runningVersion).toString(),
+                      (updates.runningVersion),
                     ),
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 4),
             Text(
               context.l10n.followingTheChannel(
-                (updates.channel.label.toLowerCase()).toString(),
+                (updates.channel.label.toLowerCase()),
               ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -155,10 +155,8 @@ class _Status extends StatelessWidget {
             // what is running, which is what moving canary -> stable means.
             label: Text(
               release.isDowngrade
-                  ? context.l10n.switchTo((release.version).toString())
-                  : context.l10n.downloadUpdatesheet(
-                      (release.version).toString(),
-                    ),
+                  ? context.l10n.switchTo((release.version))
+                  : context.l10n.downloadUpdatesheet((release.version)),
             ),
             onPressed: updates.download,
             variant: DButtonVariant.primary,
@@ -249,7 +247,7 @@ class _Status extends StatelessWidget {
               builder: (context, ago) => Text(
                 ago == context.l10n.relativeNow
                     ? context.l10n.checkedJustNow
-                    : context.l10n.lastCheckedAgo((ago).toString()),
+                    : context.l10n.lastCheckedAgo((ago)),
                 style: muted,
               ),
             ),
@@ -330,13 +328,13 @@ class _UpdateError extends StatelessWidget {
 }
 
 String _releaseMessage(UpdateRelease release) => release.isDowngrade
-    ? appL10n.versionIsOnThisChannel((release.version).toString())
-    : appL10n.versionIsAvailable((release.version).toString());
+    ? appL10n.versionIsOnThisChannel((release.version))
+    : appL10n.versionIsAvailable((release.version));
 
 String _humanSize(int bytes) {
   const mb = 1024 * 1024;
   if (bytes >= mb) {
-    return appL10n.mB(((bytes / mb).toStringAsFixed(1)).toString());
+    return appL10n.mB(((bytes / mb).toStringAsFixed(1)));
   }
   return appL10n.kB(((bytes / 1024).round()).toString());
 }

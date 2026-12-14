@@ -369,9 +369,7 @@ class _ChatChannelBodyState extends State<_ChatChannelBody> {
         : composer;
     return ChatUploadDropRegion(
       controller: _uploadDropController,
-      title: appL10n.dropFilesToUploadTo(
-        (channel?.title ?? appL10n.chat).toString(),
-      ),
+      title: appL10n.dropFilesToUploadTo((channel?.title ?? appL10n.chat)),
       child: LayoutBuilder(
         builder: (context, constraints) => DPageSurface.scrollable(
           framed: false,

@@ -289,7 +289,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
     final contentKey = ValueKey('$prefix-popover');
     final sheetTitle = parent == null
         ? context.l10n.categories
-        : context.l10n.subcategoriesOf((parent.name).toString());
+        : context.l10n.subcategoriesOf((parent.name));
     final children = <Widget>[
       if (widget.inline && _query.isEmpty && _browsingParent != null)
         TopicCategoryLevelHeader(
@@ -432,7 +432,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
         DComboboxStatus(
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Text(_error ?? context.l10n.noMatching((noun).toString())),
+            child: Text(_error ?? context.l10n.noMatching((noun))),
           ),
         ),
     ];
@@ -451,7 +451,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
             value: 0,
             label:
                 widget.clearSelectionLabel ??
-                context.l10n.allTopiccategoryselector((noun).toString()),
+                context.l10n.allTopiccategoryselector((noun)),
             itemKey: ValueKey(('$prefix-option', 0)),
           ),
         for (final category in matches)
@@ -514,22 +514,18 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
                                     : context.l10n.chooseCategory
                               : widget.includeAll
                               ? context.l10n.filterBySubcategoryOf(
-                                  (parent.name).toString(),
+                                  (parent.name),
                                 )
-                              : context.l10n.chooseSubcategoryOf(
-                                  (parent.name).toString(),
-                                )
+                              : context.l10n.chooseSubcategoryOf((parent.name))
                         : context.l10n.messageTopiccategoryselector(
                             (parent == null).toString(),
-                            ((parent == null) ? (context.l10n.category) : '')
-                                .toString(),
-                            (label).toString(),
+                            ((parent == null) ? (context.l10n.category) : ''),
+                            (label),
                             ((!(parent == null))
-                                    ? (context
-                                          .l10n
-                                          .subcategoryTopiccategoryselector)
-                                    : '')
-                                .toString(),
+                                ? (context
+                                      .l10n
+                                      .subcategoryTopiccategoryselector)
+                                : ''),
                           ),
                     onPressed: widget.onSelected == null
                         ? null

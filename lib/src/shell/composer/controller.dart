@@ -882,7 +882,7 @@ class ComposerController extends ChangeNotifier
   String? get taxonomyValidationMessage =>
       _tags.length < _minimumRequiredTags && (appliesTagMinimum?.call() ?? true)
       ? appL10n.chooseAtLeastForThisCategory(
-          (countLabel(_minimumRequiredTags, CountNoun.tag)).toString(),
+          (countLabel(_minimumRequiredTags, CountNoun.tag)),
         )
       : null;
 
@@ -1134,7 +1134,7 @@ class ComposerController extends ChangeNotifier
     _clearTagRemovalNotice();
     _tagRemovalNotice = categoryName == null || categoryName.isEmpty
         ? appL10n.theyArenTAvailableInThisCategory
-        : appL10n.theyArenTAvailableIn((categoryName).toString());
+        : appL10n.theyArenTAvailableIn((categoryName));
     _tagRemovalNoticeTimer = Timer(
       const Duration(seconds: 7),
       dismissTagRemovalNotice,

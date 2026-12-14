@@ -1113,9 +1113,7 @@ class _StatusAnnouncement extends StatelessWidget {
         _StatusKind.progress,
       ),
       PreferencesState(savedSection: final section?) => (
-        context.l10n.preferencesSaved(
-          (_sectionTitle(section, pluginSections)).toString(),
-        ),
+        context.l10n.preferencesSaved((_sectionTitle(section, pluginSections))),
         _StatusKind.success,
       ),
       PreferencesState(loading: true) => (
@@ -1192,7 +1190,7 @@ class _LoadingPreferences extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
       child: DSkeletonRegion(
         color: skeletonFill(context),
-        semanticsLabel: context.l10n.loadingPreferencesFrom((host).toString()),
+        semanticsLabel: context.l10n.loadingPreferencesFrom((host)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

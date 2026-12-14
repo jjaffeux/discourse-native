@@ -36,7 +36,7 @@ ResolvedNotification? _decodeVoiceInvitation(
       actor: actor,
       phrase: isCall
           ? appL10n.isCallingYou
-          : appL10n.invitedYouToJoin((roomName).toString()),
+          : appL10n.invitedYouToJoin((roomName)),
     ),
     path: _voiceInvitationPath(data),
   );

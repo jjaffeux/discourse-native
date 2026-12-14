@@ -802,7 +802,7 @@ class _ChatComposerState extends State<ChatComposer> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.l10n.replyingTo((reply.username).toString()),
+                  context.l10n.replyingTo((reply.username)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium,
@@ -907,8 +907,8 @@ class _ChatComposerState extends State<ChatComposer> {
     final hint = channel == null
         ? context.l10n.messageChat
         : channel.isDirectMessage
-        ? context.l10n.message((channel.title).toString())
-        : context.l10n.messageChatcomposer((channel.title).toString());
+        ? context.l10n.message((channel.title))
+        : context.l10n.messageChatcomposer((channel.title));
     final mobile = context.isTouch;
     final tokens = DTokens.of(context);
     final colors = flat
@@ -1482,10 +1482,8 @@ class _ChatJoinChannelPromptState extends State<_ChatJoinChannelPrompt> {
               maxLines: 2,
               child: Text(
                 canJoin
-                    ? context.l10n.joinToStartChatting(
-                        (channel.title).toString(),
-                      )
-                    : context.l10n.youCanTJoin((channel.title).toString()),
+                    ? context.l10n.joinToStartChatting((channel.title))
+                    : context.l10n.youCanTJoin((channel.title)),
               ),
             ),
             DItemDescription(

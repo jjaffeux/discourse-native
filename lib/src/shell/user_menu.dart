@@ -936,7 +936,7 @@ class _UserPresenceMenuState extends State<UserPresenceMenu> {
                   size: DControlSize.filter,
                   tooltip: context.l10n.statusAndNotifications,
                   semanticLabel: context.l10n.statusAndNotificationsUsermenu(
-                    (label).toString(),
+                    (label),
                   ),
                   focusNode: state.focusNode,
                   hasPopup: true,
@@ -989,10 +989,8 @@ class _DoNotDisturbTile extends StatelessWidget {
             ? state.isEternal
                   ? context.l10n.onNoExpiration
                   : context.l10n.onUntil(
-                      (localizations.formatMediumDate(
-                        until!.toLocal(),
-                      )).toString(),
-                      (clockTimeLabel(context, until.toLocal())).toString(),
+                      (localizations.formatMediumDate(until!.toLocal())),
+                      (clockTimeLabel(context, until.toLocal())),
                     )
             : context.l10n.off;
         final toastController = DToast.maybeOf(context);

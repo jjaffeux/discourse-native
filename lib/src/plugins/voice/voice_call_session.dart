@@ -632,9 +632,7 @@ final class _VoiceCallSession {
 
     controller._setSiteError(
       call.siteUrl,
-      appL10n.youWereDisconnectedFromDueToInactivity(
-        (call.room.name).toString(),
-      ),
+      appL10n.youWereDisconnectedFromDueToInactivity((call.room.name)),
     );
     controller._observe(() => close(notifyServer: true));
   }

@@ -89,7 +89,7 @@ class EmbeddedOneboxData {
           ? title
           : isScript
           ? appL10n.asciinemaRecording
-          : appL10n.embed((uri.host).toString()),
+          : appL10n.embed((uri.host)),
       width: _dimension(element, 'width'),
       height: (_dimension(element, 'height') ?? 400).clamp(120, 2000),
     );

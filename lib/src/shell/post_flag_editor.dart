@@ -261,21 +261,19 @@ class _PostFlagEditorState extends State<PostFlagEditor> {
   }
 
   String get _messageLabel => switch (_selected?.nameKey) {
-    'notify_user' => appL10n.messageTo((_username).toString()),
+    'notify_user' => appL10n.messageTo((_username)),
     'illegal' => appL10n.describeTheIllegalContent,
     _ => appL10n.messageToTheModerators,
   };
 
   String get _messageHint => switch (_selected?.nameKey) {
     'notify_user' => appL10n.explainConstructivelyHowThisCanBeImproved(
-      (widget.targetNoun).toString(),
+      (widget.targetNoun),
     ),
     'illegal' => appL10n.explainPreciselyWhatIsIllegalAboutThis(
-      (widget.targetNoun).toString(),
+      (widget.targetNoun),
     ),
-    _ => appL10n.explainWhyThisNeedsModeratorAttention(
-      (widget.targetNoun).toString(),
-    ),
+    _ => appL10n.explainWhyThisNeedsModeratorAttention((widget.targetNoun)),
   };
 
   String get _messageCounter {

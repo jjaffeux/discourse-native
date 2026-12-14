@@ -454,7 +454,7 @@ class _ChatNewDirectMessageDialogState
                 size: DButtonSize.small,
                 variant: DButtonVariant.outline,
                 semanticLabel: appL10n.removeChatnewdirectmessage(
-                  (_memberLabel(member)).toString(),
+                  (_memberLabel(member)),
                 ),
                 onPressed: _editing.opening || !_sessionIsCurrent
                     ? null

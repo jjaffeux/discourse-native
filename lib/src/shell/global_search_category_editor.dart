@@ -162,13 +162,11 @@ class _GlobalSearchCategoryEditorState
     final count = _loadError != null && _choices.isEmpty
         ? context.l10n.categoriesUnavailable
         : _loading || _loadError != null
-        ? context.l10n.loaded(
-            (countLabel(_choices.length, CountNoun.category)).toString(),
-          )
+        ? context.l10n.loaded((countLabel(_choices.length, CountNoun.category)))
         : _hasMore
         ? _total == null
               ? context.l10n.loaded(
-                  (countLabel(_choices.length, CountNoun.category)).toString(),
+                  (countLabel(_choices.length, CountNoun.category)),
                 )
               : context.l10n.ofCategories(
                   (_choices.length).toString(),
@@ -176,9 +174,7 @@ class _GlobalSearchCategoryEditorState
                 )
         : _query.text.trim().isEmpty
         ? context.l10n.allCategories((_choices.length).toString())
-        : context.l10n.found(
-            (countLabel(_choices.length, CountNoun.category)).toString(),
-          );
+        : context.l10n.found((countLabel(_choices.length, CountNoun.category)));
     return Material(
       type: MaterialType.transparency,
       child: Padding(
@@ -410,7 +406,7 @@ class _GlobalSearchCategoryEditorState
                           variant: DBadgeVariant.secondary,
                           semanticLabel: context.l10n
                               .removeGlobalsearchcategoryeditor(
-                                (_label(value)).toString(),
+                                (_label(value)),
                               ),
                           leading: switch (_known[value]?.category) {
                             final category? => CategoryIcon(

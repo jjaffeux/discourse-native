@@ -467,37 +467,33 @@ ResolvedNotification? _decodeCoreNotification(
     _ => actingName,
   };
   final phrase = switch (type) {
-    1 || 15 => appL10n.mentionedYouInNotificationtypes((title).toString()),
-    2 => appL10n.repliedTo((title).toString()),
-    3 => appL10n.quotedYouIn((title).toString()),
-    4 => appL10n.editedYourPostIn((title).toString()),
-    5 => appL10n.likedYourPostIn((title).toString()),
-    19 => appL10n.liked((_posts(count)).toString()),
-    39 => appL10n.linked((_posts(count)).toString()),
-    11 => appL10n.linkedToYourPostFrom((title).toString()),
-    6 => appL10n.sentYou((title).toString()),
-    7 || 13 => appL10n.invitedYouToNotificationtypes((title).toString()),
+    1 || 15 => appL10n.mentionedYouInNotificationtypes((title)),
+    2 => appL10n.repliedTo((title)),
+    3 => appL10n.quotedYouIn((title)),
+    4 => appL10n.editedYourPostIn((title)),
+    5 => appL10n.likedYourPostIn((title)),
+    19 => appL10n.liked((_posts(count))),
+    39 => appL10n.linked((_posts(count))),
+    11 => appL10n.linkedToYourPostFrom((title)),
+    6 => appL10n.sentYou((title)),
+    7 || 13 => appL10n.invitedYouToNotificationtypes((title)),
     8 => appL10n.acceptedYourInvitation,
-    9 || 36 => appL10n.postedIn((title).toString()),
-    17 => appL10n.created((title).toString()),
-    10 => appL10n.moved((title).toString()),
+    9 || 36 => appL10n.postedIn((title)),
+    17 => appL10n.created((title)),
+    10 => appL10n.moved((title)),
     12 => switch (jsonText(data['badge_name'])) {
-      final badge? => appL10n.youEarnedTheBadge((badge).toString()),
+      final badge? => appL10n.youEarnedTheBadge((badge)),
       null => appL10n.youEarnedABadge,
     },
-    16 => appL10n.inYourInbox(
-      (countLabel(count, CountNoun.message)).toString(),
-      (group).toString(),
-    ),
-    22 => appL10n.youReNowAMemberOf((group).toString()),
+    16 => appL10n.inYourInbox((countLabel(count, CountNoun.message)), (group)),
+    22 => appL10n.youReNowAMemberOf((group)),
     23 => appL10n.messageFor(
-      (countLabel(count, CountNoun.membershipRequest)).toString(),
-      (group).toString(),
+      (countLabel(count, CountNoun.membershipRequest)),
+      (group),
     ),
-    18 || 24 => appL10n.reminderNotificationtypes(
-      (_reminderTitle(notification)).toString(),
-    ),
-    20 => appL10n.yourPostInWasApproved((title).toString()),
+    18 ||
+    24 => appL10n.reminderNotificationtypes((_reminderTitle(notification))),
+    20 => appL10n.yourPostInWasApproved((title)),
     37 => appL10n.newFeaturesAreAvailable,
     38 => appL10n.thereIsNewAdviceOnYourSiteDashboard,
     14 =>
@@ -692,29 +688,23 @@ String _upcomingChangePhrase(
   }
   if (count <= 1) {
     return automaticallyPromoted
-        ? appL10n.hasBeenAutomaticallyEnabled((names.first).toString())
-        : appL10n.isAvailableForPreview((names.first).toString());
+        ? appL10n.hasBeenAutomaticallyEnabled((names.first))
+        : appL10n.isAvailableForPreview((names.first));
   }
   if (count == 2 && names.length > 1) {
     return automaticallyPromoted
-        ? appL10n.andWereAutomaticallyEnabled(
-            (names[0]).toString(),
-            (names[1]).toString(),
-          )
-        : appL10n.andAreAvailableForPreview(
-            (names[0]).toString(),
-            (names[1]).toString(),
-          );
+        ? appL10n.andWereAutomaticallyEnabled((names[0]), (names[1]))
+        : appL10n.andAreAvailableForPreview((names[0]), (names[1]));
   }
 
   final otherCount = count - 1;
   return automaticallyPromoted
       ? appL10n.andMoreChangesWereAutomaticallyEnabled(
-          (names.first).toString(),
+          (names.first),
           (otherCount).toString(),
         )
       : appL10n.andMoreChangesAreAvailableForPreview(
-          (names.first).toString(),
+          (names.first),
           (otherCount).toString(),
         );
 }

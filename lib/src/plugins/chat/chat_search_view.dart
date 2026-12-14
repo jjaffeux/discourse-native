@@ -512,7 +512,7 @@ class _ChatSearchResult extends StatelessWidget {
     final label = [
       '$author:',
       if (preview.isNotEmpty) preview,
-      if (threadTitle != null) context.l10n.inThread((threadTitle).toString()),
+      if (threadTitle != null) context.l10n.inThread((threadTitle)),
     ].join(' ');
     return DItem(
       size: DItemSize.sm,

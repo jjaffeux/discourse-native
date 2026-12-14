@@ -1396,7 +1396,7 @@ class _EmojiCell extends StatelessWidget {
           variant: DItemVariant.picker,
           size: DItemSize.artwork,
           shape: DItemShape.menu,
-          semanticLabel: context.l10n.insertEmojipicker(choice.code.toString()),
+          semanticLabel: context.l10n.insertEmojipicker(choice.code),
           onPressed: () => onPicked(choice.code),
           children: [
             SizedBox.square(

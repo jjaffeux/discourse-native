@@ -935,7 +935,7 @@ class _DDataTableState<T> extends State<DDataTable<T>> {
             end: 0,
             width: DResizableHandle.visualExtent(),
             child: DResizableHandle.standalone(
-              semanticLabel: appL10n.resizeColumn(column.label.toString()),
+              semanticLabel: appL10n.resizeColumn(column.label),
               value: _columnWidth(column),
               min: column.minWidth,
               max: column.maxWidth,
@@ -1059,7 +1059,7 @@ class DDataTableColumnHeader extends StatelessWidget {
     final iconSize = softHeader ? 12.0 : 16.0;
     return DDropdownMenu(
       content: DDropdownMenuContent(
-        semanticLabel: context.l10n.columnOptions((title).toString()),
+        semanticLabel: context.l10n.columnOptions((title)),
         align: DPopoverAlign.start,
         children: [
           if (onSortChanged != null) ...[
@@ -1116,11 +1116,11 @@ class DDataTableColumnHeader extends StatelessWidget {
             focusNode: trigger.focusNode,
             semanticLabel: switch (sortDirection) {
               DDataTableSortDirection.ascending => context.l10n.sortedAscending(
-                (title).toString(),
+                (title),
               ),
               DDataTableSortDirection.descending =>
-                context.l10n.sortedDescending((title).toString()),
-              null => context.l10n.notSorted((title).toString()),
+                context.l10n.sortedDescending((title)),
+              null => context.l10n.notSorted((title)),
             },
             onPressed: trigger.toggle,
           ),

@@ -400,7 +400,7 @@ class _GifResultTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = result.title.trim().isEmpty
         ? context.l10n.chooseGIF
-        : context.l10n.chooseGIFGifpicker((result.title).toString());
+        : context.l10n.chooseGIFGifpicker((result.title));
     return DTooltip(
       message: label,
       excludeFromSemantics: true,
@@ -428,15 +428,13 @@ class _GifCategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DTooltip(
-    message: context.l10n.searchGIFsGifpicker((category.title).toString()),
+    message: context.l10n.searchGIFsGifpicker((category.title)),
     excludeFromSemantics: true,
     child: DItem(
       size: DItemSize.artwork,
       shape: DItemShape.menu,
       clipBehavior: Clip.antiAlias,
-      semanticLabel: context.l10n.searchGIFsGifpicker(
-        (category.title).toString(),
-      ),
+      semanticLabel: context.l10n.searchGIFsGifpicker((category.title)),
       onPressed: onPicked,
       children: [
         ExcludeSemantics(

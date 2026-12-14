@@ -26,9 +26,9 @@ class SiteLookupException implements Exception {
 
   String get message => switch (failure) {
     SiteLookupFailure.notDiscourse =>
-      appL10n.isNotADiscourseForumOrIsRunningAVersionToo((term).toString()),
+      appL10n.isNotADiscourseForumOrIsRunningAVersionToo((term)),
     SiteLookupFailure.unreachable => appL10n.couldnTReachAddinstancesheet(
-      (term).toString(),
+      (term),
     ),
   };
 

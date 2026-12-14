@@ -285,9 +285,7 @@ class _EventCardState extends State<EventCard> {
                             height: 180,
                             fit: BoxFit.cover,
                             coverDecodeSize: Size(constraints.maxWidth, 180),
-                            semanticLabel: context.l10n.cover(
-                              (event.title).toString(),
-                            ),
+                            semanticLabel: context.l10n.cover((event.title)),
                           ),
                         ),
                       ),

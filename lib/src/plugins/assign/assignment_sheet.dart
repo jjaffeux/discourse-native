@@ -67,8 +67,8 @@ Future<void> showAssignmentEditor({
       ? 'topic'
       : 'post';
   final title = existing == null
-      ? appL10n.assign((targetName).toString())
-      : appL10n.editAssignment((targetName).toString());
+      ? appL10n.assign((targetName))
+      : appL10n.editAssignment((targetName));
   // Keep the opening presentation for this route's lifetime so a resize does
   // not remount the form or discard its draft and in-flight operations.
   final drawer = MediaQuery.sizeOf(context).width < 768;
@@ -135,7 +135,7 @@ Future<void> showAssignmentEditor({
   if (drawer) {
     return showDDrawer<void>(
       context: context,
-      barrierLabel: appL10n.dismissAssignment((targetName).toString()),
+      barrierLabel: appL10n.dismissAssignment((targetName)),
       showSwipeHandle: true,
       requestInitialFocus: false,
       canDismiss: canDismiss,
@@ -144,7 +144,7 @@ Future<void> showAssignmentEditor({
   }
   return showDDialog<void>(
     context: context,
-    barrierLabel: appL10n.dismissAssignment((targetName).toString()),
+    barrierLabel: appL10n.dismissAssignment((targetName)),
     canDismiss: canDismiss,
     builder: (_, controller) => editor(controller.close),
   );
@@ -529,7 +529,7 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
           ? context.l10n.saveChanges
           : _selected == null
           ? context.l10n.assignAssignmentsheet
-          : context.l10n.assignTo((_selected!.identifier).toString()),
+          : context.l10n.assignTo((_selected!.identifier)),
       maxLines: null,
     ),
     onPressed: _saving || _selected == null ? null : _save,
@@ -797,7 +797,7 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
                         assignee.labelFor(
                           assignNamePolicy(context, widget.siteUrl),
                         ),
-                        (assignee.identifier).toString(),
+                        (assignee.identifier),
                       ),
                       label: ExcludeSemantics(
                         child: Row(
@@ -843,7 +843,7 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
             !_results.any((item) => _sameAssignee(item, selected)))
           DFieldDescription(
             key: const Key('assignment-selected-summary'),
-            child: Text(appL10n.selected((selected.identifier).toString())),
+            child: Text(appL10n.selected((selected.identifier))),
           ),
       ],
     );
@@ -1001,13 +1001,13 @@ class AssignmentDetailRow extends StatelessWidget {
       else
         '@${assignment.assignee.username}',
       if (_nullableText(assignment.status) case final status?)
-        context.l10n.statusAssignmentsheet((status).toString()),
+        context.l10n.statusAssignmentsheet((status)),
       if (_nullableText(assignment.note) case final note?)
-        context.l10n.note((note).toString()),
+        context.l10n.note((note)),
     ];
     final label = [
       context.l10n.assignedTo(
-        (targetLabel).toString(),
+        (targetLabel),
         assignment.assignee.labelFor(assignNamePolicy(context, siteUrl)),
       ),
       ...subtitle,
@@ -1036,9 +1036,8 @@ class AssignmentDetailRow extends StatelessWidget {
                 child: AssigneeName(
                   siteUrl: siteUrl,
                   assignee: assignment.assignee,
-                  builder: (context, label) => Text(
-                    context.l10n.assignedTo((targetLabel).toString(), label),
-                  ),
+                  builder: (context, label) =>
+                      Text(context.l10n.assignedTo((targetLabel), label)),
                 ),
               ),
             ),
@@ -1066,15 +1065,12 @@ String assignmentSummary(
         )
       : appL10n.userAssignmentsheet((assignment.assignee.username).toString());
   final parts = <String>[
-    appL10n.assignedTo(
-      (targetLabel).toString(),
-      assignment.assignee.labelFor(policy),
-    ),
+    appL10n.assignedTo((targetLabel), assignment.assignee.labelFor(policy)),
     identity,
     if (_nullableText(assignment.status) case final status?)
-      appL10n.statusAssignmentsheetValue((status).toString()),
+      appL10n.statusAssignmentsheetValue((status)),
     if (_nullableText(assignment.note) case final note?)
-      appL10n.noteAssignmentsheet((note).toString()),
+      appL10n.noteAssignmentsheet((note)),
   ];
   return parts.join(', ');
 }

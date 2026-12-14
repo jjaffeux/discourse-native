@@ -459,7 +459,7 @@ double? _nonNegativeDouble(Object? value) {
 
 Color _requiredColor(Map<String, dynamic> json, String name) =>
     _color(json[name]) ??
-    (throw FormatException(appL10n.missingPaletteColor((name).toString())));
+    (throw FormatException(appL10n.missingPaletteColor((name))));
 
 // A persisted Color is 32 bits. Ten decimal digits hold every unsigned value,
 // and one extra code unit permits a sign. Hex colors are shorter even with '#'.

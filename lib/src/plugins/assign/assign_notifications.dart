@@ -93,7 +93,7 @@ String _assignDismissConfirmation(int unreadCount) {
   final notifications = unreadCount == 1 ? 'notification' : 'notifications';
   return appL10n.areYouSureYouHaveUnreadAssign(
     (unreadCount).toString(),
-    (notifications).toString(),
+    (notifications),
   );
 }
 

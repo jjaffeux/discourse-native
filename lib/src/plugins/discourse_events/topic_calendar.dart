@@ -283,10 +283,7 @@ final class _TopicCalendarState extends State<TopicCalendar> {
       final end = event.lastDay == event.firstDay
           ? ''
           : ' – ${date.format(event.lastDay)}';
-      return appL10n.allDayTopiccalendar(
-        (date.format(event.start)).toString(),
-        (end).toString(),
-      );
+      return appL10n.allDayTopiccalendar((date.format(event.start)), (end));
     }
     final endDay = topicCalendarDay(event.end) == event.firstDay
         ? ''
@@ -431,9 +428,8 @@ final class _TopicCalendarState extends State<TopicCalendar> {
                     tooltip: context.l10n.previousTopiccalendar(
                       (_view == _CalendarView.agenda).toString(),
                       ((!(_view == _CalendarView.agenda))
-                              ? (_view.label.toLowerCase())
-                              : '')
-                          .toString(),
+                          ? (_view.label.toLowerCase())
+                          : ''),
                     ),
                     icon: DIcon(rtl ? DIcons.chevronRight : DIcons.chevronLeft),
                   ),
@@ -444,9 +440,8 @@ final class _TopicCalendarState extends State<TopicCalendar> {
                     tooltip: context.l10n.nextTopiccalendar(
                       (_view == _CalendarView.agenda).toString(),
                       ((!(_view == _CalendarView.agenda))
-                              ? (_view.label.toLowerCase())
-                              : '')
-                          .toString(),
+                          ? (_view.label.toLowerCase())
+                          : ''),
                     ),
                     icon: DIcon(rtl ? DIcons.chevronLeft : DIcons.chevronRight),
                   ),

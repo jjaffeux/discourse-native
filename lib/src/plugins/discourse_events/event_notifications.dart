@@ -42,12 +42,12 @@ ResolvedNotification? _reminder(
   final title = eventText(row.data['topic_title']) ?? _title(row);
   final phrase = switch (row.data['message']) {
     'discourse_post_event.notifications.before_event_reminder' =>
-      appL10n.isStartingSoon((title).toString()),
+      appL10n.isStartingSoon((title)),
     'discourse_post_event.notifications.ongoing_event_reminder' =>
-      appL10n.isHappeningNow((title).toString()),
+      appL10n.isHappeningNow((title)),
     'discourse_post_event.notifications.after_event_reminder' =>
-      appL10n.hasEnded((title).toString()),
-    _ => appL10n.reminderFor((title).toString()),
+      appL10n.hasEnded((title)),
+    _ => appL10n.reminderFor((title)),
   };
   // display_username on a reminder may identify the recipient, not an actor.
   return ResolvedNotification(
@@ -79,13 +79,11 @@ ResolvedNotification? _invitation(
       actor: actor,
       phrase: predefined
           ? actor == null
-                ? appL10n.yourAttendanceWasSetFor((_title(row)).toString())
-                : appL10n.setYourAttendanceAndInvitedYouTo(
-                    (_title(row)).toString(),
-                  )
+                ? appL10n.yourAttendanceWasSetFor((_title(row)))
+                : appL10n.setYourAttendanceAndInvitedYouTo((_title(row)))
           : actor == null
-          ? appL10n.invitationTo((_title(row)).toString())
-          : appL10n.invitedYouToEventnotifications((_title(row)).toString()),
+          ? appL10n.invitationTo((_title(row)))
+          : appL10n.invitedYouToEventnotifications((_title(row))),
     ),
     path: notificationTopicPath(row),
   );

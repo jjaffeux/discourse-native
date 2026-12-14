@@ -1446,7 +1446,7 @@ final class TopicFeedController extends FrameSafeNotifier
         final held = session.feed;
         if (held != null) {
           session.feed = held.withError(
-            appL10n.couldnTLoadMoreTopicsFrom((instance.host).toString()),
+            appL10n.couldnTLoadMoreTopicsFrom((instance.host)),
             page: true,
           );
         }
@@ -1858,7 +1858,7 @@ final class TopicFeedController extends FrameSafeNotifier
         final held = session.feed;
         if (held == null) return;
         session.feed = held.withError(
-          appL10n.couldnTLoadMoreTopicsFrom((instance.host).toString()),
+          appL10n.couldnTLoadMoreTopicsFrom((instance.host)),
           page: true,
         );
       });

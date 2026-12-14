@@ -263,7 +263,7 @@ bool _isWhitespaceCodeUnit(int codeUnit) =>
 String _safeAuthFailureDetail(Object error) => switch (error) {
   FormatException(:final message, :final offset) => appL10n.formatException(
     (offset == null).toString(),
-    (message).toString(),
+    (message),
     ((!(offset == null)) ? (offset) : '').toString(),
   ),
   _ => error.runtimeType.toString(),

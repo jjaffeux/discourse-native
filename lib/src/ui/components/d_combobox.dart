@@ -2258,7 +2258,7 @@ class _DComboboxChipState<T> extends State<DComboboxChip<T>> {
                   if (canRemove)
                     _ComboboxIconAction(
                       semanticLabel: context.l10n.remove(
-                        (root.labelFor(widget.value)).toString(),
+                        (root.labelFor(widget.value)),
                       ),
                       icon: const DIcon(DIcons.xmark, size: 16),
                       onPressed: () => root._remove(

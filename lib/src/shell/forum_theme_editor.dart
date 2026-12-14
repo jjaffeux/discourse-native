@@ -306,19 +306,19 @@ class _ColorFieldState extends State<_ColorField> {
       DColorPicker.inline(
         size: DColorPickerSize.compact,
         value: widget.color,
-        semanticLabel: context.l10n.colourPalette((widget.label).toString()),
+        semanticLabel: context.l10n.colourPalette((widget.label)),
         onChanged: _pick,
       ),
       DInput(
         filled: true,
         key: ValueKey('theme-color-${widget.label.toLowerCase()}'),
         controller: _text,
-        semanticLabel: context.l10n.hexColour((widget.label).toString()),
+        semanticLabel: context.l10n.hexColour((widget.label)),
         prefix: DColorPicker(
           size: DColorPickerSize.compact,
           value: widget.color,
           semanticLabel: context.l10n.chooseColour(
-            (widget.label.toLowerCase()).toString(),
+            (widget.label.toLowerCase()),
           ),
           onChanged: _pick,
         ),

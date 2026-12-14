@@ -4932,7 +4932,7 @@ class _PostNoticeBanner extends StatelessWidget {
     final cooked = notice.cooked;
     final label = switch (notice.type) {
       'new_user' => context.l10n.thisIsTheFirstTimeHasPostedLetSWelcomeThem(
-        (post.username).toString(),
+        (post.username),
       ),
       'returning_user' =>
         notice.lastPostedAt == null

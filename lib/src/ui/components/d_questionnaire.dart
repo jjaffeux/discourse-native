@@ -535,7 +535,7 @@ class DQuestionnaireProgress extends StatelessWidget {
       liveRegion: true,
       role: SemanticsRole.progressBar,
       label: context.l10n.questionOfDquestionnaire(
-        (semanticLabel).toString(),
+        (semanticLabel),
         (value.current).toString(),
         (value.total).toString(),
       ),

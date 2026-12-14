@@ -770,12 +770,10 @@ class _SidebarPanelBodyState extends State<_SidebarPanelBody> {
       collapsible: DSidebarCollapsible.none,
       semanticLabel: context.l10n.navigationInstancesidebar(
         (showShortcuts).toString(),
-        ((showShortcuts) ? (context.l10n.shortcutsInstancesidebar) : '')
-            .toString(),
+        ((showShortcuts) ? (context.l10n.shortcutsInstancesidebar) : ''),
         ((!(showShortcuts))
-                ? (activePanel?.panel.label ?? context.l10n.forum)
-                : '')
-            .toString(),
+            ? (activePanel?.panel.label ?? context.l10n.forum)
+            : ''),
       ),
       footer: widget.mobile && !mobileRoot
           ? Column(
@@ -2007,7 +2005,7 @@ class _SectionState extends State<_Section> {
           padding: padding,
           child: _SidebarLoadingSkeleton(
             semanticsLabel: context.l10n.loadingInstancesidebar(
-              (section.title).toString(),
+              (section.title),
             ),
             rowCount: 4,
           ),
@@ -2208,10 +2206,10 @@ class _SectionHeader extends StatelessWidget {
         : '';
     final description = context.l10n.messageInstancesidebar(
       (collapsed).toString(),
-      ((collapsed) ? (context.l10n.expand) : '').toString(),
-      (section.title).toString(),
-      (unreadDescription).toString(),
-      ((!(collapsed)) ? (context.l10n.collapse) : '').toString(),
+      ((collapsed) ? (context.l10n.expand) : ''),
+      (section.title),
+      (unreadDescription),
+      ((!(collapsed)) ? (context.l10n.collapse) : ''),
     );
     final label = Row(
       mainAxisSize: MainAxisSize.min,
@@ -2338,7 +2336,7 @@ class SidebarDestinationTile extends StatelessWidget {
         dimension: 16.0,
         child: DSkeletonRegion(
           semanticsLabel: context.l10n.loadingInstancesidebarValue(
-            (destination.label).toString(),
+            (destination.label),
           ),
           color: skeletonFill(context, on: SkeletonSurface.row),
           child: const DSkeleton.circle(diameter: 16),
@@ -2435,8 +2433,8 @@ class SidebarDestinationTile extends StatelessWidget {
             ? '$count'
             : context.l10n.messageInstancesidebarValue(
                 count,
-                ((count == 1) ? (context.l10n.unreadItem) : '').toString(),
-                ((!(count == 1)) ? (context.l10n.unreadItems) : '').toString(),
+                ((count == 1) ? (context.l10n.unreadItem) : ''),
+                ((!(count == 1)) ? (context.l10n.unreadItems) : ''),
               ),
     ];
     Widget tile = DSidebarMenuItem(

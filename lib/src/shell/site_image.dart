@@ -640,7 +640,7 @@ final class SiteImageUnavailableException implements Exception {
   final String url;
 
   @override
-  String toString() => appL10n.siteImageIsUnavailable((url).toString());
+  String toString() => appL10n.siteImageIsUnavailable((url));
 }
 
 typedef SiteImageFactoryConfiguration = ({

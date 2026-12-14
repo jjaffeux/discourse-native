@@ -73,7 +73,7 @@ class PostRevisionIndicator extends StatelessWidget {
               : context.l10n.edits((count).toString()))
         : context.l10n.lastEdited(
             (age == 'now').toString(),
-            ((!(age == 'now')) ? (age) : '').toString(),
+            ((!(age == 'now')) ? (age) : ''),
           );
 
     return Semantics(
@@ -765,7 +765,7 @@ class _RevisionAttribution extends StatelessWidget {
                   builder: (context, age) => Text(
                     age == context.l10n.relativeNow
                         ? context.l10n.relativeNow
-                        : context.l10n.ago((age).toString()),
+                        : context.l10n.ago((age)),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
