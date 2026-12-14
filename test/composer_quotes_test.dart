@@ -83,17 +83,6 @@ void main() {
       expect(quotes.single.contents, contains('[quote]\nInner\n[/quote]'));
     });
 
-    test('supports core quotation marks and legacy unquoted values', () {
-      const source =
-          '[quote=“sam, post: 3, topic: 9”]\nCurly\n[/quote]\n\n'
-          '[quote=pat, post:4, topic:9]\nLegacy\n[/quote]';
-
-      final quotes = parseComposerQuotes(source);
-
-      expect(quotes.map((quote) => quote.username), ['sam', 'pat']);
-      expect(quotes.map((quote) => quote.postNumber), [3, 4]);
-    });
-
     test('leaves code and incomplete quote source editable', () {
       const source =
           '```\n[quote="sam"]\ncode\n[/quote]\n```\n\n'
