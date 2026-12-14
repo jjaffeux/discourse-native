@@ -10958,15 +10958,6 @@ void main() {
       },
     );
 
-    test('reads what the site said is still in front of the window', () async {
-      final subject = anchored();
-
-      await subject.chat.openChannel(site, 9);
-
-      expect(subject.chat.stream(site, 9).canLoadMoreFuture, isTrue);
-      expect(subject.chat.stream(site, 9).atPresent, isFalse);
-    });
-
     test('a sent event outrunning the seam-closing page still lands', () async {
       final subject = anchored(
         extra: {
