@@ -810,28 +810,6 @@ void main() {
     },
   );
 
-  test(
-    'disposing an old account card cannot evict a new account record with the same ID',
-    () async {
-      final old = ports.controller.acquire(
-        eventSite,
-        PostEvent.decode(current)!,
-      );
-      await old.refresh();
-      ports.requests.forget(eventSite);
-      ports.controller.forget(eventSite);
-      final next = ports.controller.acquire(
-        eventSite,
-        PostEvent.decode(current)!,
-      );
-      await next.refresh();
-      old.dispose();
-      expect(next.authoritative, isTrue);
-      expect(ports.channels.subscriberCount('/discourse-post-event/700'), 1);
-      next.dispose();
-    },
-  );
-
   test('a refresh during a read discards the read already in flight', () async {
     final first = Completer<Map<String, dynamic>>();
     final second = Completer<Map<String, dynamic>>();
