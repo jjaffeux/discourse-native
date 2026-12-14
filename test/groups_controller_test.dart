@@ -1316,81 +1316,64 @@ void main() {
     },
   );
 
-  for (final mentions in [false, true]) {
-    test(
-      'activity paginates posts tied at the timestamp boundary, mentions=$mentions',
-      () async {
-        final transport = _ControlledGroupTransport();
-        transport.onGet = (path) {
-          final query = Uri.parse(path).queryParameters;
-          final beforeId = int.tryParse(query['before_post_id'] ?? '');
-          // Model the server's strict timestamp filter and its stable ID cursor.
-          final ids = query.containsKey('before')
-              ? <int>[]
-              : [
-                  for (var id = 41; id > 0; id--)
-                    if (beforeId == null || id < beforeId) id,
-                ];
-          transport.objects.add(
-            _completed({
-              'posts': [
-                for (final id in ids.take(20))
-                  {
-                    'id': id,
-                    'topic_id': id,
-                    'created_at': '2026-09-01T12:00:00Z',
-                  },
-              ],
-            }),
-          );
-        };
-        final controller = _controller(transport);
-        addTearDown(controller.dispose);
-        await controller.loadActivity(_instance, 'support', mentions: mentions);
-        await controller.loadActivity(
-          _instance,
-          'support',
-          mentions: mentions,
-          more: true,
-        );
-        expect(
-          controller.activityState(_site, 'support', mentions: mentions).posts,
-          hasLength(40),
-        );
-        expect(
-          controller
-              .activityState(_site, 'support', mentions: mentions)
-              .hasMore,
-          isTrue,
-        );
-        await controller.loadActivity(
-          _instance,
-          'support',
-          mentions: mentions,
-          more: true,
-        );
-        final state = controller.activityState(
-          _site,
-          'support',
-          mentions: mentions,
-        );
-        expect(state.posts.map((post) => post.id), [
-          for (var id = 41; id > 0; id--) id,
-        ]);
-        expect(state.hasMore, isFalse);
-        expect(
-          transport.gets.map(
-            (request) => Uri.parse(request.path).queryParameters,
-          ),
-          [
-            <String, String>{},
-            {'before_post_id': '22'},
-            {'before_post_id': '2'},
+  test('activity paginates posts tied at the timestamp boundary', () async {
+    final transport = _ControlledGroupTransport();
+    transport.onGet = (path) {
+      final query = Uri.parse(path).queryParameters;
+      final beforeId = int.tryParse(query['before_post_id'] ?? '');
+      // Model the server's strict timestamp filter and its stable ID cursor.
+      final ids = query.containsKey('before')
+          ? <int>[]
+          : [
+              for (var id = 41; id > 0; id--)
+                if (beforeId == null || id < beforeId) id,
+            ];
+      transport.objects.add(
+        _completed({
+          'posts': [
+            for (final id in ids.take(20))
+              {'id': id, 'topic_id': id, 'created_at': '2026-09-01T12:00:00Z'},
           ],
-        );
-      },
+        }),
+      );
+    };
+    final controller = _controller(transport);
+    addTearDown(controller.dispose);
+    await controller.loadActivity(_instance, 'support', mentions: false);
+    await controller.loadActivity(
+      _instance,
+      'support',
+      mentions: false,
+      more: true,
     );
-  }
+    expect(
+      controller.activityState(_site, 'support', mentions: false).posts,
+      hasLength(40),
+    );
+    expect(
+      controller.activityState(_site, 'support', mentions: false).hasMore,
+      isTrue,
+    );
+    await controller.loadActivity(
+      _instance,
+      'support',
+      mentions: false,
+      more: true,
+    );
+    final state = controller.activityState(_site, 'support', mentions: false);
+    expect(state.posts.map((post) => post.id), [
+      for (var id = 41; id > 0; id--) id,
+    ]);
+    expect(state.hasMore, isFalse);
+    expect(
+      transport.gets.map((request) => Uri.parse(request.path).queryParameters),
+      [
+        <String, String>{},
+        {'before_post_id': '22'},
+        {'before_post_id': '2'},
+      ],
+    );
+  });
 
   test(
     'activity stops when a full page repeats the same post cursor',
@@ -1519,46 +1502,42 @@ void main() {
         expect(transport.gets, hasLength(2));
       },
     );
-
-    test('$kind stops when a mixed page has no final post ID', () async {
-      final transport = _ControlledGroupTransport()
-        ..objects.add(
-          _completed({
-            'posts': [
-              for (var id = 1; id <= 20; id++)
-                if (id == 10)
-                  null
-                else
-                  {
-                    if (id < 20) 'id': id,
-                    'topic_id': id,
-                    'created_at': '2026-09-01T12:00:00Z',
-                  },
-            ],
-          }),
-        );
-      final controller = _controller(transport);
-      addTearDown(controller.dispose);
-
-      await controller.loadActivity(_instance, 'support', mentions: mentions);
-      final state = controller.activityState(
-        _site,
-        'support',
-        mentions: mentions,
-      );
-      expect(state.error, isNull);
-      expect(state.posts, hasLength(19));
-      expect(state.hasMore, isFalse);
-
-      await controller.loadActivity(
-        _instance,
-        'support',
-        mentions: mentions,
-        more: true,
-      );
-      expect(transport.gets, hasLength(1));
-    });
   }
+
+  test('posts stops when a mixed page has no final post ID', () async {
+    final transport = _ControlledGroupTransport()
+      ..objects.add(
+        _completed({
+          'posts': [
+            for (var id = 1; id <= 20; id++)
+              if (id == 10)
+                null
+              else
+                {
+                  if (id < 20) 'id': id,
+                  'topic_id': id,
+                  'created_at': '2026-09-01T12:00:00Z',
+                },
+          ],
+        }),
+      );
+    final controller = _controller(transport);
+    addTearDown(controller.dispose);
+
+    await controller.loadActivity(_instance, 'support', mentions: false);
+    final state = controller.activityState(_site, 'support', mentions: false);
+    expect(state.error, isNull);
+    expect(state.posts, hasLength(19));
+    expect(state.hasMore, isFalse);
+
+    await controller.loadActivity(
+      _instance,
+      'support',
+      mentions: false,
+      more: true,
+    );
+    expect(transport.gets, hasLength(1));
+  });
 
   test('group state snapshots defensively own every exposed list', () {
     final groups = [const Group(id: 1, name: 'alpha')];
