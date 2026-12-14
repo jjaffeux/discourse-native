@@ -101,8 +101,8 @@ void forumTabShadowTests() {
               ).writeAsBytes(png.buffer.asUint8List());
               debugPrint('Tab shadow captures: $destination');
             }
-            // Follow the shadow across the strip's lower edge, where a
-            // viewport clip used to cut it off before its blur had faded.
+            // Follow the shadow across the strip's lower edge, where a viewport
+            // clip must not cut it off before its blur has faded.
             final x = tab.center.dx
                 .clamp(strip.left + 50, strip.right - 50)
                 .toDouble();

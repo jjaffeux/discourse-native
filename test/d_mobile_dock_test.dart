@@ -1109,7 +1109,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_panel, findsOneWidget);
 
-    // Let go to settle closed.
+    // Escape settles it closed.
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     rebuilt.clear();

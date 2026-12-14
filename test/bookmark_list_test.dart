@@ -847,7 +847,7 @@ final class _ReminderStrategy
       : null;
 }
 
-/// Post bookmarks, except for the [topics] ids.
+/// Post bookmarks; [reminders] get a reminder.
 List<Bookmark> _numbered(int count, {Set<int> reminders = const {}}) => [
   for (var id = 1; id <= count; id++)
     Bookmark(

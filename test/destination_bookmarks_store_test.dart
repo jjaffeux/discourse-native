@@ -131,8 +131,8 @@ void main() {
       DestinationBookmark.fromRoute(_page)!,
       bookmarked: true,
     );
-    // Observe the result even on the old implementation, where it rejects
-    // instead of waiting for hydration.
+    // Observe a rejection too, so a store that rejects instead of waiting
+    // for hydration fails the expectations below.
     Object? failure;
     bool? changed;
     final observed = mutation.then<void>(

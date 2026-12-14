@@ -858,7 +858,7 @@ void main() {
       await _pump(tester, size: const Size(390, 844), userDraftGate: gate);
 
       try {
-        // The phone sidebar no longer lists Drafts; open the page directly.
+        // The phone sidebar does not list Drafts; open the page directly.
         ShellScope.read(
           tester.element(find.byType(MaterialApp)),
         ).openDrafts(_siteUrl);
