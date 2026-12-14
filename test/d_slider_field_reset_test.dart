@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   for (final (controlled, accept) in [
     (false, false),
+    (false, true),
     (true, false),
     (true, true),
   ]) {
