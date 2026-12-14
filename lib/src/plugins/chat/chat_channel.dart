@@ -831,7 +831,7 @@ class ChatChannel with Storable<ChatChannel> {
     final overview = unreadThreadOverview;
     if (overview is _UnreadThreadOverview) return overview.bounds.$1;
     DateTime? oldest;
-    for (final createdAt in unreadThreadOverview.values) {
+    for (final createdAt in overview.values) {
       if (oldest == null || createdAt.isBefore(oldest)) oldest = createdAt;
     }
     return oldest;

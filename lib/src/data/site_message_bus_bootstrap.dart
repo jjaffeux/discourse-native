@@ -119,9 +119,9 @@ final class SiteMessageBusBootstrap {
       currentUserState?['notification_channel_position'],
     );
     return SiteMessageBusBootstrap(
-      serverPluginNames: Set.unmodifiable(
-        (decoded['serverPluginNames'] as List).cast<String>(),
-      ),
+      serverPluginNames: (decoded['serverPluginNames'] as List)
+          .cast<String>()
+          .toSet(),
       currentUser: currentUser,
       currentUserState: currentUserState,
       topicTrackingState: trackingState,

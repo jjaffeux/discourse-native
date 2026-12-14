@@ -1349,12 +1349,13 @@ final class _VoiceCallSession {
         if (stopCamera) await _setCameraEnabled(false);
         if (stopScreen) await _setScreenSharing(false);
         await controller._runHandled(
-          () => call.media is MeshVoiceMediaSession
-              ? (call.media as MeshVoiceMediaSession).syncParticipants(
-                  effectiveParticipants,
-                  resumingIds: resumable,
-                )
-              : call.media.syncParticipants(participants),
+          () => switch (call.media) {
+            final MeshVoiceMediaSession mesh => mesh.syncParticipants(
+              effectiveParticipants,
+              resumingIds: resumable,
+            ),
+            final media => media.syncParticipants(participants),
+          },
         );
       });
     }

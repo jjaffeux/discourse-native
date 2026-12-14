@@ -313,7 +313,7 @@ final class ComposerIdentityDirectory with AccountScopedState {
             ),
           );
           return lease.isCurrent ? found : const FoundUsersAndGroups();
-        } catch (error) {
+        } catch (_) {
           return const FoundUsersAndGroups();
         }
       },

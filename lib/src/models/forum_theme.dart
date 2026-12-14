@@ -318,7 +318,7 @@ final class ForumTheme {
     final accent = ink(tertiary);
     return ResolvedSitePalette.fromJson({
       'brightness': target.name,
-      if (this.background != null) 'background': this.background!.toJson(),
+      if (effects != null) 'background': effects.toJson(),
       'windowGradient': windowGradient,
       'darkerSidebars': darkerSidebars,
       'borderRadius':

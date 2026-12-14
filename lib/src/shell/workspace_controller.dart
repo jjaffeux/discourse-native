@@ -368,7 +368,7 @@ final class _WorkspaceController {
     if (!_shell.forumTabsEnabled) return TabOpenResult.unsupported;
     final instance = siteUrl == null
         ? _shell.currentInstance
-        : _shell._instances.where((site) => site.url == siteUrl).firstOrNull;
+        : _shell._instanceAt(siteUrl);
     if (instance == null) return TabOpenResult.unsupported;
     final workspace = ensure(instance);
     if (workspace.tabs.length >= ForumWorkspace.maximumTabs) {
@@ -581,8 +581,12 @@ final class _WorkspaceController {
     if (!_shell.forumTabsEnabled) return;
     final instance = _shell.currentInstance;
     final workspace = _shell.currentWorkspace;
-    if (instance == null || workspace?.tabById(id) == null) return;
-    if (workspace!.activeTabId != id) {
+    if (instance == null ||
+        workspace == null ||
+        workspace.tabById(id) == null) {
+      return;
+    }
+    if (workspace.activeTabId != id) {
       put(workspace.copyWith(activeTabId: id), persist: false);
       _tabSelectionPersistencePending = true;
       _shell._mobilePane = MobilePane.content;

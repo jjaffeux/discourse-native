@@ -722,7 +722,7 @@ final class TopicViewportCoordinator extends FrameSafeNotifier
       }
       final postIndex = snapshot.postIds.indexOf(postId);
       if (postIndex < 0) return;
-      final leading = snapshot.hasEarlier || snapshot.loadingEarlier ? 1 : 0;
+      final leading = _leadingItems(snapshot);
       _applyingAnchorRestore = true;
       try {
         _jumpTo(

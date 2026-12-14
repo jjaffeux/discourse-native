@@ -1211,8 +1211,8 @@ class _HidePresenceTile extends StatelessWidget {
               ),
               child: Text(hidden == null ? title : context.l10n.online),
             ),
-            if (state.error != null)
-              DDropdownMenuLabel(child: Text(state.error!)),
+            if (state.error case final error?)
+              DDropdownMenuLabel(child: Text(error)),
           ],
         );
       }

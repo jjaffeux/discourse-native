@@ -185,7 +185,7 @@ class BadgesPage extends StatelessWidget {
               child: Text(
                 route.username == null
                     ? context.l10n.recentlyAwarded
-                    : context.l10n.awardedTo(route.username.toString()),
+                    : context.l10n.awardedTo(route.username!),
                 style: Theme.of(
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),

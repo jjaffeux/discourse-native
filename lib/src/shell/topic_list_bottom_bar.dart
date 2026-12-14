@@ -32,8 +32,8 @@ _AdjacentTopics _adjacentTopics(ShellController shell, ShellTabContext tab) {
         : index >= 0 && index + 1 < count
         ? index + 1
         : fallback,
-    more: index >= 0 && index == count - 1 && tab.currentFeed?.hasMore == true,
-    busy: tab.currentFeed?.loadingMore == true,
+    more: index >= 0 && index == count - 1 && feed?.hasMore == true,
+    busy: feed?.loadingMore == true,
   );
 }
 

@@ -407,7 +407,7 @@ class _InviteRow extends StatelessWidget {
             ),
           if (invite.domain != null)
             Text(
-              context.l10n.restrictedToInvitelist(invite.domain.toString()),
+              context.l10n.restrictedToInvitelist(invite.domain!),
               style: theme.textTheme.bodySmall,
             ),
           if (date != null)
@@ -426,7 +426,7 @@ class _InviteRow extends StatelessWidget {
             ),
           if (redeemed && invite.inviteSource != null)
             Text(
-              context.l10n.invitedVia(invite.inviteSource.toString()),
+              context.l10n.invitedVia(invite.inviteSource!),
               style: theme.textTheme.bodySmall,
             ),
           if (confirmingRemoval) ...[

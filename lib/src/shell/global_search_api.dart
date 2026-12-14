@@ -760,9 +760,10 @@ class GlobalSearchApi {
     if (query.length > 250) {
       throw FormatException(appL10n.useAShorterCategoryName);
     }
-    final queryTransport = transport is PluginJsonQueryTransport
-        ? transport as PluginJsonQueryTransport
-        : null;
+    final queryTransport = switch (transport) {
+      final PluginJsonQueryTransport queryable => queryable,
+      _ => null,
+    };
     // Older transports can read a complete anonymous taxonomy. Lazy loading
     // also applies to anonymous users, whose site metadata can contain no
     // categories, so never present that preload as the complete list.

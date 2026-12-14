@@ -421,7 +421,7 @@ class ChatBrowseThreadRow extends StatelessWidget {
         unread.toString(),
         title,
         _replyCountLabel(thread.replyCount),
-        !(channel == null) ? channel.title : '',
+        channel?.title ?? '',
       ),
       onPressed: () => unawaited(_open(context, chat)),
       mark: channel == null

@@ -397,9 +397,10 @@ final class GamificationHandle extends FrameSafeNotifier {
   GamificationQuery query;
   final int? previewUserLimit;
   GamificationViewState _state = const GamificationLoading();
-  int? get _heldBoardId => _state is GamificationReady
-      ? (_state as GamificationReady).snapshot.board.id
-      : null;
+  int? get _heldBoardId => switch (_state) {
+    GamificationReady(:final snapshot) => snapshot.board.id,
+    _ => null,
+  };
   GamificationViewState get state {
     final held = _state;
     if (held is GamificationReady) {

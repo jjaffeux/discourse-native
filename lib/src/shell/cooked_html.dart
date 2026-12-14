@@ -312,7 +312,7 @@ class CookedHtml extends StatelessWidget {
     // border has no explicit colour, so it inherits the foreground text colour
     // and becomes much more prominent, especially in dark themes.
     if (element.localName == 'hr') {
-      styles['border-top'] = appL10n.message1pxSolid(horizontalRuleColor);
+      styles['border-top'] = '1px solid $horizontalRuleColor';
     }
 
     // `.chat-cooked > p`: nested paragraphs retain their ordinary cooked
@@ -806,7 +806,7 @@ bool _isCountedLink(dom.Element link) {
   );
   if (insideOneboxResult) {
     final onebox = _closestOnebox(link);
-    final headerLink = onebox?.querySelector(appL10n.headerAHref);
+    final headerLink = onebox?.querySelector('header a[href]');
     if (headerLink != null &&
         headerLink.attributes['href'] == link.attributes['href']) {
       return true;

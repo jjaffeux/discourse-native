@@ -1295,7 +1295,7 @@ class _Tile extends StatelessWidget {
                 label: message.sendError == null || message.sendError!.isEmpty
                     ? null
                     : context.l10n.failedToSendChatmessagetile(
-                        message.sendError.toString(),
+                        message.sendError!,
                       ),
               ),
             if (message.delivery == ChatMessageDelivery.failed &&
@@ -1587,7 +1587,7 @@ class _ReplyIndicator extends StatelessWidget {
       (reply.flair == null).toString(),
       reply.username,
       reply.excerpt,
-      !(reply.flair == null) ? reply.flair!.label : '',
+      reply.flair?.label ?? '',
     ),
     onPressed: onJump,
     author: Text(reply.username, maxLines: 1, overflow: TextOverflow.ellipsis),

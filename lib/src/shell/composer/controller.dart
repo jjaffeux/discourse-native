@@ -1850,12 +1850,7 @@ class ComposerController extends ChangeNotifier
       return null;
     }
     return parseComposerImageGalleries(text.text)
-        .where(
-          (candidate) =>
-              candidate.start == gallery.start &&
-              candidate.end == gallery.end &&
-              candidate.source == gallery.source,
-        )
+        .where((candidate) => _sameComposerGallery(candidate, gallery))
         .firstOrNull;
   }
 

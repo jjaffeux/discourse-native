@@ -440,8 +440,8 @@ class _PostActionsState extends State<PostActions> {
             tooltip: appL10n.viewThisPostSEditHistory,
             onInvoke: () => _openRevisionHistory(controller),
           ),
-        if (controller.currentInstance?.url == widget.siteUrl &&
-            controller.currentInstance?.user != null &&
+        if (instance?.url == widget.siteUrl &&
+            instance?.user != null &&
             topic != null)
           PostAction(
             icon: switch (post.bookmark?.reminderAt) {
@@ -782,22 +782,19 @@ class _PostActionsState extends State<PostActions> {
   }
 
   Future<void> _copyLink(ShellController controller, String url) async {
-    String message;
+    var copied = true;
     try {
       await Clipboard.setData(ClipboardData(text: url));
-      message = appL10n.linkCopied;
     } catch (_) {
-      message = appL10n.couldnTCopyLink;
+      copied = false;
     }
     if (!mounted || !identical(ShellScope.maybeRead(context), controller)) {
       return;
     }
     DToast.show(
       context,
-      message,
-      type: message.startsWith("Couldn't")
-          ? DToastType.error
-          : DToastType.success,
+      copied ? appL10n.linkCopied : appL10n.couldnTCopyLink,
+      type: copied ? DToastType.success : DToastType.error,
     );
   }
 

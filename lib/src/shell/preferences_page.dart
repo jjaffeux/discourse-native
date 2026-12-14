@@ -949,7 +949,7 @@ class _ProfileForm extends StatelessWidget {
           child: Text(
             deviceTimezone == null
                 ? context.l10n.deviceTimezoneIsUnavailable
-                : context.l10n.deviceTimezone(deviceTimezone.toString()),
+                : context.l10n.deviceTimezone(deviceTimezone!),
           ),
         ),
         const SizedBox(height: 8),

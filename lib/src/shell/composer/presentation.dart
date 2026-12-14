@@ -905,12 +905,11 @@ class _ComposerDockState extends State<ComposerDock> {
             ),
           ),
         );
-        final direction = DDirection.of(context);
         final editorPanel = DResizablePanel(
           id: 'composer',
           minSize: DResizableSize.pixels(composerMin),
           child: DDirection(
-            textDirection: direction,
+            textDirection: DDirection.of(context),
             child: Padding(
               padding: editorPadding,
               child: WorkspacePanel(

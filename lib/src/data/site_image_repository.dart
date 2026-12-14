@@ -247,7 +247,7 @@ final class SiteImageRepository with AccountScopedState {
     } finally {
       opening.retire();
       if (identical(_opening[siteUrl], opening)) {
-        final _ = _opening.remove(siteUrl);
+        _opening.remove(siteUrl);
       }
     }
   }

@@ -102,7 +102,7 @@ final class PluginInstaller {
     final staticContributions = _InstalledStaticContributions.validate(
       registrations,
     );
-    late final PluginRegistry registry;
+    final PluginRegistry registry;
     try {
       registry = PluginRegistry.validated(
         capabilities.whereType<SitePlugin>(),

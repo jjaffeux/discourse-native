@@ -134,12 +134,7 @@ class _Status extends StatelessWidget {
           ),
           if (release.sizeBytes case final bytes?) ...[
             const SizedBox(height: 4),
-            Text(
-              _humanSize(bytes),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+            Text(_humanSize(bytes), style: muted),
           ],
           if (release.notes case final notes? when notes.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -180,12 +175,7 @@ class _Status extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            context.l10n.theAppWillCloseAndReopen,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
+          Text(context.l10n.theAppWillCloseAndReopen, style: muted),
           if (updates.error case final error?) ...[
             const SizedBox(height: 12),
             _UpdateError(message: error),

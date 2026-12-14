@@ -103,9 +103,10 @@ Future<void> main() async {
               'functions': [
                 for (final f in cpu.functions ?? <vm.ProfileFunction>[])
                   {
-                    'name': f.function is vm.FuncRef
-                        ? (f.function as vm.FuncRef).name
-                        : '${f.function}',
+                    'name': switch (f.function) {
+                      final vm.FuncRef ref => ref.name,
+                      final other => '$other',
+                    },
                     'url': f.resolvedUrl,
                     'exclusive': f.exclusiveTicks,
                     'inclusive': f.inclusiveTicks,

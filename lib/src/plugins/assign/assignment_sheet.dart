@@ -994,12 +994,10 @@ class AssignmentDetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final subtitle = <String>[
-      if (assignment.assignee.isGroup)
-        context.l10n.groupAssignmentsheet(
-          assignment.assignee.groupName.toString(),
-        )
-      else
-        '@${assignment.assignee.username}',
+      switch (assignment.assignee) {
+        AssignmentGroup(:final name) => context.l10n.groupAssignmentsheet(name),
+        AssignmentUser(:final username) => '@$username',
+      },
       if (_nullableText(assignment.status) case final status?)
         context.l10n.statusAssignmentsheet(status),
       if (_nullableText(assignment.note) case final note?)
@@ -1059,11 +1057,10 @@ String assignmentSummary(
   String targetLabel,
   NamePolicy policy,
 ) {
-  final identity = assignment.assignee.isGroup
-      ? appL10n.groupAssignmentsheetValue(
-          assignment.assignee.groupName.toString(),
-        )
-      : appL10n.userAssignmentsheet(assignment.assignee.username.toString());
+  final identity = switch (assignment.assignee) {
+    AssignmentGroup(:final name) => appL10n.groupAssignmentsheetValue(name),
+    AssignmentUser(:final username) => appL10n.userAssignmentsheet(username),
+  };
   final parts = <String>[
     appL10n.assignedTo(targetLabel, assignment.assignee.labelFor(policy)),
     identity,

@@ -817,14 +817,14 @@ final class GroupsController extends FrameSafeNotifier with AccountScopedState {
   }) async {
     if (isDisposed) return;
     final key = _filterListKey(instance.url, groupName, filter);
+    final requestKey = ('requesters', key);
     _touchQuery(_requesters, key);
     final held = requestersState(instance.url, groupName, filter: filter);
-    if (_requests.containsKey(('requesters', key)) ||
+    if (_requests.containsKey(requestKey) ||
         (!refresh && !more && held.loaded) ||
         (more && (!held.loaded || !held.hasMore))) {
       return;
     }
-    final requestKey = ('requesters', key);
     final token = _start(requestKey, instance.url, groupName: groupName);
     _requesters[key] = GroupRequestersState._(
       requesters: held.requesters,

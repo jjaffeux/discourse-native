@@ -184,10 +184,7 @@ class _ChatChannelThreadsViewState extends State<ChatChannelThreadsView> {
           ),
         );
         return DScrollChromePagination(
-          hasMore: _chat.channelThreadsHaveMore(
-            widget.siteUrl,
-            widget.channelId,
-          ),
+          hasMore: hasMore,
           loading: loadingMore,
           child: content,
         );

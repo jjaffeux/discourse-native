@@ -8583,7 +8583,7 @@ class ShellController extends FrameSafeNotifier
     final index = _instances.indexWhere((instance) => instance.url == siteUrl);
     if (index < 0) return;
     if (index != _instanceIndex) selectInstance(index);
-    if (_instances[index].isConnected != true) return;
+    if (!_instances[index].isConnected) return;
     final own =
         _instances[index].user?.username.toLowerCase() ==
         username?.toLowerCase();
