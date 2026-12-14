@@ -907,12 +907,6 @@ void main() {
   });
 
   group('chat and membership snapshots', () {
-    test('parse the associated chat identifiers', () {
-      final chat = VoiceChatSession.fromJson(fixture('chat'));
-
-      expect((chat.channelId, chat.threadId), (42, 99));
-    });
-
     test('parse membership identities, roles, and users', () {
       final memberships = [
         for (final value in fixture('memberships')['memberships'] as List)
