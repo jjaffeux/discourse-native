@@ -529,6 +529,8 @@ void main() {
         var place = tester.getRect(chat);
         var chip = tester.getRect(count);
         expect(chip.top, place.top + 6);
+        expect(chip.height, 20);
+        expect(chip.width, tester.getSize(find.text('99+')).width + 14);
         if (direction == TextDirection.ltr) {
           expect(chip.left, closeTo(place.center.dx + 6, .01));
         } else {
