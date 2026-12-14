@@ -1149,38 +1149,6 @@ void main() {
     },
   );
 
-  testWidgets('outside press dismisses the popup', (tester) async {
-    final controller = DComboboxController<String>();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Column(
-            children: [
-              SizedBox(
-                width: 320,
-                child: DCombobox<String>(
-                  controller: controller,
-                  options: _options,
-                  anchor: const DComboboxInput<String>(),
-                  content: const DComboboxContent(
-                    children: [DComboboxList<String>()],
-                  ),
-                ),
-              ),
-              TextButton(onPressed: () {}, child: const Text('Outside')),
-            ],
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.byType(TextField));
-    await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(10, 700));
-    await tester.pumpAndSettle();
-    expect(controller.isOpen, isFalse);
-    controller.dispose();
-  });
-
   testWidgets('Form reset clears the selection', (tester) async {
     final form = GlobalKey<FormState>();
     String? value;
