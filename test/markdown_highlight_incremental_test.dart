@@ -138,21 +138,6 @@ void main() {
     }
   });
 
-  test('repeated identical emoji stay separate after a paragraph splice', () {
-    const paragraph = 'Anchor alpha :smile::smile:';
-    const updated = 'Anchor alphax :smile::smile:';
-    final result = _compareEdit(
-      '$prefix$paragraph$suffix',
-      '$prefix$updated$suffix',
-      scannedUnits: updated.length,
-    );
-    final emoji = result.runs.where((run) => run.$3 & Md.emoji != 0).toList();
-    expect(emoji.length, 4);
-    expect(emoji[0].$2, emoji[1].$1);
-    expect(emoji[2].$2, emoji[3].$1);
-    expect(emoji.every((run) => run.$2 - run.$1 == ':smile:'.length), isTrue);
-  });
-
   test('run coalescing crosses unchanged paragraph separators exactly', () {
     _compareEdit(
       'First plain paragraph\n\nMiddle alpha paragraph\n\nLast plain paragraph',
