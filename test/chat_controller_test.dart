@@ -1960,39 +1960,6 @@ void main() {
       expect(deltas, [-2, 2]);
     });
 
-    test(
-      'a reopened direct message adds its unread message to the Chat counter',
-      () async {
-        final deltas = <int>[];
-        final subject = build(
-          currentUser: currentUser,
-          onChatNotificationsDelta: (_, delta) => deltas.add(delta),
-          channels: {site: const ChatChannels(newChannelBusLastId: 80)},
-        );
-        final tracker = attachTracker(subject.chat);
-        await subject.chat.loadChannels(site);
-
-        tracker.deliverPluginMessage(
-          '/chat/new-channel',
-          newDirectChannelEvent(
-            channelId: 13,
-            messageId: 60,
-            newMessagesLastId: 81,
-            following: false,
-          ),
-        );
-        // Unfollowed memberships count toward nothing until the follow lands.
-        expect(deltas, isEmpty);
-
-        await pumpEventQueue();
-
-        expect(subject.chat.directChannels(site).map((channel) => channel.id), [
-          13,
-        ]);
-        expect(deltas, [1]);
-      },
-    );
-
     test('removes a channel when this account is kicked', () async {
       final subject = build(
         currentUser: currentUser,
@@ -2659,8 +2626,10 @@ void main() {
     test(
       'reopens an unfollowed DM when its new-channel event arrives',
       () async {
+        final deltas = <int>[];
         final subject = build(
           currentUser: currentUser,
+          onChatNotificationsDelta: (_, delta) => deltas.add(delta),
           channels: {site: const ChatChannels(newChannelBusLastId: 80)},
         );
         final tracker = attachTracker(subject.chat);
@@ -2676,6 +2645,8 @@ void main() {
             following: false,
           ),
         );
+        // Unfollowed memberships count toward nothing until the follow lands.
+        expect(deltas, isEmpty);
         await Future<void>.delayed(Duration.zero);
 
         expect(subject.api.chatChannelFollowsUpdated, const [
@@ -2687,6 +2658,7 @@ void main() {
         final reopened = subject.chat.channel(site, 13)!;
         expect(reopened.membership.following, isTrue);
         expect(reopened.tracking.unreadCount, 1);
+        expect(deltas, [1]);
         expect(tracker.pluginChannelLastIds['/chat/13/new-messages'], 81);
         expect(tracker.pluginChannelLastIds['/chat/13/new-mentions'], 82);
       },
