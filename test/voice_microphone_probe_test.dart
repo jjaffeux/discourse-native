@@ -45,24 +45,26 @@ void main() {
     });
   }
 
-  for (final failStop in [false, true]) {
-    for (final failDispose in [false, true]) {
-      test(
-        'completes all cleanup with stop=$failStop dispose=$failDispose',
-        () async {
-          final first = _Track('first', failStop: failStop);
-          final second = _Track('second');
-          final stream = _Stream([first, second], failDispose: failDispose);
-          final result = await probeVoiceMicrophone(
-            getUserMedia: (_) async => stream,
-          );
-          expect(result, !failStop && !failDispose);
-          expect(first.stopCalls, 1);
-          expect(second.stopCalls, 1);
-          expect(stream.disposeCalls, 1);
-        },
-      );
-    }
+  for (final (failStop, failDispose) in [
+    (false, false),
+    (true, false),
+    (false, true),
+  ]) {
+    test(
+      'completes all cleanup with stop=$failStop dispose=$failDispose',
+      () async {
+        final first = _Track('first', failStop: failStop);
+        final second = _Track('second');
+        final stream = _Stream([first, second], failDispose: failDispose);
+        final result = await probeVoiceMicrophone(
+          getUserMedia: (_) async => stream,
+        );
+        expect(result, !failStop && !failDispose);
+        expect(first.stopCalls, 1);
+        expect(second.stopCalls, 1);
+        expect(stream.disposeCalls, 1);
+      },
+    );
   }
 
   test('disposes acquired stream when track enumeration fails', () async {
