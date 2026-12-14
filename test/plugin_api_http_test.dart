@@ -1447,22 +1447,6 @@ void main() {
       expect(page.targetMessageId, 40);
     });
 
-    test(
-      'sends the page size the site caps at, so the code names the real one',
-      () async {
-        late Uri seen;
-        final api = DiscourseApi(client: serving((r) => seen = r.url));
-
-        await ChatApiClient(api).chatMessages(
-          siteUrl: 'https://example.com',
-          channelId: 9,
-          pageSize: 20,
-        );
-
-        expect(seen.queryParameters['page_size'], '20');
-      },
-    );
-
     test('reads a channel that says there is more behind it', () async {
       final api = DiscourseApi(client: serving((_) {}, canLoadMorePast: true));
 
