@@ -1991,6 +1991,3 @@ class _Message extends StatelessWidget {
     ),
   );
 }
-
-// Measure synchronous subtree construction, including descendants, rather than
-// just allocating the widget returned by _TopicRowBody.build.

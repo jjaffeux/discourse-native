@@ -93,7 +93,7 @@ class UpdateController extends FrameSafeNotifier {
   Future<void> check({bool silent = false}) async {
     if (isDisposed || !isSupported) return;
     // A second check while one is running would race the first's result into
-    // the same fields. Same guard as connectCurrentInstance.
+    // the same fields.
     if (status == UpdateStatus.checking ||
         status == UpdateStatus.downloading ||
         status == UpdateStatus.installing) {
