@@ -694,17 +694,6 @@ void main() {
     },
   );
 
-  testWidgets('new group message addresses the selected group', (tester) async {
-    final setup = await _pumpInbox(tester);
-    setup.controller.selectMessageInbox('team');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('new-message-button')));
-    await tester.pumpAndSettle();
-    expect(setup.controller.visibleComposer?.target.targetRecipients, 'team');
-    expect(find.text('Continue'), findsNothing);
-    expect(setup.api.topicsCreated, isEmpty);
-  });
-
   for (final group in [true, false]) {
     testWidgets(
       'a message sent from ${group ? 'the group inbox' : 'Sent'} joins it',

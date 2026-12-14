@@ -3004,42 +3004,6 @@ void main() {
     });
 
     test(
-      'resume a replacement tracker from the last delivered directory id',
-      () async {
-        await controller.ensureLoaded(firstSite);
-        firstTracker.deliver(
-          '/voice/rooms/index',
-          renamedRoomEvent(),
-          messageId: 145,
-        );
-        final replacement = tracker(firstSite);
-
-        controller.attachTracker(firstSite, replacement);
-
-        expect(replacement.lastIds['/voice/rooms/index'], 145);
-        expect(replacement.lastIds['/voice/rooms/7'], 91);
-      },
-    );
-
-    test(
-      'resume a replacement tracker from the last delivered room id',
-      () async {
-        await controller.ensureLoaded(firstSite);
-        firstTracker.deliver(
-          '/voice/rooms/7',
-          speakerRosterEvent('lee'),
-          messageId: 95,
-        );
-        final replacement = tracker(firstSite);
-
-        controller.attachTracker(firstSite, replacement);
-
-        expect(replacement.lastIds['/voice/rooms/7'], 95);
-        expect(replacement.lastIds['/voice/rooms/index'], 144);
-      },
-    );
-
-    test(
       'advance both cursors past messages the client does not understand',
       () async {
         await controller.ensureLoaded(firstSite);

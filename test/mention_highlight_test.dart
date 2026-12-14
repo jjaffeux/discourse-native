@@ -76,18 +76,16 @@ Color? _fill(WidgetTester tester, String label) {
 }
 
 void main() {
-  for (final brightness in Brightness.values) {
-    testWidgets('own mentions use the $brightness highlight', (tester) async {
-      final theme = brightness == Brightness.dark
-          ? AppTheme.dark
-          : AppTheme.light;
-      await _pumpMentions(tester, theme: theme);
+  testWidgets('own mentions use the ${Brightness.light} highlight', (
+    tester,
+  ) async {
+    final theme = AppTheme.light;
+    await _pumpMentions(tester, theme: theme);
 
-      expect(_fill(tester, '@mArTiN'), theme.shell.currentUserMention);
-      expect(_fill(tester, '@sam'), theme.shell.mention);
-      expect(theme.shell.currentUserMention, isNot(theme.shell.mention));
-    });
-  }
+    expect(_fill(tester, '@mArTiN'), theme.shell.currentUserMention);
+    expect(_fill(tester, '@sam'), theme.shell.mention);
+    expect(theme.shell.currentUserMention, isNot(theme.shell.mention));
+  });
 
   testWidgets('uses the site tertiary-400 and keeps it when hovered', (
     tester,
@@ -179,6 +177,10 @@ void main() {
   testWidgets('updates cached mentions after account replacement and logout', (
     tester,
   ) async {
+    expect(
+      AppTheme.dark.shell.currentUserMention,
+      isNot(AppTheme.dark.shell.mention),
+    );
     final controller = await _pumpMentions(tester);
     final renderer = tester.widget<HtmlWidget>(find.byType(HtmlWidget));
     expect(_fill(tester, '@mArTiN'), AppTheme.dark.shell.currentUserMention);

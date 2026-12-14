@@ -214,6 +214,7 @@ void main() {
       expect(controller.currentInstance?.url, 'https://one.example/forum');
       expect(controller.currentContent?.topicId, 42);
       expect(controller.currentContent?.postNumber, 3);
+      expect(controller.tabsForCurrentForum, hasLength(1));
       expect(navigated, 1);
     });
   }
@@ -801,20 +802,6 @@ void main() {
       expect(controller.categoryFeedFor('https://one.example').loaded, isTrue);
     });
   }
-
-  testWidgets('primary click keeps navigation in the active tab', (
-    tester,
-  ) async {
-    final controller = await _pumpLink(tester);
-    final originalId = controller.activeTabId;
-
-    await tester.tap(find.text('Open link'));
-    await tester.pumpAndSettle();
-
-    expect(controller.activeTabId, originalId);
-    expect(controller.tabsForCurrentForum, hasLength(1));
-    expect(controller.currentContent?.topicId, 42);
-  });
 
   for (final newTab in [false, true]) {
     testWidgets('opens filtered category links natively (new tab: $newTab)', (
