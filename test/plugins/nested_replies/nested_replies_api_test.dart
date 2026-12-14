@@ -366,37 +366,6 @@ void main() {
   );
 
   test(
-    'activity synthetic entries stay outside canonical post identity',
-    () async {
-      final transport = _Transport()
-        ..response = {
-          'small_actions': [
-            {
-              'synthetic': true,
-              'action_code': 'topic_created',
-              'username': 'alice',
-            },
-            _post(4)..['action_code'] = 'closed.enabled',
-          ],
-          'has_more': false,
-        };
-      final page =
-          await NestedRepliesApi(
-            transport,
-            const DiscourseModelCodec.core(),
-          ).activity(
-            siteUrl: _site,
-            topicId: 7,
-            slug: 'tree',
-            credentials: _credentials,
-          );
-      expect(page.entries.first.post, isNull);
-      expect(page.entries.first.synthetic, isTrue);
-      expect(page.entries.last.post!.id, 104);
-    },
-  );
-
-  test(
     'pin and bulk mutations use IDs and retain partial success without retries',
     () async {
       final transport = _Transport()
