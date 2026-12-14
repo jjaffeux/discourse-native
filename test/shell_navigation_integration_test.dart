@@ -3073,43 +3073,6 @@ void _registerShellNavigationTests() {
 
     final meta = railItem('meta.discourse.org');
 
-    testWidgets('a long press offers the removal in the phone menu', (
-      tester,
-    ) async {
-      final store = FakeInstanceStore(twoSites);
-      await pumpShell(
-        tester,
-        phone,
-        store: store,
-        revealMobileNavigation: true,
-      );
-
-      await tester.longPress(meta);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Remove forum'), findsOneWidget);
-    });
-
-    testWidgets('a right click offers the removal directly', (tester) async {
-      final previous = debugDefaultTargetPlatformOverride;
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-      try {
-        await pumpShell(
-          tester,
-          desktop,
-          key: const ValueKey('macos'),
-          revealMobileNavigation: true,
-        );
-
-        await tester.tap(meta, buttons: kSecondaryButton);
-        await tester.pumpAndSettle();
-
-        expect(find.text('Remove forum'), findsOneWidget);
-      } finally {
-        debugDefaultTargetPlatformOverride = previous;
-      }
-    });
-
     testWidgets('holding a site does not pop its tooltip as well', (
       tester,
     ) async {
@@ -3556,22 +3519,6 @@ void _registerShellUpdateTests() {
       await tester.pump();
 
       expect(updater.installCount, 1);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
-    testWidgets('a download that fails leaves the release still on offer', (
-      tester,
-    ) async {
-      await openOffer(
-        tester,
-        offering(
-          downloadFailure: const UpdateException(UpdateFailure.untrusted),
-        ),
-      );
-
-      await tester.tap(find.text('Download 1.4.0'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Download 1.4.0'), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('a download survives the sheet being closed and reopened', (

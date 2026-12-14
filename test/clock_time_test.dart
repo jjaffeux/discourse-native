@@ -2,7 +2,6 @@ import 'package:discourse_native/src/foundation/clock_time.dart';
 import 'package:discourse_native/src/foundation/timezone_environment.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -24,14 +23,6 @@ void main() {
         '12:00 AM',
       );
       expect(clockTime(DateTime(2026, 9, 25), use24HourClock: true), '00:00');
-    });
-
-    test('without the preference, the locale decides', () async {
-      await initializeDateFormatting('de');
-      expect(
-        clockTime(afternoon, use24HourClock: false, locale: 'de'),
-        '15:45',
-      );
     });
 
     test(

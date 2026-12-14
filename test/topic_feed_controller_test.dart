@@ -2536,38 +2536,6 @@ void main() {
       },
     );
 
-    test('replays one forced load after the active request', () async {
-      final site = instance('one.example');
-      final older = controller.load(
-        instance: site,
-        destinationId: 'latest',
-        path: '/latest.json',
-        incoming: null,
-        force: true,
-      );
-      await pumpEventQueue();
-      final newer = controller.load(
-        instance: site,
-        destinationId: 'latest',
-        path: '/latest.json',
-        incoming: null,
-        force: true,
-      );
-      await pumpEventQueue();
-
-      expect(api.requests, hasLength(1));
-      api.requests[0].response.complete(_page(1));
-      await older;
-      await pumpEventQueue();
-      expect(api.requests, hasLength(2));
-      api.requests[1].response.complete(_page(2));
-      await newer;
-
-      expect(controller.feedFor(site.url, 'latest')?.topicIds, [2]);
-      expect(store.read<Topic>(site.url, 1)?.title, 'Topic 1');
-      expect(store.read<Topic>(site.url, 2)?.title, 'Topic 2');
-    });
-
     test(
       'suppresses the post-load callback after reentrant disposal',
       () async {

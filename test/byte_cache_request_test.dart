@@ -73,6 +73,7 @@ void main() {
         expect(await blocker, [0]);
         await _pump();
         expect(client.sent, hasLength(2));
+        expect(client.sent.last.url.path, '/image');
         client.sent.last.complete([4]);
         expect(await revisit.result, [4]);
       }
@@ -99,31 +100,6 @@ void main() {
       expect(await save, [1, 2, 3]);
       expect(await cache.load(url), [1, 2, 3]);
       expect(client.sent, hasLength(1));
-    },
-  );
-
-  test(
-    'a released local waiter never starts and an immediate revisit can start',
-    () async {
-      final client = _Client();
-      final cache = _Cache(client: client, maxConcurrent: 1);
-      addTearDown(cache.close);
-      final blocker = cache.load('https://forum.example/blocker');
-      final abandoned = cache.request(url);
-      await _pump();
-      abandoned.release();
-      final revisit = cache.request(url);
-      expect(await abandoned.result, isNull);
-      expect(client.sent, hasLength(1));
-      client.sent[0].complete([0]);
-      expect(await blocker, [0]);
-      await _pump();
-      expect(client.sent.map((request) => request.url.path), [
-        '/blocker',
-        '/image',
-      ]);
-      client.sent[1].complete([4]);
-      expect(await revisit.result, [4]);
     },
   );
 

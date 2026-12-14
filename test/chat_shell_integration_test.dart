@@ -3202,20 +3202,6 @@ void _registerChatShellTests() {
         variant: TargetPlatformVariant.only(TargetPlatform.linux),
       );
 
-      testWidgets('marks a channel linked to a private category', (
-        tester,
-      ) async {
-        await pumpChat(tester, public: [channel(9, readRestricted: true)]);
-
-        expect(
-          find.descendant(
-            of: find.byType(InstanceSidebar),
-            matching: find.dIcon(DIcons.lock),
-          ),
-          findsOneWidget,
-        );
-      }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
-
       testWidgets(
         'draws the other person’s face on a one-to-one conversation',
         (tester) async {

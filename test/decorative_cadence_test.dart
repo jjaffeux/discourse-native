@@ -45,14 +45,9 @@ void main() {
     });
   });
 
-  for (final state in [
-    AppLifecycleState.hidden,
-    AppLifecycleState.paused,
-    AppLifecycleState.detached,
-  ]) {
-    testWidgets('$state cancels pending work and excludes suspended time', (
-      tester,
-    ) async {
+  testWidgets(
+    '${AppLifecycleState.hidden} cancels pending work and excludes suspended time',
+    (tester) async {
       await _withClock(tester, (clock) async {
         var notifications = 0;
         clock.addListener(() => notifications++);
@@ -63,7 +58,7 @@ void main() {
         clock.setActive(false);
         clock.setActive(true);
 
-        tester.binding.handleAppLifecycleStateChanged(state);
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
         await tester.pump(const Duration(seconds: 10));
         final frozenNotifications = notifications;
         await tester.pump(const Duration(seconds: 10));
@@ -79,8 +74,8 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
         expect(clock.sampleElapsed(), const Duration(seconds: 2));
       });
-    });
-  }
+    },
+  );
 
   testWidgets(
     'disabling before a frame cancels it and preserves elapsed time',

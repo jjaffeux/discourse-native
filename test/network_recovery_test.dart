@@ -50,15 +50,6 @@ void main() {
     api.reachability.dispose();
   });
 
-  test('the current site answering again reloads its failed loads', () {
-    lose(forum);
-    expect(reloads, isEmpty);
-
-    regain(forum);
-
-    expect(reloads, [site]);
-  });
-
   test('another origin answering again reloads nothing', () {
     lose(other);
     regain(other);

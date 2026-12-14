@@ -148,30 +148,32 @@ void main() {
     );
   });
 
-  for (final baseEnabled in [false, true]) {
-    for (final postEnabled in [false, true]) {
-      test(
-        'Events projects independent calendar and effective post gate: $baseEnabled/$postEnabled',
-        () {
-          final data = PluginData.none.withValue(
-            eventSettingsKey,
-            EventSettings(
-              eventsEnabled: baseEnabled,
-              postEventEnabled: postEnabled,
-            ),
-          );
-          final context = const DiscourseEventsCookingPlugin()
-              .projectCookingContext(
-                CookingPluginData('discourse-events', data),
-              );
-          expect(context, {
-            'settings': {
-              'discourse_events_enabled': baseEnabled,
-              'discourse_post_event_enabled': baseEnabled && postEnabled,
-            },
-          });
-        },
-      );
-    }
+  // Without settings the post gate is closed: 'Events defaults do not
+  // enable any syntax' covers false/false through the same projection.
+  for (final (baseEnabled, postEnabled) in [
+    (false, true),
+    (true, false),
+    (true, true),
+  ]) {
+    test(
+      'Events projects independent calendar and effective post gate: $baseEnabled/$postEnabled',
+      () {
+        final data = PluginData.none.withValue(
+          eventSettingsKey,
+          EventSettings(
+            eventsEnabled: baseEnabled,
+            postEventEnabled: postEnabled,
+          ),
+        );
+        final context = const DiscourseEventsCookingPlugin()
+            .projectCookingContext(CookingPluginData('discourse-events', data));
+        expect(context, {
+          'settings': {
+            'discourse_events_enabled': baseEnabled,
+            'discourse_post_event_enabled': baseEnabled && postEnabled,
+          },
+        });
+      },
+    );
   }
 }

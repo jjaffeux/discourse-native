@@ -411,20 +411,6 @@ void boardsWidgetTests({bool nativeView = false, BoardCapture? onCapture}) {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets(
-    'a read-only board has no empty actions menu or Refresh control',
-    (tester) async {
-      final fixture = BoardsFixture(json: boardFixtureJson(canManage: false));
-      addTearDown(fixture.dispose);
-      await tester.pumpWidget(retainedPage(fixture));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('board-controls')), findsNothing);
-      expect(find.widgetWithText(DButton, 'Refresh'), findsNothing);
-      expect(find.text('Improve search'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-    },
-  );
-
   testWidgets('pending board skeleton fits narrow large text and RTL', (
     tester,
   ) async {

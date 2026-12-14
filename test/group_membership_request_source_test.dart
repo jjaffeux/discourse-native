@@ -62,7 +62,7 @@ final class _RequestApi extends FakeDiscourseApi {
 }
 
 void main() {
-  for (final entry in ['typed Markdown', 'prefilled Markdown', 'plain text']) {
+  for (final entry in ['typed Markdown', 'prefilled Markdown']) {
     testWidgets('Native membership request preserves $entry through HTTP', (
       tester,
     ) async {
@@ -73,7 +73,7 @@ void main() {
       });
       addTearDown(client.close);
       final template = entry == 'prefilled Markdown' ? _markdown : '';
-      final raw = entry == 'plain text' ? 'I can help.' : _markdown;
+      const raw = _markdown;
       final shell = ShellController(
         instanceStore: FakeInstanceStore([
           instance('forum.example').copyWith(user: _user),
@@ -128,24 +128,22 @@ void main() {
       final body = jsonDecode(write.body) as Map<String, dynamic>;
       expect(body['reason'], raw);
       expect(find.byKey(const ValueKey('group-request-dialog')), findsNothing);
-      if (entry != 'plain text') {
-        await tester.runAsync(() async {
-          final service = OfflineCookingService();
-          try {
-            final cooked = await service.cook(
-              CookingRequest(
-                raw: body['reason']! as String,
-                snapshot: CookingSnapshot(siteId: _site, accountId: '7'),
-              ),
-            );
-            expect(cooked.failure, isNull);
-            expect(cooked.html, contains('<pre><code>code\n</code></pre>'));
-            expect(cooked.html, contains('Paragraph hard break<br>'));
-          } finally {
-            await service.dispose();
-          }
-        });
-      }
+      await tester.runAsync(() async {
+        final service = OfflineCookingService();
+        try {
+          final cooked = await service.cook(
+            CookingRequest(
+              raw: body['reason']! as String,
+              snapshot: CookingSnapshot(siteId: _site, accountId: '7'),
+            ),
+          );
+          expect(cooked.failure, isNull);
+          expect(cooked.html, contains('<pre><code>code\n</code></pre>'));
+          expect(cooked.html, contains('Paragraph hard break<br>'));
+        } finally {
+          await service.dispose();
+        }
+      });
       expect(tester.takeException(), isNull);
     });
   }

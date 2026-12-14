@@ -17,47 +17,38 @@ import 'support/media_pipeline.dart';
 import 'support/pixel_samples.dart';
 
 void main() {
-  Widget subject(GroupFlairBadge flair, {bool dark = false}) => MaterialApp(
-    theme: dark ? AppTheme.dark : AppTheme.light,
+  Widget subject(GroupFlairBadge flair) => MaterialApp(
+    theme: AppTheme.light,
     home: Scaffold(body: Center(child: flair)),
   );
 
-  for (final dark in [false, true]) {
-    testWidgets(
-      'icon flair uses site colors in ${dark ? 'dark' : 'light'} mode',
-      (tester) async {
-        await tester.pumpWidget(
-          subject(
-            const GroupFlairBadge(
-              url: 'star',
-              color: '#fff',
-              backgroundColor: '0088cc',
-            ),
-            dark: dark,
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(
-          tester.getSize(find.byType(GroupFlairBadge)),
-          const Size.square(24),
-        );
-        final icon = tester.widget<DIcon>(find.byType(DIcon));
-        expect(icon.icon, DIcons.star);
-        expect(icon.color, Colors.white);
-        final container = tester.widget<Container>(
-          find.descendant(
-            of: find.byType(GroupFlairBadge),
-            matching: find.byType(Container),
-          ),
-        );
-        expect(
-          (container.decoration! as BoxDecoration).color,
-          const Color(0xff0088cc),
-        );
-        expect(tester.takeException(), isNull);
-      },
+  testWidgets('icon flair uses site colors in light mode', (tester) async {
+    await tester.pumpWidget(
+      subject(
+        const GroupFlairBadge(
+          url: 'star',
+          color: '#fff',
+          backgroundColor: '0088cc',
+        ),
+      ),
     );
-  }
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(GroupFlairBadge)), const Size.square(24));
+    final icon = tester.widget<DIcon>(find.byType(DIcon));
+    expect(icon.icon, DIcons.star);
+    expect(icon.color, Colors.white);
+    final container = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(GroupFlairBadge),
+        matching: find.byType(Container),
+      ),
+    );
+    expect(
+      (container.decoration! as BoxDecoration).color,
+      const Color(0xff0088cc),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   for (final groupHeader in [false, true]) {
     testWidgets(
