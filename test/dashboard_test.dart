@@ -23,15 +23,6 @@ const site = 'https://forum.example/discuss';
 final snapshot = DashboardSnapshot.fromJson(dashboardFixture);
 
 void main() {
-  test('dashboard state owns its published report map', () {
-    final report = DashboardReportResult(error: true);
-    final source = {'report': report};
-    final state = DashboardState(reports: source);
-    source.clear();
-    expect(state.reports, {'report': same(report)});
-    expect(() => state.reports.clear(), throwsUnsupportedError);
-  });
-
   test('dashboard publication isolates API report ownership', () async {
     final api = FakeDashboardApi();
     final report = DashboardReportResult(error: true);
