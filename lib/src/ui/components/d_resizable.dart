@@ -674,7 +674,7 @@ class _DResizableHandleState extends State<DResizableHandle> {
               (k.isShiftPressed && delta.abs() == widget.keyboardStep ? 10 : 1),
           keyboard: true,
         );
-      } else {}
+      }
     }
     return KeyEventResult.handled;
   }

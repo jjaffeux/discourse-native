@@ -387,10 +387,7 @@ void main() {
       _expectLocks(controller, false);
       expect(controller.topicPostSelectionEnabled(_siteUrl, _topicId), isFalse);
 
-      if (obsolete) {
-      } else {
-        _expectPosts(controller, 'initial');
-      }
+      if (!obsolete) _expectPosts(controller, 'initial');
     });
   }
   for (final notSent in [false, true]) {

@@ -74,8 +74,7 @@ final class YoutubeVideoData {
     if (uri.host == 'youtu.be') {
       if (segments.isNotEmpty) videoId = sanitizeYoutubeId(segments.first);
     } else if (segments.length >= 2 && segments.first == 'embed') {
-      if (segments[1] == 'videoseries') {
-      } else {
+      if (segments[1] != 'videoseries') {
         videoId = sanitizeYoutubeId(segments[1]);
       }
     } else if (segments.length >= 2 &&

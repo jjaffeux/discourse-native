@@ -480,70 +480,68 @@ void main() {
     }, variant: TargetPlatformVariant.only(platform));
   }
 
-  {
-    testWidgets('popup animation avoids content build and layout (flat)', (
-      tester,
-    ) async {
-      final controller = DPopoverController();
-      addTearDown(controller.dispose);
-      var builds = 0;
-      var layouts = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.dark,
-          home: Scaffold(
-            body: Center(
-              child: DPopover(
-                controller: controller,
-                transitionDuration: const Duration(seconds: 1),
-                reverseTransitionDuration: const Duration(seconds: 1),
-                content: DPopoverContent(
-                  width: 180,
-                  child: Builder(
-                    builder: (context) {
-                      builds++;
-                      return _PopupLayoutProbe(
-                        onLayout: () => layouts++,
-                        child: const SizedBox(
-                          height: 100,
-                          child: Text('Content'),
-                        ),
-                      );
-                    },
-                  ),
+  testWidgets('popup animation avoids content build and layout (flat)', (
+    tester,
+  ) async {
+    final controller = DPopoverController();
+    addTearDown(controller.dispose);
+    var builds = 0;
+    var layouts = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: Scaffold(
+          body: Center(
+            child: DPopover(
+              controller: controller,
+              transitionDuration: const Duration(seconds: 1),
+              reverseTransitionDuration: const Duration(seconds: 1),
+              content: DPopoverContent(
+                width: 180,
+                child: Builder(
+                  builder: (context) {
+                    builds++;
+                    return _PopupLayoutProbe(
+                      onLayout: () => layouts++,
+                      child: const SizedBox(
+                        height: 100,
+                        child: Text('Content'),
+                      ),
+                    );
+                  },
                 ),
-                child: DPopoverTrigger(
-                  builder: (context, trigger) => DButton(
-                    label: const Text('Open'),
-                    onPressed: trigger.toggle,
-                  ),
+              ),
+              child: DPopoverTrigger(
+                builder: (context, trigger) => DButton(
+                  label: const Text('Open'),
+                  onPressed: trigger.toggle,
                 ),
               ),
             ),
           ),
         ),
-      );
-      controller.open();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 32));
-      final initialBuilds = builds;
-      final initialLayouts = layouts;
-      expect(initialBuilds, greaterThan(0));
-      expect(initialLayouts, greaterThan(0));
-      for (var frame = 0; frame < 4; frame++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      controller.close();
-      await tester.pump();
-      for (var frame = 0; frame < 4; frame++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      expect(builds, initialBuilds);
-      expect(layouts, initialLayouts);
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    });
-  }
+      ),
+    );
+    controller.open();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 32));
+    final initialBuilds = builds;
+    final initialLayouts = layouts;
+    expect(initialBuilds, greaterThan(0));
+    expect(initialLayouts, greaterThan(0));
+    for (var frame = 0; frame < 4; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    controller.close();
+    await tester.pump();
+    for (var frame = 0; frame < 4; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(builds, initialBuilds);
+    expect(layouts, initialLayouts);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('animated popup hit bounds follow the painted surface', (
     tester,

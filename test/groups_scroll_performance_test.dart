@@ -42,133 +42,129 @@ void main() {
   });
   tearDown(() => messenger.setMockMethodCallHandler(notifications, null));
 
-  {
-    testWidgets(
-      'groups cache artwork during scrolling (flat)',
-      (tester) async {
-        final api = _GroupsApi();
-        await pumpShell(
-          tester,
-          defaultTargetPlatform == TargetPlatform.macOS ? laptop : phone,
-          instances: [instance('meta.discourse.org')],
-          api: api,
-        );
-        final shell = ShellScope.read(tester.element(primaryMainContent));
-        await shell.forumSettings.setShared(
-          shell.forumSettings.shared.copyWith(),
-        );
-        shell.selectDestination(
-          const SidebarDestination(
-            id: 'groups',
-            label: 'Groups',
-            icon: DIcons.users,
-          ),
-        );
+  testWidgets(
+    'groups cache artwork during scrolling (flat)',
+    (tester) async {
+      final api = _GroupsApi();
+      await pumpShell(
+        tester,
+        defaultTargetPlatform == TargetPlatform.macOS ? laptop : phone,
+        instances: [instance('meta.discourse.org')],
+        api: api,
+      );
+      final shell = ShellScope.read(tester.element(primaryMainContent));
+      await shell.forumSettings.setShared(
+        shell.forumSettings.shared.copyWith(),
+      );
+      shell.selectDestination(
+        const SidebarDestination(
+          id: 'groups',
+          label: 'Groups',
+          icon: DIcons.users,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(GroupsPage), findsOneWidget);
+      expect(find.byType(DAvatarGroup), findsWidgets);
+      expect(
+        api.previews.length,
+        lessThan(20),
+        reason: 'The directory must stay lazy.',
+      );
+      final scrollable = find
+          .descendant(
+            of: find.byType(GroupsPage),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final position = tester.state<ScrollableState>(scrollable).position;
+      expect(position.maxScrollExtent, greaterThan(2000));
+      // Paint and resolve the same rows before recording retained artwork.
+      for (final offset in [1000.0, 1200.0, 1000.0]) {
+        position.jumpTo(offset);
         await tester.pumpAndSettle();
-        expect(find.byType(GroupsPage), findsOneWidget);
-        expect(find.byType(DAvatarGroup), findsWidgets);
-        expect(
-          api.previews.length,
-          lessThan(20),
-          reason: 'The directory must stay lazy.',
-        );
-        final scrollable = find
-            .descendant(
-              of: find.byType(GroupsPage),
-              matching: find.byType(Scrollable),
-            )
-            .first;
-        final position = tester.state<ScrollableState>(scrollable).position;
-        expect(position.maxScrollExtent, greaterThan(2000));
-        // Paint and resolve the same rows before recording retained artwork.
-        for (final offset in [1000.0, 1200.0, 1000.0]) {
-          position.jumpTo(offset);
-          await tester.pumpAndSettle();
-        }
-        final viewport = tester.getRect(scrollable);
-        final filter = find.byKey(const ValueKey('groups-type-filter'));
-        final controls = _artwork(filter);
-        final rowFinder = find.descendant(
-          of: find.byType(GroupsPage),
-          matching: find.byType(DItem),
-        );
-        final rows = _artwork(rowFinder);
-        final retained = find
-            .descendant(
-              of: rowFinder,
-              matching: find.byWidgetPredicate((_) => true),
-            )
-            .evaluate()
-            .toSet();
-        var controlPaints = 0;
-        var rowPaints = 0;
-        var builds = 0;
-        var totalPaints = 0;
-        final oldPaint = debugOnProfilePaint;
-        final oldBuild = debugOnRebuildDirtyWidget;
-        debugOnProfilePaint = (object) {
-          oldPaint?.call(object);
-          totalPaints++;
-          if (controls.contains(object)) controlPaints++;
-          if (rows.contains(object)) rowPaints++;
-        };
-        debugOnRebuildDirtyWidget = (element, builtOnce) {
-          oldBuild?.call(element, builtOnce);
-          if (retained.contains(element)) builds++;
-        };
-        try {
-          for (final direction in [-1.0, 1.0]) {
-            await tester.pump(const Duration(milliseconds: 500));
-            final before = position.pixels;
-            final gesture = await tester.startGesture(
-              tester.getCenter(scrollable),
-            );
-            await gesture.moveBy(Offset(0, 30 * direction));
-            await tester.pump();
-            for (var frame = 0; frame < 30; frame++) {
-              await gesture.moveBy(Offset(0, 4 * direction));
-              await tester.pump(const Duration(milliseconds: 16));
-            }
-            await gesture.cancel();
-            await tester.pumpAndSettle();
-            expect(
-              position.pixels,
-              direction < 0
-                  ? greaterThan(before + 100)
-                  : lessThan(before - 100),
-            );
-            expect(tester.getRect(scrollable), viewport);
-            expect(filter.hitTestable(), findsOneWidget);
-            if (defaultTargetPlatform != TargetPlatform.macOS) {
-              expect(
-                tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
-                direction < 0,
-              );
-            }
+      }
+      final viewport = tester.getRect(scrollable);
+      final filter = find.byKey(const ValueKey('groups-type-filter'));
+      final controls = _artwork(filter);
+      final rowFinder = find.descendant(
+        of: find.byType(GroupsPage),
+        matching: find.byType(DItem),
+      );
+      final rows = _artwork(rowFinder);
+      final retained = find
+          .descendant(
+            of: rowFinder,
+            matching: find.byWidgetPredicate((_) => true),
+          )
+          .evaluate()
+          .toSet();
+      var controlPaints = 0;
+      var rowPaints = 0;
+      var builds = 0;
+      var totalPaints = 0;
+      final oldPaint = debugOnProfilePaint;
+      final oldBuild = debugOnRebuildDirtyWidget;
+      debugOnProfilePaint = (object) {
+        oldPaint?.call(object);
+        totalPaints++;
+        if (controls.contains(object)) controlPaints++;
+        if (rows.contains(object)) rowPaints++;
+      };
+      debugOnRebuildDirtyWidget = (element, builtOnce) {
+        oldBuild?.call(element, builtOnce);
+        if (retained.contains(element)) builds++;
+      };
+      try {
+        for (final direction in [-1.0, 1.0]) {
+          await tester.pump(const Duration(milliseconds: 500));
+          final before = position.pixels;
+          final gesture = await tester.startGesture(
+            tester.getCenter(scrollable),
+          );
+          await gesture.moveBy(Offset(0, 30 * direction));
+          await tester.pump();
+          for (var frame = 0; frame < 30; frame++) {
+            await gesture.moveBy(Offset(0, 4 * direction));
+            await tester.pump(const Duration(milliseconds: 16));
           }
-        } finally {
-          debugOnProfilePaint = oldPaint;
-          debugOnRebuildDirtyWidget = oldBuild;
+          await gesture.cancel();
+          await tester.pumpAndSettle();
+          expect(
+            position.pixels,
+            direction < 0 ? greaterThan(before + 100) : lessThan(before - 100),
+          );
+          expect(tester.getRect(scrollable), viewport);
+          expect(filter.hitTestable(), findsOneWidget);
+          if (defaultTargetPlatform != TargetPlatform.macOS) {
+            expect(
+              tester.widget<DMobileDock>(find.byType(DMobileDock)).collapsed,
+              direction < 0,
+            );
+          }
         }
-        debugPrint(
-          'GROUPS_SCROLL_PROFILE ${jsonEncode({'platform': defaultTargetPlatform.name, 'controlPaints': controlPaints, 'rowPaints': rowPaints, 'retainedBuilds': builds, 'totalPaints': totalPaints, 'previewRequests': api.previews.length})}',
-        );
-        expect(totalPaints, greaterThan(0));
-        expect(
-          controlPaints,
-          0,
-          reason: 'Scrolling must reuse the controls artwork.',
-        );
-        expect(api.previews.values, everyElement(1));
-        expect(tester.takeException(), isNull);
-      },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-        TargetPlatform.macOS,
-      }),
-    );
-  }
+      } finally {
+        debugOnProfilePaint = oldPaint;
+        debugOnRebuildDirtyWidget = oldBuild;
+      }
+      debugPrint(
+        'GROUPS_SCROLL_PROFILE ${jsonEncode({'platform': defaultTargetPlatform.name, 'controlPaints': controlPaints, 'rowPaints': rowPaints, 'retainedBuilds': builds, 'totalPaints': totalPaints, 'previewRequests': api.previews.length})}',
+      );
+      expect(totalPaints, greaterThan(0));
+      expect(
+        controlPaints,
+        0,
+        reason: 'Scrolling must reuse the controls artwork.',
+      );
+      expect(api.previews.values, everyElement(1));
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
 }
 
 class _GroupsApi extends FakeDiscourseApi {

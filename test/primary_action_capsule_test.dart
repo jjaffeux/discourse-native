@@ -224,70 +224,68 @@ void main() {
     await _captureChrome(tester, 'reduced-transparency');
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-  {
-    testWidgets(
-      'writing capsule paints the reference tint, sheen and rim in flat',
-      (tester) async {
-        const ground = Color(0xff282a36);
-        const accent = Color(0xffbd93f9);
-        final base = AppTheme.dark;
-        final tokens = base.extension<DTokens>()!.copyWith(
-          colors: base.colorScheme.copyWith(primary: accent),
-          background: ground,
-        );
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: base.copyWith(
-              extensions: [
-                ...base.extensions.values.where((e) => e is! DTokens),
-                tokens,
-              ],
-            ),
-            home: const Center(
-              child: RepaintBoundary(
-                key: _capture,
-                child: ColoredBox(
-                  color: ground,
-                  child: DCard(
-                    variant: DCardVariant.primaryCapsule,
-                    size: DCardSize.small,
-                    border: false,
-                    child: SizedBox(width: 73, height: 28),
-                  ),
+  testWidgets(
+    'writing capsule paints the reference tint, sheen and rim in flat',
+    (tester) async {
+      const ground = Color(0xff282a36);
+      const accent = Color(0xffbd93f9);
+      final base = AppTheme.dark;
+      final tokens = base.extension<DTokens>()!.copyWith(
+        colors: base.colorScheme.copyWith(primary: accent),
+        background: ground,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: base.copyWith(
+            extensions: [
+              ...base.extensions.values.where((e) => e is! DTokens),
+              tokens,
+            ],
+          ),
+          home: const Center(
+            child: RepaintBoundary(
+              key: _capture,
+              child: ColoredBox(
+                color: ground,
+                child: DCard(
+                  variant: DCardVariant.primaryCapsule,
+                  size: DCardSize.small,
+                  border: false,
+                  child: SizedBox(width: 73, height: 28),
                 ),
               ),
             ),
           ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        final image = await tester
+            .renderObject<RenderRepaintBoundary>(find.byKey(_capture))
+            .toImage();
+        final bytes = (await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        ))!;
+        List<int> rgb(int x, int y) => List.generate(
+          3,
+          (channel) => bytes.getUint8((y * image.width + x) * 4 + channel),
         );
-        await tester.pumpAndSettle();
-        await tester.runAsync(() async {
-          final image = await tester
-              .renderObject<RenderRepaintBoundary>(find.byKey(_capture))
-              .toImage();
-          final bytes = (await image.toByteData(
-            format: ui.ImageByteFormat.rawRgba,
-          ))!;
-          List<int> rgb(int x, int y) => List.generate(
-            3,
-            (channel) => bytes.getUint8((y * image.width + x) * 4 + channel),
-          );
-          final reference = Color.alphaBlend(
-            Color.lerp(ground, accent, .25)!,
-            ground,
-          );
-          final center = rgb(40, 24);
-          final expected = [reference.r, reference.g, reference.b];
-          for (var channel = 0; channel < 3; channel++) {
-            expect(center[channel], closeTo(expected[channel] * 255, 2));
-            expect(rgb(28, 5)[channel], closeTo(center[channel], 2));
-            expect(rgb(40, 0)[channel], closeTo(center[channel], 2));
-          }
-          image.dispose();
-        });
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
+        final reference = Color.alphaBlend(
+          Color.lerp(ground, accent, .25)!,
+          ground,
+        );
+        final center = rgb(40, 24);
+        final expected = [reference.r, reference.g, reference.b];
+        for (var channel = 0; channel < 3; channel++) {
+          expect(center[channel], closeTo(expected[channel] * 255, 2));
+          expect(rgb(28, 5)[channel], closeTo(center[channel], 2));
+          expect(rgb(40, 0)[channel], closeTo(center[channel], 2));
+        }
+        image.dispose();
+      });
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Future<ShellController> _pump(

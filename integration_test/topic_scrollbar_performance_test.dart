@@ -123,15 +123,13 @@ void main() {
     binding.reportData = {};
     const profileCpu = bool.fromEnvironment('PROFILE_CPU');
     vm.VmService? service;
-    {
-      final uri = (await developer.Service.getInfo()).serverUri!;
-      service = await vmServiceConnectUri(
-        'ws://localhost:${uri.port}${uri.path}ws',
-      );
-      await service.setFlag('profiler', '$profileCpu');
-      if (profileCpu) await service.setFlag('profile_period', '250');
-      addTearDown(service.dispose);
-    }
+    final uri = (await developer.Service.getInfo()).serverUri!;
+    service = await vmServiceConnectUri(
+      'ws://localhost:${uri.port}${uri.path}ws',
+    );
+    await service.setFlag('profiler', '$profileCpu');
+    if (profileCpu) await service.setFlag('profile_period', '250');
+    addTearDown(service.dispose);
     final isolateId = developer.Service.getIsolateId(Isolate.current)!;
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);

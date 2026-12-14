@@ -315,57 +315,53 @@ void composerDraftTabsVirtualizationTests() {
     expect(tester.takeException(), isNull);
   });
 
-  {
-    testWidgets(
-      '200 draft retained composer presentation keeps semantics through minimize in flat',
-      (tester) async {
-        final semantics = tester.ensureSemantics();
-        try {
-          final shell = await _pumpTabs(tester, count: 200, hosted: true);
-          final first = shell.visibleComposer!;
-          final editor = tester.state(
-            find.byType(ComposerEditor).hitTestable(),
-          );
-          final last = shell.liveComposers.last;
-          shell.selectComposer(last);
-          await tester.pumpAndSettle();
-          expect(shell.visibleComposer, same(last));
-          shell.selectComposer(first);
-          await tester.pumpAndSettle();
-          expect(
-            tester.state(find.byType(ComposerEditor).hitTestable()),
-            same(editor),
-          );
-          final presentation = tester
-              .widget<ComposerPresentationHost>(
-                find.byType(ComposerPresentationHost),
-              )
-              .controller!;
-          presentation.dock(ComposerPlacement.fullScreen);
-          await tester.pumpAndSettle();
-          presentation.dock(ComposerPlacement.bottom);
-          await tester.pumpAndSettle();
-          await tester.tap(
-            find.byKey(const ValueKey('composer-minimize')).hitTestable(),
-          );
-          await tester.pump();
-          expect(tester.takeException(), isNull);
-          await tester.tap(
-            find.byKey(const ValueKey('composer-restore')).hitTestable(),
-          );
-          await tester.pumpAndSettle();
-          expect(shell.visibleComposer, same(first));
-          expect(
-            tester.state(find.byType(ComposerEditor).hitTestable()),
-            same(editor),
-          );
-          expect(tester.takeException(), isNull);
-        } finally {
-          semantics.dispose();
-        }
-      },
-    );
-  }
+  testWidgets(
+    '200 draft retained composer presentation keeps semantics through minimize in flat',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        final shell = await _pumpTabs(tester, count: 200, hosted: true);
+        final first = shell.visibleComposer!;
+        final editor = tester.state(find.byType(ComposerEditor).hitTestable());
+        final last = shell.liveComposers.last;
+        shell.selectComposer(last);
+        await tester.pumpAndSettle();
+        expect(shell.visibleComposer, same(last));
+        shell.selectComposer(first);
+        await tester.pumpAndSettle();
+        expect(
+          tester.state(find.byType(ComposerEditor).hitTestable()),
+          same(editor),
+        );
+        final presentation = tester
+            .widget<ComposerPresentationHost>(
+              find.byType(ComposerPresentationHost),
+            )
+            .controller!;
+        presentation.dock(ComposerPlacement.fullScreen);
+        await tester.pumpAndSettle();
+        presentation.dock(ComposerPlacement.bottom);
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('composer-minimize')).hitTestable(),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        await tester.tap(
+          find.byKey(const ValueKey('composer-restore')).hitTestable(),
+        );
+        await tester.pumpAndSettle();
+        expect(shell.visibleComposer, same(first));
+        expect(
+          tester.state(find.byType(ComposerEditor).hitTestable()),
+          same(editor),
+        );
+        expect(tester.takeException(), isNull);
+      } finally {
+        semantics.dispose();
+      }
+    },
+  );
 
   testWidgets('opening a draft retains inactive editor builds and state', (
     tester,

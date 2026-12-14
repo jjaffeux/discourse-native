@@ -688,51 +688,44 @@ void main() {
     },
   );
 
-  {
-    for (final brightness in Brightness.values) {
-      testWidgets(
-        'incoming button uses standard primary styling in $brightness',
-        (tester) async {
-          final api = _ControlledPagingApi();
-          final controller = await _controlledShell(api, sites.first);
-          addTearDown(controller.dispose);
-          api.requests.single.response.complete(_page(1));
-          final theme =
-              (brightness == Brightness.dark ? AppTheme.dark : AppTheme.light)
-                  .copyWith(platform: TargetPlatform.iOS);
-          await tester.pumpWidget(
-            _LiveTestList(controller: controller, theme: theme),
-          );
-          await tester.pumpAndSettle();
-          FakeSiteTracker.built.single.deliver({
-            'topic_id': 99,
-            'message_type': 'new_topic',
-          });
-          await tester.pumpAndSettle();
+  for (final brightness in Brightness.values) {
+    testWidgets(
+      'incoming button uses standard primary styling in $brightness',
+      (tester) async {
+        final api = _ControlledPagingApi();
+        final controller = await _controlledShell(api, sites.first);
+        addTearDown(controller.dispose);
+        api.requests.single.response.complete(_page(1));
+        final theme =
+            (brightness == Brightness.dark ? AppTheme.dark : AppTheme.light)
+                .copyWith(platform: TargetPlatform.iOS);
+        await tester.pumpWidget(
+          _LiveTestList(controller: controller, theme: theme),
+        );
+        await tester.pumpAndSettle();
+        FakeSiteTracker.built.single.deliver({
+          'topic_id': 99,
+          'message_type': 'new_topic',
+        });
+        await tester.pumpAndSettle();
 
-          final button = find.byKey(const ValueKey('incoming-topics-button'));
-          final primary = DTokens.of(
-            tester.element(button),
-          ).buttonTheme.primary;
-          final surface = buttonSurface(tester, of: button);
-          expect(surface.color, primary.background);
-          expect(surface.borderColor.a, 0);
+        final button = find.byKey(const ValueKey('incoming-topics-button'));
+        final primary = DTokens.of(tester.element(button)).buttonTheme.primary;
+        final surface = buttonSurface(tester, of: button);
+        expect(surface.color, primary.background);
+        expect(surface.borderColor.a, 0);
 
-          final label = find.text('See 1 new or updated topic');
-          expect(label, findsOneWidget);
-          expect(
-            DefaultTextStyle.of(tester.element(label)).style.color,
-            primary.foreground,
-          );
-          final icon = find.descendant(
-            of: button,
-            matching: find.byType(DIcon),
-          );
-          expect(IconTheme.of(tester.element(icon)).color, primary.foreground);
-          expect(tester.takeException(), isNull);
-        },
-      );
-    }
+        final label = find.text('See 1 new or updated topic');
+        expect(label, findsOneWidget);
+        expect(
+          DefaultTextStyle.of(tester.element(label)).style.color,
+          primary.foreground,
+        );
+        final icon = find.descendant(of: button, matching: find.byType(DIcon));
+        expect(IconTheme.of(tester.element(icon)).color, primary.foreground);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets(

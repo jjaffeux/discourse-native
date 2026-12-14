@@ -47,50 +47,45 @@ void main() {
         await controller.pluginTeardown;
         await controller.plugins.close();
       });
-      {
-        await tester.pumpWidget(
-          TopicListScrollFixture(
-            controller: controller,
-            width: double.infinity,
-          ),
-        );
-        Future<void> resize(double width) async {
-          tester.view.physicalSize = Size(width, 700);
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-        }
-
-        await resize(800);
-        final row = find.byKey(const ValueKey('topic-card-1'));
-        final title = tester.element(
-          find.descendant(of: row, matching: find.byType(TopicTitle)),
-        );
-        final rebuilt = <Element>{};
-        final previous = debugOnRebuildDirtyWidget;
-        debugOnRebuildDirtyWidget = (element, builtOnce) {
-          rebuilt.add(element);
-          previous?.call(element, builtOnce);
-        };
-        addTearDown(() => debugOnRebuildDirtyWidget = previous);
-        await resize(700);
-        expect(rebuilt, isNot(contains(title)));
-        final posters = find.descendant(
-          of: row,
-          matching: find.byKey(const ValueKey('topic-card-lead-poster-1')),
-        );
-        expect(posters, findsOneWidget);
-        await resize(599);
-        expect(posters, findsOneWidget);
-        expect(
-          find.descendant(
-            of: row,
-            matching: find.byKey(const ValueKey('inbox-row-time-1')),
-          ),
-          findsOneWidget,
-        );
-        await resize(600);
-        expect(posters, findsOneWidget);
+      await tester.pumpWidget(
+        TopicListScrollFixture(controller: controller, width: double.infinity),
+      );
+      Future<void> resize(double width) async {
+        tester.view.physicalSize = Size(width, 700);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
       }
+
+      await resize(800);
+      final row = find.byKey(const ValueKey('topic-card-1'));
+      final title = tester.element(
+        find.descendant(of: row, matching: find.byType(TopicTitle)),
+      );
+      final rebuilt = <Element>{};
+      final previous = debugOnRebuildDirtyWidget;
+      debugOnRebuildDirtyWidget = (element, builtOnce) {
+        rebuilt.add(element);
+        previous?.call(element, builtOnce);
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = previous);
+      await resize(700);
+      expect(rebuilt, isNot(contains(title)));
+      final posters = find.descendant(
+        of: row,
+        matching: find.byKey(const ValueKey('topic-card-lead-poster-1')),
+      );
+      expect(posters, findsOneWidget);
+      await resize(599);
+      expect(posters, findsOneWidget);
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.byKey(const ValueKey('inbox-row-time-1')),
+        ),
+        findsOneWidget,
+      );
+      await resize(600);
+      expect(posters, findsOneWidget);
     },
   );
 

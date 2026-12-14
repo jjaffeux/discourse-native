@@ -220,114 +220,108 @@ void main() {
       addTearDown(fixture.shell.dispose);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final platform = defaultTargetPlatform;
-      {
-        await tester.binding.setSurfaceSize(const Size(393, 852));
-        await tester.pumpWidget(
-          _TestView(shell: fixture.shell, theme: theme, platform: platform),
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      await tester.pumpWidget(
+        _TestView(shell: fixture.shell, theme: theme, platform: platform),
+      );
+      await tester.pumpAndSettle();
+      final group = find.byKey(const ValueKey('chat-composer'));
+      final mobile = platform != TargetPlatform.macOS;
+      if (!mobile) {
+        final card = tester.widget<DCard>(
+          find.ancestor(of: group, matching: find.byType(DCard)).first,
         );
-        await tester.pumpAndSettle();
-        final group = find.byKey(const ValueKey('chat-composer'));
-        final mobile = platform != TargetPlatform.macOS;
-        if (!mobile) {
-          final card = tester.widget<DCard>(
-            find.ancestor(of: group, matching: find.byType(DCard)).first,
-          );
-          expect(card.backgroundColor!.toARGB32(), 0xff414350);
-          expect(card.borderColor!.toARGB32(), 0xff454754);
-          expect(tester.getSize(group).height, 79);
-        }
-        final editor = tester.widget<ComposerEditor>(
-          find.byType(ComposerEditor),
+        expect(card.backgroundColor!.toARGB32(), 0xff414350);
+        expect(card.borderColor!.toARGB32(), 0xff454754);
+        expect(tester.getSize(group).height, 79);
+      }
+      final editor = tester.widget<ComposerEditor>(find.byType(ComposerEditor));
+      final fontSize = mobile ? 15.0 : 14.0;
+      expect(editor.textStyle!.fontSize, fontSize);
+      expect(editor.textStyle!.height, 20 / fontSize);
+      expect(editor.hintStyle!.fontSize, fontSize);
+      final tokens = theme.extension<DTokens>()!;
+      final editorColor = mobile ? tokens.foreground : const Color(0xfff2f2f2);
+      expect(editor.textStyle!.color, editorColor);
+      expect(editor.hintStyle!.color, editorColor.withValues(alpha: .5));
+      for (final key in ['chat-composer-add', 'chat-composer-emoji']) {
+        final button = _button(tester, key);
+        expect(
+          button.foregroundColor!.toARGB32(),
+          mobile ? tokens.mutedControlForeground.toARGB32() : 0xffc4c5c8,
         );
-        final fontSize = mobile ? 15.0 : 14.0;
-        expect(editor.textStyle!.fontSize, fontSize);
-        expect(editor.textStyle!.height, 20 / fontSize);
-        expect(editor.hintStyle!.fontSize, fontSize);
-        final tokens = theme.extension<DTokens>()!;
-        final editorColor = mobile
-            ? tokens.foreground
-            : const Color(0xfff2f2f2);
-        expect(editor.textStyle!.color, editorColor);
-        expect(editor.hintStyle!.color, editorColor.withValues(alpha: .5));
-        for (final key in ['chat-composer-add', 'chat-composer-emoji']) {
-          final button = _button(tester, key);
-          expect(
-            button.foregroundColor!.toARGB32(),
-            mobile ? tokens.mutedControlForeground.toARGB32() : 0xffc4c5c8,
-          );
-          expect(
-            tester.getSize(find.byKey(ValueKey(key))),
-            Size.square(mobile ? 48 : 34),
-          );
-        }
-        final emoji = _button(tester, 'chat-composer-emoji').icon! as DIcon;
-        expect(emoji.icon, DIcons.faceSmile);
-        final send = find.byKey(const ValueKey('chat-composer-send'));
-        void expectSendTint({required bool enabled}) {
-          final button = _button(tester, 'chat-composer-send');
-          final expected = theme.extension<DTokens>()!.buttonTheme.primary;
-          expect(button.backgroundColor, expected.background);
-          expect(button.foregroundColor, expected.foreground);
-        }
+        expect(
+          tester.getSize(find.byKey(ValueKey(key))),
+          Size.square(mobile ? 48 : 34),
+        );
+      }
+      final emoji = _button(tester, 'chat-composer-emoji').icon! as DIcon;
+      expect(emoji.icon, DIcons.faceSmile);
+      final send = find.byKey(const ValueKey('chat-composer-send'));
+      void expectSendTint({required bool enabled}) {
+        final button = _button(tester, 'chat-composer-send');
+        final expected = theme.extension<DTokens>()!.buttonTheme.primary;
+        expect(button.backgroundColor, expected.background);
+        expect(button.foregroundColor, expected.foreground);
+      }
 
-        expectSendTint(enabled: false);
-        final groupBounds = tester.getRect(group);
-        final add = tester.getRect(
-          find.byKey(const ValueKey('chat-composer-add')),
-        );
-        final sendBounds = tester.getRect(send);
-        if (mobile) {
-          final field = tester.getRect(_composerField());
-          expect(sendBounds.height, 48);
-          expect(sendBounds.width, greaterThan(48));
-          expect(
-            find.descendant(of: send, matching: find.text('Send')),
-            findsOneWidget,
-          );
-          final surface = tester.widget<DecoratedBox>(
-            find.descendant(
-              of: send,
-              matching: find.byWidgetPredicate(
-                (widget) =>
-                    widget is DecoratedBox &&
-                    widget.decoration is DButtonDecoration,
-              ),
-            ),
-          );
-          final decoration = surface.decoration as DButtonDecoration;
-          final pill = decoration.borderRadius.toRRect(sendBounds).scaleRadii();
-          expect(pill.tlRadiusX, closeTo(24, precisionErrorTolerance));
-          expect(field.height, 20);
-          expect(field.left, 12);
-          expect(add.left, field.left);
-          expect(add.top - field.bottom, 18);
-          expect(sendBounds.top, add.top);
-          expect(393 - sendBounds.right, 12);
-          expect(852 - sendBounds.bottom, 12);
-        } else {
-          expect(sendBounds.size, const Size(34, 34));
-          expect(_button(tester, 'chat-composer-send').label, isA<SizedBox>());
-          expect(add.left - groupBounds.left, 7);
-          expect(groupBounds.right - sendBounds.right, 7);
-          expect(groupBounds.bottom - sendBounds.bottom, 7);
-        }
-        await captureNativeUi(tester, '${platform.name}-flat-dracula-empty');
-        await tester.enterText(_composerField(), 'Hello everyone');
-        await tester.pumpAndSettle();
-        expect(_button(tester, 'chat-composer-send').onPressed, isNotNull);
-        expectSendTint(enabled: true);
-        await captureNativeUi(tester, '${platform.name}-flat-dracula-filled');
-        await tester.tap(send);
-        await tester.pumpAndSettle();
-        expect(fixture.api.chatMessagesSent.last.message, 'Hello everyone');
-        await tester.binding.setSurfaceSize(const Size(1024, 852));
-        await tester.pumpAndSettle();
+      expectSendTint(enabled: false);
+      final groupBounds = tester.getRect(group);
+      final add = tester.getRect(
+        find.byKey(const ValueKey('chat-composer-add')),
+      );
+      final sendBounds = tester.getRect(send);
+      if (mobile) {
+        final field = tester.getRect(_composerField());
+        expect(sendBounds.height, 48);
+        expect(sendBounds.width, greaterThan(48));
         expect(
           find.descendant(of: send, matching: find.text('Send')),
           findsOneWidget,
         );
-        expect(tester.takeException(), isNull);
+        final surface = tester.widget<DecoratedBox>(
+          find.descendant(
+            of: send,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is DecoratedBox &&
+                  widget.decoration is DButtonDecoration,
+            ),
+          ),
+        );
+        final decoration = surface.decoration as DButtonDecoration;
+        final pill = decoration.borderRadius.toRRect(sendBounds).scaleRadii();
+        expect(pill.tlRadiusX, closeTo(24, precisionErrorTolerance));
+        expect(field.height, 20);
+        expect(field.left, 12);
+        expect(add.left, field.left);
+        expect(add.top - field.bottom, 18);
+        expect(sendBounds.top, add.top);
+        expect(393 - sendBounds.right, 12);
+        expect(852 - sendBounds.bottom, 12);
+      } else {
+        expect(sendBounds.size, const Size(34, 34));
+        expect(_button(tester, 'chat-composer-send').label, isA<SizedBox>());
+        expect(add.left - groupBounds.left, 7);
+        expect(groupBounds.right - sendBounds.right, 7);
+        expect(groupBounds.bottom - sendBounds.bottom, 7);
       }
+      await captureNativeUi(tester, '${platform.name}-flat-dracula-empty');
+      await tester.enterText(_composerField(), 'Hello everyone');
+      await tester.pumpAndSettle();
+      expect(_button(tester, 'chat-composer-send').onPressed, isNotNull);
+      expectSendTint(enabled: true);
+      await captureNativeUi(tester, '${platform.name}-flat-dracula-filled');
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(fixture.api.chatMessagesSent.last.message, 'Hello everyone');
+      await tester.binding.setSurfaceSize(const Size(1024, 852));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: send, matching: find.text('Send')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.iOS,
