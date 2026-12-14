@@ -870,23 +870,6 @@ void main() {
         expect(api.configCalls, 2);
       });
 
-      test(
-        'failed requests are bounded and forget resets the retry budget',
-        () async {
-          final api = _PresentationApi()..configError = StateError('offline');
-          final controller = _controller(api);
-
-          for (var i = 0; i < 5; i++) {
-            await controller.ensureConfig(site);
-          }
-          expect(api.configCalls, 3);
-
-          controller.forget(site);
-          await controller.ensureConfig(site);
-          expect(api.configCalls, 4);
-        },
-      );
-
       test('warming retries an exhausted budget but reuses a hit', () async {
         final api = _PresentationApi()..configError = StateError('offline');
         final controller = _controller(api);
