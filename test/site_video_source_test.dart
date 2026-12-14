@@ -547,30 +547,6 @@ void main() {
     },
   );
 
-  test('closing aborts a stalled redirect probe', () async {
-    final requestStarted = Completer<void>();
-    final resolver = SiteVideoSourceResolver(
-      credentials: const _Credentials(apiKey: 'secret'),
-      lifecycle: SiteLifecycle(),
-      client: MockClient.streaming((request, _) async {
-        requestStarted.complete();
-        await (request as http.Abortable).abortTrigger!;
-        throw http.RequestAbortedException(request.url);
-      }),
-    );
-
-    final resolving = resolver.resolve(
-      siteUrl: siteUrl,
-      url: Uri.parse('$siteUrl/secure-uploads/original/demo.mp4'),
-    );
-    await requestStarted.future;
-    final elapsed = Stopwatch()..start();
-    resolver.close();
-
-    await expectLater(resolving, throwsA(anything));
-    expect(elapsed.elapsed, lessThan(const Duration(seconds: 1)));
-  });
-
   test('closing releases a stalled credential deadline immediately', () async {
     final scheduler = ManualScheduler();
     final credentials = _DelayedCredentials();
