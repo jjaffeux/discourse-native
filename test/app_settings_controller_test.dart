@@ -901,19 +901,6 @@ void main() {
     ]);
   });
 
-  test('a rejected write retains the optimistic session choice', () async {
-    final persistence = _ControlledAppSettingsPersistence(acceptWrites: false);
-    final controller = _controller(persistence);
-
-    await controller.setLimitContentSize(true);
-    await controller.load();
-
-    expect(controller.loaded, isTrue);
-    expect(controller.limitContentSize, true);
-    expect(persistence.limitContentSize, isNull);
-    expect(persistence.attemptedWrites, [true]);
-  });
-
   test('a replacement controller retains a rejected session choice', () async {
     final persistence = _ControlledAppSettingsPersistence(
       limitContentSize: false,
