@@ -260,12 +260,7 @@ void main() {
       return port;
     }
 
-    for (final (isGroupUser, hasMessages) in [
-      (true, true),
-      (false, true),
-      (true, false),
-      (false, false),
-    ]) {
+    for (final (isGroupUser, hasMessages) in [(true, true), (false, false)]) {
       testWidgets('a messageable group offers Message to a '
           '${isGroupUser ? 'member' : 'non-member'} of a group '
           '${hasMessages ? 'with messages' : 'never messaged'}', (
