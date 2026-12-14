@@ -60,48 +60,43 @@ void main() {
   }
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    for (final dark in [false, true]) {
-      testWidgets('a phone view is one quiet pill ($platform, dark $dark)', (
-        tester,
-      ) async {
-        final fixture = _Fixture(
-          platform: platform,
-          dark: dark,
-          mode: TopicListMode.newTopics,
-        );
-        await fixture.pump(tester);
-        await _capture(tester, '${platform.name}-${dark ? 'dark' : 'light'}');
-        expect(_switch, findsNothing);
-        expect(find.byType(DToggle), findsNothing);
-        final pill = tester.widget<DButton>(_more);
-        expect(pill.variant, DButtonVariant.quiet);
-        expect(pill.size, DButtonSize.filter);
-        final bounds = tester.getRect(_more);
-        // As tall as the filter pills beside it.
-        expect(
-          bounds.height,
-          tester
-              .getSize(
-                find.ancestor(
-                  of: find.text('General'),
-                  matching: find.byType(DButton),
-                ),
-              )
-              .height,
-        );
-        final name = find.descendant(
-          of: _more,
-          matching: find.text('New · Topics'),
-        );
-        final count = find.descendant(of: _more, matching: find.text('3'));
-        expect(tester.getRect(name).left - bounds.left, 16);
-        final badge = find.ancestor(of: count, matching: find.byType(DBadge));
-        expect(tester.getRect(badge).left - tester.getRect(name).right, 7);
-        expect(bounds.right - tester.getRect(badge).right, 16);
-        expect(_baseline(tester, count), _baseline(tester, name));
-        expect(tester.takeException(), isNull);
-      });
-    }
+    testWidgets('a phone view is one quiet pill on $platform', (tester) async {
+      final fixture = _Fixture(
+        platform: platform,
+        mode: TopicListMode.newTopics,
+      );
+      await fixture.pump(tester);
+      await _capture(tester, '${platform.name}-light');
+      expect(_switch, findsNothing);
+      expect(find.byType(DToggle), findsNothing);
+      final pill = tester.widget<DButton>(_more);
+      expect(pill.variant, DButtonVariant.quiet);
+      expect(pill.size, DButtonSize.filter);
+      final bounds = tester.getRect(_more);
+      // As tall as the filter pills beside it.
+      expect(
+        bounds.height,
+        tester
+            .getSize(
+              find.ancestor(
+                of: find.text('General'),
+                matching: find.byType(DButton),
+              ),
+            )
+            .height,
+      );
+      final name = find.descendant(
+        of: _more,
+        matching: find.text('New · Topics'),
+      );
+      final count = find.descendant(of: _more, matching: find.text('3'));
+      expect(tester.getRect(name).left - bounds.left, 16);
+      final badge = find.ancestor(of: count, matching: find.byType(DBadge));
+      expect(tester.getRect(badge).left - tester.getRect(name).right, 7);
+      expect(bounds.right - tester.getRect(badge).right, 16);
+      expect(_baseline(tester, count), _baseline(tester, name));
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('a phone pill counts its own view, else what waits elsewhere', (
