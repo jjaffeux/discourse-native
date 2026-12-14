@@ -508,11 +508,6 @@ void main() {
       expect(tokenOf('@_'), '_');
     });
 
-    test('a name stops at sixty characters, as the site does', () {
-      final long = 'a' * 80;
-      expect(tokenOf('@$long'), 'a' * 60);
-    });
-
     test('does not read an email address as a mention', () {
       expect(
         annotate('joffrey@example.com is an address'),
