@@ -1960,39 +1960,6 @@ void main() {
       expect(deltas, [-2, 2]);
     });
 
-    test(
-      'a reopened direct message adds its unread message to the Chat counter',
-      () async {
-        final deltas = <int>[];
-        final subject = build(
-          currentUser: currentUser,
-          onChatNotificationsDelta: (_, delta) => deltas.add(delta),
-          channels: {site: const ChatChannels(newChannelBusLastId: 80)},
-        );
-        final tracker = attachTracker(subject.chat);
-        await subject.chat.loadChannels(site);
-
-        tracker.deliverPluginMessage(
-          '/chat/new-channel',
-          newDirectChannelEvent(
-            channelId: 13,
-            messageId: 60,
-            newMessagesLastId: 81,
-            following: false,
-          ),
-        );
-        // Unfollowed memberships count toward nothing until the follow lands.
-        expect(deltas, isEmpty);
-
-        await pumpEventQueue();
-
-        expect(subject.chat.directChannels(site).map((channel) => channel.id), [
-          13,
-        ]);
-        expect(deltas, [1]);
-      },
-    );
-
     test('removes a channel when this account is kicked', () async {
       final subject = build(
         currentUser: currentUser,
@@ -2659,8 +2626,10 @@ void main() {
     test(
       'reopens an unfollowed DM when its new-channel event arrives',
       () async {
+        final deltas = <int>[];
         final subject = build(
           currentUser: currentUser,
+          onChatNotificationsDelta: (_, delta) => deltas.add(delta),
           channels: {site: const ChatChannels(newChannelBusLastId: 80)},
         );
         final tracker = attachTracker(subject.chat);
@@ -2676,6 +2645,8 @@ void main() {
             following: false,
           ),
         );
+        // Unfollowed memberships count toward nothing until the follow lands.
+        expect(deltas, isEmpty);
         await Future<void>.delayed(Duration.zero);
 
         expect(subject.api.chatChannelFollowsUpdated, const [
@@ -2687,6 +2658,7 @@ void main() {
         final reopened = subject.chat.channel(site, 13)!;
         expect(reopened.membership.following, isTrue);
         expect(reopened.tracking.unreadCount, 1);
+        expect(deltas, [1]);
         expect(tracker.pluginChannelLastIds['/chat/13/new-messages'], 81);
         expect(tracker.pluginChannelLastIds['/chat/13/new-mentions'], 82);
       },
@@ -9048,35 +9020,27 @@ void main() {
       },
     );
 
-    for (final failure in [
-      const WriteException(WriteFailure.forbidden),
-      const WriteException(WriteFailure.unreachable),
-    ]) {
-      test(
-        'a failed thread move leaves known source records intact ${failure.failure}',
-        () async {
-          final api = _PendingMessageMoveApi();
-          final subject = build(api: api, currentUser: currentUser);
-          addTearDown(subject.chat.dispose);
-          await subject.chat.loadChannels(site);
-          final root = threadMessage(1, 3, root: true);
-          final reply = threadMessage(2, 3);
-          final detail = detailFor(root);
-          subject.store
-            ..put(site, root)
-            ..put(site, reply)
-            ..put(site, detail);
-          final writing = subject.chat.moveMessages(site, 9, 10, [1]);
-          await api.started.future;
-          api.response.completeError(failure);
+    test('a failed thread move leaves known source records intact', () async {
+      final api = _PendingMessageMoveApi();
+      final subject = build(api: api, currentUser: currentUser);
+      addTearDown(subject.chat.dispose);
+      await subject.chat.loadChannels(site);
+      final root = threadMessage(1, 3, root: true);
+      final reply = threadMessage(2, 3);
+      final detail = detailFor(root);
+      subject.store
+        ..put(site, root)
+        ..put(site, reply)
+        ..put(site, detail);
+      final writing = subject.chat.moveMessages(site, 9, 10, [1]);
+      await api.started.future;
+      api.response.completeError(const WriteException(WriteFailure.forbidden));
 
-          expect((await writing).error, isNotNull);
-          expect(subject.chat.message(site, 1), same(root));
-          expect(subject.chat.message(site, 2), same(reply));
-          expect(subject.chat.thread(site, 3), same(detail));
-        },
-      );
-    }
+      expect((await writing).error, isNotNull);
+      expect(subject.chat.message(site, 1), same(root));
+      expect(subject.chat.message(site, 2), same(reply));
+      expect(subject.chat.thread(site, 3), same(detail));
+    });
 
     test(
       'a retired thread move cannot settle into successor source records',

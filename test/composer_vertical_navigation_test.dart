@@ -7,10 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'composer_list_items_test.dart' show pumpEditor, bodies, editable;
 
+// Vertical arrows resolve through the same shortcuts on Linux and Windows.
 const desktopPlatforms = TargetPlatformVariant({
   TargetPlatform.macOS,
   TargetPlatform.linux,
-  TargetPlatform.windows,
 });
 
 Offset caretPosition(WidgetTester tester, ComposerController composer) {
@@ -320,7 +320,12 @@ void main() {
         '${first.substring(0, lastLine)}\n\nSecond paragraph',
       );
     },
-    variant: desktopPlatforms,
+    // Windows End continues past a soft wrap; Linux End stops at it.
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.linux,
+      TargetPlatform.windows,
+    }),
   );
 
   testWidgets(
