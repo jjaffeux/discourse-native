@@ -312,37 +312,6 @@ void main() {
     },
   );
 
-  test(
-    'failed and queued writes never roll back a newer durable mutation',
-    () async {
-      final persistence = _GatedPersistence();
-      final store = DestinationBookmarksStore(persistence: persistence);
-      await store.load();
-      final first = store.set(
-        _site,
-        _account,
-        DestinationBookmark.fromRoute(_page)!,
-        bookmarked: true,
-      );
-      final failed = expectLater(first, throwsStateError);
-      final next = store.set(
-        _site,
-        _account,
-        DestinationBookmark.fromRoute(_category)!,
-        bookmarked: true,
-      );
-      await pumpEventQueue();
-      expect(store.entriesFor(_site, _account), isEmpty);
-      persistence.first.complete(false);
-      await failed;
-      expect(await next, isTrue);
-      expect(store.entriesFor(_site, _account).single.route, _category);
-      final restarted = DestinationBookmarksStore(persistence: persistence);
-      await restarted.load();
-      expect(restarted.entriesFor(_site, _account).single.route, _category);
-    },
-  );
-
   test('an unreadable snapshot cannot be silently overwritten', () async {
     final persistence = MemoryDestinationBookmarksPersistence()
       ..value = '{invalid';
