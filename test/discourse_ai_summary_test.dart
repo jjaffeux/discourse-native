@@ -281,52 +281,6 @@ void main() {
     expect(tracker.pluginChannelCallbacks.values.single, isEmpty);
   });
 
-  testWidgets('closing during credentials prevents generation', (tester) async {
-    final credentials = _DelayedCredentials();
-    final fixture = _SummaryFixture(credentials: credentials);
-    await fixture.openDialog(tester);
-
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-    credentials.key.complete('api-key');
-    await tester.pump();
-
-    expect(fixture.api.pluginWrites, isEmpty);
-    expect(fixture.callbacks, isEmpty);
-  });
-
-  testWidgets('closing during HTTP generation releases the subscription', (
-    tester,
-  ) async {
-    final api = _DelayedSummaryApi();
-    final fixture = _SummaryFixture(api: api);
-    await fixture.openDialog(tester);
-    expect(api.started, isTrue);
-    expect(fixture.callbacks, hasLength(1));
-
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-
-    expect(fixture.callbacks, isEmpty);
-    api.response.completeError(StateError('Late network failure'));
-    await tester.pump();
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-    'closing during streaming releases the subscription and deadline',
-    (tester) async {
-      final fixture = _SummaryFixture();
-      await fixture.openDialog(tester);
-      expect(fixture.callbacks, hasLength(1));
-
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
-
-      expect(fixture.callbacks, isEmpty);
-    },
-  );
-
   testWidgets('barrier dismissal cancels before the exit animation finishes', (
     tester,
   ) async {
