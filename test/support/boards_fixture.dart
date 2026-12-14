@@ -277,7 +277,7 @@ final class BoardsFixtureNavigation
       selectInstance(index);
     }
     currentContent = route;
-    if (currentContent?.sameDestinationAs(route) == true) onNavigated?.call();
+    onNavigated?.call();
     return true;
   }
 

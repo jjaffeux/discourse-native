@@ -242,15 +242,7 @@ void main() {
           'prose\n    $literal\n\n$active${name == 'paragraph-limited BBCode' ? '\n[/code]' : ''}';
       final service = OfflineCookingService();
       addTearDown(service.dispose);
-      final result = await service.cook(
-        CookingRequest(
-          raw: source,
-          snapshot: CookingSnapshot(
-            siteId: 'test-site',
-            accountId: 'test-account',
-          ),
-        ),
-      );
+      final result = await cook(service, source);
       expect(result.failure, isNull);
       expect(result.html, contains('alt="active"'));
       final block = parseComposerImages(source).single;
@@ -271,15 +263,7 @@ void main() {
           'prose\n    [code]![hidden](https://example.test/a.png)[/code] $active[/code]';
       final service = OfflineCookingService();
       addTearDown(service.dispose);
-      final result = await service.cook(
-        CookingRequest(
-          raw: source,
-          snapshot: CookingSnapshot(
-            siteId: 'test-site',
-            accountId: 'test-account',
-          ),
-        ),
-      );
+      final result = await cook(service, source);
       expect(result.failure, isNull);
       expect(result.html, isNot(contains('alt="hidden"')));
       expect(result.html, contains('alt="active"'));
@@ -429,15 +413,7 @@ void main() {
           '$prefix\n$indentation<!--\n$continuation$image\n$continuation-->';
       final service = OfflineCookingService();
       addTearDown(service.dispose);
-      final result = await service.cook(
-        CookingRequest(
-          raw: source,
-          snapshot: CookingSnapshot(
-            siteId: 'test-site',
-            accountId: 'test-account',
-          ),
-        ),
-      );
+      final result = await cook(service, source);
       expect(result.failure, isNull);
       expect(result.html, contains('<pre><code>&lt;!--'));
       expect(result.html, contains('alt="active"'));
@@ -565,15 +541,7 @@ void main() {
         ('> [code]\n> $image\n> [/code]', 0, '<pre><code'),
         ('- [code]\n  $image\n  [/code]', 0, '<pre><code'),
       ]) {
-        final result = await service.cook(
-          CookingRequest(
-            raw: source,
-            snapshot: CookingSnapshot(
-              siteId: 'test-site',
-              accountId: 'test-account',
-            ),
-          ),
-        );
+        final result = await cook(service, source);
         expect(result.failure, isNull);
         expect(result.html, contains(marker), reason: source);
         expect(
@@ -614,15 +582,7 @@ void main() {
         'x <!-- [broken -->$link',
         'x [code][broken[/code]$link',
       ]) {
-        final result = await service.cook(
-          CookingRequest(
-            raw: source,
-            snapshot: CookingSnapshot(
-              siteId: 'test-site',
-              accountId: 'test-account',
-            ),
-          ),
-        );
+        final result = await cook(service, source);
         expect(result.failure, isNull);
         final isImage = source.contains('![');
         expect(
@@ -727,15 +687,7 @@ void main() {
       const source = '\t```\n$image';
       final service = OfflineCookingService();
       addTearDown(service.dispose);
-      final result = await service.cook(
-        CookingRequest(
-          raw: source,
-          snapshot: CookingSnapshot(
-            siteId: 'test-site',
-            accountId: 'test-account',
-          ),
-        ),
-      );
+      final result = await cook(service, source);
       expect(result.failure, isNull);
       expect(result.html, contains('<pre><code>```'));
       expect(result.html, contains('<img '));
@@ -780,15 +732,7 @@ void main() {
       final service = OfflineCookingService();
       addTearDown(service.dispose);
       for (final (index, source) in _witnesses.indexed) {
-        final result = await service.cook(
-          CookingRequest(
-            raw: source,
-            snapshot: CookingSnapshot(
-              siteId: 'test-site',
-              accountId: 'test-account',
-            ),
-          ),
-        );
+        final result = await cook(service, source);
         expect(result.failure, isNull);
         if (index < 2) {
           expect(result.html.trim(), isEmpty);

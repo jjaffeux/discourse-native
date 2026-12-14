@@ -4549,7 +4549,12 @@ final class _FakeLiveKitRoomAdapter implements VoiceLiveKitRoomAdapter {
   }
 
   @override
-  Future<void> cancelListener() => _finish('cancel-listener');
+  Future<void> cancelListener() async {
+    calls.add('cancel-listener');
+    if (failingStage == 'cancel-listener') {
+      throw StateError('cancel-listener failed');
+    }
+  }
 
   @override
   Future<void> disconnect() async {
@@ -4571,11 +4576,6 @@ final class _FakeLiveKitRoomAdapter implements VoiceLiveKitRoomAdapter {
     if (failingStage == 'dispose-room') {
       throw StateError('dispose-room failed');
     }
-  }
-
-  Future<void> _finish(String stage) async {
-    calls.add(stage);
-    if (failingStage == stage) throw StateError('$stage failed');
   }
 }
 

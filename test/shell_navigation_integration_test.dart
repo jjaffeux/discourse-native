@@ -3302,15 +3302,13 @@ void _registerShellNavigationTests() {
 
 void _registerShellUpdateTests() {
   group('the update button', () {
-    Finder updateButton() => _railUpdateButton;
-
     testWidgets('is absent where an update cannot be installed', (
       tester,
     ) async {
       await pumpShell(tester, desktop);
 
       expect(find.byType(InstanceRail), findsOneWidget);
-      expect(updateButton(), findsNothing);
+      expect(_railUpdateButton, findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('is in the rail at every window size', (tester) async {
@@ -3323,7 +3321,7 @@ void _registerShellUpdateTests() {
           updateStore: FakeUpdateStore(lastChecked: DateTime.now()),
         );
 
-        expect(updateButton(), findsOneWidget, reason: 'at $size');
+        expect(_railUpdateButton, findsOneWidget, reason: 'at $size');
       }
     });
 
@@ -3337,7 +3335,7 @@ void _registerShellUpdateTests() {
       );
 
       expect(find.byType(EmptyState), findsOneWidget);
-      expect(updateButton(), findsOneWidget);
+      expect(_railUpdateButton, findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
     testWidgets('says nothing until a check finds something', (tester) async {
@@ -3348,7 +3346,7 @@ void _registerShellUpdateTests() {
         updateStore: FakeUpdateStore(lastChecked: DateTime.now()),
       );
 
-      expect(updateButton(), findsOneWidget);
+      expect(_railUpdateButton, findsOneWidget);
       expect(find.dIcon(DIcons.download), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 

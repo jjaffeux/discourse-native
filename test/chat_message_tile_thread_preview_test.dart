@@ -3102,13 +3102,12 @@ class _TestTile extends StatelessWidget {
 
   ThemeData get _theme {
     final base = brightness == Brightness.dark ? AppTheme.dark : AppTheme.light;
-    final theme = base.copyWith(
+    return base.copyWith(
       platform: platform,
       textTheme: captureKey == null
           ? base.textTheme
           : base.textTheme.apply(fontFamily: 'Lato'),
     );
-    return theme;
   }
 
   @override

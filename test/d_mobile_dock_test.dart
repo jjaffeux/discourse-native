@@ -2283,22 +2283,16 @@ void main() {
       tester.getSemantics(find.byType(DMobileDockAction)),
       isNot(matchesSemantics(customActions: [earlier])),
     );
-    // Asked of a place as a screen reader asks it.
-    void move(Finder finder, CustomSemanticsAction action) {
-      final node = tester.getSemantics(finder);
-      node.owner!.performAction(
-        node.id,
-        SemanticsAction.customAction,
-        CustomSemanticsAction.getIdentifier(action),
-      );
-    }
-
-    move(find.byKey(DMobileDock.tileKey(const ValueKey('Users'))), earlier);
+    _askReader(
+      tester,
+      find.byKey(DMobileDock.tileKey(const ValueKey('Users'))),
+      'Move earlier',
+    );
     await tester.pumpAndSettle();
     expect(moves, [(4, 3)]);
     expect(_tileLabels(tester), ['Users', 'Inbox', 'Last', 'Jo']);
     expect(_panel, findsOneWidget);
-    move(find.byKey(const ValueKey('Chat')), later);
+    _askReader(tester, find.byKey(const ValueKey('Chat')), 'Move later');
     await tester.pumpAndSettle();
     expect(moves, [(4, 3), (2, 3)]);
     expect(_barLabels(tester), ['Start', 'Topics', 'Users']);
@@ -2584,17 +2578,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     await openDockPanel(tester);
-    void moveLater(Finder finder) {
-      final node = tester.getSemantics(finder);
-      node.owner!.performAction(
-        node.id,
-        SemanticsAction.customAction,
-        CustomSemanticsAction.getIdentifier(
-          const CustomSemanticsAction(label: 'Move later'),
-        ),
-      );
-    }
-
     // The panel open, its first tile, Inbox, has the focus. Moved later it
     // is the tile it was: the same node to a reader, who need not find it
     // again, and still the one with the focus.
@@ -2602,7 +2585,7 @@ void main() {
     expect(_focusedKey(), DMobileDock.tileKey(const ValueKey('Inbox')));
     final inboxNode = tester.getSemantics(inbox).id;
     final inboxElement = tester.element(inbox);
-    moveLater(inbox);
+    _askReader(tester, inbox, 'Move later');
     await tester.pumpAndSettle();
     expect(_tileLabels(tester), ['Users', 'Inbox', 'Last', 'Jo']);
     expect(tester.getSemantics(inbox).id, inboxNode);
@@ -2613,7 +2596,7 @@ void main() {
     final topics = find.byKey(const ValueKey('Topics'));
     final topicsNode = tester.getSemantics(topics).id;
     final topicsElement = tester.element(topics);
-    moveLater(topics);
+    _askReader(tester, topics, 'Move later');
     await tester.pumpAndSettle();
     expect(_barLabels(tester), ['Start', 'Chat', 'Topics']);
     expect(tester.getSemantics(topics).id, topicsNode);

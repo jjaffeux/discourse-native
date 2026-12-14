@@ -281,7 +281,7 @@ void main() {
               if (scale == 1 && direction == TextDirection.ltr) {
                 await _capture(
                   tester,
-                  '${platform.name}-${dark ? 'dark' : 'light'}-${'standard'}',
+                  '${platform.name}-${dark ? 'dark' : 'light'}-standard',
                 );
               }
               await tester.sendKeyEvent(LogicalKeyboardKey.escape);

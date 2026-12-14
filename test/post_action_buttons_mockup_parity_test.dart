@@ -159,7 +159,7 @@ void main() {
       await _capture(
         tester,
         key,
-        'post-actions-${dark ? 'dark' : 'light'}-${'standard'}-rest',
+        'post-actions-${dark ? 'dark' : 'light'}-standard-rest',
       );
       final mouse = await tester.createGesture(
         kind: ui.PointerDeviceKind.mouse,
@@ -179,7 +179,7 @@ void main() {
       await _capture(
         tester,
         key,
-        'post-actions-${dark ? 'dark' : 'light'}-${'standard'}-hover',
+        'post-actions-${dark ? 'dark' : 'light'}-standard-hover',
       );
       final primitive = find.descendant(
         of: reply,

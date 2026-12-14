@@ -341,44 +341,37 @@ void main() {
     variant: _phonePlatforms,
   );
 
-  testWidgets(
-    'mobile backspace removes each whole component',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      ComposerController? mounted;
-      for (final entry in phoneBlocks) {
-        final source = 'Before\n\n${entry.value}\n\nAfter';
-        final composer = await _pump(tester, source, existing: mounted);
-        mounted = composer;
-        final caret = 8 + entry.value.length;
-        composer.text.selection = TextSelection.collapsed(offset: caret);
-        await tester.pump();
+  testWidgets('mobile backspace removes each whole component', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    ComposerController? mounted;
+    for (final entry in phoneBlocks) {
+      final source = 'Before\n\n${entry.value}\n\nAfter';
+      final composer = await _pump(tester, source, existing: mounted);
+      mounted = composer;
+      final caret = 8 + entry.value.length;
+      composer.text.selection = TextSelection.collapsed(offset: caret);
+      await tester.pump();
 
-        // Software keyboards send editing values, not hardware key events.
-        tester.testTextInput.updateEditingValue(
-          TextEditingValue(
-            text: source.replaceRange(caret - 1, caret, ''),
-            selection: TextSelection.collapsed(offset: caret - 1),
-          ),
-        );
-        await tester.pump();
+      // Software keyboards send editing values, not hardware key events.
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: source.replaceRange(caret - 1, caret, ''),
+          selection: TextSelection.collapsed(offset: caret - 1),
+        ),
+      );
+      await tester.pump();
 
-        expect(composer.raw, matches(RegExp(r'^Before\n+After$')));
-        expect(composer.text.keyboardSelectedProjection, isNull);
-        composer.history.undo();
-        await tester.pump();
-        expect(composer.raw, source);
-        expect(tester.takeException(), isNull, reason: entry.key);
-      }
-    },
-    variant: const TargetPlatformVariant({
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-    }),
-  );
+      expect(composer.raw, matches(RegExp(r'^Before\n+After$')));
+      expect(composer.text.keyboardSelectedProjection, isNull);
+      composer.history.undo();
+      await tester.pump();
+      expect(composer.raw, source);
+      expect(tester.takeException(), isNull, reason: entry.key);
+    }
+  }, variant: _phonePlatforms);
 
   testWidgets('phone image controls remove a tapped image', (tester) async {
     final source = 'Before\n\n${_blocks['image']}\n\nAfter';

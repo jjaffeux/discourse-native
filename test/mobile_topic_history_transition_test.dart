@@ -98,12 +98,7 @@ void main() {
           ],
         );
         shell.openTopic(row);
-        for (var frame = 0; frame < 40; frame++) {
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 10)),
-          );
-          await tester.pump(const Duration(milliseconds: 16));
-        }
+        await _pumpFrames(tester, 40);
         await tester.pumpAndSettle();
         if (scrollBy > 0) {
           await tester.drag(topicPostListFinder(), Offset(0, -scrollBy));
@@ -263,12 +258,7 @@ void main() {
           ),
         );
         Future<void> load() async {
-          for (var frame = 0; frame < 40; frame++) {
-            await tester.runAsync(
-              () => Future<void>.delayed(const Duration(milliseconds: 10)),
-            );
-            await tester.pump(const Duration(milliseconds: 16));
-          }
+          await _pumpFrames(tester, 40);
           await tester.pumpAndSettle();
         }
 

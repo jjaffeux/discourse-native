@@ -3125,8 +3125,8 @@ void main() {
             for (final key in [
               'topic-reply-button',
               'topic-progress-button',
-              if (touch) 'inbox-previous-topic',
-              if (touch) 'inbox-next-topic',
+              'inbox-previous-topic',
+              'inbox-next-topic',
             ]) {
               final control = find.byKey(ValueKey(key));
               expect(

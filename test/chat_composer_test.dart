@@ -1792,7 +1792,7 @@ void main() {
         _field(tester).focusNode!.requestFocus();
         await tester.pump();
 
-        await _pressCommandL(tester);
+        await _pressCommand(tester, LogicalKeyboardKey.keyL);
         await tester.pumpAndSettle();
 
         expect(phoneSheet('Insert link'), findsOneWidget);
@@ -1889,7 +1889,7 @@ void main() {
 
       controller.value = selected;
       await tester.pump();
-      await _pressCommandE(tester);
+      await _pressCommand(tester, LogicalKeyboardKey.keyE);
 
       expect(controller.text, '`format` me');
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
@@ -4467,14 +4467,6 @@ String _text(WidgetTester tester) => _field(tester).controller!.text;
 String _textWithin(WidgetTester tester, Finder field) =>
     tester.widget<TextField>(field).controller!.text;
 
-Future<void> _pressCommandE(WidgetTester tester) async {
-  await _pressCommand(tester, LogicalKeyboardKey.keyE);
-}
-
-Future<void> _pressCommandL(WidgetTester tester) async {
-  await _pressCommand(tester, LogicalKeyboardKey.keyL);
-}
-
 Future<void> _pressCommand(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
   await tester.sendKeyEvent(key);
@@ -4539,8 +4531,10 @@ final class _TestView extends StatelessWidget {
       ),
       home: const Scaffold(body: ChatChannelView(channelId: 9)),
     );
-    final ownedApp = PluginUiScope.own(chatPluginId, app);
-    return ShellScope(controller: shell, child: ownedApp);
+    return ShellScope(
+      controller: shell,
+      child: PluginUiScope.own(chatPluginId, app),
+    );
   }
 }
 

@@ -394,29 +394,10 @@ void main() {
         client: MockClient((_) async => http.Response('', 404)),
       );
 
-      final config = installedPlugins.models.siteConfig(const {
-        'discourse_reactions_enabled': true,
-        'discourse_reactions_reaction_for_like': 'heart',
-        'discourse_reactions_enabled_reactions': 'heart',
-      }, _siteUrl);
       final site = instance(
         'meta.example',
-      ).copyWith(config: config, user: _reader);
-      final post = Post.fromJson(
-        const {
-          'id': 1,
-          'post_number': 1,
-          'username': 'author',
-          'cooked': '',
-          'actions_summary': [
-            {'id': Post.likeActionId, 'can_act': true},
-          ],
-          'reactions': <Object>[],
-          'reaction_users_count': 0,
-        },
-        _siteUrl,
-        extensions: pluginRegistry,
-      );
+      ).copyWith(config: _reactionConfig(), user: _reader);
+      final post = _reactablePost();
       final gate = Completer<void>();
       final firstApi = FakeDiscourseApi(
         reactionGate: gate,

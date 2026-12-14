@@ -286,7 +286,7 @@ void main() {
             expect(today.left, greaterThan(next.right));
           }
           final calendar = tester.getRect(find.byType(kalender.KalenderView));
-          if (platform == TargetPlatform.iOS && width == 390) {
+          if (phone) {
             final panels = tester.getRect(find.byType(DCalendarDayPanels));
             expect(calendar.bottom, closeTo(panels.top, .01));
             expect(panels.bottom, 844);
