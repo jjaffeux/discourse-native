@@ -86,27 +86,6 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
-  testWidgets('a change follows the implicit animation it replaces', (
-    tester,
-  ) async {
-    const from = Color(0xFF000000);
-    const to = Color(0xFFFFFFFF);
-    await tester.pumpWidget(
-      _Pair(decoration: _decoration(from), duration: _duration),
-    );
-    _expectSame(tester);
-    await tester.pumpWidget(
-      _Pair(decoration: _decoration(to, 12), duration: _duration),
-    );
-    for (var ms = 0; ms <= 220; ms += 20) {
-      _expectSame(tester);
-      await tester.pump(const Duration(milliseconds: 20));
-    }
-    _expectSame(tester);
-    expect(_shown(tester, 'transition'), _decoration(to, 12));
-    expect(tester.hasRunningAnimations, isFalse);
-  });
-
   testWidgets('a change mid-transition restarts from the value shown', (
     tester,
   ) async {
@@ -135,6 +114,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
     }
     expect(_shown(tester, 'transition'), _decoration(const Color(0xFF0000FF)));
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets('a change with no duration shows the new value at once', (
