@@ -25,15 +25,14 @@ final carouselExamples = ComponentExamples(
     _example(
       'Spacing',
       'An 8px compact gap demonstrates explicit slide spacing.',
-      const _CarouselDemo(extent: .5, spacing: 8),
-      code: "DCarouselContent( spacing: 8, children: items)",
+      const _CarouselDemo(spacing: 8),
+      code: 'DCarouselContent(spacing: 8, children: items)',
     ),
 
     StyleguideExample(
       title: 'API and events',
-      description:
-          'Select slides imperatively and observe selection/scroll events.',
-      states: const ['Controller', 'Selected event', 'Scroll start/end'],
+      description: 'Select slides imperatively and observe selection events.',
+      states: const ['Controller', 'Selected event'],
       code:
           "final controller = DCarouselController();\nDCarousel(controller: controller, onSelected: (index) => setState(() => current = index), children: parts)",
       builder: (_) => const _ApiDemo(),
@@ -68,24 +67,15 @@ StyleguideExample _example(
 
 class _CarouselDemo extends StatelessWidget {
   const _CarouselDemo({
-    this.extent = 1,
     this.spacing = 16,
     this.arabic = false,
     this.controller,
-
     this.onSelected,
-    this.onScrollStart,
-    this.onScrollEnd,
-  }) : responsive = false,
-       vertical = false,
-       loop = false,
-       centered = false;
-  final double extent, spacing;
-  final bool responsive, vertical, loop, centered, arabic;
+  });
+  final double spacing;
+  final bool arabic;
   final DCarouselController? controller;
-
   final ValueChanged<int>? onSelected;
-  final VoidCallback? onScrollStart, onScrollEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -94,25 +84,15 @@ class _CarouselDemo extends StatelessWidget {
     ];
     final carousel = DCarousel(
       controller: controller,
-
-      loop: loop,
-
       semanticLabel: arabic ? 'شرائح' : 'Featured slides',
       onSelected: onSelected,
-
       children: [
-        DCarouselContent(
-          height: vertical ? 224 : 160,
-
-          spacing: spacing,
-
-          children: cards,
-        ),
+        DCarouselContent(height: 160, spacing: spacing, children: cards),
         const DCarouselPrevious(),
         const DCarouselNext(),
       ],
     );
-    return SizedBox(width: vertical ? 272 : 516, child: carousel);
+    return SizedBox(width: 516, child: carousel);
   }
 
   DCarouselItem _card(String label) => DCarouselItem(
@@ -146,7 +126,7 @@ class _ApiDemo extends StatefulWidget {
 
 class _ApiDemoState extends State<_ApiDemo> {
   final _controller = DCarouselController();
-  int _current = 0, _starts = 0, _ends = 0;
+  int _current = 0;
   @override
   void dispose() {
     _controller.dispose();
@@ -160,10 +140,8 @@ class _ApiDemoState extends State<_ApiDemo> {
       _CarouselDemo(
         controller: _controller,
         onSelected: (value) => setState(() => _current = value),
-        onScrollStart: () => setState(() => _starts++),
-        onScrollEnd: () => setState(() => _ends++),
       ),
-      Text('Slide ${_current + 1} of 5 · scrolls $_starts/$_ends'),
+      Text('Slide ${_current + 1} of 5'),
       DButton(
         label: const Text('Select slide 4'),
         size: DButtonSize.small,

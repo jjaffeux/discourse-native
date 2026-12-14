@@ -273,9 +273,6 @@ class _AlertDialogExampleState extends State<_AlertDialogExample> {
                 title: Text(copy.$1),
                 description: Text(copy.$2),
               ),
-              if (widget.kind == _ExampleKind.destructive &&
-                  _status.contains('failed'))
-                DAlertDialogError(message: _status),
               DAlertDialogFooter(
                 children: [
                   DAlertDialogCancel<bool>(label: Text(copy.$3), result: false),

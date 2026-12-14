@@ -406,15 +406,12 @@ class _DateTimeCalendarState extends State<_DateTimeCalendar> {
       footer: DCardFooter(
         child: DFieldGroup(
           children: [
-            for (final field in const [
-              ('Start Time', '10:30:00'),
-              ('End Time', '12:30:00'),
-            ])
+            for (final label in const ['Start Time', 'End Time'])
               DField(
                 children: [
-                  DFieldLabel(child: Text(field.$1)),
+                  DFieldLabel(child: Text(label)),
                   DInputGroup(
-                    semanticLabel: field.$1,
+                    semanticLabel: label,
                     children: [
                       DInputGroupInput(),
                       const DInputGroupAddon(

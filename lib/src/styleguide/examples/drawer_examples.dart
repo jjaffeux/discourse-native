@@ -52,7 +52,6 @@ final drawerExamples = ComponentExamples(
       builder: (_) => const _BasicDrawer(
         title: 'Custom size',
         height: 300,
-        inset: 12,
         showHandle: true,
       ),
     ),
@@ -198,7 +197,6 @@ class _BasicDrawer extends StatelessWidget {
     this.swipeDirection = DDrawerSwipeDirection.down,
     this.showHandle = false,
     this.height,
-    this.inset = 0,
   });
 
   final String title;
@@ -206,7 +204,6 @@ class _BasicDrawer extends StatelessWidget {
   final DDrawerSwipeDirection swipeDirection;
   final bool showHandle;
   final double? height;
-  final double inset;
 
   @override
   Widget build(BuildContext context) => DDrawer<void>(

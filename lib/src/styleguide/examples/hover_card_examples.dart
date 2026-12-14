@@ -89,9 +89,8 @@ final hoverCardExamples = ComponentExamples(
       builder: (_) => const Padding(
         padding: EdgeInsets.only(top: 84),
         child: _SimpleHoverCard(
-          label: 'Top and start',
-          body: 'This card prefers the top/start of its trigger.',
-          side: DPopoverSide.top,
+          label: 'Start aligned',
+          body: 'This card aligns with the start of its trigger.',
           align: DPopoverAlign.start,
         ),
       ),
@@ -111,10 +110,10 @@ final hoverCardExamples = ComponentExamples(
           spacing: 8,
           runSpacing: 8,
           children: [
-            _SideHoverCard(label: 'left', side: DPopoverSide.left),
-            _SideHoverCard(label: 'top', side: DPopoverSide.top),
-            _SideHoverCard(label: 'bottom', side: DPopoverSide.bottom),
-            _SideHoverCard(label: 'right', side: DPopoverSide.right),
+            _SideHoverCard(label: 'left'),
+            _SideHoverCard(label: 'top'),
+            _SideHoverCard(label: 'bottom'),
+            _SideHoverCard(label: 'right'),
           ],
         ),
       ),
@@ -142,15 +141,12 @@ final hoverCardExamples = ComponentExamples(
             spacing: 8,
             runSpacing: 8,
             children: [
-              _RtlHoverCard(label: 'يسار', side: DPopoverSide.left),
-              _RtlHoverCard(label: 'أعلى', side: DPopoverSide.top),
-              _RtlHoverCard(label: 'أسفل', side: DPopoverSide.bottom),
-              _RtlHoverCard(label: 'يمين', side: DPopoverSide.right),
-              _RtlHoverCard(
-                label: 'بداية السطر',
-                side: DPopoverSide.inlineStart,
-              ),
-              _RtlHoverCard(label: 'نهاية السطر', side: DPopoverSide.inlineEnd),
+              _RtlHoverCard(label: 'يسار'),
+              _RtlHoverCard(label: 'أعلى'),
+              _RtlHoverCard(label: 'أسفل'),
+              _RtlHoverCard(label: 'يمين'),
+              _RtlHoverCard(label: 'بداية السطر'),
+              _RtlHoverCard(label: 'نهاية السطر'),
             ],
           ),
         ),
@@ -293,7 +289,6 @@ class _SimpleHoverCard extends StatelessWidget {
     required this.body,
     this.delay = const Duration(milliseconds: 10),
     this.closeDelay = const Duration(milliseconds: 100),
-    this.side = DPopoverSide.bottom,
     this.align = DPopoverAlign.center,
   });
 
@@ -301,7 +296,6 @@ class _SimpleHoverCard extends StatelessWidget {
   final String body;
   final Duration delay;
   final Duration closeDelay;
-  final DPopoverSide side;
   final DPopoverAlign align;
 
   @override
@@ -321,10 +315,9 @@ class _SimpleHoverCard extends StatelessWidget {
 }
 
 class _SideHoverCard extends StatelessWidget {
-  const _SideHoverCard({required this.label, required this.side});
+  const _SideHoverCard({required this.label});
 
   final String label;
-  final DPopoverSide side;
 
   @override
   Widget build(BuildContext context) => DHoverCard(
@@ -356,10 +349,9 @@ class _SideHoverCard extends StatelessWidget {
 }
 
 class _RtlHoverCard extends StatelessWidget {
-  const _RtlHoverCard({required this.label, required this.side});
+  const _RtlHoverCard({required this.label});
 
   final String label;
-  final DPopoverSide side;
 
   @override
   Widget build(BuildContext context) => DHoverCard(

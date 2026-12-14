@@ -311,7 +311,6 @@ class _StreamingExampleState extends State<_StreamingExample> {
   );
   Timer? _timer;
   var _streaming = false;
-  var _previousContext = 64.0;
   var _animation = _EntryAnimation.slide;
   String? _tool;
 
@@ -381,16 +380,6 @@ class _StreamingExampleState extends State<_StreamingExample> {
             ),
           ),
         ],
-      ),
-      const SizedBox(height: 8),
-      Text('Previous context: ${_previousContext.round()}px'),
-      DSlider(
-        value: _previousContext,
-        min: 0,
-        max: 128,
-        step: 16,
-        semanticLabel: 'Previous context',
-        onChanged: (value) => setState(() => _previousContext = value),
       ),
       const SizedBox(height: 8),
       DSelect<_EntryAnimation>(
@@ -798,7 +787,6 @@ class _AccessibilityExample extends StatefulWidget {
 
 class _AccessibilityExampleState extends State<_AccessibilityExample> {
   var _busy = true;
-  var _showFocusRing = false;
   final _messages = <String>['Existing accessible message', 'A second message'];
 
   @override
@@ -818,11 +806,6 @@ class _AccessibilityExampleState extends State<_AccessibilityExample> {
             onPressed: () => setState(
               () => _messages.add('New live message ${_messages.length + 1}'),
             ),
-            variant: DButtonVariant.secondary,
-          ),
-          DButton(
-            label: Text(_showFocusRing ? 'Hide focus ring' : 'Show focus ring'),
-            onPressed: () => setState(() => _showFocusRing = !_showFocusRing),
             variant: DButtonVariant.secondary,
           ),
         ],

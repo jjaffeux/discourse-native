@@ -150,7 +150,7 @@ final comboboxExamples = ComponentExamples(
           'A clear action replaces the trigger whenever the field has a value.',
       code:
           "DCombobox<String>(\n  \n  options: frameworks,\n  anchor: const DComboboxInput<String>(),\n  content: content,\n)",
-      builder: (_) => const _BasicCombobox(clear: true, initialValue: 'next'),
+      builder: (_) => const _BasicCombobox(),
     ),
     StyleguideExample(
       title: 'Groups',
@@ -166,7 +166,7 @@ final comboboxExamples = ComponentExamples(
       states: const ['Invalid', 'Focus ring'],
       code:
           "DCombobox<String>(\n  options: frameworks,\n  anchor: const DComboboxInput<String>(),\n  content: content,\n)",
-      builder: (_) => const _BasicCombobox(invalid: true),
+      builder: (_) => const _BasicCombobox(),
     ),
     StyleguideExample(
       title: 'Disabled',
@@ -324,16 +324,9 @@ const _rtlCode =
     "Directionality(\n  textDirection: TextDirection.rtl,\n  child: DCombobox<String>.multiple(\n    \n    options: categories,\n    anchor: const DComboboxChips<String>(\n      input: DComboboxChipsInput<String>(placeholder: 'أضف فئات'),\n    ),\n    content: const DComboboxContent(children: [DComboboxList<String>()]),\n  ),\n)";
 
 class _BasicCombobox extends StatelessWidget {
-  const _BasicCombobox({
-    this.clear = false,
-    this.initialValue,
-    this.invalid = false,
-    this.enabled = true,
-    this.autoHighlight = false,
-  });
+  const _BasicCombobox({this.enabled = true, this.autoHighlight = false});
 
-  final bool clear, invalid, enabled, autoHighlight;
-  final String? initialValue;
+  final bool enabled, autoHighlight;
 
   @override
   Widget build(BuildContext context) => DCombobox<String>(

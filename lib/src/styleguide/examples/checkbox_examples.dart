@@ -510,7 +510,6 @@ class _NotificationCard extends StatefulWidget {
 class _NotificationCardState extends State<_NotificationCard> {
   bool checked = false;
   bool hovered = false;
-  bool focusVisible = false;
   @override
   Widget build(BuildContext context) {
     final tokens = DTokens.of(context);
@@ -522,9 +521,7 @@ class _NotificationCardState extends State<_NotificationCard> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(tokens.radius),
           border: Border.all(
-            color: focusVisible
-                ? tokens.focusRing
-                : checked
+            color: checked
                 ? tokens.primary.withValues(
                     alpha: tokens.primary.a * (dark ? .2 : .3),
                   )
@@ -537,16 +534,6 @@ class _NotificationCardState extends State<_NotificationCard> {
                   alpha: tokens.primary.a * (dark ? .1 : .05),
                 )
               : null,
-        ),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(tokens.radius),
-          border: Border.all(
-            color: focusVisible
-                ? tokens.focusRing.withValues(alpha: tokens.focusRing.a * .5)
-                : Colors.transparent,
-            width: 3,
-            strokeAlign: BorderSide.strokeAlignOutside,
-          ),
         ),
         child: DCheckbox(
           value: checked,

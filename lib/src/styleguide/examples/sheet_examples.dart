@@ -1061,36 +1061,22 @@ class _ControlledSheetState extends State<_ControlledSheet> {
   );
 }
 
-class _AccessorySheet extends StatefulWidget {
+class _AccessorySheet extends StatelessWidget {
   const _AccessorySheet();
-
-  @override
-  State<_AccessorySheet> createState() => _AccessorySheetState();
-}
-
-class _AccessorySheetState extends State<_AccessorySheet> {
-  final int _index = 0;
 
   @override
   Widget build(BuildContext context) => DSheet<void>(
     trigger: DSheetTrigger(
       builder: (context, open) =>
-          DButton(label: const Text('Open with navigation'), onPressed: open),
+          DButton(label: const Text('Open inset sheet'), onPressed: open),
     ),
-    content: DSheetContent(
+    content: const DSheetContent(
       inset: true,
       sidePanelWidth: 500,
       sidePanelMaxWidth: 500,
-
       children: [
-        DSheetHeader(
-          children: [DSheetTitle(child: Text('Item ${_index + 1} of 3'))],
-        ),
-        const DSheetBody(
-          child: Text(
-            'Move between items with the arrows beside this sheet. Both controls keep their place at either end.',
-          ),
-        ),
+        DSheetHeader(children: [DSheetTitle(child: Text('Fixed width'))]),
+        DSheetBody(child: Text('This inset sheet is up to 500px wide.')),
       ],
     ),
   );

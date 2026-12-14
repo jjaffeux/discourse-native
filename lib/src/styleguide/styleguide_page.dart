@@ -601,7 +601,6 @@ class _ComponentStyleguidePageState extends State<ComponentStyleguidePage> {
     required int excludedExampleIndex,
   }) {
     final assignments = List.generate(sections.length, (_) => <int>[]);
-    if (sections.isEmpty) return assignments;
     for (var exampleIndex = 0; exampleIndex < examples.length; exampleIndex++) {
       if (exampleIndex == excludedExampleIndex) continue;
       final example = examples[exampleIndex];

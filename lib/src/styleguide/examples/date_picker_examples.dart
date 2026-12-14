@@ -161,7 +161,6 @@ class _NaturalExample extends StatefulWidget {
 }
 
 class _NaturalExampleState extends State<_NaturalExample> {
-  final reference = DateTime(2026, 9, 9);
   final controller = TextEditingController(text: 'In 2 days');
   DCalendarDate? date = DCalendarDate(2026, 9, 11);
   @override

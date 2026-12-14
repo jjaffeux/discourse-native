@@ -267,7 +267,7 @@ final toggleGroupExamples = ComponentExamples(
           'A disabled group preserves selection semantics but blocks pointer, keyboard and semantic activation.',
       states: const ['Disabled group', 'Pressed state retained'],
       code: "DToggleGroup<String>(  items: formattingItems)",
-      builder: (_) => const _FormattingGroup(enabled: false),
+      builder: (_) => const _FormattingGroup(),
     ),
     StyleguideExample(
       title: 'Custom font weight',
@@ -355,9 +355,8 @@ List<DToggleGroupItem<String>> _formattingItems() => const [
 ];
 
 class _FormattingGroup extends StatelessWidget {
-  const _FormattingGroup({this.vertical = false, this.enabled = true});
+  const _FormattingGroup({this.vertical = false});
   final bool vertical;
-  final bool enabled;
 
   @override
   Widget build(BuildContext context) => DToggleGroup<String>(

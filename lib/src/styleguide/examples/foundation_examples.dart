@@ -113,7 +113,7 @@ class _DesignScalePreview extends StatelessWidget {
             ),
           ],
         ),
-        const _ButtonPreview(compact: true),
+        const _ButtonPreview(),
       ],
     );
   }
@@ -175,7 +175,7 @@ class _TokenPreview extends StatelessWidget {
                   child: Text('Shared components, shaped by your theme.'),
                 ),
               ),
-              DCardContent(child: _ButtonPreview(compact: true)),
+              DCardContent(child: _ButtonPreview()),
             ],
           ),
         ],
@@ -185,8 +185,7 @@ class _TokenPreview extends StatelessWidget {
 }
 
 class _ButtonPreview extends StatefulWidget {
-  const _ButtonPreview({this.compact = false});
-  final bool compact;
+  const _ButtonPreview();
 
   @override
   State<_ButtonPreview> createState() => _ButtonPreviewState();
@@ -203,23 +202,15 @@ class _ButtonPreviewState extends State<_ButtonPreview> {
         spacing: DSpacing.sm,
         runSpacing: DSpacing.sm,
         children: [
-          for (final variant
-              in widget.compact
-                  ? [DButtonVariant.primary, DButtonVariant.outline]
-                  : DButtonVariant.values)
+          for (final variant in [
+            DButtonVariant.primary,
+            DButtonVariant.outline,
+          ])
             DButton(
               label: Text(variant.name),
               variant: variant,
               onPressed: () => setState(() => _count++),
             ),
-          if (!widget.compact) ...[
-            const DButton(label: Text('Disabled'), onPressed: null),
-            DButton(
-              label: const Text('Loading'),
-              loading: true,
-              onPressed: () {},
-            ),
-          ],
         ],
       ),
       const SizedBox(height: DSpacing.md),

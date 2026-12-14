@@ -223,7 +223,6 @@ class _TableActionsExampleState extends State<TableActionsExample> {
                   DTableCell(
                     alignment: AlignmentDirectional.centerEnd,
                     child: DDropdownMenu(
-                      onOpenChange: (open, _) => setState(() {}),
                       content: DDropdownMenuContent(
                         semanticLabel: 'Actions for ${product.$2}',
                         width: 144,

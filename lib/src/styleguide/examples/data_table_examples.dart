@@ -325,10 +325,8 @@ List<DDataTableColumn<_Payment>> _paymentColumns({
     required String label,
     required DDataTableCellBuilder<_Payment> cell,
     DDataTableComparator<_Payment>? compare,
-    String Function(_Payment)? filterText,
     bool hideable = true,
     AlignmentGeometry alignment = AlignmentDirectional.centerStart,
-    AlignmentGeometry headerAlignment = AlignmentDirectional.centerStart,
     TableColumnWidth? width,
   }) => DDataTableColumn(
     id: id,
@@ -358,7 +356,6 @@ List<DDataTableColumn<_Payment>> _paymentColumns({
       label: t('Status', 'الحالة'),
       compare: (first, second) =>
           first.status.index.compareTo(second.status.index),
-      filterText: (row) => row.status.name,
       cell: (context, cell) => DBadge(
         variant: switch (cell.row.status) {
           _PaymentStatus.failed => DBadgeVariant.destructive,
@@ -378,7 +375,6 @@ List<DDataTableColumn<_Payment>> _paymentColumns({
       label: t('Email', 'البريد الإلكتروني'),
       compare: (first, second) =>
           first.email.toLowerCase().compareTo(second.email.toLowerCase()),
-      filterText: (row) => row.email,
       width: const MaxColumnWidth(
         FixedColumnWidth(180),
         IntrinsicColumnWidth(),
@@ -389,9 +385,7 @@ List<DDataTableColumn<_Payment>> _paymentColumns({
       id: 'amount',
       label: t('Amount', 'المبلغ'),
       compare: (first, second) => first.amount.compareTo(second.amount),
-      filterText: (row) => '${row.amount}',
       alignment: AlignmentDirectional.centerEnd,
-      headerAlignment: AlignmentDirectional.centerEnd,
       cell: (context, cell) => Text(
         '\$${cell.row.amount.toStringAsFixed(2)}',
         style: const TextStyle(fontWeight: FontWeight.w500),
@@ -581,8 +575,6 @@ class _DataTableDynamicExampleState extends State<DataTableDynamicExample> {
     ],
   );
 }
-
-double mathMin(double first, double second) => first < second ? first : second;
 
 const _basicCode = '''
 DDataTable<Payment>(

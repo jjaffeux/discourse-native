@@ -255,7 +255,6 @@ class _EmptySearchSampleState extends State<EmptySearchSample> {
       setState(() => _validationError = 'Enter a search query.');
       return;
     }
-    _form.currentState!.save();
     setState(() {
       _validationError = null;
       _result = 'No local pages match “$_query”.';
