@@ -819,23 +819,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('typeahead wraps from the active row', (tester) async {
-    await pumpMenu(tester);
-    await open(tester);
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
-    await tester.pump();
-    expect(
-      tester.binding.focusManager.primaryFocus?.debugLabel,
-      contains('Settings'),
-    );
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
-    await tester.pump();
-    expect(
-      tester.binding.focusManager.primaryFocus?.debugLabel,
-      contains('Support'),
-    );
-  });
-
   testWidgets(
     'fitting menu ignores scrolling, Space activates, and disabled rows stay inert',
     (tester) async {

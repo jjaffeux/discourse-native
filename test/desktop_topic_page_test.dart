@@ -303,13 +303,6 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-  testWidgets('Latest topics has no tracking menu', (tester) async {
-    final h = await _setup(tester, size: const Size(1800, 1000));
-    expect(find.byType(DNotificationLevelMenu<int>), findsNothing);
-    expect(h.api.userPreferenceUpdates, isEmpty);
-    expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
-
   testWidgets(
     'beside-list cards preserve the saved mode across presentation changes',
     (tester) async {

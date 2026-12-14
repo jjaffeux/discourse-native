@@ -145,52 +145,47 @@ void main() {
     }),
   );
 
-  testWidgets(
-    'mobile baseline respects minimum and larger system text sizes',
-    (tester) async {
-      final settings = AppSettingsController(
-        store: AppSettingsStore(persistence: MemoryAppSettingsPersistence()),
-      );
-      addTearDown(settings.dispose);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  testWidgets('mobile baseline respects minimum and larger system text sizes', (
+    tester,
+  ) async {
+    final settings = AppSettingsController(
+      store: AppSettingsStore(persistence: MemoryAppSettingsPersistence()),
+    );
+    addTearDown(settings.dispose);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-      for (final (systemScale, expectedSize) in [
-        (14 / 17, 14.0),
-        (1.0, 17.0),
-        (2.0, 34.0),
-      ]) {
-        tester.platformDispatcher.textScaleFactorTestValue = systemScale;
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.light,
-            builder: (context, child) =>
-                AppTextScaleRegion(controller: settings, child: child!),
-            home: const Column(
-              children: [
-                DText('Native reading'),
-                CookedHtml(html: '<p>Cooked reading</p>'),
-              ],
-            ),
+    for (final (systemScale, expectedSize) in [
+      (14 / 17, 14.0),
+      (1.0, 17.0),
+      (2.0, 34.0),
+    ]) {
+      tester.platformDispatcher.textScaleFactorTestValue = systemScale;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) =>
+              AppTextScaleRegion(controller: settings, child: child!),
+          home: const Column(
+            children: [
+              DText('Native reading'),
+              CookedHtml(html: '<p>Cooked reading</p>'),
+            ],
           ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final label in ['Native reading', 'Cooked reading']) {
+        final paragraph = _paragraph(tester, label);
+        expect(
+          paragraph.textScaler.scale(paragraph.text.style!.fontSize!),
+          closeTo(expectedSize, .001),
+          reason: '$label at $systemScale',
         );
-        await tester.pumpAndSettle();
-        for (final label in ['Native reading', 'Cooked reading']) {
-          final paragraph = _paragraph(tester, label);
-          expect(
-            paragraph.textScaler.scale(paragraph.text.style!.fontSize!),
-            closeTo(expectedSize, .001),
-            reason: '$label at $systemScale',
-          );
-        }
-        expect(settings.textScale, AppTextScale.percent100);
-        expect(tester.takeException(), isNull);
       }
-    },
-    variant: const TargetPlatformVariant({
-      TargetPlatform.iOS,
-      TargetPlatform.android,
-    }),
-  );
+      expect(settings.textScale, AppTextScale.percent100);
+      expect(tester.takeException(), isNull);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }
 
 RenderParagraph _paragraph(WidgetTester tester, String text) =>

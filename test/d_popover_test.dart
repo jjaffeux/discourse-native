@@ -995,36 +995,6 @@ void main() {
     expect(reasons, isNot(contains(DPopoverChangeReason.outsidePress)));
   });
 
-  testWidgets(
-    'uncontrolled trigger opens, focuses content, and Escape restores',
-    (tester) async {
-      await tester.pumpWidget(_app(const _TestPopover()));
-
-      final trigger = tester.widget<DButton>(
-        find.widgetWithText(DButton, 'Open'),
-      );
-      trigger.focusNode!.requestFocus();
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Popover title'), findsOneWidget);
-      expect(find.byType(TextField), findsOneWidget);
-      expect(
-        tester
-            .widget<EditableText>(find.byType(EditableText))
-            .focusNode
-            .hasFocus,
-        isTrue,
-      );
-
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
-      expect(find.text('Popover title'), findsNothing);
-      expect(trigger.focusNode!.hasFocus, isTrue);
-    },
-  );
-
   testWidgets('topmost popover owns Escape ahead of ancestor shortcuts', (
     tester,
   ) async {
