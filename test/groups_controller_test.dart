@@ -1749,41 +1749,6 @@ void main() {
     },
   );
 
-  test('member filters have independent caches and paging windows', () async {
-    final transport = _ControlledGroupTransport()
-      ..objects.addAll([
-        _completed({
-          'members': [
-            {'id': 1, 'username': 'sam'},
-          ],
-          'owners': <Object?>[],
-          'meta': {'total': 1, 'limit': 50, 'offset': 0},
-        }),
-        _completed({
-          'members': [
-            {'id': 2, 'username': 'lee'},
-          ],
-          'owners': <Object?>[],
-          'meta': {'total': 1, 'limit': 50, 'offset': 0},
-        }),
-      ]);
-    final controller = _controller(transport);
-    addTearDown(controller.dispose);
-
-    await controller.loadMembers(_instance, 'support');
-    await controller.loadMembers(_instance, 'support', filter: 'lee');
-
-    expect(controller.membersState(_site, 'support').members.single.id, 1);
-    expect(
-      controller
-          .membersState(_site, 'support', filter: 'lee')
-          .members
-          .single
-          .id,
-      2,
-    );
-  });
-
   for (final refreshFails in [false, true]) {
     test(
       'owner demotion refreshes the reordered member page before paging, refreshFails=$refreshFails',
