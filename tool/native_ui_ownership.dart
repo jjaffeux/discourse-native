@@ -587,22 +587,22 @@ Map<String, String> _importedAliases(
       directive.uri,
       ...directive.configurations.map((c) => c.uri),
     ]) {
-      if (uri.stringValue case final source?) {
-        final aliases = libraries[base.resolve(source).toString()];
-        if (aliases == null) continue;
-        final names = aliases.keys.toSet()
-          ..removeWhere((name) => name.startsWith('_'));
-        for (final combinator in directive.combinators) {
-          if (combinator is ShowCombinator) {
-            names.retainAll(combinator.shownNames.map((name) => name.name));
-          } else if (combinator is HideCombinator) {
-            names.removeAll(combinator.hiddenNames.map((name) => name.name));
-          }
+      final source = uri.stringValue;
+      if (source == null) continue;
+      final aliases = libraries[base.resolve(source).toString()];
+      if (aliases == null) continue;
+      final names = aliases.keys.toSet()
+        ..removeWhere((name) => name.startsWith('_'));
+      for (final combinator in directive.combinators) {
+        if (combinator is ShowCombinator) {
+          names.retainAll(combinator.shownNames.map((name) => name.name));
+        } else if (combinator is HideCombinator) {
+          names.removeAll(combinator.hiddenNames.map((name) => name.name));
         }
-        for (final name in names) {
-          final prefix = directive.prefix?.name;
-          result[prefix == null ? name : '$prefix.$name'] = aliases[name]!;
-        }
+      }
+      for (final name in names) {
+        final prefix = directive.prefix?.name;
+        result[prefix == null ? name : '$prefix.$name'] = aliases[name]!;
       }
     }
   }
