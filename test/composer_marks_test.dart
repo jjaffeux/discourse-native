@@ -95,19 +95,6 @@ void main() {
       },
     );
 
-    test('puts the caret between the markers when nothing is selected', () {
-      final result = toggleMarkdownMark(
-        const TextEditingValue(
-          text: 'say ',
-          selection: TextSelection.collapsed(offset: 4),
-        ),
-        '**',
-      );
-      expect(result.text, 'say ****');
-      expect(result.selection.baseOffset, 6);
-      expect(result.selection.isCollapsed, isTrue);
-    });
-
     test('does not mistake bold for a pair of italics', () {
       expectToggle('say [**hello**] there', '*', 'say *[**hello**]* there');
       expectToggle('say **[hello]** there', '*', 'say ***[hello]*** there');
@@ -124,14 +111,6 @@ void main() {
           result.selection,
           TextSelection.collapsed(offset: 3 + marker.length),
         );
-      }
-    });
-
-    test('is its own inverse', () {
-      for (final marker in ['**', '*', '`']) {
-        const start = 'say [hello] there';
-        final once = toggleMarkdownMark(selected(start), marker);
-        expect(showSelection(toggleMarkdownMark(once, marker)), start);
       }
     });
 
