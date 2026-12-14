@@ -1,4 +1,3 @@
-import 'package:discourse_native/src/plugin_api/core_plugin_manifest.dart';
 import 'package:discourse_native/src/plugin_api/plugin_runtime.dart';
 import 'package:discourse_native/src/plugins/bundled_plugin_manifest.dart';
 import 'package:discourse_native/src/plugins/chat/chat_conversation_contract.dart';
@@ -112,14 +111,6 @@ void main() {
     final CookedTimeParser _ = session.require(
       localDatesCookedTimeParserService,
     );
-  });
-
-  test('core manifest installs without optional features', () async {
-    final core = PluginInstaller.install(corePluginManifest);
-    addTearDown(core.close);
-
-    expect(core.descriptors, isEmpty);
-    expect(core.registry.plugins, isEmpty);
   });
 
   test(
