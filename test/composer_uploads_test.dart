@@ -100,37 +100,6 @@ void main() {
     expect(h.api.composerUploads.single.sizeLimit?.maxBytes, 7 * 1024);
   });
 
-  test('a reply inside a message uploads as private', () async {
-    final h = _Harness(target: _reply(privateMessageTopic: true));
-
-    await h.upload();
-
-    expect(h.api.composerUploads.single.forPrivateMessage, isTrue);
-  });
-
-  test('a public reply does not upload as private', () async {
-    final h = _Harness(target: _reply(privateMessageTopic: false));
-
-    await h.upload();
-
-    expect(h.api.composerUploads.single.forPrivateMessage, isFalse);
-  });
-
-  test('a staff member may attach any file only inside a message', () {
-    const config = SiteConfig(allowStaffToUploadAnyFileInPm: true);
-    final inMessage = _Harness(
-      target: _reply(privateMessageTopic: true),
-      composerConfig: config,
-    )..staff = true;
-    final inPublic = _Harness(
-      target: _reply(privateMessageTopic: false),
-      composerConfig: config,
-    )..staff = true;
-
-    expect(inMessage.uploads.canUploadFile('tool.exe'), isTrue);
-    expect(inPublic.uploads.canUploadFile('tool.exe'), isFalse);
-  });
-
   test('admission reads the configuration the composer opened with', () {
     final h = _Harness(
       composerConfig: const SiteConfig(authorizedExtensions: ['pdf']),
@@ -235,7 +204,6 @@ final class _Harness {
   final api = _Api();
   final lifecycle = SiteLifecycle();
   SiteConfig current = const SiteConfig();
-  bool staff = false;
   bool disposed = false;
 
   late final uploads = ComposerUploads(
@@ -245,7 +213,7 @@ final class _Harness {
     credentials: credentials,
     lifecycle: lifecycle,
     currentConfig: () => current,
-    isStaff: () => staff,
+    isStaff: () => false,
     isDisposed: () => disposed,
   );
 

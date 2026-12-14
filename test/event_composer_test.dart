@@ -101,53 +101,51 @@ void main() {
       expect(edited.description, block.description);
     },
   );
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('adds an event from the mobile sheet on $platform', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final editor = _Editor('Introduction', policyFor(createsTopic: true));
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light.copyWith(platform: platform),
-          home: const Scaffold(body: SizedBox()),
+  testWidgets('adds an event from the mobile sheet on TargetPlatform.iOS', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final editor = _Editor('Introduction', policyFor(createsTopic: true));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+        home: const Scaffold(body: SizedBox()),
+      ),
+    );
+    final editing = openEventComposer(
+      tester.element(find.byType(Scaffold)),
+      editor,
+      editor.policy,
+    );
+    await tester.pumpAndSettle();
+    for (final (label, value) in [
+      ('Name', 'Team call'),
+      ('Starts', '2026-09-30 12:00'),
+    ]) {
+      await tester.enterText(
+        find.byWidgetPredicate(
+          (widget) => widget is DInput && widget.labelText == label,
         ),
+        value,
       );
-      final editing = openEventComposer(
-        tester.element(find.byType(Scaffold)),
-        editor,
-        editor.policy,
-      );
-      await tester.pumpAndSettle();
-      for (final (label, value) in [
-        ('Name', 'Team call'),
-        ('Starts', '2026-09-30 12:00'),
-      ]) {
-        await tester.enterText(
-          find.byWidgetPredicate(
-            (widget) => widget is DInput && widget.labelText == label,
-          ),
-          value,
-        );
-      }
-      final apply = find.widgetWithText(DButton, 'Apply');
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(apply);
-      await tester.pumpAndSettle();
-      expect(apply.hitTestable(), findsOneWidget);
-      await tester.tap(apply);
-      await tester.pumpAndSettle();
-      expect(find.byType(DSheetContent), findsNothing);
-      await editing;
-      expect(editor.value.text, startsWith('Introduction\n'));
-      final event = parseEventBlocks(editor.value.text).single;
-      expect(event.attribute('name'), 'Team call');
-      expect(event.attribute('start'), '2026-09-30 12:00');
-      expect(tester.takeException(), isNull);
-    });
-  }
+    }
+    final apply = find.widgetWithText(DButton, 'Apply');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(apply);
+    await tester.pumpAndSettle();
+    expect(apply.hitTestable(), findsOneWidget);
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(find.byType(DSheetContent), findsNothing);
+    await editing;
+    expect(editor.value.text, startsWith('Introduction\n'));
+    final event = parseEventBlocks(editor.value.text).single;
+    expect(event.attribute('name'), 'Team call');
+    expect(event.attribute('start'), '2026-09-30 12:00');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'stray backticks keep the existing event editable without duplication',

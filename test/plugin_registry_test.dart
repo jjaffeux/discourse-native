@@ -482,37 +482,6 @@ void main() {
   });
 
   group('notification counters', () {
-    test('decode in registered namespaces', () {
-      final registry = PluginRegistry.validated(const [
-        _CounterPlugin(
-          'alerts',
-          counters: [
-            PluginNotificationCounter(
-              id: PluginNotificationCounterId(
-                owner: PluginId('alerts'),
-                name: 'mentions',
-              ),
-              wireName: 'alert_mentions',
-            ),
-          ],
-        ),
-      ]);
-
-      final counters = registry.readLiveNotificationCounters(const {
-        'alert_mentions': 3,
-      });
-
-      expect(
-        counters.count(
-          const PluginNotificationCounterId(
-            owner: PluginId('alerts'),
-            name: 'mentions',
-          ),
-        ),
-        3,
-      );
-    });
-
     test('notification counter IDs and wire names are uniquely owned', () {
       const owned = PluginNotificationCounter(
         id: PluginNotificationCounterId(

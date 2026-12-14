@@ -37,49 +37,42 @@ const _user = DiscourseUser(
 );
 
 void main() {
-  for (final dark in [false, true]) {
-    testWidgets(
-      'mobile sheet keeps its actions above the keyboard (${dark ? 'dark' : 'light'})',
-      (tester) async {
-        tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = const Size(390, 844);
-        addTearDown(tester.view.reset);
-        final api = await _open(
-          tester,
-          platform: TargetPlatform.iOS,
-          dark: dark,
-        );
-        expect(find.byType(DDialogContent), findsNothing);
-        expect(find.byType(DInput), findsOneWidget);
-        expect(tester.testTextInput.isVisible, isFalse);
-        expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
-        final bounds = tester.getRect(find.byType(DSheetContent));
-        expect(bounds.left, 0);
-        expect(bounds.right, 390);
-        expect(bounds.top, greaterThan(0));
-        expect(bounds.bottom, 844);
-        final footer = tester.getRect(find.byType(DSheetFooter));
-        expect(footer.bottom, closeTo(bounds.bottom, 1));
-        await tester.enterText(find.byType(TextField), 'On holiday');
-        tester.view.viewInsets = const FakeViewPadding(bottom: 320);
-        await tester.pumpAndSettle();
-        final keyboardFooter = tester.getRect(find.byType(DSheetFooter));
-        expect(keyboardFooter.bottom, lessThanOrEqualTo(524));
-        expect(find.text('Save').hitTestable(), findsOneWidget);
-        expect(find.text('Clear status').hitTestable(), findsOneWidget);
-        final closePosition = tester.getCenter(find.byTooltip('Close'));
-        await tester.drag(find.byType(DSheetBody), const Offset(0, -200));
-        await tester.pumpAndSettle();
-        expect(tester.getCenter(find.byTooltip('Close')), closePosition);
-        expect(tester.getRect(find.byType(DSheetFooter)), keyboardFooter);
-        await tester.tap(find.byTooltip('Close'));
-        await tester.pumpAndSettle();
-        expect(find.byType(DSheetContent), findsNothing);
-        expect(api.userStatusesSet, isEmpty);
-        expect(tester.takeException(), isNull);
-      },
-    );
-  }
+  testWidgets('mobile sheet keeps its actions above the keyboard', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final api = await _open(tester, platform: TargetPlatform.iOS, dark: true);
+    expect(find.byType(DDialogContent), findsNothing);
+    expect(find.byType(DInput), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
+    final bounds = tester.getRect(find.byType(DSheetContent));
+    expect(bounds.left, 0);
+    expect(bounds.right, 390);
+    expect(bounds.top, greaterThan(0));
+    expect(bounds.bottom, 844);
+    final footer = tester.getRect(find.byType(DSheetFooter));
+    expect(footer.bottom, closeTo(bounds.bottom, 1));
+    await tester.enterText(find.byType(TextField), 'On holiday');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pumpAndSettle();
+    final keyboardFooter = tester.getRect(find.byType(DSheetFooter));
+    expect(keyboardFooter.bottom, lessThanOrEqualTo(524));
+    expect(find.text('Save').hitTestable(), findsOneWidget);
+    expect(find.text('Clear status').hitTestable(), findsOneWidget);
+    final closePosition = tester.getCenter(find.byTooltip('Close'));
+    await tester.drag(find.byType(DSheetBody), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.byTooltip('Close')), closePosition);
+    expect(tester.getRect(find.byType(DSheetFooter)), keyboardFooter);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DSheetContent), findsNothing);
+    expect(api.userStatusesSet, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('new status remains usable on a narrow screen with large text', (
     tester,

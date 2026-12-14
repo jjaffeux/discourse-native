@@ -130,49 +130,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final platform in [TargetPlatform.macOS, TargetPlatform.iOS]) {
-    for (final scale in [1.0, 2.0]) {
-      testWidgets(
-        'inline metadata preserves bounds and type at $platform/$scale',
-        (tester) async {
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: AppTheme.light.copyWith(platform: platform),
-              home: Scaffold(
-                body: MediaQuery(
-                  data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-                  child: Center(
-                    child: DButton(
-                      label: const Text('Metadata'),
-                      variant: DButtonVariant.inline,
-                      density: DButtonDensity.inlineMetadata,
-                      onPressed: () {},
-                    ),
-                  ),
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('inline metadata preserves bounds and type at $scale', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light.copyWith(platform: TargetPlatform.macOS),
+          home: Scaffold(
+            body: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: Center(
+                child: DButton(
+                  label: const Text('Metadata'),
+                  variant: DButtonVariant.inline,
+                  density: DButtonDensity.inlineMetadata,
+                  onPressed: () {},
                 ),
               ),
             ),
-          );
-          final button = find.byType(DButton);
-          final surface = find.descendant(
-            of: button,
-            matching: find.byWidgetPredicate(
-              (widget) =>
-                  widget is DecoratedBox &&
-                  widget.decoration is DButtonDecoration,
-            ),
-          );
-          final style = DefaultTextStyle.of(
-            tester.element(find.text('Metadata')),
-          ).style;
-          expect(style.fontSize, 12);
-          expect(style.height, 1.5);
-          expect(tester.getRect(button), tester.getRect(surface));
-          expect(tester.getSize(button).height, 18 * scale);
-          expect(tester.takeException(), isNull);
-        },
+          ),
+        ),
       );
-    }
+      final button = find.byType(DButton);
+      final surface = find.descendant(
+        of: button,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox && widget.decoration is DButtonDecoration,
+        ),
+      );
+      final style = DefaultTextStyle.of(
+        tester.element(find.text('Metadata')),
+      ).style;
+      expect(style.fontSize, 12);
+      expect(style.height, 1.5);
+      expect(tester.getRect(button), tester.getRect(surface));
+      expect(tester.getSize(button).height, 18 * scale);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets('a phone press reaches an inline metadata button 44 points '

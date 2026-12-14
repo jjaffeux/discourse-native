@@ -182,6 +182,7 @@ void main() {
       expect(button, findsOneWidget);
       final count = find.byKey(ChatHeaderButton.unreadDotKey);
       expect(tester.widget<Text>(count).data, '4');
+      expect(find.byKey(ChatHeaderButton.urgentBadgeKey), findsNothing);
       expect(find.byTooltip('Chat, 4 unread messages'), findsOneWidget);
       final control = tester.widget<DButton>(button);
       expect(control.variant, DButtonVariant.ghost);
