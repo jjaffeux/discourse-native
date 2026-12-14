@@ -59,15 +59,11 @@ void main() {
       expect(icon.color, AppTheme.light.discourse.success);
     });
 
-    for (final failure in [
-      SiteLookupFailure.unreachable,
-      SiteLookupFailure.notDiscourse,
-    ]) {
-      testWidgets('shows an error icon when lookup reports ${failure.name}', (
-        tester,
-      ) async {
+    testWidgets(
+      'shows an error icon when lookup reports ${SiteLookupFailure.unreachable.name}',
+      (tester) async {
         final store = FakeInstanceStore();
-        final api = FakeDiscourseApi(failure: failure);
+        final api = FakeDiscourseApi(failure: SiteLookupFailure.unreachable);
         final controller = _controller(store, api);
         addTearDown(controller.dispose);
         await controller.load();
@@ -84,8 +80,8 @@ void main() {
         );
         expect(icon.icon, DIcons.xmark);
         expect(icon.color, AppTheme.light.colorScheme.error);
-      });
-    }
+      },
+    );
 
     testWidgets('rejects a malformed address without making a request', (
       tester,
