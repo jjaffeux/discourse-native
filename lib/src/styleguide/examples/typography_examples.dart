@@ -28,7 +28,6 @@ final typographyExamples = ComponentExamples(
       'Native controls own focus, keyboard and activation. Native Table '
       'supplies the table composition; the later Table entry owns its full '
       'component API.',
-  topLevelExampleIndex: 1,
   examples: [
     StyleguideExample(
       title: 'Inline code contrast',
@@ -63,6 +62,7 @@ final typographyExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Typography demo',
+      topLevel: true,
       description:
           'The current TypographyDemo composition: a balanced h1, lead text, '
           'the h2 rule, a primary link, a quote, h3 sections, the list, the '

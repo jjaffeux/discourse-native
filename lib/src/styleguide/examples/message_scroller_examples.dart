@@ -9,7 +9,6 @@ import '../../foundation/icons/d_native_icons.dart';
 import '../styleguide_example.dart';
 
 final messageScrollerExamples = ComponentExamples(
-  topLevelExampleIndex: 7,
   status: ComponentStatus.implemented,
   description:
       'Reader-intent-aware message timelines with stable anchors, edge commands, turn anchoring and scalable virtualization.',
@@ -78,6 +77,7 @@ final messageScrollerExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Reference demo',
+      topLevel: true,
       description:
           'The canonical read-only chat card combines an empty transcript, reset action, queued prompt, composer tools, and send control.',
       code:

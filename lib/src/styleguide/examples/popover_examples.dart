@@ -5,7 +5,6 @@ import '../../foundation/icons/d_native_icons.dart';
 import '../styleguide_example.dart';
 
 final popoverExamples = ComponentExamples(
-  topLevelExampleIndex: 6,
   description: 'Displays rich content in a portal, triggered by a button.',
   status: ComponentStatus.implemented,
   notes:
@@ -151,6 +150,7 @@ final popoverExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Reference demo',
+      topLevel: true,
       description:
           'The canonical Dimensions popover with four labelled, editable values.',
       states: const ['Form', 'Labels', 'Editable values', 'Focus restoration'],

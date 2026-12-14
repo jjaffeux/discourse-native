@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../styleguide_example.dart';
 
 final accordionExamples = ComponentExamples(
-  topLevelExampleIndex: 4,
   status: ComponentStatus.implemented,
   description:
       'A vertically stacked set of interactive headings that reveal content.',
@@ -56,6 +55,7 @@ final accordionExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Reference demo',
+      topLevel: true,
       description:
           'The canonical shipping, returns, and support questions with Shipping open initially.',
       states: const ['Single', 'Collapsible', 'Shipping'],

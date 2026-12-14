@@ -5,7 +5,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../styleguide_example.dart';
 
 final badgeExamples = ComponentExamples(
-  topLevelExampleIndex: 6,
   description: 'Compact labels for status, counts, and short links.',
   status: ComponentStatus.implemented,
   notes:
@@ -228,6 +227,7 @@ DBadge(
     ),
     StyleguideExample(
       title: 'Reference demo',
+      topLevel: true,
       description:
           'The canonical default, secondary, destructive, and outline badges.',
       states: const ['Default', 'Secondary', 'Destructive', 'Outline'],

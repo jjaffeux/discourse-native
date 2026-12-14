@@ -566,7 +566,6 @@ class _ComponentStyleguidePageState extends State<ComponentStyleguidePage> {
     }
     for (var exampleIndex = 0; exampleIndex < examples.length; exampleIndex++) {
       if (exampleIndex == topLevelExampleIndex ||
-          examples[exampleIndex].topLevel ||
           assignedExamples.contains(exampleIndex)) {
         continue;
       }
@@ -602,7 +601,6 @@ class _ComponentStyleguidePageState extends State<ComponentStyleguidePage> {
     for (var exampleIndex = 0; exampleIndex < examples.length; exampleIndex++) {
       if (exampleIndex == excludedExampleIndex) continue;
       final example = examples[exampleIndex];
-      if (example.topLevel) continue;
       var bestSection = -1;
       var bestScore = 0;
       var bestSpecificity = 0;

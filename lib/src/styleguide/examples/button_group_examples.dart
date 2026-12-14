@@ -7,7 +7,6 @@ import '../styleguide_example.dart';
 import 'button_reference_icons.dart';
 
 final buttonGroupExamples = ComponentExamples(
-  topLevelExampleIndex: 14,
   description:
       'A joined container for independent actions, fields, and passive text.',
   status: ComponentStatus.implemented,
@@ -355,6 +354,7 @@ DButtonGroup(children: [
     ),
     StyleguideExample(
       title: 'Reference demo',
+      topLevel: true,
       description:
           'The canonical responsive nested action groups with a complete More Options menu.',
       states: const [

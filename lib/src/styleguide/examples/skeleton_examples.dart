@@ -8,7 +8,6 @@ import '../../foundation/icons/d_native_icons.dart';
 import '../styleguide_example.dart';
 
 final skeletonExamples = ComponentExamples(
-  topLevelExampleIndex: 7,
   description: 'Show a placeholder while content is loading.',
   status: ComponentStatus.implemented,
   notes:
@@ -226,6 +225,7 @@ final skeletonExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Reference demo',
+      topLevel: true,
       description:
           'The canonical 48px avatar placeholder and two text lines share one loading region.',
       states: const ['Avatar', 'Text lines', 'Loading', 'Reduced motion'],

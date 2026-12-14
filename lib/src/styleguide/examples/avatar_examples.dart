@@ -15,7 +15,6 @@ final avatarExampleImage = MemoryImage(
 );
 
 final avatarExamples = ComponentExamples(
-  topLevelExampleIndex: 9,
   description:
       'An image, fallback, and badge for representing a person or group.',
   status: ComponentStatus.implemented,
@@ -401,6 +400,7 @@ DDropdownMenu(
     ),
     StyleguideExample(
       title: 'Reference demo',
+      topLevel: true,
       description:
           'The canonical image, status badge, and overlapping avatar group with a count.',
       states: const ['Image', 'Fallback', 'Badge', 'Group', 'Count'],

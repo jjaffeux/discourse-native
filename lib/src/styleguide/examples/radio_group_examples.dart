@@ -5,7 +5,6 @@ import '../styleguide_example.dart';
 import 'radio_group_example_sources.dart';
 
 final radioGroupExamples = ComponentExamples(
-  topLevelExampleIndex: 1,
   status: ComponentStatus.implemented,
   description: 'Select one option from a group of choices.',
   notes:
@@ -36,6 +35,7 @@ final radioGroupExamples = ComponentExamples(
     ])
       StyleguideExample(
         title: mode,
+        topLevel: mode == 'Default',
         description: switch (mode) {
           'Choice Card' => 'Click anywhere on a plan card to select it.',
           'Fieldset' =>

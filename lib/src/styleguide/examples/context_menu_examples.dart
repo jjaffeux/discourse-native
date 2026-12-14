@@ -6,7 +6,6 @@ import '../../foundation/icons/d_native_icons.dart';
 import '../styleguide_example.dart';
 
 final contextMenuExamples = ComponentExamples(
-  topLevelExampleIndex: 10,
   status: ComponentStatus.implemented,
   description: 'Displays actions at a secondary click or long-press location.',
   notes:
@@ -155,6 +154,7 @@ final contextMenuExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Reference demo',
+      topLevel: true,
       description:
           'The canonical browser-style context menu combines shortcuts, a submenu, checkboxes, and a radio group.',
       states: const [

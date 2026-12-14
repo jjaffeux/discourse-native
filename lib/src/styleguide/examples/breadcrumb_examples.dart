@@ -5,7 +5,6 @@ import '../../foundation/icons/d_icons.dart';
 import '../styleguide_example.dart';
 
 final breadcrumbExamples = ComponentExamples(
-  topLevelExampleIndex: 6,
   status: ComponentStatus.implemented,
   description: 'Compact, composable paths to the current resource.',
   notes:
@@ -107,6 +106,7 @@ final breadcrumbExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Reference demo',
+      topLevel: true,
       description:
           'The canonical path keeps omitted pages available from an ellipsis menu between Home and Components.',
       states: const ['Links', 'Collapsed menu', 'Current page'],
