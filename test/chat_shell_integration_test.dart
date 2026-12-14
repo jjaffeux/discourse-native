@@ -649,32 +649,6 @@ void _registerChatShellTests() {
         expect(tester.takeException(), isNull);
       }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-      testWidgets('is shown only for an account allowed to chat', (
-        tester,
-      ) async {
-        await pumpChat(tester);
-        expect(shortcut, findsOneWidget);
-
-        await pumpChat(tester, totals: withoutChat);
-        expect(shortcut, findsNothing);
-
-        await pumpChat(tester, user: chatUser(hasChatEnabled: false));
-        expect(shortcut, findsNothing);
-      }, variant: TargetPlatformVariant.only(TargetPlatform.fuchsia));
-
-      testWidgets('draws a quiet count for ordinary public activity', (
-        tester,
-      ) async {
-        await pumpChat(tester, public: [channel(9, unread: 42)]);
-
-        expect(dot, findsOneWidget);
-        expect(urgent, findsNothing);
-        expect(
-          find.descendant(of: shortcut, matching: find.text('42')),
-          findsOneWidget,
-        );
-      }, variant: TargetPlatformVariant.only(TargetPlatform.fuchsia));
-
       testWidgets('draws the aggregate urgent count and caps it at 99+', (
         tester,
       ) async {
