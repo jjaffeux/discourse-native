@@ -177,6 +177,93 @@ void main() {
     }
   });
 
+  test(
+    'rewriting a page makes a new visit of it off screen and keeps the rest',
+    () {
+      final navigation = MobileNavigation();
+      final placeholder = ContentRoute.homepage();
+      final trending = ContentRoute.topicList(TopicListMode.popular);
+      final reader = page('reader').contentStack.single;
+      final other = page('other');
+      navigation.push(other);
+      final otherEntry = navigation.entryId;
+      navigation.push(
+        ForumTabLocation(
+          rootDestinationId: 'latest',
+          contentStack: [placeholder],
+        ),
+      );
+      final listEntry = navigation.entryId;
+      navigation.push(
+        ForumTabLocation(
+          rootDestinationId: 'latest',
+          contentStack: [placeholder, reader],
+        ),
+      );
+      final readerEntry = navigation.entryId;
+      navigation.push(page('users'));
+      final historyId = navigation.historyId;
+
+      navigation.rewriteRoutes(
+        (route) => identical(route, placeholder) ? trending : route,
+      );
+
+      expect(navigation.historyId, historyId);
+      expect(navigation.previousEntryId, readerEntry);
+      expect(navigation.previousLocation!.contentStack, [trending, reader]);
+      expect(navigation.state.visits[1], same(other));
+      expect(navigation.goBack(), isTrue);
+      expect(navigation.previousLocation!.contentStack, [trending]);
+      expect(navigation.previousEntryId, isNot(listEntry));
+      expect(navigation.goBack(), isTrue);
+      expect(navigation.goBack(), isTrue);
+      expect(navigation.entryId, otherEntry);
+    },
+  );
+
+  test('rewriting the page on screen keeps its visit', () {
+    final navigation = MobileNavigation();
+    final placeholder = ContentRoute.homepage();
+    final trending = ContentRoute.topicList(TopicListMode.popular);
+    navigation.push(
+      ForumTabLocation(
+        rootDestinationId: 'latest',
+        contentStack: [placeholder],
+      ),
+    );
+    final entry = navigation.entryId;
+
+    navigation.rewriteRoutes(
+      (route) => identical(route, placeholder) ? trending : route,
+    );
+
+    expect(navigation.entryId, entry);
+    expect(navigation.location!.contentStack, [trending]);
+  });
+
+  test('rewriting a route reaches a parked panel journey', () {
+    final navigation = MobileNavigation();
+    final placeholder = ContentRoute.homepage();
+    final trending = ContentRoute.topicList(TopicListMode.popular);
+    final reader = page('reader').contentStack.single;
+    const chat = MobileTab.panel('chat');
+    navigation.selectTab(chat);
+    navigation.push(
+      ForumTabLocation(
+        rootDestinationId: 'latest',
+        contentStack: [placeholder, reader],
+      ),
+    );
+    navigation.selectTab(MobileTab.topics);
+
+    navigation.rewriteRoutes(
+      (route) => identical(route, placeholder) ? trending : route,
+    );
+    navigation.selectPanel('chat');
+
+    expect(navigation.location!.contentStack, [trending, reader]);
+  });
+
   test('hydrated display metadata updates without creating a visit', () {
     final navigation = MobileNavigation();
     navigation.push(page('topic'));

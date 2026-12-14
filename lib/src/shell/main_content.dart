@@ -44,6 +44,7 @@ import 'keyboard_navigation.dart';
 import 'message_create_button.dart';
 import 'message_inbox_page.dart';
 import 'message_inbox_title.dart';
+import 'mobile_history_preview.dart';
 import 'mobile_presentation.dart';
 import 'open_link.dart';
 import 'platform.dart';
@@ -494,6 +495,18 @@ class _MainContentBody extends StatelessWidget {
       final controller = ShellScope.read(context);
       final currentEntry = controller.mobileNavigation.entryId;
       final entry = sheetEntry ?? currentEntry;
+      // A panel root has no page to rebuild: it draws itself live behind
+      // its sheets.
+      DHistoryPagePreview? rebuildPrevious(Object previous) =>
+          controller.mobileNavigation.adjacentVisit(previous)?.location == null
+          ? null
+          : buildMobileHistoryPreview(
+              context,
+              shell: controller,
+              registry: registry,
+              entry: previous,
+              panelLabel: null,
+            );
       return _MobilePageSheet(
         route: route,
         entry: entry,
@@ -506,7 +519,10 @@ class _MainContentBody extends StatelessWidget {
         underlay:
             sheetUnderlay ??
             (entry == currentEntry
-                ? DHistoryTransition.previousPageUnderlayOf(context)
+                ? DHistoryTransition.previousPageUnderlayOf(
+                    context,
+                    rebuild: rebuildPrevious,
+                  )
                 : null),
       );
     }

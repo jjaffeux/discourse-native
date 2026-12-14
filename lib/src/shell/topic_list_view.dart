@@ -762,8 +762,11 @@ class _TopicListViewState extends State<TopicListView> {
               // the list would hand the sliver a new delegate per message.
               ForumTabSelector<int>(
                 select: (shell, _) => shell.incomingCount(destination),
+                // Arrivals have no list to join before its first page.
                 builder: (context, incoming, _) =>
-                    incoming > 0 && !widget.feed.loadingIncoming
+                    incoming > 0 &&
+                        !widget.feed.loadingIncoming &&
+                        !(widget.feed.loading && widget.feed.rowCount == 0)
                     ? Positioned(
                         top: 0,
                         left: 0,

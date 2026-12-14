@@ -38,7 +38,11 @@ extension _CoreLinkNavigation on ShellController {
 
     if (corePage) {
       if (route.sameDestinationAs(currentContent)) {
-        _workspace.consumeHomepage(activeTabId);
+        // A link to the page standing for the homepage chooses it as named.
+        if (_standsForHomepage(activeTabId, currentContent)) {
+          _chooseStandingHomepage(activeTabId!);
+          _hydrateActiveTab(instance);
+        }
         showPluginContent();
         return true;
       }

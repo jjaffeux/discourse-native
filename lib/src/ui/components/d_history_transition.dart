@@ -82,6 +82,10 @@ final class DHistoryPagePreview {
 /// pages. [rebuildPreview] can reconstruct a destination from its entry when
 /// its snapshot is missing. If no preview is available, the current page
 /// stays in place during the swipe and navigation happens on release.
+/// A destination replaced in place, with this page and [history] unchanged,
+/// carries a swipe toward it on to the replacement: a live Back preview draws
+/// it as it is, otherwise [rebuildPreview] draws it, and a swipe that neither
+/// can draw is cancelled.
 /// Supply [previousPreview] for a live Back preview. It stays mounted offstage
 /// and has no focus, semantics or interaction during the swipe.
 /// Theme, viewport width and history changes discard snapshots. Memory pressure
@@ -115,26 +119,49 @@ class DHistoryTransition extends StatefulWidget {
 
   /// The previous visit's inert snapshot for a descendant reading sheet.
   ///
-  /// Returns `null` when that visit has no retained image. The image stays
-  /// aligned with this transition's captured page, including any padding
-  /// between the capture boundary and the sheet. It retains its aspect ratio
-  /// when the available height changes. Native owns the image lifetime.
-  static Widget? previousPageUnderlayOf(BuildContext context) {
+  /// The image stays aligned with this transition's captured page, including
+  /// any padding between the capture boundary and the sheet. It retains its
+  /// aspect ratio when the available height changes. Native owns the image
+  /// lifetime.
+  ///
+  /// A visit that was never painted here has no image: one restored at launch
+  /// and covered before its first frame, or one whose image a theme or width
+  /// change discarded. [rebuild] then reconstructs it from its entry, as
+  /// [rebuildPreview] does for a swipe, and it is drawn inert where its image
+  /// would sit. Returns `null` when there is neither.
+  static Widget? previousPageUnderlayOf(
+    BuildContext context, {
+    DHistoryPagePreview? Function(Object entry)? rebuild,
+  }) {
     final scope = context
         .dependOnInheritedWidgetOfExactType<_HistoryPageScope>();
-    final image = scope?.previousImage;
-    return image == null
-        ? null
-        : ExcludeSemantics(
-            child: ExcludeFocus(
-              child: IgnorePointer(
-                child: _HistorySnapshotUnderlay(
-                  image: image,
-                  imageOffset: scope!.previousPageOffset,
-                ),
-              ),
-            ),
-          );
+    if (scope == null) return null;
+    final image = scope.previousImage;
+    final entry = scope.previousEntry;
+    final rebuilt = image == null && entry != null
+        ? rebuild?.call(entry)
+        : null;
+    final Widget underlay;
+    if (image != null) {
+      underlay = _HistorySnapshotUnderlay(
+        image: image,
+        imageOffset: scope.previousPageOffset,
+      );
+    } else if (rebuilt != null) {
+      underlay = TickerMode(
+        enabled: false,
+        child: _HistoryRebuiltUnderlay(
+          frameTop: rebuilt.frameTop,
+          geometry: scope.pageGeometry,
+          child: rebuilt.child,
+        ),
+      );
+    } else {
+      return null;
+    }
+    return ExcludeSemantics(
+      child: ExcludeFocus(child: IgnorePointer(child: underlay)),
+    );
   }
 
   /// Whether a descendant page should play its own entrance.
@@ -489,6 +516,8 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
           _queuePageReveal();
         }
       }
+    } else if (_retargetSwipe(oldWidget)) {
+      // The swipe goes on toward the visit now in its destination's place.
     } else if (_swipe case final swipe?
         when _destination(swipe.direction)?.entry != swipe.entry ||
             (swipe.rebuiltPreview != null && widget.rebuildPreview == null) ||
@@ -499,6 +528,53 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
                 widget.previousPreview == null)) {
       _resetGesture();
     }
+  }
+
+  /// A destination replaced in place, with the current visit and history
+  /// unchanged, is the same step in the journey drawn anew, such as a
+  /// placeholder page that became the page it stood for. A swipe toward it,
+  /// settling or not, goes on toward the replacement, drawn from a rebuilt
+  /// preview since no image of it exists. Answers whether it did.
+  bool _retargetSwipe(DHistoryTransition oldWidget) {
+    final swipe = _swipe;
+    if (swipe == null || _navigationOpen) return false;
+    final was = switch (swipe.direction) {
+      _HistoryDirection.back => oldWidget.previousEntry,
+      _HistoryDirection.forward => oldWidget.nextEntry,
+      _HistoryDirection.openNavigation => null,
+    };
+    final entry = _destination(swipe.direction)?.entry;
+    if (was != swipe.entry || entry == null || entry == swipe.entry) {
+      return false;
+    }
+    // A live Back preview draws the replacement itself, as when the swipe
+    // started.
+    final live =
+        swipe.direction == _HistoryDirection.back &&
+        widget.previousPreview != null;
+    final rebuilt = swipe.animated && !live
+        ? widget.rebuildPreview?.call(entry)
+        : null;
+    if (swipe.animated && !live && rebuilt == null) return false;
+    _swipe =
+        _HistorySwipe(
+            direction: swipe.direction,
+            entry: entry,
+            animated: swipe.animated,
+            rebuiltPreview: rebuilt,
+          )
+          ..distance = swipe.distance
+          ..settling = swipe.settling;
+    final image = _preview;
+    _preview = null;
+    if (image != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => image.dispose());
+    }
+    _previewOrigin = switch (rebuilt?.frameTop) {
+      final top? => Offset(_pageOrigin().dx, top),
+      null => null,
+    };
+    return true;
   }
 
   @override
@@ -592,6 +668,9 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
       evicted.frame?.dispose();
     }
   }
+
+  _HistoryPageGeometry _pageGeometry() =>
+      (page: _size, frameHeight: _frameSize.height, origin: _pageOrigin());
 
   Offset _pageOrigin() {
     final frame = context.findRenderObject();
@@ -760,15 +839,17 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
       }
     }
     if (!mounted || generation != _generation) return;
+    // The swipe may have gone on toward a destination replaced in place.
+    final target = _swipe?.entry ?? swipe.entry;
     final destination = commit && _routeIsCurrent
         ? _destination(swipe.direction)
         : null;
-    final navigate = destination?.entry == swipe.entry
+    final navigate = destination?.entry == target
         ? destination?.navigate
         : null;
     // A sidebar changes tabIndex as well as entry. The drag has already carried
     // it into place, so its committed update must not start another animation.
-    _committedEntry = navigate != null && !_openingMenu ? swipe.entry : null;
+    _committedEntry = navigate != null && !_openingMenu ? target : null;
     final departure = navigate == null ? null : _navigationDeparture;
     if (departure != null) _navigationDeparture = null;
     setState(_resetGesture);
@@ -1116,8 +1197,10 @@ class _DHistoryTransitionState extends State<DHistoryTransition>
             animation: _progress,
             child: _HistoryPageScope(
               previousImage: previous?.image,
+              previousEntry: widget.previousEntry,
               previousPageOffset: () =>
                   (previous?.origin ?? Offset.zero) - _pageOrigin(),
+              pageGeometry: _pageGeometry,
               animatePageEntrance: _animatePageEntrance,
               handingOff: _handingOff,
               deferReveal: _deferPageReveal,
@@ -1602,7 +1685,9 @@ class _HistoryHandoffCoverRenderer extends RenderProxyBox {
 class _HistoryPageScope extends InheritedWidget {
   const _HistoryPageScope({
     required this.previousImage,
+    required this.previousEntry,
     required this.previousPageOffset,
+    required this.pageGeometry,
     required this.animatePageEntrance,
     required this.handingOff,
     required this.deferReveal,
@@ -1610,7 +1695,9 @@ class _HistoryPageScope extends InheritedWidget {
   });
 
   final ui.Image? previousImage;
+  final Object? previousEntry;
   final ValueGetter<Offset> previousPageOffset;
+  final ValueGetter<_HistoryPageGeometry> pageGeometry;
   final bool animatePageEntrance;
   final bool handingOff;
   final VoidCallback? Function() deferReveal;
@@ -1618,9 +1705,102 @@ class _HistoryPageScope extends InheritedWidget {
   @override
   bool updateShouldNotify(_HistoryPageScope oldWidget) =>
       previousImage != oldWidget.previousImage ||
+      previousEntry != oldWidget.previousEntry ||
       previousPageOffset != oldWidget.previousPageOffset ||
       animatePageEntrance != oldWidget.animatePageEntrance ||
       handingOff != oldWidget.handingOff;
+}
+
+/// The page's size and its origin in the frame, which a rebuilt previous page
+/// takes on so that it sits where a captured image of it would.
+typedef _HistoryPageGeometry = ({Size page, double frameHeight, Offset origin});
+
+/// A rebuilt previous page, laid out at the size that page had in the frame
+/// and painted where its captured image would be: aligned to the capture
+/// boundary rather than to this box, the way [_HistorySnapshotRenderer] is.
+class _HistoryRebuiltUnderlay extends SingleChildRenderObjectWidget {
+  const _HistoryRebuiltUnderlay({
+    required this.frameTop,
+    required this.geometry,
+    required super.child,
+  });
+
+  final double? frameTop;
+  final ValueGetter<_HistoryPageGeometry> geometry;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _HistoryRebuiltRenderer(frameTop, geometry);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _HistoryRebuiltRenderer renderObject,
+  ) {
+    renderObject
+      ..frameTop = frameTop
+      ..geometry = geometry
+      ..markNeedsLayout();
+  }
+}
+
+class _HistoryRebuiltRenderer extends RenderBox
+    with RenderObjectWithChildMixin<RenderBox> {
+  _HistoryRebuiltRenderer(this.frameTop, this.geometry);
+
+  double? frameTop;
+  ValueGetter<_HistoryPageGeometry> geometry;
+  Offset _childOffset = Offset.zero;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    final page = geometry();
+    final top = frameTop;
+    child?.layout(
+      BoxConstraints.tight(
+        top == null
+            ? page.page
+            : Size(page.page.width, math.max(0, page.frameHeight - top)),
+      ),
+    );
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) => false;
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.translateByDouble(_childOffset.dx, _childOffset.dy, 0, 1);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    if (child == null) return;
+    RenderObject? ancestor = this;
+    var origin = Offset.zero;
+    while (ancestor != null && ancestor is! _HistoryRepaintBoundary) {
+      final data = ancestor.parentData;
+      if (data is BoxParentData) origin += data.offset;
+      ancestor = ancestor.parent;
+    }
+    if (ancestor is! _HistoryRepaintBoundary) return;
+    final top = frameTop;
+    // A swipe draws a rebuilt page at its own resting top in the frame.
+    final departure = top == null
+        ? Offset.zero
+        : Offset(0, top - geometry().origin.dy);
+    _childOffset = departure - origin;
+    context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      (context, offset) => context.paintChild(child, offset + _childOffset),
+    );
+  }
 }
 
 class _HistorySnapshotUnderlay extends LeafRenderObjectWidget {

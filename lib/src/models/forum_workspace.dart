@@ -116,6 +116,19 @@ final class ForumTabLocation {
     );
   }
 
+  /// This location with [rewrite] applied to each route. A location whose
+  /// routes all survive stays the same instance, so it keeps the encoding it
+  /// already holds.
+  ForumTabLocation rewriteRoutes(ContentRoute Function(ContentRoute) rewrite) {
+    final routes = ForumTab._rewriteStack(contentStack, rewrite);
+    return routes == null
+        ? this
+        : ForumTabLocation(
+            rootDestinationId: rootDestinationId,
+            contentStack: routes,
+          );
+  }
+
   Map<String, Object?> toJson() => {
     'root_destination_id': rootDestinationId,
     'content_stack': [for (final route in contentStack) route.toJson()],
@@ -358,39 +371,35 @@ final class ForumTab {
   }
 
   ForumTab rewriteRoutes(ContentRoute Function(ContentRoute) rewrite) {
-    // Route equality compares navigation identity, so it intentionally omits
-    // presentation metadata such as the category color. Preserve rewrites of
-    // those fields even when the route still has the same identity.
     var changed = false;
-    List<ContentRoute>? rewriteStack(List<ContentRoute> routes) {
-      final updated = [for (final route in routes) rewrite(route)];
-      for (var index = 0; index < routes.length; index++) {
-        if (!identical(updated[index], routes[index])) {
-          changed = true;
-          return updated;
-        }
-      }
-      return null;
-    }
-
-    // An entry whose routes all survive stays the same instance, so it keeps
-    // the encoding it already holds.
     ForumTabLocation rewriteLocation(ForumTabLocation entry) {
-      final routes = rewriteStack(entry.contentStack);
-      return routes == null
-          ? entry
-          : ForumTabLocation(
-              rootDestinationId: entry.rootDestinationId,
-              contentStack: routes,
-            );
+      final updated = entry.rewriteRoutes(rewrite);
+      changed = changed || !identical(updated, entry);
+      return updated;
     }
 
+    final stack = _rewriteStack(contentStack, rewrite);
     final updated = copyWith(
-      contentStack: rewriteStack(contentStack),
+      contentStack: stack,
       backHistory: backHistory.map(rewriteLocation).toList(),
       forwardHistory: forwardHistory.map(rewriteLocation).toList(),
     );
-    return changed ? updated : this;
+    return changed || stack != null ? updated : this;
+  }
+
+  /// The rewritten routes, or null when every route survives. Route equality
+  /// compares navigation identity, so it intentionally omits presentation
+  /// metadata such as the category color; a rewrite of those fields still
+  /// counts as a change.
+  static List<ContentRoute>? _rewriteStack(
+    List<ContentRoute> routes,
+    ContentRoute Function(ContentRoute) rewrite,
+  ) {
+    final updated = [for (final route in routes) rewrite(route)];
+    for (var index = 0; index < routes.length; index++) {
+      if (!identical(updated[index], routes[index])) return updated;
+    }
+    return null;
   }
 
   ForumTab _pruneAnchors() => copyWith(

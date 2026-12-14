@@ -70,6 +70,7 @@ Future<void> pumpShell(
   PluginManifest? pluginManifest,
   ComponentStyleguideOpener? openComponentStyleguide,
   bool revealMobileNavigation = false,
+  Stream<String>? notificationOpenUrls,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -94,6 +95,7 @@ Future<void> pumpShell(
       initialRootMode: ShellRootMode.forum,
       pluginManifest: pluginManifest ?? bundledWidgetTestManifest,
       openComponentStyleguide: openComponentStyleguide,
+      notificationOpenUrls: notificationOpenUrls,
     ),
   );
   if (beforeSettle != null) {

@@ -112,8 +112,9 @@ DHistoryPagePreview? buildMobileHistoryPreview(
 
 Widget _feedBody(ShellController shell, String siteUrl, ContentRoute route) {
   final feed =
-      route.isAdvancedTopicFilter &&
-          shell.filterQueryFor(siteUrl) != route.topicFilterQuery
+      shell.awaitsOtherHomepage(siteUrl, route) ||
+          route.isAdvancedTopicFilter &&
+              shell.filterQueryFor(siteUrl) != route.topicFilterQuery
       ? null
       : shell.topicFeeds.feedFor(siteUrl, route.id);
   if (feed == null || !feed.loaded || feed.error != null) {

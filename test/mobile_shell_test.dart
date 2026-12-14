@@ -319,6 +319,7 @@ Future<ShellController> pumpMobileShellFixture(
   List<SiteEmoji> emojis = const [],
   Key? key,
   void Function(FakeDiscourseApi api)? onApi,
+  Stream<String>? notificationOpenUrls,
 }) async {
   final config = SiteConfig(
     userStatusEnabled: true,
@@ -461,6 +462,7 @@ Future<ShellController> pumpMobileShellFixture(
     api: api,
     forumTabs: forumTabs,
     key: key,
+    notificationOpenUrls: notificationOpenUrls,
   );
   final shell = ShellScope.read(tester.element(find.byType(MobileForumRoot)));
   if (voice) {
@@ -655,10 +657,14 @@ void main() {
       'returns to the default route when the current forum is reselected',
       () async {
         final (:shell, :api, :activator) = await _forumSwitchFixture();
+        final feedsBeforeSwitch = api.feedPaths.length;
         shell.selectInstance(1);
         shell.pushContent(_persistedTopic);
         await pumpEventQueue();
         expect(shell.currentContent?.id, _persistedTopic.id);
+        // The topic was pushed before the homepage was known; the list it
+        // covers is still read.
+        expect(api.feedPaths.sublist(feedsBeforeSwitch), ['/latest.json']);
         final feedsBeforeReselect = api.feedPaths.length;
         final topicsBeforeReselect = api.topicsOpened.length;
         activator.sites.clear();
@@ -667,7 +673,8 @@ void main() {
         await pumpEventQueue();
 
         expect(shell.currentContent?.id, 'latest');
-        expect(api.feedPaths.sublist(feedsBeforeReselect), ['/latest.json']);
+        expect(shell.topicFeeds.feedFor(_teamUrl, 'latest')?.loaded, isTrue);
+        expect(api.feedPaths.sublist(feedsBeforeReselect), isEmpty);
         expect(api.topicsOpened, hasLength(topicsBeforeReselect));
         expect(activator.sites, [_teamUrl]);
       },

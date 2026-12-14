@@ -79,6 +79,15 @@ When a page snapshot is missing, the transition asks the phone shell to rebuild 
 The shell draws cached topic posts or feed rows when available and uses Native loading surfaces for other destinations.
 The preview has no input, focus, semantics, or active tickers. The live workspace changes when the swipe commits.
 If the transition cannot obtain a preview, the current page and header stay in place until the swipe commits.
+A reading sheet pulled down over a visit with no snapshot uses the same rebuilt destination as its underlay, drawn where the snapshot would sit.
+This covers a visit that was restored at launch and covered before its first frame, such as by the topic of a tapped notification, and one whose snapshot a theme or width change discarded.
+A plugin panel root has no saved route to rebuild, so the shell draws the live panel behind any sheet over it, a topic included.
+A topic opened before the forum's homepage is known, such as by a notification that launches the app, keeps a placeholder list beneath it.
+It waits for the site settings as a fresh launch does. While the settings known so far name another list, such as Trending, the placeholder has no feed: nothing reads Latest for it, whether Back uncovers it, a refresh or a reader asks for it, and it does not draw a Latest another page loaded. Settings that name Latest, or none yet, let it count as Latest meanwhile, though its own first load still waits for them.
+When they arrive, it becomes the configured homepage, such as Trending, wherever the tab and its phone visits hold it.
+Choosing Latest itself while it waits, from Topics, the feed menu, the forum mark, a saved page or a link, keeps Latest. Going Back to it, or a list change that changes nothing, is not a choice. A tab opened from a tab's pages waits with it.
+A visit off screen whose own page changes this way becomes a new visit, so no snapshot of the placeholder stands in for the homepage. The visit on screen changes in place.
+A swipe toward a visit replaced this way, still dragging or already settling, goes on toward the replacement and draws it rebuilt.
 
 A committed page swipe with a cached preview keeps its incoming image over the single live renderer while that renderer restores.
 Any other return to the previous visit, such as a pulled-down sheet or Back, prepares the same image but shows it only if the restored page defers its reveal while laying out its first frame.
@@ -96,6 +105,7 @@ A failed topic load releases the image so its error and retry control remain acc
 - [Mobile navigation](../test/mobile_navigation_test.dart) covers visit identity, Back, Forward, branches, and owner changes.
 - [Mobile shell](../test/mobile_shell_test.dart) covers shared chrome, tab selection, menu gestures, and restoration.
 - [Search presentation](../test/search_presentation_test.dart) and [global search presentation](../test/global_search_presentation_test.dart) cover search state and activation.
+- [Cold notification launches](../test/mobile_cold_push_test.dart) checks that a topic opened by the notification that launched the app shows the restored visit behind it while pulled down, and that the homepage list behind it, Latest or Trending, is read while the topic shows.
 - [Mobile topic sheets](../test/mobile_topic_sheet_test.dart), [mobile chat sheets](../test/mobile_chat_sheet_test.dart), and [board sheets](../test/plugins/boards/boards_sheet_test.dart) cover child presentation and dismissal.
 - [History transitions](../test/d_history_transition_test.dart) covers gesture completion, cancellation, and history changes.
 - [Native history preview](../integration_test/mobile_history_preview_test.dart) checks that a Forward swipe reveals saved topic content after memory pressure before committing the visit.

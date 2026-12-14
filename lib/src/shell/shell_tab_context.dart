@@ -133,9 +133,10 @@ final class ShellTabContext implements TopicListCursorTab, TopicNavigationTab {
     final instance = _instance;
     final feedId = currentFeedId;
     if (instance == null || feedId == null) return null;
+    final route = topicListContent ?? currentContent;
+    if (shell._awaitsOtherHomepage(instance.url, tabId, route)) return null;
     var feed = shell.topicFeeds.feedFor(instance.url, feedId);
     if (feed == null) return null;
-    final route = topicListContent ?? currentContent;
     if (route?.isAdvancedTopicFilter == true &&
         topicFilterRequiresBookmark(route!.topicFilterQuery)) {
       final ids = [
@@ -552,7 +553,20 @@ final class ShellTabContext implements TopicListCursorTab, TopicNavigationTab {
 
   Future<void> _transitionTopicList(TopicListCommand command) async {
     final plan = _topicListTransitions?.plan(command);
-    if (plan == null) return;
+    if (plan == null) {
+      if (command is SelectTopicListMode &&
+          command.mode == currentTopicListMode) {
+        await _chooseWaitingHomepage();
+      }
+      return;
+    }
+    // A transition that changes nothing on a waiting homepage, such as an
+    // empty filter, names no list.
+    final tab = this.tab;
+    if (identical(plan.replacement, tab) &&
+        shell._standsForHomepage(tab!.id, topicListContent)) {
+      return;
+    }
     _publishTopicListTransition(plan);
     shell._syncTopicChannels();
     shell._notify();
@@ -560,6 +574,20 @@ final class ShellTabContext implements TopicListCursorTab, TopicNavigationTab {
     // the replacement's feed is loaded from a context bound to the new list.
     final next = _contentRoute == null ? this : atContent(plan.route);
     await next.loadFeed(plan.route.id);
+  }
+
+  /// Choosing the list a waiting homepage already shows, such as Latest from
+  /// its feed menu, chooses it as it is named.
+  Future<void> _chooseWaitingHomepage() async {
+    final tab = this.tab;
+    final source = topicListContent;
+    if (tab == null ||
+        source == null ||
+        !shell._standsForHomepage(tab.id, source)) {
+      return;
+    }
+    shell._chooseStandingHomepage(tab.id);
+    await loadFeed(source.id);
   }
 
   void _publishTopicListTransition(TopicListTransition plan) {
@@ -589,8 +617,17 @@ final class ShellTabContext implements TopicListCursorTab, TopicNavigationTab {
         shell.mobileNavigationEnabled &&
         shell.mobileNavigation.atRoot &&
         shell.mobileNavigation.panelOwner == null;
+    // A transition onto the waiting homepage itself names no list.
+    final namesPage = !shell._standsForHomepage(
+      plan.replacement.id,
+      plan.route,
+    );
     if (startsJourney) {
-      shell._workspace.consumeHomepage(plan.replacement.id);
+      if (namesPage) {
+        shell._workspace.navigatedHomepage(plan.replacement);
+      } else {
+        shell._workspace._coverHomepage(plan.replacement.id);
+      }
       shell._workspace.replaceTab(siteUrl!, plan.replacement);
       shell.mobileNavigation.startJourney(
         tab: shell.mobileNavigation.tab,
@@ -604,6 +641,7 @@ final class ShellTabContext implements TopicListCursorTab, TopicNavigationTab {
         mobile: plan.updatesList
             ? _MobileVisitCommit.updateList
             : _MobileVisitCommit.push,
+        namesPage: namesPage,
       );
     }
     if (plan.presentation == TopicListPresentation.content ||
