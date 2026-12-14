@@ -15,7 +15,7 @@ final avatarExampleImage = MemoryImage(
 );
 
 final avatarExamples = ComponentExamples(
-  topLevelExampleIndex: 8,
+  topLevelExampleIndex: 9,
   description:
       'An image, fallback, and badge for representing a person or group.',
   status: ComponentStatus.implemented,
