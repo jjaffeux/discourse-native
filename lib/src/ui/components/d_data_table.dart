@@ -243,8 +243,7 @@ class DDataTableColumn<T> {
   final double maxWidth;
   final AlignmentGeometry alignment;
 
-  /// Explicit cell spacing, or the standard variant's default when omitted.
-  /// Omitted spacing follows the table's variant when rendered.
+  /// The standard variant's cell spacing. Other variants use their own.
   EdgeInsetsGeometry get padding => (const EdgeInsets.all(8));
   EdgeInsetsGeometry get headerPadding =>
       (const EdgeInsets.symmetric(horizontal: 8));
@@ -388,9 +387,9 @@ class _VirtualizedCellContent<T> extends StatelessWidget {
 
 /// A headless-friendly typed data table built from the shadcn Table primitives.
 ///
-/// Supply either [controller], or [state] with [onStateChanged], or neither for
+/// Supply [state] with [onStateChanged], or neither for
 /// local owned state. In [DDataTableOperationMode.manual], callers perform data
-/// operations and pass the prepared page plus [rowCount]/[pageCount]; loading,
+/// operations and pass the prepared page plus [rowCount]; loading,
 /// errors, requests and caching remain outside this generic widget.
 class DDataTable<T> extends StatefulWidget {
   const DDataTable({
@@ -1286,9 +1285,9 @@ class DDataTableSelectionSummary extends StatelessWidget {
 /// The reusable Tasks-style Data Table footer: selection summary, page size,
 /// current page, and first/previous/next/last outline controls.
 ///
-/// Pass this from [DDataTable.footerBuilder] so [metrics] are derived from the
-/// exact filtered model. Page and page-size callbacks may update a shared
-/// [DDataTableController] or request an external server query.
+/// Derive [metrics] from the same filtered model the table shows. Page and
+/// page-size callbacks may update a shared [DDataTableController] or request
+/// an external server query.
 class DDataTablePagination extends StatelessWidget {
   DDataTablePagination({
     super.key,

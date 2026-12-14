@@ -365,9 +365,8 @@ abstract final class DToast {
 
 /// Hosts a locally scoped toast manager and renderer.
 ///
-/// When [controller] is null the host owns and disposes a controller. A passed
-/// controller is borrowed. Removing this widget therefore cancels only owned
-/// timers; late promise completions never target a replacement scope.
+/// The host owns and disposes its controller, so removing this widget cancels
+/// its timers; late promise completions never target a replacement scope.
 class DToaster extends StatefulWidget {
   const DToaster({super.key, required this.child});
 

@@ -283,14 +283,14 @@ class DKalenderTheme extends StatelessWidget {
   }
 }
 
-/// A compact base-nova date-selection calendar powered by kalender 0.33.0.
+/// A compact base-nova date-selection calendar powered by kalender.
 ///
-/// Non-null [selection] and [displayedMonth] are controlled. Otherwise initial
-/// values and the owned/borrowed [controller] drive state. Borrowed controllers
-/// and focus nodes are never disposed. This widget owns inline day selection;
+/// A non-null [selection] is controlled. Otherwise initial
+/// values and the owned/borrowed [controller] drive state. A borrowed
+/// controller is never disposed. This widget owns inline day selection;
 /// input and popover composition belongs to the Date Picker component.
 ///
-/// Kalender 0.31.3 uses Gregorian [DateTime] pages. Localized Gregorian labels
+/// Kalender uses Gregorian [DateTime] pages. Localized Gregorian labels
 /// and RTL are supported here. As with the official React example's engine
 /// replacement, Persian/Hijri/Jalali chronology requires a kalender engine that
 /// supplies that calendar math; relabeling Gregorian dates is intentionally not

@@ -95,8 +95,7 @@ class _ContextMenuEnabled extends InheritedWidget {
 ///
 /// Secondary pointer presses open at their local position. Touch long press,
 /// the Context Menu key, Shift+F10, and the accessibility long-press action use
-/// the same popup and restore focus to [focusNode] (or the internally-owned
-/// node) after keyboard dismissal.
+/// the same popup and restore focus to the region after keyboard dismissal.
 class DContextMenuTrigger extends StatefulWidget {
   const DContextMenuTrigger({
     super.key,

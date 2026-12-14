@@ -488,7 +488,7 @@ class DAttachmentActions extends StatelessWidget {
 
 /// The default icon-only ghost button used by attachment actions.
 ///
-/// [focusNode] is borrowed. The caller owns callback work and loading state.
+/// The caller owns callback work.
 class DAttachmentAction extends StatelessWidget {
   const DAttachmentAction({
     super.key,
@@ -519,7 +519,7 @@ class DAttachmentAction extends StatelessWidget {
 
 /// A transparent full-card button or link layered behind attachment actions.
 ///
-/// [focusNode] is borrowed. Use [isLink] when activation performs navigation.
+/// Use [isLink] when activation performs navigation.
 class DAttachmentTrigger extends StatefulWidget {
   const DAttachmentTrigger({
     super.key,

@@ -137,7 +137,7 @@ class DMessageScrollerProvider extends StatefulWidget {
 
   /// Set false only when an application adapter already owns a specialized
   /// restoration target. The generic default and all catalogue compositions
-  /// apply [initialPosition].
+  /// open at the transcript's end.
   final bool manageInitialPosition;
 
   @override

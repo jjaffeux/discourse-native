@@ -42,9 +42,8 @@ class _DMessageScope extends InheritedWidget {
 ///
 /// Direct children normally contain one [DMessageAvatar] and one
 /// [DMessageContent]. The row does not merge descendant semantics, own message
-/// identity, scroll state, network work, or actions. Set [liveRegion] only when
-/// the entire row is itself a changing status; ordinary delivery updates should
-/// use [DMessageStatus] or a live [DMessageFooter].
+/// identity, scroll state, network work, or actions. Delivery updates should
+/// use [DMessageStatus], which is a live region.
 class DMessage extends StatelessWidget {
   const DMessage({
     super.key,

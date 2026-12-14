@@ -6,7 +6,7 @@ import '../../theme/discourse_typography.dart';
 import '../../theme/tokens.dart';
 import 'd_label.dart';
 
-/// Read-only progress. Values use [min]..[max] (0..100 by default); null or
+/// Read-only progress. Values use 0..[max] (100 by default); null or
 /// non-finite values represent unknown progress. Finite values are clamped.
 /// The caller owns asynchronous work and can use ValueListenableBuilder for
 /// controller composition. This is not an editable field or a keyboard stop.

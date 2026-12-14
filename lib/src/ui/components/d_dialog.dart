@@ -34,11 +34,9 @@ class DDialogChangeDetails<T> {
   final T? result;
 }
 
-/// Imperative and asynchronous state for a mounted [DDialog].
+/// Imperative open state for a mounted [DDialog].
 ///
 /// A caller-created controller is borrowed and is never disposed by the dialog.
-/// [submit] coalesces repeated activation, keeps errors with the caller, and only
-/// closes the same still-open attachment that started the operation.
 class DDialogController<T> extends ChangeNotifier {
   DDialogController({bool initiallyOpen = false}) : _open = initiallyOpen;
 

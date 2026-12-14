@@ -283,9 +283,8 @@ class _ContentStyle {
 
 /// The framed content inside a [DBubble].
 ///
-/// Set [action] to expose a real button or link. [focusNode] is borrowed and
-/// never disposed; an omitted node is owned internally. [busy] is controlled
-/// by the caller and blocks activation without owning asynchronous work.
+/// Set [action] to expose a real button or link; its focus node is owned
+/// internally.
 /// Presentational content participates in any surrounding SelectionArea;
 /// interactive content disables text selection so pointer activation is clear.
 class DBubbleContent extends StatefulWidget {

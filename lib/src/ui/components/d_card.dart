@@ -499,8 +499,8 @@ class _CardTintPainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.fade != fade;
 }
 
-/// [edgeToEdge] removes horizontal inset; [joinNext] removes the following gap.
-/// Together these express the reference's negative shared-spacing margins.
+/// [joinNext] removes the following gap, as the reference's negative
+/// shared-spacing margins do.
 class DCardContent extends StatelessWidget {
   const DCardContent({super.key, required this.child, this.joinNext = false});
   final Widget child;

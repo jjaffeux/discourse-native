@@ -36,10 +36,10 @@ enum DTabListVariant {
 
 /// A compositional shadcn-style tabs root.
 ///
-/// Use the default constructor for locally owned selection, [DTabs.controlled]
-/// for parent-owned selection, or provide a borrowed [controller]. When no
-/// initial value is supplied, the first enabled trigger is selected after it
-/// mounts. Set [selectFirstOnMount] to false to intentionally start empty.
+/// Use the default constructor for locally owned selection or [DTabs.controlled]
+/// for parent-owned selection. The default constructor selects the first
+/// enabled trigger after it mounts; set [selectFirstOnMount] to false to
+/// intentionally start empty.
 /// Dynamic uncontrolled lists fall back to the first enabled trigger when the
 /// active trigger is removed or disabled. Controlled roots never rewrite the
 /// parent's value.
@@ -722,7 +722,6 @@ class _DTabListScope<T> extends InheritedWidget {
 /// [child] can compose text and a 16px icon. Keep independently interactive
 /// controls outside a trigger. Pointer activation retains focus without its
 /// outline; keyboard navigation and activation show the focus outline.
-/// Borrowed [focusNode] is never disposed.
 class DTabTrigger<T> extends StatefulWidget {
   const DTabTrigger({
     super.key,
@@ -1257,8 +1256,7 @@ class _DTabFocusPainter extends CustomPainter {
 
 /// Content associated with one [DTabTrigger].
 ///
-/// Hidden content is unmounted by default, matching Base UI. With
-/// [maintainState], it remains offstage with ticking and semantics disabled.
+/// Hidden content is unmounted, matching Base UI.
 /// If selection changes while focus is inside the old panel, focus returns to
 /// that panel's trigger instead of escaping unpredictably.
 class DTabPanel<T> extends StatefulWidget {

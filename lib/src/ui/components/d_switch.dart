@@ -14,8 +14,8 @@ enum DSwitchSize { standard, preference }
 
 /// A switch with native focus, keyboard and accessibility interaction.
 ///
-/// Supply [value] for controlled state, or omit it to own state initialized by
-/// [initialValue]. A controlled switch with no [onChanged] is disabled unless
+/// Supply [value] for controlled state, or omit it to own state that starts
+/// off. A controlled switch with no [onChanged] is disabled unless
 /// it is [readOnly]. Uncontrolled switches can omit the callback. [readOnly]
 /// keeps focus and the value available while preventing edits. Borrowed
 /// [focusNode] is never disposed.

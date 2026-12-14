@@ -10,7 +10,7 @@ import 'package:flutter/widgets.dart';
 /// value overrides only this subtree; nested [DDirection] or [Directionality]
 /// widgets take precedence.
 ///
-/// [of] and [maybeOf] read the nearest native provider and rebuild dependents
+/// [of] reads the nearest native provider and rebuilds dependents
 /// when its direction changes. Changing [textDirection], including switching
 /// between an explicit value and inheritance, keeps child state and focus.
 /// Use a descendant context (for example, a [Builder]) to read this scope.

@@ -383,8 +383,7 @@ class DButtonGroupSeparator extends StatelessWidget {
 
 /// Passive rich content aligned with controls in a [DButtonGroup].
 ///
-/// Use [semanticLabel] to replace complex visual content with concise spoken
-/// text. This part is not focusable and does not add a button role.
+/// This part is not focusable and does not add a button role.
 class DButtonGroupText extends StatelessWidget {
   const DButtonGroupText({
     super.key,

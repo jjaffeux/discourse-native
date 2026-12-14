@@ -454,7 +454,7 @@ class _RadioScope<T> extends InheritedWidget {
 ///
 /// The entire label row activates the radio and has one focus/semantics owner.
 /// Keep independent links outside [label] and [description]. A bare item needs
-/// [semanticLabel]. Borrowed [focusNode] is never disposed by this widget.
+/// [semanticLabel].
 /// A bare item's hit area is its 16px circle. An associated label or Field row
 /// activates the complete visible choice. Like the reference, the pointer cursor
 /// stays the default arrow, Space is the only activation key and Enter is

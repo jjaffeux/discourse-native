@@ -47,7 +47,7 @@ enum DDatePickerFooterStyle { named, dayNumber }
 /// A typed shadcn Date Picker composition built from Button, Popover and the
 /// kalender-backed Calendar.
 ///
-/// The unnamed constructor owns its value from [initialValue]. Use
+/// The unnamed constructor owns its value, which starts empty. Use
 /// [DDatePicker.controlled] when the parent owns [value]. Calendar and Popover
 /// keep their own public controllers; a borrowed trigger [focusNode] is never
 /// disposed. The selected value is a civil [DCalendarDate], not an instant.

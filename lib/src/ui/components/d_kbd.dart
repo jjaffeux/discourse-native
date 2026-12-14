@@ -241,7 +241,7 @@ class DShortcut {
 /// steps. Unrelated keys, the final key-up, changed bindings, hidden TickerMode,
 /// app inactivity and window focus loss reset feedback. No focus is acquired.
 /// Set [listenToKeyboard] false for a static hint. All handlers are removed when
-/// disabled or disposed. [platform] affects labels only, never key matching.
+/// disabled or disposed.
 /// Key events that leave the painted feedback unchanged, such as typing or
 /// key repeats while a hint is visible, do not rebuild the keycaps.
 /// Hints are hidden on mobile platforms, regardless of label formatting.

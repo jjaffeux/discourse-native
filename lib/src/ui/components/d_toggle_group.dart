@@ -73,10 +73,10 @@ class DToggleGroupItem<T extends Object> {
 /// A shadcn/Base UI selection group composed from real [DToggle] controls.
 ///
 /// Supply [values] for controlled state, [controller] for externally mutable
-/// state, or neither for state initialized by [initialValues]. Controlled state
-/// requires [onChanged] to be interactive. A borrowed controller and borrowed
-/// item focus nodes are never disposed. Arrow keys follow [orientation],
-/// Home/End jump to an edge, and [loopFocus] controls wrapping.
+/// state, or neither for local state that starts empty. Controlled state
+/// requires [onChanged] to be interactive. A borrowed controller is never
+/// disposed. Left and Right follow the reading direction and wrap; Home/End
+/// jump to an edge.
 class DToggleGroup<T extends Object> extends StatefulWidget {
   const DToggleGroup({
     super.key,

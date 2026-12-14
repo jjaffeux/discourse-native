@@ -235,7 +235,7 @@ class _DAccordionPosition extends InheritedWidget {
 }
 
 /// Groups one heading and its panel. [value] is the stable identity used by the
-/// root. [onOpenChange] observes user requests after root/item disabled checks.
+/// root.
 class DAccordionItem<T> extends StatefulWidget {
   const DAccordionItem({super.key, required this.value, required this.child});
 

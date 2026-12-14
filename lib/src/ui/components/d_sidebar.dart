@@ -78,7 +78,7 @@ typedef DSidebarMenuButtonSize = DControlSize;
 enum DSidebarMenuButtonVariant { menu, navigation }
 
 /// State and shortcuts for a bounded sidebar composition. Persistence belongs
-/// to the caller through [open] and [onOpenChange], not to a browser cookie.
+/// to the caller through [open], not to a browser cookie.
 class DSidebarProvider extends StatefulWidget {
   const DSidebarProvider({
     super.key,

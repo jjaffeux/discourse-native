@@ -440,9 +440,7 @@ class DAlertDialogCancel<T> extends StatelessWidget {
   );
 }
 
-/// The affirmative action. By default it closes with [result]. Set
-/// [closeOnPressed] to false for caller-owned async work and close through the
-/// root controller only after success, or use [onSubmit] with [controller].
+/// The affirmative action, which closes the dialog with [result].
 class DAlertDialogAction<T> extends StatelessWidget {
   const DAlertDialogAction({
     super.key,

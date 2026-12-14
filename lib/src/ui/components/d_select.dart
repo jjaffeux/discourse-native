@@ -139,7 +139,7 @@ List<DSelectEntry<T>> _entriesFromDropdownItems<T>(
 ///
 /// The default constructor owns its value, initialized by [initialValue]. Use
 /// [DSelect.controlled] when a parent owns [value], including a controlled null
-/// value. A borrowed [focusNode], [popoverController], or [scrollController] is
+/// value. A borrowed [focusNode] is
 /// never disposed. Internally-created resources are disposed with the widget.
 class DSelect<T> extends FormField<T> {
   DSelect({

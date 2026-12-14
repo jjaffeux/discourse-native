@@ -11,7 +11,6 @@ import '../../theme/tokens.dart';
 import '../foundation/phone_sheet.dart';
 import '../foundation/surface_depth.dart';
 
-/// Filled uses a capsule track and a bar thumb with the same interactions.
 enum DSliderVariant {
   standard,
   ramp,
@@ -53,8 +52,7 @@ enum DSliderThumbCollisionBehavior {
 /// [step] is relative to [min]; null allows continuous pointer input with a
 /// keyboard increment of one hundredth of the range. Values may be off-step
 /// (for example a live playback position); user input snaps to the step grid.
-/// The caller owns [focusNode]. Standard visuals use a 4px track and 12px thumb;
-/// [DSliderVariant.filled] uses a 40px capsule.
+/// Standard visuals use a 4px track and 12px thumb;
 /// [DSliderVariant.ramp] uses a 26px track. Interaction follows the visible
 /// track and thumb extent on every platform.
 class DSlider extends StatelessWidget {
