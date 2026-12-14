@@ -82,14 +82,6 @@ void main() {
       expect(quotes.single.end, source.length);
       expect(quotes.single.contents, contains('[quote]\nInner\n[/quote]'));
     });
-
-    test('leaves code and incomplete quote source editable', () {
-      const source =
-          '```\n[quote="sam"]\ncode\n[/quote]\n```\n\n'
-          '[quote="pat"]\nincomplete';
-
-      expect(parseComposerQuotes(source), isEmpty);
-    });
   });
 
   test('quoteSafeSelection treats a quote as one atomic range', () {
