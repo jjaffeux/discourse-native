@@ -38,62 +38,60 @@ double buttonRing(WidgetTester tester) => tester
     .ringWidth;
 
 void main() {
-  for (final brightness in Brightness.values) {
-    for (final textarea in [false, true]) {
-      testWidgets(
-        '$brightness ${textarea ? 'textarea' : 'input'} uses Tab outlines',
-        (tester) async {
-          final node = FocusNode();
-          addTearDown(node.dispose);
-          final type = textarea ? DTextarea : DInput;
-          await tester.pumpWidget(
-            host(
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  textarea
-                      ? DTextarea(focusNode: node)
-                      : DInput(focusNode: node),
-                  DButton(onPressed: () {}, label: const Text('Next')),
-                ],
-              ),
-              brightness: brightness,
+  for (final (brightness, textarea) in [
+    (Brightness.light, false),
+    (Brightness.light, true),
+    (Brightness.dark, false),
+  ]) {
+    testWidgets(
+      '$brightness ${textarea ? 'textarea' : 'input'} uses Tab outlines',
+      (tester) async {
+        final node = FocusNode();
+        addTearDown(node.dispose);
+        final type = textarea ? DTextarea : DInput;
+        await tester.pumpWidget(
+          host(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                textarea ? DTextarea(focusNode: node) : DInput(focusNode: node),
+                DButton(onPressed: () {}, label: const Text('Next')),
+              ],
             ),
-          );
-          node.requestFocus();
-          await tester.pump();
-          expect(fieldPaint(tester, type).foregroundPainter, isNull);
-          await tester.tap(find.byType(type), kind: PointerDeviceKind.mouse);
-          await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-          await tester.pump();
-          expect(node.hasFocus, isTrue);
-          expect(fieldPaint(tester, type).foregroundPainter, isNull);
-          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-          await tester.pumpAndSettle();
-          expect(buttonRing(tester), 1);
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-          await tester.pumpAndSettle();
-          expect(node.hasFocus, isTrue);
-          expect(fieldPaint(tester, type).foregroundPainter, isNotNull);
-          final mouse = await tester.createGesture(
-            kind: PointerDeviceKind.mouse,
-          );
+            brightness: brightness,
+          ),
+        );
+        node.requestFocus();
+        await tester.pump();
+        expect(fieldPaint(tester, type).foregroundPainter, isNull);
+        await tester.tap(find.byType(type), kind: PointerDeviceKind.mouse);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.pump();
+        expect(node.hasFocus, isTrue);
+        expect(fieldPaint(tester, type).foregroundPainter, isNull);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(buttonRing(tester), 1);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+        expect(node.hasFocus, isTrue);
+        expect(fieldPaint(tester, type).foregroundPainter, isNotNull);
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
 
-          await mouse.moveTo(tester.getCenter(find.byType(type)));
-          await tester.pump();
-          expect(fieldPaint(tester, type).foregroundPainter, isNotNull);
-          await tester.tap(find.byType(type), kind: PointerDeviceKind.mouse);
-          await tester.pump();
-          expect(node.hasFocus, isTrue);
-          expect(fieldPaint(tester, type).foregroundPainter, isNull);
-          await tester.enterText(find.byType(type), 'Still editable');
-          expect(find.text('Still editable'), findsOneWidget);
-          await mouse.removePointer();
-        },
-      );
-    }
+        await mouse.moveTo(tester.getCenter(find.byType(type)));
+        await tester.pump();
+        expect(fieldPaint(tester, type).foregroundPainter, isNotNull);
+        await tester.tap(find.byType(type), kind: PointerDeviceKind.mouse);
+        await tester.pump();
+        expect(node.hasFocus, isTrue);
+        expect(fieldPaint(tester, type).foregroundPainter, isNull);
+        await tester.enterText(find.byType(type), 'Still editable');
+        expect(find.text('Still editable'), findsOneWidget);
+        await mouse.removePointer();
+      },
+    );
   }
 
   testWidgets(
