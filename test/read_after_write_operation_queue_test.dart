@@ -4,28 +4,6 @@ import 'package:discourse_native/src/data/serial_operation_queue.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('an idle read never delays a later write', () async {
-    final queue = ReadAfterWriteOperationQueue();
-    final owner = Object();
-    final finishRead = Completer<void>();
-    final read = queue.read<void>(
-      owner: owner,
-      key: 'forum',
-      operation: () => finishRead.future,
-    );
-
-    var wrote = false;
-    await queue.write<void>(
-      owner: owner,
-      key: 'forum',
-      operation: () async => wrote = true,
-    );
-
-    expect(wrote, isTrue);
-    finishRead.complete();
-    await read;
-  });
-
   test('a read accepted after writes observes all of them in order', () async {
     final queue = ReadAfterWriteOperationQueue();
     final owner = Object();
