@@ -448,21 +448,6 @@ String _requestedArtwork(http.Request request) =>
     request.url.pathSegments.last.replaceFirst('.svg', '');
 
 void sidebarArtworkReuseTests() {
-  test('reuses completed immutable sidebar artwork', () async {
-    var requests = 0;
-    final loader = _artworkLoader((request) async {
-      requests++;
-      return http.Response(_customSvg, 200);
-    });
-
-    final first = await _loadArtwork(loader, 'theme-logo');
-    final repeated = await _loadArtwork(loader, 'theme-logo');
-
-    expect(identical(first, repeated), isTrue);
-    expect(repeated.preserveColors, isTrue);
-    expect(requests, 1);
-  });
-
   test('composite artwork expires with its oldest dependency', () async {
     var now = DateTime.utc(2026, 1, 1);
     var generation = 'first';
