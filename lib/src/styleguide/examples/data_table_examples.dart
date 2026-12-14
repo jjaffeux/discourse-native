@@ -5,7 +5,6 @@ import '../../foundation/icons/d_icons.dart';
 import '../styleguide_example.dart';
 
 final dataTableExamples = ComponentExamples(
-  topLevelExampleIndex: 4,
   status: ComponentStatus.implemented,
   description:
       'A typed, headless-friendly table with sorting, resizable columns, stable row IDs and row actions.',
@@ -65,6 +64,7 @@ final dataTableExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Sorting and row actions',
+      topLevel: true,
       description:
           'Open sortable column headers and run row actions for stable payment IDs.',
       code: _interactiveCode,

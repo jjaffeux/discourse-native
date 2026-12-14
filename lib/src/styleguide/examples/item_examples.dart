@@ -10,7 +10,6 @@ import '../styleguide_example.dart';
 const _assets = 'packages/discourse_native/src/styleguide/assets/item/';
 
 final itemExamples = ComponentExamples(
-  topLevelExampleIndex: 2,
   status: ComponentStatus.implemented,
   description: 'Content with media, a title, a description, and actions.',
   notes:
@@ -73,6 +72,7 @@ final itemExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Fit content',
+      topLevel: true,
       description:
           'Naturally sized items wrap within the available width. Tap or drag an item; long titles stay bounded.',
       code:

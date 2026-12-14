@@ -73,6 +73,29 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+  testWidgets('badges are 10px with an 8px icon unless given a dimension', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DAvatarBadge(semanticLabel: 'Add member', icon: Icon(Icons.add)),
+          DAvatarBadge(
+            semanticLabel: '3 unread notifications',
+            dimension: 16,
+            child: Text('3'),
+          ),
+        ],
+      ),
+    );
+    final badges = find.byType(DAvatarBadge);
+    expect(tester.getSize(badges.first), const Size.square(10));
+    expect(tester.getSize(find.byIcon(Icons.add)), const Size.square(8));
+    expect(tester.getSize(badges.last), const Size.square(16));
+    expect(find.text('3'), findsOneWidget);
+  });
   testWidgets('reference sizes and fallback typography follow tokens', (
     tester,
   ) async {

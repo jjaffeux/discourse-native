@@ -5,7 +5,6 @@ import '../../foundation/icons/d_icons.dart';
 import '../styleguide_example.dart';
 
 final labelExamples = ComponentExamples(
-  topLevelExampleIndex: 4,
   description: 'An accessible label for a form control.',
   status: ComponentStatus.implemented,
   notes:
@@ -119,6 +118,7 @@ DDirection(
     ),
     StyleguideExample(
       title: 'Reference demo',
+      topLevel: true,
       description:
           'The canonical checkbox and associated label share one activation and accessible name.',
       states: const ['Checkbox', 'Label association', 'Keyboard', 'Touch'],

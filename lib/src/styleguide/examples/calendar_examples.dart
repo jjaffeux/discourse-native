@@ -9,7 +9,6 @@ import '../../foundation/icons/d_native_icons.dart';
 import '../styleguide_example.dart';
 
 final calendarExamples = ComponentExamples(
-  topLevelExampleIndex: 10,
   status: ComponentStatus.implemented,
   description: 'Select dates and date ranges in a compact month grid.',
   notes:
@@ -83,6 +82,7 @@ final calendarExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Reference demo',
+      topLevel: true,
       description:
           'The canonical single-date calendar starts on the captured reference date.',
       states: const ['Single', 'Selected', 'Controlled'],

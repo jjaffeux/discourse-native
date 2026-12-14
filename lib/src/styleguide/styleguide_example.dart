@@ -28,7 +28,8 @@ class StyleguideExample {
   final WidgetBuilder builder;
   final List<String> states;
 
-  /// Renders this example before the component's documented sections.
+  /// Renders this example before the component's documented sections. At
+  /// most one example of a component sets it; without one, the first does.
   final bool topLevel;
 }
 
@@ -40,21 +41,16 @@ class ComponentExamples {
     this.description = '',
     this.notes = '',
     this.omittedSections = const {},
-    this.topLevelExampleIndex = 0,
-  }) : assert(examples.length > 0),
-       assert(
-         topLevelExampleIndex >= 0 && topLevelExampleIndex < examples.length,
-       );
+  }) : assert(examples.length > 0);
 
   final ComponentStatus status;
   final List<StyleguideExample> examples;
 
-  /// The basic component demo rendered before the documented sections.
-  ///
-  /// Most component files register that demo first. A non-zero index keeps an
-  /// existing section-example order intact when the canonical demo is already
-  /// registered later in the list.
-  final int topLevelExampleIndex;
+  /// Where [topLevelExample] sits in [examples].
+  int get topLevelExampleIndex {
+    final marked = examples.indexWhere((example) => example.topLevel);
+    return marked < 0 ? 0 : marked;
+  }
 
   StyleguideExample get topLevelExample => examples[topLevelExampleIndex];
 

@@ -11,7 +11,6 @@ import 'linear_controls_example.dart';
 import 'mockup_control_sizes_example.dart';
 
 final buttonExamples = ComponentExamples(
-  topLevelExampleIndex: 3,
   description: 'Actions and links, with variants for emphasis and intent.',
   status: ComponentStatus.implemented,
   notes:
@@ -122,6 +121,7 @@ final buttonExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'Application control sizes',
+      topLevel: true,
       description:
           'Filters use 30px surfaces on desktop and 36px surfaces with 14px labels on phones. Their main glyphs grow with text scaling from 12px on desktop and 14px on phones. Search fields use 35.5px, preferences 40.25px, chips 24px and post controls 30px. Inline metadata uses 12px text and its exact visible bounds. On a phone, a control drawn under 44 is pressed across an invisible 44 area, and a page\'s own search field is drawn 44 tall.',
       code:

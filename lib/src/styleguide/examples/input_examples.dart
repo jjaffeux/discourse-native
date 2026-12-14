@@ -7,7 +7,6 @@ import '../../foundation/icons/d_icons.dart';
 import '../styleguide_example.dart';
 
 final inputExamples = ComponentExamples(
-  topLevelExampleIndex: 9,
   status: ComponentStatus.implemented,
   description: 'A text input for forms and everyday data entry.',
   notes:
@@ -151,6 +150,7 @@ final inputExamples = ComponentExamples(
     ),
     StyleguideExample(
       title: 'RTL and long text',
+      topLevel: true,
       description:
           'Edit mixed Arabic and Latin text. Try 200% text and the narrow viewport controls.',
       code: """Directionality(textDirection: TextDirection.rtl, child: DInput(

@@ -122,14 +122,9 @@ void main() {
         expect(examples.notes.trim(), isNotEmpty, reason: id);
         expect(examples.examples, isNotEmpty, reason: id);
         expect(
-          examples.topLevelExampleIndex,
-          inInclusiveRange(0, examples.examples.length - 1),
-          reason: '$id must identify its canonical top-level example',
-        );
-        expect(
-          examples.topLevelExample,
-          same(examples.examples[examples.topLevelExampleIndex]),
-          reason: id,
+          examples.examples.where((example) => example.topLevel),
+          hasLength(lessThanOrEqualTo(1)),
+          reason: '$id must mark at most one top-level example',
         );
         expect(
           examples.examples.map((example) => example.title).toSet().length,
