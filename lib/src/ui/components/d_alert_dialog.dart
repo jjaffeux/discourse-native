@@ -457,28 +457,12 @@ class DAlertDialogAction<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget buildButton(bool controllerBusy, VoidCallback close) => DButton(
-      label: label,
-      semanticLabel: null,
-      variant: variant,
-      loading: (controllerBusy),
-      invalid: false,
-      onPressed: (!controllerBusy)
-          ? () {
-              {
-                close();
-              }
-            }
-          : null,
-    );
-
     return FocusTraversalOrder(
       order: const NumericFocusOrder(2),
       child: DDialogClose<T>(
         result: result,
-        builder: (context, close) {
-          return buildButton(false, close);
-        },
+        builder: (context, close) =>
+            DButton(label: label, variant: variant, onPressed: close),
       ),
     );
   }

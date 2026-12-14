@@ -478,8 +478,8 @@ class _DCalendarState extends State<DCalendar> {
       if (widget.selection == null && _controller.selection != null) {
         _selection = _controller.selection;
       }
-      if ((_controller.displayedMonth != null)) {
-        _setMonth(_controller.displayedMonth!, notify: false);
+      if (_controller.displayedMonth != null) {
+        _setMonth(_controller.displayedMonth!);
       }
       if (_controller.focusedDate != null) {
         _focusedDate = _controller.focusedDate;
@@ -590,20 +590,16 @@ class _DCalendarState extends State<DCalendar> {
 
   bool _isDisabled(DCalendarDate date) =>
       _outsideBounds(date) || (widget.disabled?.call(date) ?? false);
-  bool _isHidden(DCalendarDate date) => false;
 
-  void _setMonth(DCalendarDate value, {bool notify = true}) {
+  void _setMonth(DCalendarDate value) {
     final next = DCalendarDate(value.year, value.month, 1);
     if (!_canShow(next)) return;
-    final changed = next != _month;
-
     setState(() => _month = next);
     if (_focusedDate == null || !_isFocusableAndVisible(_focusedDate!)) {
       _focusedDate = _focusableDateForMonth(next, _focusedDate?.day);
     }
     _controller._sync(displayedMonth: next, focusedDate: _focusedDate);
     _syncPages(next);
-    if (changed && notify) {}
   }
 
   DCalendarDate? _focusableDateForMonth(
@@ -622,14 +618,14 @@ class _DCalendarState extends State<DCalendar> {
       date.isBefore(visibleEnd);
       date = date.addDays(1)
     ) {
-      if (!_isDisabled(date) && !_isHidden(date)) return date;
+      if (!_isDisabled(date)) return date;
     }
     for (
       var date = candidate.addDays(-1);
       !date.isBefore(month);
       date = date.addDays(-1)
     ) {
-      if (!_isDisabled(date) && !_isHidden(date)) return date;
+      if (!_isDisabled(date)) return date;
     }
     return null;
   }
@@ -648,7 +644,7 @@ class _DCalendarState extends State<DCalendar> {
       date.isBefore(_month.addMonths(widget.numberOfMonths));
 
   bool _isFocusableAndVisible(DCalendarDate date) =>
-      _isVisible(date) && !_isDisabled(date) && !_isHidden(date);
+      _isVisible(date) && !_isDisabled(date);
 
   DCalendarDate? _firstFocusableVisible() {
     final today = _todayDate;
@@ -658,7 +654,7 @@ class _DCalendarState extends State<DCalendar> {
       date.isBefore(_month.addMonths(widget.numberOfMonths));
       date = date.addDays(1)
     ) {
-      if (!_isDisabled(date) && !_isHidden(date)) return date;
+      if (!_isDisabled(date)) return date;
     }
     return null;
   }
@@ -683,7 +679,7 @@ class _DCalendarState extends State<DCalendar> {
   }
 
   void _select(DCalendarDate date, DCalendarSelectReason reason) {
-    if (_isDisabled(date) || _isHidden(date)) return;
+    if (_isDisabled(date)) return;
     final current = _effectiveSelection;
     final next = switch (widget.mode) {
       DCalendarSelectionMode.single => DCalendarSingleSelection(
@@ -745,10 +741,10 @@ class _DCalendarState extends State<DCalendar> {
   void _moveFocus(DCalendarDate requested) {
     var date = requested;
     final step = requested.isBefore(_focusedDate ?? requested) ? -1 : 1;
-    for (var i = 0; i < 370 && (_isDisabled(date) || _isHidden(date)); i++) {
+    for (var i = 0; i < 370 && _isDisabled(date); i++) {
       date = date.addDays(step);
     }
-    if (_outsideBounds(date) || _isDisabled(date) || _isHidden(date)) return;
+    if (_outsideBounds(date) || _isDisabled(date)) return;
     final lastVisible = _month.addMonths(widget.numberOfMonths);
     if (date.isBefore(_month) || !date.isBefore(lastVisible)) {
       _setMonth(DCalendarDate(date.year, date.month, 1));
@@ -1259,7 +1255,7 @@ class _DCalendarState extends State<DCalendar> {
       outside: outside,
       today: isToday,
       disabled: _isDisabled(date),
-      hidden: _isHidden(date),
+      hidden: false,
       booked: false,
       selected: _isSelected(date),
       rangeStart: range?.from == date,

@@ -399,14 +399,6 @@ class _DToasterState extends State<DToaster> with WidgetsBindingObserver {
   }
 
   @override
-  void didUpdateWidget(DToaster oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    {
-      return;
-    }
-  }
-
-  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _lifecyclePaused = state != AppLifecycleState.resumed;
     if (!_lifecyclePaused) {

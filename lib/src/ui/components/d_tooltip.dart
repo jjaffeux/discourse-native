@@ -425,7 +425,7 @@ class DTooltipState extends State<DTooltip>
     if (status == AnimationStatus.dismissed) {
       _stopScrollTracking();
       _hidePortal();
-    } else if (status == AnimationStatus.completed) {}
+    }
   }
 
   void _enter(PointerEnterEvent event) {
