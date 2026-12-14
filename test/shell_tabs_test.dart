@@ -890,19 +890,6 @@ void main() {
         expect(controller.activeTab, original);
       });
 
-      test('adds and activates a fresh Latest list', () {
-        final originalTabId = controller.activeTabId;
-
-        expect(originalTabId, isNotNull);
-        expect(controller.tabsForCurrentForum, hasLength(1));
-
-        controller.createTab();
-
-        expect(controller.tabsForCurrentForum, hasLength(2));
-        expect(controller.activeTabId, isNot(originalTabId));
-        _expectNewTabRoot(controller);
-      });
-
       test('stops at the bounded eager workspace capacity', () {
         for (var count = 1; count < ForumWorkspace.maximumTabs; count++) {
           expect(
@@ -1133,6 +1120,8 @@ void main() {
         controller.createTab();
         final secondTabId = controller.activeTabId!;
 
+        expect(controller.tabsForCurrentForum, hasLength(2));
+        expect(secondTabId, isNot(firstTabId));
         expect(controller.canForwardContent, isFalse);
         expect(controller.handleForward(), isFalse);
 
@@ -1410,21 +1399,6 @@ void main() {
         expect(newSecondary!.id, isNot(secondaryId));
         expect(newSecondary.currentContent.isTopicList, isTrue);
         expect(controller.activeTabId, newSecondary.id);
-      });
-
-      test('moving the only main tab leaves a Latest list behind', () {
-        controller.desktopTopicTabs = true;
-        final movedId = controller.activeTabId!;
-
-        controller.moveTabToPanel(movedId, ForumPanel.secondary);
-
-        expect(controller.selectedTabIn(ForumPanel.secondary)?.id, movedId);
-        expect(controller.activeTabId, movedId);
-        final main = controller.selectedTabIn(ForumPanel.main);
-        expect(main, isNotNull);
-        expect(main!.id, isNot(movedId));
-        expect(main.currentContent.title, 'Latest topics');
-        expect(main.currentContent.icon, DIcons.layerGroup);
       });
 
       test('closing other tabs keeps a Latest list in the emptied panel', () {

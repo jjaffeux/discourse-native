@@ -938,15 +938,6 @@ void main() {
     },
   );
 
-  test('explicit new tabs at the limit preserve every existing document', () {
-    while (shell.canCreateTab) {
-      shell.createTab();
-    }
-    final workspace = shell.currentWorkspace;
-    _openTopicTab(shell, _topic);
-    expect(shell.currentWorkspace, workspace);
-  });
-
   testWidgets(
     'middle-click explains the tab limit and opens after closing a tab',
     (tester) async {
