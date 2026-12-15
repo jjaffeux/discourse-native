@@ -107,10 +107,9 @@ class _ChatUserCardButtonState extends State<ChatUserCardButton> {
         size: context.isTouch ? DButtonSize.toolbar : DButtonSize.regular,
         shape: context.isTouch ? DButtonShape.pill : DButtonShape.rounded,
         backgroundColor: context.isTouch
-            ? Color.lerp(
-                DTokens.of(context).background,
-                DTokens.of(context).foreground,
-                .10,
+            ? Color.alphaBlend(
+                DTokens.of(context).foreground.withValues(alpha: .08),
+                DSheetFooterSurface.groundOf(context),
               )
             : null,
         borderColor: context.isTouch ? Colors.transparent : null,

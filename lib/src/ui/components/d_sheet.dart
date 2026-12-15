@@ -2926,6 +2926,10 @@ class DSheetContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context
+        .getInheritedWidgetOfExactType<_DSheetAdaptiveMenuScope>()
+        ?.menu
+        ._reportContentLoading(contentLoading);
     final tokens = DTokens.of(context);
     final inset = _DSheetSideScope.insetOf(context) ?? this.inset;
     final fillAvailableHeight =
@@ -3197,109 +3201,112 @@ class DSheetContent extends StatelessWidget {
               letterSpacing: 0,
               color: tokens.foreground,
             ),
-            child: SafeArea(
-              top: resolved != DSheetSide.bottom,
-              bottom: !extendBehindKeyboard && !scrollsThroughFoot,
-              minimum: EdgeInsets.only(
-                bottom: extendBehindKeyboard
-                    ? 0
-                    : MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: Builder(
-                builder: (context) => MediaQuery.removeViewInsets(
-                  context: context,
-                  removeBottom: !extendBehindKeyboard,
-                  child: Stack(
-                    fit: holdContentHeight
-                        ? StackFit.passthrough
-                        : StackFit.loose,
-                    children: [
-                      if (headerArtwork != null && restAt == null)
-                        headerArtwork,
-                      if (scrollWholeSheet)
-                        _DSheetExpandedChromeLayer(
-                          chrome: expandedChrome,
-                          artwork: headerArtwork,
-                          scroll: (footerInset) => _DSheetRestContentClip(
-                            enabled: restAt != null,
-                            child: _DSheetWholeScroll(
-                              controller: restAt == null
-                                  ? null
-                                  : context
-                                        .dependOnInheritedWidgetOfExactType<
-                                          _DSheetAdaptiveMenuScope
-                                        >()
-                                        ?.menu
-                                        ._restScroll,
-                              artwork: restAt != null ? headerArtwork : null,
-                              throughFoot: scrollsThroughFoot,
-                              footerInset: footerInset,
-                              canRevealActivityTop: expandedChrome != null,
-                              slivers: slivers,
-                              children: parts,
+            child: DSheetGround(
+              color: surfaceColor.withValues(alpha: 1),
+              child: SafeArea(
+                top: resolved != DSheetSide.bottom,
+                bottom: !extendBehindKeyboard && !scrollsThroughFoot,
+                minimum: EdgeInsets.only(
+                  bottom: extendBehindKeyboard
+                      ? 0
+                      : MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: Builder(
+                  builder: (context) => MediaQuery.removeViewInsets(
+                    context: context,
+                    removeBottom: !extendBehindKeyboard,
+                    child: Stack(
+                      fit: holdContentHeight
+                          ? StackFit.passthrough
+                          : StackFit.loose,
+                      children: [
+                        if (headerArtwork != null && restAt == null)
+                          headerArtwork,
+                        if (scrollWholeSheet)
+                          _DSheetExpandedChromeLayer(
+                            chrome: expandedChrome,
+                            artwork: headerArtwork,
+                            scroll: (footerInset) => _DSheetRestContentClip(
+                              enabled: restAt != null,
+                              child: _DSheetWholeScroll(
+                                controller: restAt == null
+                                    ? null
+                                    : context
+                                          .dependOnInheritedWidgetOfExactType<
+                                            _DSheetAdaptiveMenuScope
+                                          >()
+                                          ?.menu
+                                          ._restScroll,
+                                artwork: restAt != null ? headerArtwork : null,
+                                throughFoot: scrollsThroughFoot,
+                                footerInset: footerInset,
+                                canRevealActivityTop: expandedChrome != null,
+                                slivers: slivers,
+                                children: parts,
+                              ),
                             ),
-                          ),
-                        )
-                      else if (holdContentHeight)
-                        LayoutBuilder(
-                          builder: (context, constraints) => Column(
-                            mainAxisSize: MainAxisSize.min,
+                          )
+                        else if (holdContentHeight)
+                          LayoutBuilder(
+                            builder: (context, constraints) => Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final part in parts)
+                                  if (part is Flexible)
+                                    Flexible(
+                                      flex: part.flex,
+                                      fit: part.fit,
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          minHeight: math.max(
+                                            0,
+                                            constraints.minHeight -
+                                                handlePadding.vertical -
+                                                handleHeight,
+                                          ),
+                                        ),
+                                        child: part.child,
+                                      ),
+                                    )
+                                  else
+                                    part,
+                              ],
+                            ),
+                          )
+                        else
+                          Column(
+                            mainAxisSize: fillsHeight
+                                ? MainAxisSize.max
+                                : MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              for (final part in parts)
-                                if (part is Flexible)
-                                  Flexible(
-                                    flex: part.flex,
-                                    fit: part.fit,
-                                    child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        minHeight: math.max(
-                                          0,
-                                          constraints.minHeight -
-                                              handlePadding.vertical -
-                                              handleHeight,
-                                        ),
-                                      ),
-                                      child: part.child,
-                                    ),
-                                  )
-                                else
-                                  part,
+                              if (artworkTopInset > 0)
+                                SizedBox(height: artworkTopInset),
+                              ...parts,
                             ],
                           ),
-                        )
-                      else
-                        Column(
-                          mainAxisSize: fillsHeight
-                              ? MainAxisSize.max
-                              : MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (artworkTopInset > 0)
-                              SizedBox(height: artworkTopInset),
-                            ...parts,
-                          ],
-                        ),
-                      if (resolved == DSheetSide.bottom)
-                        Positioned(
-                          top: artworkTopInset,
-                          left: 0,
-                          right: 0,
-                          child: handle,
-                        ),
-                      if (showCloseButton)
-                        Positioned(
-                          top: DSpacing.md,
-                          right: DSpacing.md,
-                          child: DSheetClose<void>(
-                            builder: (context, close) =>
-                                DModalHeaderAction.close(
-                                  onPressed: close,
-                                  tooltip: closeSemanticLabel,
-                                ),
+                        if (resolved == DSheetSide.bottom)
+                          Positioned(
+                            top: artworkTopInset,
+                            left: 0,
+                            right: 0,
+                            child: handle,
                           ),
-                        ),
-                    ],
+                        if (showCloseButton)
+                          Positioned(
+                            top: DSpacing.md,
+                            right: DSpacing.md,
+                            child: DSheetClose<void>(
+                              builder: (context, close) =>
+                                  DModalHeaderAction.close(
+                                    onPressed: close,
+                                    tooltip: closeSemanticLabel,
+                                  ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -3773,7 +3780,7 @@ class _DSheetExpandedChromeLayerState
               right: 0,
               child: ClipRect(
                 child: ColoredBox(
-                  color: DTokens.of(context).surface,
+                  color: DSheetFooterSurface.groundOf(context),
                   child: Stack(
                     children: [
                       ?widget.artwork,
@@ -3902,12 +3909,9 @@ class _DSheetRestContentClip extends StatelessWidget {
     return AnimatedBuilder(
       animation: Listenable.merge([menu._travel, menu._restScroll]),
       builder: (context, child) {
-        // The cut holds on the rest line above the home indicator, and the
-        // last stretch of the rise opens it onto the screen's foot.
-        final hidden =
-            menu._offset + math.min(menu._offset, menu._safeBottom + 6);
+        final hidden = menu._hiddenAt(menu._offset);
         return ClipRect(
-          clipper: _DSheetRestClipper(hidden),
+          clipper: _DSheetRestClipper(menu, hidden),
           child: ShaderMask(
             blendMode: BlendMode.dstIn,
             shaderCallback: (bounds) {
@@ -3937,11 +3941,18 @@ class _DSheetRestContentClip extends StatelessWidget {
 }
 
 class _DSheetRestClipper extends CustomClipper<Rect> {
-  const _DSheetRestClipper(this.hidden);
+  const _DSheetRestClipper(this.menu, this.hidden);
+  final _DSheetAdaptiveMenuState menu;
   final double hidden;
+  // Clipped as the sheet is placed when it paints, which can be ahead of the
+  // travel while the sheet follows its rest content; a resize reclips.
   @override
-  Rect getClip(Size size) =>
-      Rect.fromLTWH(0, 0, size.width, math.max(0, size.height - hidden));
+  Rect getClip(Size size) => Rect.fromLTWH(
+    0,
+    0,
+    size.width,
+    math.max(0, size.height - menu._hiddenAt(menu._placedOffset)),
+  );
   @override
   bool shouldReclip(_DSheetRestClipper oldClipper) =>
       hidden != oldClipper.hidden;

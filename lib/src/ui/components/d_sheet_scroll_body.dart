@@ -6,6 +6,16 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../../theme/tokens.dart';
 import 'd_scroll_behavior.dart';
 
+/// Publishes a sheet's opaque fill to [DSheetFooterSurface.groundOf].
+class DSheetGround extends InheritedWidget {
+  const DSheetGround({super.key, required this.color, required super.child});
+
+  final Color color;
+
+  @override
+  bool updateShouldNotify(DSheetGround oldWidget) => color != oldWidget.color;
+}
+
 /// Gives sheet controls a solid surface, with a fade where they cover a list.
 class DSheetFooterSurface extends StatelessWidget {
   const DSheetFooterSurface({
@@ -16,12 +26,19 @@ class DSheetFooterSurface extends StatelessWidget {
 
   static const fadeExtent = 72.0;
 
+  /// The opaque fill of the sheet around [context]. Anything that covers a
+  /// sheet's scrolling content paints it, so the cover cannot show as a band
+  /// of another colour; outside a sheet it is the surface token.
+  static Color groundOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<DSheetGround>()?.color ??
+      DTokens.of(context).surface;
+
   final Widget child;
   final bool overlaid;
 
   @override
   Widget build(BuildContext context) {
-    final ground = DTokens.of(context).surface;
+    final ground = groundOf(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
