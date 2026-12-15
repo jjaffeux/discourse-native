@@ -1410,10 +1410,12 @@ class ShellController extends FrameSafeNotifier
   late final _workspace = _WorkspaceController(this);
   late final _taxonomy = _TaxonomyDirectoryController(this);
 
-  /// The workspace an account-session operation rotated away, until that
+  /// The workspace an account-session operation rotated away, with the
+  /// placeholders its tabs kept for a homepage still unknown, until that
   /// operation settles. Only a rollback to the account that owned it may put
   /// it back; every other outcome lets it go.
-  final Map<String, ForumWorkspace> _rotatedWorkspaces = {};
+  final Map<String, ({ForumWorkspace workspace, _WaitingHomepages homepages})>
+  _rotatedWorkspaces = {};
   ForumWorkspace? get currentWorkspace {
     final siteUrl = currentInstance?.url;
     return siteUrl == null ? null : _workspace.forSite(siteUrl);
@@ -3126,6 +3128,9 @@ class ShellController extends FrameSafeNotifier
     ];
     for (final route in routes) {
       if (route.id != feedId) continue;
+      if (_awaitsOtherHomepage(instance.url, document.tabId, route)) {
+        return null;
+      }
       if (route.isSearchList) return route.feedPath;
       if (route.isMessages) {
         final username = instance.user?.username;
@@ -4539,6 +4544,19 @@ class ShellController extends FrameSafeNotifier
     final site = currentInstance?.url;
     if (site == null) return;
     final source = currentContent;
+    final list = topicListContent ?? source;
+    // An empty search over a waiting homepage names no list: it only shows
+    // that list, closing any reader open over it.
+    if (words.trim().isEmpty &&
+        conditions.isEmpty &&
+        _standsForHomepage(activeTabId, list)) {
+      if (!identical(list, source)) {
+        _replaceTopicListContent(list!, keepTopicOpen: false);
+        _syncTopicChannels();
+        _notify();
+      }
+      return;
+    }
     final keepMessages =
         source?.isMessages == true &&
         !conditions.any(
@@ -4731,7 +4749,6 @@ class ShellController extends FrameSafeNotifier
                 ],
               )
             : sourceTab.push(route);
-        _workspace.consumeHomepage(replacement.id);
         _workspace.navigateTab(
           document.siteUrl!,
           replacement,
@@ -7838,10 +7855,17 @@ class ShellController extends FrameSafeNotifier
   void clearAccountSessionState(String siteUrl) {
     // An operation rotates more than once; keep the workspace from before
     // its first rotation, not one opened on its signed-out boundary since.
-    final workspace =
-        _rotatedWorkspaces[siteUrl] ?? _workspace.forSite(siteUrl);
+    final rotated =
+        _rotatedWorkspaces[siteUrl] ??
+        switch (_workspace.forSite(siteUrl)) {
+          final workspace? => (
+            workspace: workspace,
+            homepages: _workspace.waitingHomepagesOf(workspace),
+          ),
+          null => null,
+        };
     _forgetSiteState(siteUrl, invalidateLifecycle: false);
-    if (workspace != null) _rotatedWorkspaces[siteUrl] = workspace;
+    if (rotated != null) _rotatedWorkspaces[siteUrl] = rotated;
   }
 
   @override
@@ -7884,12 +7908,16 @@ class ShellController extends FrameSafeNotifier
     };
     // A rolled-back sign-out or removal leaves the same account signed in,
     // so what it had open comes back with it, in memory and on disk.
-    final restoredWorkspace =
+    final restored =
         phase == AccountSessionPhase.restored &&
-            rotated?.accountIdentity == _workspaceAccountIdentity(applied)
+            rotated?.workspace.accountIdentity ==
+                _workspaceAccountIdentity(applied)
         ? rotated
         : null;
-    if (restoredWorkspace != null) _workspace.put(restoredWorkspace);
+    if (restored != null) {
+      _workspace.restoreWaitingHomepages(restored.homepages);
+      _workspace.put(restored.workspace);
+    }
 
     _replaceInstance(held, applied);
     _taxonomy.bind(replacement.url);
@@ -7916,7 +7944,7 @@ class ShellController extends FrameSafeNotifier
           break;
         case AccountSessionPhase.rolledBack:
           _resetToInstanceDefault(refreshAppearance: false);
-        case AccountSessionPhase.restored when restoredWorkspace != null:
+        case AccountSessionPhase.restored when restored != null:
           _restoreInstanceWorkspace();
         case AccountSessionPhase.disconnected || AccountSessionPhase.restored:
           _resetToInstanceDefault();
@@ -8134,27 +8162,104 @@ class ShellController extends FrameSafeNotifier
     await _presentation.ensureConfig(instance.url);
     if (isDisposed ||
         !lease.isCurrent ||
-        currentInstance?.url != instance.url ||
-        !_workspace.awaitsHomepage(initialTab.id) ||
-        !identical(currentWorkspace?.tabById(initialTab.id), initialTab)) {
+        currentInstance?.url != instance.url) {
       return;
     }
-    _workspace.consumeHomepage(initialTab.id);
-    final config = _presentation.accountConfigFor(instance.url);
+    final tab = currentWorkspace?.tabById(initialTab.id);
+    if (tab == null) return;
+    final pending = _workspace.awaitsHomepage(tab.id);
+    // A placeholder chosen while it waited was read then.
+    final placeholder = _workspace.takeHomepagePlaceholder(tab.id);
+    if (placeholder == null) return;
+    final root = _settleHomepage(instance, tab, placeholder);
+    // The list stops waiting, so it draws its own feed again.
+    _notify();
+    // The root's load waited for the homepage it stands for.
+    if (!identical(
+      currentWorkspace?.tabById(tab.id)?.contentStack.first,
+      root,
+    )) {
+      return;
+    }
+    if (pending) {
+      _hydrateActiveTab(instance);
+    } else {
+      unawaited(
+        _loadPage(
+          tabContext(tab.id),
+          root,
+          ContentPageContract.resolve(root).rootLoad,
+        ),
+      );
+    }
+  }
+
+  /// The person chose the tab's page that stood for the homepage, as it is
+  /// named. It draws its own feed from now on; the caller reads it.
+  void _chooseStandingHomepage(String tabId) {
+    _workspace.consumeHomepage(tabId);
+    _notify();
+  }
+
+  /// Whether [route] is a placeholder that still stands for a homepage the
+  /// site has yet to name. It is read once named, never as Latest in its
+  /// place.
+  bool _standsForHomepage(String? tabId, ContentRoute? route) =>
+      tabId != null &&
+      route != null &&
+      identical(route, _workspace.homepagePlaceholder(tabId));
+
+  /// Whether [route], a visit's page on [siteUrl]'s active tab, waits for a
+  /// homepage the known settings name as another list than Latest. A preview
+  /// of it draws no Latest.
+  bool awaitsOtherHomepage(String siteUrl, ContentRoute route) =>
+      currentInstance?.url == siteUrl &&
+      _awaitsOtherHomepage(siteUrl, activeTabId, route);
+
+  /// Whether [route] stands for a homepage that the site settings known so
+  /// far name as another list than Latest. It has no feed until the site
+  /// answers, so Latest is neither read nor drawn in its place. A homepage
+  /// they name as Latest, or not at all, counts as Latest meanwhile, though
+  /// its own first load still waits for the site.
+  bool _awaitsOtherHomepage(
+    String siteUrl,
+    String? tabId,
+    ContentRoute? route,
+  ) =>
+      _standsForHomepage(tabId, route) &&
+      !_configuredHomepage(siteUrl).sameDestinationAs(route!);
+
+  ContentRoute _configuredHomepage(String siteUrl) {
+    final config = _presentation.accountConfigFor(siteUrl);
     final homepage = switch (config?.defaultHomepage) {
       '' => config?.topMenu.firstOrNull,
       final configured => configured,
     };
-    final route = homepage == TopicListMode.popular.routeId
+    return homepage == TopicListMode.popular.routeId
         ? ContentRoute.topicList(TopicListMode.popular)
         : ContentRoute.homepage();
-    _workspace.replaceTab(
-      instance.url,
-      initialTab.copyWith(contentStack: [route]),
-    );
-    _refreshMobileVisit(instance.url, initialTab.id);
-    _notify();
-    _hydrateActiveTab(instance);
+  }
+
+  /// Puts the configured homepage wherever [placeholder] still stands for it
+  /// in [tab]: its stack, its history, and every phone visit, whether the
+  /// placeholder is on screen or a navigation covered it. Answers the route
+  /// that now stands there.
+  ContentRoute _settleHomepage(
+    DiscourseInstance instance,
+    ForumTab tab,
+    ContentRoute placeholder,
+  ) {
+    final homepage = _configuredHomepage(instance.url);
+    if (homepage.sameDestinationAs(placeholder)) return placeholder;
+    ContentRoute settle(ContentRoute route) =>
+        identical(route, placeholder) ? homepage : route;
+    final settled = tab.rewriteRoutes(settle);
+    if (!identical(settled, tab)) _workspace.replaceTab(instance.url, settled);
+    if (mobileNavigationEnabled && activeTabId == tab.id) {
+      mobileNavigation.rewriteRoutes(settle);
+      _persistMobileNavigation();
+    }
+    return homepage;
   }
 
   void _hydrateActiveTab(DiscourseInstance instance) {
@@ -8182,9 +8287,15 @@ class ShellController extends FrameSafeNotifier
     if (tab == null || currentInstance?.url != instance.url) return;
 
     final root = tab.contentStack.first;
-    unawaited(
-      _loadPage(context, root, ContentPageContract.resolve(root).rootLoad),
-    );
+    if (_standsForHomepage(tab.id, root)) {
+      // A placeholder stands at the root for a homepage the site has yet to
+      // name. It loads as that homepage once named, as a pending one does.
+      unawaited(_hydrateHomepage(instance, tab));
+    } else {
+      unawaited(
+        _loadPage(context, root, ContentPageContract.resolve(root).rootLoad),
+      );
+    }
     final source = context.topicListContent;
     if (source != null && !source.sameDestinationAs(root)) {
       unawaited(context.loadFeed(source.id));
@@ -8280,6 +8391,7 @@ class ShellController extends FrameSafeNotifier
       rootDestinationId: destination.id,
       contentStack: [content],
     );
+    _workspace.navigatedHomepage(updated);
     final startsJourney =
         mobileNavigationEnabled &&
         mobileNavigation.atRoot &&
@@ -9020,16 +9132,25 @@ class ShellController extends FrameSafeNotifier
         home.contentStack.length == 1 &&
         route.sameDestinationAs(home.currentContent) &&
         rootMode == ShellRootMode.forum;
-    if (alreadyHome) return true;
-    _workspace.consumeHomepage(home.id);
+    if (alreadyHome) {
+      // The forum mark names Latest, so a page still standing for the
+      // homepage becomes Latest.
+      if (_standsForHomepage(home.id, home.currentContent)) {
+        _chooseStandingHomepage(home.id);
+        _hydrateActiveTab(instance);
+      }
+      return true;
+    }
+    final updatedHome = home.navigate(
+      rootDestinationId: 'latest',
+      contentStack: [route],
+    );
+    _workspace.navigatedHomepage(updatedHome);
     _workspace.put(
       workspace.copyWith(
         tabs: [
           for (final tab in workspace.tabs)
-            if (tab.id == home.id)
-              tab.navigate(rootDestinationId: 'latest', contentStack: [route])
-            else
-              tab,
+            if (tab.id == home.id) updatedHome else tab,
         ],
         activeTabId: home.id,
       ),
@@ -9058,9 +9179,12 @@ class ShellController extends FrameSafeNotifier
     final tab = activeTab;
     if (tab == null) return;
     _rootMode = ShellRootMode.forum;
-    _workspace.replaceActiveTab(
-      tab.navigate(rootDestinationId: 'latest', contentStack: [route]),
+    final updated = tab.navigate(
+      rootDestinationId: 'latest',
+      contentStack: [route],
     );
+    _workspace.navigatedHomepage(updated);
+    _workspace.replaceActiveTab(updated);
     mobileNavigation.startJourney(
       tab: MobileTab.topics,
       root: activeTab!.location,

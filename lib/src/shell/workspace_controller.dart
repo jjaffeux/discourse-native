@@ -2,6 +2,13 @@ part of 'shell_controller.dart';
 
 enum _MobileVisitCommit { push, replace, updateList }
 
+/// Placeholders by tab id, for tabs made before their forum's homepage was
+/// known: pending ones are still on screen, covered ones a navigation took.
+typedef _WaitingHomepages = ({
+  Map<String, ContentRoute> pending,
+  Map<String, ContentRoute> covered,
+});
+
 final class _WorkspaceController {
   _WorkspaceController(this._shell);
 
@@ -45,8 +52,63 @@ final class _WorkspaceController {
   Iterable<ForumWorkspace> get values => _forumWorkspaces.values;
   ForumWorkspace? forSite(String siteUrl) => _forumWorkspaces[siteUrl];
   Future<void> get writesSettled => _writesSettled;
-  bool awaitsHomepage(String id) => _pendingHomepageTabs.contains(id);
-  void consumeHomepage(String? id) => _pendingHomepageTabs.remove(id);
+  bool awaitsHomepage(String id) => _pendingHomepages.containsKey(id);
+
+  /// The person chose what the tab shows: its placeholder no longer stands
+  /// for the homepage, pending or covered.
+  void consumeHomepage(String? id) {
+    _pendingHomepages.remove(id);
+    _coveredHomepages.remove(id);
+  }
+
+  /// A navigation took the tab before its homepage was known. Its
+  /// placeholder still stands for the homepage wherever the tab and its phone
+  /// visits keep it.
+  void _coverHomepage(String id) {
+    final placeholder = _pendingHomepages.remove(id);
+    if (placeholder != null) _coveredHomepages[id] = placeholder;
+  }
+
+  /// A navigation took [tab] before its homepage was known. One that lands on
+  /// the placeholder itself chooses it as it is named; any other covers it.
+  void navigatedHomepage(ForumTab tab) {
+    if (identical(tab.currentContent, homepagePlaceholder(tab.id))) {
+      consumeHomepage(tab.id);
+    } else {
+      _coverHomepage(tab.id);
+    }
+  }
+
+  /// [pages] copied from [source] into the tab [tabId] stand for the
+  /// homepage where they hold [source]'s placeholder, so that tab waits and
+  /// settles too. The copy takes the tab's own placeholder, a fresh one if it
+  /// has none: the tab's history may hold [source]'s as a Latest it chose.
+  List<ContentRoute> _adoptHomepage(
+    String tabId,
+    ForumTab? source,
+    List<ContentRoute> pages,
+  ) {
+    final placeholder = source == null ? null : homepagePlaceholder(source.id);
+    if (placeholder == null ||
+        !pages.any((route) => identical(route, placeholder))) {
+      return pages;
+    }
+    final own =
+        homepagePlaceholder(tabId) ??
+        (_coveredHomepages[tabId] = ContentRoute.homepage());
+    return [
+      for (final route in pages) identical(route, placeholder) ? own : route,
+    ];
+  }
+
+  /// The placeholder that still stands for the tab's homepage, pending or
+  /// covered.
+  ContentRoute? homepagePlaceholder(String id) =>
+      _pendingHomepages[id] ?? _coveredHomepages[id];
+
+  /// The homepage became known: gives up the placeholder that stood for it.
+  ContentRoute? takeHomepagePlaceholder(String id) =>
+      _pendingHomepages.remove(id) ?? _coveredHomepages.remove(id);
 
   bool get selectionNeedsPersistence =>
       _lastRequestedSelection != _shell.currentInstance?.url;
@@ -107,7 +169,31 @@ final class _WorkspaceController {
     return id;
   }
 
-  final Set<String> _pendingHomepageTabs = {};
+  /// Tabs made before their forum's homepage was known, each with the
+  /// placeholder route it shows until then.
+  final Map<String, ContentRoute> _pendingHomepages = {};
+  final Map<String, ContentRoute> _coveredHomepages = {};
+
+  /// The placeholders [workspace]'s tabs keep for a homepage still unknown.
+  _WaitingHomepages waitingHomepagesOf(ForumWorkspace workspace) {
+    final ids = {for (final tab in workspace.tabs) tab.id};
+    return (
+      pending: {
+        for (final entry in _pendingHomepages.entries)
+          if (ids.contains(entry.key)) entry.key: entry.value,
+      },
+      covered: {
+        for (final entry in _coveredHomepages.entries)
+          if (ids.contains(entry.key)) entry.key: entry.value,
+      },
+    );
+  }
+
+  /// A workspace put back as it was waits for its homepage as it did.
+  void restoreWaitingHomepages(_WaitingHomepages homepages) {
+    _pendingHomepages.addAll(homepages.pending);
+    _coveredHomepages.addAll(homepages.covered);
+  }
 
   ForumTab _newDefaultTab() {
     final id = _nextTabId();
@@ -120,12 +206,13 @@ final class _WorkspaceController {
 
   ForumWorkspace _newWorkspace(DiscourseInstance instance) {
     final id = _nextTabId();
+    final placeholder = ContentRoute.homepage();
     final tab = ForumTab(
       id: id,
       rootDestinationId: instance.defaultDestination.id,
-      contentStack: [ContentRoute.homepage()],
+      contentStack: [placeholder],
     );
-    _pendingHomepageTabs.add(id);
+    _pendingHomepages[id] = placeholder;
     return ForumWorkspace(
       siteUrl: instance.url,
       accountIdentity: ShellController._workspaceAccountIdentity(instance),
@@ -252,7 +339,7 @@ final class _WorkspaceController {
     final removed = _forumWorkspaces.remove(siteUrl);
     if (removed == null) return;
     for (final tab in removed.tabs) {
-      _pendingHomepageTabs.remove(tab.id);
+      consumeHomepage(tab.id);
     }
     if (persist) this.persist();
   }
@@ -305,13 +392,20 @@ final class _WorkspaceController {
     );
   }
 
+  /// A navigation that only returns to the page standing for the homepage
+  /// does not choose it, so [namesPage] is false for it.
   void navigateTab(
     String siteUrl,
     ForumTab replacement, {
     required _MobileVisitCommit mobile,
     bool persist = true,
+    bool namesPage = true,
   }) {
-    consumeHomepage(replacement.id);
+    if (namesPage) {
+      navigatedHomepage(replacement);
+    } else {
+      _coverHomepage(replacement.id);
+    }
     replaceTab(siteUrl, replacement, persist: persist);
     if (_shell.currentInstance?.url == siteUrl &&
         _shell.activeTabId == replacement.id) {
@@ -328,7 +422,7 @@ final class _WorkspaceController {
   }
 
   void replaceActiveTab(ForumTab replacement, {bool persist = true}) {
-    _pendingHomepageTabs.remove(replacement.id);
+    _coverHomepage(replacement.id);
     final siteUrl = _shell.currentInstance?.url;
     if (siteUrl != null) {
       replaceTab(siteUrl, replacement, persist: persist);
@@ -387,11 +481,14 @@ final class _WorkspaceController {
             id: id,
             panel: targetPanel,
             rootDestinationId: source.rootDestinationId,
-            contentStack: _stackFromSource(source, route),
+            contentStack: _adoptHomepage(
+              id,
+              source,
+              _stackFromSource(source, route),
+            ),
             readsBesideSource: targetPanel != source.panel,
           ).copyWith(rootDestinationId: rootDestinationId);
     final activate = select ?? _shell.desktopTopicTabs;
-    _pendingHomepageTabs.remove(tab.id);
     final tabs = [...workspace.tabs];
     if (index == null) {
       tabs.add(tab);
@@ -470,7 +567,11 @@ final class _WorkspaceController {
     final target = selected
         .navigate(
           rootDestinationId: source.rootDestinationId,
-          contentStack: _stackFromSource(source, route),
+          contentStack: _adoptHomepage(
+            selected.id,
+            source,
+            _stackFromSource(source, route),
+          ),
         )
         .copyWith(readsBesideSource: true);
     final updated = resetScrollPosition
@@ -479,7 +580,7 @@ final class _WorkspaceController {
               ..remove(route.id),
           )
         : target;
-    _pendingHomepageTabs.remove(updated.id);
+    navigatedHomepage(updated);
     put(
       workspace.copyWith(
         tabs: [
@@ -924,7 +1025,9 @@ final class _WorkspaceController {
         active.navigate(
           rootDestinationId:
               source?.rootDestinationId ?? instance.defaultDestination.id,
-          contentStack: [source?.currentContent ?? ContentRoute.homepage()],
+          contentStack: _adoptHomepage(active.id, source, [
+            source?.currentContent ?? ContentRoute.homepage(),
+          ]),
         ),
       );
       _shell._mobilePane = MobilePane.content;

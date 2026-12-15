@@ -7,6 +7,7 @@ import 'package:discourse_native/src/models/app_settings.dart';
 import 'package:discourse_native/src/models/category_sidebar.dart';
 import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
+import 'package:discourse_native/src/models/forum_workspace.dart';
 import 'package:discourse_native/src/models/list_link.dart';
 import 'package:discourse_native/src/models/notification_totals.dart';
 import 'package:discourse_native/src/models/post.dart';
@@ -1056,6 +1057,366 @@ void main() {
       expect(setup.api.feedPaths, ['/latest.json']);
     },
   );
+
+  test('a tab moved to the other panel before the homepage settings answer '
+      'still opens the Hot homepage', () async {
+    final gate = Completer<void>();
+    final setup = await _controller(
+      remoteConfig: const SiteConfig(defaultHomepage: 'hot'),
+      siteConfigGate: gate,
+      forumTabsEnabled: true,
+    );
+    final controller = setup.controller;
+    addTearDown(controller.dispose);
+    controller.desktopTopicTabs = true;
+    final tab = controller.activeTabId!;
+
+    controller.moveTabToPanel(tab, ForumPanel.secondary);
+    gate.complete();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(
+      controller.currentWorkspace!.tabById(tab)!.contentStack.single.id,
+      'hot',
+    );
+    // The main panel opens a fresh Latest tab in the moved tab's place.
+    expect(setup.api.feedPaths, contains('/hot.json'));
+  });
+
+  test('a homepage the known settings name Hot draws no Latest another tab '
+      'loaded while the settings are refreshed', () async {
+    final gate = Completer<void>();
+    final setup = await _controller(
+      config: const SiteConfig(defaultHomepage: 'hot'),
+      remoteConfig: const SiteConfig(defaultHomepage: 'hot'),
+      siteConfigGate: gate,
+      forumTabsEnabled: true,
+    );
+    final controller = setup.controller;
+    addTearDown(controller.dispose);
+    controller.desktopTopicTabs = true;
+    final tab = controller.activeTabId!;
+    controller.moveTabToPanel(tab, ForumPanel.secondary);
+    await Future<void>.delayed(Duration.zero);
+    final site = controller.currentInstance!.url;
+
+    expect(controller.topicFeeds.feedFor(site, 'latest')?.topicIds, isNotEmpty);
+    expect(controller.tabContext(tab).currentFeed, isNull);
+    gate.complete();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(controller.tabContext(tab).currentFeedId, 'hot');
+    expect(controller.tabContext(tab).currentFeed, isNotNull);
+  });
+
+  for (final panels in [false, true]) {
+    test('Latest opened over the waiting homepage keeps Latest '
+        '(panels: $panels)', () async {
+      final gate = Completer<void>();
+      final setup = await _controller(
+        config: const SiteConfig(defaultHomepage: 'hot'),
+        remoteConfig: const SiteConfig(defaultHomepage: 'hot'),
+        siteConfigGate: gate,
+        forumTabsEnabled: true,
+      );
+      final controller = setup.controller;
+      addTearDown(controller.dispose);
+      controller.desktopTopicTabs = panels;
+      await Future<void>.delayed(Duration.zero);
+
+      if (panels) {
+        controller.openLinkInPanel(
+          '${controller.currentInstance!.url}/latest',
+          panel: ForumPanel.main,
+        );
+      } else {
+        controller.pushContent(ContentRoute.topicList(TopicListMode.latest));
+      }
+      await Future<void>.delayed(Duration.zero);
+      if (panels) {
+        expect(controller.focusedTabContext.currentFeed?.topicIds, isNotEmpty);
+      }
+      gate.complete();
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.currentTopicListMode, TopicListMode.latest);
+      expect(setup.api.feedPaths, isNot(contains('/hot.json')));
+    });
+  }
+
+  test('a Latest chosen while the homepage waits stays Latest in history when '
+      'a page beside it opens there', () async {
+    Future<void> settle() async {
+      for (var i = 0; i < 8; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    final gate = Completer<void>();
+    final setup = await _controller(
+      config: const SiteConfig(defaultHomepage: 'hot'),
+      remoteConfig: const SiteConfig(defaultHomepage: 'hot'),
+      siteConfigGate: gate,
+      forumTabsEnabled: true,
+    );
+    final controller = setup.controller;
+    addTearDown(controller.dispose);
+    controller.desktopTopicTabs = true;
+    await settle();
+    final home = controller.activeTabId!;
+    final site = controller.currentInstance!.url;
+    controller.openLinkInPanel('$site/t/other/43', panel: ForumPanel.secondary);
+    await settle();
+    final beside = controller.activeTabId!;
+    controller.selectTab(home);
+    await controller.selectTopicListMode(TopicListMode.latest);
+    await settle();
+    controller.selectTab(beside);
+    controller.openLinkInPanel('$site/t/notified/42', panel: ForumPanel.main);
+    await settle();
+
+    gate.complete();
+    await settle();
+    final settled = controller.currentWorkspace!.tabById(home)!;
+    expect(settled.contentStack.first.id, 'hot');
+    expect(controller.activeTabId, home);
+    expect(controller.handleBack(), isTrue);
+    await settle();
+    expect(controller.currentContent?.id, 'latest');
+  });
+
+  for (final panels in [false, true]) {
+    test('an empty search while reading over the waiting homepage only closes '
+        'the reader (panels: $panels)', () async {
+      Future<void> settle() async {
+        for (var i = 0; i < 10; i++) {
+          await Future<void>.delayed(Duration.zero);
+        }
+      }
+
+      final gate = Completer<void>();
+      final setup = await _controller(
+        config: const SiteConfig(defaultHomepage: 'hot'),
+        remoteConfig: const SiteConfig(defaultHomepage: 'hot'),
+        siteConfigGate: gate,
+        forumTabsEnabled: true,
+      );
+      final controller = setup.controller;
+      addTearDown(controller.dispose);
+      controller.desktopTopicTabs = panels;
+      await settle();
+      controller.pushContent(
+        ContentRoute.topic(topicId: 42, slug: 'notified', title: 'Notified'),
+      );
+      await settle();
+      final reads = setup.api.feedPaths.length;
+
+      controller.applySearchToList('', const [], clearFilters: true);
+      await settle();
+      expect(controller.currentContent?.isTopic, isFalse);
+      expect(controller.currentFeed, isNull);
+
+      gate.complete();
+      await settle();
+      expect(controller.currentContent?.id, 'hot');
+      expect(setup.api.feedPaths.skip(reads), isNot(contains('/latest.json')));
+    });
+  }
+
+  group('pages copied twice from the waiting homepage', () {
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    Future<ShellController> waitingPanels(Completer<void> gate) async {
+      final setup = await _controller(
+        config: const SiteConfig(defaultHomepage: 'hot'),
+        remoteConfig: const SiteConfig(defaultHomepage: 'hot'),
+        siteConfigGate: gate,
+        forumTabsEnabled: true,
+      );
+      addTearDown(setup.controller.dispose);
+      setup.controller.desktopTopicTabs = true;
+      setup.controller.presentForumPanels(ForumPanel.values.toSet());
+      await settle();
+      return setup.controller;
+    }
+
+    test('a second topic opened beside it keeps Trending beneath', () async {
+      final gate = Completer<void>();
+      final controller = await waitingPanels(gate);
+      final site = controller.currentInstance!.url;
+      final home = controller.activeTabId!;
+      controller.openLinkInPanel(
+        '$site/t/other/43',
+        panel: ForumPanel.secondary,
+      );
+      await settle();
+      final beside = controller.activeTabId!;
+      controller.selectTab(home);
+      await settle();
+      controller.openLinkInPanel(
+        '$site/t/third/44',
+        panel: ForumPanel.secondary,
+      );
+      await settle();
+      expect(controller.activeTabId, beside);
+      expect(controller.tabContext(beside).currentFeed, isNull);
+
+      gate.complete();
+      await settle();
+      final settled = controller.currentWorkspace!.tabById(beside)!;
+      expect(settled.contentStack.first.id, 'hot');
+    });
+
+    test('an empty search in a reader beside a copy of it keeps the home tab '
+        'waiting', () async {
+      final gate = Completer<void>();
+      final controller = await waitingPanels(gate);
+      final site = controller.currentInstance!.url;
+      final home = controller.activeTabId!;
+      controller.openLinkInPanel(
+        '$site/t/notified/42',
+        panel: ForumPanel.secondary,
+      );
+      await settle();
+      final beside = controller.activeTabId!;
+      controller.openLinkInPanel('$site/t/other/43', panel: ForumPanel.main);
+      await settle();
+      controller.selectTab(beside);
+      controller.closeTopicListReader();
+      await settle();
+
+      controller.applySearchToList('', const [], clearFilters: true);
+      await settle();
+      expect(controller.activeTabId, home);
+      expect(controller.currentContent?.isTopic, isFalse);
+      expect(controller.currentFeed, isNull);
+
+      gate.complete();
+      await settle();
+      expect(controller.activeTabId, home);
+      expect(controller.currentContent?.id, 'hot');
+    });
+
+    test(
+      'a topic opened from beside over it closes back to Trending',
+      () async {
+        final gate = Completer<void>();
+        final controller = await waitingPanels(gate);
+        final site = controller.currentInstance!.url;
+        final home = controller.activeTabId!;
+        controller.openLinkInPanel(
+          '$site/t/other/43',
+          panel: ForumPanel.secondary,
+        );
+        await settle();
+        controller.openLinkInPanel(
+          '$site/t/notified/42',
+          panel: ForumPanel.main,
+        );
+        await settle();
+        expect(controller.activeTabId, home);
+        expect(controller.tabContext(home).currentFeed, isNull);
+
+        gate.complete();
+        await settle();
+        controller.closeTopic();
+        await settle();
+        expect(controller.activeTabId, home);
+        expect(controller.currentContent?.id, 'hot');
+      },
+    );
+  });
+
+  test('Home over a page covering the waiting homepage leaves it to settle '
+      'as Hot in history', () async {
+    final gate = Completer<void>();
+    final setup = await _controller(
+      config: const SiteConfig(defaultHomepage: 'hot'),
+      remoteConfig: const SiteConfig(defaultHomepage: 'hot'),
+      siteConfigGate: gate,
+      forumTabsEnabled: true,
+    );
+    final controller = setup.controller;
+    addTearDown(controller.dispose);
+    controller.pushContent(ContentRoute.forumAbout());
+    controller.openDesktopHome();
+    gate.complete();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(controller.currentTopicListMode, TopicListMode.latest);
+    expect(controller.handleBack(), isTrue);
+    expect(controller.handleBack(), isTrue);
+    expect(controller.currentContent?.id, 'hot');
+  });
+
+  test('a page opened in a new tab over the waiting homepage settles it as '
+      'Hot beneath', () async {
+    final gate = Completer<void>();
+    final setup = await _controller(
+      config: const SiteConfig(defaultHomepage: 'hot'),
+      remoteConfig: const SiteConfig(defaultHomepage: 'hot'),
+      siteConfigGate: gate,
+      forumTabsEnabled: true,
+    );
+    final controller = setup.controller;
+    addTearDown(controller.dispose);
+    final home = controller.activeTabId;
+    controller.pushContent(ContentRoute.forumAbout(), newTab: true);
+    final opened = controller.currentWorkspace!.tabs
+        .firstWhere((tab) => tab.id != home)
+        .id;
+    controller.selectTab(opened);
+    gate.complete();
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(controller.handleBack(), isTrue);
+    expect(controller.currentContent?.id, 'hot');
+    await Future<void>.delayed(Duration.zero);
+    expect(setup.api.feedPaths, isNot(contains('/latest.json')));
+  });
+
+  test('a homepage whose list position changed before its settings answer '
+      'still opens as Hot', () async {
+    final gate = Completer<void>();
+    final setup = await _controller(
+      remoteConfig: const SiteConfig(defaultHomepage: 'hot'),
+      siteConfigGate: gate,
+    );
+    final controller = setup.controller;
+    addTearDown(controller.dispose);
+
+    controller.saveFeedScrollRow('latest', 3);
+    gate.complete();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(controller.currentTopicListMode, TopicListMode.popular);
+    expect(setup.api.feedPaths, ['/hot.json']);
+  });
+
+  test('Home while the homepage waits for its settings keeps Latest', () async {
+    final gate = Completer<void>();
+    final setup = await _controller(
+      remoteConfig: const SiteConfig(defaultHomepage: 'hot'),
+      siteConfigGate: gate,
+      forumTabsEnabled: true,
+    );
+    final controller = setup.controller;
+    addTearDown(controller.dispose);
+
+    expect(controller.openDesktopHome(), isTrue);
+    gate.complete();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(controller.currentTopicListMode, TopicListMode.latest);
+    expect(setup.api.feedPaths, ['/latest.json']);
+  });
 
   test(
     'late homepage settings preserve an explicit filter selection',

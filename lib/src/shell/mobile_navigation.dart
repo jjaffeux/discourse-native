@@ -228,6 +228,36 @@ final class MobileNavigation {
     _entries[_index] = (id: entryId, content: location);
   }
 
+  /// Rewrites the routes of every visit, parked panel journeys included. A
+  /// visit whose own page the rewrite replaced becomes a new visit, so
+  /// nothing drawn of the old page stands in for it. The visit on screen
+  /// changes in place, and visits that keep their own page keep their
+  /// identity.
+  void rewriteRoutes(ContentRoute Function(ContentRoute route) rewrite) {
+    _entries = [
+      for (final (index, entry) in _entries.indexed)
+        switch (entry.content?.rewriteRoutes(rewrite)) {
+          final content?
+              when index != _index &&
+                  !identical(
+                    content.contentStack.last,
+                    entry.content!.contentStack.last,
+                  ) =>
+            (id: Object(), content: content),
+          final content => (id: entry.id, content: content),
+        },
+    ];
+    _parkedPanels.updateAll(
+      (_, parked) => MobileNavigationState(
+        place: parked.place,
+        visits: [
+          for (final visit in parked.visits) visit?.rewriteRoutes(rewrite),
+        ],
+        index: parked.index,
+      ),
+    );
+  }
+
   void updateListState(ForumTabLocation location) {
     final previous = this.location!;
     final index = location.contentStack.lastIndexWhere(

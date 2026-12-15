@@ -2477,6 +2477,74 @@ void main() {
       });
     });
   });
+
+  test('chat opened in a new tab from the waiting homepage and left again '
+      'lands on Trending', () async {
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    SiteConfig config() => SiteConfig(
+      defaultHomepage: 'hot',
+      plugins: PluginData.none.withValue(
+        chatSettingsDataKey,
+        const ChatSettings(searchEnabled: true),
+      ),
+    );
+    final gate = Completer<void>();
+    final api = FakeDiscourseApi(
+      user: _user,
+      siteConfigGate: gate,
+      siteConfigs: {_site: config()},
+      feeds: const {'/latest.json': [], '/hot.json': []},
+      chatChannelsBySite: {
+        _site: ChatChannels(public: [_channel(9)]),
+      },
+    );
+    final shell = ShellController(
+      plugins: installedPlugins,
+      instanceStore: FakeInstanceStore([
+        instance('meta.discourse.org').copyWith(user: _user, config: config()),
+      ]),
+      api: api,
+      authenticator: FakeAuthenticator()..keys[_site] = 'meta-key',
+      drafts: FakeDraftStore(),
+      trackers: FakeSiteTracker.reset(),
+      updater: FakeUpdater(),
+      updateStore: FakeUpdateStore(),
+      ownsApi: false,
+    );
+    addTearDown(() async {
+      shell.dispose();
+      await shell.pluginTeardown;
+    });
+    await shell.load();
+    shell.desktopTopicTabs = true;
+    await settle();
+    final home = shell.activeTabId!;
+    // The second panel opens on a Latest list of its own.
+    final launchReads = api.feedPaths.length;
+    await shell.pluginSession
+        .require(chatShellService)
+        .openPluginUrl('$_site/chat/c/-/9', origin: PluginLinkOrigin.newTab);
+    await settle();
+    final chatTab = shell.currentWorkspace!.tabs
+        .firstWhere((tab) => tab.id != home && tab.panel == ForumPanel.main)
+        .id;
+    shell.selectTab(chatTab);
+    await settle();
+    shell.deactivatePluginPane(chatPluginId);
+    await settle();
+    expect(shell.currentFeed, isNull);
+
+    gate.complete();
+    await settle();
+    expect(shell.activeTabId, chatTab);
+    expect(shell.currentContent?.id, 'hot');
+    expect(api.feedPaths.skip(launchReads), isNot(contains('/latest.json')));
+  });
 }
 
 /// Holds only channel-detail reads, so a link can pass the followed snapshot

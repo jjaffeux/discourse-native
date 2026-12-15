@@ -367,10 +367,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
         final searchOverPanel =
             searchOpen && previousEntry != null && previous == null;
         final sheetOverPanel =
-            pageSheetOpen &&
-            route?.isTopic == false &&
-            previousEntry != null &&
-            previous == null;
+            pageSheetOpen && previousEntry != null && previous == null;
         Widget belowSearchHeader(Widget child, {bool inset = true}) => Builder(
           builder: (context) => Padding(
             padding: EdgeInsets.only(
@@ -394,6 +391,15 @@ class _MobileForumRootState extends State<MobileForumRoot> {
             final pull = behindSheet
                 ? DSheetDragScope.dismissProgressOf(context)
                 : null;
+            // A topic's page rises over the bar; the panel keeps its own top.
+            final raisedInset = behindSheet && route?.isTopic == true
+                ? math.max(
+                    0.0,
+                    DSheetDragScope.topBarExtentOf(context) +
+                        mobilePageTopGap -
+                        mobileRaisedPageTop,
+                  )
+                : 0.0;
             return DSheetBackdrop(
               covered: behindSheet,
               surfaceIdentity: entry,
@@ -427,13 +433,16 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                 ),
                 builder: (context, panel) => Offstage(
                   offstage: !active && !behindSearch && (pull?.value ?? 0) == 0,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (behindSheet)
-                        const ForumMobileSurface(child: SizedBox.expand()),
-                      panel!,
-                    ],
+                  child: Padding(
+                    padding: EdgeInsets.only(top: raisedInset),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (behindSheet)
+                          const ForumMobileSurface(child: SizedBox.expand()),
+                        panel!,
+                      ],
+                    ),
                   ),
                 ),
               ),

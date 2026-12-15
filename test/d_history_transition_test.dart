@@ -29,6 +29,7 @@ Future<_HistoryHarnessState> _pump(
   bool framed = false,
   bool splitNavigation = false,
   bool routeScope = false,
+  bool rebuiltPreviews = false,
 }) async {
   await tester.binding.setSurfaceSize(const Size(400, 600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -48,6 +49,7 @@ Future<_HistoryHarnessState> _pump(
           livePreviews: livePreviews,
           framed: framed,
           splitNavigation: splitNavigation,
+          rebuiltPreviews: rebuiltPreviews,
         ),
       ),
     ),
@@ -1000,6 +1002,58 @@ void main() {
     expect(state.swipes, 1);
   });
 
+  for (final released in [false, true]) {
+    testWidgets('a swipe ${released ? 'settling' : 'in progress'} goes on '
+        'toward a destination replaced in place', (tester) async {
+      final state = await _pump(tester, rebuiltPreviews: true);
+      state.visit(1);
+      await tester.pumpAndSettle();
+      final gesture = await _drag(tester);
+      expect(find.byType(RawImage), findsOneWidget);
+      if (released) {
+        await gesture.up();
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      state.replace(0);
+      await tester.pump();
+      expect(find.text('Rebuilt ${state.entryAt(0)}'), findsOneWidget);
+      expect(find.byType(RawImage), findsNothing);
+      if (!released) {
+        await gesture.moveBy(const Offset(20, 0));
+        await gesture.up();
+      }
+      await tester.pumpAndSettle();
+
+      expect(state.swipes, 1);
+      expect(state.index, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a live previous preview stays live when its visit is '
+      'replaced during a swipe', (tester) async {
+    final state = await _pump(
+      tester,
+      rebuiltPreviews: true,
+      livePreviews: true,
+    );
+    state.visit(1);
+    await tester.pumpAndSettle();
+    final gesture = await _drag(tester);
+    final preview = find.text('Previous preview');
+    expect(TickerMode.valuesOf(tester.element(preview)).enabled, isTrue);
+
+    state.replace(0);
+    await tester.pump();
+    expect(TickerMode.valuesOf(tester.element(preview)).enabled, isTrue);
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(state.swipes, 1);
+    expect(state.index, 0);
+  });
+
   testWidgets('disposing during settlement leaves no callback or ticker', (
     tester,
   ) async {
@@ -1403,12 +1457,14 @@ class _HistoryHarness extends StatefulWidget {
     this.livePreviews = false,
     this.framed = false,
     this.splitNavigation = false,
+    this.rebuiltPreviews = false,
   });
   final bool tabTransitions;
   final bool roundedPanel;
   final bool livePreviews;
   final bool framed;
   final bool splitNavigation;
+  final bool rebuiltPreviews;
 
   @override
   State<_HistoryHarness> createState() => _HistoryHarnessState();
@@ -1426,6 +1482,15 @@ class _HistoryHarnessState extends State<_HistoryHarness> {
   int swipes = 0;
   late DHistoryTab? tab = widget.tabTransitions ? (id: 0, index: 0) : null;
   Object tabOwner = Object();
+  final _replacements = <int, int>{};
+
+  /// A visit's identity: its page, and how often it was replaced in place.
+  Object entryAt(int page) => (page, _replacements[page] ?? 0);
+
+  /// Gives the visit at [page] a new identity where it stands, as when the
+  /// page it shows is rewritten.
+  void replace(int page) =>
+      setState(() => _replacements[page] = (_replacements[page] ?? 0) + 1);
 
   Widget _previewSurface(Widget child) => Padding(
     padding: EdgeInsets.symmetric(horizontal: widget.roundedPanel ? 16 : 0),
@@ -1520,9 +1585,14 @@ class _HistoryHarnessState extends State<_HistoryHarness> {
                 insets: _tabPanelInsets,
               )
             : null,
-        entry: index,
-        previousEntry: index > 0 ? index - 1 : null,
-        nextEntry: index < furthest ? index + 1 : null,
+        entry: entryAt(index),
+        previousEntry: index > 0 ? entryAt(index - 1) : null,
+        nextEntry: index < furthest ? entryAt(index + 1) : null,
+        rebuildPreview: widget.rebuiltPreviews
+            ? (entry) => DHistoryPagePreview(
+                child: _previewSurface(Text('Rebuilt $entry')),
+              )
+            : null,
         previousPreview: widget.livePreviews && index > 0
             ? _previewSurface(
                 Center(
