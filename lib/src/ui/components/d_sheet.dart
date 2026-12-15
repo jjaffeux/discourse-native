@@ -3690,6 +3690,19 @@ class _DSheetExpandedChromeLayerState
   final _footer = GlobalKey();
   bool _expanded = false;
   double _footerInset = 0;
+  // The scroll span over which the card hands its identity to the compact
+  // header: the header fades in as the card scrolls beneath it, and back out
+  // when the reader scrolls the card into view again.
+  ({double from, double to})? _handoff;
+
+  double _handoffProgress(ScrollController scroll) {
+    final handoff = _handoff;
+    if (handoff == null || !scroll.hasClients) return 0;
+    if (handoff.to <= handoff.from) return 1;
+    return ((scroll.position.pixels - handoff.from) /
+            (handoff.to - handoff.from))
+        .clamp(0.0, 1.0);
+  }
 
   void _measureFooter() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (!mounted || !_expanded) return;
@@ -3712,15 +3725,39 @@ class _DSheetExpandedChromeLayerState
     final header = _header.currentContext?.findRenderObject();
     final anchor = start?.findRenderObject();
     final position = start == null ? null : Scrollable.maybeOf(start)?.position;
-    if (header is! RenderBox || anchor == null || position == null) return;
-    final viewport = RenderAbstractViewport.maybeOf(anchor);
-    if (viewport == null) return;
-    final offset = viewport.getOffsetToReveal(anchor, 0).offset;
+    final viewport = anchor == null
+        ? null
+        : RenderAbstractViewport.maybeOf(anchor);
+    if (header is! RenderBox || viewport == null || position == null) {
+      // Without a start to scroll to there is no handoff to follow.
+      if (_handoff == null) setState(() => _handoff = (from: 0, to: 0));
+      return;
+    }
+    final offset = viewport.getOffsetToReveal(anchor!, 0).offset;
     final beginning = (offset - header.size.height).clamp(
       position.minScrollExtent,
       position.maxScrollExtent,
     );
-    if (position.pixels < beginning) position.jumpTo(beginning);
+    if (_handoff == null) {
+      setState(
+        () => _handoff = (
+          from: math.min(position.pixels, beginning),
+          to: beginning,
+        ),
+      );
+    }
+    if (position.pixels >= beginning) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      position.jumpTo(beginning);
+    } else {
+      unawaited(
+        position.animateTo(
+          beginning,
+          duration: const Duration(milliseconds: 320),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    }
   }
 
   @override
@@ -3737,6 +3774,7 @@ class _DSheetExpandedChromeLayerState
         chrome != null && scope?.expanded == true && menu?._interacted == true;
     if (_expanded != expanded) {
       _expanded = expanded;
+      _handoff = null;
       if (expanded) {
         _measureFooter();
         WidgetsBinding.instance.addPostFrameCallback(
@@ -3761,8 +3799,22 @@ class _DSheetExpandedChromeLayerState
                 },
                 child: SizeChangedLayoutNotifier(
                   key: _footer,
-                  child: Builder(
-                    builder: (context) => chrome.footer(context, collapse),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, shown, child) => Opacity(
+                      opacity: shown,
+                      child: Transform.translate(
+                        offset: Offset(0, 12 * (1 - shown)),
+                        child: child,
+                      ),
+                    ),
+                    child: Builder(
+                      builder: (context) => chrome.footer(context, collapse),
+                    ),
                   ),
                 ),
               ),
@@ -3778,22 +3830,39 @@ class _DSheetExpandedChromeLayerState
               top: 0,
               left: 0,
               right: 0,
-              child: ClipRect(
-                child: ColoredBox(
-                  color: DSheetFooterSurface.groundOf(context),
-                  child: Stack(
-                    children: [
-                      ?widget.artwork,
-                      _DSheetExpandedHeaderScope(
-                        child: Padding(
-                          padding: EdgeInsets.only(top: statusBarInset),
-                          child: Builder(
-                            builder: (context) =>
-                                chrome.header(context, collapse),
+              child: ListenableBuilder(
+                listenable: menu!._restScroll,
+                builder: (context, content) {
+                  // The ground covers the card as it slides beneath, and the
+                  // compact identity appears only once the card's own has
+                  // gone, so the two never draw over each other.
+                  final progress = _handoffProgress(menu._restScroll);
+                  final ground = (progress / .6).clamp(0.0, 1.0);
+                  final identity = ((progress - .6) / .4).clamp(0.0, 1.0);
+                  return IgnorePointer(
+                    ignoring: identity < .5,
+                    child: Opacity(
+                      opacity: ground,
+                      child: ClipRect(
+                        child: ColoredBox(
+                          color: DSheetFooterSurface.groundOf(context),
+                          child: Stack(
+                            children: [
+                              ?widget.artwork,
+                              Opacity(opacity: identity, child: content),
+                            ],
                           ),
                         ),
                       ),
-                    ],
+                    ),
+                  );
+                },
+                child: _DSheetExpandedHeaderScope(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: statusBarInset),
+                    child: Builder(
+                      builder: (context) => chrome.header(context, collapse),
+                    ),
                   ),
                 ),
               ),

@@ -188,7 +188,7 @@ void main() {
     await tester.pumpAndSettle();
   });
   testWidgets(
-    'phone card loads on its rest line, eases its height and its expanded header keeps every action',
+    'phone card loads on its rest line with its activity hint, eases its height and its expanded header keeps every action',
     (tester) async {
       tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
       addTearDown(tester.view.reset);
@@ -230,6 +230,12 @@ void main() {
                 .first,
           )
           .dy;
+      final hint = find.byType(DSheetSwipeHint);
+      expect(
+        tester.getBottomLeft(hint).dy,
+        lessThanOrEqualTo(844 - 34),
+        reason: 'The activity hint shows above the foot while loading',
+      );
       api.requests.single.complete(
         UserCard(
           username: 'sam',
@@ -260,6 +266,11 @@ void main() {
       }
       await tester.pumpAndSettle();
       final rest = tester.getBottomLeft(message).dy;
+      expect(
+        tester.getBottomLeft(hint).dy,
+        lessThanOrEqualTo(844 - 34),
+        reason: 'The activity hint shows above the foot at rest',
+      );
       expect(placements, isNotEmpty);
       expect(
         [loadingRest, ...placements],
