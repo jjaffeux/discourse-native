@@ -13,6 +13,7 @@ import '../models/badge.dart';
 import '../models/user_card.dart';
 import '../plugin_api/plugin_scope.dart';
 import '../theme/app_theme.dart';
+import 'account_activity_paging_skeleton.dart';
 import 'anchored_layout.dart';
 import 'avatar_image.dart';
 import 'cooked_html.dart';
@@ -201,6 +202,14 @@ class _MobileUserCardSheetState extends State<_MobileUserCardSheet> {
                           ),
                     ),
               slivers: [
+                // Activity sits below the resting placeholder as it will below
+                // the card, so the sheet tucks the same band under the foot.
+                if (card == null && activityEnabled)
+                  SliverToBoxAdapter(
+                    child: AccountActivityPagingSkeleton(
+                      semanticsLabel: context.l10n.loadingActivity,
+                    ),
+                  ),
                 if (card != null && activityEnabled)
                   SliverToBoxAdapter(child: SizedBox(key: _activityStart)),
                 if (card != null && activityEnabled)
@@ -328,17 +337,17 @@ class _ControllerUserCardPopupState extends State<_ControllerUserCardPopup> {
     final siteUrl = widget.siteUrl;
     if (card != null) {
       if (context.isTouch) {
+        // The hint is part of the resting card, so it shows whenever the
+        // sheet is not expanded.
         return Column(
+          key: widget.restAt,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              key: widget.restAt,
-              child: _MobileCardContent(
-                card: card,
-                siteUrl: siteUrl,
-                close: widget.close,
-              ),
+            _MobileCardContent(
+              card: card,
+              siteUrl: siteUrl,
+              close: widget.close,
             ),
             if (widget.showActivityHint)
               DSheetSwipeHint(label: context.l10n.swipeUpToViewActivity),
@@ -407,76 +416,72 @@ class _MobileUserCardSkeleton extends StatelessWidget {
       semanticsLabel: context.l10n.loadingProfile,
       color: skeletonFill(context, on: SkeletonSurface.floating),
       child: Column(
+        key: restAt,
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            key: restAt,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 56, 16, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const DSkeleton.circle(
-                        diameter: UserCardHeader.avatarSize,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            line(DiscourseTypography.xl, 1.25, width: 160),
-                            const SizedBox(height: 2),
-                            line(DiscourseTypography.control, 1.5, width: 104),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      line(DiscourseTypography.compact, 1.5),
-                      FractionallySizedBox(
-                        alignment: AlignmentDirectional.centerStart,
-                        widthFactor: .7,
-                        child: line(DiscourseTypography.compact, 1.5),
-                      ),
-                      const SizedBox(height: 14),
-                      line(DiscourseTypography.preview, 1.5, width: 180),
-                      const SizedBox(height: 14),
-                      const DSeparator(),
-                      const SizedBox(height: 14),
-                      line(DiscourseTypography.preview, 1.5, width: 220),
-                    ],
-                  ),
-                ),
-                DSheetFooterSurface(
-                  child: DSheetFooter(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    children: [
-                      Row(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 56, 16, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const DSkeleton.circle(diameter: UserCardHeader.avatarSize),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(child: pill()),
-                          const SizedBox(width: 8),
-                          Expanded(child: pill()),
-                          const SizedBox(width: 8),
-                          pill(width: action),
+                          line(DiscourseTypography.xl, 1.25, width: 160),
+                          const SizedBox(height: 2),
+                          line(DiscourseTypography.control, 1.5, width: 104),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    line(DiscourseTypography.compact, 1.5),
+                    FractionallySizedBox(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: .7,
+                      child: line(DiscourseTypography.compact, 1.5),
+                    ),
+                    const SizedBox(height: 14),
+                    line(DiscourseTypography.preview, 1.5, width: 180),
+                    const SizedBox(height: 14),
+                    const DSeparator(),
+                    const SizedBox(height: 14),
+                    line(DiscourseTypography.preview, 1.5, width: 220),
+                  ],
+                ),
+              ),
+              DSheetFooterSurface(
+                child: DSheetFooter(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: pill()),
+                        const SizedBox(width: 8),
+                        Expanded(child: pill()),
+                        const SizedBox(width: 8),
+                        pill(width: action),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
           if (showActivityHint)
             DSheetSwipeHint(label: context.l10n.swipeUpToViewActivity),

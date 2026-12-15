@@ -202,11 +202,69 @@ void main() {
   });
 
   testWidgets(
-    'phone rests below the card, peeks by 40, then settles and swipes into real activity',
+    'phone expansion glides into activity and hands the identity to the compact header',
+    (tester) async {
+      await pumpCard(tester, longHistory: true);
+      await tester.pump(const Duration(seconds: 6));
+      final header = find.byKey(const ValueKey('user-card-compact-header'));
+      final first = find.text('History 0');
+      double shown(Finder finder) => tester
+          .widgetList<Opacity>(
+            find.ancestor(of: finder, matching: find.byType(Opacity)),
+          )
+          .fold(1.0, (opacity, widget) => opacity * widget.opacity);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Sam Example')),
+      );
+      for (var step = 0; step < 12; step++) {
+        await gesture.moveBy(const Offset(0, -25));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      var previous = tester.getTopLeft(first).dy;
+      var cardNameGone = false;
+      for (var frame = 0; frame < 60; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final top = tester.getTopLeft(first).dy;
+        expect(
+          (top - previous).abs(),
+          lessThan(60),
+          reason: 'Activity glides under the header in frame $frame',
+        );
+        previous = top;
+        if (header.evaluate().isEmpty) continue;
+        final cardName = find.text('sam');
+        final headerBottom = tester.getBottomLeft(header).dy;
+        cardNameGone =
+            cardNameGone ||
+            cardName.evaluate().isEmpty ||
+            tester.getBottomLeft(cardName.first).dy <= headerBottom * .5;
+        if (!cardNameGone) {
+          expect(
+            shown(find.descendant(of: header, matching: find.text('@sam'))),
+            0,
+            reason: 'The compact identity waits for the card name to leave',
+          );
+        }
+      }
+      expect(
+        shown(find.descendant(of: header, matching: find.text('@sam'))),
+        1,
+      );
+      expect(
+        tester.getTopLeft(first).dy,
+        greaterThanOrEqualTo(tester.getBottomLeft(header).dy - .5),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'phone rests on the activity hint, peeks by 40, then settles and swipes into real activity',
     (tester) async {
       final (shell, api) = await pumpCard(tester);
       final hint = find.byType(DSheetSwipeHint);
-      expect(tester.getTopLeft(hint).dy, closeTo(844 - 34 - 6, 1));
+      expect(tester.getBottomLeft(hint).dy, closeTo(844 - 34 - 6, 1));
       final rest = tester.getTopLeft(find.text('Sam Example')).dy;
       await export(tester, 'phone-rest');
       await tester.pump(const Duration(milliseconds: 399));
