@@ -188,7 +188,7 @@ void main() {
     await tester.pumpAndSettle();
   });
   testWidgets(
-    'phone card loads on its rest line with its activity hint, eases its height and its expanded header keeps every action',
+    'phone card keeps one size from placeholder to card, and its expanded header keeps every action',
     (tester) async {
       tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
       addTearDown(tester.view.reset);
@@ -220,17 +220,8 @@ void main() {
         loadingTop,
         reason: 'The sheet does not peek at activity while it is loading',
       );
-      final loadingRest = tester
-          .getBottomLeft(
-            find
-                .descendant(
-                  of: find.byType(DSheetFooterSurface),
-                  matching: find.byType(DSkeleton),
-                )
-                .first,
-          )
-          .dy;
       final hint = find.byType(DSheetSwipeHint);
+      final loadingHint = tester.getRect(hint);
       expect(
         tester.getBottomLeft(hint).dy,
         lessThanOrEqualTo(844 - 34),
@@ -255,35 +246,19 @@ void main() {
         ),
       );
       final message = find.widgetWithText(DButton, 'Message');
-      final placements = <double>[];
-      final tops = [loadingTop];
-      for (var frame = 0; frame < 6; frame++) {
+      final frames = <String>[];
+      for (var frame = 0; frame < 30; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
-        if (message.evaluate().isNotEmpty) {
-          placements.add(tester.getBottomLeft(message).dy);
-          tops.add(tester.getTopLeft(_surface).dy);
-        }
+        if (message.evaluate().isEmpty) continue;
+        frames.add(
+          '${tester.getTopLeft(_surface).dy} ${tester.getRect(hint)} '
+          '${tester.getBottomLeft(message).dy}',
+        );
+        expect(tester.getTopLeft(_surface).dy, loadingTop);
+        expect(tester.getRect(hint), loadingHint);
       }
       await tester.pumpAndSettle();
-      final rest = tester.getBottomLeft(message).dy;
-      expect(
-        tester.getBottomLeft(hint).dy,
-        lessThanOrEqualTo(844 - 34),
-        reason: 'The activity hint shows above the foot at rest',
-      );
-      expect(placements, isNotEmpty);
-      expect(
-        [loadingRest, ...placements],
-        everyElement(closeTo(rest, .5)),
-        reason: 'The placeholder and the card rest on one action line',
-      );
-      for (var frame = 1; frame < tops.length; frame++) {
-        expect(
-          (tops[frame] - tops[frame - 1]).abs(),
-          lessThan(8),
-          reason: 'The top edge eases to the card height: $tops',
-        );
-      }
+      expect(tester.getTopLeft(_surface).dy, loadingTop);
 
       final sheetFill = tester
           .widget<DSheetGround>(

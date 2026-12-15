@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
@@ -33,6 +34,14 @@ import 'user_menu_message.dart';
 
 /// The height [DSheetContent] draws its `headerImage` at.
 const double _sheetBannerHeight = 132;
+
+/// How much of the phone card shows at rest. It is the same for every person
+/// and while loading, so the sheet never resizes: a longer card runs on below
+/// the screen, and activity fills in under a shorter one.
+double _restingCardHeight(BuildContext context) => math.min(
+  MediaQuery.textScalerOf(context).scale(16) * 26,
+  MediaQuery.sizeOf(context).height * .6,
+);
 
 Future<void> showUserCard({
   required BuildContext context,
@@ -128,128 +137,159 @@ class _MobileUserCardSheetState extends State<_MobileUserCardSheet> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      ShellSelector<({ShellController controller, Object session})>(
-        select: (controller) => (
-          controller: controller,
-          session: controller.lifecycle.capture(widget.siteUrl).session,
-        ),
-        builder: (context, owner, _) => ListenableBuilder(
-          listenable: owner.controller.store.ref<UserCard>(
-            widget.siteUrl,
-            widget.username.toLowerCase(),
-          ),
-          builder: (context, _) {
-            final controller = owner.controller;
-            final card = controller.userCard(
-              widget.username,
-              siteUrl: widget.siteUrl,
-            );
-            final lease = controller.lifecycle.capture(widget.siteUrl);
-            final activityEnabled =
-                controller.instanceFor(widget.siteUrl)?.isConnected == true;
-            final popup = _ControllerUserCardPopup(
-              key: ValueKey(owner),
-              restAt: widget.restAt,
-              showActivityHint: activityEnabled,
-              controller: owner.controller,
-              username: widget.username,
-              siteUrl: widget.siteUrl,
-              close: widget.close,
-            );
-            return DSheetContent(
-              key: const ValueKey<String>('user-card-surface'),
-              card: true,
-              side: DSheetSide.bottom,
-              inset: true,
-              variant: DSheetVariant.adaptiveMenu,
-              restAt: widget.restAt,
-              contentLoading: card == null,
-              scrollWholeSheet: true,
-              showCloseButton: false,
-              semanticLabel: context.l10n.profileFor(widget.username),
+  Widget build(
+    BuildContext context,
+  ) => ShellSelector<({ShellController controller, Object session})>(
+    select: (controller) => (
+      controller: controller,
+      session: controller.lifecycle.capture(widget.siteUrl).session,
+    ),
+    builder: (context, owner, _) => ListenableBuilder(
+      listenable: owner.controller.store.ref<UserCard>(
+        widget.siteUrl,
+        widget.username.toLowerCase(),
+      ),
+      builder: (context, _) {
+        final controller = owner.controller;
+        final card = controller.userCard(
+          widget.username,
+          siteUrl: widget.siteUrl,
+        );
+        final lease = controller.lifecycle.capture(widget.siteUrl);
+        final activityEnabled =
+            controller.instanceFor(widget.siteUrl)?.isConnected == true;
+        final popup = _ControllerUserCardPopup(
+          key: ValueKey(owner),
+          restAt: activityEnabled ? null : widget.restAt,
+          controller: owner.controller,
+          username: widget.username,
+          siteUrl: widget.siteUrl,
+          close: widget.close,
+        );
+        return DSheetContent(
+          key: const ValueKey<String>('user-card-surface'),
+          card: true,
+          side: DSheetSide.bottom,
+          inset: true,
+          variant: DSheetVariant.adaptiveMenu,
+          restAt: widget.restAt,
+          contentLoading: card == null,
+          swipeHint: activityEnabled
+              ? context.l10n.swipeUpToViewActivity
+              : null,
+          scrollWholeSheet: true,
+          showCloseButton: false,
+          semanticLabel: context.l10n.profileFor(widget.username),
 
-              headerImage: card?.cardBackgroundUrl == null
-                  ? null
-                  : imageForCover(
-                      context,
-                      serverImageProvider(card!.cardBackgroundUrl!),
-                      // The sheet is never wider than the screen.
-                      logicalSize: Size(
-                        MediaQuery.sizeOf(context).width,
-                        _sheetBannerHeight,
-                      ),
-                    ),
-              expandedChrome: card == null || !activityEnabled
-                  ? null
-                  : DSheetExpandedChrome(
-                      start: _activityStart,
-                      header: (context, collapse) => _CompactUserCardHeader(
-                        card: card,
-                        siteUrl: widget.siteUrl,
-                        close: widget.close,
-                        collapse: collapse,
-                      ),
-                      footer: (context, _) =>
-                          ValueListenableBuilder<UserActivityKind>(
-                            valueListenable: _activityKind,
-                            builder: (context, kind, _) =>
-                                _UserCardActivityFooter(
-                                  kind: kind,
-                                  onChanged: (kind) =>
-                                      _activityKind.value = kind,
-                                ),
-                          ),
-                    ),
-              slivers: [
-                // Activity sits below the resting placeholder as it will below
-                // the card, so the sheet tucks the same band under the foot.
-                if (card == null && activityEnabled)
-                  SliverToBoxAdapter(
-                    child: AccountActivityPagingSkeleton(
-                      semanticsLabel: context.l10n.loadingActivity,
-                    ),
+          headerImage: card?.cardBackgroundUrl == null
+              ? null
+              : imageForCover(
+                  context,
+                  serverImageProvider(card!.cardBackgroundUrl!),
+                  // The sheet is never wider than the screen.
+                  logicalSize: Size(
+                    MediaQuery.sizeOf(context).width,
+                    _sheetBannerHeight,
                   ),
-                if (card != null && activityEnabled)
-                  SliverToBoxAdapter(child: SizedBox(key: _activityStart)),
-                if (card != null && activityEnabled)
-                  UserActivityView(
+                ),
+          expandedChrome: card == null || !activityEnabled
+              ? null
+              : DSheetExpandedChrome(
+                  start: _activityStart,
+                  header: (context, collapse) => _CompactUserCardHeader(
+                    card: card,
                     siteUrl: widget.siteUrl,
-                    username: card.username,
-                    embedded: true,
-                    embeddedKind: _activityKind,
-                    onOpen: (item) {
-                      if (!lease.isCurrent) return;
-                      widget.close();
-                      if (controller.currentInstance?.url != widget.siteUrl) {
-                        controller.selectInstance(
-                          controller.instances.indexWhere(
-                            (instance) => instance.url == widget.siteUrl,
-                          ),
-                        );
-                      }
-                      controller.openUserActivityItem(item);
-                    },
+                    close: widget.close,
+                    collapse: collapse,
                   ),
-              ],
-              children: [
-                if (MediaQuery.disableAnimationsOf(context))
-                  popup
-                else
-                  // Pinned at the bottom, the action row holds its line while
-                  // the sheet's top edge eases to the loaded card's height.
-                  // A zero duration would mutate it inside its own layout.
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.bottomCenter,
-                    child: popup,
+                  footer: (context, _) =>
+                      ValueListenableBuilder<UserActivityKind>(
+                        valueListenable: _activityKind,
+                        builder: (context, kind, _) => _UserCardActivityFooter(
+                          kind: kind,
+                          onChanged: (kind) => _activityKind.value = kind,
+                        ),
+                      ),
+                ),
+          slivers: [
+            // Activity sits below the resting placeholder as it will below
+            // the card, so the sheet tucks the same band under the foot.
+            if (card == null && activityEnabled)
+              SliverToBoxAdapter(
+                child: AccountActivityPagingSkeleton(
+                  semanticsLabel: context.l10n.loadingActivity,
+                ),
+              ),
+            if (card != null && activityEnabled)
+              SliverToBoxAdapter(child: SizedBox(key: _activityStart)),
+            if (card != null && activityEnabled)
+              UserActivityView(
+                siteUrl: widget.siteUrl,
+                username: card.username,
+                embedded: true,
+                embeddedKind: _activityKind,
+                onOpen: (item) {
+                  if (!lease.isCurrent) return;
+                  widget.close();
+                  if (controller.currentInstance?.url != widget.siteUrl) {
+                    controller.selectInstance(
+                      controller.instances.indexWhere(
+                        (instance) => instance.url == widget.siteUrl,
+                      ),
+                    );
+                  }
+                  controller.openUserActivityItem(item);
+                },
+              ),
+            // Little or no activity still leaves a full-height sheet, so the
+            // resting height holds whatever the placeholders become.
+            if (activityEnabled)
+              SliverLayoutBuilder(
+                builder: (context, region) => SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: math.max(
+                      0,
+                      region.viewportMainAxisExtent -
+                          region.precedingScrollExtent,
+                    ),
                   ),
-              ],
-            );
-          },
-        ),
-      );
+                ),
+              ),
+          ],
+          children: [
+            if (activityEnabled)
+              Stack(
+                fit: StackFit.passthrough,
+                clipBehavior: Clip.none,
+                children: [
+                  popup,
+                  Positioned(
+                    key: const ValueKey('user-card-rest'),
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: _restingCardHeight(context),
+                    child: SizedBox(key: widget.restAt),
+                  ),
+                ],
+              )
+            else if (MediaQuery.disableAnimationsOf(context))
+              popup
+            else
+              // Pinned at the bottom, the action row holds its line while
+              // the sheet's top edge eases to the loaded card's height.
+              // A zero duration would mutate it inside its own layout.
+              AnimatedSize(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.bottomCenter,
+                child: popup,
+              ),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 class _ControllerUserCardPopup extends StatefulWidget {
@@ -260,11 +300,10 @@ class _ControllerUserCardPopup extends StatefulWidget {
     required this.siteUrl,
     required this.close,
     this.restAt,
-    this.showActivityHint = false,
   });
 
+  /// Rests the sheet at the card's own end, for a card with nothing below it.
   final GlobalKey? restAt;
-  final bool showActivityHint;
   final ShellController controller;
   final String username;
   final String siteUrl;
@@ -337,21 +376,13 @@ class _ControllerUserCardPopupState extends State<_ControllerUserCardPopup> {
     final siteUrl = widget.siteUrl;
     if (card != null) {
       if (context.isTouch) {
-        // The hint is part of the resting card, so it shows whenever the
-        // sheet is not expanded.
-        return Column(
+        return KeyedSubtree(
           key: widget.restAt,
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _MobileCardContent(
-              card: card,
-              siteUrl: siteUrl,
-              close: widget.close,
-            ),
-            if (widget.showActivityHint)
-              DSheetSwipeHint(label: context.l10n.swipeUpToViewActivity),
-          ],
+          child: _MobileCardContent(
+            card: card,
+            siteUrl: siteUrl,
+            close: widget.close,
+          ),
         );
       }
       return _CardContent(card: card, siteUrl: siteUrl, close: widget.close);
@@ -360,7 +391,10 @@ class _ControllerUserCardPopupState extends State<_ControllerUserCardPopup> {
     if (error != null) {
       return UserMenuMessage(
         text: error,
-        height: 132,
+        // Over an activity placeholder, the message fills the resting sheet.
+        height: widget.restAt == null && context.isTouch
+            ? _restingCardHeight(context)
+            : 132,
         onRetry: () => controller.loadUserCard(
           widget.username,
           force: true,
@@ -369,10 +403,7 @@ class _ControllerUserCardPopupState extends State<_ControllerUserCardPopup> {
       );
     }
     if (context.isTouch) {
-      return _MobileUserCardSkeleton(
-        restAt: widget.restAt,
-        showActivityHint: widget.showActivityHint,
-      );
+      return _MobileUserCardSkeleton(restAt: widget.restAt);
     }
     return const Padding(
       padding: EdgeInsets.all(12),
@@ -384,13 +415,9 @@ class _ControllerUserCardPopupState extends State<_ControllerUserCardPopup> {
 /// The phone card's resting layout with every optional row present, so the
 /// sheet opens at about the card's height and rests on the same action line.
 class _MobileUserCardSkeleton extends StatelessWidget {
-  const _MobileUserCardSkeleton({
-    required this.restAt,
-    required this.showActivityHint,
-  });
+  const _MobileUserCardSkeleton({required this.restAt});
 
   final GlobalKey? restAt;
-  final bool showActivityHint;
 
   @override
   Widget build(BuildContext context) {
@@ -420,71 +447,63 @@ class _MobileUserCardSkeleton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 56, 16, 0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const DSkeleton.circle(diameter: UserCardHeader.avatarSize),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          line(DiscourseTypography.xl, 1.25, width: 160),
-                          const SizedBox(height: 2),
-                          line(DiscourseTypography.control, 1.5, width: 104),
-                        ],
-                      ),
-                    ),
-                  ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 56, 16, 0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const DSkeleton.circle(diameter: UserCardHeader.avatarSize),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      line(DiscourseTypography.xl, 1.25, width: 160),
+                      const SizedBox(height: 2),
+                      line(DiscourseTypography.control, 1.5, width: 104),
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    line(DiscourseTypography.compact, 1.5),
-                    FractionallySizedBox(
-                      alignment: AlignmentDirectional.centerStart,
-                      widthFactor: .7,
-                      child: line(DiscourseTypography.compact, 1.5),
-                    ),
-                    const SizedBox(height: 14),
-                    line(DiscourseTypography.preview, 1.5, width: 180),
-                    const SizedBox(height: 14),
-                    const DSeparator(),
-                    const SizedBox(height: 14),
-                    line(DiscourseTypography.preview, 1.5, width: 220),
-                  ],
-                ),
-              ),
-              DSheetFooterSurface(
-                child: DSheetFooter(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(child: pill()),
-                        const SizedBox(width: 8),
-                        Expanded(child: pill()),
-                        const SizedBox(width: 8),
-                        pill(width: action),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-          if (showActivityHint)
-            DSheetSwipeHint(label: context.l10n.swipeUpToViewActivity),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                line(DiscourseTypography.compact, 1.5),
+                FractionallySizedBox(
+                  alignment: AlignmentDirectional.centerStart,
+                  widthFactor: .7,
+                  child: line(DiscourseTypography.compact, 1.5),
+                ),
+                const SizedBox(height: 14),
+                line(DiscourseTypography.preview, 1.5, width: 180),
+                const SizedBox(height: 14),
+                const DSeparator(),
+                const SizedBox(height: 14),
+                line(DiscourseTypography.preview, 1.5, width: 220),
+              ],
+            ),
+          ),
+          DSheetFooterSurface(
+            child: DSheetFooter(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: pill()),
+                    const SizedBox(width: 8),
+                    Expanded(child: pill()),
+                    const SizedBox(width: 8),
+                    pill(width: action),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

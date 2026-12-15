@@ -911,6 +911,9 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
     );
   }
 
+  /// Where the resting content ends, down from the sheet's top.
+  double get _restLine => _measuredHeight - _low - _safeBottom - 6;
+
   /// The rest detent the sheet was last placed at by its rest content's own
   /// layout, while it follows that layout.
   double? _followedLow;

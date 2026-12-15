@@ -2785,6 +2785,7 @@ class DSheetContent extends StatelessWidget {
     this.contentLoading = false,
     this.restAt,
     this.expandedChrome,
+    this.swipeHint,
     this.showCloseButton = true,
     this.card = false,
     this.semanticLabel,
@@ -2811,6 +2812,9 @@ class DSheetContent extends StatelessWidget {
        assert(!holdContentHeight || keepFootInView),
        assert(slivers == null || scrollWholeSheet == true),
        assert(expandedChrome == null || (restAt != null && slivers != null)),
+       assert(
+         swipeHint == null || (restAt != null && scrollWholeSheet == true),
+       ),
        assert(sidePanelMaxWidth > 0),
        assert(sidePanelWidth == null || sidePanelWidth > 0),
        assert(
@@ -2853,6 +2857,10 @@ class DSheetContent extends StatelessWidget {
   /// The key must identify a laid-out descendant.
   final GlobalKey? restAt;
   final DSheetExpandedChrome? expandedChrome;
+
+  /// What a pill floating over the foot of the resting sheet says is above.
+  /// It fades as the sheet leaves its [restAt] line.
+  final String? swipeHint;
 
   bool get _expandUnderStatusBar =>
       headerImage != null && (expandedChrome != null || extendBehindKeyboard);
@@ -3225,9 +3233,11 @@ class DSheetContent extends StatelessWidget {
                         if (scrollWholeSheet)
                           _DSheetExpandedChromeLayer(
                             chrome: expandedChrome,
+                            swipeHint: swipeHint,
                             artwork: headerArtwork,
                             scroll: (footerInset) => _DSheetRestContentClip(
                               enabled: restAt != null,
+                              throughFoot: swipeHint != null,
                               child: _DSheetWholeScroll(
                                 controller: restAt == null
                                     ? null
@@ -3641,7 +3651,8 @@ Future<T?> showDSheet<T>({
   );
 }
 
-/// A 40-point hint beneath an adaptive sheet's resting content.
+/// The pill floating over the foot of an adaptive sheet's resting content,
+/// drawn for [DSheetContent.swipeHint].
 class DSheetSwipeHint extends StatelessWidget {
   const DSheetSwipeHint({super.key, required this.label});
   final String label;
@@ -3652,18 +3663,43 @@ class DSheetSwipeHint extends StatelessWidget {
         .dependOnInheritedWidgetOfExactType<_DSheetAdaptiveMenuScope>()
         ?.menu;
     if (menu == null) return const SizedBox.shrink();
+    final tokens = DTokens.of(context);
     return AnimatedBuilder(
       animation: menu._travel,
-      builder: (context, _) {
+      builder: (context, child) {
         final rise = math.max(0.0, menu._low - menu._travel.value);
-        return SizedBox(
-          height: 40,
-          child: Opacity(
-            opacity: ((140 - rise) / 80).clamp(0.0, 1.0),
-            child: DSwipeHint(label: label, clock: menu._shineClock),
-          ),
+        return Opacity(
+          opacity: ((140 - rise) / 80).clamp(0.0, 1.0),
+          child: child,
         );
       },
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Color.alphaBlend(
+              tokens.foreground.withValues(alpha: .10),
+              DSheetFooterSurface.groundOf(context).withValues(alpha: 1),
+            ),
+            borderRadius: BorderRadius.circular(DRadius.pill),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x40000000),
+                blurRadius: 12,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: SizedBox(
+              height: MediaQuery.textScalerOf(context).scale(16) + 16,
+              child: IntrinsicWidth(
+                child: DSwipeHint(label: label, clock: menu._shineClock),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -3671,11 +3707,13 @@ class DSheetSwipeHint extends StatelessWidget {
 class _DSheetExpandedChromeLayer extends StatefulWidget {
   const _DSheetExpandedChromeLayer({
     required this.chrome,
+    required this.swipeHint,
     required this.artwork,
     required this.scroll,
   });
 
   final DSheetExpandedChrome? chrome;
+  final String? swipeHint;
   final Widget? artwork;
   final Widget Function(double footerInset) scroll;
 
@@ -3826,6 +3864,23 @@ class _DSheetExpandedChromeLayerState
         fit: StackFit.passthrough,
         children: [
           widget.scroll(chrome == null ? 0 : _footerInset),
+          if (widget.swipeHint case final hint? when menu != null)
+            AnimatedBuilder(
+              animation: menu._travel,
+              // Placed from the top, where the rest line does not move as the
+              // content below it loads and changes the sheet's height.
+              builder: (context, pill) => Positioned(
+                left: 16,
+                right: 16,
+                top: 0,
+                height: math.max(0, menu._restLine - 8),
+                child: pill!,
+              ),
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: DSheetSwipeHint(label: hint),
+              ),
+            ),
           if (chrome != null && menu != null)
             Positioned(
               key: _header,
@@ -3973,8 +4028,16 @@ class _DSheetWholeScroll extends StatelessWidget {
 }
 
 class _DSheetRestContentClip extends StatelessWidget {
-  const _DSheetRestContentClip({required this.enabled, required this.child});
+  const _DSheetRestContentClip({
+    required this.enabled,
+    required this.throughFoot,
+    required this.child,
+  });
   final bool enabled;
+
+  /// Whether content visibly runs on past the rest line to the screen's edge,
+  /// as it does under a floating hint.
+  final bool throughFoot;
   final Widget child;
 
   @override
@@ -3986,9 +4049,11 @@ class _DSheetRestContentClip extends StatelessWidget {
     return AnimatedBuilder(
       animation: Listenable.merge([menu._travel, menu._restScroll]),
       builder: (context, child) {
-        final hidden = menu._hiddenAt(menu._offset);
+        final hidden = throughFoot
+            ? menu._offset
+            : menu._hiddenAt(menu._offset);
         return ClipRect(
-          clipper: _DSheetRestClipper(menu, hidden),
+          clipper: _DSheetRestClipper(menu, hidden, throughFoot),
           child: ShaderMask(
             blendMode: BlendMode.dstIn,
             shaderCallback: (bounds) {
@@ -4018,9 +4083,10 @@ class _DSheetRestContentClip extends StatelessWidget {
 }
 
 class _DSheetRestClipper extends CustomClipper<Rect> {
-  const _DSheetRestClipper(this.menu, this.hidden);
+  const _DSheetRestClipper(this.menu, this.hidden, this.throughFoot);
   final _DSheetAdaptiveMenuState menu;
   final double hidden;
+  final bool throughFoot;
   // Clipped as the sheet is placed when it paints, which can be ahead of the
   // travel while the sheet follows its rest content; a resize reclips.
   @override
@@ -4028,9 +4094,15 @@ class _DSheetRestClipper extends CustomClipper<Rect> {
     0,
     0,
     size.width,
-    math.max(0, size.height - menu._hiddenAt(menu._placedOffset)),
+    math.max(
+      0,
+      size.height -
+          (throughFoot
+              ? menu._placedOffset
+              : menu._hiddenAt(menu._placedOffset)),
+    ),
   );
   @override
   bool shouldReclip(_DSheetRestClipper oldClipper) =>
-      hidden != oldClipper.hidden;
+      hidden != oldClipper.hidden || throughFoot != oldClipper.throughFoot;
 }

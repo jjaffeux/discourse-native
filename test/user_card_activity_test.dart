@@ -272,12 +272,43 @@ void main() {
     },
   );
 
+  for (final (name, bio, activity) in [
+    (
+      'a long card',
+      '<p>${'Builds things with the community. ' * 20}</p>',
+      null,
+    ),
+    ('a bare card without activity', null, const <UserActivityItem>[]),
+  ]) {
+    testWidgets('$name rests at the same height with its hint in view', (
+      tester,
+    ) async {
+      await pumpCard(
+        tester,
+        profile: UserCard(
+          username: 'sam',
+          name: 'Sam Example',
+          bioExcerpt: bio,
+        ),
+        activity: activity,
+      );
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('user-card-surface'))).dy,
+        844 - 34 - 6 - 416,
+      );
+      expect(
+        tester.getBottomLeft(find.byType(DSheetSwipeHint)).dy,
+        closeTo(844 - 34 - 6 - 8, 1),
+      );
+    });
+  }
+
   testWidgets(
     'phone rests on the activity hint without moving on its own, then swipes into real activity',
     (tester) async {
       final (shell, api) = await pumpCard(tester);
       final hint = find.byType(DSheetSwipeHint);
-      expect(tester.getBottomLeft(hint).dy, closeTo(844 - 34 - 6, 1));
+      expect(tester.getBottomLeft(hint).dy, closeTo(844 - 34 - 6 - 8, 1));
       final rest = tester.getTopLeft(find.text('Sam Example')).dy;
       await export(tester, 'phone-rest');
       for (var i = 0; i < 60; i++) {
