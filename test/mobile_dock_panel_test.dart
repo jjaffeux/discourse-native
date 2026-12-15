@@ -2,6 +2,7 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/models/badge_route.dart';
 import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/models/topic.dart';
+import 'package:discourse_native/src/shell/empty_state.dart';
 import 'package:discourse_native/src/shell/mobile_navigation.dart';
 import 'package:discourse_native/src/shell/mobile_shell.dart';
 import 'package:discourse_native/src/shell/topic_list_view.dart';
@@ -13,6 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'mobile_shell_test.dart' as fixture;
 import 'support/dock_panel.dart';
+import 'support/fakes.dart';
+import 'support/shell_test_harness.dart';
 
 /// The phone bar's panel of places inside the shell: what it must leave
 /// alone while it moves, and what the shell leaves to it.
@@ -226,6 +229,62 @@ void main() {
     await tester.pump(DMobileDock.settleDuration);
     expect(hint, findsNothing);
   });
+
+  testWidgets('due under a sheet, the swipe hint waits for the sheet to go '
+      'and is not saved as seen until it shows', (tester) async {
+    final hint = find.text('Swipe up for more');
+    Future<Object?> seen() async => (await SharedPreferences.getInstance()).get(
+      'discourse_native.mobile_dock_hint_seen',
+    );
+
+    await fixture.pumpMobileShellFixture(tester);
+    await tester.tap(find.byKey(const ValueKey('mobile-dock-menu')));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(DSheetContent);
+    expect(sheet, findsOneWidget);
+    await tester.pump(DMobileDock.peekAfter);
+    await tester.pump(DMobileDock.settleDuration);
+    expect(hint, findsNothing);
+    expect(await seen(), isNull);
+
+    Navigator.of(tester.element(sheet)).pop();
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(hint, findsNothing);
+    await tester.pump(DMobileDock.peekAfter);
+    await tester.pump(DMobileDock.settleDuration);
+    expect(hint, findsOneWidget);
+    expect(await seen(), isTrue);
+  });
+
+  testWidgets('with no site the swipe hint is kept for the first one added, '
+      'and shows once its sheet has gone', (tester) async {
+    final hint = find.text('Swipe up for more');
+
+    await pumpShell(
+      tester,
+      const Size(390, 844),
+      store: FakeInstanceStore(const []),
+      api: FakeDiscourseApi(
+        results: {
+          'meta.discourse.org': instance('meta.discourse.org', title: 'Meta'),
+        },
+      ),
+    );
+    expect(find.byType(EmptyState), findsOneWidget);
+    await tester.pump(DMobileDock.peekAfter * 3);
+    expect(hint, findsNothing);
+
+    await tester.tap(find.widgetWithText(DButton, 'Add a site'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'meta.discourse.org');
+    await tester.tap(find.text('Connect'));
+    await tester.pump();
+    await tester.pump(DMobileDock.peekAfter);
+    await tester.pump(DMobileDock.settleDuration);
+    expect(find.byType(DSheetContent), findsNothing);
+    expect(hint, findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('notifications paused recolours the you tile\'s ring without '
       'rebuilding the shell\'s chrome', (tester) async {
