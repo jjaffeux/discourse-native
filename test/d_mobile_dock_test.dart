@@ -3368,6 +3368,33 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('due under another route, the bar waits to peek until its '
+        'own is on top again, and 900 ms more', (tester) async {
+      await tester.pumpWidget(fixture(foot: 34, peek: DMobileDockPeek()));
+      final rest = tester.getRect(_surface);
+      final navigator = Navigator.of(tester.element(find.byType(DMobileDock)));
+      unawaited(
+        showDialog<void>(
+          context: navigator.context,
+          builder: (context) => const SizedBox(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      expect(hint, findsNothing);
+      expect(tester.getRect(_surface), rest);
+
+      // The wait starts over as the dialog starts to go.
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 899));
+      expect(hint, findsNothing);
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump();
+      expect(hint, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('covered during the peek, the bar is back in its place at once '
         'and does not peek again', (tester) async {
       final peek = DMobileDockPeek();

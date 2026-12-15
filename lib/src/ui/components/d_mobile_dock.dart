@@ -128,9 +128,11 @@ class DMobileDockGrowthScope extends InheritedWidget {
 /// A phone bar's one peek on opening, taken by the first [DMobileDock] given
 /// it that has a panel to grow into: [DMobileDock.peekAfter] later, if the
 /// bar can still grow and nothing has grown it, it lifts to show there is
-/// more under it. No dock given it after that peeks, so whoever keeps one
-/// for a session has a bar built again, as the sidebar gives it back, stay
-/// put.
+/// more under it. Due while another route covers the bar's, a sheet or a
+/// dialog, it waits for the bar's to be on top again and as long once more,
+/// rather than lift where it is not seen. No dock given it after that peeks,
+/// so whoever keeps one for a session has a bar built again, as the sidebar
+/// gives it back, stay put.
 ///
 /// The bar holding it also says what has just happened ([say], [sayToast]):
 /// lifted as for its peek, the words where its hint goes, for [sayFor],
@@ -611,6 +613,12 @@ class _DMobileDockState extends State<DMobileDock>
   );
   final _hintKey = GlobalKey(debugLabel: 'mobile-dock-peek-hint');
 
+  // The peek due while another route covered the bar's, kept until the
+  // bar's is on top again, and what says that route's status has changed
+  // where a [DRouteScope] keeps the bar from being rebuilt for it.
+  DMobileDockPeek? _peekHeld;
+  Listenable? _routeStatus;
+
   // What the bar says in place of its hint while it is lifted to say it.
   DMobileDockSaying? _saying;
 
@@ -768,6 +776,7 @@ class _DMobileDockState extends State<DMobileDock>
     _sectionTileKeys.removeWhere((key, _) => !keysInSections.contains(key));
     if (!identical(oldWidget.peek, widget.peek)) {
       _leave(oldWidget.peek);
+      _peekHeld = null;
       widget.peek?._dock = this;
     }
     _takePeek();
@@ -802,6 +811,12 @@ class _DMobileDockState extends State<DMobileDock>
       _dropPeek();
       if (_out) _putAway();
     }
+    final status = DRouteScope.statusOf(context);
+    if (!identical(status, _routeStatus)) {
+      _routeStatus?.removeListener(_resumePeek);
+      _routeStatus = status?..addListener(_resumePeek);
+    }
+    _resumePeek();
   }
 
   @override
@@ -813,6 +828,7 @@ class _DMobileDockState extends State<DMobileDock>
       widget.onPanelChanged?.call(false);
     }
     _leave(widget.peek);
+    _routeStatus?.removeListener(_resumePeek);
     _swipeRest?.cancel();
     _peekNext?.cancel();
     _peekLift.dispose();
@@ -864,10 +880,16 @@ class _DMobileDockState extends State<DMobileDock>
     }
   }
 
+  /// Lifts the bar to peek, answering whether it did. Under another route
+  /// the peek is held instead, so it is neither spent nor recorded as shown
+  /// where nobody saw it.
   bool _showPeek(DMobileDockPeek peek) {
-    if (!mounted ||
-        !identical(peek._dock, this) ||
-        !_grows ||
+    if (!mounted || !identical(peek._dock, this)) return false;
+    if (DRouteScope.routeOf(context)?.isCurrent == false) {
+      _peekHeld = peek;
+      return false;
+    }
+    if (!_grows ||
         DScrollChrome.footerAwayOf(context) ||
         _out ||
         _peek != _Peek.none) {
@@ -876,6 +898,23 @@ class _DMobileDockState extends State<DMobileDock>
     _raise(DMobileDock.peekFor);
     if (!MediaQuery.disableAnimationsOf(context)) _peekClock.forward(from: 0);
     return true;
+  }
+
+  /// A held peek is due [DMobileDock.peekAfter] after the bar's route is on
+  /// top again, by when what covered it has gone. A bar lifted or waiting by
+  /// then keeps what it has, and the peek is left to another session.
+  void _resumePeek() {
+    final peek = _peekHeld;
+    if (peek == null || DRouteScope.routeOf(context)?.isCurrent == false) {
+      return;
+    }
+    _peekHeld = null;
+    if (!identical(peek._dock, this) ||
+        _peekNext != null ||
+        _peek != _Peek.none) {
+      return;
+    }
+    _peekNext = Timer(DMobileDock.peekAfter, () => _peekUp(peek));
   }
 
   /// Lifts the bar off its panel, or keeps it up, for [hold], then lowers it.
