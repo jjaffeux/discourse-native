@@ -62,9 +62,8 @@ final sheetExamples = ComponentExamples(
       'Set initiallyExpanded: true to open at the content height, capped by '
       'the available viewport, without a lower detent for that opening. '
       'A card can set restAt to the GlobalKey on its content: the lower detent '
-      'ends six points above the bottom safe area. DSheetSwipeHint below that '
-      'content peeks by 40 points after 700ms, holds for 3700ms, and returns '
-      'on the 460ms spring. Interaction cancels the automatic motion. '
+      'ends six points above the bottom safe area. swipeHint floats a pill over '
+      'that foot, which fades as the sheet rises. '
       'Card expansion hands excess movement to the content in the same gesture. '
       'Other snap-point compositions use Drawer.',
   examples: [
@@ -73,7 +72,7 @@ final sheetExamples = ComponentExamples(
       description:
           'The sheet initially ends at the card. Swipe or scroll upward to reveal more.',
       code:
-          'DSheetContent(variant: DSheetVariant.adaptiveMenu, restAt: cardKey, scrollWholeSheet: true, children: [cardAndHint], slivers: [activity])',
+          'DSheetContent(variant: DSheetVariant.adaptiveMenu, restAt: cardKey, scrollWholeSheet: true, swipeHint: label, children: [card], slivers: [activity])',
       builder: (_) => const _RestingCardSheet(),
     ),
     StyleguideExample(
@@ -1099,6 +1098,7 @@ class _RestingCardSheetState extends State<_RestingCardSheet> {
       side: DSheetSide.bottom,
       variant: DSheetVariant.adaptiveMenu,
       restAt: _card,
+      swipeHint: 'Swipe up to view activity',
       card: true,
       showCloseButton: false,
       scrollWholeSheet: true,
@@ -1120,25 +1120,19 @@ class _RestingCardSheetState extends State<_RestingCardSheet> {
         ),
       ],
       children: [
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              key: _card,
-              padding: const EdgeInsets.fromLTRB(16, 32, 16, 8),
-              child: const DEmpty(
+        Padding(
+          key: _card,
+          padding: const EdgeInsets.fromLTRB(16, 32, 16, 56),
+          child: const DEmpty(
+            children: [
+              DEmptyHeader(
                 children: [
-                  DEmptyHeader(
-                    children: [
-                      DEmptyTitle('Sam Example'),
-                      DEmptyDescription('@sam · Community guide'),
-                    ],
-                  ),
+                  DEmptyTitle('Sam Example'),
+                  DEmptyDescription('@sam · Community guide'),
                 ],
               ),
-            ),
-            const DSheetSwipeHint(label: 'Swipe up to view activity'),
-          ],
+            ],
+          ),
         ),
       ],
     ),
