@@ -73,18 +73,33 @@ class _VoiceUserCardCallButtonState extends State<VoiceUserCardCallButton> {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: DButton(
-      key: ValueKey<String>('user-card-call-${widget.user.username}'),
-      label: Text(context.l10n.call),
-      onPressed: _call,
-      icon: const DIcon(VoiceIcons.phone),
-      variant: DButtonVariant.primary,
-      size: context.isTouch ? DButtonSize.toolbar : DButtonSize.regular,
-      shape: context.isTouch ? DButtonShape.pill : DButtonShape.rounded,
-      borderColor: context.isTouch ? Colors.transparent : null,
-      loading: _calling,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final key = ValueKey<String>('user-card-call-${widget.user.username}');
+    if (DSheetExpandedChrome.inHeader(context)) {
+      return DButton.iconOnly(
+        key: key,
+        icon: const DIcon(VoiceIcons.phone),
+        tooltip: context.l10n.call,
+        onPressed: _call,
+        size: DButtonSize.action,
+        shape: DButtonShape.pill,
+        variant: DButtonVariant.secondary,
+        loading: _calling,
+      );
+    }
+    return SizedBox(
+      width: double.infinity,
+      child: DButton(
+        key: key,
+        label: Text(context.l10n.call),
+        onPressed: _call,
+        icon: const DIcon(VoiceIcons.phone),
+        variant: DButtonVariant.primary,
+        size: context.isTouch ? DButtonSize.toolbar : DButtonSize.regular,
+        shape: context.isTouch ? DButtonShape.pill : DButtonShape.rounded,
+        borderColor: context.isTouch ? Colors.transparent : null,
+        loading: _calling,
+      ),
+    );
+  }
 }

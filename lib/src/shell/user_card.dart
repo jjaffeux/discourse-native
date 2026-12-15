@@ -23,6 +23,7 @@ import 'relative_time.dart';
 import 'server_image.dart';
 import 'shell_controller.dart';
 import 'shell_scope.dart';
+import 'skeleton_fill.dart';
 import 'user_activity.dart';
 import 'user_card_details.dart';
 import 'user_card_header.dart';
@@ -146,6 +147,15 @@ class _MobileUserCardSheetState extends State<_MobileUserCardSheet> {
             final lease = controller.lifecycle.capture(widget.siteUrl);
             final activityEnabled =
                 controller.instanceFor(widget.siteUrl)?.isConnected == true;
+            final popup = _ControllerUserCardPopup(
+              key: ValueKey(owner),
+              restAt: widget.restAt,
+              showActivityHint: activityEnabled,
+              controller: owner.controller,
+              username: widget.username,
+              siteUrl: widget.siteUrl,
+              close: widget.close,
+            );
             return DSheetContent(
               key: const ValueKey<String>('user-card-surface'),
               card: true,
@@ -153,6 +163,7 @@ class _MobileUserCardSheetState extends State<_MobileUserCardSheet> {
               inset: true,
               variant: DSheetVariant.adaptiveMenu,
               restAt: widget.restAt,
+              contentLoading: card == null,
               scrollWholeSheet: true,
               showCloseButton: false,
               semanticLabel: context.l10n.profileFor(widget.username),
@@ -213,15 +224,18 @@ class _MobileUserCardSheetState extends State<_MobileUserCardSheet> {
                   ),
               ],
               children: [
-                _ControllerUserCardPopup(
-                  key: ValueKey(owner),
-                  restAt: widget.restAt,
-                  showActivityHint: activityEnabled,
-                  controller: owner.controller,
-                  username: widget.username,
-                  siteUrl: widget.siteUrl,
-                  close: widget.close,
-                ),
+                if (MediaQuery.disableAnimationsOf(context))
+                  popup
+                else
+                  // Pinned at the bottom, the action row holds its line while
+                  // the sheet's top edge eases to the loaded card's height.
+                  // A zero duration would mutate it inside its own layout.
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.bottomCenter,
+                    child: popup,
+                  ),
               ],
             );
           },
@@ -345,9 +359,129 @@ class _ControllerUserCardPopupState extends State<_ControllerUserCardPopup> {
         ),
       );
     }
+    if (context.isTouch) {
+      return _MobileUserCardSkeleton(
+        restAt: widget.restAt,
+        showActivityHint: widget.showActivityHint,
+      );
+    }
     return const Padding(
       padding: EdgeInsets.all(12),
       child: UserCardSkeleton(),
+    );
+  }
+}
+
+/// The phone card's resting layout with every optional row present, so the
+/// sheet opens at about the card's height and rests on the same action line.
+class _MobileUserCardSkeleton extends StatelessWidget {
+  const _MobileUserCardSkeleton({
+    required this.restAt,
+    required this.showActivityHint,
+  });
+
+  final GlobalKey? restAt;
+  final bool showActivityHint;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    Widget line(double fontSize, double height, {double? width}) {
+      final box = scaler.scale(fontSize) * height;
+      return SizedBox(
+        height: box,
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: DSkeleton(width: width, height: box * .6),
+        ),
+      );
+    }
+
+    final action = DControlStyle.height(DControlSize.toolbar, context: context);
+    Widget pill({double? width}) => DSkeleton(
+      width: width,
+      height: action,
+      borderRadius: BorderRadius.circular(action / 2),
+    );
+    return DSkeletonRegion(
+      semanticsLabel: context.l10n.loadingProfile,
+      color: skeletonFill(context, on: SkeletonSurface.floating),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            key: restAt,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 56, 16, 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const DSkeleton.circle(
+                        diameter: UserCardHeader.avatarSize,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            line(DiscourseTypography.xl, 1.25, width: 160),
+                            const SizedBox(height: 2),
+                            line(DiscourseTypography.control, 1.5, width: 104),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      line(DiscourseTypography.compact, 1.5),
+                      FractionallySizedBox(
+                        alignment: AlignmentDirectional.centerStart,
+                        widthFactor: .7,
+                        child: line(DiscourseTypography.compact, 1.5),
+                      ),
+                      const SizedBox(height: 14),
+                      line(DiscourseTypography.preview, 1.5, width: 180),
+                      const SizedBox(height: 14),
+                      const DSeparator(),
+                      const SizedBox(height: 14),
+                      line(DiscourseTypography.preview, 1.5, width: 220),
+                    ],
+                  ),
+                ),
+                DSheetFooterSurface(
+                  child: DSheetFooter(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: pill()),
+                          const SizedBox(width: 8),
+                          Expanded(child: pill()),
+                          const SizedBox(width: 8),
+                          pill(width: action),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (showActivityHint)
+            DSheetSwipeHint(label: context.l10n.swipeUpToViewActivity),
+        ],
+      ),
     );
   }
 }

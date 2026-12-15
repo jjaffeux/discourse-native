@@ -188,6 +188,135 @@ void main() {
     await tester.pumpAndSettle();
   });
   testWidgets(
+    'phone card loads on its rest line, eases its height and its expanded header keeps every action',
+    (tester) async {
+      tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
+      addTearDown(tester.view.reset);
+      const reader = DiscourseUser(
+        id: 7,
+        username: 'reader',
+        canSendPrivateMessages: true,
+      );
+      final api = await _pumpTarget(
+        tester,
+        platform: TargetPlatform.iOS,
+        size: const Size(390, 844),
+        dark: true,
+        currentUser: reader,
+        safeBottom: _foot,
+        cardPlugins: PluginInstaller.install(
+          PluginManifest([
+            ...bundledWidgetTestManifest.modules,
+            const VoiceModule(),
+          ]),
+        ),
+      );
+      await _open(tester);
+      await tester.pump(const Duration(milliseconds: 600));
+      final loadingTop = tester.getTopLeft(_surface).dy;
+      await tester.pump(const Duration(milliseconds: 1400));
+      expect(
+        tester.getTopLeft(_surface).dy,
+        loadingTop,
+        reason: 'The sheet does not peek at activity while it is loading',
+      );
+      final loadingRest = tester
+          .getBottomLeft(
+            find
+                .descendant(
+                  of: find.byType(DSheetFooterSurface),
+                  matching: find.byType(DSkeleton),
+                )
+                .first,
+          )
+          .dy;
+      api.requests.single.complete(
+        UserCard(
+          username: 'sam',
+          id: 8,
+          name: 'Silas Vance',
+          title: 'Pool Champion',
+          canSendPrivateMessage: true,
+          location: 'USA',
+          createdAt: DateTime(2025, 8),
+          timeRead: 9 * Duration.secondsPerDay,
+          plugins: PluginData.none
+              .withValue(chatUserCardKey, const ChatUserCardData(canChat: true))
+              .withValue(
+                voiceUserCardKey,
+                const VoiceUserCardData(canCall: true),
+              ),
+        ),
+      );
+      final message = find.widgetWithText(DButton, 'Message');
+      final placements = <double>[];
+      final tops = [loadingTop];
+      for (var frame = 0; frame < 6; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (message.evaluate().isNotEmpty) {
+          placements.add(tester.getBottomLeft(message).dy);
+          tops.add(tester.getTopLeft(_surface).dy);
+        }
+      }
+      await tester.pumpAndSettle();
+      final rest = tester.getBottomLeft(message).dy;
+      expect(placements, isNotEmpty);
+      expect(
+        [loadingRest, ...placements],
+        everyElement(closeTo(rest, .5)),
+        reason: 'The placeholder and the card rest on one action line',
+      );
+      for (var frame = 1; frame < tops.length; frame++) {
+        expect(
+          (tops[frame] - tops[frame - 1]).abs(),
+          lessThan(8),
+          reason: 'The top edge eases to the card height: $tops',
+        );
+      }
+
+      final sheetFill = tester
+          .widget<DSheetGround>(
+            find.descendant(of: _surface, matching: find.byType(DSheetGround)),
+          )
+          .color;
+      final actionRow = find.ancestor(
+        of: message,
+        matching: find.byType(DSheetFooterSurface),
+      );
+      expect(
+        tester
+            .widget<ColoredBox>(
+              find.descendant(of: actionRow, matching: find.byType(ColoredBox)),
+            )
+            .color,
+        sheetFill,
+      );
+      final chat = tester.widget<DButton>(find.widgetWithText(DButton, 'Chat'));
+      expect(chat.backgroundColor, isNot(sheetFill));
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Silas Vance')),
+      );
+      await gesture.moveBy(const Offset(0, -30));
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, -1000));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      final header = find.byKey(const ValueKey('user-card-compact-header'));
+      for (final action in ['chat', 'call']) {
+        expect(
+          find.descendant(
+            of: header,
+            matching: find.byKey(ValueKey('user-card-$action-sam')),
+          ),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'mobile card actions, banner, facts and badges match in both materials',
     (tester) async {
       final cardPlugins = PluginInstaller.install(

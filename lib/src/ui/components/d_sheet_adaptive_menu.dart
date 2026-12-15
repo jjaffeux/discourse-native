@@ -305,10 +305,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   }
 
   void _schedulePeek() {
-    if (widget.restAt == null ||
-        _peekTaken ||
-        widget.contentLoading ||
-        _low <= 0) {
+    if (widget.restAt == null || _peekTaken || _contentLoading || _low <= 0) {
       return;
     }
     _peekTaken = true;
@@ -369,6 +366,23 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   bool _expansionGesture = false;
   bool _scheduled = false;
   bool _contentLayoutPending = false;
+  // A sheet opened with showDSheet fixes contentLoading when it opens, so the
+  // DSheetContent inside reports its own loading here.
+  bool _contentReportsLoading = false;
+  bool get _contentLoading => widget.contentLoading || _contentReportsLoading;
+
+  void _reportContentLoading(bool loading) {
+    if (loading == _contentReportsLoading) return;
+    _contentReportsLoading = loading;
+    if (loading) return;
+    _contentLayoutPending = true;
+    // The loaded content may rest on the placeholder's line, which measures
+    // no change; it still owes the peek the placeholder was refused.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _schedulePeek();
+    });
+  }
+
   bool _raiseForKeyboard = false;
   bool _expanded = true;
   bool _fullyExpanded = false;
@@ -799,19 +813,13 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
         : 0.0;
     final rest = widget.restAt?.currentContext;
     final restBox = rest?.findRenderObject();
-    if (restBox is RenderBox &&
-        restBox.hasSize &&
-        _keyboard == 0 &&
-        !_fullyExpanded) {
-      final bottom = restBox
-          .localToGlobal(Offset(0, restBox.size.height), ancestor: box)
-          .dy;
-      final scrolled = Scrollable.maybeOf(rest!)?.position.pixels ?? 0;
-      low = math.max(
-        0.0,
-        (tall - bottom - scrolled - _safeBottom - 6).floorToDouble(),
-      );
-    }
+    final restLow = _restLowIn(
+      box,
+      scrolled: rest == null
+          ? 0
+          : Scrollable.maybeOf(rest)?.position.pixels ?? 0,
+    );
+    if (restLow != null) low = restLow;
     final wasLow = _low;
     _low = low;
     if (_keyboard == 0 && _keyboardInset == 0) _footDetent = low;
@@ -875,6 +883,51 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
       _scheduleMeasure();
     }
   }
+
+  /// The lower detent that leaves [box]'s rest content just clear of the
+  /// foot, or null when the sheet has no laid-out rest content to stop at.
+  double? _restLowIn(RenderBox box, {required double scrolled}) {
+    final restBox = widget.restAt?.currentContext?.findRenderObject();
+    if (restBox is! RenderBox ||
+        !restBox.hasSize ||
+        _keyboard != 0 ||
+        _fullyExpanded) {
+      return null;
+    }
+    final bottom = restBox
+        .localToGlobal(Offset(0, restBox.size.height), ancestor: box)
+        .dy;
+    return math.max(
+      0.0,
+      (box.size.height - bottom - scrolled - _safeBottom - 6).floorToDouble(),
+    );
+  }
+
+  /// The rest detent the sheet was last placed at by its rest content's own
+  /// layout, while it follows that layout.
+  double? _followedLow;
+  double get _placedOffset => _followedLow ?? _offset;
+
+  /// How much of the sheet's foot lies below the screen at [offset]: the cut
+  /// holds on the rest line above the home indicator, and the last stretch
+  /// of the rise opens it onto the screen's foot.
+  double _hiddenAt(double offset) => offset + math.min(offset, _safeBottom + 6);
+
+  /// Untouched, the sheet stops at its rest content wherever the content's
+  /// layout puts it; any other placement is the travel's.
+  bool get _followsRestLayout =>
+      widget.restAt != null &&
+      _measured &&
+      !_interacted &&
+      !_peeking &&
+      !_dragging &&
+      !_travel.isAnimating &&
+      _exit.geometry == null &&
+      _retainedExitHeightOffset == null &&
+      _keyboardRise == null &&
+      _keyboard == 0 &&
+      !_fullyExpanded &&
+      (!_restScroll.hasClients || _restScroll.position.pixels == 0);
 
   void _focusInitialInput() {
     if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
@@ -1269,6 +1322,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
                 : _keyboardSettled
                 ? _heldHeight(_laidCap)
                 : math.min(_fullHeight, _laidCap);
+            if (heightOffset != 0 || !_followsRestLayout) _followedLow = null;
             final offset = _offset;
             final position = offset - heightOffset;
             final fixedHeight =
@@ -1290,8 +1344,21 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  child: Transform.translate(
-                    offset: Offset(0, position + openingOffset),
+                  child: _DSheetRestPlacement(
+                    offset: position + openingOffset,
+                    follow: heightOffset == 0 && _followsRestLayout
+                        ? (surface) {
+                            final low = _followedLow = _restLowIn(
+                              surface,
+                              scrolled: 0,
+                            );
+                            if (low == null) return null;
+                            return low +
+                                (slideFromBottom
+                                    ? (surface.size.height - low) * remaining
+                                    : 40 * remaining);
+                          }
+                        : null,
                     child: Offstage(
                       offstage: !_measured,
                       child:
@@ -1384,4 +1451,72 @@ class _DSheetRestScrollPosition extends ScrollPositionWithSingleContext {
   @override
   void pointerScroll(double delta) =>
       super.pointerScroll(menu._wheelDelta(delta));
+}
+
+/// Translates the sheet by [offset], or, while [follow] is given, by what it
+/// answers for the sheet as laid out in this frame: content that changes height
+/// moves the rest detent in the same frame instead of one frame late.
+class _DSheetRestPlacement extends SingleChildRenderObjectWidget {
+  const _DSheetRestPlacement({
+    required this.offset,
+    required this.follow,
+    super.child,
+  });
+
+  final double offset;
+  final double? Function(RenderBox surface)? follow;
+
+  @override
+  _RenderDSheetRestPlacement createRenderObject(BuildContext context) =>
+      _RenderDSheetRestPlacement(offset, follow);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderDSheetRestPlacement renderObject,
+  ) => renderObject
+    ..offset = offset
+    ..follow = follow;
+}
+
+class _RenderDSheetRestPlacement extends RenderProxyBox {
+  _RenderDSheetRestPlacement(this._offset, this._follow);
+
+  double _offset;
+  set offset(double value) {
+    if (value == _offset) return;
+    _offset = value;
+    if (_follow == null) markNeedsPaint();
+  }
+
+  double? Function(RenderBox surface)? _follow;
+  set follow(double? Function(RenderBox surface)? value) {
+    if (value == null && _follow == null) return;
+    _follow = value;
+    markNeedsPaint();
+  }
+
+  // Read outside layout, where a descendant's size may not be read; every
+  // relayout repaints, so paint sees the frame's own layout.
+  double get _shift {
+    final child = this.child;
+    return (child == null ? null : _follow?.call(child)) ?? _offset;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      super.paint(context, offset.translate(0, _shift));
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintOffset(
+        offset: Offset(0, _shift),
+        position: position,
+        hitTest: (result, position) =>
+            super.hitTestChildren(result, position: position),
+      );
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.translateByDouble(0, _shift, 0, 1);
 }
