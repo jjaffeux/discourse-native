@@ -27,6 +27,14 @@ class UserCardHeader extends StatelessWidget {
   final bool mobileSheet;
   static const double avatarSize = 64;
 
+  static const double _mobileTop = 56;
+  static const double _mobileStatusRise = 31;
+
+  /// Where the [mobileSheet] header starts to draw: at the bubble of a
+  /// [status], which sits above the avatar.
+  static double mobileContentTop({required bool status}) =>
+      status ? _mobileTop - _mobileStatusRise : _mobileTop;
+
   Widget _decoratedName(BuildContext context, Widget name) {
     final registry =
         PluginScope.maybeOf(context)?.registry ??
@@ -254,7 +262,7 @@ class UserCardHeader extends StatelessWidget {
           ]
         : null;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 56, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, _mobileTop, 16, 0),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -381,7 +389,7 @@ class UserCardHeader extends StatelessWidget {
             ],
           ),
           Positioned(
-            top: -31,
+            top: -_mobileStatusRise,
             left: 48,
             right: 0,
             child:

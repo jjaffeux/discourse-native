@@ -220,13 +220,6 @@ void main() {
         loadingTop,
         reason: 'The sheet does not peek at activity while it is loading',
       );
-      final hint = find.byType(DSheetSwipeHint);
-      final loadingHint = tester.getRect(hint);
-      expect(
-        tester.getBottomLeft(hint).dy,
-        lessThanOrEqualTo(844 - 34),
-        reason: 'The activity hint shows above the foot while loading',
-      );
       api.requests.single.complete(
         UserCard(
           username: 'sam',
@@ -251,11 +244,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         if (message.evaluate().isEmpty) continue;
         frames.add(
-          '${tester.getTopLeft(_surface).dy} ${tester.getRect(hint)} '
+          '${tester.getTopLeft(_surface).dy} '
           '${tester.getBottomLeft(message).dy}',
         );
         expect(tester.getTopLeft(_surface).dy, loadingTop);
-        expect(tester.getRect(hint), loadingHint);
       }
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(_surface).dy, loadingTop);
@@ -1040,13 +1032,13 @@ void _expectPhoneCardAtViewportFoot(
   final bounds = tester.getRect(_surface);
   expect(bounds.left, viewport.left);
   expect(bounds.right, viewport.right);
-  final hint = find.byType(DSheetSwipeHint);
-  if (hint.evaluate().isEmpty) {
+  final rest = find.byKey(const ValueKey('user-card-rest'));
+  if (rest.evaluate().isEmpty) {
     expect(bounds.bottom, viewport.bottom);
   } else {
     expect(bounds.bottom, greaterThanOrEqualTo(viewport.bottom));
     expect(
-      tester.getTopLeft(hint).dy,
+      tester.getBottomLeft(rest).dy,
       lessThanOrEqualTo(viewport.bottom - safeBottom + .01),
       reason: 'the resting card ends clear of the home indicator',
     );

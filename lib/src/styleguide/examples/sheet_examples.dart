@@ -62,8 +62,8 @@ final sheetExamples = ComponentExamples(
       'Set initiallyExpanded: true to open at the content height, capped by '
       'the available viewport, without a lower detent for that opening. '
       'A card can set restAt to the GlobalKey on its content: the lower detent '
-      'ends six points above the bottom safe area. swipeHint floats a pill over '
-      'that foot, which fades as the sheet rises. '
+      'ends six points above the bottom safe area. Following content '
+      'shows below it to the screen edge. '
       'Card expansion hands excess movement to the content in the same gesture. '
       'Other snap-point compositions use Drawer.',
   examples: [
@@ -72,7 +72,7 @@ final sheetExamples = ComponentExamples(
       description:
           'The sheet initially ends at the card. Swipe or scroll upward to reveal more.',
       code:
-          'DSheetContent(variant: DSheetVariant.adaptiveMenu, restAt: cardKey, scrollWholeSheet: true, swipeHint: label, children: [card], slivers: [activity])',
+          'DSheetContent(variant: DSheetVariant.adaptiveMenu, restAt: cardKey, scrollWholeSheet: true, children: [card], slivers: [activity])',
       builder: (_) => const _RestingCardSheet(),
     ),
     StyleguideExample(
@@ -1098,7 +1098,6 @@ class _RestingCardSheetState extends State<_RestingCardSheet> {
       side: DSheetSide.bottom,
       variant: DSheetVariant.adaptiveMenu,
       restAt: _card,
-      swipeHint: 'Swipe up to view activity',
       card: true,
       showCloseButton: false,
       scrollWholeSheet: true,

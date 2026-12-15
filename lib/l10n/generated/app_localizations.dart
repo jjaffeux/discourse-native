@@ -94,12 +94,6 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
-  /// Hint below a person’s card.
-  ///
-  /// In en, this message translates to:
-  /// **'Swipe up to view activity'**
-  String get swipeUpToViewActivity;
-
   /// Open this person’s activity page.
   ///
   /// In en, this message translates to:

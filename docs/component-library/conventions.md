@@ -98,11 +98,12 @@ content overflows. See the Scroll Area styleguide for the supported keys.
 For a phone identity card with content below it, use an adaptive menu sheet with
 `restAt` pointing to the card's `GlobalKey` and `scrollWholeSheet: true`.
 Pass the same key to `showDSheet` when using the imperative helper.
-Set `swipeHint` to float a pill over the foot of the resting sheet. The kit owns
-its placement, fading, safe-area cut and scroll handoff, and the sheet never
-moves on its own. To keep one resting height while content loads, put the key on
+The content below the card shows to the screen's foot, and the sheet never moves
+on its own. The kit owns the scroll handoff. To keep one resting height while content loads, put the key on
 a box of that height laid over the card instead of on the card itself.
+Set `contentTop` to where the card starts to draw when it sits high enough to
+meet the status bar: the raised sheet opens room above it there, and the resting
+sheet stays as it was.
 Keep `headerImage` on `DSheetContent`: the kit scrolls it with the resting card.
 Pass long content below the card as `slivers`, so its rows are built on demand
 and released once they scroll away.
-`DSwipeHint` shares the shimmer with the mobile dock and honors reduced motion.

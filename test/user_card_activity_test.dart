@@ -9,12 +9,14 @@ import 'package:discourse_native/src/models/forum_workspace.dart';
 import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/models/user_activity.dart';
 import 'package:discourse_native/src/models/user_card.dart';
+import 'package:discourse_native/src/models/user_status.dart';
 import 'package:discourse_native/src/shell/main_content.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
 import 'package:discourse_native/src/shell/user_activity.dart';
 import 'package:discourse_native/src/shell/user_card.dart';
 import 'package:discourse_native/src/shell/user_card_target.dart';
+import 'package:discourse_native/src/shell/user_status.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -184,7 +186,6 @@ void main() {
     final (_, api) = await pumpCard(tester, connected: false);
     final name = find.text('Sam Example');
     expect(name.hitTestable(), findsOneWidget);
-    expect(find.text('Swipe up to view activity'), findsNothing);
     final restingTop = tester.getTopLeft(name).dy;
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 460));
@@ -280,9 +281,7 @@ void main() {
     ),
     ('a bare card without activity', null, const <UserActivityItem>[]),
   ]) {
-    testWidgets('$name rests at the same height with its hint in view', (
-      tester,
-    ) async {
+    testWidgets('$name rests at the same height', (tester) async {
       await pumpCard(
         tester,
         profile: UserCard(
@@ -296,19 +295,13 @@ void main() {
         tester.getTopLeft(find.byKey(const ValueKey('user-card-surface'))).dy,
         844 - 34 - 6 - 416,
       );
-      expect(
-        tester.getBottomLeft(find.byType(DSheetSwipeHint)).dy,
-        closeTo(844 - 34 - 6 - 8, 1),
-      );
     });
   }
 
   testWidgets(
-    'phone rests on the activity hint without moving on its own, then swipes into real activity',
+    'phone card rests without moving on its own, then swipes into real activity',
     (tester) async {
       final (shell, api) = await pumpCard(tester);
-      final hint = find.byType(DSheetSwipeHint);
-      expect(tester.getBottomLeft(hint).dy, closeTo(844 - 34 - 6 - 8, 1));
       final rest = tester.getTopLeft(find.text('Sam Example')).dy;
       await export(tester, 'phone-rest');
       for (var i = 0; i < 60; i++) {
@@ -395,6 +388,70 @@ void main() {
       expect(api.userActivityRequests, hasLength(1));
       expect(api.feedPaths, existingFeeds);
       await export(tester, 'phone-card-cached-metadata');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'a status clears the status bar on the raised card without moving the resting one',
+    (tester) async {
+      await pumpCard(tester);
+      final name = find.text('Sam Example');
+      final plain = tester.getTopLeft(name).dy;
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpCard(
+        tester,
+        longHistory: true,
+        profile: const UserCard(
+          username: 'sam',
+          name: 'Sam Example',
+          status: UserStatus(description: 'On holiday', emoji: 'calendar'),
+        ),
+      );
+      final bubble = find.descendant(
+        of: find.byType(UserStatusMessage),
+        matching: find.text('On holiday'),
+      );
+      final surface = find.byKey(const ValueKey('user-card-surface'));
+      final resting = tester.getTopLeft(surface).dy;
+      expect(tester.getTopLeft(name).dy, plain);
+
+      await tester.drag(
+        find.byKey(const ValueKey('sheet-drag-handle')),
+        const Offset(0, -700),
+      );
+      await tester.pumpAndSettle();
+      final position = tester
+          .state<ScrollableState>(
+            find
+                .descendant(of: surface, matching: find.byType(Scrollable))
+                .first,
+          )
+          .position;
+      expect(
+        tester.getTopLeft(find.text('History 0')).dy,
+        greaterThan(
+          tester
+              .getBottomLeft(
+                find.byKey(const ValueKey('user-card-compact-header')),
+              )
+              .dy,
+        ),
+        reason: 'the first activity still arrives below the reduced header',
+      );
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(surface).dy, 0);
+      expect(tester.getTopLeft(bubble).dy, greaterThanOrEqualTo(47));
+      await export(tester, 'phone-expanded-status');
+
+      await tester.drag(
+        find.byKey(const ValueKey('sheet-drag-handle')),
+        const Offset(0, 90),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(surface).dy, resting);
+      expect(tester.getTopLeft(name).dy, plain);
       expect(tester.takeException(), isNull);
     },
   );
@@ -669,26 +726,12 @@ void main() {
     });
   });
 
-  testWidgets('reduced motion retains the hint without an animated shimmer', (
+  testWidgets('reduced motion leaves the resting card without a ticker', (
     tester,
   ) async {
     await pumpCard(tester, reduced: true);
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump();
-    final shaders = find.descendant(
-      of: find.byType(DSheetSwipeHint),
-      matching: find.byType(ShaderMask),
-    );
-    final rect = tester.getRect(find.byType(DSheetSwipeHint));
-    final painter = tester.widget<ShaderMask>(shaders);
-    expect(painter.shaderCallback, isNotNull);
-    await tester.pump(const Duration(milliseconds: 1000));
-    expect(tester.getRect(find.byType(DSheetSwipeHint)), rect);
-    expect(
-      tester.binding.transientCallbackCount,
-      0,
-      reason: 'the sheet and hint do not keep an animation ticking',
-    );
+    await tester.pump(const Duration(milliseconds: 1400));
+    expect(tester.binding.transientCallbackCount, 0);
     expect(tester.takeException(), isNull);
   });
 

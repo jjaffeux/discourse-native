@@ -174,8 +174,8 @@ class _MobileUserCardSheetState extends State<_MobileUserCardSheet> {
           variant: DSheetVariant.adaptiveMenu,
           restAt: widget.restAt,
           contentLoading: card == null,
-          swipeHint: activityEnabled
-              ? context.l10n.swipeUpToViewActivity
+          contentTop: activityEnabled
+              ? UserCardHeader.mobileContentTop(status: card?.status != null)
               : null,
           scrollWholeSheet: true,
           showCloseButton: false,

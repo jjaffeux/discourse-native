@@ -9,9 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get swipeUpToViewActivity => 'Swipe up to view activity';
-
-  @override
   String get viewActivity => 'View activity';
 
   @override

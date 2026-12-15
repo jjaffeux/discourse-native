@@ -1,6 +1,4 @@
 {
-  "@swipeUpToViewActivity": {"description": "Hint below a person’s card."},
-  "swipeUpToViewActivity": "Swipe up to view activity",
   "@viewActivity": {"description": "Open this person’s activity page."},
   "viewActivity": "View activity",
   "activityLikedPost": "Liked {username}''s post",

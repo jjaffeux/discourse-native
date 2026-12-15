@@ -286,31 +286,6 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   // A held sheet reaches its keyboard height in step with the keyboard,
   // starting from its height when the keyboard began to move.
   ({double from, double to, double height})? _heldRise;
-  // The sheet opens still at its rest line; only a light passes over its
-  // swipe hint once it has settled.
-  late final _shineClock = AnimationController(
-    vsync: this,
-    duration: DSwipeHint.hold,
-  );
-  Timer? _shineNext;
-  bool _shineTaken = false;
-
-  void _cancelShine() {
-    _shineTaken = true;
-    _shineNext?.cancel();
-    _shineClock.value = 0;
-  }
-
-  void _scheduleShine() {
-    if (widget.restAt == null || _shineTaken || _contentLoading || !_animate) {
-      return;
-    }
-    _shineTaken = true;
-    _shineNext = Timer(const Duration(milliseconds: 700), () {
-      if (mounted && !_interacted) _shineClock.forward(from: 0);
-    });
-  }
-
   double _low = 0;
   double _fixedLow = 0;
 
@@ -337,18 +312,12 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   // A sheet opened with showDSheet fixes contentLoading when it opens, so the
   // DSheetContent inside reports its own loading here.
   bool _contentReportsLoading = false;
-  bool get _contentLoading => widget.contentLoading || _contentReportsLoading;
 
   void _reportContentLoading(bool loading) {
     if (loading == _contentReportsLoading) return;
     _contentReportsLoading = loading;
     if (loading) return;
     _contentLayoutPending = true;
-    // The loaded content may rest on the placeholder's line, which measures
-    // no change; it still owes the shine the placeholder was refused.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _scheduleShine();
-    });
   }
 
   bool _raiseForKeyboard = false;
@@ -366,6 +335,14 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   // Where the expanded chrome wants the whole-sheet scroll when the sheet
   // reaches full height; null without expanded chrome.
   double? Function()? _expansionScrollTarget;
+
+  final _topSpace = GlobalKey();
+
+  /// The room laid out above the content, as of its last layout.
+  double get _laidTopSpace {
+    final box = _topSpace.currentContext?.findRenderObject();
+    return box is RenderBox && box.hasSize ? box.size.height : 0;
+  }
 
   /// Scrolls the content to where expansion leaves it in step with the
   /// sheet's own rise, so rising and scrolling read as one motion.
@@ -405,7 +382,6 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
 
   double _wheelDelta(double delta) {
     if (widget.restAt == null || _exit.geometry != null) return delta;
-    _cancelShine();
     _interacted = true;
     if (_travel.value <= 0 && (delta >= 0 || _restScroll.position.pixels > 0)) {
       return delta;
@@ -820,7 +796,6 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
         ? full - half
         : 0.0;
     final rest = widget.restAt?.currentContext;
-    final restBox = rest?.findRenderObject();
     final restLow = _restLowIn(
       box,
       scrolled: rest == null
@@ -844,7 +819,6 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
     if (firstLayout || (followsLow && (wasLow - low).abs() > 1)) {
       _measured = true;
       _travel.value = low;
-      if (restBox is RenderBox) _scheduleShine();
       setState(() {});
       if (firstLayout && widget.initialFocusNode != null) {
         if (View.of(context).viewInsets.bottom > 0) {
@@ -907,22 +881,10 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
         .dy;
     return math.max(
       0.0,
-      (box.size.height - bottom - scrolled - _safeBottom - 6).floorToDouble(),
+      (box.size.height - (bottom - _laidTopSpace) - scrolled - _safeBottom - 6)
+          .floorToDouble(),
     );
   }
-
-  /// Where the resting content ends, down from the sheet's top.
-  double get _restLine => _measuredHeight - _low - _safeBottom - 6;
-
-  /// The rest detent the sheet was last placed at by its rest content's own
-  /// layout, while it follows that layout.
-  double? _followedLow;
-  double get _placedOffset => _followedLow ?? _offset;
-
-  /// How much of the sheet's foot lies below the screen at [offset]: the cut
-  /// holds on the rest line above the home indicator, and the last stretch
-  /// of the rise opens it onto the screen's foot.
-  double _hiddenAt(double offset) => offset + math.min(offset, _safeBottom + 6);
 
   /// Untouched, the sheet stops at its rest content wherever the content's
   /// layout puts it; any other placement is the travel's.
@@ -962,7 +924,6 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
 
   void _start() {
     if (_exit.geometry != null) return;
-    _cancelShine();
     _interacted = true;
     _dragging = true;
     _stopKeyboardRise();
@@ -1032,7 +993,6 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   }
 
   void _toggle() {
-    _cancelShine();
     _interacted = true;
     _settle(_offset > 1 ? 0 : _low);
   }
@@ -1148,7 +1108,6 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   }
 
   void _down(PointerDownEvent event) {
-    _cancelShine();
     _interacted = true;
     if (_pointer != null || event.kind != PointerDeviceKind.touch) return;
     _pointer = event.pointer;
@@ -1185,8 +1144,6 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
     _dragOwner?._detach(this);
     _wheelEnd?.cancel();
     _restScroll.dispose();
-    _shineNext?.cancel();
-    _shineClock.dispose();
     _exit.detach();
     _travel.dispose();
     _keyboardPlacement.dispose();
@@ -1333,7 +1290,6 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
                 : _keyboardSettled
                 ? _heldHeight(_laidCap)
                 : math.min(_fullHeight, _laidCap);
-            if (heightOffset != 0 || !_followsRestLayout) _followedLow = null;
             final offset = _offset;
             final position = offset - heightOffset;
             final fixedHeight =
@@ -1359,10 +1315,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
                     offset: position + openingOffset,
                     follow: heightOffset == 0 && _followsRestLayout
                         ? (surface) {
-                            final low = _followedLow = _restLowIn(
-                              surface,
-                              scrolled: 0,
-                            );
+                            final low = _restLowIn(surface, scrolled: 0);
                             if (low == null) return null;
                             return low +
                                 (slideFromBottom
