@@ -8,7 +8,7 @@
     "verify": "node build.mjs --check"
   },
   "dependencies": {
-    "markdown-it": "15.0.3",
+    "markdown-it": "15.1.0",
     "moment": "2.31.0",
     "moment-timezone": "0.6.6",
     "parse5": "8.1.1",
