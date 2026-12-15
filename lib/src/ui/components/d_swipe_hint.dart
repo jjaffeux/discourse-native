@@ -14,7 +14,6 @@ class DSwipeHint extends StatelessWidget {
   const DSwipeHint({
     super.key,
     required this.label,
-    this.animateEntrance = false,
     this.up = true,
     required Animation<double> this.clock,
   }) : icon = null,
@@ -30,7 +29,6 @@ class DSwipeHint extends StatelessWidget {
     required this.label,
     this.icon,
     this.alert = false,
-    this.animateEntrance = false,
     this.up = true,
   }) : clock = null;
 
@@ -39,7 +37,6 @@ class DSwipeHint extends StatelessWidget {
   static const shine = Duration(milliseconds: 1600);
 
   final String label;
-  final bool animateEntrance;
   final bool up;
   final Animation<double>? clock;
   final DIconData? icon;
@@ -70,7 +67,7 @@ class DSwipeHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = DTokens.of(context);
-    final reduced = MediaQuery.disableAnimationsOf(context) || !animateEntrance;
+    final reduced = MediaQuery.disableAnimationsOf(context);
     Duration over(int milliseconds) => reduced
         ? Duration.zero
         : Duration(milliseconds: up ? delay + milliseconds : milliseconds);

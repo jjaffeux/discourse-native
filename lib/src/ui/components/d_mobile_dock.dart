@@ -1790,13 +1790,11 @@ class _DMobileDockState extends State<DMobileDock>
           label: saying.text,
           icon: saying.icon,
           alert: saying.alert,
-          animateEntrance: true,
           up: _peek == _Peek.up,
         ),
         null => DSwipeHint(
           key: _hintKey,
           label: context.l10n.swipeUpForMore,
-          animateEntrance: true,
           up: _peek == _Peek.up,
           clock: _peekClock,
         ),

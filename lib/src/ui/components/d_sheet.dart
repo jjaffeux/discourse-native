@@ -27,7 +27,6 @@ import 'd_modal_header_action.dart';
 import 'd_page_header.dart';
 import 'd_page_surface.dart';
 import 'd_sheet_scroll_body.dart';
-import 'd_swipe_hint.dart';
 
 part 'd_sheet_adaptive_menu.dart';
 part 'd_sheet_backdrop.dart';
@@ -2785,7 +2784,7 @@ class DSheetContent extends StatelessWidget {
     this.contentLoading = false,
     this.restAt,
     this.expandedChrome,
-    this.swipeHint,
+    this.contentTop,
     this.showCloseButton = true,
     this.card = false,
     this.semanticLabel,
@@ -2813,7 +2812,7 @@ class DSheetContent extends StatelessWidget {
        assert(slivers == null || scrollWholeSheet == true),
        assert(expandedChrome == null || (restAt != null && slivers != null)),
        assert(
-         swipeHint == null || (restAt != null && scrollWholeSheet == true),
+         contentTop == null || (restAt != null && scrollWholeSheet == true),
        ),
        assert(sidePanelMaxWidth > 0),
        assert(sidePanelWidth == null || sidePanelWidth > 0),
@@ -2852,15 +2851,19 @@ class DSheetContent extends StatelessWidget {
   final bool contentLoading;
 
   /// The content whose bottom defines an adaptive menu's lower detent.
-  /// It remains clear of the bottom safe area; following content is revealed
-  /// by raising the sheet and reaches the screen's foot once it is raised.
+  /// It remains clear of the bottom safe area; following content shows below
+  /// it to the screen's foot, and raising the sheet reveals the rest.
   /// The key must identify a laid-out descendant.
   final GlobalKey? restAt;
   final DSheetExpandedChrome? expandedChrome;
 
-  /// What a pill floating over the foot of the resting sheet says is above.
-  /// It fades as the sheet leaves its [restAt] line.
-  final String? swipeHint;
+  /// How far below the sheet's top its content starts to draw.
+  ///
+  /// A sheet that rises under the status bar opens room above its content
+  /// over the last of the rise, so that what starts here stops clear of the
+  /// bar. The resting sheet is the same either way. Null leaves the content
+  /// to run under the bar.
+  final double? contentTop;
 
   bool get _expandUnderStatusBar =>
       headerImage != null && (expandedChrome != null || extendBehindKeyboard);
@@ -3233,11 +3236,10 @@ class DSheetContent extends StatelessWidget {
                         if (scrollWholeSheet)
                           _DSheetExpandedChromeLayer(
                             chrome: expandedChrome,
-                            swipeHint: swipeHint,
                             artwork: headerArtwork,
-                            scroll: (footerInset) => _DSheetRestContentClip(
+                            contentTop: contentTop,
+                            scroll: (footerInset, topSpace) => _DSheetTopFade(
                               enabled: restAt != null,
-                              throughFoot: swipeHint != null,
                               child: _DSheetWholeScroll(
                                 controller: restAt == null
                                     ? null
@@ -3250,6 +3252,7 @@ class DSheetContent extends StatelessWidget {
                                 artwork: restAt != null ? headerArtwork : null,
                                 throughFoot: scrollsThroughFoot,
                                 footerInset: footerInset,
+                                topSpace: topSpace,
                                 canRevealActivityTop: expandedChrome != null,
                                 slivers: slivers,
                                 children: parts,
@@ -3651,71 +3654,18 @@ Future<T?> showDSheet<T>({
   );
 }
 
-/// The pill floating over the foot of an adaptive sheet's resting content,
-/// drawn for [DSheetContent.swipeHint].
-class DSheetSwipeHint extends StatelessWidget {
-  const DSheetSwipeHint({super.key, required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final menu = context
-        .dependOnInheritedWidgetOfExactType<_DSheetAdaptiveMenuScope>()
-        ?.menu;
-    if (menu == null) return const SizedBox.shrink();
-    final tokens = DTokens.of(context);
-    return AnimatedBuilder(
-      animation: menu._travel,
-      builder: (context, child) {
-        final rise = math.max(0.0, menu._low - menu._travel.value);
-        return Opacity(
-          opacity: ((140 - rise) / 80).clamp(0.0, 1.0),
-          child: child,
-        );
-      },
-      child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Color.alphaBlend(
-              tokens.foreground.withValues(alpha: .10),
-              DSheetFooterSurface.groundOf(context).withValues(alpha: 1),
-            ),
-            borderRadius: BorderRadius.circular(DRadius.pill),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x40000000),
-                blurRadius: 12,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: SizedBox(
-              height: MediaQuery.textScalerOf(context).scale(16) + 16,
-              child: IntrinsicWidth(
-                child: DSwipeHint(label: label, clock: menu._shineClock),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _DSheetExpandedChromeLayer extends StatefulWidget {
   const _DSheetExpandedChromeLayer({
     required this.chrome,
-    required this.swipeHint,
     required this.artwork,
+    required this.contentTop,
     required this.scroll,
   });
 
   final DSheetExpandedChrome? chrome;
-  final String? swipeHint;
   final Widget? artwork;
-  final Widget Function(double footerInset) scroll;
+  final double? contentTop;
+  final Widget Function(double footerInset, double topSpace) scroll;
 
   @override
   State<_DSheetExpandedChromeLayer> createState() =>
@@ -3733,6 +3683,7 @@ class _DSheetExpandedChromeLayerState
   // header. The card hands its identity to the header over the scroll up to
   // it, so the handoff follows the content wherever the reader takes it.
   double? _beginning;
+  double _topSpace = 0;
 
   double _handoffProgress(ScrollController scroll) {
     final beginning = _beginning;
@@ -3782,7 +3733,12 @@ class _DSheetExpandedChromeLayerState
         position == null) {
       return _beginning = null;
     }
-    final offset = viewport.getOffsetToReveal(anchor!, 0).offset;
+    // Measured for the raised sheet, whose room above the content may still
+    // be opening.
+    final offset =
+        viewport.getOffsetToReveal(anchor!, 0).offset +
+        _topSpace -
+        (_menu?._laidTopSpace ?? 0);
     return _beginning = math.max(
       position.minScrollExtent,
       offset - header.size.height,
@@ -3813,6 +3769,10 @@ class _DSheetExpandedChromeLayerState
     final statusBarInset = menu?.widget.expandUnderStatusBar == true
         ? view.viewPadding.top / view.devicePixelRatio
         : 0.0;
+    final contentTop = widget.contentTop;
+    _topSpace = contentTop == null || statusBarInset == 0
+        ? 0
+        : math.max(0, statusBarInset + DSpacing.sm - contentTop);
     _menu = menu;
     menu?._expansionScrollTarget = chrome == null ? null : _measureBeginning;
     final expanded =
@@ -3863,24 +3823,7 @@ class _DSheetExpandedChromeLayerState
       child: Stack(
         fit: StackFit.passthrough,
         children: [
-          widget.scroll(chrome == null ? 0 : _footerInset),
-          if (widget.swipeHint case final hint? when menu != null)
-            AnimatedBuilder(
-              animation: menu._travel,
-              // Placed from the top, where the rest line does not move as the
-              // content below it loads and changes the sheet's height.
-              builder: (context, pill) => Positioned(
-                left: 16,
-                right: 16,
-                top: 0,
-                height: math.max(0, menu._restLine - 8),
-                child: pill!,
-              ),
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: DSheetSwipeHint(label: hint),
-              ),
-            ),
+          widget.scroll(chrome == null ? 0 : _footerInset, _topSpace),
           if (chrome != null && menu != null)
             Positioned(
               key: _header,
@@ -3942,6 +3885,7 @@ class _DSheetWholeScroll extends StatelessWidget {
     required this.artwork,
     required this.throughFoot,
     required this.footerInset,
+    required this.topSpace,
     required this.canRevealActivityTop,
     required this.slivers,
     required this.children,
@@ -3950,6 +3894,7 @@ class _DSheetWholeScroll extends StatelessWidget {
   final Widget? artwork;
   final bool throughFoot;
   final double footerInset;
+  final double topSpace;
   final bool canRevealActivityTop;
   final List<Widget>? slivers;
   final List<Widget> children;
@@ -3965,7 +3910,10 @@ class _DSheetWholeScroll extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+          children: [
+            _DSheetTopSpace(height: topSpace),
+            ...children,
+          ],
         ),
       ),
     ],
@@ -4027,82 +3975,58 @@ class _DSheetWholeScroll extends StatelessWidget {
   }
 }
 
-class _DSheetRestContentClip extends StatelessWidget {
-  const _DSheetRestContentClip({
-    required this.enabled,
-    required this.throughFoot,
-    required this.child,
-  });
-  final bool enabled;
-
-  /// Whether content visibly runs on past the rest line to the screen's edge,
-  /// as it does under a floating hint.
-  final bool throughFoot;
-  final Widget child;
+/// Room that opens above the content as the sheet's top passes behind the
+/// status bar, so the content holds its place on screen from there.
+class _DSheetTopSpace extends StatelessWidget {
+  const _DSheetTopSpace({required this.height});
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final menu = context
         .dependOnInheritedWidgetOfExactType<_DSheetAdaptiveMenuScope>()
         ?.menu;
-    if (!enabled || menu == null) return child;
+    if (menu == null || height == 0) return const SizedBox.shrink();
     return AnimatedBuilder(
-      animation: Listenable.merge([menu._travel, menu._restScroll]),
-      builder: (context, child) {
-        final hidden = throughFoot
-            ? menu._offset
-            : menu._hiddenAt(menu._offset);
-        return ClipRect(
-          clipper: _DSheetRestClipper(menu, hidden, throughFoot),
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (bounds) {
-              final position = menu._restScroll.hasClients
-                  ? menu._restScroll.position
-                  : null;
-              final topFade = position != null && position.pixels > 1
-                  ? math.min(
-                      24.0,
-                      (bounds.height - hidden).clamp(0.0, bounds.height),
-                    )
-                  : 0.0;
-              return LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: const [Colors.transparent, Colors.black],
-                stops: [0, topFade / math.max(1.0, bounds.height)],
-              ).createShader(bounds);
-            },
-            child: child,
-          ),
-        );
-      },
-      child: child,
+      animation: menu._travel,
+      builder: (context, _) => SizedBox(
+        key: menu._topSpace,
+        height: math.max(0, height - menu._travel.value),
+      ),
     );
   }
 }
 
-class _DSheetRestClipper extends CustomClipper<Rect> {
-  const _DSheetRestClipper(this.menu, this.hidden, this.throughFoot);
-  final _DSheetAdaptiveMenuState menu;
-  final double hidden;
-  final bool throughFoot;
-  // Clipped as the sheet is placed when it paints, which can be ahead of the
-  // travel while the sheet follows its rest content; a resize reclips.
+/// Fades content out under the top edge once it scrolls there.
+class _DSheetTopFade extends StatelessWidget {
+  const _DSheetTopFade({required this.enabled, required this.child});
+  final bool enabled;
+  final Widget child;
+
   @override
-  Rect getClip(Size size) => Rect.fromLTWH(
-    0,
-    0,
-    size.width,
-    math.max(
-      0,
-      size.height -
-          (throughFoot
-              ? menu._placedOffset
-              : menu._hiddenAt(menu._placedOffset)),
-    ),
-  );
-  @override
-  bool shouldReclip(_DSheetRestClipper oldClipper) =>
-      hidden != oldClipper.hidden || throughFoot != oldClipper.throughFoot;
+  Widget build(BuildContext context) {
+    final scroll = context
+        .dependOnInheritedWidgetOfExactType<_DSheetAdaptiveMenuScope>()
+        ?.menu
+        ._restScroll;
+    if (!enabled || scroll == null) return child;
+    return AnimatedBuilder(
+      animation: scroll,
+      builder: (context, child) => ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) {
+          final scrolled = scroll.hasClients && scroll.position.pixels > 1;
+          final fade = scrolled ? math.min(24.0, bounds.height) : 0.0;
+          return LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: const [Colors.transparent, Colors.black],
+            stops: [0, fade / math.max(1.0, bounds.height)],
+          ).createShader(bounds);
+        },
+        child: child,
+      ),
+      child: child,
+    );
+  }
 }
