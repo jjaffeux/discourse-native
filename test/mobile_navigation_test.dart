@@ -158,6 +158,37 @@ void main() {
     expect(navigation.location?.contentStack.single, ContentRoute.homepage());
   });
 
+  test(
+    'a plugin tab resumes on its own page, not a forum page opened there',
+    () {
+      ForumTabLocation topicOver(ForumTabLocation source) => ForumTabLocation(
+        rootDestinationId: source.rootDestinationId,
+        contentStack: [
+          ...source.contentStack,
+          ContentRoute.topic(topicId: 7, slug: 'shared', title: 'Shared'),
+        ],
+      );
+      final navigation = MobileNavigation();
+      navigation.selectPanel('chat');
+      navigation.push(page('channel'));
+      navigation.push(topicOver(page('channel')));
+      navigation.selectTab(MobileTab.topics);
+
+      navigation.selectPanel('chat');
+
+      expect(navigation.location, page('channel'));
+      expect(navigation.goForward(), isTrue);
+      expect(navigation.location?.contentStack.last.topicId, 7);
+
+      navigation.returnToPanelRoot();
+      navigation.push(topicOver(page('inbox')));
+      navigation.selectTab(MobileTab.topics);
+      navigation.selectPanel('chat');
+
+      expect(navigation.atRoot, isTrue);
+    },
+  );
+
   test('changing the workspace clears parked panel visits', () {
     final navigation = MobileNavigation();
     final topics = navigation.state;
