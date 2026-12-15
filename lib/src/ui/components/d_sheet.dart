@@ -3660,7 +3660,7 @@ class DSheetSwipeHint extends StatelessWidget {
           height: 40,
           child: Opacity(
             opacity: ((140 - rise) / 80).clamp(0.0, 1.0),
-            child: DSwipeHint(label: label, clock: menu._peekClock),
+            child: DSwipeHint(label: label, clock: menu._shineClock),
           ),
         );
       },
@@ -3690,18 +3690,18 @@ class _DSheetExpandedChromeLayerState
   final _footer = GlobalKey();
   bool _expanded = false;
   double _footerInset = 0;
-  // The scroll span over which the card hands its identity to the compact
-  // header: the header fades in as the card scrolls beneath it, and back out
-  // when the reader scrolls the card into view again.
-  ({double from, double to})? _handoff;
+  _DSheetAdaptiveMenuState? _menu;
+  // The scroll offset that puts the chrome's start just under the compact
+  // header. The card hands its identity to the header over the scroll up to
+  // it, so the handoff follows the content wherever the reader takes it.
+  double? _beginning;
 
   double _handoffProgress(ScrollController scroll) {
-    final handoff = _handoff;
-    if (handoff == null || !scroll.hasClients) return 0;
-    if (handoff.to <= handoff.from) return 1;
-    return ((scroll.position.pixels - handoff.from) /
-            (handoff.to - handoff.from))
-        .clamp(0.0, 1.0);
+    final beginning = _beginning;
+    if (beginning == null || beginning <= 0 || !scroll.hasClients) {
+      return _expanded ? 1 : 0;
+    }
+    return (scroll.position.pixels / beginning).clamp(0.0, 1.0);
   }
 
   void _measureFooter() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -3710,17 +3710,26 @@ class _DSheetExpandedChromeLayerState
     if (size != null && size.height != _footerInset) {
       final firstMeasurement = _footerInset == 0;
       setState(() => _footerInset = size.height);
-      final chrome = widget.chrome;
-      if (firstMeasurement && chrome != null) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _bringStartIntoView(chrome),
-        );
+      final menu = _menu;
+      if (firstMeasurement && menu != null) {
+        // Content too short for the start reaches it once the footer's room
+        // is added; a scroll already under way finishes on its own.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted &&
+              _expanded &&
+              menu._pointer == null &&
+              menu._restScroll.hasClients &&
+              !menu._restScroll.position.isScrollingNotifier.value) {
+            menu._scrollIntoExpansion();
+          }
+        });
       }
     }
   });
 
-  void _bringStartIntoView(DSheetExpandedChrome chrome) {
-    if (!mounted || !_expanded || widget.chrome?.start != chrome.start) return;
+  double? _measureBeginning() {
+    final chrome = widget.chrome;
+    if (!mounted || chrome == null) return null;
     final start = chrome.start.currentContext;
     final header = _header.currentContext?.findRenderObject();
     final anchor = start?.findRenderObject();
@@ -3728,36 +3737,32 @@ class _DSheetExpandedChromeLayerState
     final viewport = anchor == null
         ? null
         : RenderAbstractViewport.maybeOf(anchor);
-    if (header is! RenderBox || viewport == null || position == null) {
-      // Without a start to scroll to there is no handoff to follow.
-      if (_handoff == null) setState(() => _handoff = (from: 0, to: 0));
-      return;
+    if (header is! RenderBox ||
+        !header.hasSize ||
+        header.size.height == 0 ||
+        viewport == null ||
+        position == null) {
+      return _beginning = null;
     }
     final offset = viewport.getOffsetToReveal(anchor!, 0).offset;
-    final beginning = (offset - header.size.height).clamp(
+    return _beginning = math.max(
       position.minScrollExtent,
-      position.maxScrollExtent,
+      offset - header.size.height,
     );
-    if (_handoff == null) {
-      setState(
-        () => _handoff = (
-          from: math.min(position.pixels, beginning),
-          to: beginning,
-        ),
-      );
+  }
+
+  void _remeasure() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    final was = _beginning;
+    if (_measureBeginning() != was) setState(() {});
+  });
+
+  @override
+  void dispose() {
+    if (_menu?._expansionScrollTarget == _measureBeginning) {
+      _menu?._expansionScrollTarget = null;
     }
-    if (position.pixels >= beginning) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      position.jumpTo(beginning);
-    } else {
-      unawaited(
-        position.animateTo(
-          beginning,
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutCubic,
-        ),
-      );
-    }
+    super.dispose();
   }
 
   @override
@@ -3770,18 +3775,15 @@ class _DSheetExpandedChromeLayerState
     final statusBarInset = menu?.widget.expandUnderStatusBar == true
         ? view.viewPadding.top / view.devicePixelRatio
         : 0.0;
+    _menu = menu;
+    menu?._expansionScrollTarget = chrome == null ? null : _measureBeginning;
     final expanded =
         chrome != null && scope?.expanded == true && menu?._interacted == true;
     if (_expanded != expanded) {
       _expanded = expanded;
-      _handoff = null;
-      if (expanded) {
-        _measureFooter();
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _bringStartIntoView(chrome),
-        );
-      }
+      if (expanded) _measureFooter();
     }
+    if (chrome != null) _remeasure();
     void collapse() {
       final scroll = menu!._restScroll;
       if (scroll.hasClients) scroll.jumpTo(scroll.position.minScrollExtent);
@@ -3824,15 +3826,21 @@ class _DSheetExpandedChromeLayerState
         fit: StackFit.passthrough,
         children: [
           widget.scroll(chrome == null ? 0 : _footerInset),
-          if (expanded)
+          if (chrome != null && menu != null)
             Positioned(
               key: _header,
               top: 0,
               left: 0,
               right: 0,
               child: ListenableBuilder(
-                listenable: menu!._restScroll,
+                listenable: Listenable.merge([menu._travel, menu._restScroll]),
                 builder: (context, content) {
+                  // The header is there from the moment the sheet leaves its
+                  // rest line, so it can be measured before the content
+                  // starts scrolling under it.
+                  if (!expanded && menu._travel.value >= menu._low - .5) {
+                    return const SizedBox.shrink();
+                  }
                   // The ground covers the card as it slides beneath, and the
                   // compact identity appears only once the card's own has
                   // gone, so the two never draw over each other.

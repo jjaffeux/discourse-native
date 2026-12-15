@@ -286,60 +286,28 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   // A held sheet reaches its keyboard height in step with the keyboard,
   // starting from its height when the keyboard began to move.
   ({double from, double to, double height})? _heldRise;
-  late final _peekClock = AnimationController(
+  // The sheet opens still at its rest line; only a light passes over its
+  // swipe hint once it has settled.
+  late final _shineClock = AnimationController(
     vsync: this,
     duration: DSwipeHint.hold,
   );
-  Timer? _peekNext;
-  bool _peekTaken = false;
-  bool _peeking = false;
+  Timer? _shineNext;
+  bool _shineTaken = false;
 
-  void _cancelPeek() {
-    _peekTaken = true;
-    _peekNext?.cancel();
-    if (_peeking) {
-      _peeking = false;
-      _travel.stop();
-      _peekClock.stop();
-    }
+  void _cancelShine() {
+    _shineTaken = true;
+    _shineNext?.cancel();
+    _shineClock.value = 0;
   }
 
-  void _schedulePeek() {
-    if (widget.restAt == null || _peekTaken || _contentLoading || _low <= 0) {
+  void _scheduleShine() {
+    if (widget.restAt == null || _shineTaken || _contentLoading || !_animate) {
       return;
     }
-    _peekTaken = true;
-    _peekNext = Timer(const Duration(milliseconds: 700), () {
-      if (!mounted || _interacted || (_travel.value - _low).abs() > 1) return;
-      _peeking = true;
-      final target = math.max(0.0, _low - 40);
-      if (_animate) {
-        unawaited(
-          _travel.animateTo(
-            target,
-            duration: const Duration(milliseconds: 460),
-            curve: const Cubic(.3, 1.36, .5, 1),
-          ),
-        );
-        _peekClock.forward(from: 0);
-      } else {
-        _travel.value = target;
-      }
-      _peekNext = Timer(DSwipeHint.hold, () {
-        if (!mounted || !_peeking) return;
-        _peeking = false;
-        if (_animate) {
-          unawaited(
-            _travel.animateTo(
-              _low,
-              duration: const Duration(milliseconds: 460),
-              curve: const Cubic(.3, 1.36, .5, 1),
-            ),
-          );
-        } else {
-          _travel.value = _low;
-        }
-      });
+    _shineTaken = true;
+    _shineNext = Timer(const Duration(milliseconds: 700), () {
+      if (mounted && !_interacted) _shineClock.forward(from: 0);
     });
   }
 
@@ -377,9 +345,9 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
     if (loading) return;
     _contentLayoutPending = true;
     // The loaded content may rest on the placeholder's line, which measures
-    // no change; it still owes the peek the placeholder was refused.
+    // no change; it still owes the shine the placeholder was refused.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _schedulePeek();
+      if (mounted) _scheduleShine();
     });
   }
 
@@ -395,9 +363,49 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
 
   late final _restScroll = _DSheetRestScrollController(this);
 
+  // Where the expanded chrome wants the whole-sheet scroll when the sheet
+  // reaches full height; null without expanded chrome.
+  double? Function()? _expansionScrollTarget;
+
+  /// Scrolls the content to where expansion leaves it in step with the
+  /// sheet's own rise, so rising and scrolling read as one motion.
+  void _scrollIntoExpansion({bool again = true}) {
+    if (_expansionScrollTarget == null || !_restScroll.hasClients) return;
+    final target = _expansionScrollTarget!();
+    if (target == null) {
+      // The compact header is built once the sheet starts to rise; it can be
+      // measured a frame into an expansion that began at rest.
+      if (again) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _pointer == null) _scrollIntoExpansion(again: false);
+        });
+      }
+      return;
+    }
+    final position = _restScroll.position;
+    if (position.pixels >= target - .5) return;
+    if (!_animate) {
+      position.jumpTo(target);
+      return;
+    }
+    unawaited(
+      position.animateTo(target, duration: _duration, curve: _curve).then((_) {
+        // Content too short for the target grows once the footer is in.
+        if (again &&
+            mounted &&
+            _pointer == null &&
+            _travel.value <= 1 &&
+            _restScroll.hasClients &&
+            !_restScroll.position.isScrollingNotifier.value) {
+          _scrollIntoExpansion(again: false);
+        }
+      }),
+    );
+  }
+
   double _wheelDelta(double delta) {
     if (widget.restAt == null || _exit.geometry != null) return delta;
-    _cancelPeek();
+    _cancelShine();
     _interacted = true;
     if (_travel.value <= 0 && (delta >= 0 || _restScroll.position.pixels > 0)) {
       return delta;
@@ -833,10 +841,10 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
         : !_interacted ||
               (!widget.sizeToContent && _keyboard == 0 && settledAtRest);
     final firstLayout = !_measured;
-    if (firstLayout || (followsLow && !_peeking && (wasLow - low).abs() > 1)) {
+    if (firstLayout || (followsLow && (wasLow - low).abs() > 1)) {
       _measured = true;
       _travel.value = low;
-      if (restBox is RenderBox) _schedulePeek();
+      if (restBox is RenderBox) _scheduleShine();
       setState(() {});
       if (firstLayout && widget.initialFocusNode != null) {
         if (View.of(context).viewInsets.bottom > 0) {
@@ -919,7 +927,6 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
       widget.restAt != null &&
       _measured &&
       !_interacted &&
-      !_peeking &&
       !_dragging &&
       !_travel.isAnimating &&
       _exit.geometry == null &&
@@ -952,7 +959,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
 
   void _start() {
     if (_exit.geometry != null) return;
-    _cancelPeek();
+    _cancelShine();
     _interacted = true;
     _dragging = true;
     _stopKeyboardRise();
@@ -1012,6 +1019,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
 
   void _settle(double to) {
     _stopKeyboardRise();
+    if (to == 0 && widget.restAt != null) _scrollIntoExpansion();
     if (_animate) {
       unawaited(_travel.animateTo(to, duration: _duration, curve: _curve));
     } else {
@@ -1021,7 +1029,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   }
 
   void _toggle() {
-    _cancelPeek();
+    _cancelShine();
     _interacted = true;
     _settle(_offset > 1 ? 0 : _low);
   }
@@ -1137,7 +1145,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
   }
 
   void _down(PointerDownEvent event) {
-    _cancelPeek();
+    _cancelShine();
     _interacted = true;
     if (_pointer != null || event.kind != PointerDeviceKind.touch) return;
     _pointer = event.pointer;
@@ -1174,8 +1182,8 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
     _dragOwner?._detach(this);
     _wheelEnd?.cancel();
     _restScroll.dispose();
-    _peekNext?.cancel();
-    _peekClock.dispose();
+    _shineNext?.cancel();
+    _shineClock.dispose();
     _exit.detach();
     _travel.dispose();
     _keyboardPlacement.dispose();

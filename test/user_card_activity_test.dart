@@ -223,15 +223,23 @@ void main() {
       await gesture.up();
       var previous = tester.getTopLeft(first).dy;
       var cardNameGone = false;
+      var moving = false;
+      var arrivedAt = -1;
       for (var frame = 0; frame < 60; frame++) {
         await tester.pump(const Duration(milliseconds: 16));
         final top = tester.getTopLeft(first).dy;
-        expect(
-          (top - previous).abs(),
-          lessThan(60),
-          reason: 'Activity glides under the header in frame $frame',
-        );
+        final step = (top - previous).abs();
         previous = top;
+        if (step > .01) {
+          expect(
+            arrivedAt,
+            -1,
+            reason: 'The sheet and its content arrive together, in one motion',
+          );
+          moving = true;
+        } else if (moving && arrivedAt < 0) {
+          arrivedAt = frame;
+        }
         if (header.evaluate().isEmpty) continue;
         final cardName = find.text('sam');
         final headerBottom = tester.getBottomLeft(header).dy;
@@ -248,6 +256,11 @@ void main() {
         }
       }
       expect(
+        arrivedAt,
+        inInclusiveRange(1, 20),
+        reason: 'Expansion settles within the sheet motion, not after it',
+      );
+      expect(
         shown(find.descendant(of: header, matching: find.text('@sam'))),
         1,
       );
@@ -260,25 +273,21 @@ void main() {
   );
 
   testWidgets(
-    'phone rests on the activity hint, peeks by 40, then settles and swipes into real activity',
+    'phone rests on the activity hint without moving on its own, then swipes into real activity',
     (tester) async {
       final (shell, api) = await pumpCard(tester);
       final hint = find.byType(DSheetSwipeHint);
       expect(tester.getBottomLeft(hint).dy, closeTo(844 - 34 - 6, 1));
       final rest = tester.getTopLeft(find.text('Sam Example')).dy;
       await export(tester, 'phone-rest');
-      await tester.pump(const Duration(milliseconds: 399));
-      expect(tester.getTopLeft(find.text('Sam Example')).dy, closeTo(rest, .1));
-      await tester.pump(const Duration(milliseconds: 2));
-      await tester.pump(const Duration(milliseconds: 460));
-      expect(
-        tester.getTopLeft(find.text('Sam Example')).dy,
-        closeTo(rest - 40, 1),
-      );
-      await export(tester, 'phone-peek');
-      await tester.pump(const Duration(milliseconds: 3700));
-      await tester.pump(const Duration(milliseconds: 460));
-      expect(tester.getTopLeft(find.text('Sam Example')).dy, closeTo(rest, 1));
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(
+          tester.getTopLeft(find.text('Sam Example')).dy,
+          closeTo(rest, .1),
+          reason: 'the card does not bounce after it opens',
+        );
+      }
       await tester.drag(
         find.byKey(const ValueKey('sheet-drag-handle')),
         const Offset(0, -700),
@@ -359,30 +368,24 @@ void main() {
     },
   );
 
-  testWidgets(
-    'touch cancels the automatic peek and a short pull snaps back before dismissal',
-    (tester) async {
-      await pumpCard(tester);
-      final name = find.text('Sam Example');
-      final rest = tester.getTopLeft(name).dy;
-      await tester.tap(name);
-      await tester.pump(const Duration(seconds: 5));
-      expect(tester.getTopLeft(name).dy, closeTo(rest, 1));
-      await tester.drag(
-        find.byKey(const ValueKey('sheet-drag-handle')),
-        const Offset(0, 20),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(name).dy, closeTo(rest, 1));
-      await tester.drag(
-        find.byKey(const ValueKey('sheet-drag-handle')),
-        const Offset(0, 180),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('user-card-surface')), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('a short pull snaps back before dismissal', (tester) async {
+    await pumpCard(tester);
+    final name = find.text('Sam Example');
+    final rest = tester.getTopLeft(name).dy;
+    await tester.drag(
+      find.byKey(const ValueKey('sheet-drag-handle')),
+      const Offset(0, 20),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(name).dy, closeTo(rest, 1));
+    await tester.drag(
+      find.byKey(const ValueKey('sheet-drag-handle')),
+      const Offset(0, 180),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('user-card-surface')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'one upward gesture transfers into activity scrolling and wheel input expands the card',
