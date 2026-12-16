@@ -1002,6 +1002,58 @@ void main() {
     );
   }
 
+  for (final action in ['composer-category-action', 'composer-add-tag']) {
+    testWidgets(
+      'the composer keeps its height when $action releases the keyboard',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final shell = await pumpComposer(
+          tester,
+          platform: defaultTargetPlatform,
+          fullScreen: true,
+        );
+        shell.visibleComposer!.focus.requestFocus();
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await tester.pumpAndSettle();
+        expect(tester.testTextInput.isVisible, isTrue);
+        final trigger = find.byKey(ValueKey(action));
+        await tester.ensureVisible(trigger);
+        await tester.pumpAndSettle();
+        final footer = find.byKey(const ValueKey('composer-footer'));
+        final viewport = find.byKey(const ValueKey('composer-mobile-scroll'));
+        final footerBounds = tester.getRect(footer);
+        final viewportBounds = tester.getRect(viewport);
+
+        await tester.tap(trigger);
+        // A phone starts hiding its keyboard on the frame after the editor
+        // releases it, without waiting for the picker's route.
+        var inset = 300.0;
+        for (var frame = 0; frame < 24; frame++) {
+          if (!tester.testTextInput.isVisible) {
+            inset = math.max(0, inset - 25);
+          }
+          tester.view.viewInsets = FakeViewPadding(bottom: inset);
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(
+            tester.getRect(footer),
+            footerBounds,
+            reason: 'frame $frame, keyboard at $inset',
+          );
+          expect(
+            tester.getRect(viewport),
+            viewportBounds,
+            reason: 'frame $frame, keyboard at $inset',
+          );
+        }
+        expect(inset, 0);
+        await tester.pump(const Duration(seconds: 2));
+      },
+      variant: phonePlatforms,
+    );
+  }
+
   testWidgets('phone composer search distinguishes categories by parent path', (
     tester,
   ) async {

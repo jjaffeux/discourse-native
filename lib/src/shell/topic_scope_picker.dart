@@ -164,8 +164,14 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
               if (widget.composer && !trigger.open) {
                 // Navigator otherwise refocuses the editor as soon as the
                 // route pops, while the sheet is still sliding offscreen.
-                _composerField = _focusedField;
-                _composerField?.unfocus();
+                final field = _composerField = _focusedField;
+                // The composer holds its keyboard insets only once the
+                // picker's route covers it, and that route is pushed after
+                // the next frame. Releasing the keyboard any earlier lets the
+                // first step of its dismissal resize the composer.
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (identical(_composerField, field)) field?.unfocus();
+                });
               }
               setState(() {
                 // The editor's keyboard dismisses as the picker takes focus.
