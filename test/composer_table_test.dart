@@ -375,7 +375,7 @@ void main() {
       expect(find.text('Add a row to start writing.'), findsOneWidget);
       await tester.tap(find.text('Add row'));
       await tester.pumpAndSettle();
-      await tester.enterText(_cell(1, 0), 'New');
+      tester.testTextInput.enterText('New');
       await tester.pump();
       expect(parseComposerTables(composer.raw).single.cell(1, 0), 'New');
       await tester.tap(_action('Remove table'));
@@ -853,6 +853,41 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Add column and Add row reveal the first editable cell for typing',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 280));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final composer = await _pump(tester);
+      final scroll = composer.text.imageScrollController!;
+      await tester.showKeyboard(_cell(2, 0));
+      for (final (button, row, column, text) in [
+        ('Add column', 0, 2, 'Quantity'),
+        ('Add row', 3, 0, 'Coffee'),
+      ]) {
+        scroll.jumpTo(scroll.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(button));
+        await tester.pumpAndSettle();
+        final input = _cell(row, column);
+        expect(input.hitTestable(), findsOneWidget);
+        final editable = tester.widget<EditableText>(input);
+        expect(editable.focusNode.hasPrimaryFocus, isTrue);
+        expect(
+          editable.controller.selection,
+          const TextSelection.collapsed(offset: 0),
+        );
+        tester.testTextInput.enterText(text);
+        await tester.pump();
+        expect(
+          parseComposerTables(composer.raw).single.cell(row, column),
+          text,
+        );
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets('moves and inserts rows and columns using their menus', (
     tester,
   ) async {
@@ -867,7 +902,15 @@ void main() {
     expect(table.cell(1, 0), '30');
     expect(table.source, contains('| ---: | :--- |'));
     await _menu(tester, 'Row 1 actions', 'Insert row below');
+    expect(
+      tester.widget<EditableText>(_cell(2, 0)).focusNode.hasPrimaryFocus,
+      isTrue,
+    );
     await _menu(tester, 'Column 1 actions', 'Insert column after');
+    expect(
+      tester.widget<EditableText>(_cell(0, 1)).focusNode.hasPrimaryFocus,
+      isTrue,
+    );
     table = parseComposerTables(composer.raw).single;
     expect(table.rowCount, 3);
     expect(table.columnCount, 3);
@@ -876,6 +919,18 @@ void main() {
     expect(composer.raw, startsWith('Before\n\n'));
     expect(composer.raw, endsWith('\n\nAfter'));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Enter appends a row in the same column', (tester) async {
+    final composer = await _pump(tester);
+    await tester.showKeyboard(_cell(2, 1));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(parseComposerTables(composer.raw).single.rowCount, 3);
+    expect(
+      tester.widget<EditableText>(_cell(3, 1)).focusNode.hasPrimaryFocus,
+      isTrue,
+    );
   });
 
   testWidgets(

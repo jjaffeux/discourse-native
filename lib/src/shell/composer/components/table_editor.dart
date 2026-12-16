@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
@@ -155,14 +157,25 @@ class _ComposerTableEditorState extends State<ComposerTableEditor>
     });
   }
 
-  void _insertRow(int index) => _replace(
-    _table.insertRow(index),
-    structureChanged: () => _rows.insert(index + 1, _nextId++),
-  );
-  void _insertColumn(int index) => _replace(
-    _table.insertColumn(index),
-    structureChanged: () => _columns.insert(index, _nextId++),
-  );
+  void _insertRow(int index, {int focusColumn = 0}) {
+    final row = index + 1;
+    if (_replace(
+      _table.insertRow(index),
+      structureChanged: () => _rows.insert(row, _nextId++),
+    )) {
+      unawaited(_focusCell(row, focusColumn));
+    }
+  }
+
+  void _insertColumn(int index) {
+    if (_replace(
+      _table.insertColumn(index),
+      structureChanged: () => _columns.insert(index, _nextId++),
+    )) {
+      unawaited(_focusCell(0, index));
+    }
+  }
+
   void _moveRow(int from, int to) => _replace(
     _table.moveRow(from, to),
     structureChanged: () => _rows.insert(to + 1, _rows.removeAt(from + 1)),
@@ -182,25 +195,28 @@ class _ComposerTableEditorState extends State<ComposerTableEditor>
   }
 
   @override
-  void edit() => _focusCell(0, 0);
+  void edit() => unawaited(_focusCell(0, 0));
 
-  void _focusCell(int row, int column) {
+  void _navigateToCell(int row, int column) {
     if (row < 0) {
       _finish();
-      return;
+    } else if (row == _rows.length) {
+      _insertRow(_table.rowCount, focusColumn: column);
+    } else if (row < _rows.length) {
+      unawaited(_focusCell(row, column));
     }
-    if (row >= _rows.length) _insertRow(_table.rowCount);
-    if (row >= _rows.length) return;
+  }
+
+  Future<void> _focusCell(int row, int column) async {
     final id = (_rows[row], _columns[column]);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final cell = _cells[id];
-      cell?.focus.requestFocus();
-      if (cell?.focus.context case final context?) {
-        Scrollable.ensureVisible(context, alignment: .5);
-      }
-    });
-    setState(() {});
+    // Let new inputs mount and closing menus restore their trigger focus first.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final focus = _cells[id]?.focus;
+    final context = focus?.context;
+    if (focus == null || context == null || !context.mounted) return;
+    focus.requestFocus();
+    await Scrollable.ensureVisible(context, alignment: .5);
   }
 
   Widget _input(int row, int column) {
@@ -255,7 +271,7 @@ class _ComposerTableEditorState extends State<ComposerTableEditor>
               row * _columns.length +
               column +
               (keyboard.isShiftPressed ? -1 : 1);
-          _focusCell(
+          _navigateToCell(
             next < 0 ? -1 : next ~/ _columns.length,
             next < 0 ? 0 : next % _columns.length,
           );
@@ -263,7 +279,7 @@ class _ComposerTableEditorState extends State<ComposerTableEditor>
         }
         if (event.logicalKey == LogicalKeyboardKey.enter ||
             event.logicalKey == LogicalKeyboardKey.numpadEnter) {
-          _focusCell(row + (keyboard.isShiftPressed ? -1 : 1), column);
+          _navigateToCell(row + (keyboard.isShiftPressed ? -1 : 1), column);
           return KeyEventResult.handled;
         }
         return KeyEventResult.ignored;
@@ -279,7 +295,7 @@ class _ComposerTableEditorState extends State<ComposerTableEditor>
         hintText: row == 0 ? appL10n.heading : appL10n.cell,
         enabled: widget.composer.isEditing,
         style: row == 0 ? const TextStyle(fontWeight: FontWeight.w600) : null,
-        onSubmitted: (_) => _focusCell(row + 1, column),
+        onSubmitted: (_) => _navigateToCell(row + 1, column),
         onChanged: (value) {
           if (_replace(
             _table.editCell(row, column, value, padding: cell.padding),
