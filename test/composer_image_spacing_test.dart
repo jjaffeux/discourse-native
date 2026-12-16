@@ -9,6 +9,7 @@ import 'package:discourse_native/src/shell/composer/panel.dart';
 import 'package:discourse_native/src/shell/composer/projected_component_input.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapMinTime;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,43 @@ const _target = ReplyComposerTarget(
 );
 
 void main() {
+  testWidgets(
+    'double tap keeps the highlight and handle on a short first line',
+    (tester) async {
+      final composer = ComposerController(_target);
+      addTearDown(composer.dispose);
+      await _pumpEditor(tester, composer);
+      final field = find.byType(EditableText);
+      await tester.enterText(field, 'test\n\nwhat do you want to do today');
+      await tester.pumpAndSettle();
+
+      final render = tester.state<EditableTextState>(field).renderEditable;
+      final tap = render.localToGlobal(
+        render.getLocalRectForCaret(const TextPosition(offset: 2)).center,
+      );
+      await tester.tapAt(tap);
+      await tester.pump(kDoubleTapMinTime);
+      await tester.tapAt(tap);
+      await tester.pumpAndSettle();
+
+      final selection = composer.text.selection;
+      expect(selection.textInside(composer.text.text), 'test');
+      final end = render.getLocalRectForCaret(selection.extent).center.dx;
+      expect(
+        render.getBoxesForSelection(selection).last.right,
+        closeTo(end, 2),
+      );
+      expect(
+        render.getEndpointsForSelection(selection).last.point.dx,
+        closeTo(end, 2),
+      );
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
   testWidgets(
     'text selection excludes paragraph spacing at each scale',
     (tester) async {

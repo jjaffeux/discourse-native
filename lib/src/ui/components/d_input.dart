@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' show BoxHeightStyle, SemanticsValidationResult;
+import 'dart:ui' show BoxHeightStyle, BoxWidthStyle, SemanticsValidationResult;
 
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/foundation.dart';
@@ -51,7 +51,7 @@ class DInput extends FormField<String> implements _TextInput {
     this.expands = false,
     this.scrollController,
     this.strutStyle,
-    this.selectionHeightStyle,
+    this.tightSelection = false,
     this.showCursor,
     this.mouseCursor,
     this.onTapAlwaysCalled = false,
@@ -121,8 +121,8 @@ class DInput extends FormField<String> implements _TextInput {
   /// Rich inline content may supply its own line metrics, including widgets.
   final StrutStyle? strutStyle;
 
-  /// Controls selection highlight height; null preserves Flutter's default.
-  final BoxHeightStyle? selectionHeightStyle;
+  /// Fits the highlight and handles to the selected text on each line.
+  final bool tightSelection;
   final bool? showCursor;
   final MouseCursor? mouseCursor;
   final bool onTapAlwaysCalled;
@@ -474,7 +474,12 @@ class _DInputState extends _TextInputState<DInput> {
                   autofocus: input.autofocus,
                   style: style,
                   strutStyle: input.strutStyle,
-                  selectionHeightStyle: input.selectionHeightStyle,
+                  selectionHeightStyle: input.tightSelection
+                      ? BoxHeightStyle.tight
+                      : null,
+                  selectionWidthStyle: input.tightSelection
+                      ? BoxWidthStyle.tight
+                      : null,
                   expands: input.expands,
                   maxLines: input.maxLines,
                   minLines: input.borderless && !input.expands ? 1 : null,
