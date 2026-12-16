@@ -310,7 +310,7 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
         placeholder: context.l10n.searchTags,
         semanticLabel: context.l10n.searchTagsTopictagselector,
         registerAsAnchor: false,
-        autofocus: context.isTouch && !widget.inline,
+        autofocus: context.isTouch,
         showTrigger: false,
       ),
     );

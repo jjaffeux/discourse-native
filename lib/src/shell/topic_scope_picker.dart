@@ -39,7 +39,7 @@ class TopicScopePicker extends StatefulWidget {
 
 class _TopicScopePickerState extends State<TopicScopePicker> {
   TopicScope _scope = TopicScope.category;
-  bool _ignoreComposerKeyboard = false;
+  final _searchScope = FocusScopeNode(debugLabel: 'Composer picker search');
   DPopoverController? _controller;
   FocusNode? _composerField;
 
@@ -59,8 +59,23 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
     }
   }
 
+  Widget _buildComposerSearch(BuildContext context) {
+    final field = _composerField;
+    if (field != null && field.hasPrimaryFocus) {
+      // Wait until search mounts so it can take the keyboard in this frame.
+      // Unfocus the editor so Navigator won't restore it mid-dismissal.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted && identical(_composerField, field)) {
+          field.unfocus();
+        }
+      });
+    }
+    return FocusScope(node: _searchScope, child: widget.builder(_scope));
+  }
+
   @override
   void dispose() {
+    _searchScope.dispose();
     _controller?.dispose();
     super.dispose();
   }
@@ -80,7 +95,8 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
       sheetOnMobile: true,
       mobileSheetVariant: DSheetVariant.adaptiveMenu,
       mobileSheetSizeToContent: false,
-      mobileSheetAvoidKeyboard: !_ignoreComposerKeyboard,
+      mobileSheetInitiallyExpanded: widget.composer,
+      initialFocusNode: widget.composer ? _searchScope : null,
       mobileSheetContentLoading: widget.loading,
       restoreFocus: _composerField == null,
       onOpenChange: (open, reason) {
@@ -111,15 +127,9 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
         child: Column(
           children: [
             Expanded(
-              child: Focus(
-                canRequestFocus: false,
-                onFocusChange: (focused) {
-                  if (focused && _ignoreComposerKeyboard) {
-                    setState(() => _ignoreComposerKeyboard = false);
-                  }
-                },
-                child: widget.builder(_scope),
-              ),
+              child: widget.composer
+                  ? Builder(builder: _buildComposerSearch)
+                  : widget.builder(_scope),
             ),
             DReferenceTextScale(
               child: DToggleGroup<TopicScope>(
@@ -162,23 +172,10 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
             );
             void open() {
               if (widget.composer && !trigger.open) {
-                // Navigator otherwise refocuses the editor as soon as the
-                // route pops, while the sheet is still sliding offscreen.
-                final field = _composerField = _focusedField;
-                // The composer holds its keyboard insets only once the
-                // picker's route covers it, and that route is pushed after
-                // the next frame. Releasing the keyboard any earlier lets the
-                // first step of its dismissal resize the composer.
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (identical(_composerField, field)) field?.unfocus();
-                });
+                _composerField = _focusedField;
               }
               setState(() {
-                // The editor's keyboard dismisses as the picker takes focus.
-                // Lay out for a keyboard again when focus enters the picker.
-                _ignoreComposerKeyboard =
-                    widget.composer && View.of(context).viewInsets.bottom > 0;
-                _scope = category == null && tag != null
+                _scope = !widget.composer && category == null && tag != null
                     ? TopicScope.tag
                     : scope;
               });

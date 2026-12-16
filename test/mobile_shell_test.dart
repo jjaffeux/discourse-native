@@ -7179,7 +7179,14 @@ void main() {
         )
         .first;
     expect(categorySheet, findsOneWidget);
-    expect(find.byKey(const ValueKey('category-selector-query')), findsNothing);
+    final search = find.descendant(
+      of: categorySheet,
+      matching: find.byType(EditableText),
+    );
+    expect(
+      tester.widget<EditableText>(search).focusNode.hasPrimaryFocus,
+      isTrue,
+    );
     await tester.tap(
       find.descendant(of: categorySheet, matching: find.text('Support')),
     );

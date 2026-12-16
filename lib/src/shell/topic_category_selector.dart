@@ -297,7 +297,8 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
           categories: widget.categories,
           onBack: () => _browse(_parentOf(_browsingParent!)),
         ),
-      if (!phoneBrowse ||
+      if (widget.inline ||
+          !phoneBrowse ||
           DPhoneSheet.showsSearchFor(searchCount, hasQuery: searching))
         Padding(
           padding: DInsets.menu,
@@ -310,7 +311,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
             placeholder: context.l10n.filterTopiccategoryselector(noun),
             semanticLabel: context.l10n.filterTopiccategoryselector(noun),
             registerAsAnchor: false,
-            autofocus: context.isTouch && !widget.inline,
+            autofocus: context.isTouch,
             showTrigger: false,
             addons: [
               if (phoneBrowse)

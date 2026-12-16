@@ -117,6 +117,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
+  EditableText focusedSearch(WidgetTester tester, String key) {
+    final search = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(search.focusNode.hasPrimaryFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+    return search;
+  }
+
   testWidgets(
     'category filtering floats a dismissible notice over the editor',
     (tester) async {
@@ -816,13 +828,11 @@ void main() {
       await tester.tap(find.text('Categories'));
       await tester.pumpAndSettle();
       expect(tester.element(sheet), same(element));
-      expect(
-        find.byKey(const ValueKey('category-selector-query')),
-        findsNothing,
-      );
+      focusedSearch(tester, 'category-selector-query');
       await tester.tap(find.text('Tags'));
       await tester.pumpAndSettle();
       expect(tester.element(sheet), same(element));
+      focusedSearch(tester, 'tag-selector-query');
       expect(find.byType(DComboboxChip<TopicTag>), findsNothing);
       expect(
         find.byKey(const ValueKey(('tag-selector-option', 'design'))),
@@ -844,7 +854,7 @@ void main() {
   );
 
   testWidgets(
-    'composer tag switch stays with the sheet as the keyboard closes',
+    'composer category and tag switch follows the keyboard down and back up',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -879,12 +889,15 @@ void main() {
           await sendKeyboardFrame(tester, inset: 0, milliseconds: 250);
         }
         final progress = ((ms - 64) / 250).clamp(0.0, 1.0);
-        tester.view.viewInsets = FakeViewPadding(
-          bottom: 300 * (1 - Curves.easeInOut.transform(progress)),
-        );
+        final inset = 300 * (1 - Curves.easeInOut.transform(progress));
+        tester.view.viewInsets = FakeViewPadding(bottom: inset);
         await tester.pump(const Duration(milliseconds: 16));
         if (toggle.evaluate().isEmpty) continue;
-        final gap = tester.getCenter(toggle).dy - tester.getCenter(grip).dy;
+        // Account for both the sheet's entrance and the keyboard's retreat.
+        final gap =
+            tester.getCenter(toggle).dy -
+            tester.getCenter(grip).dy +
+            math.max(34, inset);
         initialGap ??= gap;
         expect(gap, closeTo(initialGap, .01), reason: 'at ${ms}ms');
       }
@@ -903,6 +916,51 @@ void main() {
     TargetPlatform.iOS,
     TargetPlatform.android,
   });
+  for (final (action, query) in [
+    ('composer-category-action', 'category-selector-query'),
+    ('composer-add-tag', 'tag-selector-query'),
+  ]) {
+    testWidgets(
+      '$action opens fully with search focused before the keyboard rises',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
+        tester.view.padding = tester.view.viewPadding;
+        addTearDown(tester.view.reset);
+        final shell = await pumpComposer(
+          tester,
+          platform: defaultTargetPlatform,
+          categories: extraCategories,
+        );
+        // A selected tag must not redirect a tap on Category to Tags.
+        shell.visibleComposer!.setTags(const [TopicTag(id: 7, name: 'design')]);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        expect(tester.testTextInput.isVisible, isFalse);
+
+        await open(tester, ValueKey(action));
+        final sheet = find.byType(DSheetContent);
+        expect(tester.getTopLeft(sheet).dy, closeTo(55, 1));
+        final search = focusedSearch(tester, query);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(sheet).dy, closeTo(55, 1));
+        final toggle = find.byType(DToggleGroup<TopicScope>);
+        expect(tester.getBottomLeft(toggle).dy, lessThanOrEqualTo(844 - 320));
+        await captureNativeUi(tester, '$action-${defaultTargetPlatform.name}');
+        tester.testTextInput.enterText('mobile');
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+        expect(search.controller.text, 'mobile');
+        expect(shell.visibleComposer!.raw, isEmpty);
+      },
+      variant: phonePlatforms,
+    );
+  }
+
   for (final search in [false, true]) {
     testWidgets(
       search
@@ -938,21 +996,19 @@ void main() {
           ValueKey(search ? 'composer-add-tag' : 'composer-category-action'),
         );
         expect(field.hasFocus, isFalse);
-        tester.view.viewInsets = FakeViewPadding.zero;
-        await tester.pumpAndSettle();
-        expectSteadyComposer();
         if (search) {
-          final query = find.byKey(const ValueKey('tag-selector-query'));
-          await tester.enterText(query, 'mobile');
-          tester.view.viewInsets = keyboard;
+          final searchField = focusedSearch(tester, 'tag-selector-query');
+          tester.testTextInput.enterText('mobile');
+          await tester.pump(const Duration(milliseconds: 300));
           await tester.pumpAndSettle();
-          final searchField = tester.widget<EditableText>(
-            find.descendant(of: query, matching: find.byType(EditableText)),
-          );
-          expect(searchField.focusNode.hasPrimaryFocus, isTrue);
           expect(searchField.controller.text, 'mobile');
           expect(composer.raw, isEmpty);
+        } else {
+          focusedSearch(tester, 'category-selector-query');
+          tester.view.viewInsets = FakeViewPadding.zero;
+          await tester.pumpAndSettle();
         }
+        expectSteadyComposer();
 
         final sheet = find.byWidgetPredicate(
           (widget) =>
@@ -962,7 +1018,7 @@ void main() {
         tester.testTextInput.log.clear();
         await tester.drag(
           find.byKey(const ValueKey('sheet-drag-handle')).last,
-          Offset(0, search ? 400 : 220),
+          const Offset(0, 400),
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 32));
@@ -1004,7 +1060,7 @@ void main() {
 
   for (final action in ['composer-category-action', 'composer-add-tag']) {
     testWidgets(
-      'the composer keeps its height when $action releases the keyboard',
+      'the composer keeps its height when $action takes the keyboard',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1;
@@ -1026,6 +1082,7 @@ void main() {
         final footerBounds = tester.getRect(footer);
         final viewportBounds = tester.getRect(viewport);
 
+        tester.testTextInput.log.clear();
         await tester.tap(trigger);
         // A phone starts hiding its keyboard on the frame after the editor
         // releases it, without waiting for the picker's route.
@@ -1047,7 +1104,12 @@ void main() {
             reason: 'frame $frame, keyboard at $inset',
           );
         }
-        expect(inset, 0);
+        expect(inset, 300);
+        expect(tester.testTextInput.isVisible, isTrue);
+        expect(
+          tester.testTextInput.log.map((call) => call.method),
+          isNot(contains('TextInput.hide')),
+        );
         await tester.pump(const Duration(seconds: 2));
       },
       variant: phonePlatforms,
