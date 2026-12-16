@@ -321,6 +321,12 @@ final class MobileNavigation {
     _panelOwner = tab.panelOwner;
     if (resumePanel && parked != null) {
       _restoreVisits(parked);
+      // A forum page opened from the panel stays ahead as Forward; the tab
+      // itself returns to a page of a plugin's, or to its root.
+      while (_index > 0 &&
+          location?.contentStack.last.destination is! ExtensionDestination) {
+        _index--;
+      }
     } else {
       _resetHistory();
     }

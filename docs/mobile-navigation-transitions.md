@@ -26,7 +26,7 @@ Search inside a scoped desktop panel uses that panel's document route.
 | Case | Result |
 | --- | --- |
 | Select Topics, Messages, Users, or another core destination | The selected destination becomes the first content visit in a new journey. |
-| Switch to a plugin tab | The tab resumes its open page and visit history, or shows the panel root if no page was left open. |
+| Switch to a plugin tab | The tab resumes its open page and visit history, or shows the panel root if no page was left open. A forum page opened from the tab, such as a topic, is not resumed: the tab returns to the newest plugin page beneath it, and the forum page remains available through Forward. |
 | Open a page from a plugin panel root | The page starts a content stack for that visit. Back returns to the panel root. |
 | Open search | Search becomes a content visit. Its own editor and Back control replace the normal header and tab bar. |
 | Open a topic, channel, or thread from search | Search remains beneath the child sheet, with its editor and result state retained. |
