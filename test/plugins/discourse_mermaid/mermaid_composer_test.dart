@@ -212,6 +212,71 @@ void main() {
   );
 
   testWidgets(
+    'stacked source fits each line as the draft changes',
+    (tester) async {
+      await pump(tester, width: 390);
+      final editor = find.byType(DCodeEditor);
+      final field = find.descendant(
+        of: editor,
+        matching: find.byType(EditableText),
+      );
+      final preview = find.byType(DMermaid);
+      final editable = tester.state<EditableTextState>(field);
+      final lineHeight = editable.renderEditable.preferredLineHeight;
+      final initialHeight = tester.getSize(editor).height;
+      double previewOffset() =>
+          tester.getTopLeft(preview).dy - tester.getTopLeft(editor).dy;
+      final initialOffset = previewOffset();
+      expect(initialHeight, closeTo(2 * lineHeight + 32, 1));
+
+      await tester.enterText(field, 'flowchart TD\n  A --> B\n');
+      await tester.pump();
+      expect(
+        tester.getSize(editor).height,
+        closeTo(initialHeight + lineHeight, 1),
+      );
+      expect(previewOffset(), closeTo(initialOffset + lineHeight, 1));
+      expect(editable.widget.focusNode.hasFocus, isTrue);
+      expect(editable.widget.scrollController!.position.maxScrollExtent, 0);
+
+      await tester.enterText(field, '');
+      await tester.pump();
+      expect(
+        tester.getSize(editor).height,
+        closeTo(initialHeight - lineHeight, 1),
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
+  testWidgets('long stacked source scrolls at the current expansion limit', (
+    tester,
+  ) async {
+    await pump(tester, width: 390);
+    final editor = find.byType(DCodeEditor);
+    final field = find.descendant(
+      of: editor,
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(field, 'flowchart TD\n${'  A --> B\n' * 24}');
+    await tester.pump();
+    expect(tester.getSize(editor).height, 320);
+    final scroll = tester.widget<EditableText>(field).scrollController!;
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    await tester.ensureVisible(find.byTooltip('Expand chart editor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Expand chart editor'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(editor).height, 480);
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
     'narrow dark layout and source replacement keep canonical content',
     (tester) async {
       final composer = await pump(tester, width: 320, dark: true);

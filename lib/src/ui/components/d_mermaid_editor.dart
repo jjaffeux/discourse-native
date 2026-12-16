@@ -160,7 +160,10 @@ class DMermaidEditorState extends State<DMermaidEditor> {
             if (constraints.maxWidth < 600) {
               return Column(
                 children: [
-                  SizedBox(height: height, child: source),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: height),
+                    child: source,
+                  ),
                   const DSeparator(),
                   SizedBox(height: height, child: preview),
                 ],

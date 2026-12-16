@@ -60,8 +60,9 @@ final _mermaid = Mode(
 
 /// A bounded code editor with native selection, undo, indentation and gutters.
 ///
-/// Place in a finite-height parent. [controller] and [focusNode] are borrowed;
-/// this widget never disposes them. Horizontal scrolling preserves long lines.
+/// The editor fills a fixed height or grows with the code up to the parent's
+/// maximum height. Longer code scrolls vertically and long lines horizontally.
+/// The caller owns [controller] and [focusNode].
 /// The kit owns code typography, gutter geometry and live palette styling.
 class DCodeEditor extends StatefulWidget {
   const DCodeEditor({
@@ -92,13 +93,13 @@ class DCodeEditor extends StatefulWidget {
 
 class _DCodeEditorState extends State<DCodeEditor> {
   late String _text;
-  late int _gutterDigits;
+  late int _lineCount;
   ScrollController? _verticalScroll;
   @override
   void initState() {
     super.initState();
     _text = widget.controller.text;
-    _gutterDigits = widget.controller.code.lines.length.toString().length;
+    _lineCount = widget.controller.code.lines.length;
     widget.controller.addListener(_changed);
     _readOnly();
   }
@@ -111,8 +112,8 @@ class _DCodeEditorState extends State<DCodeEditor> {
     final text = widget.controller.text;
     if (text == _text) return;
     _text = text;
-    final digits = widget.controller.code.lines.length.toString().length;
-    if (digits != _gutterDigits) setState(() => _gutterDigits = digits);
+    final lines = widget.controller.code.lines.length;
+    if (lines != _lineCount) setState(() => _lineCount = lines);
     widget.onChanged?.call(text);
   }
 
@@ -130,7 +131,7 @@ class _DCodeEditorState extends State<DCodeEditor> {
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_changed);
       _text = widget.controller.text;
-      _gutterDigits = widget.controller.code.lines.length.toString().length;
+      _lineCount = widget.controller.code.lines.length;
       widget.controller.addListener(_changed);
     }
     _readOnly();
@@ -156,14 +157,16 @@ class _DCodeEditorState extends State<DCodeEditor> {
       color: tokens.foreground,
     );
     final numberPainter = TextPainter(
-      text: TextSpan(text: '9' * _gutterDigits, style: style),
+      text: TextSpan(text: '9' * _lineCount.toString().length, style: style),
       textDirection: TextDirection.ltr,
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
     // Upstream subtracts 16px for each disabled error and folding column.
     final gutterWidth = numberPainter.width.ceilToDouble() + 12 + 32;
+    // CodeField and its gutter each inset the lines by 16 on both ends.
+    final contentHeight = numberPainter.height * _lineCount + 2 * 16;
     numberPainter.dispose();
-    return Semantics(
+    final field = Semantics(
       container: true,
       label: widget.semanticLabel,
       child: Directionality(
@@ -210,6 +213,7 @@ class _DCodeEditorState extends State<DCodeEditor> {
         ),
       ),
     );
+    return SizedBox(height: contentHeight, child: field);
   }
 }
 
