@@ -42,6 +42,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/button_surface.dart';
 import 'support/fakes.dart';
+import 'support/finders.dart';
 import 'support/media_pipeline.dart';
 
 void main() {
@@ -510,6 +511,18 @@ void main() {
               tester.widget<DSheetContent>(sheet).variant,
               DSheetVariant.adaptiveMenu,
             );
+            for (final (label, icon) in const [
+              ('Table', DIcons.table),
+              ('Details', DIcons.angleRight),
+            ]) {
+              expect(
+                find.descendant(
+                  of: find.widgetWithText(DDropdownMenuItem, label),
+                  matching: find.dIcon(icon),
+                ),
+                findsOneWidget,
+              );
+            }
           }
           expect(tester.widget<DButton>(button).expanded, isTrue);
           expect(tester.widget<DButton>(button).variant, DButtonVariant.quiet);

@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/finders.dart';
+
 void main() {
   test('slash query excludes URLs, paths, code, selections and IME', () {
     for (final text in [
@@ -245,6 +247,8 @@ void main() {
     expect(find.text('Bold'), findsOneWidget);
     expect(find.text('Table'), findsOneWidget);
     expect(find.text('Details'), findsOneWidget);
+    expect(find.dIcon(DIcons.table), findsOneWidget);
+    expect(find.dIcon(DIcons.angleRight), findsOneWidget);
     expect(composer.focus.hasFocus, isTrue);
     await type(tester, 'Before /bold');
     expect(find.text('Table'), findsNothing);

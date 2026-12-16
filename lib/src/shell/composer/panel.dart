@@ -2092,12 +2092,12 @@ class _ComposerEditorState extends State<ComposerEditor>
         ),
         ComposerSlashAction(
           label: appL10n.table,
-          icon: DIcons.list,
+          icon: DIcons.table,
           onInvoke: () => insertComposerTable(composer),
         ),
         ComposerSlashAction(
           label: appL10n.details,
-          icon: DIcons.list,
+          icon: DIcons.angleRight,
           keywords: const ['summary', 'collapse'],
           onInvoke: () => insertComposerDetails(composer),
         ),
@@ -4429,6 +4429,7 @@ class _Toolbar extends StatelessWidget {
                     onPressed: composer.isEditing
                         ? () => insertComposerTable(composer)
                         : null,
+                    leading: const DIcon(DIcons.table, size: 16),
                     child: Text(context.l10n.table),
                   ),
                 if (!composer.target.isPlugin)
@@ -4436,6 +4437,7 @@ class _Toolbar extends StatelessWidget {
                     onPressed: composer.isEditing
                         ? () => insertComposerDetails(composer)
                         : null,
+                    leading: const DIcon(DIcons.angleRight, size: 16),
                     child: Text(context.l10n.details),
                   ),
                 for (final action in actions)
