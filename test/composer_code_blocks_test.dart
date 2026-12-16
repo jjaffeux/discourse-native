@@ -30,14 +30,14 @@ Finder get _codeInput => find.descendant(
 );
 
 Future<void> _backspace(
-  WidgetTester tester,
-  ComposerController composer, {
+  WidgetTester tester, {
   required bool softwareKeyboard,
 }) async {
   if (softwareKeyboard) {
-    final value = composer.value;
+    final value = TextEditingValue.fromJSON(tester.testTextInput.editingState!);
     final selection = value.selection;
     final start = selection.isCollapsed ? selection.start - 1 : selection.start;
+    expect(start, isNonNegative);
     tester.testTextInput.updateEditingValue(
       TextEditingValue(
         text: value.text.replaceRange(start, selection.end, ''),
@@ -337,7 +337,6 @@ void main() {
           ) {
             await _backspace(
               tester,
-              composer,
               softwareKeyboard: kind == PointerDeviceKind.touch,
             );
           }
@@ -381,7 +380,6 @@ void main() {
         );
         await _backspace(
           tester,
-          composer,
           softwareKeyboard: kind == PointerDeviceKind.touch,
         );
         expect(find.byType(DCodeEditor), findsNothing);
@@ -480,6 +478,47 @@ void main() {
     );
     expect(formatter.formatEditUpdate(old, history), history);
   });
+
+  for (final body in ['', '  first\r\nsecond']) {
+    testWidgets(
+      'Backspace at the start unwraps ${body.isEmpty ? 'empty' : 'multiline'} code',
+      (tester) async {
+        const before = '@\r\n\r\n';
+        const after = '\r\n\r\nAfter';
+        final source = '$before```text\r\n$body\r\n```$after';
+        final composer = await _pump(tester, source, width: 390);
+        final input = tester.getRect(_codeInput);
+        await tester.tapAt(Offset(input.left + 1, input.top + 10));
+        await tester.pumpAndSettle();
+        final editor = tester.widget<DCodeEditor>(find.byType(DCodeEditor));
+        expect(editor.focusNode!.hasPrimaryFocus, isTrue);
+        expect(editor.controller.selection.start, 0);
+        await _backspace(
+          tester,
+          softwareKeyboard: DControlStyle.isTouch(tester.element(_codeInput)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(DCodeEditor), findsNothing);
+        expect(composer.text.text, '$before$body$after');
+        expect(composer.focus.hasPrimaryFocus, isTrue);
+        expect(
+          composer.text.selection,
+          const TextSelection.collapsed(offset: before.length),
+        );
+
+        composer.history.undo();
+        await tester.pumpAndSettle();
+        expect(composer.text.text, source);
+        expect(find.byType(DCodeEditor), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      }),
+    );
+  }
 
   testWidgets('double Enter exits code into prose', (tester) async {
     final composer = await _pump(tester, '```text\nhello\n```');
@@ -703,11 +742,17 @@ void main() {
   });
 
   testWidgets(
-    'toolbar inserts and focuses a code block',
+    'toolbar focuses code and Backspace clears the selection before the block',
     (tester) async {
       final composer = await _pump(tester, '', width: 390, panel: true);
-      expect(find.byTooltip('Inline code'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('composer-code-block')));
+      final button = find.byKey(const ValueKey('composer-code-block'));
+      final mobile = DControlStyle.isTouch(tester.element(button));
+      expect(
+        find.byTooltip('Inline code'),
+        mobile ? findsOneWidget : findsNothing,
+      );
+      await tester.ensureVisible(button);
+      await tester.tap(button);
       await tester.pumpAndSettle();
       expect(composer.text.text, '```text\n\n```\n\n');
       expect(find.byType(DCodeEditor), findsOneWidget);
@@ -718,6 +763,23 @@ void main() {
       await tester.enterText(_codeInput, 'test');
       await tester.pumpAndSettle();
       expect(composer.text.text, '```text\ntest\n```\n\n');
+      final editor = tester.widget<DCodeEditor>(find.byType(DCodeEditor));
+      editor.controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 4,
+      );
+      await tester.pump();
+      await _backspace(tester, softwareKeyboard: mobile);
+      await tester.pumpAndSettle();
+      expect(composer.text.text, '```text\n\n```\n\n');
+      expect(editor.focusNode!.hasPrimaryFocus, isTrue);
+      await _backspace(tester, softwareKeyboard: mobile);
+      await tester.pumpAndSettle();
+      expect(composer.raw, isEmpty);
+      expect(composer.focus.hasPrimaryFocus, isTrue);
+      composer.history.undo();
+      await tester.pumpAndSettle();
+      expect(composer.text.text, '```text\n\n```\n\n');
       expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({

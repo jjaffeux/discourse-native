@@ -186,21 +186,35 @@ class _ComposerCodeBlockEditorState extends State<ComposerCodeBlockEditor>
     }
   }
 
-  void _finish() {
-    if (!widget.composer.isCurrent || !widget.composer.isEditing) return;
-    final text = widget.composer.text;
+  void _finish({bool unwrap = false}) {
+    final composer = widget.composer;
+    if (!composer.isCurrent || !composer.isEditing) return;
+    final text = composer.text;
     final occurrence = text.syntaxAtOffset(_block.start);
-    if (occurrence == null || occurrence.projection.source != _block.source) {
+    if (occurrence == null ||
+        occurrence.start != _block.start ||
+        occurrence.source != _block.source) {
       return;
     }
-    text.releaseSyntaxPointerEdit(occurrence);
     final projection = occurrence.projection;
     if (projection is! ComposerCodeProjection) return;
-    widget.composer.commitText(
-      expectedText: widget.composer.value.text,
-      value: projection.moveCaretAfter(widget.composer.value),
-    );
-    widget.composer.requestFocus();
+    text.releaseSyntaxPointerEdit(occurrence);
+    final value = composer.value;
+    if (unwrap) {
+      final changed = composer.history.transact(
+        () => composer.commit(
+          expectedValue: value,
+          value: projection.unwrap(value),
+        ),
+      );
+      if (!changed) return;
+    } else {
+      composer.commit(
+        expectedValue: value,
+        value: projection.moveCaretAfter(value),
+      );
+    }
+    composer.requestFocus();
   }
 
   @override
@@ -335,6 +349,7 @@ class _ComposerCodeBlockEditorState extends State<ComposerCodeBlockEditor>
                       controller: _controller,
                       focusNode: _focus,
                       readOnly: !widget.composer.isEditing,
+                      onBackspaceAtStart: () => _finish(unwrap: true),
                       onChanged: (body) => _replace(_block.withBody(body)),
                     ),
                   ),

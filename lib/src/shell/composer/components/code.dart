@@ -120,6 +120,12 @@ final class ComposerCodeProjection
     ),
     composing: TextRange.empty,
   );
+
+  TextEditingValue unwrap(TextEditingValue document) => TextEditingValue(
+    text: document.text.replaceRange(start, end, block.body),
+    selection: TextSelection.collapsed(offset: start),
+  );
+
   @override
   List<InlineSpan> buildCollapsedSpans(ComposerSyntaxRenderContext context) {
     _editorKey = context.pillKey;

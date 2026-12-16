@@ -1,5 +1,6 @@
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_code_editor/flutter_code_editor.dart' as editor;
 import 'package:highlight/highlight.dart' show Mode;
 
@@ -8,6 +9,7 @@ import '../../theme/code_typography.dart';
 import '../../theme/tokens.dart';
 import '../foundation/code_editor_theme.dart';
 import '../foundation/control_style.dart';
+import '../foundation/empty_input_controller.dart';
 import 'd_scroll_area.dart';
 import 'd_scroll_behavior.dart';
 
@@ -70,6 +72,7 @@ class DCodeEditor extends StatefulWidget {
     required this.controller,
     this.focusNode,
     this.onChanged,
+    this.onBackspaceAtStart,
     this.readOnly,
     this.backgroundColor,
     this._semanticLabel,
@@ -80,6 +83,10 @@ class DCodeEditor extends StatefulWidget {
 
   /// Called on text changes, including controller commands and external edits.
   final ValueChanged<String>? onChanged;
+
+  /// Called for Backspace at a collapsed caret before the first character,
+  /// including in an empty editor. The owner decides how to leave the block.
+  final VoidCallback? onBackspaceAtStart;
   final bool? readOnly;
 
   /// A containing Native well can own the fill while the editor keeps its syntax.
@@ -94,6 +101,8 @@ class DCodeEditor extends StatefulWidget {
 class _DCodeEditorState extends State<DCodeEditor> {
   late String _text;
   late int _lineCount;
+  _CodeStartController? _startController;
+  bool _mobile = false;
   ScrollController? _verticalScroll;
   @override
   void initState() {
@@ -108,8 +117,37 @@ class _DCodeEditorState extends State<DCodeEditor> {
     if (widget.readOnly != null) widget.controller.readOnly = widget.readOnly!;
   }
 
+  bool get _atStart {
+    final controller = widget.controller;
+    return widget.onBackspaceAtStart != null &&
+        !controller.readOnly &&
+        controller.selection.isCollapsed &&
+        controller.selection.start == 0 &&
+        controller.value.composing.isCollapsed;
+  }
+
+  DCodeEditingController? get _startSource =>
+      _mobile && _atStart ? widget.controller : null;
+
+  bool get _startChanged =>
+      _startSource != _startController?.source ||
+      (_startController != null &&
+          _startController!.sourceText != widget.controller.text);
+
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.backspace &&
+        _atStart &&
+        (widget.focusNode?.hasPrimaryFocus ?? true)) {
+      widget.onBackspaceAtStart!();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   void _changed() {
     final text = widget.controller.text;
+    if (_startChanged) setState(() {});
     if (text == _text) return;
     _text = text;
     final lines = widget.controller.code.lines.length;
@@ -140,12 +178,24 @@ class _DCodeEditorState extends State<DCodeEditor> {
   @override
   void dispose() {
     widget.controller.removeListener(_changed);
+    _startController?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    _mobile = DControlStyle.isTouch(context);
+    if (_startChanged) {
+      _startController?.dispose();
+      final source = _startSource;
+      _startController = source == null
+          ? null
+          : _CodeStartController(source, () {
+              if (_atStart) widget.onBackspaceAtStart!();
+            });
+    }
+    final controller = _startController ?? widget.controller;
     final tokens = DTokens.of(context);
     final syntax = codeEditorStyles(theme);
     if (widget.backgroundColor case final color?) {
@@ -178,33 +228,37 @@ class _DCodeEditorState extends State<DCodeEditor> {
           child: ScrollConfiguration(
             behavior: _CodeEditorScrollBehavior(
               delegate: ScrollConfiguration.of(context),
-              editingController: widget.controller,
+              editingController: controller,
               onVerticalScroll: _captureVerticalScroll,
             ),
             child: editor.CodeTheme(
               data: editor.CodeThemeData(styles: syntax),
-              child: editor.CodeField(
-                controller: widget.controller,
-                focusNode: widget.focusNode,
-                readOnly: widget.controller.readOnly,
-                expands: true,
-                wrap: false,
-                background:
-                    widget.backgroundColor ??
-                    codeEditorColors(theme).blockBackground,
-                padding: const EdgeInsets.symmetric(vertical: DSpacing.md),
-                textStyle: style,
-                cursorColor: tokens.foreground,
-                gutterStyle: editor.GutterStyle(
-                  width: gutterWidth,
-                  margin: 12,
-                  showErrors: false,
-                  showFoldingHandles: false,
-                  textStyle: style.copyWith(color: tokens.mutedForeground),
-                ),
-                textSelectionTheme: TextSelectionThemeData(
-                  selectionColor: theme.colorScheme.primary.withValues(
-                    alpha: .28,
+              child: Focus(
+                canRequestFocus: false,
+                onKeyEvent: _handleKey,
+                child: editor.CodeField(
+                  controller: controller,
+                  focusNode: widget.focusNode,
+                  readOnly: widget.controller.readOnly,
+                  expands: true,
+                  wrap: false,
+                  background:
+                      widget.backgroundColor ??
+                      codeEditorColors(theme).blockBackground,
+                  padding: const EdgeInsets.symmetric(vertical: DSpacing.md),
+                  textStyle: style,
+                  cursorColor: tokens.foreground,
+                  gutterStyle: editor.GutterStyle(
+                    width: gutterWidth,
+                    margin: 12,
+                    showErrors: false,
+                    showFoldingHandles: false,
+                    textStyle: style.copyWith(color: tokens.mutedForeground),
+                  ),
+                  textSelectionTheme: TextSelectionThemeData(
+                    selectionColor: theme.colorScheme.primary.withValues(
+                      alpha: .28,
+                    ),
                   ),
                 ),
               ),
@@ -217,6 +271,63 @@ class _DCodeEditorState extends State<DCodeEditor> {
   }
 }
 
+/// Mobile keyboards send no edit for Backspace at offset zero. Present a
+/// removable boundary only while the caret is there. The source controller
+/// still owns syntax, editing commands and the unprefixed undo history.
+class _CodeStartController extends editor.CodeController {
+  _CodeStartController(this.source, this.onBackspace)
+    : sourceText = source.text,
+      super(
+        text: '${EmptyInputController.boundary}${source.text}',
+        modifiers: const [],
+      ) {
+    super.value = value.copyWith(
+      selection: const TextSelection.collapsed(offset: 1),
+    );
+  }
+
+  final DCodeEditingController source;
+  final String sourceText;
+  final VoidCallback onBackspace;
+
+  @override
+  Map<Type, Action<Intent>> get actions => source.actions;
+
+  @override
+  set value(TextEditingValue next) {
+    if (next == value) return;
+    if (next.selection.isCollapsed &&
+        next.selection.start == 0 &&
+        next.composing.isCollapsed) {
+      if (next.text == sourceText && source.text == sourceText) {
+        onBackspace();
+        return;
+      }
+      // A tap on the leading edge must keep the boundary before the caret.
+      if (next.text == text) return;
+    }
+    super.value = next;
+    source.value = EmptyInputController.decode(next);
+  }
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    bool? withComposing,
+  }) => TextSpan(
+    style: style,
+    children: [
+      const TextSpan(text: EmptyInputController.boundary, semanticsLabel: ''),
+      source.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      ),
+    ],
+  );
+}
+
 class _CodeEditorScrollBehavior extends DScrollBehavior {
   const _CodeEditorScrollBehavior({
     required super.delegate,
@@ -224,7 +335,7 @@ class _CodeEditorScrollBehavior extends DScrollBehavior {
     required this.onVerticalScroll,
   });
 
-  final DCodeEditingController editingController;
+  final editor.CodeController editingController;
   final ValueChanged<ScrollController> onVerticalScroll;
 
   @override

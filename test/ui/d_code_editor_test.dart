@@ -9,6 +9,72 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets(
+    'mobile Backspace at the start keeps the boundary out of code and IME edits',
+    (tester) async {
+      final controller = DCodeEditingController(text: 'x', language: 'dart');
+      addTearDown(controller.dispose);
+      final edits = <String>[];
+      var backspaces = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              height: 200,
+              child: DCodeEditor(
+                controller: controller,
+                onChanged: edits.add,
+                onBackspaceAtStart: () => backspaces++,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.showKeyboard(find.byType(EditableText));
+      controller.selection = const TextSelection.collapsed(offset: 0);
+      await tester.pumpAndSettle();
+      TextEditingValue native() =>
+          TextEditingValue.fromJSON(tester.testTextInput.editingState!);
+      final start = native();
+      final caret = start.selection.start;
+      expect(caret, 1);
+      expect(controller.text, 'x');
+      expect(tester.getSemantics(find.byType(EditableText)).value, 'x');
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: start.text.replaceRange(caret, caret, '文'),
+          selection: TextSelection.collapsed(offset: caret + 1),
+          composing: TextRange(start: caret, end: caret + 1),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.text, '文x');
+      expect(controller.selection, const TextSelection.collapsed(offset: 1));
+      expect(controller.value.composing, const TextRange(start: 0, end: 1));
+      expect(native(), controller.value);
+
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'x',
+          selection: TextSelection.collapsed(offset: 0),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(backspaces, 0);
+      expect(native(), start);
+      tester.testTextInput.updateEditingValue(controller.value);
+      await tester.pumpAndSettle();
+      expect(backspaces, 1);
+      expect(edits, ['文x', 'x']);
+      expect(controller.text, 'x');
+      await tester.pumpWidget(const SizedBox());
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
   testWidgets('last visible line number keeps its contrast', (tester) async {
     final controller = DCodeEditingController(
       text: List.filled(30, 'dzadada').join('\n'),
