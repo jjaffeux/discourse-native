@@ -142,7 +142,7 @@ void main() {
           } else {
             expect(api.chatMessagesSent, isEmpty);
             expect(find.byType(GifPicker), findsOneWidget);
-            await tester.tap(find.byKey(const ValueKey('gif-picker-close')));
+            await tester.binding.handlePopRoute();
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 300));
             expect(find.byType(GifPicker), findsNothing);

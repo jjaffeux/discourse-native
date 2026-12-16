@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/blank_png.dart';
 import 'support/fake_image_http_client.dart';
 import 'support/fakes.dart';
+import 'support/keyboard_test_harness.dart';
 
 const _siteUrl = 'https://meta.discourse.org';
 const _errorMessage = "Couldn't load GIFs. Check the connection and try again.";
@@ -75,6 +76,7 @@ void main() {
       expect(find.byType(DSkeleton), findsWidgets);
       expect(find.byKey(const ValueKey('gif-category-0')), findsNothing);
       if (platform == TargetPlatform.android) {
+        await sendKeyboardFrame(tester, inset: 280);
         tester.view.viewInsets = const FakeViewPadding(bottom: 280);
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.getSize(loading).height, greaterThan(100));
@@ -161,8 +163,15 @@ void main() {
       expect(find.byTooltip(RegExp('Choose Cat [0-9]+ GIF')), findsWidgets);
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.byKey(const ValueKey('gif-picker-close')));
+      final close = find.byKey(const ValueKey('gif-picker-close'));
+      if (platform == TargetPlatform.android) {
+        expect(close, findsNothing);
+        await tester.drag(find.byType(DSheetTitle), const Offset(0, 400));
+      } else {
+        await tester.tap(close);
+      }
       await tester.pumpAndSettle();
+      expect(find.byType(GifPicker), findsNothing);
     });
   }
 
@@ -375,8 +384,9 @@ void main() {
       hasLength(100),
     );
 
-    await tester.tap(find.byTooltip('Close'));
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    expect(find.byType(GifPicker), findsNothing);
   });
 
   testWidgets('category search chooses a result and keeps Klipy attribution', (

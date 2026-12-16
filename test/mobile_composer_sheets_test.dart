@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_composer_editor_host.dart';
 import 'support/fakes.dart';
+import 'support/keyboard_test_harness.dart';
 
 const _gif = GifResult(
   title: 'Cat dance',
@@ -103,12 +104,16 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.getRect(footer), footerBounds);
+        if (picker != 'date') await sendKeyboardFrame(tester, inset: 280);
         tester.view.viewInsets = const FakeViewPadding(bottom: 280);
         tester.view.padding = const FakeViewPadding(top: 24);
         await tester.pumpAndSettle();
         expect(apply.hitTestable(), findsOneWidget);
         expect(remove.hitTestable(), findsOneWidget);
-        expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
+        expect(
+          find.byTooltip('Close'),
+          picker == 'date' ? findsOneWidget : findsNothing,
+        );
         expect(tester.getRect(footer).bottom, lessThanOrEqualTo(420));
         expect(tester.getCenter(apply).dy, tester.getCenter(remove).dy);
         expect(tester.takeException(), isNull);
@@ -144,6 +149,8 @@ void main() {
     ) async {
       tester.view.physicalSize = const Size(320, 700);
       tester.view.devicePixelRatio = 1;
+      tester.view.viewPadding = const FakeViewPadding(top: 24);
+      tester.view.padding = const FakeViewPadding(top: 24);
       addTearDown(tester.view.reset);
       late Future<void> Function(BuildContext) open;
       await tester.pumpWidget(
@@ -179,6 +186,10 @@ void main() {
         expect(bounds.left, 0);
         expect(bounds.right, 320);
         expect(bounds.height, greaterThan(550));
+        if (picker != 'date') {
+          expect(bounds.top, 24 + DSpacing.sm, reason: picker);
+          expect(find.byType(DModalHeaderAction), findsNothing, reason: picker);
+        }
 
         if (picker != 'gif') {
           final apply = find.widgetWithText(DButton, 'Apply');
@@ -200,10 +211,12 @@ void main() {
           expect(tester.getRect(header), headerBounds);
           expect(tester.getRect(footer), footerBounds);
           expect(apply.hitTestable(), findsOneWidget);
-          expect(
-            tester.getRect(find.byType(DSheetTitle)).right,
-            lessThan(tester.getRect(find.byTooltip('Close')).left),
-          );
+          if (picker == 'date') {
+            expect(
+              tester.getRect(find.byType(DSheetTitle)).right,
+              lessThan(tester.getRect(find.byTooltip('Close')).left),
+            );
+          }
         }
 
         await tester.drag(find.byType(DSheetTitle), const Offset(0, 400));
@@ -216,6 +229,9 @@ void main() {
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
         tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+        // Without a native keyboard frame, adaptive sheets wait for stable insets.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
         await tester.pumpAndSettle();
         expect(sheet, findsOneWidget, reason: picker);
         expect(tester.getRect(sheet).bottom, 700);
@@ -223,7 +239,11 @@ void main() {
           find.descendant(of: sheet, matching: find.byType(SafeArea)).first,
         );
         expect(tester.getRect(find.byWidget(safeArea.child)).bottom, 420);
-        expect(find.byTooltip('Close').hitTestable(), findsOneWidget);
+        expect(tester.getRect(sheet), bounds, reason: picker);
+        expect(
+          find.byTooltip('Close'),
+          picker == 'date' ? findsOneWidget : findsNothing,
+        );
         if (picker != 'gif') {
           final apply = find.widgetWithText(DButton, 'Apply');
           expect(apply.hitTestable(), findsOneWidget);
@@ -246,7 +266,14 @@ void main() {
         }
         expect(tester.takeException(), isNull);
 
-        await tester.tap(find.byTooltip('Close'));
+        if (picker == 'date') {
+          await tester.tap(find.byTooltip('Close'));
+        } else {
+          await tester.drag(
+            find.byKey(const ValueKey('sheet-drag-handle')),
+            const Offset(0, 400),
+          );
+        }
         await tester.pumpAndSettle();
         expect(sheet, findsNothing);
         expect(completions, 2);

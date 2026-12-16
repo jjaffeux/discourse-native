@@ -263,7 +263,7 @@ void main() {
               ),
               findsOneWidget,
             );
-            await tester.tap(find.byTooltip('Close'));
+            await tester.drag(find.byType(DSheetTitle), const Offset(0, 400));
             await tester.pumpAndSettle();
             expect(await result.future, isNull);
           } else {

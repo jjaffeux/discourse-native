@@ -35,7 +35,7 @@ Future<PollComposerSheetAction?> showPollComposerSheet({
   int? voterCount,
   bool Function()? isCurrent,
 }) {
-  final title = draft.isNew ? appL10n.addPoll : appL10n.editPoll;
+  final title = draft.isNew ? context.l10n.addPoll : context.l10n.editPoll;
   Widget editor(
     BuildContext context,
     ValueChanged<PollComposerSheetAction?> close,
@@ -50,19 +50,10 @@ Future<PollComposerSheetAction?> showPollComposerSheet({
     isCurrent: isCurrent,
   );
   if (context.isTouch) {
-    return showDSheet<PollComposerSheetAction>(
+    return showExpandedComposerSheet<PollComposerSheetAction>(
       context: context,
-      side: DSheetSide.bottom,
-      inset: true,
-      fillAvailableHeight: true,
-      builder: (context, sheet) => DSheetContent(
-        side: DSheetSide.bottom,
-        semanticLabel: title,
-        showCloseButton: false,
-        topBottomMaxHeightFactor: 1,
-        scrollWholeSheet: false,
-        children: [Expanded(child: editor(context, sheet.close))],
-      ),
+      title: title,
+      builder: (context, sheet) => editor(context, sheet.close),
     );
   }
 
@@ -265,7 +256,6 @@ class _PollComposerSheetState extends State<PollComposerSheet> {
     );
     if (!widget.mobileLayout) return fields;
     return ComposerSheetLayout(
-      title: widget.draft.isNew ? context.l10n.addPoll : context.l10n.editPoll,
       onApply: _apply,
       onRemove: widget.draft.isNew ? null : () => unawaited(_remove()),
       removeLabel: context.l10n.removeLocaldatecomposersheet,

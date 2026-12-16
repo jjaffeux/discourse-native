@@ -50,13 +50,16 @@ void main() {
     );
     await tester.tap(find.text('Open policy'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 500));
     final sheet = find.byType(DSheetContent);
     final insert = find.widgetWithText(DButton, 'Insert');
     expect(find.byType(DSkeletonRegion), findsOneWidget);
     expect(tester.widget<DButton>(insert).onPressed, isNull);
     final sheetBounds = tester.getRect(sheet);
     final insertBounds = tester.getRect(insert);
+    expect(sheetBounds.top, 59 + DSpacing.sm);
+    expect(sheetBounds.bottom, 932);
+    expect(find.byType(DModalHeaderAction), findsNothing);
 
     groups.complete(const [PolicyGroup(41, 'crew', false)]);
     await tester.pumpAndSettle();
@@ -422,6 +425,8 @@ Future<void> _mountPhonePolicyLauncher(
 }) async {
   tester.view.physicalSize = const Size(430, 932);
   tester.view.devicePixelRatio = 1;
+  tester.view.viewPadding = const FakeViewPadding(top: 59);
+  tester.view.padding = const FakeViewPadding(top: 59);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(

@@ -171,19 +171,10 @@ Future<void> openEventComposer(
             editor.value.text == expected.text,
       );
   final result = touch
-      ? await showDSheet<String>(
+      ? await showExpandedComposerSheet<String>(
           context: context,
-          side: DSheetSide.bottom,
-          inset: true,
-          fillAvailableHeight: true,
-          builder: (context, sheet) => DSheetContent(
-            side: DSheetSide.bottom,
-            semanticLabel: block == null ? appL10n.addEvent : appL10n.editEvent,
-            showCloseButton: false,
-            topBottomMaxHeightFactor: 1,
-            scrollWholeSheet: false,
-            children: [Expanded(child: content(context, sheet.close))],
-          ),
+          title: block == null ? context.l10n.addEvent : context.l10n.editEvent,
+          builder: (context, sheet) => content(context, sheet.close),
         )
       : await showDDialog<String>(
           context: context,
@@ -647,9 +638,6 @@ class _EventComposerSheetState extends State<EventComposerSheet> {
     ];
     if (widget.embedded) {
       return ComposerSheetLayout(
-        title: widget.block == null
-            ? context.l10n.addEvent
-            : context.l10n.editEvent,
         onApply: _apply,
         onRemove: widget.block == null ? null : _remove,
         removeLabel: context.l10n.removeEvent,

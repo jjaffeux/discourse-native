@@ -1,4 +1,4 @@
-import 'package:discourse_native/discourse_plugin_contracts.dart';
+import 'package:discourse_native/discourse_plugin_sdk.dart';
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
@@ -15,79 +15,74 @@ Future<PolicyDefinition?> showPolicyBuilder(
   required PolicyDefinition? persistedDefinition,
 }) {
   if (!isCurrent()) return Future.value();
-  final touch = context.isTouch;
-  final side = touch ? DSheetSide.bottom : DSheetSide.right;
-  final variant = touch ? DSheetVariant.menu : DSheetVariant.standard;
+  final title = insert
+      ? context.l10n.policyCreate
+      : context.l10n.policyEditSettings;
   Future<List<PolicyGroup>>? request;
+  Widget editor(
+    BuildContext context,
+    DSheetController<PolicyDefinition> sheet,
+  ) => StatefulBuilder(
+    builder: (context, setState) => FutureBuilder(
+      future: request ??= Future.sync(loadGroups),
+      builder: (context, snapshot) {
+        final current = isCurrent();
+        final loaded = snapshot.connectionState == ConnectionState.done;
+        if (current && loaded && snapshot.hasData) {
+          return PolicyBuilder(
+            initial: initial,
+            groups: snapshot.requireData,
+            isCurrent: isCurrent,
+            insert: insert,
+            persistedDefinition: persistedDefinition,
+            onClose: sheet.close,
+          );
+        }
+        final l = context.l10n;
+        return _PolicyBuilderLayout(
+          insert: insert,
+          onCancel: () => sheet.close(null),
+          body: current && !loaded
+              ? const _PolicyBuilderSkeleton()
+              : DAlert(
+                  title: DAlertTitle(
+                    child: Text(
+                      current
+                          ? l.policyGroupsUnavailable
+                          : l.policySourceChanged,
+                    ),
+                  ),
+                  action: current
+                      ? DAlertAction(
+                          child: DButton(
+                            label: Text(l.retry),
+                            variant: DButtonVariant.outline,
+                            onPressed: () => setState(() => request = null),
+                          ),
+                        )
+                      : null,
+                ),
+        );
+      },
+    ),
+  );
+  if (context.isTouch) {
+    return showExpandedComposerSheet<PolicyDefinition>(
+      context: context,
+      title: title,
+      builder: editor,
+    );
+  }
   return showDSheet<PolicyDefinition>(
     context: context,
-    side: side,
-    variant: variant,
+    side: DSheetSide.right,
     fillAvailableHeight: true,
     builder: (context, sheet) => DSheetContent(
-      side: side,
-      variant: variant,
-      topBottomMaxHeightFactor: touch ? .9 : null,
+      side: DSheetSide.right,
       scrollWholeSheet: false,
       children: [
-        DSheetHeader(
-          children: [
-            DSheetTitle(
-              child: Text(
-                insert
-                    ? context.l10n.policyCreate
-                    : context.l10n.policyEditSettings,
-              ),
-            ),
-          ],
-        ),
-        Expanded(
-          child: StatefulBuilder(
-            builder: (context, setState) => FutureBuilder(
-              future: request ??= Future.sync(loadGroups),
-              builder: (context, snapshot) {
-                final current = isCurrent();
-                final loaded = snapshot.connectionState == ConnectionState.done;
-                if (current && loaded && snapshot.hasData) {
-                  return PolicyBuilder(
-                    initial: initial,
-                    groups: snapshot.requireData,
-                    isCurrent: isCurrent,
-                    insert: insert,
-                    persistedDefinition: persistedDefinition,
-                    onClose: sheet.close,
-                  );
-                }
-                final l = context.l10n;
-                return _PolicyBuilderLayout(
-                  insert: insert,
-                  onCancel: () => sheet.close(null),
-                  body: current && !loaded
-                      ? const _PolicyBuilderSkeleton()
-                      : DAlert(
-                          title: DAlertTitle(
-                            child: Text(
-                              current
-                                  ? l.policyGroupsUnavailable
-                                  : l.policySourceChanged,
-                            ),
-                          ),
-                          action: current
-                              ? DAlertAction(
-                                  child: DButton(
-                                    label: Text(l.retry),
-                                    variant: DButtonVariant.outline,
-                                    onPressed: () =>
-                                        setState(() => request = null),
-                                  ),
-                                )
-                              : null,
-                        ),
-                );
-              },
-            ),
-          ),
-        ),
+        DSheetHeader(children: [DSheetTitle(child: Text(title))]),
+        Expanded(child: editor(context, sheet)),
       ],
     ),
   );

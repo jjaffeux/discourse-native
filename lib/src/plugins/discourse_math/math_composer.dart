@@ -57,10 +57,9 @@ Future<DMathExpression?> _showMathEditor(
     onClose: route.close,
   );
   if (useSheet) {
-    return showDSheet<DMathExpression>(
+    return showExpandedComposerSheet<DMathExpression>(
       context: context,
-      side: DSheetSide.bottom,
-      inset: true,
+      title: editing ? context.l10n.editMath : context.l10n.insertMath,
       builder: buildEditor,
     );
   }
@@ -93,7 +92,6 @@ class _MathSourceEditorState extends State<_MathSourceEditor> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final title = Text(widget.editing ? l10n.editMath : l10n.insertMath);
     final field = DTextarea(
       controller: controller,
       labelText: l10n.mathSource,
@@ -128,31 +126,20 @@ class _MathSourceEditorState extends State<_MathSourceEditor> {
       ],
     );
     if (widget.useSheet) {
-      return DSheetContent(
-        side: DSheetSide.bottom,
-        scrollWholeSheet: true,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DSheetHeader(children: [DSheetTitle(child: title)]),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: DSpacing.lg),
-            child: field,
-          ),
-          DSheetFooter(
-            padding: const EdgeInsets.fromLTRB(
-              DSpacing.lg,
-              0,
-              DSpacing.lg,
-              DSpacing.lg,
-            ),
-            children: [actions],
-          ),
+          Expanded(child: DSheetBody(child: field)),
+          DSheetFooter(children: [actions]),
         ],
       );
     }
     return DDialogContent(
       maxWidth: 560,
       children: [
-        DDialogTitle(child: title),
+        DDialogTitle(
+          child: Text(widget.editing ? l10n.editMath : l10n.insertMath),
+        ),
         field,
         actions,
       ],

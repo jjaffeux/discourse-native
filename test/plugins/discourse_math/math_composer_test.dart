@@ -586,6 +586,8 @@ void main() {
       const keyboardHeight = 325.0;
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = phone;
+      tester.view.viewPadding = const FakeViewPadding(top: 47);
+      tester.view.padding = const FakeViewPadding(top: 47);
       addTearDown(tester.view.reset);
 
       final composer = await pump(
@@ -602,6 +604,9 @@ void main() {
 
       final sheet = find.byType(DSheetContent);
       expect(sheet, findsOneWidget);
+      expect(tester.getRect(sheet).top, 47 + DSpacing.sm);
+      expect(tester.getRect(sheet).bottom, phone.height);
+      expect(find.byType(DModalHeaderAction), findsNothing);
       expect(find.byType(DDialogContent), findsNothing);
       expect(find.widgetWithText(DSheetTitle, 'Edit math'), findsOneWidget);
       final apply = find.widgetWithText(DButton, 'Apply');

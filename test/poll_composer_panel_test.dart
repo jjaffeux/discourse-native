@@ -257,8 +257,9 @@ Future<void> _closeComposerDuringProjectedEdit(
   expect(find.byType(ComposerPanel), findsNothing);
   expect(find.text(dialogTitle), findsOneWidget);
 
-  await tester.tap(find.byTooltip('Close'));
+  await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
+  expect(find.text(dialogTitle), findsNothing);
   expect(tester.takeException(), isNull);
 }
 
@@ -662,8 +663,9 @@ void main() {
       expect(find.text('Edit poll'), findsOneWidget);
       expect(composer.text.text, _source);
 
-      await tester.tap(find.byTooltip('Close'));
+      await tester.drag(find.byType(DSheetTitle), const Offset(0, 400));
       await tester.pumpAndSettle();
+      expect(find.text('Edit poll'), findsNothing);
       await _closeComposerAfterAssertions(tester, shell);
     });
 
@@ -869,7 +871,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.dark,
+          theme: AppTheme.dark.copyWith(platform: TargetPlatform.macOS),
           navigatorObservers: [navigatorObserver],
           home: ShellScope(
             controller: shell,
@@ -1546,7 +1548,7 @@ void main() {
 
         await tester.pumpWidget(
           MaterialApp(
-            theme: AppTheme.dark,
+            theme: AppTheme.dark.copyWith(platform: TargetPlatform.macOS),
             home: ShellScope(
               controller: shell,
               child: Scaffold(

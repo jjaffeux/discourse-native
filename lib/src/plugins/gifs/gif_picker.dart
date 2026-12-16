@@ -34,43 +34,19 @@ Future<GifResult?> showGifPicker({
 
   try {
     if (context.isTouch) {
-      return await showDSheet<GifResult>(
+      return await showExpandedComposerSheet<GifResult>(
         context: context,
-        side: DSheetSide.bottom,
-        inset: true,
-        fillAvailableHeight: true,
-        builder: (context, sheet) => DSheetContent(
-          side: DSheetSide.bottom,
-          semanticLabel: appL10n.searchGIFs,
-          topBottomMaxHeightFactor: 1,
-          scrollWholeSheet: false,
-          showCloseButton: false,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ComposerSheetHeader(
-                    title: context.l10n.searchGIFs,
-                    closeButtonKey: const ValueKey('gif-picker-close'),
-                  ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: DSpacing.lg,
-                        vertical: DSpacing.sm,
-                      ),
-                      child: GifPicker(
-                        controller: controller,
-                        siteUrl: siteUrl,
-                        onPicked: sheet.close,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        title: context.l10n.searchGIFs,
+        builder: (context, sheet) => Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: DSpacing.lg,
+            vertical: DSpacing.sm,
+          ),
+          child: GifPicker(
+            controller: controller,
+            siteUrl: siteUrl,
+            onPicked: sheet.close,
+          ),
         ),
       );
     }
