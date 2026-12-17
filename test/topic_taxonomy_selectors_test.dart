@@ -369,7 +369,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Staff'));
     await tester.pumpAndSettle();
+    expect(selected, isNull);
+    expect(option(child.id).hitTestable(), findsOneWidget);
+    await tester.tap(find.text('No subcategory'));
+    await tester.pumpAndSettle();
     expect(selected, parent);
+    expect(find.byType(DSheetContent), findsNothing);
     await open(tester, TopicCategorySelector);
     await tester.tap(
       find.byKey(const ValueKey('category-selector-parent-back')),

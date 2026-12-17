@@ -1749,8 +1749,10 @@ void main() {
         final panel = find.byType(ComposerPanel);
         final toolbar = find.byKey(const ValueKey('composer-toolbar-scroll'));
         final viewport = find.byKey(const ValueKey('composer-mobile-scroll'));
+        final panelBounds = tester.getRect(panel);
+        // The picker scales the sheet as a whole while it covers the composer.
         final host = tester.renderObject<RenderBox>(
-          find.byType(ComposerPresentationHost),
+          find.byKey(const ValueKey('composer-mobile-sheet')),
         );
         Rect layoutRect(Finder finder) {
           final box = tester.renderObject<RenderBox>(finder);
@@ -1834,7 +1836,7 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 16));
         expect(picker, findsNothing);
         expectStill();
-        expect(tester.getRect(panel), bounds[0]);
+        expect(tester.getRect(panel), panelBounds);
         expect(composer.focus.hasFocus, isTrue);
         expect(composer.raw, 'Keep the editor in place.');
 
@@ -1850,7 +1852,7 @@ void main() {
         // Once the picker is gone, real keyboard changes resize the composer.
         setKeyboard(keyboard == 0 ? 300 : 0);
         await tester.pumpAndSettle();
-        expect(tester.getRect(toolbar), isNot(bounds[1]));
+        expect(layoutRect(toolbar), isNot(bounds[1]));
         expect(tester.takeException(), isNull);
       },
     );

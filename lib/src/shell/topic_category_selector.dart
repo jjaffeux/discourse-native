@@ -4,7 +4,6 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
 
-import '../foundation/count_label.dart';
 import '../foundation/icons/d_icons.dart';
 import '../foundation/latest_wins_queued_lookup_controller.dart';
 import '../models/topic.dart';
@@ -92,6 +91,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
   String _query = '';
   List<TopicCategory> _results = const [];
   bool _loading = false;
+  bool _open = false;
   String? _error;
   int? _highlighted;
   TopicCategory? _browsingParent;
@@ -150,11 +150,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
   void _highlight() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_combobox.isOpen) return;
-      if (widget.browseSubcategories &&
-          context.isTouch &&
-          _query.trim().isNotEmpty) {
-        return;
-      }
+      if (widget.browseSubcategories && context.isTouch) return;
       final matches = _matches;
       if (_highlighted != null &&
           matches.any((item) => item.id == _highlighted)) {
@@ -190,8 +186,12 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
     _lookup.invalidate();
     // The content keeps painting through its exit animation, so closing must
     // leave the last results on screen. Opening starts from a clean search.
-    if (!open) return;
+    if (!open) {
+      if (_open) setState(() => _open = false);
+      return;
+    }
     setState(() {
+      _open = true;
       final selected = widget.selected;
       _browsingParent = selected == null
           ? null
@@ -251,8 +251,8 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
     final matches = _matches;
     final matchesById = {for (final category in matches) category.id: category};
     final phoneBrowse = widget.browseSubcategories && context.isTouch;
+    final standaloneBrowse = phoneBrowse && !widget.inline;
     final searching = phoneBrowse && _query.trim().isNotEmpty;
-    final searchingInline = widget.inline && _query.trim().isNotEmpty;
     final knownCategories = {
       for (final category in widget.categories) category.id: category,
       ...matchesById,
@@ -260,7 +260,11 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
     TopicCategory? knownCategory(int id) =>
         knownCategories[id] ?? widget.categoryFor?.call(id);
     final parentId = _browsingParent?.id;
-    final searchCount = !phoneBrowse || parentId == null
+    // Only offer the parent if it is still an eligible authoring choice.
+    final keepParent = phoneBrowse && !searching
+        ? knownCategories[parentId]
+        : null;
+    final searchCount = !standaloneBrowse || parentId == null || searching
         ? knownCategories.length
         : knownCategories.values
               .where(
@@ -273,7 +277,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
               )
               .length;
     final searchPaths = <int, String>{};
-    if (searchingInline) {
+    if (searching) {
       for (final category in matches) {
         final path = topicCategoryPath(category, categoryFor: knownCategory);
         if (path.length > 1) {
@@ -290,8 +294,69 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
     final sheetTitle = parent == null
         ? context.l10n.categories
         : context.l10n.subcategoriesOf(parent.name);
+    final hint = phoneBrowse
+        ? context.l10n.filterSearchCategories
+        : context.l10n.filterTopiccategoryselector(noun);
+    String? status = _error;
+    if (!_loading && matches.isEmpty) {
+      status ??= searching
+          ? context.l10n.nothingMatchesTerm(_query.trim())
+          : context.l10n.noMatching(noun);
+    }
+
+    void closePhonePicker() {
+      _openChanged(false, DComboboxChangeReason.imperative);
+      if (widget.inline) DPopoverClose.maybeOf(context)?.call();
+    }
+
+    void select(int? id) {
+      if (id == null) return;
+      if (id == 0 && _canClear) {
+        widget.onSelected?.call(null);
+      } else if (keepParent?.id == id && _query.trim().isEmpty) {
+        widget.onSelected?.call(keepParent);
+      } else {
+        final category = _matches.where((item) => item.id == id).firstOrNull;
+        if (category == null) return;
+        // Browsing alone must not change the draft or remove its tags.
+        if (phoneBrowse && _hasBrowseChildren(category)) {
+          _browse(category);
+          return;
+        }
+        widget.onSelected?.call(category);
+      }
+      if (phoneBrowse) closePhonePicker();
+    }
+
+    final input = DComboboxInput<int>(
+      size: context.isTouch ? DControlSize.filter : DControlSize.regular,
+      variant: phoneBrowse
+          ? DInputGroupVariant.quiet
+          : DInputGroupVariant.standard,
+      key: ValueKey('$prefix-query'),
+      placeholder: hint,
+      semanticLabel: hint,
+      registerAsAnchor: false,
+      autofocus: context.isTouch,
+      showTrigger: false,
+      onSubmitted: !phoneBrowse
+          ? null
+          : (text) {
+              if (text.trim().isEmpty) {
+                closePhonePicker();
+              } else {
+                select(_highlighted ?? _matches.firstOrNull?.id);
+              }
+            },
+      addons: [
+        if (phoneBrowse)
+          const DInputGroupAddon(
+            child: DIcon(DIcons.magnifyingGlass, size: 14),
+          ),
+      ],
+    );
     final children = <Widget>[
-      if (widget.inline && _query.isEmpty && _browsingParent != null)
+      if (widget.inline && !searching && _browsingParent != null)
         TopicCategoryLevelHeader(
           current: _browsingParent!,
           categories: widget.categories,
@@ -301,40 +366,16 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
           !phoneBrowse ||
           DPhoneSheet.showsSearchFor(searchCount, hasQuery: searching))
         Padding(
-          padding: DInsets.menu,
-          child: DComboboxInput<int>(
-            size: context.isTouch ? DControlSize.filter : DControlSize.regular,
-            variant: phoneBrowse
-                ? DInputGroupVariant.search
-                : DInputGroupVariant.standard,
-            key: ValueKey('$prefix-query'),
-            placeholder: context.l10n.filterTopiccategoryselector(noun),
-            semanticLabel: context.l10n.filterTopiccategoryselector(noun),
-            registerAsAnchor: false,
-            autofocus: context.isTouch,
-            showTrigger: false,
-            addons: [
-              if (phoneBrowse)
-                const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
-            ],
-          ),
+          // Keep the focused editor mounted when the level header appears.
+          key: ValueKey('$prefix-search-field'),
+          padding: phoneBrowse
+              ? const EdgeInsets.fromLTRB(15, 4, 15, 10)
+              : DInsets.menu,
+          child: phoneBrowse
+              ? DPhoneSheet.page(child: DReferenceTextScale(child: input))
+              : input,
         ),
-      if (searching && !_loading && _error == null)
-        DComboboxStatus(
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Padding(
-              padding: DInsets.menu,
-              child: Text(
-                context.l10n.found(
-                  countLabel(matches.length, CountNoun.category),
-                ),
-                style: TextStyle(color: DTokens.of(context).mutedForeground),
-              ),
-            ),
-          ),
-        ),
-      if (_browsingParent case final current? when !widget.inline)
+      if (_browsingParent case final current? when !widget.inline && !searching)
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: DButton(
@@ -346,12 +387,11 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
           ),
         ),
       DComboboxList<int>(
+        key: phoneBrowse ? ValueKey((parentId, searching)) : null,
         trailingBuilder: (context, option) {
           final category = matchesById[option.value];
           if (category == null || !_hasBrowseChildren(category)) return null;
-          if (widget.inline) {
-            return searchingInline ? null : const DBreadcrumbSeparator();
-          }
+          if (widget.inline) return const DBreadcrumbSeparator();
           return DComboboxItemAction(
             key: ValueKey(('$prefix-browse', category.id)),
             icon: DIcons.chevronRight,
@@ -363,19 +403,20 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
           final category = matchesById[option.value];
           final searchPath = searchPaths[option.value];
           final sheet = DPhoneSheet.contains(context);
-          final mark = option.value == 0
+          final mark = category == null
               ? DIcon(
-                  widget.clearSelectionLabel == null
+                  widget.clearSelectionLabel == null && keepParent == null
                       ? DIcons.layerGroup
                       : DIcons.xmark,
                   size: 16,
                 )
               : CategoryIcon(
                   key: ValueKey(('category-selector-icon', option.value)),
-                  category: category!,
+                  category: category,
                   siteUrl: widget.siteUrl,
                   size: 16,
                   squareSize: sheet ? 12 : 10,
+                  showLock: !sheet,
                 );
           return Row(
             children: [
@@ -390,7 +431,11 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
                   children: [
                     Flexible(
                       child: searchPath == null
-                          ? Text(option.label)
+                          ? Text(
+                              option.label,
+                              maxLines: sheet ? 1 : null,
+                              overflow: sheet ? TextOverflow.ellipsis : null,
+                            )
                           : Text.rich(
                               TextSpan(
                                 text: _label(category!),
@@ -415,6 +460,15 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
                               overflow: TextOverflow.ellipsis,
                             ),
                     ),
+                    if (sheet && category?.readRestricted == true) ...[
+                      const SizedBox(width: 6),
+                      DIcon(
+                        DIcons.lock,
+                        size: 13,
+                        color: DTokens.of(context).mutedForeground,
+                        semanticLabel: context.l10n.privateCategory,
+                      ),
+                    ],
                     if (category != null &&
                         widget.hasChildren?.call(category) == true) ...[
                       const SizedBox(width: 6),
@@ -427,18 +481,34 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
           );
         },
       ),
-      if (_loading)
-        const DComboboxStatus(child: SizedBox.shrink())
-      else if (_error != null || matches.isEmpty)
-        DComboboxStatus(
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text(_error ?? context.l10n.noMatching(noun)),
+      if (status != null && phoneBrowse)
+        Flexible(
+          child: DScrollArea(
+            padding: const EdgeInsets.fromLTRB(15, 16.5, 15, 10.5),
+            child: DComboboxStatus(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  status,
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    height: 1.5,
+                    color: DTokens.of(context).mutedForeground,
+                  ),
+                ),
+              ),
+            ),
           ),
+        )
+      else if (status != null)
+        DComboboxStatus(
+          child: Padding(padding: const EdgeInsets.all(8), child: Text(status)),
         ),
     ];
     return DCombobox<int>.controlled(
       controller: _combobox,
+      open: standaloneBrowse ? _open : null,
+      closeOnSelect: !standaloneBrowse,
       value: selected?.id ?? (_canClear ? 0 : null),
       enabled: widget.onSelected != null,
       query: _query,
@@ -447,6 +517,12 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
       onOpenChanged: _openChanged,
       onHighlightChanged: (value, _) => _highlighted = value,
       options: [
+        if (keepParent != null)
+          DComboboxOption(
+            value: keepParent.id,
+            label: context.l10n.noSubcategory,
+            itemKey: ValueKey(('$prefix-option', keepParent.id)),
+          ),
         if (_canClear)
           DComboboxOption(
             value: 0,
@@ -462,23 +538,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
             itemKey: ValueKey(('$prefix-option', category.id)),
           ),
       ],
-      onChanged: (id, _) {
-        if (id == 0 && _canClear) {
-          widget.onSelected?.call(null);
-        } else if (id != null) {
-          final category = _matches.where((item) => item.id == id).firstOrNull;
-          if (category == null) return;
-          final remove = widget.inline && selected?.id == id;
-          widget.onSelected?.call(remove ? null : category);
-          if (widget.inline) {
-            if (!remove && _query.isEmpty && _hasBrowseChildren(category)) {
-              _browse(category);
-            } else if (_query.isNotEmpty) {
-              _browse(_browsingParent);
-            }
-          }
-        }
-      },
+      onChanged: (id, _) => select(id),
       anchor: widget.inline
           ? const SizedBox.shrink()
           : DComboboxTrigger<int>(

@@ -711,8 +711,15 @@ void main() {
         find.descendant(of: control, matching: find.text(child.name)),
         findsOneWidget,
       );
-      expect(find.byType(DSheetContent), findsOneWidget);
+      expect(find.byType(DSheetContent), findsNothing);
+      await open(tester, const ValueKey('composer-category-action'));
       expect(row.hitTestable(), findsOneWidget);
+      final noChild = find.text('No subcategory');
+      expect(noChild.hitTestable(), findsOneWidget);
+      expect(
+        tester.getBottomLeft(noChild).dy,
+        lessThan(tester.getTopLeft(row).dy),
+      );
       await tester.tap(
         find.byKey(const ValueKey('category-selector-parent-back')),
       );
@@ -722,8 +729,12 @@ void main() {
       );
       await tester.tap(browse);
       await tester.pumpAndSettle();
-      expect(shell.visibleComposer!.categoryId, 5);
+      expect(shell.visibleComposer!.categoryId, child.id);
       expect(row.hitTestable(), findsOneWidget);
+      await tester.tap(noChild);
+      await tester.pumpAndSettle();
+      expect(shell.visibleComposer!.categoryId, parent.id);
+      expect(find.byType(DSheetContent), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(seconds: 2));
     },
@@ -845,7 +856,7 @@ void main() {
         find.byKey(const ValueKey(('category-selector-option', 5))),
       );
       await tester.pumpAndSettle();
-      expect(tester.element(sheet), same(element));
+      expect(sheet, findsNothing);
       expect(composer.categoryId, 5);
       expect(composer.tags, const [TopicTag(id: 8, name: 'mobile')]);
       expect(find.byType(ComposerTagRemovalNotice), findsOneWidget);
@@ -961,6 +972,21 @@ void main() {
     );
   }
 
+  // The sheet scales the whole composer behind it. Measure the layout within
+  // the composer so the animation cannot mask or simulate a keyboard resize.
+  ({Rect footer, Rect viewport}) composerLayout(WidgetTester tester) {
+    final panel = tester.renderObject<RenderBox>(find.byType(ComposerPanel));
+    Rect bounds(String key) {
+      final box = tester.renderObject<RenderBox>(find.byKey(ValueKey(key)));
+      return box.localToGlobal(Offset.zero, ancestor: panel) & box.size;
+    }
+
+    return (
+      footer: bounds('composer-footer'),
+      viewport: bounds('composer-mobile-scroll'),
+    );
+  }
+
   for (final search in [false, true]) {
     testWidgets(
       search
@@ -982,14 +1008,8 @@ void main() {
         tester.view.viewInsets = keyboard;
         await tester.pumpAndSettle();
         expect(field.hasPrimaryFocus, isTrue);
-        final footer = find.byKey(const ValueKey('composer-footer'));
-        final viewport = find.byKey(const ValueKey('composer-mobile-scroll'));
-        final footerBounds = tester.getRect(footer);
-        final viewportBounds = tester.getRect(viewport);
-        void expectSteadyComposer() {
-          expect(tester.getRect(footer), footerBounds);
-          expect(tester.getRect(viewport), viewportBounds);
-        }
+        final layout = composerLayout(tester);
+        void expectSteadyComposer() => expect(composerLayout(tester), layout);
 
         await open(
           tester,
@@ -1049,8 +1069,8 @@ void main() {
         tester.view.viewInsets = FakeViewPadding.zero;
         await tester.pump();
         expect(
-          tester.getRect(viewport).height,
-          greaterThan(viewportBounds.height),
+          composerLayout(tester).viewport.height,
+          greaterThan(layout.viewport.height),
         );
         await tester.pump(const Duration(seconds: 2));
       },
@@ -1077,10 +1097,7 @@ void main() {
         final trigger = find.byKey(ValueKey(action));
         await tester.ensureVisible(trigger);
         await tester.pumpAndSettle();
-        final footer = find.byKey(const ValueKey('composer-footer'));
-        final viewport = find.byKey(const ValueKey('composer-mobile-scroll'));
-        final footerBounds = tester.getRect(footer);
-        final viewportBounds = tester.getRect(viewport);
+        final layout = composerLayout(tester);
 
         tester.testTextInput.log.clear();
         await tester.tap(trigger);
@@ -1094,13 +1111,8 @@ void main() {
           tester.view.viewInsets = FakeViewPadding(bottom: inset);
           await tester.pump(const Duration(milliseconds: 16));
           expect(
-            tester.getRect(footer),
-            footerBounds,
-            reason: 'frame $frame, keyboard at $inset',
-          );
-          expect(
-            tester.getRect(viewport),
-            viewportBounds,
+            composerLayout(tester),
+            layout,
             reason: 'frame $frame, keyboard at $inset',
           );
         }
@@ -1158,7 +1170,7 @@ void main() {
 
     final search = find.byKey(const ValueKey('category-selector-query'));
     final input = tester.widget<DComboboxInput<int>>(search);
-    expect(input.variant, DInputGroupVariant.search);
+    expect(input.variant, DInputGroupVariant.quiet);
     expect(input.addons.single.child, isA<DIcon>());
     await tester.enterText(search, 'Help');
     await tester.pumpAndSettle();
@@ -1169,7 +1181,7 @@ void main() {
     final communityHelp = find.text('Help  in Community', findRichText: true);
     expect(productHelp.hitTestable(), findsOneWidget);
     expect(communityHelp.hitTestable(), findsOneWidget);
-    expect(find.text('2 categories found'), findsOneWidget);
+    expect(find.text('2 categories found'), findsNothing);
     await captureNativeUi(
       tester,
       'phone-composer-category-search-${defaultTargetPlatform.name}',
@@ -1178,11 +1190,188 @@ void main() {
     await tester.tap(productHelp);
     await tester.pumpAndSettle();
     expect(shell.visibleComposer!.categoryId, 8);
-    expect(find.byType(DSheetContent), findsOneWidget);
+    expect(find.byType(DSheetContent), findsNothing);
     expect(productHelp, findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 2));
   }, variant: phonePlatforms);
+
+  testWidgets(
+    'a searched parent opens its children before changing the draft',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const categories = [
+        TopicCategory(id: 5, name: 'Product', color: '0088CC', permission: 1),
+        TopicCategory(
+          id: 6,
+          name: 'Mobile',
+          color: '0088CC',
+          parentCategoryId: 5,
+          permission: 1,
+        ),
+        TopicCategory(
+          id: 7,
+          name: 'Android',
+          color: '663399',
+          parentCategoryId: 6,
+          permission: 1,
+        ),
+      ];
+      final shell = await pumpComposer(
+        tester,
+        platform: defaultTargetPlatform,
+        fullScreen: true,
+        categories: [...categories, ...extraCategories],
+        categorySearches: const {},
+      );
+      final composer = shell.visibleComposer!;
+      composer.setTags(const [TopicTag(id: 7, name: 'design')]);
+      composer.focus.requestFocus();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      await open(tester, const ValueKey('composer-category-action'));
+      final search = find.byKey(const ValueKey('category-selector-query'));
+      await tester.enterText(search, 'prod');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Product'));
+      await tester.pumpAndSettle();
+      expect(
+        focusedSearch(tester, 'category-selector-query').controller.text,
+        isEmpty,
+      );
+      expect(composer.categoryId, isNull);
+      expect(composer.tags.single.name, 'design');
+      expect(find.text('No subcategory').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Mobile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Android').hitTestable(), findsOneWidget);
+      expect(composer.categoryId, isNull);
+      await captureNativeUi(
+        tester,
+        'subcategories-${defaultTargetPlatform.name}',
+      );
+      await tester.tap(find.text('No subcategory'));
+      await tester.pumpAndSettle();
+      expect(composer.categoryId, 6);
+      expect(find.byType(DComboboxContent), findsNothing);
+      expect(composer.focus.hasPrimaryFocus, isTrue);
+      await tester.pump(const Duration(seconds: 7));
+    },
+    variant: phonePlatforms,
+  );
+
+  testWidgets('phone category search keeps empty and private results aligned', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewPadding = const FakeViewPadding(top: 59, bottom: 34);
+    tester.view.padding = tester.view.viewPadding;
+    addTearDown(tester.view.reset);
+    const category = TopicCategory(
+      id: 5,
+      name: 'Discourse Native App',
+      color: '663399',
+      styleType: 'icon',
+      icon: 'folder',
+      readRestricted: true,
+      permission: 1,
+    );
+    final shell = await pumpComposer(
+      tester,
+      platform: defaultTargetPlatform,
+      categories: [category, ...extraCategories],
+      categorySearches: const {},
+    );
+    await open(tester, const ValueKey('composer-category-action'));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    final search = find.byKey(const ValueKey('category-selector-query'));
+    final field = tester.getRect(search);
+    final toggle = find.byType(DToggleGroup<TopicScope>);
+    final footer = tester.getRect(toggle);
+
+    await tester.enterText(search, 'natx');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    await captureNativeUi(
+      tester,
+      'empty-categories-${defaultTargetPlatform.name}',
+    );
+    final empty = find.text('Nothing matches “natx”');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(empty, findsOneWidget);
+    expect(find.text('0 categories found'), findsNothing);
+    expect(find.text('No matching categories.'), findsNothing);
+    expect(field.left, 15);
+    expect(field.right, 415);
+    expect(field.height, 48);
+    expect(tester.getTopLeft(empty).dx, field.left);
+    expect(tester.getTopLeft(empty).dy - field.bottom, closeTo(26.5, 1));
+    expect(tester.getRect(search), field);
+    expect(tester.getRect(toggle), footer);
+
+    await tester.enterText(search, 'nat');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(empty, findsNothing);
+    expect(find.text('1 category found'), findsNothing);
+    final option = find.byKey(const ValueKey(('category-selector-option', 5)));
+    final lock = find.descendant(
+      of: option,
+      matching: find.byWidgetPredicate(
+        (widget) => widget is DIcon && widget.icon == DIcons.lock,
+      ),
+    );
+    final name = tester.getRect(find.text(category.name));
+    expect(tester.getTopLeft(lock).dx, greaterThan(name.right));
+    expect(tester.getRect(option).top - field.bottom, closeTo(16, 1));
+    expect(tester.getRect(search), field);
+    expect(tester.getRect(toggle), footer);
+    await captureNativeUi(
+      tester,
+      'private-category-${defaultTargetPlatform.name}',
+    );
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    expect(shell.visibleComposer!.categoryId, category.id);
+    expect(find.byType(DSheetContent), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+  }, variant: phonePlatforms);
+
+  testWidgets('long empty searches leave the field and tabs usable at 320pt', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpComposer(tester, platform: TargetPlatform.iOS);
+    await open(tester, const ValueKey('composer-category-action'));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 270);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final search = find.byKey(const ValueKey('category-selector-query'));
+    final term = 'unmatched ' * 60;
+    await tester.enterText(search, term);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    final empty = find.text('Nothing matches “${term.trim()}”');
+    expect(empty, findsOneWidget);
+    final tabs = find.byType(DToggleGroup<TopicScope>);
+    expect(tester.getBottomLeft(tabs).dy, lessThan(568 - 270));
+    expect(search.hitTestable(), findsOneWidget);
+    expect(tabs.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.enterText(search, '');
+    await tester.pumpAndSettle();
+    expect(empty, findsNothing);
+    expect(find.text('Support').hitTestable(), findsOneWidget);
+  });
 
   testWidgets('the phone picker keeps category results above the keyboard', (
     tester,
@@ -1229,10 +1418,10 @@ void main() {
     await tester.pumpAndSettle();
     final option = find.byKey(const ValueKey(('category-selector-option', 5)));
     expect(tester.getBottomRight(option).dy, lessThan(844 - 320));
-    await tester.tap(option);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
-    expect(sheet, findsOneWidget);
+    expect(sheet, findsNothing);
     expect(shell.visibleComposer!.categoryId, 5);
     await tester.pump(const Duration(seconds: 2));
   });

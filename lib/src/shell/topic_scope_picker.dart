@@ -123,7 +123,12 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
       content: DPopoverContent(
         semanticLabel: title,
         scrollable: false,
-        padding: const EdgeInsets.symmetric(vertical: DSpacing.sm),
+        padding: widget.composer
+            ? EdgeInsets.only(
+                top: _scope == TopicScope.category ? 0 : DSpacing.sm,
+                bottom: 11,
+              )
+            : const EdgeInsets.symmetric(vertical: DSpacing.sm),
         child: Column(
           children: [
             Expanded(
