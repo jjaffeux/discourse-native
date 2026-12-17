@@ -84,6 +84,7 @@ class SigningTest < Minitest::Test
       path, toolchain = environment.lines.map(&:chomp)
       assert_equal "/test homebrew/rustup/bin", path.split(File::PATH_SEPARATOR).first
       assert_equal "1.92.0", toolchain
+      assert Dir.empty?(options.fetch(:cloned_source_packages_path))
       builds << options
       events << :build_apple
       key_paths << verify_signing_arguments(options)
@@ -135,6 +136,9 @@ class SigningTest < Minitest::Test
     assert_match /1\.1\.0-136\.pkg\z/, apple_uploads[1].fetch(:pkg)
     assert_match %r{/ios/Runner.xcworkspace\z}, builds[0].fetch(:workspace)
     assert_match %r{/macos/Runner.xcworkspace\z}, builds[1].fetch(:workspace)
+    package_paths = builds.map { |options| options.fetch(:cloned_source_packages_path) }
+    refute_equal(*package_paths)
+    package_paths.each { |path| refute_path_exists path }
     key_paths.each { |path| refute_path_exists path }
   end
 
@@ -150,12 +154,15 @@ class SigningTest < Minitest::Test
     end
   end
 
-  def test_removes_the_private_key_when_building_fails
+  def test_removes_temporary_build_files_when_building_fails
     key_path = nil
+    package_path = nil
     build = lambda do |**options|
       args = Shellwords.split(options.fetch(:xcargs))
       key_path = args.fetch(args.index("-authenticationKeyPath") + 1)
+      package_path = options.fetch(:cloned_source_packages_path)
       assert_path_exists key_path
+      File.write(File.join(package_path, "workspace-state.json"), "{}")
       raise "Export failed"
     end
 
@@ -167,6 +174,7 @@ class SigningTest < Minitest::Test
 
     assert_equal "Export failed", error.message
     refute_path_exists key_path
+    refute_path_exists package_path
   end
 
   def test_decodes_base64_keys_supported_by_fastlane

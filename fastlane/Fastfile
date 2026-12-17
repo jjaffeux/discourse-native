@@ -6,6 +6,7 @@ require "spaceship"
 require "supply"
 require "supply/options"
 require "tempfile"
+require "tmpdir"
 
 APP_IDENTIFIER = "org.discourse.native"
 DEVELOPER_TEAM_ID = "6T3LU73T8S"
@@ -104,7 +105,16 @@ def build_testflight_app(api_key_path:, provisioning_profiles: {}, **options)
       "-authenticationKeyIssuerID", token.issuer_id,
       "DEVELOPMENT_TEAM=#{DEVELOPER_TEAM_ID}"
     ])
-    build_app(**options, xcargs: signing_args, xcodebuild_formatter: "xcbeautify")
+    # SwiftPM can retain artifact paths after the files in DerivedData are pruned.
+    # Use fresh package state for resolution and archiving.
+    Dir.mktmpdir("discourse-testflight-spm-") do |source_packages_path|
+      build_app(
+        **options,
+        xcargs: signing_args,
+        xcodebuild_formatter: "xcbeautify",
+        cloned_source_packages_path: source_packages_path
+      )
+    end
   end
 end
 
