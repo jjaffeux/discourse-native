@@ -143,6 +143,11 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
                 inset: true,
                 size: DToggleSize.segment,
                 semanticLabel: title,
+                // Cancel the toggle's focus request so the current search
+                // keeps the keyboard until the next field mounts.
+                onItemActivated: (_) {
+                  if (_searchScope.hasFocus) _searchScope.requestFocus();
+                },
                 onChanged: (values) => setState(() => _scope = values.single),
                 items: [
                   DToggleGroupItem(

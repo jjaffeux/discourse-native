@@ -7126,8 +7126,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(shell.visibleComposer!.categoryId, 42);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('category-selector-query')), findsNothing);
+    expect(composerSheet, findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('composer-tags')));
     await tester.pumpAndSettle();

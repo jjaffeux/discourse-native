@@ -927,6 +927,55 @@ void main() {
     TargetPlatform.iOS,
     TargetPlatform.android,
   });
+  testWidgets(
+    'switching composer categories and tags keeps the keyboard open',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final shell = await pumpComposer(
+        tester,
+        platform: defaultTargetPlatform,
+        fullScreen: true,
+      );
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await open(tester, const ValueKey('composer-category-action'));
+      await tester.pumpAndSettle();
+      focusedSearch(tester, 'category-selector-query');
+      final toggle = find.byType(DToggleGroup<TopicScope>);
+      final bounds = tester.getRect(toggle);
+      expect(bounds.bottom, lessThanOrEqualTo(844 - 300));
+
+      for (final (label, query, term) in [
+        // Tapping the active segment should keep focus, too.
+        ('Categories', 'category-selector-query', 'Supp'),
+        ('Tags', 'tag-selector-query', 'mobile'),
+        ('Categories', 'category-selector-query', 'Support'),
+      ]) {
+        tester.testTextInput.log.clear();
+        await tester.tap(
+          find.descendant(of: toggle, matching: find.text(label)),
+        );
+        await tester.pump();
+        expect(tester.getRect(toggle), bounds);
+        await tester.pumpAndSettle();
+        expect(
+          tester.testTextInput.log.map((call) => call.method),
+          isNot(contains('TextInput.hide')),
+        );
+        expect(tester.getRect(toggle), bounds);
+        final search = focusedSearch(tester, query);
+        expect(search.controller.text, isEmpty);
+        tester.testTextInput.enterText(term);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+        expect(search.controller.text, term);
+        expect(shell.visibleComposer!.raw, isEmpty);
+      }
+    },
+    variant: phonePlatforms,
+  );
+
   for (final (action, query) in [
     ('composer-category-action', 'category-selector-query'),
     ('composer-add-tag', 'tag-selector-query'),
