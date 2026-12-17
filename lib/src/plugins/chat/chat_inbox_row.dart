@@ -735,7 +735,12 @@ class _ChatInboxEntryState extends State<ChatInboxEntry> {
             context,
             chatControllerService,
           ).channelRef(widget.siteUrl, widget.channelId);
-          return DShownListenableBuilder(
+          // A sheet mutes the list's tickers. Keep the open conversation
+          // subscribed so its count is current before the first pull frame.
+          final listen = state.selected && context.isTouch
+              ? ListenableBuilder.new
+              : DShownListenableBuilder.new;
+          return listen(
             listenable: ref,
             builder: (context, _) {
               // The id came from the store, so a gap means the channel was

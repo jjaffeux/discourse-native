@@ -333,8 +333,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
             pageSheetOpen &&
             route != null &&
             registry.ownsMobileComposer(context, route);
-        final previous =
-            shell.mobileNavigation.previousLocation?.contentStack.last;
+        final previousIsPanel = shell.mobileNavigation.previousIsPanelRoot;
         final bookmarksTitle = instance.isConnected && !widget.boundary
             ? context.l10n.bookmarks
             : null;
@@ -362,10 +361,8 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                   case final title? when title.isNotEmpty)
                 entry: title,
         };
-        final searchOverPanel =
-            searchOpen && previousEntry != null && previous == null;
-        final sheetOverPanel =
-            pageSheetOpen && previousEntry != null && previous == null;
+        final searchOverPanel = searchOpen && previousIsPanel;
+        final sheetOverPanel = pageSheetOpen && previousIsPanel;
         Widget belowSearchHeader(Widget child, {bool inset = true}) => Builder(
           builder: (context) => Padding(
             padding: EdgeInsets.only(
@@ -381,11 +378,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
           builder: (context) {
             final active = panelOwner == panel && panelRoot;
             final behindSearch = panelOwner == panel && searchOverPanel;
-            // A restored visit may cover a panel that has never been painted.
-            final behindSheet =
-                panelOwner == panel &&
-                sheetOverPanel &&
-                DHistoryTransition.previousPageUnderlayOf(context) == null;
+            final behindSheet = panelOwner == panel && sheetOverPanel;
             final pull = behindSheet
                 ? DSheetDragScope.dismissProgressOf(context)
                 : null;
@@ -403,25 +396,22 @@ class _MobileForumRootState extends State<MobileForumRoot> {
               surfaceIdentity: entry,
               child: ListenableBuilder(
                 listenable: Listenable.merge([pull]),
-                child: TickerMode(
-                  enabled: active,
-                  child: ExcludeFocus(
+                child: ExcludeFocus(
+                  excluding: !active,
+                  child: ExcludeSemantics(
                     excluding: !active,
-                    child: ExcludeSemantics(
-                      excluding: !active,
-                      child: IgnorePointer(
-                        ignoring: !active,
-                        child: DPageHeaderHost.exclude(
-                          excluding: !active,
-                          child: belowSearchHeader(
-                            inset: behindSearch,
-                            _panelRoots.putIfAbsent(
-                              (owner, panel),
-                              () => InstanceSidebar(
-                                key: ValueKey(('mobile-panel', panel, owner)),
-                                mobile: true,
-                                panelOwner: panel,
-                              ),
+                    child: IgnorePointer(
+                      ignoring: !active,
+                      child: DPageHeaderHost.exclude(
+                        excluding: !active,
+                        child: belowSearchHeader(
+                          inset: behindSearch,
+                          _panelRoots.putIfAbsent(
+                            (owner, panel),
+                            () => InstanceSidebar(
+                              key: ValueKey(('mobile-panel', panel, owner)),
+                              mobile: true,
+                              panelOwner: panel,
                             ),
                           ),
                         ),
@@ -429,20 +419,25 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                     ),
                   ),
                 ),
-                builder: (context, panel) => Offstage(
-                  offstage: !active && !behindSearch && (pull?.value ?? 0) == 0,
-                  child: Padding(
-                    padding: EdgeInsets.only(top: raisedInset),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (behindSheet)
-                          const ForumMobileSurface(child: SizedBox.expand()),
-                        panel!,
-                      ],
+                builder: (context, panel) {
+                  final pulling = (pull?.value ?? 0) > 0;
+                  return Offstage(
+                    offstage: !active && !behindSearch && !pulling,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: raisedInset),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (behindSheet)
+                            const ForumMobileSurface(child: SizedBox.expand()),
+                          // Resume deferred list changes as soon as the
+                          // panel is revealed, with input still excluded.
+                          TickerMode(enabled: active || pulling, child: panel!),
+                        ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             );
           },

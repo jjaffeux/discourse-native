@@ -368,8 +368,11 @@ void main() {
     final navigation = MobileNavigation();
     navigation.returnToPanelRoot();
     navigation.selectPanel('chat');
+    expect(navigation.previousIsPanelRoot, isFalse);
     navigation.push(page('channel'));
+    expect(navigation.previousIsPanelRoot, isTrue);
     navigation.push(page('thread'));
+    expect(navigation.previousIsPanelRoot, isFalse);
     expect(navigation.goBack(), isTrue);
     expect(navigation.location, page('channel'));
     // Projecting a restored location must not create another visit.
@@ -416,6 +419,7 @@ void main() {
     navigation.reset();
     navigation.push(page('link'));
     expect(navigation.panelOwner, isNull);
+    expect(navigation.previousIsPanelRoot, isFalse);
     navigation.goBack();
     expect(navigation.atRoot, isTrue);
     expect(navigation.canGoBack, isFalse);

@@ -116,6 +116,9 @@ final class MobileNavigation {
   ForumTabLocation? get previousLocation =>
       canGoBack ? _entries[_index - 1].content : null;
 
+  bool get previousIsPanelRoot =>
+      panelOwner != null && canGoBack && previousLocation == null;
+
   /// Opaque presentation identities, independent of hydrated route metadata.
   Object get historyId => _historyId;
   Object get entryId => _entries[_index].id;

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/foundation/icons/d_icons.dart';
+import 'package:discourse_native/src/foundation/read_dwell.dart';
 import 'package:discourse_native/src/models/app_settings.dart';
 import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/models/forum_font.dart';
@@ -199,6 +200,87 @@ void main() {
     }
   });
   tearDownAll(() => messenger.setMockMethodCallHandler(channel, null));
+
+  for (final panel in [true, false]) {
+    testWidgets('reading a channel clears its count behind the sheet on the '
+        '${panel ? "Chat tab" : "Chats page"}', (tester) async {
+      final shell = await _fixture(tester);
+      if (!panel) {
+        shell.pluginSession.require(chatShellService).openChats();
+        await tester.pumpAndSettle();
+      }
+      await shell.appSettings.setReduceMotion(true);
+      final unreadCount = panel ? 2 : 30;
+      FakeSiteTracker.built.last
+          .deliverPluginMessage('/chat/user-tracking-state/7', {
+            'channel_id': 10,
+            'last_read_message_id': 40 - unreadCount,
+            'unread_count': unreadCount,
+          });
+      await tester.pumpAndSettle();
+      final inbox = tester.element(find.byType(ChatMobileSidebar));
+      final row = find.descendant(
+        of: find.byElementPredicate((e) => e == inbox, skipOffstage: false),
+        matching: find.byKey(
+          const ValueKey('chat-inbox-channel-10'),
+          skipOffstage: false,
+        ),
+        skipOffstage: false,
+      );
+      final badge = find.descendant(
+        of: row,
+        matching: find.byKey(
+          const ValueKey('chat-inbox-unread-10'),
+          skipOffstage: false,
+        ),
+        skipOffstage: false,
+      );
+      expect(
+        find.descendant(of: badge, matching: find.text('$unreadCount')),
+        findsOne,
+      );
+      final badgeRect = tester.getRect(badge);
+      final unread = await _pixels(tester, badgeRect);
+      await tester.tap(row.hitTestable());
+      if (!panel) {
+        // Landing further back must leave unread messages alone.
+        await tester.pumpAndSettle();
+        await tester.pump(ReadDwell.interval);
+        expect(badge, findsOne);
+        final position = tester.state<ScrollableState>(_channelScroll).position;
+        expect(position.pixels, greaterThan(0));
+        position.jumpTo(0);
+      }
+      await tester.pumpAndSettle();
+      await tester.pump(ReadDwell.interval);
+      await tester.pumpAndSettle();
+      expect(_sheet, findsOne);
+      expect(shell.chat.channel(_site, 10)!.tracking.unreadCount, 0);
+      expect(row, findsOne);
+      expect(TickerMode.valuesOf(tester.element(row)).enabled, isFalse);
+      expect(badge, findsNothing);
+
+      final drag = await tester.startGesture(tester.getCenter(_handle));
+      await drag.moveBy(const Offset(0, 20));
+      await drag.moveBy(const Offset(0, 360));
+      await tester.pump();
+      expect(tester.getRect(_sheet).top, greaterThan(badgeRect.bottom));
+      expect(find.byKey(const ValueKey('chat-inbox-channel-10')), findsOne);
+      expect(row.hitTestable(), findsNothing);
+      expect(badge, findsNothing);
+      // A stale history image could still cover the updated row.
+      final revealed = await _pixels(tester, badgeRect);
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(row.hitTestable(), findsOne);
+      expect(badge, findsNothing);
+      final read = await _pixels(tester, badgeRect);
+      int difference(List<int> pixels) => [
+        for (var i = 0; i < pixels.length; i++) (pixels[i] - revealed[i]).abs(),
+      ].reduce((a, b) => a + b);
+      expect(difference(read), lessThan(difference(unread)));
+    }, variant: _platforms);
+  }
 
   for (final mode in [AppThemeMode.light, AppThemeMode.dark]) {
     testWidgets('chat page sheet geometry ${mode.name} flat', (tester) async {

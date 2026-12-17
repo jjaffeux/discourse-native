@@ -493,20 +493,35 @@ class _MainContentBody extends StatelessWidget {
         sourceRoute == null &&
         ShellScope.read(context).mobileNavigationEnabled) {
       final controller = ShellScope.read(context);
-      final currentEntry = controller.mobileNavigation.entryId;
-      final entry = sheetEntry ?? currentEntry;
-      // A panel root has no page to rebuild: it draws itself live behind
-      // its sheets.
-      DHistoryPagePreview? rebuildPrevious(Object previous) =>
-          controller.mobileNavigation.adjacentVisit(previous)?.location == null
-          ? null
-          : buildMobileHistoryPreview(
+      final navigation = controller.mobileNavigation;
+      final entry = sheetEntry ?? navigation.entryId;
+      Widget? previousPage() {
+        if (entry != navigation.entryId) return null;
+        if (!navigation.previousIsPanelRoot) {
+          return DHistoryTransition.previousPageUnderlayOf(
+            context,
+            rebuild: (previous) => buildMobileHistoryPreview(
               context,
               shell: controller,
               registry: registry,
               entry: previous,
               panelLabel: null,
-            );
+            ),
+          );
+        }
+        // A panel's snapshot preserves its appearance during entrance. On
+        // the way back the shell reveals the live panel, including new counts.
+        final preview = DHistoryTransition.previousPageUnderlayOf(context);
+        final pull = DSheetDragScope.dismissProgressOf(context);
+        if (preview == null || pull == null) return preview;
+        return ValueListenableBuilder(
+          valueListenable: pull,
+          child: preview,
+          builder: (context, progress, child) =>
+              progress > 0 ? const SizedBox.expand() : child!,
+        );
+      }
+
       return _MobilePageSheet(
         route: route,
         entry: entry,
@@ -516,14 +531,7 @@ class _MainContentBody extends StatelessWidget {
         )),
         reader: page,
         covering: sheetCovering,
-        underlay:
-            sheetUnderlay ??
-            (entry == currentEntry
-                ? DHistoryTransition.previousPageUnderlayOf(
-                    context,
-                    rebuild: rebuildPrevious,
-                  )
-                : null),
+        underlay: sheetUnderlay ?? previousPage(),
       );
     }
     if (!route.isTopic || sourceRoute == null) return page;
