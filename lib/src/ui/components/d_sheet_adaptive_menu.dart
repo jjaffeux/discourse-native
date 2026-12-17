@@ -208,6 +208,7 @@ class _DSheetAdaptiveMenuScope extends InheritedWidget {
 class _DSheetAdaptiveMenu extends StatefulWidget {
   const _DSheetAdaptiveMenu({
     required this.presentation,
+    required this.routePull,
     required this.onDismiss,
     required this.retained,
     required this.sizeToContent,
@@ -223,6 +224,7 @@ class _DSheetAdaptiveMenu extends StatefulWidget {
   });
 
   final DDialogPresentation presentation;
+  final ValueNotifier<double>? routePull;
   final VoidCallback? onDismiss;
   final bool retained;
   final bool sizeToContent;
@@ -591,7 +593,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
         _exit.geometry != null ||
         _retainedExitHeightOffset != null ||
         ModalRoute.of(context)?.isCurrent == false ||
-        DOverlayRoute.modalCoverCountOf(context).value > 0) {
+        DOverlayRoute.modalCoverOf(context).value != null) {
       return;
     }
     final current = _keyboardInset;
@@ -718,6 +720,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
 
   void _travelChanged() {
     if (_travel.value <= _low) _draggedPastDetent = false;
+    widget.routePull?.value = _dismissProgress;
     _dragOwner?._reportProgress(this);
     // Translation and backdrop dimming listen directly to travel. Rebuild the
     // content's inherited state only when the handle changes Expand/Collapse.
@@ -1160,7 +1163,7 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
     final media = MediaQuery.of(context);
     final view = View.of(context);
     if (_tracksViewKeyboard &&
-        DOverlayRoute.modalCoverCountOf(context).value == 0) {
+        DOverlayRoute.modalCoverOf(context).value == null) {
       _viewKeyboardInset = view.viewInsets.bottom / view.devicePixelRatio;
     }
     final systemKeyboard = media.viewInsets.bottom;
@@ -1303,6 +1306,42 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
                           ((_exit.geometry?.origin ?? offset) - heightOffset)) *
                       remaining
                 : 40 * remaining;
+            // Measure the resting card in the sheet's own coordinates, before
+            // the sheet above it scales the surface.
+            final surface = _DSheetRestPlacement(
+              offset: position + openingOffset,
+              follow: heightOffset == 0 && _followsRestLayout
+                  ? (surface) {
+                      final low = _restLowIn(surface, scrolled: 0);
+                      if (low == null) return null;
+                      return low +
+                          (slideFromBottom
+                              ? (surface.size.height - low) * remaining
+                              : 40 * remaining);
+                    }
+                  : null,
+              child: Offstage(
+                offstage: !_measured,
+                child: NotificationListener<SizeChangedLayoutNotification>(
+                  onNotification: (_) {
+                    _scheduleMeasure();
+                    return false;
+                  },
+                  child: SizeChangedLayoutNotifier(
+                    child: ConstrainedBox(
+                      key: _surface,
+                      constraints: widget.sizeToContent
+                          ? BoxConstraints(
+                              minHeight: heldMinimum,
+                              maxHeight: _laidCap,
+                            )
+                          : BoxConstraints.tightFor(height: fixedHeight),
+                      child: child,
+                    ),
+                  ),
+                ),
+              ),
+            );
             return Stack(
               clipBehavior: Clip.hardEdge,
               children: [
@@ -1311,43 +1350,9 @@ class _DSheetAdaptiveMenuState extends State<_DSheetAdaptiveMenu>
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  child: _DSheetRestPlacement(
-                    offset: position + openingOffset,
-                    follow: heightOffset == 0 && _followsRestLayout
-                        ? (surface) {
-                            final low = _restLowIn(surface, scrolled: 0);
-                            if (low == null) return null;
-                            return low +
-                                (slideFromBottom
-                                    ? (surface.size.height - low) * remaining
-                                    : 40 * remaining);
-                          }
-                        : null,
-                    child: Offstage(
-                      offstage: !_measured,
-                      child:
-                          NotificationListener<SizeChangedLayoutNotification>(
-                            onNotification: (_) {
-                              _scheduleMeasure();
-                              return false;
-                            },
-                            child: SizeChangedLayoutNotifier(
-                              child: ConstrainedBox(
-                                key: _surface,
-                                constraints: widget.sizeToContent
-                                    ? BoxConstraints(
-                                        minHeight: heldMinimum,
-                                        maxHeight: _laidCap,
-                                      )
-                                    : BoxConstraints.tightFor(
-                                        height: fixedHeight,
-                                      ),
-                                child: child,
-                              ),
-                            ),
-                          ),
-                    ),
-                  ),
+                  child: slideFromBottom
+                      ? _DSheetStackMotion(child: surface)
+                      : surface,
                 ),
               ],
             );

@@ -80,6 +80,37 @@ void main() {
     TargetPlatform.iOS,
     TargetPlatform.android,
   });
+  testWidgets('the assignment picker returns to the post actions sheet', (
+    tester,
+  ) async {
+    await pumpMobileShellFixture(
+      tester,
+      topic: mobileTopicPayload(postsCount: 1, canAssign: true),
+    );
+    await tester.tap(find.byKey(const ValueKey('topic-card-7')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('post-more-actions-1')));
+    await tester.pumpAndSettle();
+    final assign = find.widgetWithText(DDropdownMenuItem, 'Assign topic');
+    await tester.ensureVisible(assign);
+    await tester.pumpAndSettle();
+    final menu = find.ancestor(
+      of: assign,
+      matching: find.byType(DSheetContent),
+    );
+    final original = tester.getRect(menu);
+    await tester.tap(assign);
+    await tester.pumpAndSettle();
+    expect(find.text('Assign topic to…'), findsOneWidget);
+    expect(tester.getRect(menu).width, closeTo(original.width * .94, .01));
+    expect(assign.hitTestable(), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Assign topic to…'), findsNothing);
+    expect(tester.getRect(menu), original);
+    expect(assign.hitTestable(), findsOneWidget);
+  }, variant: platforms);
+
   for (final postsCount in [1, 2]) {
     testWidgets(
       'mobile topic with $postsCount posts shows progress only for replies',

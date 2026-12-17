@@ -73,19 +73,45 @@ typedef DOverlayPageBuilder<T, Configuration extends Object> =
       Animation<double> animation,
     );
 
+/// Marks a phone bottom sheet before its first frame, so the route it covers
+/// can keep its surface mounted even when the opener used a page context.
+class DBottomSheetRouteSettings extends RouteSettings {
+  const DBottomSheetRouteSettings();
+}
+
+// A new overlay can open while the previous one is still animating out.
+// Removing either route must leave the other one in charge of the cover.
+class _ModalCovers extends ValueNotifier<ModalRoute<dynamic>?> {
+  _ModalCovers() : super(null);
+
+  final _routes = <ModalRoute<dynamic>>[];
+
+  void add(ModalRoute<dynamic> route) {
+    _routes.add(route);
+    value = route;
+  }
+
+  void remove(ModalRoute<dynamic> route) {
+    _routes.remove(route);
+    value = _routes.lastOrNull;
+  }
+}
+
 /// Shared authorized-pop and live-environment route owner for overlays.
 ///
 /// Components retain their own visuals and interactions in [pageBuilder]. The
 /// route prevents uncoordinated system pops, reports them through
 /// [onPopBlocked], and remains mounted for its full reverse transition.
 class DOverlayRoute<T, Configuration extends Object> extends PopupRoute<T> {
-  static final _modalCoverCounts = Expando<ValueNotifier<int>>();
+  static final _modalCovers = Expando<_ModalCovers>();
 
-  /// Modal overlays covering this route, including their closing transitions.
-  static ValueListenable<int> modalCoverCountOf(BuildContext context) {
+  /// The modal overlay directly above this route, through its closing transition.
+  static ValueListenable<ModalRoute<dynamic>?> modalCoverOf(
+    BuildContext context,
+  ) {
     final route = ModalRoute.of(context);
-    if (route == null) return const AlwaysStoppedAnimation(0);
-    return _modalCoverCounts[route] ??= ValueNotifier(0);
+    if (route == null) return const AlwaysStoppedAnimation(null);
+    return _modalCovers[route] ??= _ModalCovers();
   }
 
   DOverlayRoute({
@@ -127,17 +153,17 @@ class DOverlayRoute<T, Configuration extends Object> extends PopupRoute<T> {
   bool _authorized = false;
   bool _wasCurrentWhenAuthorized = false;
   Route<dynamic>? _previousRoute;
-  ValueNotifier<int>? _coverCount;
+  _ModalCovers? _covers;
 
   void _syncCoverage() {
     final previous = _previousRoute;
     final next = previous != null && configuration.value != null && modal
-        ? (_modalCoverCounts[previous] ??= ValueNotifier(0))
+        ? (_modalCovers[previous] ??= _ModalCovers())
         : null;
-    if (identical(next, _coverCount)) return;
-    _coverCount?.value--;
-    _coverCount = next;
-    _coverCount?.value++;
+    if (identical(next, _covers)) return;
+    _covers?.remove(this);
+    _covers = next;
+    _covers?.add(this);
   }
 
   @override
@@ -156,8 +182,8 @@ class DOverlayRoute<T, Configuration extends Object> extends PopupRoute<T> {
   @override
   void dispose() {
     configuration.removeListener(_syncCoverage);
-    _coverCount?.value--;
-    _coverCount = null;
+    _covers?.remove(this);
+    _covers = null;
     super.dispose();
   }
 

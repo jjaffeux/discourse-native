@@ -101,7 +101,138 @@ Future<_PageHarnessState> _pump(
   return key.currentState!;
 }
 
+Future<void> _pumpSheetStack(
+  WidgetTester tester, {
+  bool reducedMotion = false,
+}) async {
+  tester.view.physicalSize = const Size(400, 600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: ThemeData(platform: TargetPlatform.iOS),
+      home: MediaQuery(
+        data: MediaQueryData.fromView(
+          tester.view,
+        ).copyWith(disableAnimations: reducedMotion),
+        child: const DSheetViewport(
+          content: DSheetContent(
+            side: DSheetSide.bottom,
+            variant: DSheetVariant.menu,
+            showCloseButton: false,
+            backgroundColor: _previousFill,
+            children: [SizedBox(height: 380)],
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _coverSheet(WidgetTester tester, DSheetVariant variant) =>
+    showDSheet<void>(
+      context: tester.element(_sheet.last),
+      side: DSheetSide.bottom,
+      variant: variant,
+      builder: (_, _) => DSheetContent(
+        side: DSheetSide.bottom,
+        variant: variant,
+        showCloseButton: false,
+        backgroundColor: _sheetFill,
+        children: const [SizedBox(height: 160)],
+      ),
+    );
+
 void main() {
+  for (final variant in [DSheetVariant.menu, DSheetVariant.adaptiveMenu]) {
+    testWidgets('a nested $variant scales and dims just the sheet below it', (
+      tester,
+    ) async {
+      await _pumpSheetStack(tester);
+      Rect parent() => _paintedRect(tester, _sheet.first);
+      final original = parent();
+      final sample = original.topCenter + const Offset(0, 60);
+      Future<double> brightness() async => (await _pixel(tester, sample)).r;
+      final initial = await brightness();
+      final closed = _coverSheet(tester, variant);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(parent().width, closeTo(original.width * .97, .1));
+      await tester.pumpAndSettle();
+      final covered = parent();
+      final dimmed = await brightness();
+      expect(covered.width, closeTo(original.width * .94, .01));
+      expect(covered.height, closeTo(original.height * .94, .01));
+      expect(covered.center.dx, original.center.dx);
+      expect(dimmed, lessThan(initial));
+      expect(_paintedRect(tester, _sheet.last).width, original.width);
+
+      final drag = await tester.startGesture(tester.getCenter(_handle.last));
+      await drag.moveBy(const Offset(0, 20));
+      await drag.moveBy(const Offset(0, 42));
+      await tester.pump();
+      expect(parent().width, inExclusiveRange(covered.width, original.width));
+      expect(await brightness(), inExclusiveRange(dimmed, initial));
+      await drag.cancel();
+      await tester.pumpAndSettle();
+      expect(parent(), covered);
+      expect(await brightness(), dimmed);
+
+      await tester.tapAt(sample);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 90));
+      expect(parent().width, inExclusiveRange(covered.width, original.width));
+      expect(await brightness(), inExclusiveRange(dimmed, initial));
+      await tester.pumpAndSettle();
+      await closed;
+      expect(_sheet, findsOneWidget);
+      expect(parent(), original);
+      expect(await brightness(), initial);
+    });
+  }
+
+  testWidgets('swiping the third sheet restores only the second sheet', (
+    tester,
+  ) async {
+    await _pumpSheetStack(tester);
+    final middle = _coverSheet(tester, DSheetVariant.adaptiveMenu);
+    await tester.pumpAndSettle();
+    final first = _paintedRect(tester, _sheet.first);
+    final second = _paintedRect(tester, _sheet.last);
+    final top = _coverSheet(tester, DSheetVariant.menu);
+    await tester.pumpAndSettle();
+    expect(_paintedRect(tester, _sheet.first), first);
+    expect(_paintedRect(tester, _sheet.at(1)).width, lessThan(second.width));
+    await tester.drag(_handle.last, const Offset(0, 120));
+    await tester.pumpAndSettle();
+    await top;
+    expect(_paintedRect(tester, _sheet.first), first);
+    expect(_paintedRect(tester, _sheet.last), second);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await middle;
+    expect(_paintedRect(tester, _sheet).width, 400);
+  });
+
+  testWidgets('reduced motion keeps the dimming without resizing the sheet', (
+    tester,
+  ) async {
+    await _pumpSheetStack(tester, reducedMotion: true);
+    final original = _paintedRect(tester, _sheet);
+    final sample = original.topCenter + const Offset(0, 60);
+    final initial = await _pixel(tester, sample);
+    final closed = _coverSheet(tester, DSheetVariant.adaptiveMenu);
+    await tester.pumpAndSettle();
+    expect(_paintedRect(tester, _sheet.first), original);
+    expect((await _pixel(tester, sample)).r, lessThan(initial.r));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await closed;
+    expect(await _pixel(tester, sample), initial);
+  });
+
   for (final variant in [
     DSheetVariant.standard,
     DSheetVariant.menu,

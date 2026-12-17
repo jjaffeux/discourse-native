@@ -12,6 +12,7 @@ import '../../theme/d_icon.dart';
 import '../../theme/discourse_typography.dart';
 import '../../theme/tokens.dart';
 import '../foundation/control_style.dart';
+import '../foundation/d_overlay_route.dart';
 import '../foundation/interactive_row.dart';
 import '../foundation/touch_target.dart';
 import 'd_button.dart';
@@ -1152,6 +1153,16 @@ class _DropdownMenuRootScope extends InheritedWidget {
   final VoidCallback closeSelf;
   final VoidCallback closeAll;
 
+  static void closeAfterSelection(BuildContext context) {
+    // A row that pushed another phone sheet returns to this menu on back.
+    if (ModalRoute.of(context)?.settings is DBottomSheetRouteSettings &&
+        DOverlayRoute.modalCoverOf(context).value?.settings
+            is DBottomSheetRouteSettings) {
+      return;
+    }
+    of(context).closeAll();
+  }
+
   static _DropdownMenuRootScope of(BuildContext context) {
     final scope = maybeOf(context);
     assert(scope != null, 'Dropdown menu content requires DDropdownMenu.');
@@ -1405,7 +1416,7 @@ class DDropdownMenuItem extends StatelessWidget {
     trailing: trailing,
     onActivate: () {
       onPressed?.call();
-      if (closeOnSelect) _DropdownMenuRootScope.of(context).closeAll();
+      if (closeOnSelect) _DropdownMenuRootScope.closeAfterSelection(context);
     },
     child: _menuItemText(context, child, description),
   );
@@ -1466,7 +1477,7 @@ class DDropdownMenuCheckboxItem extends StatelessWidget {
     checked: checked,
     onActivate: () {
       onChanged?.call(!checked);
-      if (closeOnSelect) _DropdownMenuRootScope.of(context).closeAll();
+      if (closeOnSelect) _DropdownMenuRootScope.closeAfterSelection(context);
     },
     child: _menuItemText(context, child, description),
   );
@@ -1558,7 +1569,7 @@ class DDropdownMenuRadioItem<T> extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       onActivate: () {
         scope.onChanged?.call(value);
-        if (closeOnSelect) _DropdownMenuRootScope.of(context).closeAll();
+        if (closeOnSelect) _DropdownMenuRootScope.closeAfterSelection(context);
       },
       child: child,
     );

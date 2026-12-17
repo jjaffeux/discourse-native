@@ -129,6 +129,7 @@ class DSheet<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DDialog<T>(
+    routeSettings: _sheetRouteSettings(context, content.side, content.variant),
     controller: controller,
     open: open,
     onOpenChanged: onOpenChanged,
@@ -832,11 +833,11 @@ class _DSheetRetainedKeyboardInsetsState
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<int>(
-    valueListenable: DOverlayRoute.modalCoverCountOf(context),
-    builder: (context, covers, child) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: DOverlayRoute.modalCoverOf(context),
+    builder: (context, cover, child) {
       final media = MediaQuery.of(context);
-      final covered = covers > 0;
+      final covered = cover != null;
       final inset = media.viewInsets.bottom;
       final heldInset = _insets?.bottom ?? 0;
       // The picker can finish closing before its keyboard finishes hiding.
@@ -968,7 +969,7 @@ class _DSheetKeyboardCornersState extends State<_DSheetKeyboardCorners>
   void _frameChanged() {
     if (!mounted ||
         ModalRoute.of(context)?.isCurrent == false ||
-        DOverlayRoute.modalCoverCountOf(context).value > 0) {
+        DOverlayRoute.modalCoverOf(context).value != null) {
       return;
     }
     setState(() => _frame = _DSheetKeyboardTransitions.frame.value);
@@ -1185,7 +1186,7 @@ Widget _sheetPresentation(
   ValueNotifier<bool>? covering,
 }) {
   final routePull =
-      variant == DSheetVariant.page &&
+      (variant == DSheetVariant.page || requestedSide == DSheetSide.bottom) &&
           !retainKeyboardInsets &&
           DControlStyle.isTouch(context)
       ? _routeBackdropPull(presentation.animation)
@@ -1194,6 +1195,7 @@ Widget _sheetPresentation(
       requestedSide == DSheetSide.bottom) {
     Widget menu(VoidCallback? close) => _DSheetAdaptiveMenu(
       presentation: presentation,
+      routePull: routePull,
       onDismiss: dismissOnSwipe ? close : null,
       retained: retainKeyboardInsets,
       onDismissRequested: onRetainedSwipeDismissRequested,
@@ -1473,6 +1475,9 @@ Widget _sheetLayout(
       return withCorners(followsViewport ? _sheetBottomCorners(context) : null);
     },
   );
+  if (mobile && !page && side == DSheetSide.bottom) {
+    popup = _DSheetStackMotion(child: popup);
+  }
   if (page) {
     popup = AnimatedBuilder(
       animation: Listenable.merge([popupCurve, swipeProgress]),
@@ -3619,6 +3624,7 @@ Future<T?> showDSheet<T>({
   );
   return showDDialog<T>(
     context: context,
+    routeSettings: _sheetRouteSettings(context, side, variant),
     builder: builder,
     mobileBackgroundBuilder: variant == DSheetVariant.page
         ? _routeSheetBackground

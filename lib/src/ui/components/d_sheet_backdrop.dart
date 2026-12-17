@@ -4,6 +4,18 @@ const _sheetTouchEntrance = Duration(milliseconds: 320);
 const _sheetModalTransition = Duration(milliseconds: 200);
 const _sheetPageTransition = Duration(milliseconds: 280);
 const _sheetMotionCurve = Curves.easeInOut;
+const _sheetScaleReduction = .06;
+
+RouteSettings? _sheetRouteSettings(
+  BuildContext context,
+  DSheetSide side,
+  DSheetVariant variant,
+) =>
+    side == DSheetSide.bottom &&
+        variant != DSheetVariant.page &&
+        DControlStyle.isTouch(context)
+    ? const DBottomSheetRouteSettings()
+    : null;
 
 Duration _sheetModalEntranceDuration(BuildContext context) =>
     DControlStyle.isTouch(context)
@@ -15,22 +27,63 @@ final _routeBackdropPulls = Expando<ValueNotifier<double>>();
 ValueNotifier<double> _routeBackdropPull(Animation<double> animation) =>
     _routeBackdropPulls[animation] ??= ValueNotifier(0);
 
+/// Only the sheet surface recedes. Its backdrop still fills the viewport,
+/// and the next sheet's own barrier supplies the dimming.
+class _DSheetStackMotion extends StatelessWidget {
+  const _DSheetStackMotion({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: DOverlayRoute.modalCoverOf(context),
+    child: RepaintBoundary(child: child),
+    builder: (context, cover, surface) => _routeSheetMotion(
+      context,
+      cover?.settings is DBottomSheetRouteSettings
+          ? cover!.animation!
+          : kAlwaysDismissedAnimation,
+      surface!,
+      (depth, child) => Transform.scale(
+        alignment: Alignment.topCenter,
+        scale: 1 - _sheetScaleReduction * depth,
+        child: child,
+      ),
+    ),
+  );
+}
+
 Widget _routeSheetBackground(
   BuildContext context,
   Animation<double> animation,
   Widget child,
+) => _routeSheetMotion(
+  context,
+  animation,
+  child,
+  (depth, child) => _DSheetBackgroundMotion(
+    depth: depth,
+    surroundingColor: DTokens.of(context).wellFill,
+    child: child,
+  ),
+);
+
+Widget _routeSheetMotion(
+  BuildContext context,
+  Animation<double> animation,
+  Widget child,
+  Widget Function(double depth, Widget child) builder,
 ) {
   final pull = _routeBackdropPull(animation);
   final animate = !MediaQuery.disableAnimationsOf(context);
   return ListenableBuilder(
     listenable: Listenable.merge([animation, pull]),
     child: child,
-    builder: (context, child) => _DSheetBackgroundMotion(
-      depth: animate
+    builder: (context, child) => builder(
+      animate
           ? _sheetMotionCurve.transform(animation.value) * (1 - pull.value)
           : 0,
-      surroundingColor: DTokens.of(context).wellFill,
-      child: child!,
+      child!,
     ),
   );
 }
@@ -148,7 +201,7 @@ class _DSheetBackgroundMotion extends StatelessWidget {
     final tint = depth == 0
         ? null
         : DTokens.of(context).colors.scrim.withValues(alpha: .24 * depth);
-    final scale = 1 - .06 * depth;
+    final scale = 1 - _sheetScaleReduction * depth;
     final height = visibleHeight;
     final radius = DSheetViewport.pageBorderRadius(context);
     final top = opaqueContentTop;

@@ -72,13 +72,13 @@ class _DSheetExitLifecycle<Geometry> {
 }
 
 mixin _DSheetKeyboardCoverRefresh<T extends StatefulWidget> on State<T> {
-  ValueListenable<int>? _keyboardCover;
+  ValueListenable<ModalRoute<dynamic>?>? _keyboardCover;
   bool _wasKeyboardCovered = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final cover = DOverlayRoute.modalCoverCountOf(context);
+    final cover = DOverlayRoute.modalCoverOf(context);
     if (!identical(cover, _keyboardCover)) {
       _keyboardCover?.removeListener(_keyboardCoverChanged);
       _keyboardCover = cover..addListener(_keyboardCoverChanged);
@@ -88,7 +88,7 @@ mixin _DSheetKeyboardCoverRefresh<T extends StatefulWidget> on State<T> {
 
   void _keyboardCoverChanged() {
     if (!mounted || ModalRoute.of(context)?.isActive == false) return;
-    if ((_keyboardCover?.value ?? 0) > 0 ||
+    if (_keyboardCover?.value != null ||
         ModalRoute.of(context)?.isCurrent == false) {
       _wasKeyboardCovered = true;
     } else if (_wasKeyboardCovered) {

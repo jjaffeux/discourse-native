@@ -15,7 +15,8 @@ final sheetExamples = ComponentExamples(
       'dismissal ownership while matching base-nova edge geometry and motion. '
       'Physical sides remain physical in RTL; start and end are also available '
       'for native direction-aware layouts. Mobile bottom sheets slide up '
-      'over a stationary background. '
+      'over a stationary page. When one opens over another, the sheet below '
+      'shrinks and darkens. Pulling down the top sheet reverses both effects. '
       'Mobile bottom sheets dismiss with a downward touch swipe from their '
       'header or continued pulling down beyond the top of their content. '
       'Mobile bottom sheets also accept downward swipes on the empty backdrop '
@@ -138,11 +139,34 @@ final sheetExamples = ComponentExamples(
     StyleguideExample(
       title: 'Adaptive menu sheet',
       description:
+          'Open the nested sheet and drag it down to reveal the menu. '
           'Pull upward to expand while the sheet fills the viewport foot. '
           'Reserve a stable opening height for asynchronous results. '
           'The surface continues behind a visible keyboard while content stays above it.',
-      code:
-          'DSheetContent(variant: DSheetVariant.adaptiveMenu, sizeToContent: false, side: DSheetSide.bottom, showCloseButton: false, scrollWholeSheet: false, children: [Flexible(child: menu)])',
+      code: '''DSheetContent(
+  variant: DSheetVariant.adaptiveMenu,
+  side: DSheetSide.bottom,
+  sizeToContent: false,
+  showCloseButton: false,
+  scrollWholeSheet: false,
+  children: [
+    DSheet<void>(
+      trigger: DSheetTrigger(
+        builder: (_, open) => DButton(
+          label: const Text('Open nested sheet'),
+          onPressed: open,
+        ),
+      ),
+      content: const DSheetContent(
+        variant: DSheetVariant.adaptiveMenu,
+        side: DSheetSide.bottom,
+        showCloseButton: false,
+        children: [DSheetBody(child: Text('Swipe down to return to the menu.'))],
+      ),
+    ),
+    Flexible(child: menu),
+  ],
+)''',
       builder: (_) => DSheet<void>(
         trigger: DSheetTrigger(
           builder: (context, open) => _trigger('Open adaptive menu', open),
@@ -159,6 +183,27 @@ final sheetExamples = ComponentExamples(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    DSheet<void>(
+                      trigger: DSheetTrigger(
+                        builder: (_, open) =>
+                            _trigger('Open nested sheet', open),
+                      ),
+                      content: const DSheetContent(
+                        variant: DSheetVariant.adaptiveMenu,
+                        side: DSheetSide.bottom,
+                        showCloseButton: false,
+                        children: [
+                          DSheetHeader(
+                            children: [
+                              DSheetTitle(child: Text('Nested sheet')),
+                            ],
+                          ),
+                          DSheetBody(
+                            child: Text('Swipe down to return to the menu.'),
+                          ),
+                        ],
+                      ),
+                    ),
                     for (var index = 0; index < 30; index++)
                       DButton(
                         label: Text('Option ${index + 1}'),
@@ -174,6 +219,7 @@ final sheetExamples = ComponentExamples(
       states: const [
         'collapsed',
         'expanded',
+        'nested',
         'scroll end',
         'keyboard',
         'reduced motion',
