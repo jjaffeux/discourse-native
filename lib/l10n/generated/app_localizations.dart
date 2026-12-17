@@ -18305,17 +18305,11 @@ abstract class AppLocalizations {
   /// **'Swipe up for more'**
   String get swipeUpForMore;
 
-  /// English UI message used by ui/components/d_mobile_dock.dart: the assistive-technology action that moves a place one slot earlier among a phone's places. Keep placeholders intact.
+  /// Button in the expanded phone tab bar that turns off the Swipe up for more hint on this device.
   ///
   /// In en, this message translates to:
-  /// **'Move earlier'**
-  String get moveEarlier;
-
-  /// English UI message used by ui/components/d_mobile_dock.dart: the assistive-technology action that moves a place one slot later among a phone's places. Keep placeholders intact.
-  ///
-  /// In en, this message translates to:
-  /// **'Move later'**
-  String get moveLater;
+  /// **'Don\'\'t show this hint again'**
+  String get dismissSwipeHint;
 
   /// English UI message used by shell/user_menu.dart. Keep placeholders intact.
   ///

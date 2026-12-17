@@ -229,8 +229,7 @@ class _MobileForumRootState extends State<MobileForumRoot> {
   Widget _buildChrome(BuildContext context) {
     final shell = ShellScope.read(context);
     final registry = PluginScope.of(context).registry;
-    // The account's own order of the places; another account's comes with a
-    // new controller, and this build with it.
+    // The last unpinned destination belongs to the current forum account.
     final placeOrder = MobilePlaceOrderHost.maybeOf(context);
     // The chrome reads facade and plugin state only. Topic feeds notify
     // several times per page, and the widgets that read them listen directly.
@@ -259,7 +258,6 @@ class _MobileForumRootState extends State<MobileForumRoot> {
           instance: instance,
           panels: panels,
           selected: selected,
-          order: placeOrder?.order ?? const [],
         );
         final tabOrder = [for (final place in places) place.tab];
         _tabOrder = tabOrder;
@@ -957,8 +955,6 @@ class _MobileForumRootState extends State<MobileForumRoot> {
               label: item.label,
               badge: item.badge,
               selected: selected == item.tab,
-              // A restored tab may be pinned in the account's custom order.
-              canFillRecentSlot: placeOrder?.loaded ?? true,
               onBecameRecent: () =>
                   unawaited(placeOrder?.remember(item.tab.name)),
               onPressed: () {
@@ -993,18 +989,13 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                       places.containsKey('users')),
             )
             .toList();
-        final order = MobilePlaceOrderController.apply(
-          [
-            for (final name in [..._browsePlaces, ..._messagePlaces])
-              if (available.contains(name)) name,
-            for (final name in available)
-              if (!_browsePlaces.contains(name) &&
-                  !_messagePlaces.contains(name))
-                name,
-          ],
-          placeOrder?.order ?? const [],
-          (name) => name,
-        );
+        final order = [
+          for (final name in [..._browsePlaces, ..._messagePlaces])
+            if (available.contains(name)) name,
+          for (final name in available)
+            if (!_browsePlaces.contains(name) && !_messagePlaces.contains(name))
+              name,
+        ];
         final notifications = _notificationsPlace(
           context,
           shell: shell,
@@ -1075,7 +1066,6 @@ class _MobileForumRootState extends State<MobileForumRoot> {
                 icon: const DIcon(DNativeIcons.bars),
                 label: context.l10n.openNavigation,
                 canFillRecentSlot: false,
-                canMove: false,
                 onPressed: () => unawaited(_openForumMenu(context)),
               ),
               for (final name in order) places[name]!,
@@ -1086,13 +1076,6 @@ class _MobileForumRootState extends State<MobileForumRoot> {
             onPanelChanged: panelOut == null
                 ? null
                 : (out) => panelOut.value = out,
-            onMoved: placeOrder == null
-                ? null
-                : (from, to) => unawaited(
-                    placeOrder.place(
-                      DMobileDockReorder.moved(order, from - 1, to - 1),
-                    ),
-                  ),
             action: primaryAction == null
                 ? null
                 : DActionTransition(
@@ -1444,10 +1427,7 @@ Object _mobileChromePresentation(ShellController shell) {
   );
 }
 
-/// Every place the phone offers, in the order its bar shows them and the
-/// panel the bar grows into holds the rest: the ones the person has placed,
-/// as [order] names them, then the rest in their own order. The dock and
-/// the history gestures read this one order.
+/// Destinations for navigation and history. The dock groups them by section.
 List<_DockDestination> _mobilePlaces(
   BuildContext context, {
   required ShellController shell,
@@ -1455,7 +1435,6 @@ List<_DockDestination> _mobilePlaces(
   required DiscourseInstance instance,
   required List<OwnedSidebarPanel> panels,
   required MobileTab selected,
-  required List<String> order,
 }) {
   final signedIn = instance.isConnected;
   final destinations = instance.sections
@@ -1495,7 +1474,7 @@ List<_DockDestination> _mobilePlaces(
       .feedFor(instance.url)
       .drafts
       .any((draft) => draft.canResume);
-  final places = <_DockDestination>[
+  return <_DockDestination>[
     (
       tab: MobileTab.topics,
       label: context.l10n.topics,
@@ -1588,11 +1567,6 @@ List<_DockDestination> _mobilePlaces(
             (hasResumableDraft || selected == MobileTab.destination(drafts.id)))
       page(drafts),
   ];
-  return MobilePlaceOrderController.apply(
-    places,
-    order,
-    (place) => place.tab.name,
-  );
 }
 
 /// Adapts mobile visit history to the Native interactive transition.

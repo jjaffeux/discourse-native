@@ -13,7 +13,7 @@ class MobilePlaceOrderHost extends StatefulWidget {
     required this.child,
   });
 
-  /// The site and account identity whose order this holds, while signed in.
+  /// The site and account whose recent destination this holds while signed in.
   final (String, String)? account;
   final Widget child;
   static MobilePlaceOrderController? maybeOf(BuildContext context) => context

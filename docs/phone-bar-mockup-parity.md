@@ -7,35 +7,21 @@ the place order is `dockDests` in `App.tsx`, the bar's row `dockSide`,
 
 ## Places
 
-The bar and its panel are a phone's Start page, so Start is not a place.
-Its order is Topics, the plugin panels (Chat), Bookmarks, Dashboard (staff),
-Inbox, Users, the community shortcuts, Categories, Groups, Badges, Settings
-and Preferences. Next come the places only the Start page used to offer:
-Summary, Activity, the sections plugins contribute to Start (Chat's Channels
-and Threads), and Drafts, which appears only while a draft can be resumed.
-`_mobilePlaces` in `mobile_shell.dart` holds this one list. The dock, its
-panel, the history gestures' tab order and the fallback for a selection that
-is no longer offered all read it. A person may put the places in their own
-order by holding one in the panel (see Moving a place below);
-`MobilePlaceOrderController` keeps that order per forum account and
-`_mobilePlaces` applies it before anything reads the list.
+The production mockup introduced grouped destinations in [c18dcb1](https://github.com/discourse/discourse-native-mockups/commit/c18dcb1).
+The panel uses a fixed order. Browse and Messages each have a horizontally
+scrolling row. The remaining places share an untitled row above the forum
+and profile controls. Dragging across tiles scrolls the row. Holding a tile
+does not move it.
 
-Notifications is not one of these. Once signed in it is fixed in the bar as
-the last place before the action (`DMobileDock.notifications`,
-`_notificationsPlace` in `mobile_shell.dart`): the inbox glyph the header's
-bell used, named Notifications, counting what has arrived for the active
-site since the menu was last open (`UserMenuButton.unreadCountOf`, the
-bell's own count) and hiding the count while the menu is open. Pressing it
-toggles the notifications menu, which the phone's header still hosts as
-`UserMenuButton(presentation: UserMenuPresentation.dockNotifications)` with
-no bell of its own: the top bar's bell is a desktop's alone. Signed in, the
-header hosts it beside its row rather than in it, so it takes no room there:
-Search ends at the header's 14-point end inset, and with large text there is
-no second row of actions. Signed out, it draws the sign-in actions, which the
-row lays out after Search. While the menu
-is open the bar marks Notifications as it marks the current place. It is
-never lifted to be moved, is no slot for a place being moved, and never
-moves into the panel.
+The closed bar starts with the menu and Topics. Its last regular slot
+shows the most recently visited unpinned destination, falling back to the
+first available one. `MobilePlaceOrderController` remembers that visit per
+forum account. The app ignores old custom orders and removes them when the
+forum is forgotten.
+
+For signed-in users, Notifications stays before the action in the bar
+and leads the Messages row in the panel. Its badge counts arrivals since
+the user last opened the notification menu.
 
 ## Geometry
 
@@ -133,9 +119,8 @@ Notifications and the page added among them, offers a screen reader the
 custom action "More places", which grows the bar as a press on the page
 added does (`_readerActions`). It is on each place rather than on the row,
 as VoiceOver's actions rotor and TalkBack's actions menu list the actions of
-the element a reader is on, and a reader is never on the row itself. Out, the
-same places offer "Move earlier" and "Move later" instead, and the grabber's
-"Fewer places" puts the panel away. With the focus on any place of the
+the element a reader is on, and a reader is never on the row itself. When the panel opens, the
+grabber's "Fewer places" action closes it. With the focus on any place of the
 closed bar or on its action, Arrow Up grows the bar rather than moving the
 focus up to the page; a bar that cannot grow leaves Arrow Up to the page.
 Either way in, the focus moves to the first tile, as for any growth meant to
@@ -149,6 +134,11 @@ into the grid or from one row to the next. Escape closes it. A place the
 keyboard has focused shows the kit's tooltip, which takes the first Escape.
 
 ### The peek
+
+The phone shell offers the hint once per launch until the user taps
+“Don't show this hint again” above the forum and profile divider. The button
+disappears immediately. The choice applies to every forum on the device.
+Opening the panel or letting the hint fade leaves the choice unchanged.
 
 Nothing in the bar itself says it can be pulled up, so on opening it says
 so once: `DOCK_PEEK_AFTER`, `DOCK_PEEK_FOR`, `endPeek` and the peek effect in
@@ -181,34 +171,10 @@ the mockup leaves a docked or grown bar's panel clipped to the peek until
 its timer runs out, the app ends the peek at once: a bar put away, or grown
 by a press on the page added to it, takes the peek with it.
 
-### Moving a place
-
-A place in the open panel, in its grid or in its head, is moved by holding
-it: `navHold`, `navPlaced` and the `[data-lifted]` and `[data-reordering]`
-rules in the mockup, with `growDrag` yielding to a lifted place.
-`DMobileDockReorder` holds the values and the slot arithmetic,
-`DMobileDockPanelGeometry.placeRects` the slots, and `DMobileDock` owns the
-move as one of still, lifted and dropped, drawn in the panel's own box over
-the bar while the places' own tiles keep their room, keys and focus unseen.
-`MobilePlaceOrderController` keeps the order.
-
-| Part | Value |
-| --- | --- |
-| Hold | Still for 320 ms. Moved past the bar's slop of 8 before then, in any direction, the hold is given up; a vertical move is the panel's drag as before. Only while the panel is open, and only a place: Notifications, the action and you are not slots. A light haptic marks the lift. |
-| Lifted | The tile follows the finger exactly, held by the point it was grabbed at, across the bar and the panel, scaled 1.06 over everything else in the panel, on `raisedBackground` with radius 16 and a `0 8 24` shadow of black at 35%. The panel's drag and a trackpad's swipe are suspended until release. The bar's mark is hidden, as it is whenever the panel is open, and what cannot be moved, Notifications and the action, steps back to opacity .4 over 200 ms. |
-| Slots | Taken once, at the lift, from the geometry rather than from the sliding tiles: the head's three columns, then the grid's cells. Notifications' column is no slot. A slot is hit only inside its inner 70%. Hitting slot *i* puts the place at *i* in the full order and the rest close up, each sliding from its old slot to its new one over 220 ms on `Cubic(.32, .72, 0, 1)`. |
-| Let go | The place settles from where it is into its slot over 200 ms on the same curve, shrinking back, and the release presses nothing. The panel closing under a lifted place sets it down unmoved, and so do the places coming in any order but the one it was lifted from. Nothing animates under reduced motion. |
-| Order | `onMoved(from, to)` is told once per move, and the shell writes the shown order as a list of `MobileTab.name`s, per forum account, through the serial preference queue; a stored name not shown at the time, Drafts between drafts, keeps its place after the one before it (`MobilePlaceOrderController.placed`). Placed names come first in their saved sequence, the unplaced follow in their default order, a name the forum no longer offers is dropped, and a place offered anew takes its default position among the unplaced. |
-| Screen readers | While the panel is out, every place but the first offers the custom action "Move earlier" and every place but the last "Move later", each a move of one slot told through the same `onMoved`. Notifications, the action and you offer neither. A screen reader cannot press and hold, and the mockup has no equivalent. A place moved within the grid or within the head is the tile it was, the same node to the reader and still the one with the focus; the focus the panel took follows its place between the two. |
-
-A lift, a frame of the follow and a slot change repaint the dock alone;
-only the move told as the place is let go rebuilds the shell's chrome,
-through the place list.
-
 ## Validation
 
 `test/d_mobile_dock_geometry_test.dart`, `test/d_mobile_dock_growth_test.dart`,
-`test/d_mobile_dock_reorder_test.dart`, `test/mobile_place_order_test.dart`,
+`test/mobile_place_order_test.dart`,
 `test/d_mobile_dock_test.dart` (the peek, and the ways in for screen readers
 and the keyboard, among it),
 `test/d_mobile_dock_item_test.dart`,

@@ -7,22 +7,29 @@ import 'serial_operation_queue.dart';
 final class MobileDockHintStore {
   const MobileDockHintStore();
 
-  static const _key = 'discourse_native.mobile_dock_hint_seen';
+  // The old "seen" flag was set automatically, without a user choice.
+  static const _key = 'discourse_native.mobile_dock_hint_dismissed';
   static final _operations = SerialOperationQueue();
 
-  /// Shows the first eligible hint and saves its dismissal across launches.
-  Future<void> showOnce(bool Function() show) => _operations.run(
+  Future<bool> isDismissed() => _operations.run(
     owner: MobileDockHintStore,
     key: _key,
     operation: () async {
-      final SharedPreferences preferences;
       try {
-        preferences = await SharedPreferences.getInstance();
+        final preferences = await SharedPreferences.getInstance();
+        return preferences.get(_key) == true;
       } on Exception {
-        return;
+        return false;
       }
-      if (preferences.get(_key) == true || !show()) return;
+    },
+  );
+
+  Future<void> dismiss() => _operations.run(
+    owner: MobileDockHintStore,
+    key: _key,
+    operation: () async {
       try {
+        final preferences = await SharedPreferences.getInstance();
         await preferences.setBool(_key, true);
       } on Exception {
         // A storage failure should not interrupt the dock.

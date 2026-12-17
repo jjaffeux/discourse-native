@@ -62,7 +62,7 @@ class DMobileDockItem extends StatelessWidget {
   final bool panelSection;
 
   /// What assistive technology can do with the item besides pressing it,
-  /// as moving it among its places.
+  /// such as opening the panel of more places.
   final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions;
 
   /// A tile's hover and pressed fill: the mockup's `--state-hover`.

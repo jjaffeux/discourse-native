@@ -21,6 +21,10 @@ import 'support/shell_test_harness.dart';
 /// alone while it moves, and what the shell leaves to it.
 void main() {
   final panel = find.byKey(DMobileDock.panelKey);
+  final dismissHint = find.widgetWithText(
+    DButton,
+    "Don't show this hint again",
+  );
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -145,6 +149,27 @@ void main() {
         tester.getRect(interface).top - tester.getRect(notifications).bottom,
         closeTo(28, .01),
       );
+      final separator = find.descendant(
+        of: panel,
+        matching: find.byType(DSeparator),
+      );
+      expect(dismissHint.hitTestable(), findsOneWidget);
+      expect(
+        tester.widget<DButton>(dismissHint).variant,
+        DButtonVariant.outline,
+      );
+      expect(
+        tester.getRect(dismissHint).top,
+        greaterThan(tester.getRect(interface).bottom),
+      );
+      expect(
+        tester.getRect(dismissHint).bottom,
+        lessThan(tester.getRect(separator).top),
+      );
+      expect(
+        tester.getRect(separator).bottom,
+        lessThan(tester.getRect(forum).top),
+      );
       expect(tester.getRect(forumLogo).left, tester.getRect(topics).left);
       expect(tester.getSize(profileFace), const Size.square(48));
       expect(
@@ -212,30 +237,80 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the swipe hint stays dismissed after a fresh launch', (
+  testWidgets('seeing the swipe hint does not dismiss it on later launches', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({
+      'discourse_native.mobile_dock_hint_seen': true,
+    });
     final hint = find.text('Swipe up for more');
 
     await fixture.pumpMobileShellFixture(tester);
     await tester.pump(DMobileDock.peekAfter);
     await tester.pump(DMobileDock.settleDuration);
     expect(hint, findsOneWidget);
+    await openDockPanel(tester);
+    expect(dismissHint, findsOneWidget);
+    await tester.tap(find.byKey(DMobileDock.grabberKey));
+    await tester.pumpAndSettle();
 
     await tester.pumpWidget(const SizedBox.shrink());
     SharedPreferences.resetStatic();
     await fixture.pumpMobileShellFixture(tester);
     await tester.pump(DMobileDock.peekAfter);
     await tester.pump(DMobileDock.settleDuration);
-    expect(hint, findsNothing);
+    expect(hint, findsOneWidget);
   });
 
-  testWidgets('due under a sheet, the swipe hint waits for the sheet to go '
-      'and is not saved as seen until it shows', (tester) async {
+  testWidgets(
+    'dismissing the hint removes the button and survives a relaunch',
+    (tester) async {
+      final hint = find.text('Swipe up for more');
+      await fixture.pumpMobileShellFixture(tester);
+      await tester.pump(DMobileDock.peekAfter);
+      await tester.pumpAndSettle();
+      expect(hint, findsNothing);
+      await openDockPanel(tester);
+      final height = tester.getSize(panel).height;
+      await tester.tap(dismissHint);
+      await tester.pumpAndSettle();
+      expect(dismissHint, findsNothing);
+      expect(tester.getSize(panel).height, lessThan(height));
+
+      await tester.tap(find.byKey(DMobileDock.grabberKey));
+      await tester.pumpAndSettle();
+      await openDockPanel(tester);
+      expect(dismissHint, findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      SharedPreferences.resetStatic();
+      await fixture.pumpMobileShellFixture(tester);
+      await tester.pump(DMobileDock.peekAfter);
+      await tester.pump(DMobileDock.settleDuration);
+      expect(hint, findsNothing);
+      await openDockPanel(tester);
+      expect(dismissHint, findsNothing);
+      await tester.tap(find.byKey(DMobileDock.grabberKey));
+      await tester.pumpAndSettle();
+
+      final toasts = DToast.of(tester.element(find.byType(DMobileDock)));
+      toasts.add(const DToastOptions(description: 'Saved'));
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: find.byKey(DMobileDock.hintKey),
+          matching: find.text('Saved'),
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('due under a sheet, the swipe hint waits for the sheet to go', (
+    tester,
+  ) async {
     final hint = find.text('Swipe up for more');
-    Future<Object?> seen() async => (await SharedPreferences.getInstance()).get(
-      'discourse_native.mobile_dock_hint_seen',
-    );
 
     await fixture.pumpMobileShellFixture(tester);
     await tester.tap(find.byKey(const ValueKey('mobile-dock-menu')));
@@ -245,7 +320,6 @@ void main() {
     await tester.pump(DMobileDock.peekAfter);
     await tester.pump(DMobileDock.settleDuration);
     expect(hint, findsNothing);
-    expect(await seen(), isNull);
 
     Navigator.of(tester.element(sheet)).pop();
     await tester.pumpAndSettle();
@@ -254,7 +328,6 @@ void main() {
     await tester.pump(DMobileDock.peekAfter);
     await tester.pump(DMobileDock.settleDuration);
     expect(hint, findsOneWidget);
-    expect(await seen(), isTrue);
   });
 
   testWidgets('with no site the swipe hint is kept for the first one added, '
@@ -384,8 +457,8 @@ void main() {
     expect(panel, findsOneWidget);
     // A scroll over the page meets the dim: the press closes the panel and
     // the page never moves.
-    await tester.drag(
-      find.byKey(const ValueKey('mobile-header')),
+    await tester.dragFrom(
+      tester.getCenter(find.byKey(const ValueKey('mobile-header'))),
       const Offset(0, -300),
     );
     await tester.pumpAndSettle();
@@ -495,35 +568,51 @@ void main() {
     },
   );
 
-  testWidgets('reordering within Browse updates the bar and survives remount', (
-    tester,
-  ) async {
-    await fixture.pumpMobileShellFixture(tester);
-    await openDockPanel(tester);
-    const categoriesKey = ValueKey('mobile-mode-destination/all-categories');
-    final categories = dockPanelTile('Categories');
-    final topics = dockPanelTile('Topics');
-    final destination = tester.getCenter(topics);
-    final gesture = await tester.startGesture(tester.getCenter(categories));
-    await tester.pump(DMobileDockReorder.hold);
-    expect(find.byKey(DMobileDock.movingKey(categoriesKey)), findsOneWidget);
-    await gesture.moveTo(destination);
-    await tester.pump();
-    await gesture.up();
-    await tester.pumpAndSettle();
-    expect(
-      tester.getRect(categories).left,
-      lessThan(tester.getRect(topics).left),
-    );
-    await fixture.pumpMobileShellFixture(tester);
-    expect(
-      tester.getRect(find.byKey(categoriesKey)).left,
-      lessThan(
-        tester.getRect(find.byKey(const ValueKey('mobile-mode-topics'))).left,
-      ),
-    );
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'holding a Browse tile and dragging scrolls the row without reordering it',
+    (tester) async {
+      final shell = await fixture.pumpMobileShellFixture(tester, events: true);
+      await openDockPanel(tester);
+      final topics = dockPanelTile('Topics');
+      final categories = dockPanelTile('Categories');
+      final events = dockPanelTile('Events');
+      final start = tester.getCenter(categories);
+      final gesture = await tester.startGesture(start);
+      // Past the former 320 ms reorder delay, before the kit's long-press tooltip.
+      await tester.pump(const Duration(milliseconds: 400));
+      await gesture.moveBy(const Offset(-30, 0));
+      await tester.pump();
+      await gesture.moveTo(tester.getCenter(topics));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(categories).dx, lessThan(start.dx));
+      expect(
+        tester.getCenter(topics).dx,
+        lessThan(tester.getCenter(categories).dx),
+      );
+      expect(
+        tester.getCenter(categories).dx,
+        lessThan(tester.getCenter(events).dx),
+      );
+      expect(shell.mobileNavigation.tab, MobileTab.topics);
+      expect(
+        tester.widget<DMobileDockItem>(categories).customSemanticsActions,
+        isNull,
+      );
+      await tester.tap(find.byKey(DMobileDock.grabberKey));
+      await tester.pumpAndSettle();
+      final bar = tester.widget<DMobileDock>(find.byType(DMobileDock));
+      expect(bar.places.skip(1).take(2).map((place) => place.label), [
+        'Topics',
+        'Categories',
+      ]);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets(
     'a place in the Messages row closes the panel and opens the page',

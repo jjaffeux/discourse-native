@@ -209,13 +209,8 @@ void main() {
       ]);
     });
 
-    test('a toast, the suggestions, the timeline thumb, a lifted place and '
+    test('a toast, the suggestions, the timeline thumb and '
         'a sheet to write on cast one shadow each', () {
-      // 35% black, to the byte.
-      expect(
-        DMobileDockReorder.shadow,
-        const DCastShadow(Offset(0, 8), 24, Color(0x59000000)),
-      );
       for (final brightness in Brightness.values) {
         final thumb = DSurfaceEdges.of(DSurfaceDepth.thumb, brightness);
         expect(thumb.rim, isNull);

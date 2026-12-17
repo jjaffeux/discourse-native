@@ -309,40 +309,6 @@ class DMobileDockPanelGeometry {
   static double gridOpacity(double growth) =>
       (growth * 1.6 - .6).clamp(0, 1).toDouble();
 
-  /// Where each of [places] stands once the panel is open, from its top-start
-  /// corner and [width] across. The head holds every place that fits beside
-  /// the [fixed] place and [action] when present. The grid holds the rest.
-  /// Only ordered places have a slot a lifted tile can be set down in.
-  List<Rect> placeRects({
-    required int places,
-    required double width,
-    required bool fixed,
-    required bool action,
-  }) {
-    final columns = DMobileDockGeometry.placeColumns(
-      fixed: fixed,
-      action: action,
-    );
-    final head = bar.rowSlots(
-      width - bar.margin.horizontal,
-      places: math.min(places, columns),
-      fixed: fixed,
-      action: action,
-    );
-    final headTop = reveal - barRise(1) + bar.padding.top - bar.headOverflow;
-    return [
-      for (final slot in head.places)
-        Rect.fromLTWH(
-          bar.margin.start + bar.padding.start + slot.start,
-          headTop,
-          slot.width,
-          tileHeight,
-        ),
-      for (var index = columns; index < places; index++)
-        tileRect(index - columns, width),
-    ];
-  }
-
   /// Where tile [index] sits, from the panel's top-start corner.
   Rect tileRect(int index, double width) {
     final column = bar.gridColumn(width);

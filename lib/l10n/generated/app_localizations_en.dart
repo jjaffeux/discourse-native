@@ -10702,10 +10702,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get swipeUpForMore => 'Swipe up for more';
 
   @override
-  String get moveEarlier => 'Move earlier';
-
-  @override
-  String get moveLater => 'Move later';
+  String get dismissSwipeHint => 'Don\'t show this hint again';
 
   @override
   String get offline => 'Offline';

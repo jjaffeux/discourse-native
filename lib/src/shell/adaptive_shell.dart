@@ -907,7 +907,10 @@ class _MobileShell extends StatefulWidget {
 class _MobileShellState extends State<_MobileShell> {
   static const _dockHintStore = MobileDockHintStore();
   final _dockPanelOut = ValueNotifier(false);
-  final _dockPeek = DMobileDockPeek(showHintOnce: _dockHintStore.showOnce);
+  final _dockPeek = DMobileDockPeek(
+    hintDismissed: _dockHintStore.isDismissed(),
+    onDismissHint: _dockHintStore.dismiss,
+  );
 
   // On a phone what a toast says is said by the bar; the toasts it does not
   // take, and every toast once the phone shell has gone, are cards.

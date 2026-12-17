@@ -45,7 +45,6 @@ in both brightnesses.
 | `.home-box-place:hover` | white 9% / 90%, `0 2px 4px` black 16% / 7%, `0 10px 24px` black 18% / 10%, 1px up | `DSurfaceDepth.placeHovered`. The shadows ease over 0.2s; the lift runs 0.25s on `cubic-bezier(.34, 1.56, .64, 1)`. Only where hover highlights show. |
 | `.sum-box`, `.stat-well` | transparent border, rim, `inset 0 1px 1px` white at 1.4 x `--glass-hi`, `0 4px 16px` black 8% | `DSurfaceDepth.block`. The summary's sections and its headline stats. Their border goes transparent, and the rim is drawn inside it. |
 | `.timeline-scrub` thumb | `0 2px 6px` black 30% | `DSurfaceDepth.thumb`, `DSlider(variant: timeline)`. Its 0.5px ring was already there. |
-| `.dock-float [data-lifted]` | `0 8px 24px` black 35% | `DMobileDockReorder.shadow`, now a `DCastShadow`. |
 
 ## How it paints
 

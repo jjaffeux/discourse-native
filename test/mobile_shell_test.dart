@@ -68,9 +68,9 @@ import 'package:discourse_native/src/shell/users_page.dart';
 import 'package:discourse_native/src/theme/d_icon_glyph.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/badge_fixtures.dart';
 import 'support/boards_fixture.dart';
@@ -4532,26 +4532,24 @@ void main() {
     expect(_dockLabels(tester), ['Topics', 'Users']);
   });
 
-  _mobileTest('relaunching on a pinned Chat keeps the other recent place', (
-    tester,
-  ) async {
-    final placed = MobilePlaceOrderController(_site, 'user:reader');
-    addTearDown(placed.dispose);
-    await placed.set(['panel/chat', 'topics']);
-    final forumTabs = FakeForumTabStore();
-    await pumpMobileShellFixture(tester, forumTabs: forumTabs);
-    await _tapDockTab(tester, 'users');
-    await _tapDockTab(tester, 'panel/chat');
-    expect(_dockLabels(tester), ['Chat', 'Users']);
+  _mobileTest(
+    'relaunching on Chat keeps Topics first and Chat in the recent slot',
+    (tester) async {
+      final forumTabs = FakeForumTabStore();
+      await pumpMobileShellFixture(tester, forumTabs: forumTabs);
+      await _tapDockTab(tester, 'users');
+      await _tapDockTab(tester, 'panel/chat');
+      expect(_dockLabels(tester), ['Topics', 'Chat']);
 
-    await pumpMobileShellFixture(
-      tester,
-      forumTabs: forumTabs,
-      key: UniqueKey(),
-    );
-    expect(_markedPlace(tester), 'Chat');
-    expect(_dockLabels(tester), ['Chat', 'Users']);
-  });
+      await pumpMobileShellFixture(
+        tester,
+        forumTabs: forumTabs,
+        key: UniqueKey(),
+      );
+      expect(_markedPlace(tester), 'Chat');
+      expect(_dockLabels(tester), ['Topics', 'Chat']);
+    },
+  );
 
   _mobileTest('a relaunch in a chat channel keeps Chat and its list behind', (
     tester,
@@ -4865,66 +4863,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('the places a person has placed come first, in the bar and the '
-      'panel, and a name the forum no longer offers is dropped', (
+  _mobileTest('the bar and panel ignore a previously saved custom order', (
     tester,
   ) async {
-    final placed = MobilePlaceOrderController(_site, 'user:reader');
-    await placed.set(['destination/appearance', 'destination/gone', 'users']);
-    placed.dispose();
+    final prefix = MobilePlaceOrderController.keys.of(_site);
+    SharedPreferences.setMockInitialValues({
+      '$prefix.${Uri.encodeComponent('user:reader')}': [
+        'destination/appearance',
+        'destination/gone',
+        'users',
+      ],
+    });
     await pumpMobileShellFixture(tester);
-    expect(await _placesInOrder(tester), [
-      'Interface',
+    expect(_dockLabels(tester), ['Topics', 'Categories']);
+    await openDockPanel(tester);
+    expect(_panelLabels(tester), [
       'Topics',
-      'Users',
       'Categories',
+      'Users',
       'Badges',
       'Notifications',
       'Inbox',
       'Chat',
       'Bookmarks',
+      'Interface',
     ]);
-    expect(tester.takeException(), isNull);
-  });
-
-  _mobileTest('a place dropped across the current one moves it over without '
-      'the page changing tabs', (tester) async {
-    final shell = await pumpMobileShellFixture(tester);
-    await openDockPanel(tester);
-    final topics = tester.getCenter(_panelTile('Topics'));
-    final gesture = await tester.createGesture();
-    await gesture.down(
-      tester.getCenter(_panelTile('Categories')),
-      timeStamp: Duration.zero,
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 320));
-    await gesture.moveTo(topics, timeStamp: const Duration(milliseconds: 340));
-    await tester.pump();
-    await gesture.up(timeStamp: const Duration(milliseconds: 400));
-    // The frame that brings the places in their new order, and the next.
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
-    expect(_dockLabels(tester).take(2), ['Categories', 'Topics']);
-    // Topics is the page still, in another column: nothing slides, and the
-    // page takes input.
-    expect(shell.mobileNavigation.tab, MobileTab.topics);
-    expect(find.byKey(const ValueKey('history-outgoing-tab')), findsNothing);
-    expect(find.byKey(const ValueKey('history-incoming-tab')), findsNothing);
-    final live = find.byKey(const ValueKey('history-live-page'));
-    expect(live, findsOneWidget);
-    expect(
-      tester
-          .widget<IgnorePointer>(
-            find
-                .descendant(of: live, matching: find.byType(IgnorePointer))
-                .first,
-          )
-          .ignoring,
-      isFalse,
-    );
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
   });
 
   _mobileTest('staff reach Dashboard after the Messages row', (tester) async {
@@ -5117,57 +5080,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  _mobileTest('a move keeps the slot of a place hidden for now, as Drafts is '
-      'between drafts', (tester) async {
-    final placed = MobilePlaceOrderController(_site, 'user:reader');
-    await placed.set(['destination/drafts']);
-    placed.dispose();
-    late FakeDiscourseApi api;
-    final shell = await pumpMobileShellFixture(
-      tester,
-      onApi: (fake) => api = fake..userDraftList = const [_topicDraft],
-    );
-    await shell.draftList.load(shell.currentInstance!);
-    await tester.pumpAndSettle();
-    expect(_dockLabels(tester).first, 'Drafts');
-    // The draft finished, Drafts goes, and Categories is moved before Topics.
-    shell.draftList.recordDeleted(_site, 'new_topic', knownToExist: true);
-    await tester.pumpAndSettle();
-    expect(_dockLabels(tester), ['Topics', 'Categories']);
-    final semantics = tester.ensureSemantics();
-    await openDockPanel(tester);
-    final categories = tester.getSemantics(_panelTile('Categories'));
-    categories.owner!.performAction(
-      categories.id,
-      SemanticsAction.customAction,
-      CustomSemanticsAction.getIdentifier(
-        const CustomSemanticsAction(label: 'Move earlier'),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(_dockLabels(tester), ['Categories', 'Topics']);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    semantics.dispose();
-    // A new draft brings Drafts back where the person had put it.
-    api.userDraftList = const [_topicDraft];
-    await shell.draftList.load(shell.currentInstance!, refresh: true);
-    await tester.pumpAndSettle();
-    final saved = MobilePlaceOrderController(_site, 'user:reader');
-    addTearDown(saved.dispose);
-    await saved.load();
-    expect(saved.order.take(3), [
-      'destination/drafts',
-      'destination/all-categories',
-      'topics',
-    ]);
-    expect((await _placesInOrder(tester)).take(3), [
-      'Drafts',
-      'Topics',
-      'Categories',
-    ]);
-    expect(tester.takeException(), isNull);
-  });
+  _mobileTest(
+    'Drafts returns at the end of the panel when a new draft appears',
+    (tester) async {
+      late FakeDiscourseApi api;
+      final shell = await pumpMobileShellFixture(
+        tester,
+        onApi: (fake) => api = fake..userDraftList = const [_topicDraft],
+      );
+      await shell.draftList.load(shell.currentInstance!);
+      await tester.pumpAndSettle();
+      await openDockPanel(tester);
+      expect(_panelLabels(tester).last, 'Drafts');
+      shell.draftList.recordDeleted(_site, 'new_topic', knownToExist: true);
+      await tester.pumpAndSettle();
+      expect(_panelLabels(tester), isNot(contains('Drafts')));
+      api.userDraftList = const [_topicDraft];
+      await shell.draftList.load(shell.currentInstance!, refresh: true);
+      await tester.pumpAndSettle();
+      expect(_panelLabels(tester).last, 'Drafts');
+      expect(_dockLabels(tester), ['Topics', 'Categories']);
+    },
+  );
 
   _mobileTest('Drafts opens the drafts page and stays while it is open', (
     tester,
