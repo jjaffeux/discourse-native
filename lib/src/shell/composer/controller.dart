@@ -266,6 +266,7 @@ class ComposerController extends ChangeNotifier
     emojiChanges?.addListener(autocomplete.refresh);
     focus.addListener(_activateMainEditor);
     title.addListener(_onTitleChanged);
+    titleFocus.addListener(_onTitleFocusChanged);
     _recomputeCanSubmit();
   }
 
@@ -995,6 +996,9 @@ class ComposerController extends ChangeNotifier
   @override
   final FocusNode focus = FocusNode();
   final FocusNode titleFocus = FocusNode(debugLabel: 'Composer title');
+  final ScrollController titleScroll = ScrollController(
+    keepScrollOffset: false,
+  );
 
   int get fieldGeneration => _fieldGeneration;
   int _fieldGeneration = 0;
@@ -2657,6 +2661,12 @@ class ComposerController extends ChangeNotifier
   int rebaseOffset(String measuredAgainst, int offset) =>
       _TextEdit.between(measuredAgainst, text.text).move(offset);
 
+  void _onTitleFocusChanged() {
+    if (!titleFocus.hasFocus && titleScroll.hasClients) {
+      titleScroll.jumpTo(0);
+    }
+  }
+
   void _onTitleChanged() {
     // TextEditingController also notifies for selection changes, and those
     // are not draft edits.
@@ -2746,7 +2756,9 @@ class ComposerController extends ChangeNotifier
     autocomplete.dispose();
     focus.removeListener(_activateMainEditor);
     focus.dispose();
+    titleFocus.removeListener(_onTitleFocusChanged);
     titleFocus.dispose();
+    titleScroll.dispose();
     super.dispose();
   }
 }

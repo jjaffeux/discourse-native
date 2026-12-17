@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-    'iPhone capability updates preserve the mounted editing session',
+    'iPhone keeps single-line cursor bounds and preserves multiline editing',
     (tester) async {
       const channel = MethodChannel('dev.fluttercommunity.plus/device_info');
       final response = Completer<Map<String, Object?>>();
@@ -43,6 +43,8 @@ void main() {
       await tester.pumpWidget(
         host(
           DInput(
+            borderless: true,
+            maxLines: null,
             controller: controller,
             focusNode: focus,
             onChanged: edits.add,
@@ -88,7 +90,9 @@ void main() {
 
       await tester.pumpWidget(const SizedBox.shrink());
       final beforeRemount = controller.value;
-      await tester.pumpWidget(host(DInput(controller: controller)));
+      await tester.pumpWidget(
+        host(DInput(borderless: true, maxLines: null, controller: controller)),
+      );
       expect(
         tester
             .widget<TextField>(find.byType(TextField))
@@ -97,6 +101,20 @@ void main() {
       );
       expect(requests, 1);
       expect(controller.value, beforeRemount);
+
+      // iOS uses visible character bounds to keep moving the caret when a
+      // space-bar drag reaches the edge of a horizontally scrolled field.
+      await tester.pumpWidget(host(DInput(borderless: true)));
+      tester.testTextInput.log.clear();
+      await tester.enterText(
+        find.byType(EditableText),
+        'A long topic title that scrolls beyond the input',
+      );
+      await tester.pumpAndSettle();
+      final bounds = tester.testTextInput.log.lastWhere(
+        (call) => call.method == 'TextInput.setSelectionRects',
+      );
+      expect(bounds.arguments, isNotEmpty);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },

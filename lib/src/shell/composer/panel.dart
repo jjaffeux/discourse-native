@@ -251,6 +251,7 @@ class ComposerPanel extends StatelessWidget {
                   key: const ValueKey('composer-topic-title'),
                   controller: composer.title,
                   focusNode: composer.titleFocus,
+                  scrollController: composer.titleScroll,
                   onSubmitted: (_) {
                     composer.text.selection = const TextSelection.collapsed(
                       offset: 0,

@@ -101,6 +101,69 @@ void main() {
   );
 
   testWidgets(
+    'iOS space bar moves the caret in a horizontally scrolled topic title',
+    (tester) async {
+      final h = await _Harness.create(
+        tester,
+        size: const Size(390, 844),
+        mobile: true,
+      );
+      final composer = h.shell.visibleComposer!;
+      final title = find.descendant(
+        of: find.byKey(const ValueKey('composer-topic-title')),
+        matching: find.byType(EditableText),
+      );
+      const text = 'A topic with a title that is much wider than the phone';
+      await tester.enterText(title, text);
+      await tester.pumpAndSettle();
+      final editor = tester.state<EditableTextState>(title);
+      final render = editor.renderEditable;
+      expect(render.offset.pixels, greaterThan(0));
+      expect(composer.title.selection.baseOffset, text.length);
+
+      editor.updateFloatingCursor(
+        RawFloatingCursorPoint(
+          state: FloatingCursorDragState.Start,
+          offset: Offset.zero,
+        ),
+      );
+      editor.updateFloatingCursor(
+        RawFloatingCursorPoint(
+          state: FloatingCursorDragState.Update,
+          offset: const Offset(-85, 0),
+        ),
+      );
+      await tester.pump();
+      expect(render.floatingCursorOn, isTrue);
+      editor.updateFloatingCursor(
+        RawFloatingCursorPoint(state: FloatingCursorDragState.End),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        composer.title.selection.baseOffset,
+        inExclusiveRange(0, text.length),
+      );
+      expect(composer.title.text, text);
+      expect(composer.titleFocus.hasPrimaryFocus, isTrue);
+
+      final selection = composer.title.selection;
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await tester.pumpAndSettle();
+      expect(composer.focus.hasPrimaryFocus, isTrue);
+      expect(render.offset.pixels, 0);
+      expect(composer.title.selection, selection);
+
+      composer.titleFocus.requestFocus();
+      await tester.pumpAndSettle();
+      expect(render.offset.pixels, greaterThan(0));
+      expect(composer.title.selection, selection);
+      await tester.runAsync(composer.finishDraftSaves);
+      await tester.pump();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
     'draft tabs retain editors and undo, closing tabs saves and closes the last',
     (tester) async {
       final h = await _Harness.create(tester);

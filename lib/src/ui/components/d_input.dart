@@ -523,7 +523,10 @@ class _DInputState extends _TextInputState<DInput> {
                   autocorrect: input.autocorrect,
                   enableSuggestions: input.enableSuggestions,
                   enableInteractiveSelection: true,
-                  stylusHandwritingEnabled: _handwriting?.value ?? true,
+                  // iOS also uses Scribble's character bounds to scroll a
+                  // single-line field during a space-bar cursor drag.
+                  stylusHandwritingEnabled:
+                      input.maxLines == 1 || (_handwriting?.value ?? true),
                   inputFormatters: _usingEmptyController
                       ? [TextInputFormatter.withFunction(_formatEmptyInput)]
                       : input.inputFormatters,
