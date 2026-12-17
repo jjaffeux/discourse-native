@@ -15420,6 +15420,12 @@ abstract class AppLocalizations {
   /// **'Delete bookmark?'**
   String get deleteBookmark;
 
+  /// Confirmation for deleting a bookmark without a scheduled reminder in the mobile editor.
+  ///
+  /// In en, this message translates to:
+  /// **'This will remove the bookmark and any note you added.'**
+  String get bookmarkRemovalDescription;
+
   /// English UI message used by shell/bookmark_ui.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
@@ -15489,7 +15495,7 @@ abstract class AppLocalizations {
   /// English UI message used by shell/bookmark_ui.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
-  /// **'Enter a positive reminder duration.'**
+  /// **'Enter a whole number from 1 to 3650.'**
   String get enterAPositiveReminderDuration;
 
   /// English UI message used by shell/bookmark_ui.dart. Keep placeholders intact.
@@ -15516,11 +15522,83 @@ abstract class AppLocalizations {
   /// **'Why are you saving this?'**
   String get whyAreYouSavingThis;
 
+  /// Heading for quick choices when a bookmark already has a reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Change reminder'**
+  String get changeBookmarkReminder;
+
+  /// Description beneath More options in a bookmark menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note or choose a custom reminder'**
+  String get bookmarkMoreOptionsHint;
+
+  /// Confirmation after scheduling a bookmark reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder set'**
+  String get bookmarkReminderSet;
+
+  /// Confirmation after clearing a bookmark reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder cleared'**
+  String get bookmarkReminderCleared;
+
+  /// Status under a post saved to bookmarks on mobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get postBookmarkSaved;
+
+  /// Confirmation after saving changes to a bookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark saved'**
+  String get bookmarkSaved;
+
+  /// Confirmation after deleting a bookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark deleted'**
+  String get bookmarkDeleted;
+
+  /// Confirmation after deleting all bookmarks in a topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks deleted'**
+  String get bookmarksDeleted;
+
+  /// Reminder choice for a number of hours, days or weeks from now.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get bookmarkRelativeReminder;
+
+  /// Short label for the date and time picker in the mobile bookmark editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Date & time'**
+  String get bookmarkDateTime;
+
+  /// Mobile bookmark setting that removes this bookmark when its owner replies in the topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove bookmark after I reply'**
+  String get removeBookmarkAfterReply;
+
   /// English UI message used by shell/bookmark_ui.dart. Keep placeholders intact.
   ///
   /// In en, this message translates to:
   /// **'Afterward'**
   String get afterward;
+
+  /// Label for the mobile setting that controls what happens to a bookmark after its reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'After you are notified'**
+  String get afterBookmarkReminder;
 
   /// English UI message used by shell/bookmark_ui.dart. Keep placeholders intact.
   ///
@@ -21506,6 +21584,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{hour} other{hours}}'**
   String nounHour(num count);
 
+  /// Unit label for a number of weeks displayed in a separate field.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{week} other{weeks}}'**
+  String nounWeek(num count);
+
   /// Complete count label, including the formatted number. Translate every plural form as a whole.
   ///
   /// In en, this message translates to:
@@ -21829,6 +21913,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{label}, opens in browser'**
   String aboutExternalLinkLabel(String label);
+
+  /// Action for moving a bookmark reminder to a later time.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze'**
+  String get snoozeBookmarkReminder;
+
+  /// Confirmation after snoozing a bookmark reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder moved to {newTime}.'**
+  String bookmarkReminderMoved(String newTime);
+
+  /// Heading for reminders whose scheduled time has arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get bookmarkRemindersDue;
+
+  /// Heading for bookmarks with a future reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get bookmarkRemindersUpcoming;
+
+  /// Mobile Bookmarks tab containing every saved item.
+  ///
+  /// In en, this message translates to:
+  /// **'All saved'**
+  String get allSavedBookmarks;
+
+  /// Empty state of the mobile reminder inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookmark reminders.'**
+  String get noBookmarkReminders;
 
   /// Bookmark list scope including all bookmarks with a reminder date.
   ///

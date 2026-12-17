@@ -271,6 +271,28 @@ void main() {
     }
   });
 
+  test('pinned reminder clear uses the core bulk operation', () async {
+    final requests = <http.Request>[];
+    final api = DiscourseApi(
+      client: MockClient((request) async {
+        requests.add(request);
+        return http.Response('{"bookmark_ids":[81]}', 200);
+      }),
+    );
+    addTearDown(api.close);
+    await api.clearPinnedBookmarkReminder(
+      siteUrl: 'https://meta.example',
+      apiKey: 'key',
+      bookmarkId: 81,
+    );
+    expect(requests.single.method, 'PUT');
+    expect(requests.single.url.path, '/bookmarks/bulk.json');
+    expect(jsonDecode(requests.single.body), {
+      'bookmark_ids': [81],
+      'operation': {'type': 'clear_reminder'},
+    });
+  });
+
   test('bookmark writes use core routes and UTC wire fields', () async {
     final requests = <http.Request>[];
     final api = DiscourseApi(

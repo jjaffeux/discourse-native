@@ -256,6 +256,7 @@ final class _PluginBookmarkTargetHost implements PluginBookmarkHost {
           bookmark: bookmark,
           name: bookmark.name,
           autoDeletePreference: bookmark.autoDeletePreference,
+          clearPinnedReminder: bookmark.pinned,
         );
   }
 

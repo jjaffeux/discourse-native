@@ -15,7 +15,6 @@ import 'package:discourse_native/src/plugins/chat/chat_bookmark_ui.dart';
 import 'package:discourse_native/src/plugins/chat/chat_channel.dart';
 import 'package:discourse_native/src/plugins/chat/chat_message.dart';
 import 'package:discourse_native/src/plugins/chat/chat_services.dart';
-import 'package:discourse_native/src/shell/bookmark_reminder_picker.dart';
 import 'package:discourse_native/src/shell/bookmark_ui.dart';
 import 'package:discourse_native/src/shell/post_actions.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
@@ -243,7 +242,7 @@ void main() {
   });
 
   testWidgets(
-    'custom date confirmation cannot advance to time after reconnect',
+    'custom date and time cannot change the editing draft after reconnect',
     (tester) async {
       final fixture = await _Fixture.load(_Target.post);
       addTearDown(fixture.shell.dispose);
@@ -251,16 +250,33 @@ void main() {
       await fixture.open(tester);
       await tester.tap(find.text('More options').last);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('bookmark-custom-reminder')),
+      final custom = find.byKey(const ValueKey('bookmark-custom-reminder'));
+      final customLabel = find.descendant(
+        of: custom,
+        matching: find.byType(Text),
       );
-      await tester.tap(find.byKey(const ValueKey('bookmark-custom-reminder')));
+      final originalLabel = tester.widget<Text>(customLabel).data;
+      await tester.ensureVisible(custom);
+      await tester.tap(custom);
       await tester.pumpAndSettle();
-      expect(find.byType(BookmarkReminderDatePicker), findsOneWidget);
+      expect(find.byType(DDatePickerInput), findsOneWidget);
+      expect(find.byType(DTimeInput), findsOneWidget);
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(DTimeInput),
+          matching: find.byType(TextField),
+        ),
+        '23:15',
+      );
+      await tester.pump();
       await fixture.replaceAccount(tester);
-      await tester.tap(find.byKey(const ValueKey('bookmark-picker-apply')));
+      final apply = find.byKey(const ValueKey('bookmark-picker-apply'));
+      expect(tester.widget<DButton>(apply).onPressed, isNotNull);
+      await tester.tap(apply);
       await tester.pumpAndSettle();
-      expect(find.byType(BookmarkReminderTimePicker), findsNothing);
+      expect(find.byType(DDatePickerInput), findsNothing);
+      expect(find.byType(DTimeInput), findsNothing);
+      expect(tester.widget<Text>(customLabel).data, originalLabel);
       expect(find.text('Times use Europe/Paris.'), findsOneWidget);
       expect(fixture.api.writes, isEmpty);
     },

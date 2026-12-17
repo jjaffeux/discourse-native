@@ -95,15 +95,39 @@ final class BookmarkLinkResolver {
     required Bookmark? bookmark,
   }) {
     final siteUrl = account.siteUrl;
+    final host = bookmarks.bookmarkTarget(type);
     return BookmarkLinkAction(
       bookmark: bookmark,
+      changeReminder: bookmark == null
+          ? null
+          : (instant, {required pinned}) async {
+              if (!bookmarkCurrent()) {
+                return BookmarkWriteResult.refused(
+                  appL10n.bookmarkChangedRefreshMenu,
+                );
+              }
+              if (instant == null) {
+                return host.clearBookmarkReminder(
+                  siteUrl: siteUrl,
+                  topicId: topicId,
+                  bookmark: bookmark.copyWith(pinned: pinned),
+                );
+              }
+              return host.updateBookmark(
+                siteUrl: siteUrl,
+                topicId: topicId,
+                bookmark: bookmark,
+                name: bookmark.name,
+                reminderAt: instant,
+                autoDeletePreference: bookmark.autoDeletePreference,
+              );
+            },
       invoke: () async {
         if (!bookmarkCurrent()) {
           return BookmarkWriteResult.refused(
             appL10n.bookmarkChangedRefreshMenu,
           );
         }
-        final host = bookmarks.bookmarkTarget(type);
         return bookmark == null
             ? host.createBookmark(
                 siteUrl: siteUrl,

@@ -213,7 +213,11 @@ void main() {
       await mount(scale: 2, platform: TargetPlatform.iOS, reduced: true);
       await tester.pumpAndSettle();
       expect(tester.getSize(reply).height, greaterThan(30));
-      expect(tester.getRect(reply).left - tester.getRect(more).right, 4);
+      final bookmark = find.byKey(
+        const ValueKey(('post-footer-action', 1, 'Bookmark')),
+      );
+      expect(tester.getRect(bookmark).left - tester.getRect(more).right, 4);
+      expect(tester.getRect(reply).left - tester.getRect(bookmark).right, 4);
       final press = await tester.startGesture(tester.getCenter(reply));
       await tester.pump(const Duration(milliseconds: 100));
       final button = find.descendant(

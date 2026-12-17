@@ -1889,6 +1889,7 @@ class _TopicViewState extends State<TopicView>
                                     PluginRegistry.empty)
                                 .isSmallAction(post) ||
                             PostNewsCard.containsNews(
+                              context,
                               post,
                               topicBookmark: snapshot.topic!.topicBookmark,
                             ) ||
@@ -4815,6 +4816,7 @@ class _PostTileState extends State<_PostTile> {
       null => null,
     };
     final ruled = PostNewsCard.saysNews(
+      context,
       post,
       topicBookmark: widget.topic.topicBookmark,
       notice: notice != null,

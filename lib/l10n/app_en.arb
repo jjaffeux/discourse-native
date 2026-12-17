@@ -11660,6 +11660,10 @@
   "@deleteBookmark": {
     "description": "English UI message used by shell/bookmark_ui.dart. Keep placeholders intact."
   },
+  "bookmarkRemovalDescription": "This will remove the bookmark and any note you added.",
+  "@bookmarkRemovalDescription": {
+    "description": "Confirmation for deleting a bookmark without a scheduled reminder in the mobile editor."
+  },
   "thisAlsoRemovesItsScheduledReminder": "This also removes its scheduled reminder.",
   "@thisAlsoRemovesItsScheduledReminder": {
     "description": "English UI message used by shell/bookmark_ui.dart. Keep placeholders intact."
@@ -11704,7 +11708,7 @@
   "@thatLocalTimeDoesNotExistBecauseOfDaylightSavingTime": {
     "description": "English UI message used by shell/bookmark_ui.dart. Keep placeholders intact."
   },
-  "enterAPositiveReminderDuration": "Enter a positive reminder duration.",
+  "enterAPositiveReminderDuration": "Enter a whole number from 1 to 3650.",
   "@enterAPositiveReminderDuration": {
     "description": "English UI message used by shell/bookmark_ui.dart. Keep placeholders intact."
   },
@@ -11724,9 +11728,57 @@
   "@whyAreYouSavingThis": {
     "description": "English UI message used by shell/bookmark_ui.dart. Keep placeholders intact."
   },
+  "changeBookmarkReminder": "Change reminder",
+  "@changeBookmarkReminder": {
+    "description": "Heading for quick choices when a bookmark already has a reminder."
+  },
+  "bookmarkMoreOptionsHint": "Add a note or choose a custom reminder",
+  "@bookmarkMoreOptionsHint": {
+    "description": "Description beneath More options in a bookmark menu."
+  },
+  "bookmarkReminderSet": "Reminder set",
+  "@bookmarkReminderSet": {
+    "description": "Confirmation after scheduling a bookmark reminder."
+  },
+  "bookmarkReminderCleared": "Reminder cleared",
+  "@bookmarkReminderCleared": {
+    "description": "Confirmation after clearing a bookmark reminder."
+  },
+  "postBookmarkSaved": "Saved",
+  "@postBookmarkSaved": {
+    "description": "Status under a post saved to bookmarks on mobile."
+  },
+  "bookmarkSaved": "Bookmark saved",
+  "@bookmarkSaved": {
+    "description": "Confirmation after saving changes to a bookmark."
+  },
+  "bookmarkDeleted": "Bookmark deleted",
+  "@bookmarkDeleted": {
+    "description": "Confirmation after deleting a bookmark."
+  },
+  "bookmarksDeleted": "Bookmarks deleted",
+  "@bookmarksDeleted": {
+    "description": "Confirmation after deleting all bookmarks in a topic."
+  },
+  "bookmarkRelativeReminder": "Duration",
+  "@bookmarkRelativeReminder": {
+    "description": "Reminder choice for a number of hours, days or weeks from now."
+  },
+  "bookmarkDateTime": "Date & time",
+  "@bookmarkDateTime": {
+    "description": "Short label for the date and time picker in the mobile bookmark editor."
+  },
+  "removeBookmarkAfterReply": "Remove bookmark after I reply",
+  "@removeBookmarkAfterReply": {
+    "description": "Mobile bookmark setting that removes this bookmark when its owner replies in the topic."
+  },
   "afterward": "Afterward",
   "@afterward": {
     "description": "English UI message used by shell/bookmark_ui.dart. Keep placeholders intact."
+  },
+  "afterBookmarkReminder": "After you are notified",
+  "@afterBookmarkReminder": {
+    "description": "Label for the mobile setting that controls what happens to a bookmark after its reminder."
   },
   "remindMe": "Remind me",
   "@remindMe": {
@@ -17687,6 +17739,15 @@
       }
     }
   },
+  "nounWeek": "{count, plural, =1{week} other{weeks}}",
+  "@nounWeek": {
+    "description": "Unit label for a number of weeks displayed in a separate field.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "countMonth": "{count, plural, =1{{number} month} other{{number} months}}",
   "@countMonth": {
     "description": "Complete count label, including the formatted number. Translate every plural form as a whole.",
@@ -18040,6 +18101,35 @@
         "type": "String"
       }
     }
+  },
+  "snoozeBookmarkReminder": "Snooze",
+  "@snoozeBookmarkReminder": {
+    "description": "Action for moving a bookmark reminder to a later time."
+  },
+  "bookmarkReminderMoved": "Reminder moved to {newTime}.",
+  "@bookmarkReminderMoved": {
+    "description": "Confirmation after snoozing a bookmark reminder.",
+    "placeholders": {
+      "newTime": {
+        "type": "String"
+      }
+    }
+  },
+  "bookmarkRemindersDue": "Due",
+  "@bookmarkRemindersDue": {
+    "description": "Heading for reminders whose scheduled time has arrived."
+  },
+  "bookmarkRemindersUpcoming": "Upcoming",
+  "@bookmarkRemindersUpcoming": {
+    "description": "Heading for bookmarks with a future reminder."
+  },
+  "allSavedBookmarks": "All saved",
+  "@allSavedBookmarks": {
+    "description": "Mobile Bookmarks tab containing every saved item."
+  },
+  "noBookmarkReminders": "No bookmark reminders.",
+  "@noBookmarkReminders": {
+    "description": "Empty state of the mobile reminder inbox."
   },
   "bookmarkReminders": "Reminders",
   "@bookmarkReminders": {

@@ -26,14 +26,40 @@ final class ChatBookmarkLinkResolver implements PluginBookmarkLinkResolver {
       return null;
     }
     final bookmark = message.bookmark;
+    bool canWrite() {
+      final current = chat.message(siteUrl, message.id);
+      return session.isCurrent &&
+          current != null &&
+          chat.canBookmarkMessage(siteUrl, current) &&
+          current.bookmark == bookmark;
+    }
+
     return BookmarkLinkAction(
       bookmark: bookmark,
+      changeReminder: bookmark == null
+          ? null
+          : (instant, {required pinned}) async {
+              if (!canWrite()) {
+                return BookmarkWriteResult.refused(
+                  appL10n.bookmarkChangedRefreshMenu,
+                );
+              }
+              if (instant == null) {
+                return host.clearBookmarkReminder(
+                  siteUrl: siteUrl,
+                  bookmark: bookmark.copyWith(pinned: pinned),
+                );
+              }
+              return host.updateBookmark(
+                siteUrl: siteUrl,
+                bookmark: bookmark,
+                name: bookmark.name,
+                reminderAt: instant,
+                autoDeletePreference: bookmark.autoDeletePreference,
+              );
+            },
       invoke: () async {
-        final current = chat.message(siteUrl, message.id);
-        if (!session.isCurrent ||
-            current == null ||
-            !chat.canBookmarkMessage(siteUrl, current) ||
-            current.bookmark != bookmark) {
+        if (!canWrite()) {
           return BookmarkWriteResult.refused(
             appL10n.bookmarkChangedRefreshMenu,
           );

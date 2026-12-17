@@ -413,6 +413,19 @@ class DiscourseApi
   );
 
   @override
+  Future<void> clearPinnedBookmarkReminder({
+    required String siteUrl,
+    required String apiKey,
+    required int bookmarkId,
+    String? clientId,
+  }) => _account.clearPinnedBookmarkReminder(
+    siteUrl: siteUrl,
+    apiKey: apiKey,
+    bookmarkId: bookmarkId,
+    clientId: clientId,
+  );
+
+  @override
   Future<bool?> deleteBookmark({
     required String siteUrl,
     required String apiKey,

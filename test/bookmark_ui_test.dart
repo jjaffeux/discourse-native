@@ -1,24 +1,25 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/src/data/bookmark_reminder_store.dart';
 import 'package:discourse_native/src/data/site_preference_keys.dart';
+import 'package:discourse_native/src/data/write_failure.dart';
 
 import 'package:discourse_native/src/foundation/icons/d_icons.dart';
 import 'package:discourse_native/src/foundation/timezone_environment.dart';
 import 'package:discourse_native/src/models/bookmark.dart';
 import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
+import 'package:discourse_native/src/models/forum_theme_presets.dart';
 import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/site_config.dart';
 import 'package:discourse_native/src/models/topic.dart';
-import 'package:discourse_native/src/shell/bookmark_reminder_picker.dart';
 import 'package:discourse_native/src/shell/bookmark_ui.dart';
 import 'package:discourse_native/src/shell/post_actions.dart';
 import 'package:discourse_native/src/shell/shell_controller.dart';
 import 'package:discourse_native/src/shell/shell_scope.dart';
+import 'package:discourse_native/src/shell/topic_view.dart';
 import 'package:discourse_native/src/theme/app_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -31,6 +32,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 import 'support/bundled_plugins.dart';
 import 'support/fakes.dart';
 import 'support/phone_sheet.dart';
+import 'support/view_capture.dart';
 
 const _site = 'https://meta.example';
 const _lastCustomKey = 'bookmark.last-custom.https%3A%2F%2Fmeta.example.reader';
@@ -53,62 +55,339 @@ void main() {
     )..addFont(rootBundle.load('assets/fonts/Lato-Regular.ttf'))).load();
   });
 
-  testWidgets('phone bookmark editor pins Save outside the scrolling form', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 844);
+  final capturePath = Platform.environment['PRESENTATION_POLISH_RENDER_DIR'];
+  final phoneNow = DateTime.utc(2026, 12, 16, 19, 31);
+
+  Future<FakeDiscourseApi> openPhoneEditor(WidgetTester tester) {
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    tester.view.physicalSize = ios
+        ? const Size(430, 932)
+        : const Size(390, 844);
     tester.view.devicePixelRatio = 1;
-    tester.view.padding = const FakeViewPadding(top: 47, bottom: 34);
-    tester.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
+    tester.view.padding = const FakeViewPadding(top: 59, bottom: 34);
+    tester.view.viewPadding = const FakeViewPadding(top: 59, bottom: 34);
     addTearDown(tester.view.reset);
-    final api = await _openEditor(
+    return _openEditor(
       tester,
-      now: DateTime.utc(2026, 10, 29, 12),
-      platform: TargetPlatform.iOS,
+      now: phoneNow,
+      platform: defaultTargetPlatform,
+      theme: ios
+          ? AppTheme.fromPalette(
+              forumThemePresets
+                  .firstWhere((theme) => theme.id == 'solarized')
+                  .resolve(Brightness.dark),
+              fontFamily: capturePath == null ? null : 'Lato',
+            )
+          : null,
     );
-    final save = find.widgetWithText(DButton, 'Save');
-    expect(save.hitTestable(), findsOneWidget);
-    expect(
-      find.ancestor(of: save, matching: find.byType(SingleChildScrollView)),
-      findsNothing,
-    );
-    final path = Platform.environment['PRESENTATION_POLISH_RENDER_DIR'];
-    if (path != null) {
-      await tester.runAsync(() async {
-        final view = tester.binding.renderViews.first;
-        final builder = ui.SceneBuilder();
-        view.debugLayer!.addToScene(builder);
-        final scene = builder.build();
-        final image = await scene.toImage(390, 844);
-        scene.dispose();
-        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-        await Directory(path).create(recursive: true);
-        await File(
-          '$path/bookmark-partial-iOS.png',
-        ).writeAsBytes(bytes!.buffer.asUint8List());
-        image.dispose();
-      });
-    }
-    final before = tester.getRect(save);
-    final body = find
-        .descendant(
-          of: find.byType(DSheetContent),
-          matching: find.byType(SingleChildScrollView),
-        )
-        .first;
-    final scrollable = find
-        .descendant(of: body, matching: find.byType(Scrollable))
-        .first;
-    final position = tester.state<ScrollableState>(scrollable).position;
-    position.jumpTo(position.maxScrollExtent);
-    await tester.pumpAndSettle();
-    expect(tester.getRect(save), before);
-    expect(save.hitTestable(), findsOneWidget);
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(api.updatedBookmarks, hasLength(1));
-    expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
+
+  testWidgets(
+    'phone bookmark editor opens expanded with Note focused and Save pinned',
+    (tester) async {
+      final platform = defaultTargetPlatform;
+      final api = await openPhoneEditor(tester);
+      final sheet = phoneSheet('Edit bookmark');
+      final top = tester.getTopLeft(sheet).dy;
+      expect(top, inInclusiveRange(59, 90));
+      final note = find.byType(EditableText).first;
+      expect(
+        tester.widget<EditableText>(note).focusNode.hasPrimaryFocus,
+        isTrue,
+      );
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(find.text('After you are notified'), findsNothing);
+      final save = find.widgetWithText(DButton, 'Save');
+      expect(save.hitTestable(), findsOneWidget);
+      expect(
+        find.ancestor(of: save, matching: find.byType(SingleChildScrollView)),
+        findsNothing,
+      );
+      await captureTestView(
+        tester,
+        'bookmark-expanded-${platform.name}',
+        directory: capturePath,
+      );
+      final inset = platform == TargetPlatform.iOS ? 346.0 : 300.0;
+      await raiseKeyboard(tester, inset: inset);
+      await captureTestView(
+        tester,
+        'bookmark-focused-${platform.name}',
+        directory: capturePath,
+      );
+      expect(tester.getTopLeft(sheet).dy, closeTo(top, 1));
+      expect(
+        tester.getRect(save).bottom,
+        lessThanOrEqualTo(tester.view.physicalSize.height - inset),
+      );
+      expect(note.hitTestable(), findsOneWidget);
+      final before = tester.getRect(save);
+      final body = find
+          .descendant(
+            of: find.byType(DSheetContent),
+            matching: find.byType(SingleChildScrollView),
+          )
+          .first;
+      final scrollable = find
+          .descendant(of: body, matching: find.byType(Scrollable))
+          .first;
+      final position = tester.state<ScrollableState>(scrollable).position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(save), before);
+      expect(save.hitTestable(), findsOneWidget);
+
+      position.jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.enterText(note, 'Follow up after the meeting');
+      await tester.pumpAndSettle();
+      final tomorrow = find.widgetWithText(DToggle, 'Tomorrow');
+      await tester.ensureVisible(tomorrow);
+      await tester.tap(tomorrow);
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isFalse);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(sheet).dy, closeTo(top, 1));
+      expect(tester.widget<DToggle>(tomorrow).pressed, isTrue);
+      expect(find.text('After you are notified'), findsOneWidget);
+      final instant = DateTime.utc(2026, 12, 17, 7);
+      expect(
+        find.text(
+          formatBookmarkReminder(
+            tester.element(sheet),
+            instant,
+            'Europe/Paris',
+          ),
+        ),
+        findsOneWidget,
+      );
+      await captureTestView(
+        tester,
+        'bookmark-selected-${platform.name}',
+        directory: capturePath,
+      );
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(api.updatedBookmarks.single.name, 'Follow up after the meeting');
+      expect(api.updatedBookmarks.single.reminderAt, instant);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
+  testWidgets(
+    'phone editor can save a note above the keyboard at 200% text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final api = await _openEditor(
+        tester,
+        now: DateTime.utc(2026, 12, 16, 19, 31),
+        platform: defaultTargetPlatform,
+      );
+      await raiseKeyboard(tester, inset: 150);
+      await raiseKeyboard(tester, inset: 300);
+      await captureTestView(
+        tester,
+        'bookmark-large-${defaultTargetPlatform.name}',
+        directory: Platform.environment['PRESENTATION_POLISH_RENDER_DIR'],
+      );
+      final note = find.byType(EditableText);
+      expect(note.hitTestable(), findsOneWidget);
+      tester.testTextInput.enterText('Read this later');
+      await tester.pumpAndSettle();
+      final save = find.widgetWithText(DButton, 'Save');
+      expect(tester.getBottomLeft(save).dy, lessThanOrEqualTo(340));
+      expect(find.byTooltip('Cancel').hitTestable(), findsOneWidget);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(api.updatedBookmarks.single.name, 'Read this later');
+      expect(api.updatedBookmarks.single.reminderAt, isNull);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
+  testWidgets(
+    'phone editor previews and saves a duration without a separate Set action',
+    (tester) async {
+      final platform = defaultTargetPlatform;
+      final api = await openPhoneEditor(tester);
+      await raiseKeyboard(
+        tester,
+        inset: platform == TargetPlatform.iOS ? 346 : 300,
+      );
+      await tester.enterText(find.byType(EditableText), 'Check replies');
+      final duration = find.widgetWithText(DToggle, 'Duration');
+      await tester.ensureVisible(duration);
+      await tester.tap(duration);
+      await tester.pumpAndSettle();
+      final input = find.byType(EditableText).last;
+      final amount = tester.widget<EditableText>(input);
+      expect(amount.keyboardType, TextInputType.number);
+      expect(amount.focusNode.hasPrimaryFocus, isTrue);
+      expect(
+        amount.controller.selection.textInside(amount.controller.text),
+        '1',
+      );
+      expect(find.text('day'), findsOneWidget);
+      final save = find.widgetWithText(DButton, 'Save');
+      await tester.enterText(input, '0');
+      await tester.pumpAndSettle();
+      expect(tester.widget<DButton>(save).onPressed, isNull);
+      expect(find.text('Enter a whole number from 1 to 3650.'), findsOneWidget);
+      expect(
+        tester
+            .widget<DToggle>(find.widgetWithText(DToggle, 'No reminder'))
+            .pressed,
+        isFalse,
+      );
+      await tester.enterText(input, '3');
+      await tester.pumpAndSettle();
+      expect(find.text('days'), findsOneWidget);
+      final expected = phoneNow.add(const Duration(days: 3));
+      final preview = formatBookmarkReminder(
+        tester.element(save),
+        expected,
+        'Europe/Paris',
+      );
+      expect(find.text(preview), findsOneWidget);
+      expect(save.hitTestable(), findsOneWidget);
+      await captureTestView(
+        tester,
+        'bookmark-duration-${platform.name}',
+        directory: capturePath,
+      );
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(api.updatedBookmarks.single.name, 'Check replies');
+      expect(api.updatedBookmarks.single.reminderAt, expected);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
+  testWidgets(
+    'switching away from an invalid duration discards its error and draft',
+    (tester) async {
+      final api = await openPhoneEditor(tester);
+      final duration = find.widgetWithText(DToggle, 'Duration');
+      await tester.ensureVisible(duration);
+      await tester.tap(duration);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(EditableText).last, '0');
+      await tester.pumpAndSettle();
+      final save = find.widgetWithText(DButton, 'Save');
+      expect(tester.widget<DButton>(save).onPressed, isNull);
+      final tomorrow = find.widgetWithText(DToggle, 'Tomorrow');
+      await tester.ensureVisible(tomorrow);
+      await tester.tap(tomorrow);
+      await tester.pumpAndSettle();
+      expect(tester.widget<DToggle>(duration).pressed, isFalse);
+      expect(find.byType(EditableText), findsOneWidget);
+      expect(find.byType(DFieldError), findsNothing);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(
+        api.updatedBookmarks.single.reminderAt,
+        DateTime.utc(2026, 12, 17, 7),
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'phone editor preserves the reply preference with or without a reminder',
+    (tester) async {
+      final api = await _openEditor(
+        tester,
+        now: DateTime.utc(2026, 12, 16, 19, 31),
+        platform: TargetPlatform.iOS,
+      );
+      final reply = find.widgetWithText(
+        DSwitchTile,
+        'Remove bookmark after I reply',
+      );
+      await tester.ensureVisible(reply);
+      await tester.tap(reply);
+      await tester.pumpAndSettle();
+      final tomorrow = find.widgetWithText(DToggle, 'Tomorrow');
+      await tester.ensureVisible(tomorrow);
+      await tester.tap(tomorrow);
+      await tester.pumpAndSettle();
+      expect(reply, findsNothing);
+      final preference = find.byType(DSelect<BookmarkAutoDeletePreference>);
+      expect(
+        find.descendant(
+          of: preference,
+          matching: find.text('Remove bookmark after I reply'),
+        ),
+        findsOneWidget,
+      );
+      final clear = find.widgetWithText(DToggle, 'No reminder');
+      await tester.ensureVisible(clear);
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(tester.widget<DSwitchTile>(reply).value, isTrue);
+      await _saveEditor(tester);
+      final update = api.updatedBookmarks.single;
+      expect(update.reminderAt, isNull);
+      expect(
+        update.autoDeletePreference,
+        BookmarkAutoDeletePreference.onOwnerReply,
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'phone editor protects an unscheduled bookmark from accidental deletion',
+    (tester) async {
+      final api = await _openEditor(
+        tester,
+        now: DateTime.utc(2026, 12, 16, 19, 31),
+        platform: TargetPlatform.iOS,
+      );
+      await tester.enterText(find.byType(EditableText), 'Keep this draft');
+      final remove = find.byTooltip('Delete bookmark');
+      expect(remove.hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(remove).right,
+        lessThan(tester.getRect(find.widgetWithText(DButton, 'Cancel')).left),
+      );
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      final confirm = phoneSheet('Delete bookmark?');
+      expect(confirm, findsOneWidget);
+      await tester.tap(
+        find.descendant(of: confirm, matching: find.text('Cancel')),
+      );
+      await tester.pumpAndSettle();
+      expect(api.deletedBookmarks, isEmpty);
+      expect(find.text('Keep this draft'), findsOneWidget);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: confirm, matching: find.text('Delete')),
+      );
+      await tester.pumpAndSettle();
+      expect(api.deletedBookmarks, [81]);
+      expect(phoneSheet('Edit bookmark'), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 
   testWidgets(
     'production bookmark relative reminders fit narrow and wide layouts at 200% text',
@@ -125,7 +404,7 @@ void main() {
             controller,
             platform: defaultTargetPlatform,
             post: _post,
-            height: 200,
+            height: defaultTargetPlatform == TargetPlatform.macOS ? 200 : 650,
           ),
         );
         await tester.pumpAndSettle();
@@ -133,11 +412,25 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(DDropdownMenuItem, 'Bookmark'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('More options'));
+        if (defaultTargetPlatform != TargetPlatform.macOS) {
+          await tester.tap(find.widgetWithText(DButton, 'Remind me'));
+        } else {
+          await tester.tap(find.text('More options'));
+        }
         await tester.pumpAndSettle();
         tester.platformDispatcher.textScaleFactorTestValue = 2;
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        final mobile = defaultTargetPlatform != TargetPlatform.macOS;
+        final earliest = DateTime.now().toUtc().add(const Duration(hours: 3));
+        if (mobile) {
+          final duration = find.widgetWithText(DToggle, 'Duration');
+          await tester.ensureVisible(duration);
+          await tester.tap(duration);
+          await tester.pumpAndSettle();
+          expect(tester.widget<DToggle>(duration).pressed, isTrue);
+          expect(find.widgetWithText(DButton, 'Set'), findsNothing);
+        }
         final amount = find.byWidgetPredicate(
           (widget) =>
               widget is DInput && widget.keyboardType == TextInputType.number,
@@ -149,7 +442,7 @@ void main() {
         );
         final set = find.widgetWithText(DButton, 'Set');
         final bounds = tester.getRect(find.byType(Form));
-        for (final control in [amount, unit, set]) {
+        for (final control in [amount, unit, if (!mobile) set]) {
           await tester.ensureVisible(control);
           await tester.pumpAndSettle();
           final rect = tester.getRect(control);
@@ -162,10 +455,12 @@ void main() {
             tester.getRect(amount).right,
             lessThan(tester.getRect(unit).left),
           );
-          expect(
-            tester.getRect(unit).right,
-            lessThan(tester.getRect(set).left),
-          );
+          if (!mobile) {
+            expect(
+              tester.getRect(unit).right,
+              lessThan(tester.getRect(set).left),
+            );
+          }
           expect(
             tester.getRect(amount).bottom,
             closeTo(tester.getRect(unit).bottom, 1),
@@ -180,11 +475,12 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('hours').last);
         await tester.pumpAndSettle();
-        await tester.ensureVisible(set);
-        await tester.pumpAndSettle();
-        final earliest = DateTime.now().toUtc().add(const Duration(hours: 3));
-        await tester.tap(set);
-        await tester.pumpAndSettle();
+        if (!mobile) {
+          await tester.ensureVisible(set);
+          await tester.pumpAndSettle();
+          await tester.tap(set);
+          await tester.pumpAndSettle();
+        }
         final latest = DateTime.now().toUtc().add(const Duration(hours: 3));
         await _scrollEditorToEnd(tester, 'Save');
         await tester.pumpAndSettle();
@@ -269,8 +565,219 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.createdBookmarks, hasLength(1));
-    expect(find.text('Bookmarked!'), findsOneWidget);
+    expect(find.text('Saved'), findsOneWidget);
   });
+
+  testWidgets('large text keeps both saved post actions reachable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 680);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final (controller, api) = await _controller();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _postActionsHost(
+        controller,
+        platform: TargetPlatform.android,
+        post: _post,
+        height: 600,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Bookmark this post'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsOneWidget);
+    expect(
+      find.widgetWithText(DButton, 'Remind me').hitTestable(),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(DButton, 'Undo'));
+    await tester.pumpAndSettle();
+    expect(api.deletedBookmarks, [1000]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('phone footer saves in place and Remind me opens the sheet', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final (controller, api) = await _controller(
+      topic: topicPayload(
+        id: 7,
+        title: 'Getting optical size right',
+        canCreatePost: true,
+        posts: const [
+          Post(
+            id: 12,
+            postNumber: 2,
+            username: 'samira',
+            cooked:
+                '<p>Worth trying the caption cut at actual size. At 12 pt '
+                'the wider spacing does more for readability than adding weight.</p>'
+                '<p>I left the two settings side by side in my test file. '
+                'The difference is easiest to see on a phone.</p>',
+            likeCount: 4,
+            canLike: true,
+          ),
+          Post(
+            id: 13,
+            postNumber: 3,
+            username: 'jules',
+            cooked:
+                '<p>The spacing difference shows up immediately in the menu labels.</p>',
+          ),
+        ],
+      ),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _host(controller, TargetPlatform.iOS, const TopicView()),
+    );
+    await tester.pumpAndSettle();
+    final path = Platform.environment['PRESENTATION_POLISH_RENDER_DIR'];
+    final bookmark = find.byKey(
+      const ValueKey(('post-footer-action', 2, 'Bookmark')),
+    );
+    await tester.tap(bookmark);
+    await tester.pumpAndSettle();
+    expect(api.createdBookmarks, hasLength(1));
+    expect(find.text('Saved'), findsOneWidget);
+    final first = find.byKey(
+      const ValueKey(('post-footer-action', 2, 'Bookmarked')),
+    );
+    expect(
+      tester.getBottomLeft(first).dy,
+      lessThan(tester.getTopLeft(find.text('Saved')).dy),
+    );
+    expect(
+      tester.getBottomLeft(find.text('Saved')).dy,
+      lessThan(tester.getTopLeft(find.text('jules')).dy),
+    );
+    await captureTestView(tester, 'bookmark-in-place', directory: path);
+    expect(find.byType(DSheetContent), findsNothing);
+    await tester.tap(find.widgetWithText(DButton, 'Undo'));
+    await tester.pumpAndSettle();
+    expect(api.deletedBookmarks, [1000]);
+
+    await tester.tap(bookmark);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(DButton, 'Remind me'));
+    await tester.pumpAndSettle();
+    expectPhoneSheet(tester, title: 'Edit bookmark');
+    await captureTestView(tester, 'bookmark-reminder-sheet', directory: path);
+    final tomorrow = find.text('Tomorrow');
+    await tester.ensureVisible(tomorrow);
+    await tester.tap(tomorrow);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(DInput).first, 'Compare at 12 pt');
+    await _saveEditor(tester);
+
+    expect(api.createdBookmarks, hasLength(2));
+    expect(api.updatedBookmarks.single.bookmarkId, 1001);
+    expect(api.updatedBookmarks.single.name, 'Compare at 12 pt');
+    expect(api.updatedBookmarks.single.reminderAt, isNotNull);
+    expect(find.byType(DSheetContent), findsNothing);
+    final notice = find.byType(BookmarkSavedNotice);
+    expect(find.text('Compare at 12 pt'), findsOneWidget);
+    final date = formatBookmarkReminder(
+      tester.element(notice),
+      api.updatedBookmarks.single.reminderAt!,
+      'Europe/Paris',
+    );
+    expect(find.text(date), findsOneWidget);
+    expect(find.widgetWithText(DButton, 'Remind me'), findsNothing);
+    await captureTestView(tester, 'bookmark-with-reminder', directory: path);
+    await tester.tap(find.widgetWithText(DButton, 'Edit'));
+    await tester.pumpAndSettle();
+    expectPhoneSheet(tester, title: 'Edit bookmark');
+    final note = tester.widget<EditableText>(find.byType(EditableText).first);
+    expect(note.focusNode.hasPrimaryFocus, isTrue);
+    expect(note.controller.text, 'Compare at 12 pt');
+    expect(
+      note.controller.selection,
+      TextSelection.collapsed(offset: note.controller.text.length),
+    );
+    expect(
+      tester.widget<DToggle>(find.widgetWithText(DToggle, 'Tomorrow')).pressed,
+      isTrue,
+    );
+    await tester.enterText(find.byType(EditableText).first, 'Discard this');
+    await tester.tap(find.widgetWithText(DButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(phoneSheet('Edit bookmark'), findsNothing);
+    expect(api.updatedBookmarks, hasLength(1));
+    expect(find.text('Compare at 12 pt'), findsOneWidget);
+  });
+
+  testWidgets('phone bookmark failure leaves the reader usable and retryable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final (controller, api) = await _controller();
+    addTearDown(controller.dispose);
+    api.configuredWriteFailure = const WriteException(WriteFailure.rateLimited);
+    await tester.pumpWidget(
+      _host(
+        controller,
+        defaultTargetPlatform,
+        Builder(
+          builder: (context) => DButton(
+            onPressed: () => unawaited(
+              showPostBookmarkMenu(
+                context: context,
+                controller: controller,
+                siteUrl: _site,
+                topicId: 7,
+                post: controller.store.read<Post>(_site, _post.id) ?? _post,
+              ),
+            ),
+            label: const Text('Open bookmark'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open bookmark'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DSheetContent), findsNothing);
+    expect(find.text(api.configuredWriteFailure!.message), findsOneWidget);
+    expect(api.createdBookmarks, isEmpty);
+
+    api.configuredWriteFailure = null;
+    await tester.tap(find.text('Open bookmark'));
+    await tester.pumpAndSettle();
+    expect(api.createdBookmarks, hasLength(1));
+    expect(find.byType(DSheetContent), findsNothing);
+    await tester.tap(find.widgetWithText(DButton, 'Remind me'));
+    await tester.pumpAndSettle();
+    expectPhoneSheet(tester, title: 'Edit bookmark');
+
+    final tomorrow = find.text('Tomorrow');
+    await tester.ensureVisible(tomorrow);
+    await tester.tap(tomorrow);
+    await tester.pumpAndSettle();
+    await _saveEditor(tester);
+    expect(api.updatedBookmarks.single.reminderAt, isNotNull);
+    expect(phoneSheet('Bookmark post'), findsNothing);
+    expect(find.text('Reminder set'), findsOneWidget);
+
+    await tester.tap(find.text('Open bookmark'));
+    await tester.pumpAndSettle();
+    expect(find.text('Change reminder'), findsOneWidget);
+    final clear = find.text('Clear reminder');
+    expect(clear.hitTestable(), findsOneWidget);
+    await tester.tap(clear);
+    await tester.pumpAndSettle();
+    expect(api.updatedBookmarks, hasLength(2));
+    expect(api.updatedBookmarks.last.reminderAt, isNull);
+    expect(find.text('Reminder cleared'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('a phone confirms deleting a reminder in its sheet', (
     tester,
@@ -569,8 +1076,7 @@ void main() {
         SharedPreferencesStorePlatform.instance = preferences;
         await _openCustomPicker(tester);
         await _confirmPicker(tester);
-        await _confirmPicker(tester);
-        expect(preferences.writes, 1);
+        expect(preferences.writes, 0);
         expect(find.text('Last custom time'), findsOneWidget);
         await tester.ensureVisible(find.text('No reminder'));
         await tester.tap(find.text('No reminder'));
@@ -579,6 +1085,7 @@ void main() {
         await tester.tap(find.text('Last custom time'));
         await tester.pump();
         await _saveEditor(tester);
+        expect(preferences.writes, 1);
         expect(tester.takeException(), isNull);
         expect(
           api.updatedBookmarks.single.reminderAt,
@@ -602,19 +1109,14 @@ void main() {
     );
 
     await _openCustomPicker(tester);
-    final picker = tester.widget<BookmarkReminderDatePicker>(
-      find.byType(BookmarkReminderDatePicker),
+    final picker = tester.widget<DDatePickerInput>(
+      find.byType(DDatePickerInput),
     );
-    expect(picker.initialDate, DateTime(2026, 4, 15));
-    expect(picker.firstDate, DateTime(2026, 4, 15));
-    await _confirmPicker(tester);
+    expect(picker.initialValue, DCalendarDate(2026, 4, 15));
+    expect(picker.startMonth, DCalendarDate(2026, 4, 15));
     expect(
-      tester
-          .widget<BookmarkReminderTimePicker>(
-            find.byType(BookmarkReminderTimePicker),
-          )
-          .initialTime,
-      const TimeOfDay(hour: 12, minute: 0),
+      tester.widget<DTimeInput>(find.byType(DTimeInput)).initialValue,
+      const DTimeValue(hour: 12, minute: 0),
     );
     await _confirmPicker(tester);
     expect(api.updatedBookmarks, isEmpty);
@@ -665,27 +1167,26 @@ void main() {
       );
 
       await _openCustomPicker(tester);
-      final picker = tester.widget<BookmarkReminderDatePicker>(
-        find.byType(BookmarkReminderDatePicker),
+      final picker = tester.widget<DDatePickerInput>(
+        find.byType(DDatePickerInput),
       );
-      expect(picker.initialDate, scenario.day);
-      expect(picker.firstDate, scenario.day);
+      expect(picker.initialValue, DCalendarDate.fromDateTime(scenario.day));
+      expect(picker.startMonth, DCalendarDate.fromDateTime(scenario.day));
       expect(
         tester.widget<DDatePickerInput>(find.byType(DDatePickerInput)).today,
         DCalendarDate.fromDateTime(scenario.day),
       );
       expect(
-        picker.lastDate,
-        DateTime(scenario.day.year + 10, scenario.day.month, scenario.day.day),
+        picker.endMonth,
+        DCalendarDate(
+          scenario.day.year + 10,
+          scenario.day.month,
+          scenario.day.day,
+        ),
       );
-      await _confirmPicker(tester);
       expect(
-        tester
-            .widget<BookmarkReminderTimePicker>(
-              find.byType(BookmarkReminderTimePicker),
-            )
-            .initialTime,
-        TimeOfDay(hour: scenario.hour, minute: 30),
+        tester.widget<DTimeInput>(find.byType(DTimeInput)).initialValue,
+        DTimeValue(hour: scenario.hour, minute: 30),
       );
       await _confirmPicker(tester);
       await _saveEditor(tester);
@@ -708,19 +1209,14 @@ void main() {
     );
 
     await _openCustomPicker(tester);
-    final picker = tester.widget<BookmarkReminderDatePicker>(
-      find.byType(BookmarkReminderDatePicker),
+    final picker = tester.widget<DDatePickerInput>(
+      find.byType(DDatePickerInput),
     );
-    expect(picker.initialDate, DateTime(2036, 4, 15));
-    expect(picker.initialDate, picker.lastDate);
-    await _confirmPicker(tester);
+    expect(picker.initialValue, DCalendarDate(2036, 4, 15));
+    expect(picker.initialValue, picker.endMonth);
     expect(
-      tester
-          .widget<BookmarkReminderTimePicker>(
-            find.byType(BookmarkReminderTimePicker),
-          )
-          .initialTime,
-      const TimeOfDay(hour: 13, minute: 30),
+      tester.widget<DTimeInput>(find.byType(DTimeInput)).initialValue,
+      const DTimeValue(hour: 13, minute: 30),
     );
     await _confirmPicker(tester);
     await _saveEditor(tester);
@@ -731,55 +1227,84 @@ void main() {
     );
   });
 
-  testWidgets('cancelling either custom picker preserves the prior reminder', (
+  testWidgets('cancel keeps the original reminder and remembered custom time', (
     tester,
   ) async {
-    for (final scenario in [
-      (label: 'past', reminder: DateTime.utc(2026, 4, 14, 8)),
-      (label: 'future', reminder: DateTime.utc(2026, 4, 17, 8)),
-      (label: 'beyond the upper bound', reminder: DateTime.utc(2046, 4, 15, 8)),
-    ]) {
-      for (final stage in ['date', 'time']) {
-        SharedPreferences.setMockInitialValues({});
-        const store = BookmarkReminderStore();
-        final lastCustom = DateTime.utc(2026, 4, 20, 10);
-        await store.write(_site, 'reader', lastCustom);
-        final api = await _openEditor(
-          tester,
-          now: DateTime.utc(2026, 4, 15, 12),
-          reminder: scenario.reminder,
-        );
-        final originalLabel = tester
-            .widget<Text>(
-              find.descendant(
-                of: find.byKey(const ValueKey('bookmark-custom-reminder')),
-                matching: find.byType(Text),
-              ),
-            )
-            .data;
+    const store = BookmarkReminderStore();
+    final lastCustom = DateTime.utc(2026, 4, 20, 10);
+    final reminder = DateTime.utc(2026, 4, 17, 8);
+    await store.write(_site, 'reader', lastCustom);
+    final api = await _openEditor(
+      tester,
+      now: DateTime.utc(2026, 4, 15, 12),
+      reminder: reminder,
+    );
+    await _openCustomPicker(tester);
+    await _enterPickerDate(tester, DateTime(2026, 4, 18));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(DTimeInput),
+        matching: find.byType(TextField),
+      ),
+      '15:45',
+    );
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
 
-        await _openCustomPicker(tester);
-        await _enterPickerDate(tester, DateTime(2026, 4, 18));
-        if (stage == 'time') {
-          await _confirmPicker(tester);
-          expect(find.byType(BookmarkReminderTimePicker), findsOneWidget);
-        }
-        await tester.tap(find.text('Cancel').last);
-        await tester.pumpAndSettle();
-
-        expect(find.byType(BookmarkReminderDatePicker), findsNothing);
-        expect(find.byType(BookmarkReminderTimePicker), findsNothing);
-        expect(find.text(originalLabel!), findsOneWidget);
-        expect(await store.read(_site, 'reader'), lastCustom);
-        expect(api.updatedBookmarks, isEmpty);
-        await _saveEditor(tester);
-        expect(api.updatedBookmarks.single.reminderAt, scenario.reminder);
-        expect(find.text('Save'), findsNothing);
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle();
-      }
-    }
+    expect(find.byType(DDatePickerInput), findsNothing);
+    expect(await store.read(_site, 'reader'), lastCustom);
+    expect(api.updatedBookmarks, isEmpty);
+    await _saveEditor(tester);
+    expect(api.updatedBookmarks.single.reminderAt, reminder);
   });
+
+  testWidgets(
+    'phone custom reminder keeps both fields together at large text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final now = DateTime.utc(2026, 4, 15, 12);
+      final api = await _openEditor(
+        tester,
+        now: now,
+        platform: defaultTargetPlatform,
+      );
+      await _openCustomPicker(tester);
+      expectPhoneSheet(tester, title: 'Custom date and time');
+      expect(find.byType(DDatePickerInput), findsOneWidget);
+      final time = find.byType(DTimeInput);
+      await tester.ensureVisible(time);
+      await tester.tap(time);
+      await tester.pumpAndSettle();
+
+      final timeSheet = phoneSheet('Time');
+      expect(timeSheet, findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: timeSheet,
+          matching: find.widgetWithText(DButton, 'Apply'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(phoneSheet('Custom date and time'), findsOneWidget);
+      await _confirmPicker(tester);
+      expect(api.updatedBookmarks, isEmpty);
+      expect(await const BookmarkReminderStore().read(_site, 'reader'), isNull);
+      await _saveEditor(tester);
+      expect(
+        api.updatedBookmarks.single.reminderAt,
+        now.add(const Duration(hours: 1)),
+      );
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
 
   for (final scenario in [
     (
@@ -812,9 +1337,6 @@ void main() {
       );
       await _openCustomPicker(tester);
       await _enterPickerDate(tester, scenario.date);
-      await _confirmPicker(tester);
-      await _confirmPicker(tester);
-
       if (scenario.expected == null) {
         expect(
           find.text(
@@ -822,13 +1344,26 @@ void main() {
           ),
           findsOneWidget,
         );
+        expect(
+          tester
+              .widget<DButton>(
+                find.byKey(const ValueKey('bookmark-picker-apply')),
+              )
+              .onPressed,
+          isNull,
+        );
+        await tester.tap(find.text('Cancel').last);
+        await tester.pumpAndSettle();
+      } else {
+        await _confirmPicker(tester);
       }
+      expect(await const BookmarkReminderStore().read(_site, 'reader'), isNull);
+      expect(api.updatedBookmarks, isEmpty);
+      await _saveEditor(tester);
       expect(
         await const BookmarkReminderStore().read(_site, 'reader'),
         scenario.expected,
       );
-      expect(api.updatedBookmarks, isEmpty);
-      await _saveEditor(tester);
       expect(
         api.updatedBookmarks.single.reminderAt,
         scenario.expected ?? scenario.reminder,
@@ -845,10 +1380,14 @@ void main() {
         reminder: DateTime.utc(2026, 4, 15, 12, 0, 30),
       );
       await _openCustomPicker(tester);
-      await _confirmPicker(tester);
-      await _confirmPicker(tester);
-      await _saveEditor(tester);
-
+      expect(
+        tester
+            .widget<DButton>(
+              find.byKey(const ValueKey('bookmark-picker-apply')),
+            )
+            .onPressed,
+        isNull,
+      );
       expect(find.text('Choose a reminder in the future.'), findsOneWidget);
       expect(api.updatedBookmarks, isEmpty);
     },
@@ -890,10 +1429,9 @@ void main() {
           timezone: 'Etc/UTC',
         );
         await _openCustomPicker(tester);
-        await _confirmPicker(tester);
-        await _confirmPicker(tester);
-        await _saveEditor(tester);
         if (scenario.valid) {
+          await _confirmPicker(tester);
+          await _saveEditor(tester);
           expect(
             api.updatedBookmarks.single.reminderAt,
             scenario.reminder,
@@ -945,10 +1483,14 @@ void main() {
       ]) {
         await _openEditor(tester, now: scenario.now, timezone: scenario.zone);
         await _openCustomPicker(tester);
-        final picker = tester.widget<BookmarkReminderDatePicker>(
-          find.byType(BookmarkReminderDatePicker),
+        final picker = tester.widget<DDatePickerInput>(
+          find.byType(DDatePickerInput),
         );
-        expect(picker.lastDate, scenario.lastDay, reason: scenario.label);
+        expect(
+          picker.endMonth,
+          DCalendarDate.fromDateTime(scenario.lastDay),
+          reason: scenario.label,
+        );
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle();
@@ -967,19 +1509,14 @@ void main() {
         timezone: 'Pacific/Kiritimati',
       );
       await _openCustomPicker(tester);
-      final picker = tester.widget<BookmarkReminderDatePicker>(
-        find.byType(BookmarkReminderDatePicker),
+      final picker = tester.widget<DDatePickerInput>(
+        find.byType(DDatePickerInput),
       );
-      expect(picker.initialDate, DateTime(2034, 3, 1));
-      expect(picker.lastDate, DateTime(2034, 3, 1));
-      await _confirmPicker(tester);
+      expect(picker.initialValue, DCalendarDate(2034, 3, 1));
+      expect(picker.endMonth, DCalendarDate(2034, 3, 1));
       expect(
-        tester
-            .widget<BookmarkReminderTimePicker>(
-              find.byType(BookmarkReminderTimePicker),
-            )
-            .initialTime,
-        const TimeOfDay(hour: 13, minute: 30),
+        tester.widget<DTimeInput>(find.byType(DTimeInput)).initialValue,
+        const DTimeValue(hour: 13, minute: 30),
       );
       await _confirmPicker(tester);
       await _saveEditor(tester);
@@ -1005,7 +1542,7 @@ void main() {
       postNumber: 3,
       name: 'Earlier',
     );
-    final topic = _topic(bookmarks: const [later, earlier]).detail;
+    final topic = _topic(bookmarks: const [later, earlier]);
     final (controller, _) = await _controller(topic: topic);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -1019,7 +1556,7 @@ void main() {
                 context: context,
                 controller: controller,
                 siteUrl: _site,
-                topic: topic,
+                topic: topic.detail,
               ),
             ),
             child: const Text('Manage bookmarks'),
@@ -1061,15 +1598,28 @@ final class _FailingBookmarkPreferences extends InMemorySharedPreferencesStore {
   }
 }
 
-Future<(ShellController, FakeDiscourseApi)> _controller({
-  TopicDetail? topic,
+final class _BookmarkUiApi extends FakeDiscourseApi {
+  _BookmarkUiApi({
+    required super.user,
+    required super.feeds,
+    required super.topics,
+    required super.siteConfigs,
+    required super.bookmarkList,
+  });
+
+  WriteException? configuredWriteFailure;
+
+  @override
+  WriteException? get writeFailure => configuredWriteFailure;
+}
+
+Future<(ShellController, _BookmarkUiApi)> _controller({
+  TopicPayload? topic,
   String timezone = 'Europe/Paris',
 }) async {
-  final payload = topic == null
-      ? _topic()
-      : (detail: topic, posts: const [_post]);
+  final payload = topic ?? _topic();
   final user = DiscourseUser(username: 'reader', timezone: timezone);
-  final api = FakeDiscourseApi(
+  final api = _BookmarkUiApi(
     user: user,
     feeds: const {
       '/latest.json': [Topic(id: 7, title: 'Topic', slug: 'topic')],
@@ -1117,10 +1667,13 @@ Widget _postActionsHost(
 }) => _host(
   controller,
   platform,
-  SizedBox(
-    width: 240,
+  ConstrainedBox(
     // Accommodate the final Button touch targets in both action rows.
-    height: height,
+    constraints: BoxConstraints(
+      minWidth: 240,
+      maxWidth: 240,
+      minHeight: height,
+    ),
     child: PostActions(
       siteUrl: _site,
       post: post,
@@ -1139,31 +1692,36 @@ Widget _postActionsHost(
 Widget _host(
   ShellController controller,
   TargetPlatform platform,
-  Widget child,
-) => ShellScope(
+  Widget child, {
+  ThemeData? theme,
+}) => ShellScope(
   controller: controller,
   child: MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: AppTheme.forBrightness(
-      Brightness.light,
-      fontFamily: Platform.environment['PRESENTATION_POLISH_RENDER_DIR'] == null
-          ? null
-          : 'Lato',
-    ).copyWith(platform: platform),
-    home: Scaffold(body: Center(child: child)),
+    builder: (_, child) => DTouchTargets(child: DToaster(child: child!)),
+    theme:
+        (theme ??
+                AppTheme.forBrightness(
+                  Brightness.light,
+                  fontFamily:
+                      Platform.environment['PRESENTATION_POLISH_RENDER_DIR'] ==
+                          null
+                      ? null
+                      : 'Lato',
+                ))
+            .copyWith(platform: platform),
+    home: Builder(
+      builder: (context) => Scaffold(
+        backgroundColor: Theme.of(context).shell.content,
+        body: Center(child: child),
+      ),
+    ),
   ),
 );
 
 Future<void> _scrollEditorToEnd(WidgetTester tester, String action) async {
   FocusManager.instance.primaryFocus?.unfocus();
   await tester.pump();
-  // A phone sheet taller than its lower height opens there, as the mockup's
-  // does, and is pulled up to its full height for what is below.
-  final grabber = find.byKey(const ValueKey('sheet-drag-handle'));
-  if (grabber.evaluate().isNotEmpty) {
-    await tester.drag(grabber.last, const Offset(0, -600));
-    await tester.pumpAndSettle();
-  }
   final button = find.text(action);
   await tester.ensureVisible(button);
   await tester.pump();
@@ -1177,6 +1735,7 @@ Future<FakeDiscourseApi> _openEditor(
   DateTime? reminder,
   String timezone = 'Europe/Paris',
   TargetPlatform platform = TargetPlatform.macOS,
+  ThemeData? theme,
 }) async {
   final bookmark = Bookmark(
     id: 81,
@@ -1187,7 +1746,7 @@ Future<FakeDiscourseApi> _openEditor(
     autoDeletePreference: BookmarkAutoDeletePreference.never,
   );
   final (controller, api) = await _controller(
-    topic: _topic(bookmarks: [bookmark]).detail,
+    topic: _topic(bookmarks: [bookmark]),
     timezone: timezone,
   );
   addTearDown(controller.dispose);
@@ -1210,6 +1769,7 @@ Future<FakeDiscourseApi> _openEditor(
           label: const Text('Open editor'),
         ),
       ),
+      theme: theme,
     ),
   );
   await tester.tap(find.text('Open editor'));
@@ -1224,7 +1784,7 @@ Future<void> _openCustomPicker(WidgetTester tester) async {
   await tester.tap(find.byKey(const ValueKey('bookmark-custom-reminder')));
   await tester.pumpAndSettle();
   expect(tester.takeException(), isNull);
-  expect(find.byType(BookmarkReminderDatePicker), findsOneWidget);
+  expect(find.byType(DDatePickerInput), findsOneWidget);
 }
 
 Future<void> _confirmPicker(WidgetTester tester) async {
@@ -1236,7 +1796,7 @@ Future<void> _confirmPicker(WidgetTester tester) async {
 Future<void> _enterPickerDate(WidgetTester tester, DateTime date) async {
   await tester.enterText(
     find.descendant(
-      of: find.byType(BookmarkReminderDatePicker),
+      of: find.byType(DDatePickerInput),
       matching: find.byType(TextField),
     ),
     '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',

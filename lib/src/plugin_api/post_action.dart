@@ -6,7 +6,7 @@ enum PostActionGroup { share, change, report, staff }
 
 enum PostActionPlacement { toolbar, overflow, trailing }
 
-enum PostActionRole { ordinary, reaction }
+enum PostActionRole { ordinary, reaction, bookmark }
 
 @immutable
 class PostAction {

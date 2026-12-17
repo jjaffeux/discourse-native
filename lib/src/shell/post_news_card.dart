@@ -10,6 +10,7 @@ import '../models/post.dart';
 import '../models/post_mutation_outcome.dart';
 import '../theme/app_theme.dart';
 import 'bookmark_ui.dart';
+import 'platform.dart';
 import 'post_action_owner.dart';
 import 'post_mutation_feedback.dart';
 import 'shell_scope.dart';
@@ -59,17 +60,31 @@ class PostNewsCard extends StatelessWidget {
   /// The room between the rule and the post's byline under it.
   static const double ruledGap = 12;
 
-  static bool containsNews(Post post, {Bookmark? topicBookmark}) =>
+  // On phones, a saved post belongs in the footer. Adding a card here
+  // would also remount PostActions and discard its pending Undo.
+  static Bookmark? _headerBookmark(
+    BuildContext context,
+    Post post,
+    Bookmark? topicBookmark,
+  ) =>
+      (post.postNumber == 1 ? topicBookmark : null) ??
+      (context.isTouch ? null : post.bookmark);
+
+  static bool containsNews(
+    BuildContext context,
+    Post post, {
+    Bookmark? topicBookmark,
+  }) =>
       post.isWhisper ||
       post.isDeleted ||
       post.hidden ||
       post.notice != null ||
       post.locked ||
-      post.bookmark != null ||
-      (post.postNumber == 1 && topicBookmark != null);
+      _headerBookmark(context, post, topicBookmark) != null;
 
   /// Whether the card says anything at its head, which rules the post off.
   static bool saysNews(
+    BuildContext context,
     Post post, {
     Bookmark? topicBookmark,
     bool notice = false,
@@ -81,18 +96,18 @@ class PostNewsCard extends StatelessWidget {
       post.locked ||
       notice ||
       headers ||
-      post.bookmark != null ||
-      (post.postNumber == 1 && topicBookmark != null);
+      _headerBookmark(context, post, topicBookmark) != null;
 
   @override
   Widget build(BuildContext context) {
     final openingBookmark = post.postNumber == 1 ? topicBookmark : null;
-    final bookmark = openingBookmark ?? post.bookmark;
+    final bookmark = _headerBookmark(context, post, openingBookmark);
     final hasNews =
-        containsNews(post, topicBookmark: openingBookmark) ||
+        containsNews(context, post, topicBookmark: openingBookmark) ||
         headers.isNotEmpty ||
         decorationTone != null;
     final says = saysNews(
+      context,
       post,
       topicBookmark: openingBookmark,
       notice: notice != null,
@@ -151,7 +166,7 @@ class PostNewsCard extends StatelessWidget {
                 topicId: topicId,
                 post: post,
                 topicBookmark: openingBookmark,
-              ).standing(context),
+              ).standing(context, bookmark),
             ],
           ),
         ),
@@ -300,8 +315,7 @@ class _PostNewsLines {
   }
 
   /// Locked and bookmarked: said after any plugin's news.
-  List<Widget> standing(BuildContext context) {
-    final bookmark = topicBookmark ?? post.bookmark;
+  List<Widget> standing(BuildContext context, Bookmark? bookmark) {
     if (!post.locked && bookmark == null) return const [];
     final shell = ShellScope.read(context);
     final report = _reporter(context);

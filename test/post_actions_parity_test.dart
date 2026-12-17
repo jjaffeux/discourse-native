@@ -426,21 +426,27 @@ void main() {
           // Saving a reply must not decorate the opening post.
           await refresh(savedTopic: false);
           expect(opening, findsNothing);
-          expect(reply, findsOneWidget);
+          expect(reply, touch ? findsNothing : findsOneWidget);
 
           await refresh(savedTopic: true);
           expect(opening, findsOneWidget);
-          expect(reply, findsOneWidget);
+          expect(reply, touch ? findsNothing : findsOneWidget);
           expect(
             find.text('You bookmarked this topic · Saved topic'),
             findsOneWidget,
           );
           expect(
-            find.text('You bookmarked this post · Saved reply'),
+            find.text(
+              touch ? 'Saved reply' : 'You bookmarked this post · Saved reply',
+            ),
             findsOneWidget,
           );
+          if (touch) {
+            expect(find.text('Remind me'), findsOneWidget);
+            expect(find.text('Undo'), findsNothing);
+          }
           final topicBounds = tester.getRect(find.byType(DPageSurface));
-          for (final card in [opening, reply]) {
+          for (final card in [opening, if (!touch) reply]) {
             final bounds = tester.getRect(card);
             expect(bounds.left - topicBounds.left, 1);
             expect(topicBounds.right - bounds.right, 1);
@@ -479,7 +485,7 @@ void main() {
 
           await refresh(savedTopic: false);
           expect(opening, findsNothing);
-          expect(reply, findsOneWidget);
+          expect(reply, touch ? findsNothing : findsOneWidget);
           expect(
             find.textContaining('You bookmarked this topic'),
             findsNothing,

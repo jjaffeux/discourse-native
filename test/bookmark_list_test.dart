@@ -22,6 +22,7 @@ import 'package:discourse_native/src/models/bookmark.dart';
 import 'package:discourse_native/src/models/content_route.dart';
 import 'package:discourse_native/src/models/discourse_user.dart';
 import 'package:discourse_native/src/models/notification.dart';
+import 'package:discourse_native/src/models/post.dart';
 import 'package:discourse_native/src/models/topic.dart';
 import 'package:discourse_native/src/plugin_api/shell_extensions.dart';
 import 'package:discourse_native/src/plugins/chat/chat_channel.dart';
@@ -105,7 +106,7 @@ void main() {
       ],
     );
     addTearDown(shell.dispose);
-    await _pumpPage(tester, shell, size: const Size(320, 844), scale: 1.5);
+    await _pumpPage(tester, shell);
     final expired = _pageItem(tester, 'bookmark-row-1');
     expect(expired.selected, isTrue);
     expect(expired.selectionStyle, DItemSelectionStyle.leadingAccent);
@@ -122,6 +123,98 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('phone inbox snoozes and clears a pinned reminder in place', (
+    tester,
+  ) async {
+    final now = DateTime.now().toUtc();
+    final due = Bookmark(
+      id: 1,
+      bookmarkableId: 12,
+      bookmarkableType: 'Post',
+      postNumber: 2,
+      title: 'Optical sizing',
+      path: '/t/plants/7/2',
+      reminderAt: now.subtract(const Duration(hours: 1)),
+      name: 'Compare at 12 pt',
+      autoDeletePreference: BookmarkAutoDeletePreference.onOwnerReply,
+    );
+    final pinned = Bookmark(
+      id: 2,
+      bookmarkableId: 8,
+      bookmarkableType: 'Topic',
+      title: 'Pinned reference',
+      path: '/t/reference/8',
+      reminderAt: now.add(const Duration(days: 2)),
+      pinned: true,
+    );
+    final api = FakeDiscourseApi(
+      user: _user,
+      bookmarkList: [pinned, due],
+      topics: {
+        7: (
+          detail: TopicDetail(
+            id: 7,
+            title: 'Optical sizing',
+            stream: const [12],
+            bookmarks: [due],
+          ),
+          posts: [
+            Post(
+              id: 12,
+              postNumber: 2,
+              username: 'alice',
+              cooked: '',
+              bookmark: due,
+            ),
+          ],
+        ),
+        8: (
+          detail: TopicDetail(
+            id: 8,
+            title: 'Pinned reference',
+            stream: const [],
+            bookmarks: [pinned],
+          ),
+          posts: const [],
+        ),
+      },
+    );
+    final shell = await _shell(api: api);
+    addTearDown(shell.dispose);
+    await _pumpPage(tester, shell, size: const Size(320, 844), scale: 1.5);
+    expect(find.text('Due'), findsOneWidget);
+    expect(find.text('Upcoming'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Optical sizing')).dy,
+      lessThan(tester.getTopLeft(find.text('Pinned reference')).dy),
+    );
+    expect(find.byKey(const ValueKey('bookmark-snooze-2')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('bookmark-snooze-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(DDropdownMenuItem, 'Tomorrow'));
+    await tester.pumpAndSettle();
+    expect(api.updatedBookmarks.single.name, due.name);
+    expect(
+      api.updatedBookmarks.single.autoDeletePreference,
+      due.autoDeletePreference,
+    );
+    expect(api.updatedBookmarks.single.reminderAt!.isAfter(now), isTrue);
+    expect(find.text('Due'), findsNothing);
+
+    final clear = find.byKey(const ValueKey('bookmark-clear-reminder-2'));
+    await tester.ensureVisible(clear);
+    await tester.tap(clear);
+    await tester.pumpAndSettle();
+    expect(api.clearedPinnedBookmarkReminders, [2]);
+    expect(api.deletedBookmarks, isEmpty);
+    expect(find.text('Pinned reference'), findsNothing);
+    await tester.tap(find.text('All saved'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pinned reference'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('expired filter reads pages until a matching reminder is found', (
     tester,
   ) async {
@@ -135,6 +228,21 @@ void main() {
     expect(find.byType(BookmarkRow), findsOneWidget);
     expect(find.byKey(const ValueKey('bookmark-row-45')), findsOneWidget);
     expect(api.bookmarkListRequests.map((request) => request.page), [0, 1, 2]);
+  });
+
+  testWidgets('phone inbox stops paging at unscheduled bookmarks', (
+    tester,
+  ) async {
+    final api = FakeDiscourseApi(user: _user, bookmarkList: _numbered(45));
+    final shell = await _shell(api: api);
+    addTearDown(shell.dispose);
+    await _pumpPage(tester, shell, size: const Size(390, 844));
+
+    expect(find.text('No bookmark reminders.'), findsOneWidget);
+    expect(api.bookmarkListRequests.map((request) => request.page), [0]);
+    await tester.tap(find.text('All saved'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BookmarkRow), findsWidgets);
   });
 
   testWidgets('an empty filter keeps paging until reaching the last bookmark', (
@@ -194,11 +302,21 @@ void main() {
       );
       expect(find.bySemanticsLabel('Loading bookmarks'), findsOneWidget);
       expect(find.text('Bookmarks'), findsOneWidget);
-      expect(find.byType(DSelect<BookmarkReminderFilter>), findsOneWidget);
+      expect(
+        size.width < 600
+            ? find.byType(DToggleGroup<BookmarkReminderFilter>)
+            : find.byType(DSelect<BookmarkReminderFilter>),
+        findsOneWidget,
+      );
 
       api.bookmarksGate.complete();
       await tester.pumpAndSettle();
       expect(find.byType(DSkeletonRegion), findsNothing);
+      if (size.width < 600) {
+        expect(find.text('No bookmark reminders.'), findsOneWidget);
+        await tester.tap(find.text('All saved'));
+        await tester.pumpAndSettle();
+      }
       expect(find.byType(BookmarkRow), findsNWidgets(_bookmarks.length));
       expect(tester.takeException(), isNull);
       semantics.dispose();
@@ -219,25 +337,34 @@ void main() {
         );
 
         expect(find.text('Bookmarks'), findsOneWidget);
+        final mobile = size.width < 600;
+        if (mobile) {
+          expect(find.text('No bookmark reminders.'), findsOneWidget);
+          await tester.tap(find.text('All saved'));
+          await tester.pumpAndSettle();
+        }
         expect(find.text('Post #2 · plants'), findsOneWidget);
         expect(find.text('Post #4 · pkm'), findsOneWidget);
         expect(find.text('flourpower in #travel'), findsOneWidget);
         expect(find.text('Chat · travel'), findsOneWidget);
         expect(find.text('you in #general'), findsOneWidget);
         expect(find.byType(BookmarkRow), findsNWidgets(5));
-        expect(find.byWidgetPredicate((widget) => widget is DSelect), findsOne);
         final titleRect = tester.getRect(find.text('Bookmarks'));
-        final selectRect = tester.getRect(
-          find.byType(DSelect<BookmarkReminderFilter>),
-        );
+        final filter = mobile
+            ? find.byType(DToggleGroup<BookmarkReminderFilter>)
+            : find.byType(DSelect<BookmarkReminderFilter>);
+        expect(filter, findsOneWidget);
+        final selectRect = tester.getRect(filter);
         expect(titleRect.bottom, lessThan(selectRect.top));
-        expect(selectRect.width, lessThan(size.width / 2));
-        expect(
-          tester
-              .getRect(find.byKey(const Key('d-select-trigger-visual')).first)
-              .left,
-          titleRect.left,
-        );
+        if (!mobile) {
+          expect(selectRect.width, lessThan(size.width / 2));
+          expect(
+            tester
+                .getRect(find.byKey(const Key('d-select-trigger-visual')).first)
+                .left,
+            titleRect.left,
+          );
+        }
         expect(
           selectRect.bottom,
           lessThan(tester.getRect(find.byType(BookmarkRow).first).top),
@@ -328,6 +455,8 @@ void main() {
       scale: 2,
       rtl: true,
     );
+    await tester.tap(find.text('All saved'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.ensureVisible(find.text(_longTitle));
     final paragraph = tester.renderObject<RenderParagraph>(
@@ -351,6 +480,8 @@ void main() {
     addTearDown(shell.dispose);
     await _pumpPage(tester, shell, size: const Size(390, 844));
 
+    await tester.tap(find.text('All saved'));
+    await tester.pumpAndSettle();
     final row = find.byKey(const ValueKey('bookmark-row-2'));
     final rowRect = tester.getRect(row);
     final disc = tester.getRect(
@@ -397,9 +528,8 @@ void main() {
     addTearDown(shell.dispose);
     await _pumpPage(tester, shell, size: const Size(390, 844));
     final heading = tester.getRect(find.text('Bookmarks'));
-    await _reminderFilter(tester, 'Reminders');
 
-    final message = find.text('Nothing bookmarked here.');
+    final message = find.text('No bookmark reminders.');
     final paragraph = tester.renderObject<RenderParagraph>(message);
     expect(tester.getRect(message).left, heading.left);
     expect(paragraph.text.style?.fontSize, 13.5);
@@ -407,7 +537,8 @@ void main() {
       tester.getRect(message).height,
       moreOrLessEquals(13.5 * 1.5, epsilon: 1),
     );
-    await _reminderFilter(tester, 'All bookmarks');
+    await tester.tap(find.text('All saved'));
+    await tester.pumpAndSettle();
     expect(find.byType(BookmarkRow), findsOneWidget);
   });
 

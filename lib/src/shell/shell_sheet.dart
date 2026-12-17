@@ -98,18 +98,20 @@ Future<T?> showShellSheet<T>({
   // keeps that height, so arriving results cannot resize it.
   final sizeToContent = !(adaptive && fillAvailableHeight);
   final pinnedFooter = adaptive && footerBuilder != null;
+  // Open a focused form at its final height before the keyboard arrives.
+  // Large text also needs the full height for its heading and actions.
+  final initiallyExpanded =
+      !sizeToContent &&
+      pinnedFooter &&
+      (initialFocusNode != null ||
+          MediaQuery.textScalerOf(context).scale(1) > 1.5);
   return showDSheet<T>(
     context: context,
     side: DSheetSide.bottom,
     variant: variant,
     sizeToContent: sizeToContent,
     keepFootInView: sizeToContent && pinnedFooter,
-    // Past the kit's large-text threshold, a fixed sheet's heading and actions
-    // can take its whole lower height, so it opens at its full height instead.
-    initiallyExpanded:
-        !sizeToContent &&
-        pinnedFooter &&
-        MediaQuery.textScalerOf(context).scale(1) > 1.5,
+    initiallyExpanded: initiallyExpanded,
     dismissOnSwipe: enableDrag,
     canDismiss: canDismiss,
     initialFocusNode: initialFocusNode,
@@ -135,6 +137,7 @@ Future<T?> showShellSheet<T>({
               side: DSheetSide.bottom,
               variant: variant,
               sizeToContent: sizeToContent,
+              initiallyExpanded: initiallyExpanded,
               semanticLabel: title,
               showCloseButton: false,
               scrollWholeSheet: false,

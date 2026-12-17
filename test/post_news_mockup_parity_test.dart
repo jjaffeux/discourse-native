@@ -128,6 +128,40 @@ void main() {
     });
   }
 
+  for (final (width, dark) in [(390.0, false), (430.0, true)]) {
+    testWidgets('saving a post keeps the byline still and shows one row '
+        'under its actions at $width', (tester) async {
+      await _pumpTopic(tester, width: width, dark: dark);
+      final author = find.text('reader');
+      final before = tester.getTopLeft(author);
+      final save = find.byKey(
+        const ValueKey(('post-footer-action', 3, 'Bookmark')),
+      );
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      await _capture(tester, 'saved-post-${width.toInt()}');
+
+      expect(find.byKey(const ValueKey('post-news-card-3')), findsNothing);
+      expect(tester.getTopLeft(author), before);
+      final saved = find.text('Saved');
+      final undo = find.widgetWithText(DButton, 'Undo');
+      final remind = find.widgetWithText(DButton, 'Remind me');
+      expect(saved, findsOneWidget);
+      expect(undo.hitTestable(), findsOneWidget);
+      expect(remind.hitTestable(), findsOneWidget);
+      expect(tester.getCenter(saved).dy, closeTo(tester.getCenter(undo).dy, 1));
+      expect(
+        tester.getCenter(remind).dy,
+        closeTo(tester.getCenter(undo).dy, 1),
+      );
+      await tester.tap(undo);
+      await tester.pumpAndSettle();
+      expect(save, findsOneWidget);
+      expect(saved, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('the head tint fades out by the rule; the post keeps the '
       'page ground', (tester) async {
     await _pumpTopic(tester, width: 390, dark: false);

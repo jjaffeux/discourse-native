@@ -84,6 +84,65 @@ class _PostActionsState extends State<PostActions> {
   bool _suppressed = false;
 
   bool _overflowOpen = false;
+  BookmarkSaveFeedback? _bookmarkFeedback;
+
+  @override
+  void didUpdateWidget(PostActions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final feedback = _bookmarkFeedback;
+    if (feedback != null &&
+        (oldWidget.siteUrl != widget.siteUrl ||
+            oldWidget.post.id != widget.post.id ||
+            oldWidget.post.bookmark != widget.post.bookmark &&
+                widget.post.bookmark?.id != feedback.bookmark.id)) {
+      _bookmarkFeedback = null;
+    }
+  }
+
+  void _bookmarkSaved(BookmarkSaveFeedback feedback) {
+    if (mounted && widget.post.id == feedback.bookmark.bookmarkableId) {
+      setState(() => _bookmarkFeedback = feedback);
+    }
+  }
+
+  BookmarkSavedNotice? _postBookmarkNotice(
+    BuildContext context,
+    PostActionOwner owner,
+  ) {
+    if (!context.isTouch) return null;
+    final post = widget.post;
+    final feedback = _bookmarkFeedback;
+    final bookmark = post.bookmark ?? feedback?.bookmark;
+    if (bookmark == null || feedback?.isCurrent == false) return null;
+    final topic = ShellScope.tabOf(context).currentTopic;
+    if (topic == null) return null;
+    final siteUrl = widget.siteUrl;
+    final target = ShellScope.read(
+      context,
+    ).bookmarkTarget(BookmarkTargetType.post);
+    return BookmarkSavedNotice.post(
+      key: ValueKey(bookmark.id),
+      postBookmark: bookmark,
+      timezone: target.siteContextFor(siteUrl).timezone,
+      feedback: feedback,
+      onDismiss: () => setState(() => _bookmarkFeedback = null),
+      onEdit: () {
+        if (!owner.isCurrent(context, siteUrl: siteUrl, postId: post.id)) {
+          return;
+        }
+        unawaited(
+          showBookmarkEditor(
+            context: context,
+            controller: target,
+            siteUrl: siteUrl,
+            topicId: topic.id,
+            bookmark: bookmark,
+            cooked: post.cooked,
+          ),
+        );
+      },
+    );
+  }
 
   final Set<_PostActionsHoverTarget> _hoveredTargets = {};
 
@@ -452,7 +511,10 @@ class _PostActionsState extends State<PostActions> {
             label: post.bookmark == null
                 ? appL10n.bookmark
                 : appL10n.bookmarked,
-            placement: PostActionPlacement.overflow,
+            placement: context.isTouch && widget.persistent
+                ? PostActionPlacement.trailing
+                : PostActionPlacement.overflow,
+            role: PostActionRole.bookmark,
             showLabelInFooter: false,
             tooltip: post.bookmark == null
                 ? appL10n.bookmarkThisPost
@@ -474,6 +536,7 @@ class _PostActionsState extends State<PostActions> {
                 topicId: topic.id,
                 post: post,
                 anchor: anchor,
+                onSaved: widget.persistent ? _bookmarkSaved : null,
               ),
             ),
             onInvoke: () => unawaited(
@@ -483,6 +546,7 @@ class _PostActionsState extends State<PostActions> {
                 siteUrl: widget.siteUrl,
                 topicId: topic.id,
                 post: post,
+                onSaved: widget.persistent ? _bookmarkSaved : null,
               ),
             ),
           ),
@@ -960,6 +1024,7 @@ class _PostActionsState extends State<PostActions> {
         firstFocus: _firstActionFocus,
         onInvoke: invoke,
         postNumber: widget.post.postNumber,
+        bookmarkNotice: _postBookmarkNotice(context, owner),
         child: _PostContentScope(
           onReact: context.isTouch && quickReaction != null ? react : null,
           onShare: share == null ? null : shareFromDate,
@@ -1253,6 +1318,7 @@ class _PostActionsScope extends InheritedWidget {
     required this.firstFocus,
     required this.onInvoke,
     required this.postNumber,
+    required this.bookmarkNotice,
     required super.child,
   });
   final List<PostAction> actions;
@@ -1260,6 +1326,7 @@ class _PostActionsScope extends InheritedWidget {
   final FocusNode firstFocus;
   final void Function(PostAction, BuildContext) onInvoke;
   final int postNumber;
+  final BookmarkSavedNotice? bookmarkNotice;
   @override
   bool updateShouldNotify(_PostActionsScope oldWidget) => true;
 }
@@ -1302,7 +1369,14 @@ class PostActionsFooter extends StatelessWidget {
                           action.placement != PostActionPlacement.trailing,
                     ))
                       const PostMoreActionsButton(),
-                    for (final action in actions)
+                    for (final action in [
+                      ...actions.where(
+                        (action) => action.role == PostActionRole.bookmark,
+                      ),
+                      ...actions.where(
+                        (action) => action.role != PostActionRole.bookmark,
+                      ),
+                    ])
                       Builder(
                         builder: (buttonContext) {
                           final key = ValueKey((
@@ -1310,6 +1384,31 @@ class PostActionsFooter extends StatelessWidget {
                             scope.postNumber,
                             action.label,
                           ));
+                          if (action.role == PostActionRole.bookmark) {
+                            final tokens = DTokens.of(context);
+                            final saved = scope.bookmarkNotice != null;
+                            return DButton.iconOnly(
+                              key: key,
+                              icon: DIcon(action.icon, size: 16),
+                              tooltip: action.tooltip,
+                              variant: DButtonVariant.ghost,
+                              shape: DButtonShape.pill,
+                              size: DButtonSize.toolbar,
+                              backgroundColor: saved
+                                  ? tokens.selectionTint
+                                  : null,
+                              foregroundColor: saved
+                                  ? tokens
+                                        .categoryControlSurface(tokens.primary)
+                                        .foreground
+                                  : tokens.mutedControlForeground,
+                              onPressed: !action.enabled
+                                  ? null
+                                  : saved
+                                  ? scope.bookmarkNotice!.onEdit
+                                  : () => scope.onInvoke(action, buttonContext),
+                            );
+                          }
                           final icon = action.leading(
                             context,
                             size: DControlStyle.iconDimension(
@@ -1347,22 +1446,29 @@ class PostActionsFooter extends StatelessWidget {
               ),
             ],
           );
-    if (leading == null && contentIndent == 0) return engagement;
-    if (leading == null) {
-      return Padding(
-        padding: EdgeInsetsDirectional.only(start: contentIndent),
-        child: engagement,
-      );
-    }
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(width: 32, child: leading),
-          SizedBox(width: (contentIndent - 32).clamp(0, double.infinity)),
-          Expanded(child: engagement),
-        ],
-      ),
+    final row = leading != null
+        ? IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: 32, child: leading),
+                SizedBox(width: (contentIndent - 32).clamp(0, double.infinity)),
+                Expanded(child: engagement),
+              ],
+            ),
+          )
+        : contentIndent == 0
+        ? engagement
+        : Padding(
+            padding: EdgeInsetsDirectional.only(start: contentIndent),
+            child: engagement,
+          );
+    final notice = scope?.bookmarkNotice;
+    if (notice == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: DSpacing.controlGap,
+      children: [row, notice],
     );
   }
 }
@@ -1381,7 +1487,8 @@ class PostMoreActionsButton extends StatelessWidget {
         .where(
           (action) =>
               action.showInMenu &&
-              action.placement != PostActionPlacement.trailing,
+              (action.placement != PostActionPlacement.trailing ||
+                  action.role == PostActionRole.bookmark),
         )
         .toList(growable: false);
     if (actions.isEmpty) return const SizedBox.shrink();

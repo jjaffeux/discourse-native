@@ -86,7 +86,7 @@ void topicCompactActionsSheetTests({
     (const Size(320, 740), 2.0),
   ]) {
     testWidgets(
-      'topic bookmark, bell and assignment menus use mobile sheets at ${size.width} $scale',
+      'topic saves in place and reminder, bell and assignment open sheets at ${size.width} $scale',
       (tester) async {
         tester.platformDispatcher.textScaleFactorTestValue = scale;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -101,29 +101,38 @@ void topicCompactActionsSheetTests({
         );
         await tester.tap(bookmark);
         await tester.pumpAndSettle();
+        expect(api.createdBookmarks, hasLength(1));
+        expect(find.byType(DSheetContent), findsOneWidget);
+        final remind = find.widgetWithText(DButton, 'Remind me');
+        expect(remind.hitTestable(), findsOneWidget);
+        await tester.tap(remind);
+        await tester.pumpAndSettle();
         final sheet = find.byType(DSheetContent).last;
         expect(tester.widget<DSheetContent>(sheet).side, DSheetSide.bottom);
         expect(
           tester.widget<DSheetContent>(sheet).variant,
           DSheetVariant.adaptiveMenu,
         );
-        await tester.drag(
-          find.byType(DSheetContent).last,
-          const Offset(0, -500),
-        );
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('More options'));
-        await tester.pumpAndSettle();
         await _capture(tester, 'bookmark-${size.width.toInt()}-$scale', size);
-        expect(find.text('More options').hitTestable(), findsOneWidget);
-        expect(api.createdBookmarks, hasLength(1));
-        await tester.tap(find.text('More options'));
-        await tester.pumpAndSettle();
         expect(find.text('Edit bookmark'), findsOneWidget);
         expect(find.byTooltip('Close'), findsNothing);
-        await tester.tapAt(const Offset(20, 100));
+        expect(tester.widget<DSheetContent>(sheet).initiallyExpanded, isTrue);
+        final note = find.descendant(
+          of: sheet,
+          matching: find.byType(EditableText),
+        );
+        expect(
+          tester.widget<EditableText>(note).focusNode.hasPrimaryFocus,
+          isTrue,
+        );
+        await tester.tap(
+          scale > 1.5
+              ? find.byTooltip('Cancel')
+              : find.widgetWithText(DButton, 'Cancel'),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Edit bookmark'), findsNothing);
+        expect(api.updatedBookmarks, isEmpty);
         expect(find.byType(DSheetContent), findsOneWidget);
 
         final bell = find.byKey(

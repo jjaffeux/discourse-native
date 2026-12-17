@@ -172,10 +172,19 @@ final class BookmarkLinkAction {
     required this.bookmark,
     required this.invoke,
     this.resolution,
+    this.changeReminder,
   });
 
   final Bookmark? bookmark;
   final Future<BookmarkWriteResult> Function() invoke;
+
+  /// Edits the resolved bookmark with its own note and auto-delete settings.
+  /// A null instant clears the reminder without removing the bookmark.
+  final Future<BookmarkWriteResult> Function(
+    DateTime? instant, {
+    required bool pinned,
+  })?
+  changeReminder;
 
   /// Missing bookmark metadata can resolve after the action is displayed.
   /// Until then, [invoke] waits for this same lookup before writing.

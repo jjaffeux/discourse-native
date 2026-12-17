@@ -110,6 +110,7 @@ class Bookmark {
     this.author,
     this.path,
     this.reminderAt,
+    this.pinned = false,
     this.autoDeletePreference = BookmarkAutoDeletePreference.clearReminder,
   });
 
@@ -135,6 +136,7 @@ class Bookmark {
       author: jsonText(user['username']),
       path: _path(json['bookmarkable_url']),
       reminderAt: jsonDate(json['reminder_at']),
+      pinned: json['pinned'] == true,
       autoDeletePreference: BookmarkAutoDeletePreference.read(
         json['auto_delete_preference'],
       ),
@@ -192,6 +194,7 @@ class Bookmark {
   final String? path;
 
   final DateTime? reminderAt;
+  final bool pinned;
 
   /// A reminder expires at its scheduled instant, regardless of display zone.
   bool reminderExpiredAt(DateTime now) =>
@@ -205,6 +208,7 @@ class Bookmark {
     DateTime? reminderAt,
     bool clearReminder = false,
     BookmarkAutoDeletePreference? autoDeletePreference,
+    bool? pinned,
   }) => Bookmark(
     id: id,
     bookmarkableId: bookmarkableId,
@@ -216,6 +220,7 @@ class Bookmark {
     author: author,
     path: path,
     reminderAt: clearReminder ? null : (reminderAt ?? this.reminderAt),
+    pinned: pinned ?? this.pinned,
     autoDeletePreference: autoDeletePreference ?? this.autoDeletePreference,
   );
 
@@ -233,6 +238,7 @@ class Bookmark {
           other.author == author &&
           other.path == path &&
           other.reminderAt == reminderAt &&
+          other.pinned == pinned &&
           other.autoDeletePreference == autoDeletePreference;
 
   @override
@@ -247,6 +253,7 @@ class Bookmark {
     author,
     path,
     reminderAt,
+    pinned,
     autoDeletePreference,
   );
 }

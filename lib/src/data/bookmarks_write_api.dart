@@ -23,6 +23,13 @@ abstract interface class BookmarksWriteApi {
     String? clientId,
   });
 
+  Future<void> clearPinnedBookmarkReminder({
+    required String siteUrl,
+    required String apiKey,
+    required int bookmarkId,
+    String? clientId,
+  });
+
   Future<bool?> deleteBookmark({
     required String siteUrl,
     required String apiKey,

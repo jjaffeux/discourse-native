@@ -21,6 +21,7 @@ class BookmarkTile extends StatelessWidget {
     this.color,
     this.expired = false,
     this.padding,
+    this.footer,
   });
 
   final DIconData icon;
@@ -35,6 +36,7 @@ class BookmarkTile extends StatelessWidget {
 
   /// Replaces the page's own insets where the tile sits in a padded menu.
   final EdgeInsetsGeometry? padding;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +51,7 @@ class BookmarkTile extends StatelessWidget {
       showSelectionIndicator: false,
       onPressed: onPressed,
       semanticLabel: semanticLabel,
+      footer: footer == null ? null : DItemFooter(child: footer!),
       children: [
         DItemMedia(
           child: DecoratedBox(

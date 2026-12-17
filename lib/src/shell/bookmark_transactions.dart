@@ -691,6 +691,7 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
     String? name,
     DateTime? reminderAt,
     required BookmarkAutoDeletePreference autoDeletePreference,
+    bool clearPinnedReminder = false,
   }) async {
     if (!isCurrent) return _retiredResult();
     final instance = _owner.instanceAt(siteUrl);
@@ -719,15 +720,21 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
       }
       try {
         await credential.request!.run(
-          () => _owner.api.updateBookmark(
-            siteUrl: siteUrl,
-            apiKey: credential.apiKey!,
-            bookmarkId: bookmark.id,
-            name: name,
-            reminderAt: reminderAt,
-            originalReminderAt: bookmark.reminderAt,
-            autoDeletePreference: autoDeletePreference,
-          ),
+          () => clearPinnedReminder
+              ? _owner.api.clearPinnedBookmarkReminder(
+                  siteUrl: siteUrl,
+                  apiKey: credential.apiKey!,
+                  bookmarkId: bookmark.id,
+                )
+              : _owner.api.updateBookmark(
+                  siteUrl: siteUrl,
+                  apiKey: credential.apiKey!,
+                  bookmarkId: bookmark.id,
+                  name: name,
+                  reminderAt: reminderAt,
+                  originalReminderAt: bookmark.reminderAt,
+                  autoDeletePreference: autoDeletePreference,
+                ),
         );
       } catch (error) {
         return target.reconcileFailure(
@@ -763,11 +770,12 @@ final class BookmarkAccountSession implements BookmarkReadProjection {
   Future<BookmarkWriteResult> clearBookmarkReminder({
     required int topicId,
     required Bookmark bookmark,
-  }) => updateBookmark(
+  }) => _updateBookmark(
     topicId: topicId,
     bookmark: bookmark,
     name: bookmark.name,
     autoDeletePreference: bookmark.autoDeletePreference,
+    clearPinnedReminder: bookmark.pinned,
   );
 
   Future<BookmarkWriteResult> deleteBookmark({

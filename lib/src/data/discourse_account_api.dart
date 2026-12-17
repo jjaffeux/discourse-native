@@ -442,6 +442,30 @@ final class DiscourseAccountApi {
     );
   }
 
+  Future<void> clearPinnedBookmarkReminder({
+    required String siteUrl,
+    required String apiKey,
+    required int bookmarkId,
+    String? clientId,
+  }) async {
+    _requirePositiveId(bookmarkId, 'bookmarkId');
+    final body = await _transport.write(
+      Uri.parse('$siteUrl/bookmarks/bulk.json'),
+      siteUrl: siteUrl,
+      method: 'PUT',
+      apiKey: apiKey,
+      clientId: clientId,
+      body: {
+        'bookmark_ids': [bookmarkId],
+        'operation': {'type': 'clear_reminder'},
+      },
+    );
+    final changed = body['bookmark_ids'];
+    if (changed is! List || !changed.contains(bookmarkId)) {
+      throw const WriteException(WriteFailure.unreachable);
+    }
+  }
+
   Future<bool?> deleteBookmark({
     required String siteUrl,
     required String apiKey,

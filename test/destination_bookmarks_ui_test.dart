@@ -90,6 +90,8 @@ void main() {
           size: const Size(390, 844),
           scale: scale,
         );
+        await tester.tap(find.text('All saved'));
+        await tester.pumpAndSettle();
         final mounted = find
             .byType(DestinationBookmarkRow, skipOffstage: false)
             .evaluate()
@@ -366,6 +368,11 @@ void main() {
           size: size,
           scale: scale,
         );
+        if (size.width < 600) {
+          expect(find.byType(DestinationBookmarkRow), findsNothing);
+          await tester.tap(find.text('All saved'));
+          await tester.pumpAndSettle();
+        }
         expect(find.byType(DestinationBookmarkRow), findsNWidgets(3));
         final local = find.byKey(
           const ValueKey('destination-bookmark-row-chat:9'),
@@ -432,8 +439,10 @@ void main() {
           hasLength(3),
           reason: 'a rule under each place, the last one over the server row',
         );
-        await tester.tap(find.byType(DSelect<BookmarkReminderFilter>));
-        await tester.pumpAndSettle();
+        if (size.width >= 600) {
+          await tester.tap(find.byType(DSelect<BookmarkReminderFilter>));
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.text('Reminders').last);
         await tester.pumpAndSettle();
         expect(find.byType(DestinationBookmarkRow), findsNothing);

@@ -8987,6 +8987,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteBookmark => 'Delete bookmark?';
 
   @override
+  String get bookmarkRemovalDescription =>
+      'This will remove the bookmark and any note you added.';
+
+  @override
   String get thisAlsoRemovesItsScheduledReminder =>
       'This also removes its scheduled reminder.';
 
@@ -9024,7 +9028,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get enterAPositiveReminderDuration =>
-      'Enter a positive reminder duration.';
+      'Enter a whole number from 1 to 3650.';
 
   @override
   String get chooseAReminderInTheFuture => 'Choose a reminder in the future.';
@@ -9040,7 +9044,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whyAreYouSavingThis => 'Why are you saving this?';
 
   @override
+  String get changeBookmarkReminder => 'Change reminder';
+
+  @override
+  String get bookmarkMoreOptionsHint =>
+      'Add a note or choose a custom reminder';
+
+  @override
+  String get bookmarkReminderSet => 'Reminder set';
+
+  @override
+  String get bookmarkReminderCleared => 'Reminder cleared';
+
+  @override
+  String get postBookmarkSaved => 'Saved';
+
+  @override
+  String get bookmarkSaved => 'Bookmark saved';
+
+  @override
+  String get bookmarkDeleted => 'Bookmark deleted';
+
+  @override
+  String get bookmarksDeleted => 'Bookmarks deleted';
+
+  @override
+  String get bookmarkRelativeReminder => 'Duration';
+
+  @override
+  String get bookmarkDateTime => 'Date & time';
+
+  @override
+  String get removeBookmarkAfterReply => 'Remove bookmark after I reply';
+
+  @override
   String get afterward => 'Afterward';
+
+  @override
+  String get afterBookmarkReminder => 'After you are notified';
 
   @override
   String get remindMe => 'Remind me';
@@ -13543,6 +13584,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String nounWeek(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'weeks',
+      one: 'week',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String countMonth(num count, String number) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -13849,6 +13901,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String aboutExternalLinkLabel(String label) {
     return '$label, opens in browser';
   }
+
+  @override
+  String get snoozeBookmarkReminder => 'Snooze';
+
+  @override
+  String bookmarkReminderMoved(String newTime) {
+    return 'Reminder moved to $newTime.';
+  }
+
+  @override
+  String get bookmarkRemindersDue => 'Due';
+
+  @override
+  String get bookmarkRemindersUpcoming => 'Upcoming';
+
+  @override
+  String get allSavedBookmarks => 'All saved';
+
+  @override
+  String get noBookmarkReminders => 'No bookmark reminders.';
 
   @override
   String get bookmarkReminders => 'Reminders';

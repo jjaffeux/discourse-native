@@ -8,8 +8,10 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:super_sliver_list/super_sliver_list.dart';
 
 import '../foundation/icons/d_icons.dart';
+import '../foundation/timezone_environment.dart';
 import '../models/bookmark.dart';
 import '../models/bookmark_feed.dart';
+import '../models/bookmark_reminder.dart';
 import '../models/destination_bookmark.dart';
 import '../models/notification.dart';
 import '../plugin_api/shell_extensions.dart';
@@ -19,12 +21,15 @@ import 'account_activity_loader.dart';
 import 'account_activity_paging_skeleton.dart';
 import 'account_feed_viewport.dart';
 import 'bookmark_tile.dart';
+import 'bookmark_ui.dart';
 import 'desktop_header_menu.dart';
 import 'destination_bookmark_ui.dart';
 import 'directory_skeleton.dart';
 import 'external_link.dart';
 import 'notification_list.dart';
 import 'open_link.dart';
+import 'platform.dart';
+import 'post_mutation_feedback.dart';
 import 'shell_controller.dart';
 import 'shell_scope.dart';
 import 'user_menu_message.dart';
@@ -87,6 +92,11 @@ class _BookmarkSectionView extends StatefulWidget {
 
 enum BookmarkReminderFilter { all, reminders, expired }
 
+typedef _BookmarkEntry = ({
+  Bookmark bookmark,
+  BookmarkPresentation presentation,
+});
+
 class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
   BookmarkReminderFilter _reminderFilter = BookmarkReminderFilter.all;
   Timer? _expiryTimer;
@@ -94,6 +104,8 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
   bool _endCheckScheduled = false;
   bool _hasMatchingRows = false;
   Object? _pageSession;
+  final _reminderWrites = <int, ({Object request, bool clearing})>{};
+  final _reminderEdits = <int, ({DateTime? before, DateTime? after})>{};
 
   @override
   void dispose() {
@@ -106,6 +118,7 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.siteUrl != widget.siteUrl ||
         oldWidget.controller != widget.controller) {
+      _pageSession = null;
       _reminderFilter = BookmarkReminderFilter.all;
       _expiryTimer?.cancel();
     }
@@ -148,6 +161,142 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
     if (path == null) return;
     await _open(widget.controller.absoluteUrl(path, siteUrl: widget.siteUrl));
   }
+
+  Future<void> _changeReminder(Bookmark bookmark, DateTime? instant) async {
+    final controller = widget.controller;
+    final siteUrl = widget.siteUrl;
+    final path = bookmark.path;
+    if (path == null || _reminderWrites.containsKey(bookmark.id)) return;
+    final openingReader = capturePostMutationPresentation(
+      context,
+      controller,
+      siteUrl,
+    );
+    bool current() =>
+        openingReader() &&
+        identical(widget.controller, controller) &&
+        widget.siteUrl == siteUrl;
+    final write = Object();
+    setState(
+      () => _reminderWrites[bookmark.id] = (
+        request: write,
+        clearing: instant == null,
+      ),
+    );
+    try {
+      final action = await controller.resolveBookmarkLink(
+        controller.absoluteUrl(path, siteUrl: siteUrl),
+        targetBookmark: bookmark,
+      );
+      if (!mounted || !current()) return;
+      final change = action?.changeReminder;
+      if (change == null ||
+          action?.bookmark?.id != bookmark.id ||
+          action?.bookmark?.reminderAt != bookmark.reminderAt) {
+        DToast.show(
+          context,
+          context.l10n.bookmarkChangedRefreshMenu,
+          type: DToastType.error,
+        );
+        unawaited(controller.loadBookmarkList(siteUrl, refresh: true));
+        return;
+      }
+      final result = await change(instant, pinned: bookmark.pinned);
+      if (!mounted || !current()) return;
+      if (result.saved) {
+        setState(
+          () => _reminderEdits[bookmark.id] = (
+            before: bookmark.reminderAt,
+            after: instant,
+          ),
+        );
+      }
+      DToast.show(
+        context,
+        result.message ??
+            (instant == null
+                ? context.l10n.bookmarkReminderCleared
+                : context.l10n.bookmarkReminderMoved(
+                    formatBookmarkReminder(context, instant, _reminderZone),
+                  )),
+        type: result.saved ? DToastType.success : DToastType.error,
+      );
+    } finally {
+      if (mounted && identical(_reminderWrites[bookmark.id]?.request, write)) {
+        setState(() => _reminderWrites.remove(bookmark.id));
+      }
+    }
+  }
+
+  Widget? _reminderActions(BuildContext context, Bookmark bookmark) {
+    if (bookmark.path == null || bookmark.bookmarkableType == null) {
+      return null;
+    }
+    final pending = _reminderWrites[bookmark.id];
+    final busy = pending != null;
+    final environment = TimezoneEnvironment.instance;
+    final zone = _reminderZone;
+    final strings = context.l10n;
+    return Wrap(
+      spacing: DSpacing.controlGap,
+      runSpacing: DSpacing.controlGap,
+      children: [
+        if (!bookmark.pinned)
+          DDropdownMenu(
+            content: DDropdownMenuContent(
+              semanticLabel: strings.snoozeBookmarkReminder,
+              width: 240,
+              children: [
+                for (final suggestion
+                    in BookmarkReminderCalculator.quickSuggestions(
+                      now: DateTime.now(),
+                      location: environment.location(zone)!,
+                    ))
+                  DDropdownMenuItem(
+                    description: formatBookmarkReminder(
+                      context,
+                      suggestion.instant,
+                      zone,
+                    ),
+                    onPressed: () => unawaited(
+                      _changeReminder(bookmark, suggestion.instant),
+                    ),
+                    child: Text(suggestion.label),
+                  ),
+              ],
+            ),
+            child: DDropdownMenuTrigger(
+              builder: (context, trigger) => DButton(
+                key: ValueKey('bookmark-snooze-${bookmark.id}'),
+                label: Text(strings.snoozeBookmarkReminder),
+                icon: const DIcon(DIcons.farClock),
+                size: DButtonSize.small,
+                variant: DButtonVariant.secondary,
+                focusNode: trigger.focusNode,
+                expanded: trigger.open,
+                hasPopup: true,
+                loading: pending?.clearing == false,
+                onPressed: busy ? null : trigger.toggle,
+              ),
+            ),
+          ),
+        DButton(
+          key: ValueKey('bookmark-clear-reminder-${bookmark.id}'),
+          label: Text(strings.clearReminder),
+          variant: DButtonVariant.ghost,
+          size: DButtonSize.small,
+          loading: pending?.clearing == true,
+          onPressed: busy
+              ? null
+              : () => unawaited(_changeReminder(bookmark, null)),
+        ),
+      ],
+    );
+  }
+
+  String get _reminderZone => TimezoneEnvironment.instance.readerTimezone(
+    widget.controller.bookmarkSiteContextFor(widget.siteUrl).timezone,
+  );
 
   Future<void> _open(String absolute, {bool newTab = false}) async {
     final controller = widget.controller;
@@ -206,8 +355,21 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
         lastPageFailed: feed.error != null,
       ).admits;
 
-  static bool _canLoadMore(BookmarkListFeed feed) =>
-      feed.loaded && _admits(feed, hasMore: feed.hasMore);
+  bool _hasMoreInScope(BookmarkListFeed feed) {
+    if (!feed.hasMore) return false;
+    if (!context.isTouch ||
+        _reminderFilter != BookmarkReminderFilter.reminders) {
+      return true;
+    }
+    // Core orders pinned rows first, then reminders before unscheduled saves.
+    // An unpinned save without a reminder marks the end of the inbox.
+    return !feed.bookmarks.any(
+      (bookmark) => !bookmark.pinned && bookmark.reminderAt == null,
+    );
+  }
+
+  bool _canLoadMore(BookmarkListFeed feed) =>
+      feed.loaded && _admits(feed, hasMore: _hasMoreInScope(feed));
 
   void _loadMore() {
     unawaited(
@@ -437,24 +599,51 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
 
   Widget _page(BuildContext context) {
     final controller = widget.controller;
-    final session = controller.lifecycle.capture(widget.siteUrl).session;
+    final mobile = context.isTouch;
+    final session = (
+      controller.lifecycle.capture(widget.siteUrl).session,
+      mobile,
+    );
     if (_pageSession != session) {
       _pageSession = session;
-      _reminderFilter = BookmarkReminderFilter.all;
+      _reminderFilter = mobile
+          ? BookmarkReminderFilter.reminders
+          : BookmarkReminderFilter.all;
+      _reminderWrites.clear();
+      _reminderEdits.clear();
     }
     final feed = _list;
+    final hasMore = _hasMoreInScope(feed);
+    final serverRows = {
+      for (final bookmark in feed.bookmarks) bookmark.id: bookmark,
+    };
+    _reminderEdits.removeWhere((id, edit) {
+      final bookmark = serverRows[id];
+      return bookmark == null || bookmark.reminderAt != edit.before;
+    });
     final entries = [
-      for (final bookmark in feed.bookmarks)
-        (bookmark: bookmark, presentation: _present(bookmark)),
+      for (final saved in feed.bookmarks)
+        if (_reminderEdits[saved.id] case final edit?)
+          (
+            bookmark: saved.copyWith(
+              reminderAt: edit.after,
+              clearReminder: edit.after == null,
+            ),
+            presentation: _present(saved),
+          )
+        else
+          (bookmark: saved, presentation: _present(saved)),
     ];
+    final inbox = mobile && _reminderFilter == BookmarkReminderFilter.reminders;
+    final zone = inbox ? _reminderZone : null;
     final localEntries = controller.accountDestinationBookmarks.entriesFor(
       widget.siteUrl,
     );
     final now = DateTime.now();
     _expiryTimer?.cancel();
     final upcoming =
-        feed.bookmarks
-            .map((bookmark) => bookmark.reminderAt)
+        entries
+            .map((entry) => entry.bookmark.reminderAt)
             .whereType<DateTime>()
             .where((at) => at.isAfter(now))
             .toList()
@@ -476,6 +665,12 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
           },
         )
         .toList();
+    if (inbox) {
+      visibleEntries.sort((a, b) {
+        final byDate = a.bookmark.reminderAt!.compareTo(b.bookmark.reminderAt!);
+        return byDate != 0 ? byDate : a.bookmark.id.compareTo(b.bookmark.id);
+      });
+    }
     final visibleLocalEntries = _reminderFilter == BookmarkReminderFilter.all
         ? localEntries
         : const <DestinationBookmark>[];
@@ -493,14 +688,14 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
           key: ValueKey('bookmarks-loading'),
           kind: DirectorySkeletonKind.bookmarks,
         );
-      } else if (visibleLocalEntries.isEmpty &&
-          !feed.hasMore &&
-          !feed.hasPrevious) {
+      } else if (visibleLocalEntries.isEmpty && !hasMore && !feed.hasPrevious) {
         state = SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text(
-              context.l10n.nothingBookmarkedHere,
+              inbox
+                  ? context.l10n.noBookmarkReminders
+                  : context.l10n.nothingBookmarkedHere,
               style: TextStyle(
                 fontSize: DiscourseTypography.compact,
                 height: DiscourseTypography.lineHeightSmall,
@@ -552,6 +747,9 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
                           viewport: viewport,
                           visibleEntries: visibleEntries,
                           visibleLocalEntries: visibleLocalEntries,
+                          inbox: inbox,
+                          zone: zone,
+                          now: now,
                         ),
                       ),
                     ),
@@ -564,7 +762,7 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
       ),
     );
     return DScrollChromePagination(
-      hasMore: feed.hasMore,
+      hasMore: hasMore,
       loading: feed.loading,
       child: content,
     );
@@ -575,9 +773,11 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
     required BookmarkListFeed feed,
     required Widget? state,
     required AccountFeedViewportState viewport,
-    required List<({Bookmark bookmark, BookmarkPresentation presentation})>
-    visibleEntries,
+    required List<_BookmarkEntry> visibleEntries,
     required List<DestinationBookmark> visibleLocalEntries,
+    required bool inbox,
+    required String? zone,
+    required DateTime now,
   }) => [
     SliverList.separated(
       itemCount: visibleLocalEntries.length,
@@ -610,13 +810,47 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
         separatorBuilder: (context, index) => const DSeparator(),
         itemBuilder: (context, index) {
           final entry = visibleEntries[index];
+          final bookmark = entry.bookmark;
+          final expired = bookmark.reminderExpiredAt(now);
+          final header =
+              inbox &&
+              (index == 0 ||
+                  visibleEntries[index - 1].bookmark.reminderExpiredAt(now) !=
+                      expired);
           return viewport.row(
-            entry.bookmark.id,
-            BookmarkRow(
-              bookmark: entry.bookmark,
-              siteUrl: widget.siteUrl,
-              presentation: entry.presentation,
-              onTap: () => _openBookmark(entry.bookmark),
+            bookmark.id,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (header)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: DSpacing.md,
+                      bottom: DSpacing.xs,
+                    ),
+                    child: DText(
+                      expired
+                          ? context.l10n.bookmarkRemindersDue
+                          : context.l10n.bookmarkRemindersUpcoming,
+                      variant: DTextVariant.h4,
+                      headingLevel: 2,
+                    ),
+                  ),
+                BookmarkRow(
+                  bookmark: bookmark,
+                  siteUrl: widget.siteUrl,
+                  presentation: entry.presentation,
+                  reminder: zone == null || bookmark.reminderAt == null
+                      ? null
+                      : formatBookmarkReminder(
+                          context,
+                          bookmark.reminderAt!,
+                          zone,
+                        ),
+                  actions: inbox ? _reminderActions(context, bookmark) : null,
+                  onTap: () => _openBookmark(bookmark),
+                ),
+              ],
             ),
           );
         },
@@ -635,6 +869,28 @@ class _BookmarkSectionViewState extends State<_BookmarkSectionView> {
   ];
 
   Widget _heading(BuildContext context) {
+    if (context.isTouch) {
+      return DToggleGroup<BookmarkReminderFilter>(
+        size: DToggleSize.segment,
+        inset: true,
+        expanded: true,
+        allowEmptySelection: false,
+        semanticLabel: context.l10n.filterBookmarks,
+        values: [_reminderFilter],
+        items: [
+          DToggleGroupItem(
+            value: BookmarkReminderFilter.reminders,
+            child: Text(context.l10n.bookmarkReminders),
+          ),
+          DToggleGroupItem(
+            value: BookmarkReminderFilter.all,
+            child: Text(context.l10n.allSavedBookmarks),
+          ),
+        ],
+        onChanged: (values) =>
+            _changedFilter(() => _reminderFilter = values.single),
+      );
+    }
     String label(BookmarkReminderFilter filter) => switch (filter) {
       BookmarkReminderFilter.all => context.l10n.allBookmarks,
       BookmarkReminderFilter.reminders => context.l10n.bookmarkReminders,
@@ -684,6 +940,8 @@ class BookmarkRow extends StatelessWidget {
     this.siteUrl,
     required this.onTap,
     this.presentation,
+    this.reminder,
+    this.actions,
   });
 
   final Bookmark bookmark;
@@ -693,6 +951,8 @@ class BookmarkRow extends StatelessWidget {
   /// Present on the Bookmarks page, which draws a [BookmarkTile]; the user
   /// menu's tab draws its compact row without one.
   final BookmarkPresentation? presentation;
+  final String? reminder;
+  final Widget? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -706,6 +966,7 @@ class BookmarkRow extends StatelessWidget {
           (bookmark.title.isEmpty ? context.l10n.bookmark : bookmark.title),
       if (details != null) details.subtitle,
       if (name != null) context.l10n.noteBookmarklist(name),
+      if (reminder != null) context.l10n.reminder(reminder!),
     ].join(', ');
     final row = details == null
         ? _menuRow(context, label: label, expired: expired)
@@ -714,10 +975,13 @@ class BookmarkRow extends StatelessWidget {
             icon: details.icon,
             color: details.color,
             title: details.title,
-            details: [
-              if (name != null && name.isNotEmpty) name,
-              details.subtitle,
-            ].join(' · '),
+            details:
+                [
+                  if (name != null && name.isNotEmpty) name,
+                  details.subtitle,
+                ].join(' · ') +
+                (reminder == null ? '' : '\n$reminder'),
+            footer: actions,
             semanticLabel: label,
             expired: expired,
             onPressed: onTap,
