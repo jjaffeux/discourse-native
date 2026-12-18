@@ -16,6 +16,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pushNotifications.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             // Flutter shows keyboard focus on individual controls.
             findViewById<View>(FLUTTER_VIEW_ID).setDefaultFocusHighlightEnabled(false)
@@ -29,7 +30,6 @@ class MainActivity : FlutterActivity() {
         shares.attach(flutterEngine.dartExecutor.binaryMessenger)
         keyboardTransitions.attach(flutterEngine.dartExecutor.binaryMessenger, window.decorView)
         linkOpens.didOpen(intent)
-        pushNotifications.didOpen(intent)
         shares.didReceive(intent)
         val credentials = CredentialStorage(applicationContext)
         MethodChannel(

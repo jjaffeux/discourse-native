@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import com.google.firebase.messaging.FirebaseMessaging
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
@@ -119,11 +120,20 @@ class AndroidPushNotifications(private val activity: Activity) :
         pending.forEach { it.success(token) }
     }
 
+    fun onCreate(savedInstanceState: Bundle?) {
+        // Android can restore its own copy of the task's original launch intent.
+        // A new tap during restoration arrives separately in onNewIntent.
+        if (savedInstanceState != null) return
+        val intent = activity.intent ?: return
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        didOpen(intent)
+    }
+
     fun didOpen(intent: Intent?) {
         val url = DiscoursePushPayload.url(
             intent?.getStringExtra("payload"), intent?.getStringExtra("discourse_url"),
         ) ?: return
-        // Consume the extras so activity recreation cannot open the same tap twice.
+        // Consume the extras in case this same intent is handled again.
         intent?.removeExtra("payload")
         intent?.removeExtra("discourse_url")
         val sink = openSink
