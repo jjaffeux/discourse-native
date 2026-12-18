@@ -18,8 +18,16 @@ import 'plugin_api/core_plugin_manifest.dart';
 import 'plugin_api/plugin_runtime.dart';
 import 'shell/component_styleguide_scope.dart';
 
+/// An optional host SDK that installs its own framework and platform handlers.
+abstract interface class AppErrorReporter {
+  Future<void> initialize();
+
+  /// Deferred initialization failures are caught before they reach a handler.
+  Future<void> reportDeferredError(Object error, StackTrace stack);
+}
+
 abstract interface class AppBootstrapHost {
-  /// Runs first, so a failure of any later stage is already captured.
+  /// Chains local capture to any handlers installed by the host SDK.
   void installErrorCapture(ErrorLog log);
 
   void ensureFlutterInitialized();
@@ -46,35 +54,62 @@ abstract interface class AppBootstrapHost {
 }
 
 final class AppBootstrap {
-  AppBootstrap({required this._host, ErrorLog? errorLog})
+  AppBootstrap({required this._host, ErrorLog? errorLog, this._reporter})
     : _errorLog = errorLog ?? ErrorLog.instance;
 
   factory AppBootstrap.production({
     PluginManifest manifest = corePluginManifest,
     required ComponentStyleguideOpener openComponentStyleguide,
+    AppErrorReporter? reporter,
   }) => AppBootstrap(
     host: _ProductionAppBootstrapHost(manifest, openComponentStyleguide),
+    reporter: reporter,
   );
 
   final AppBootstrapHost _host;
+  final AppErrorReporter? _reporter;
   final ErrorLog _errorLog;
   bool _admitted = false;
   ({Object error, StackTrace stack})? _failure;
 
   void start() {
-    if (_failure case final failure?) {
-      Error.throwWithStackTrace(failure.error, failure.stack);
-    }
+    _rethrowFailure();
     if (_admitted) return;
     _admitted = true;
     // The binding and `runApp` must share a zone, so the whole launch runs
     // inside the guard. A guarded zone would also swallow a synchronous
     // startup failure, which is why `_launch` keeps it for the rethrow below.
     final parent = Zone.current;
-    runZonedGuarded(_launch, (error, stack) {
-      _errorLog.record(error, stack, source: ErrorSource.zone);
-      parent.handleUncaughtError(error, stack);
-    });
+    final reporter = _reporter;
+    runZonedGuarded(
+      () {
+        if (reporter == null) {
+          _launch();
+        } else {
+          unawaited(_launchWithReporting(reporter));
+        }
+      },
+      (error, stack) {
+        _errorLog.record(error, stack, source: ErrorSource.zone);
+        parent.handleUncaughtError(error, stack);
+      },
+    );
+    if (reporter == null) _rethrowFailure();
+  }
+
+  Future<void> _launchWithReporting(AppErrorReporter reporter) async {
+    // The SDK may initialize the binding. Keep it in the launch zone and
+    // install our local handlers afterwards so they chain to the SDK.
+    try {
+      await reporter.initialize();
+    } catch (error, stack) {
+      _errorLog.record(error, stack, source: ErrorSource.startup);
+    }
+    _launch();
+    _rethrowFailure();
+  }
+
+  void _rethrowFailure() {
     if (_failure case final failure?) {
       Error.throwWithStackTrace(failure.error, failure.stack);
     }
@@ -115,6 +150,11 @@ final class AppBootstrap {
     } catch (error, stack) {
       // Deferred startup work must never take down an already-visible UI.
       _errorLog.record(error, stack, source: ErrorSource.startup);
+      try {
+        await _reporter?.reportDeferredError(error, stack);
+      } catch (reportError, reportStack) {
+        _errorLog.record(reportError, reportStack, source: ErrorSource.startup);
+      }
     }
   }
 }

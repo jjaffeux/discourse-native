@@ -13,6 +13,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  sentry_flutter: ^10.8.0
 
 # Overrides from dependencies are deliberately ignored by Dart Pub. Activate
 # reviewed forks explicitly in this application graph.
@@ -31,6 +32,16 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
+  sentry_dart_plugin: ^3.7.0
+
+# Fastlane builds all three platforms here. Only send the Android R8 map.
+sentry:
+  org: discourse
+  project: discourse-native-android
+  upload_debug_symbols: false
+  upload_proguard: true
+  proguard_mapping_path: build/app/outputs/mapping/release/mapping.txt
+  commits: 'false'
 
 flutter:
   uses-material-design: true

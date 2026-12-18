@@ -338,7 +338,10 @@ lane :beta do |options|
   Fastlane::Actions.lane_context[Fastlane::Actions::SharedValues::IPA_OUTPUT_PATH] = nil
   Fastlane::Actions.lane_context[Fastlane::Actions::SharedValues::PKG_OUTPUT_PATH] = nil
 
-  upload_google_play_app(artifact: android_artifact, json_key: json_key, draft: draft)
+  upload_google_play_app(
+    artifact: android_artifact, json_key: json_key, draft: draft,
+    version: version, build_number: android_build
+  )
 
   upload_to_testflight(
     **auth,
@@ -468,7 +471,18 @@ def build_google_play_app(options)
   artifact
 end
 
-def upload_google_play_app(artifact:, json_key:, draft:)
+def upload_google_play_app(artifact:, json_key:, draft:, version:, build_number:)
+  unless ENV["SENTRY_AUTH_TOKEN"].to_s.strip.empty?
+    Dir.chdir(FULL_PROFILE_ROOT) do
+      sh(
+        "dart", "run", "sentry_dart_plugin",
+        "--sentry-define=release=#{APP_IDENTIFIER}@#{version}+#{build_number}",
+        "--sentry-define=dist=#{build_number}",
+        error_callback: ->(_) { UI.important("Sentry mapping upload failed. Continuing Google Play upload.") }
+      )
+    end
+  end
+
   upload_to_play_store(
     package_name: APP_IDENTIFIER,
     json_key: json_key,
@@ -507,6 +521,9 @@ platform :android do
     draft = boolean_option(options[:draft], name: "draft", default: false)
     build_number = options[:build_number] || next_android_build_number(json_key: json_key)
     artifact = build_google_play_app(options.merge(build_number: build_number))
-    upload_google_play_app(artifact: artifact, json_key: json_key, draft: draft)
+    upload_google_play_app(
+      artifact: artifact, json_key: json_key, draft: draft,
+      version: options[:version].to_s.strip, build_number: build_number
+    )
   end
 end

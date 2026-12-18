@@ -162,6 +162,32 @@ Android-only lane to select a code explicitly. Add `draft:true` to save an Andro
 release as a draft instead of making it available to testers.
 The upload lane targets internal testing and skips store metadata, images, and screenshots.
 
+## Android crash reporting
+
+Release builds from `profiles/full` report to
+[discourse-native-android](https://discourse.sentry.io/projects/discourse-native-android/).
+Debug and profile builds and other platforms leave reporting off. The SDK
+reads the installed version and build number, so Play build 49 of 1.2.3
+appears as `org.discourse.native@1.2.3+49` in the `production` environment.
+
+The app reports Flutter framework errors, uncaught Dart exceptions, and
+failures in deferred startup work. Native crash and app-not-responding
+monitoring starts when the Flutter SDK initializes. Handled API failures
+such as an offline request do not automatically create issues.
+
+Use the exception type and stack frames to diagnose failures. Dart reports
+omit exception text, request and user details, and Flutter diagnostics that
+can include private content. The project also strips exception values and
+prevents IP storage on ingestion. Screenshots, session replay and logging
+are off. The local **Copy error log** buffer stays on the device.
+
+Event delivery uses the public DSN in `lib/android_error_reporter.dart`
+under `profiles/full`. For readable Java and Kotlin frames, set
+`SENTRY_AUTH_TOKEN` in the release environment or ignored `fastlane/.env`.
+The beta lanes then upload the matching R8 mapping to Sentry before the
+Play upload. This step excludes source code and Apple artifacts. Keep the
+token out of the app and source control. Local build-only lanes skip uploads.
+
 ## Verify Android changes
 
 From `profiles/full/android`, run the native push tests:

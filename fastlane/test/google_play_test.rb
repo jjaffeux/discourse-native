@@ -99,6 +99,32 @@ class GooglePlayTest < Minitest::Test
     end
   end
 
+  def test_android_mapping_uses_the_app_release_and_only_runs_with_a_token
+    original = ENV.delete("SENTRY_AUTH_TOKEN")
+    commands = []
+    shell = lambda do |*arguments, **_options|
+      commands << [Dir.pwd, arguments]
+    end
+    upload = { artifact: "/test/Discourse.aab", json_key: "/test/key.json",
+               draft: false, version: "1.2.3", build_number: "49" }
+    GOOGLE_PLAY_FASTFILE.stub(:sh, shell) do
+      GOOGLE_PLAY_FASTFILE.upload_google_play_app(**upload)
+      assert_empty commands
+
+      ENV["SENTRY_AUTH_TOKEN"] = "test-token"
+      GOOGLE_PLAY_FASTFILE.upload_google_play_app(**upload)
+    end
+    assert_equal [
+      [File.expand_path("../../profiles/full", __dir__), [
+        "dart", "run", "sentry_dart_plugin",
+        "--sentry-define=release=org.discourse.native@1.2.3+49",
+        "--sentry-define=dist=49"
+      ]]
+    ], commands
+  ensure
+    ENV["SENTRY_AUTH_TOKEN"] = original
+  end
+
   def test_missing_play_credentials_fail_before_building
     original = ENV.delete("GOOGLE_PLAY_JSON_KEY_PATH")
     GOOGLE_PLAY_FASTFILE.stub(:build_google_play_app, ->(*) { flunk "Must not build without upload credentials" }) do

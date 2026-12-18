@@ -160,6 +160,94 @@ void main() {
     expect(log.entries.single.source, ErrorSource.startup);
     expect(log.entries.single.message, contains('startup failed'));
   });
+
+  test(
+    'initializes reporting once in the launch zone before installing local handlers',
+    () async {
+      final reporter = _Reporter();
+      final host = _BootstrapHost(failAt: 'cache');
+      final zones = <Zone>[];
+      host.onStage = (_) => zones.add(Zone.current);
+      final bootstrap = AppBootstrap(host: host, reporter: reporter);
+
+      bootstrap.start();
+      bootstrap.start();
+      expect(host.calls, isEmpty);
+      await pumpEventQueue();
+
+      expect(reporter.initializations, 1);
+      expect(zones, everyElement(same(reporter.zone)));
+      expect(host.schedules, 1);
+      await host.deferred!();
+      expect(reporter.errors, [same(host.failure)]);
+    },
+  );
+
+  test(
+    'a reporting failure cannot prevent launch or break deferred work',
+    () async {
+      final log = ErrorLog();
+      final host = _BootstrapHost(failAt: 'timezone');
+      AppBootstrap(
+        host: host,
+        reporter: _Reporter(fail: true),
+        errorLog: log,
+      ).start();
+      await pumpEventQueue();
+
+      expect(host.calls, contains('launch'));
+      await expectLater(host.deferred!(), completes);
+      expect(log.entries.map((entry) => entry.message), [
+        contains('initialization failed'),
+        contains('startup failed'),
+        contains('report failed'),
+      ]);
+    },
+  );
+
+  test(
+    'with reporting a fatal startup failure reaches the parent once',
+    () async {
+      final host = _BootstrapHost(failAt: 'plugins');
+      final reporter = _Reporter();
+      final log = ErrorLog();
+      final errors = <Object>[];
+      final bootstrap = AppBootstrap(
+        host: host,
+        reporter: reporter,
+        errorLog: log,
+      );
+      runZonedGuarded(bootstrap.start, (error, _) => errors.add(error));
+      await pumpEventQueue();
+
+      expect(errors, [same(host.failure)]);
+      expect(log.entries.single.source, ErrorSource.startup);
+      expect(reporter.errors, isEmpty);
+      expect(bootstrap.start, throwsA(same(host.failure)));
+    },
+  );
+}
+
+final class _Reporter implements AppErrorReporter {
+  _Reporter({this.fail = false});
+
+  final bool fail;
+  final errors = <Object>[];
+  int initializations = 0;
+  Zone? zone;
+
+  @override
+  Future<void> initialize() async {
+    initializations++;
+    zone = Zone.current;
+    if (fail) throw StateError('initialization failed');
+  }
+
+  @override
+  Future<void> reportDeferredError(Object error, StackTrace stack) async {
+    errors.add(error);
+    if (fail) throw StateError('report failed');
+  }
 }
 
 final class _BootstrapHost implements AppBootstrapHost {
