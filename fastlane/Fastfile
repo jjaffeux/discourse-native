@@ -118,6 +118,18 @@ def build_testflight_app(api_key_path:, provisioning_profiles: {}, **options)
   end
 end
 
+def upload_ios_debug_symbols(archive_path:)
+  return if ENV["SENTRY_AUTH_TOKEN"].to_s.strip.empty?
+
+  sh(
+    "sentry", "debug-files", "upload", "discourse/discourse-native-ios",
+    File.join(archive_path, "dSYMs"),
+    error_callback: ->(_) { UI.important("Sentry dSYM upload failed. Continuing TestFlight upload.") }
+  )
+rescue Errno::ENOENT
+  UI.important("Sentry CLI is missing. Continuing TestFlight upload without Sentry dSYMs.")
+end
+
 def required_version(options)
   version = options[:version].to_s.strip
   UI.user_error!("Pass a version, for example version:1.0.1") if version.empty?
@@ -264,6 +276,7 @@ lane :beta do |options|
 
   ios_artifact = nil
   macos_artifact = nil
+  ios_archive = File.join(TESTFLIGHT_OUTPUT, "ios", "Runner-#{version}-#{ios_build}.xcarchive")
 
   Dir.chdir(FULL_PROFILE_ROOT) do
     sh(
@@ -284,7 +297,7 @@ lane :beta do |options|
       scheme: "Runner",
       configuration: "Release",
       clean: true,
-      archive_path: File.join(TESTFLIGHT_OUTPUT, "ios", "Runner-#{version}-#{ios_build}.xcarchive"),
+      archive_path: ios_archive,
       output_directory: File.join(TESTFLIGHT_OUTPUT, "ios"),
       output_name: "Discourse-#{version}-#{ios_build}",
       export_method: "app-store",
@@ -343,6 +356,7 @@ lane :beta do |options|
     version: version, build_number: android_build
   )
 
+  upload_ios_debug_symbols(archive_path: ios_archive)
   upload_to_testflight(
     **auth,
     app_identifier: APP_IDENTIFIER,

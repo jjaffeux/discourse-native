@@ -1,13 +1,28 @@
 import 'dart:convert';
 
-import 'package:discourse_native_full/android_error_reporter.dart';
+import 'package:discourse_native_full/sentry_error_reporter.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 void main() {
+  test('only release builds on Android and iOS enable reporting', () {
+    for (final platform in TargetPlatform.values) {
+      expect(
+        SentryErrorReporter.forBuild(isRelease: false, platform: platform),
+        isNull,
+      );
+      expect(
+        SentryErrorReporter.forBuild(isRelease: true, platform: platform),
+        platform == TargetPlatform.android || platform == TargetPlatform.iOS
+            ? isNotNull
+            : isNull,
+      );
+    }
+  });
+
   test('uses the Android project with native crash and ANR reporting', () {
-    final options = SentryFlutterOptions();
-    AndroidErrorReporter.configure(options);
+    final options = _optionsFor(TargetPlatform.android);
 
     expect(Uri.parse(options.dsn!).path, '/4512622286733312');
     expect(options.environment, 'production');
@@ -20,11 +35,26 @@ void main() {
     expect(options.tracesSampleRate, isNull);
   });
 
+  test('uses the iOS project with native crashes and app hangs enabled', () {
+    final options = _optionsFor(TargetPlatform.iOS);
+
+    expect(Uri.parse(options.dsn!).path, '/4512623004745728');
+    expect(options.environment, 'production');
+    expect(options.enableNativeCrashHandling, isTrue);
+    expect(options.enableAppHangTracking, isTrue);
+    expect(options.sendDefaultPii, isFalse);
+    expect(options.captureFailedRequests, isFalse);
+    expect(options.recordHttpBreadcrumbs, isFalse);
+    expect(options.maxBreadcrumbs, 0);
+    expect(options.attachScreenshot, isFalse);
+    expect(options.attachViewHierarchy, isFalse);
+    expect(options.tracesSampleRate, isNull);
+  });
+
   test(
     'keeps actionable frames without private error or request data',
     () async {
-      final options = SentryFlutterOptions();
-      AndroidErrorReporter.configure(options);
+      final options = _optionsFor(TargetPlatform.iOS);
       final event = SentryEvent(
         release: 'org.discourse.native@1.2.3+4',
         dist: '4',
@@ -67,4 +97,13 @@ void main() {
       expect(exception.stackTrace!.frames.single.lineNo, 47);
     },
   );
+}
+
+SentryFlutterOptions _optionsFor(TargetPlatform platform) {
+  final options = SentryFlutterOptions();
+  SentryErrorReporter.forBuild(
+    isRelease: true,
+    platform: platform,
+  )!.configure(options);
+  return options;
 }

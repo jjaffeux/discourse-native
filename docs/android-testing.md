@@ -166,7 +166,7 @@ The upload lane targets internal testing and skips store metadata, images, and s
 
 Release builds from `profiles/full` report to
 [discourse-native-android](https://discourse.sentry.io/projects/discourse-native-android/).
-Debug and profile builds and other platforms leave reporting off. The SDK
+Debug and profile builds leave reporting off. The SDK
 reads the installed version and build number, so Play build 49 of 1.2.3
 appears as `org.discourse.native@1.2.3+49` in the `production` environment.
 
@@ -181,7 +181,7 @@ can include private content. The project also strips exception values and
 prevents IP storage on ingestion. Screenshots, session replay and logging
 are off. The local **Copy error log** buffer stays on the device.
 
-Event delivery uses the public DSN in `lib/android_error_reporter.dart`
+Event delivery uses the public DSN in `lib/sentry_error_reporter.dart`
 under `profiles/full`. For readable Java and Kotlin frames, set
 `SENTRY_AUTH_TOKEN` in the release environment or ignored `fastlane/.env`.
 The beta lanes then upload the matching R8 mapping to Sentry before the

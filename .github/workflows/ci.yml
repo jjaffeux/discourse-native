@@ -53,7 +53,7 @@ jobs:
       - name: Test
         run: |
           flutter test --test-randomize-ordering-seed=random
-          (cd profiles/full && flutter test ../../test/bundled_fonts_test.dart test/android_error_reporter_test.dart)
+          (cd profiles/full && flutter test ../../test/bundled_fonts_test.dart test/sentry_error_reporter_test.dart)
 
   linux-bundle:
     # Keep the native plugin graph buildable between releases without turning

@@ -1,18 +1,35 @@
 import 'package:discourse_native/discourse_bundled.dart';
+import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
-final class AndroidErrorReporter implements AppErrorReporter {
-  const AndroidErrorReporter();
+final class SentryErrorReporter implements AppErrorReporter {
+  const SentryErrorReporter._(this._platform);
+
+  final TargetPlatform _platform;
+
+  static SentryErrorReporter? forBuild({
+    required bool isRelease,
+    required TargetPlatform platform,
+  }) {
+    if (!isRelease) return null;
+    return switch (platform) {
+      TargetPlatform.android ||
+      TargetPlatform.iOS => SentryErrorReporter._(platform),
+      _ => null,
+    };
+  }
 
   // Don't hold the launch screen indefinitely if a native plugin stalls.
   @override
   Future<void> initialize() =>
       SentryFlutter.init(configure).timeout(const Duration(seconds: 5));
 
-  static void configure(SentryFlutterOptions options) {
+  void configure(SentryFlutterOptions options) {
+    final isIOS = _platform == TargetPlatform.iOS;
     options
-      ..dsn =
-          'https://e795cc165b000a0cef920a6e8663d3c1@o4505646199668736.ingest.us.sentry.io/4512622286733312'
+      ..dsn = isIOS
+          ? 'https://bcc55ba06b381b30c486e7e11ad98982@o4505646199668736.ingest.us.sentry.io/4512623004745728'
+          : 'https://e795cc165b000a0cef920a6e8663d3c1@o4505646199668736.ingest.us.sentry.io/4512622286733312'
       ..environment = 'production'
       ..sendDefaultPii = false
       ..enableAutoNativeBreadcrumbs = false
@@ -22,6 +39,12 @@ final class AndroidErrorReporter implements AppErrorReporter {
       ..enableAutoPerformanceTracing = false
       ..markAutomaticallyCollectedErrorsAsFatal = false
       ..beforeSend = _prepareEvent;
+    // Cocoa can report failed native requests without going through Dart.
+    if (isIOS) {
+      options
+        ..captureFailedRequests = false
+        ..recordHttpBreadcrumbs = false;
+    }
   }
 
   @override

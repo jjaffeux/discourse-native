@@ -189,6 +189,22 @@ automatically for every lane.
 Both iOS and macOS TestFlight builds use `xcbeautify`, the
 [formatter recommended by Fastlane](https://docs.fastlane.tools/best-practices/xcodebuild-formatters/).
 
+### iOS crash reporting
+
+iOS release builds from `profiles/full` report to
+[discourse-native-ios](https://discourse.sentry.io/projects/discourse-native-ios/)
+in the `production` environment. Debug and profile builds leave reporting off.
+The app captures Flutter errors, uncaught Dart exceptions, native crashes, and
+app hangs. Dart events keep exception types and stack frames and omit exception
+text, request and user details, and breadcrumbs. The Sentry project strips
+exception values and prevents IP address storage on ingestion.
+
+To upload symbols for native stack traces, install the
+[Sentry CLI](https://cli.sentry.dev/getting-started/) and set `SENTRY_AUTH_TOKEN`
+in the release environment or ignored `fastlane/.env`.
+The beta lane sends dSYMs from the iOS archive to the iOS project before
+the TestFlight upload. Keep the token out of source control.
+
 ## Google Play internal testing
 
 See [Deploy an Android build to internal testing](docs/android-testing.md) for

@@ -154,6 +154,42 @@ class SigningTest < Minitest::Test
     end
   end
 
+  def test_ios_sentry_upload_uses_only_the_matching_archive_symbols
+    original = ENV.delete("SENTRY_AUTH_TOKEN")
+    commands = []
+    archive_path = File.join(@directory, "Runner-1.1.0-135.xcarchive")
+    shell = ->(*arguments, **_options) { commands << arguments }
+    SIGNING_FASTFILE.stub(:sh, shell) do
+      SIGNING_FASTFILE.upload_ios_debug_symbols(archive_path: archive_path)
+      assert_empty commands
+
+      ENV["SENTRY_AUTH_TOKEN"] = "test-token"
+      SIGNING_FASTFILE.upload_ios_debug_symbols(archive_path: archive_path)
+    end
+
+    assert_equal [[
+      "sentry", "debug-files", "upload", "discourse/discourse-native-ios",
+      File.join(archive_path, "dSYMs")
+    ]], commands
+  ensure
+    ENV["SENTRY_AUTH_TOKEN"] = original
+  end
+
+  def test_missing_sentry_cli_does_not_stop_testflight_upload
+    original = ENV["SENTRY_AUTH_TOKEN"]
+    ENV["SENTRY_AUTH_TOKEN"] = "test-token"
+    warnings = []
+    SIGNING_FASTFILE.stub(:sh, ->(*) { raise Errno::ENOENT, "sentry" }) do
+      FastlaneCore::UI.ui_object.stub(:important, ->(message) { warnings << message }) do
+        SIGNING_FASTFILE.upload_ios_debug_symbols(archive_path: "/test/Runner.xcarchive")
+      end
+    end
+
+    assert_match(/Sentry CLI is missing/, warnings.fetch(0))
+  ensure
+    ENV["SENTRY_AUTH_TOKEN"] = original
+  end
+
   def test_removes_temporary_build_files_when_building_fails
     key_path = nil
     package_path = nil
