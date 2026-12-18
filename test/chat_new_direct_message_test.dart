@@ -507,9 +507,14 @@ void main() {
           final handleBounds = tester.getRect(
             find.byKey(const ValueKey('sheet-drag-handle')),
           );
-          final inputBounds = tester.getRect(
-            find.descendant(of: search, matching: find.byType(DInput)),
+          final searchPill = find.descendant(
+            of: search,
+            matching: find.byType(DInputGroup),
           );
+          final searchStyle = tester.widget<DInputGroup>(searchPill);
+          expect(searchStyle.variant, DInputGroupVariant.quiet);
+          expect(searchStyle.size, DControlSize.filter);
+          final inputBounds = tester.getRect(searchPill);
           final groupBounds = tester.getRect(commandRow(startGroup));
           final directMessage = find.byKey(
             const ValueKey('chat-new-direct-message-channel-55'),
@@ -528,9 +533,9 @@ void main() {
           );
           expect(groupBounds.left, closeTo(inputBounds.left, .01));
           expect(groupBounds.right, closeTo(inputBounds.right, .01));
-          expect(groupBounds.left - sheetBounds.left, closeTo(10.5, .5));
-          expect(sheetBounds.right - groupBounds.right, closeTo(10.5, .5));
-          expect(inputBounds.height, closeTo(groupBounds.height, .01));
+          expect(groupBounds.left - sheetBounds.left, closeTo(8, .5));
+          expect(sheetBounds.right - groupBounds.right, closeTo(8, .5));
+          expect(inputBounds.height, closeTo(40, 1));
           expect(recentRowBounds.height, closeTo(42, 1));
           for (final label in [startGroup, publicChannel, groupChat]) {
             expect(
@@ -547,7 +552,7 @@ void main() {
             final label = timestamps.at(i);
             expect(
               tester.getRect(label).right,
-              closeTo(groupBounds.right - 10.5, .5),
+              closeTo(groupBounds.right - 12, .5),
             );
             final style = tester.widget<Text>(label).style;
             expect(

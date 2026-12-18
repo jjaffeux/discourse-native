@@ -297,29 +297,37 @@ class _DirectoryControls extends StatelessWidget {
             DReferenceTextScale(
               child: ValueListenableBuilder<TextEditingValue>(
                 valueListenable: searchController,
-                builder: (context, value, _) => DInput(
-                  key: const ValueKey('groups-search'),
-                  size: DControlSize.field,
-                  controller: searchController,
-                  focusNode: searchFocus,
-                  autofocus: true,
-                  onChanged: onSearchChanged,
-                  onSubmitted: onSearchSubmitted,
-                  textInputAction: TextInputAction.search,
-                  semanticLabel: context.l10n.searchGroups,
-                  hintText: context.l10n.searchGroups,
-                  prefix: const DIcon(DIcons.magnifyingGlass),
-                  suffix: value.text.isEmpty
-                      ? null
-                      : DButton.iconOnly(
+                builder: (context, value, _) => DInputGroup(
+                  variant: DInputGroupVariant.quiet,
+                  size: DControlSize.filter,
+                  children: [
+                    DInput(
+                      key: const ValueKey('groups-search'),
+                      controller: searchController,
+                      focusNode: searchFocus,
+                      autofocus: true,
+                      onChanged: onSearchChanged,
+                      onSubmitted: onSearchSubmitted,
+                      textInputAction: TextInputAction.search,
+                      semanticLabel: context.l10n.searchGroups,
+                      hintText: context.l10n.searchGroups,
+                    ),
+                    const DInputGroupAddon(
+                      child: DIcon(DIcons.magnifyingGlass),
+                    ),
+                    if (value.text.isNotEmpty)
+                      DInputGroupAddon(
+                        alignment: DInputGroupAddonAlignment.inlineEnd,
+                        child: DInputGroupButton.icon(
                           onPressed: () {
                             searchController.clear();
                             onSearchSubmitted('');
                           },
-                          variant: DButtonVariant.ghost,
                           tooltip: context.l10n.clearSearch,
                           icon: const DIcon(DIcons.xmark),
                         ),
+                      ),
+                  ],
                 ),
               ),
             ),

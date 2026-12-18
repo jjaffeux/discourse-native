@@ -892,14 +892,21 @@ class _ChannelMembersState extends State<_ChannelMembers> {
               child: ConstrainedBox(
                 key: const ValueKey('chat-channel-member-filter-lane-content'),
                 constraints: const BoxConstraints(maxWidth: 760),
-                child: DInput(
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  key: const ValueKey('chat-channel-member-filter'),
-                  autofocus: true,
-                  onChanged: _session.filterChanged,
-                  textInputAction: TextInputAction.search,
-                  hintText: context.l10n.filterMembers,
-                  prefix: const DIcon(DIcons.magnifyingGlass),
+                child: DInputGroup(
+                  variant: DInputGroupVariant.quiet,
+                  size: DControlSize.filter,
+                  children: [
+                    DInput(
+                      key: const ValueKey('chat-channel-member-filter'),
+                      autofocus: true,
+                      onChanged: _session.filterChanged,
+                      textInputAction: TextInputAction.search,
+                      hintText: context.l10n.filterMembers,
+                    ),
+                    const DInputGroupAddon(
+                      child: DIcon(DIcons.magnifyingGlass),
+                    ),
+                  ],
                 ),
               ),
             ),

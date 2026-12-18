@@ -419,6 +419,8 @@ class _SearchControls extends StatelessWidget {
           children: [
             Expanded(
               child: DInputGroup(
+                variant: DInputGroupVariant.quiet,
+                size: DControlSize.filter,
                 children: [
                   DInputGroupInput(
                     key: const ValueKey('chat-search-field'),
@@ -430,15 +432,13 @@ class _SearchControls extends StatelessWidget {
                     textInputAction: TextInputAction.search,
                     onChanged: onChanged,
                   ),
-                  const DInputGroupAddon(
-                    child: DIcon(DIcons.magnifyingGlass, size: 18),
-                  ),
+                  const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
                   if (state.query.isNotEmpty)
                     DInputGroupAddon(
                       alignment: DInputGroupAddonAlignment.inlineEnd,
                       child: DInputGroupButton.icon(
                         onPressed: onClear,
-                        icon: const DIcon(DIcons.xmark, size: 16),
+                        icon: const DIcon(DIcons.xmark),
                         tooltip: context.l10n.clearSearch,
                       ),
                     ),

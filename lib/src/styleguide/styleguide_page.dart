@@ -312,25 +312,32 @@ class _ComponentStyleguidePageState extends State<ComponentStyleguidePage> {
   }
 
   Widget _searchField(BuildContext context) {
-    return DInput(
-      key: const ValueKey('styleguide-search'),
-      controller: _search,
-      focusNode: _searchFocus,
-      hintText: context.l10n.searchComponents,
-      prefix: const DIcon(DIcons.magnifyingGlass, size: 16),
-      suffix: _search.text.isEmpty
-          ? null
-          : StyleguideAction(
-              label: context.l10n.clearSearch,
-              icon: DIcons.xmark,
-              iconOnly: true,
+    return DInputGroup(
+      variant: DInputGroupVariant.quiet,
+      size: DControlSize.filter,
+      children: [
+        DInput(
+          key: const ValueKey('styleguide-search'),
+          controller: _search,
+          focusNode: _searchFocus,
+          hintText: context.l10n.searchComponents,
+          onTap: () {
+            final sidebar = _sidebarKey.currentState!;
+            if (!sidebar.isMobile && !sidebar.open) sidebar.setOpen(true);
+          },
+          onChanged: (_) => setState(() {}),
+        ),
+        const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
+        if (_search.text.isNotEmpty)
+          DInputGroupAddon(
+            alignment: DInputGroupAddonAlignment.inlineEnd,
+            child: DInputGroupButton.icon(
+              icon: const DIcon(DIcons.xmark),
+              tooltip: context.l10n.clearSearch,
               onPressed: () => setState(_search.clear),
             ),
-      onTap: () {
-        final sidebar = _sidebarKey.currentState!;
-        if (!sidebar.isMobile && !sidebar.open) sidebar.setOpen(true);
-      },
-      onChanged: (_) => setState(() {}),
+          ),
+      ],
     );
   }
 

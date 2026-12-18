@@ -647,29 +647,13 @@ class _GlobalSearchConditionEditorState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: DCommandInput<String>(
-                  key: const ValueKey('global-search-filter-value'),
-                  controller: _text,
-                  focusNode: _tagSearchFocus,
-                  placeholder: context.l10n.searchAvailableTags,
-                  semanticLabel:
-                      context.l10n.searchAvailableTagsGlobalsearchfilterpicker,
-                ),
-              ),
-              if (query.isNotEmpty) ...[
-                const SizedBox(width: 4),
-                DButton.iconOnly(
-                  icon: const DIcon(DIcons.xmark),
-                  tooltip: context.l10n.clearSearch,
-                  variant: DButtonVariant.ghost,
-                  onPressed: _clearTagSearch,
-                ),
-              ],
-            ],
+          DCommandInput<String>(
+            key: const ValueKey('global-search-filter-value'),
+            controller: _text,
+            focusNode: _tagSearchFocus,
+            placeholder: context.l10n.searchAvailableTags,
+            semanticLabel:
+                context.l10n.searchAvailableTagsGlobalsearchfilterpicker,
           ),
           SizedBox(
             height:

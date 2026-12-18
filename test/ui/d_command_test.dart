@@ -760,6 +760,14 @@ void main() {
     expect(find.text('Calendar'), findsNothing);
     expect(find.text('No results found.'), findsOneWidget);
     expect(find.text('Suggestions'), findsNothing);
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pump();
+    final editor = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editor.controller.text, isEmpty);
+    expect(editor.focusNode.hasFocus, isTrue);
+    expect(find.text('Calendar'), findsOneWidget);
+    expect(find.byTooltip('Clear search'), findsNothing);
   });
 
   testWidgets('search preserves score tiers, stable groups and whitespace', (

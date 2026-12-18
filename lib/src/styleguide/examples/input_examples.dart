@@ -130,7 +130,7 @@ final inputExamples = ComponentExamples(
           'Submit a search with Return or the adjacent button. Clear keeps editing focus.',
       code: _searchCode,
       builder: (_) => const _SearchExample(),
-      states: const ['Inline', 'Prefix', 'Suffix', 'Keyboard'],
+      states: const ['Quiet', 'Keyboard'],
     ),
     StyleguideExample(
       title: 'File',
@@ -446,13 +446,19 @@ class _SearchExampleState extends State<_SearchExample> {
       Row(
         children: [
           Expanded(
-            child: DInput(
-              controller: _controller,
-              focusNode: _focus,
-              hintText: 'Search...',
-              textInputAction: TextInputAction.search,
-              prefix: const DIcon(DIcons.magnifyingGlass, size: 16),
-              onSubmitted: (_) => _search(),
+            child: DInputGroup(
+              variant: DInputGroupVariant.quiet,
+              size: DControlSize.filter,
+              children: [
+                DInput(
+                  controller: _controller,
+                  focusNode: _focus,
+                  hintText: 'Search...',
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _search(),
+                ),
+                const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
+              ],
             ),
           ),
           const SizedBox(width: 8),
@@ -480,9 +486,13 @@ DInput(controller: passwordController, labelText: 'Password',
 DInput(value: value, onChanged: (text) => setState(() => value = text));''';
 const _searchCode = '''// Dispose controller and focusNode in State.dispose.
 Row(children: [
-  Expanded(child: DInput(controller: controller, focusNode: focusNode,
-    hintText: 'Search...', textInputAction: TextInputAction.search,
-    prefix: const DIcon(DIcons.magnifyingGlass, size: 16), onSubmitted: (_) => search())),
+  Expanded(child: DInputGroup(variant: DInputGroupVariant.quiet,
+    size: DControlSize.filter, children: [
+      DInput(controller: controller, focusNode: focusNode,
+        hintText: 'Search...', textInputAction: TextInputAction.search,
+        onSubmitted: (_) => search()),
+      const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
+  ])),
   const SizedBox(width: 8),
   DButton(label: const Text('Search'), onPressed: search),
 ])''';

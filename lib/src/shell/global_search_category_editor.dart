@@ -200,29 +200,36 @@ class _GlobalSearchCategoryEditorState
               ],
             ),
             const SizedBox(height: 12),
-            DInput(
-              key: const ValueKey('global-search-filter-value'),
-              controller: _query,
-              focusNode: _focus,
-              autofocus: true,
-              semanticLabel: context.l10n.searchAllCategories,
-              hintText:
-                  context.l10n.searchAllCategoriesGlobalsearchcategoryeditor,
-              prefix: const DIcon(DIcons.magnifyingGlass, size: 16),
-              suffix: _query.text.isEmpty
-                  ? null
-                  : DButton.iconOnly(
-                      icon: const DIcon(DIcons.xmark, size: 12),
+            DInputGroup(
+              variant: DInputGroupVariant.quiet,
+              size: DControlSize.filter,
+              children: [
+                DInput(
+                  key: const ValueKey('global-search-filter-value'),
+                  controller: _query,
+                  focusNode: _focus,
+                  autofocus: true,
+                  semanticLabel: context.l10n.searchAllCategories,
+                  hintText: context
+                      .l10n
+                      .searchAllCategoriesGlobalsearchcategoryeditor,
+                  onChanged: (_) => unawaited(_load(debounce: true)),
+                ),
+                const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
+                if (_query.text.isNotEmpty)
+                  DInputGroupAddon(
+                    alignment: DInputGroupAddonAlignment.inlineEnd,
+                    child: DInputGroupButton.icon(
+                      icon: const DIcon(DIcons.xmark),
                       tooltip: context.l10n.clearCategorySearch,
-                      size: DButtonSize.small,
-                      variant: DButtonVariant.ghost,
                       onPressed: () {
                         _query.clear();
                         unawaited(_load());
                         _focus.requestFocus();
                       },
                     ),
-              onChanged: (_) => unawaited(_load(debounce: true)),
+                  ),
+              ],
             ),
             const SizedBox(height: 12),
             if (!_loading || _choices.isNotEmpty)

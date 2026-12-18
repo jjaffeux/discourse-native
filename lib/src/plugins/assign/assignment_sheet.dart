@@ -671,6 +671,8 @@ class _AssignmentEditorState extends State<AssignmentEditor> {
         child: Text(appL10n.assignToAssignmentsheet),
       ),
       DInputGroup(
+        variant: DInputGroupVariant.quiet,
+        size: DControlSize.filter,
         children: [
           DInputGroupInput(
             key: const Key('assignment-search'),

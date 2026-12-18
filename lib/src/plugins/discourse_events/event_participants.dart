@@ -97,30 +97,33 @@ class _ParticipantsState extends State<_Participants> {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: DInput(
-            controller: _search,
-            focusNode: _searchFocus,
-            hintText: context.l10n.searchParticipants,
-            semanticLabel: context.l10n.searchParticipants,
+          child: DInputGroup(
+            variant: DInputGroupVariant.quiet,
+            size: DControlSize.filter,
             enabled: _session.available,
-            autocorrect: false,
-            textInputAction: TextInputAction.search,
-            prefix: DIcon(
-              DIcons.magnifyingGlass,
-              size: 16,
-              color: tokens.mutedForeground,
-            ),
-            suffix: _search.text.isEmpty
-                ? null
-                : DButton.iconOnly(
-                    onPressed: _session.available ? _clearSearch : null,
-                    variant: DButtonVariant.ghost,
-                    size: DButtonSize.small,
+            children: [
+              DInput(
+                controller: _search,
+                focusNode: _searchFocus,
+                hintText: context.l10n.searchParticipants,
+                semanticLabel: context.l10n.searchParticipants,
+                enabled: _session.available,
+                autocorrect: false,
+                textInputAction: TextInputAction.search,
+                onChanged: _session.changeSearch,
+                onSubmitted: (_) => unawaited(_session.refresh()),
+              ),
+              const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
+              if (_search.text.isNotEmpty)
+                DInputGroupAddon(
+                  alignment: DInputGroupAddonAlignment.inlineEnd,
+                  child: DInputGroupButton.icon(
+                    onPressed: _clearSearch,
                     tooltip: context.l10n.clearSearch,
                     icon: const DIcon(DIcons.xmark),
                   ),
-            onChanged: _session.changeSearch,
-            onSubmitted: (_) => unawaited(_session.refresh()),
+                ),
+            ],
           ),
         ),
         DTabs<String>.controlled(

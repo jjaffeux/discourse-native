@@ -307,12 +307,18 @@ class _MembersToolbar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final search = DInput(
-            key: const ValueKey('group-member-search'),
-            controller: controller,
-            onChanged: onSearch,
-            hintText: context.l10n.searchMembers,
-            prefix: const DIcon(DIcons.magnifyingGlass, size: 18),
+          final search = DInputGroup(
+            variant: DInputGroupVariant.quiet,
+            size: DControlSize.filter,
+            children: [
+              DInput(
+                key: const ValueKey('group-member-search'),
+                controller: controller,
+                onChanged: onSearch,
+                hintText: context.l10n.searchMembers,
+              ),
+              const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
+            ],
           );
           final actions = [
             if (canManage)

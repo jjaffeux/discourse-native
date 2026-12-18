@@ -20,6 +20,7 @@ import 'd_button.dart';
 import 'd_dialog.dart';
 import 'd_filter_token.dart';
 import 'd_input.dart';
+import 'd_input_group.dart';
 import 'd_scroll_area.dart';
 import 'd_sheet.dart';
 import 'd_toggle.dart';
@@ -500,7 +501,8 @@ class _DCommandScope<T> extends InheritedWidget {
 /// Query geometry for ordinary command palettes and compact filter menus.
 enum DCommandInputDensity { standard, menuFilter }
 
-/// The native editable query field. Borrowed editing resources are not disposed.
+/// A quiet search pill with a compact editor for token menus.
+/// Borrowed editing resources are not disposed.
 class DCommandInput<T> extends StatefulWidget {
   const DCommandInput({
     super.key,
@@ -509,7 +511,6 @@ class DCommandInput<T> extends StatefulWidget {
     this.focusNode,
     this.enabled = true,
     this.borderless = false,
-    this.size = DControlSize.regular,
     this.density = DCommandInputDensity.standard,
     this.tokens = const [],
     this.autofocus = true,
@@ -528,9 +529,6 @@ class DCommandInput<T> extends StatefulWidget {
 
   /// An inline query with no field frame or search glyph, for menu surfaces.
   final bool borderless;
-
-  /// The Native control preset for the framed editor.
-  final DControlSize size;
 
   /// The menu preset uses a 13px borderless editor with 3px/4px insets.
   /// Tokens precede it in a wrapping row; the query fills the remaining space
@@ -554,10 +552,12 @@ class DCommandInput<T> extends StatefulWidget {
 
 class _DCommandInputState<T> extends State<DCommandInput<T>> {
   final Object _attachment = Object();
+  final _ownedFocus = FocusNode();
   TextEditingController? _owned;
   DCommandController<T>? _commandController;
   bool _syncing = false;
   TextEditingController get _editing => widget.controller ?? _owned!;
+  FocusNode get _focus => widget.focusNode ?? _ownedFocus;
 
   @override
   void initState() {
@@ -662,7 +662,6 @@ class _DCommandInputState<T> extends State<DCommandInput<T>> {
           onKeyEvent: _onKey,
           child: DInput(
             borderless: borderless,
-            size: widget.size,
             style: menu
                 ? Theme.of(context).textTheme.bodyMedium!.copyWith(
                     fontSize: DControlStyle.menuFontSizeOf(context),
@@ -673,7 +672,7 @@ class _DCommandInputState<T> extends State<DCommandInput<T>> {
                   )
                 : null,
             controller: _editing,
-            focusNode: widget.focusNode,
+            focusNode: _focus,
             semanticLabel: widget.semanticLabel,
             hintText: widget.placeholder,
             autofocus: widget.autofocus,
@@ -683,15 +682,6 @@ class _DCommandInputState<T> extends State<DCommandInput<T>> {
             enableSuggestions: false,
             textInputAction: widget.textInputAction,
             onSubmitted: widget.onSubmitted,
-            suffix: borderless
-                ? null
-                : ExcludeSemantics(
-                    child: DIcon(
-                      DIcons.magnifyingGlass,
-                      size: 16,
-                      color: DTokens.of(context).mutedForeground,
-                    ),
-                  ),
           ),
         );
         if (menu) {
@@ -710,14 +700,42 @@ class _DCommandInputState<T> extends State<DCommandInput<T>> {
             ),
           );
         }
+        if (borderless) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: DSpacing.sm,
+              vertical: DSpacing.sm,
+            ),
+            child: input,
+          );
+        }
         return Padding(
-          padding: widget.borderless
-              ? const EdgeInsets.symmetric(
-                  horizontal: DSpacing.sm,
-                  vertical: DSpacing.sm,
-                )
-              : const EdgeInsets.only(bottom: DSpacing.xs),
-          child: input,
+          padding: const EdgeInsets.only(bottom: DSpacing.xs),
+          child: DReferenceTextScale(
+            child: TextFieldTapRegion(
+              child: DInputGroup(
+                size: DControlSize.filter,
+                variant: DInputGroupVariant.quiet,
+                enabled: widget.enabled,
+                children: [
+                  input,
+                  const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
+                  if (scope.controller.query.isNotEmpty)
+                    DInputGroupAddon(
+                      alignment: DInputGroupAddonAlignment.inlineEnd,
+                      child: DInputGroupButton.icon(
+                        icon: const DIcon(DIcons.xmark),
+                        tooltip: context.l10n.clearSearch,
+                        onPressed: () {
+                          _editing.clear();
+                          _focus.requestFocus();
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
         );
       },
     );
@@ -728,6 +746,7 @@ class _DCommandInputState<T> extends State<DCommandInput<T>> {
     _commandController?._setInputComposing(_attachment, false);
     _editing.removeListener(_changed);
     _owned?.dispose();
+    _ownedFocus.dispose();
     super.dispose();
   }
 }

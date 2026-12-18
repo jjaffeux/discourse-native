@@ -452,13 +452,19 @@ class _AssignedPeoplePanelState extends State<_AssignedPeoplePanel> {
     final search = _showSearch
         ? Padding(
             padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-            child: DInput(
-              key: const ValueKey('assigned-member-search'),
-              autofocus: true,
-              labelText: context.l10n.findAssignedPerson,
-              prefix: const DIcon(DIcons.magnifyingGlass, size: 16),
-              textInputAction: TextInputAction.search,
-              onSubmitted: widget.onMemberSearch,
+            child: DInputGroup(
+              variant: DInputGroupVariant.quiet,
+              size: DControlSize.filter,
+              children: [
+                DInput(
+                  key: const ValueKey('assigned-member-search'),
+                  autofocus: true,
+                  hintText: context.l10n.findAssignedPerson,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: widget.onMemberSearch,
+                ),
+                const DInputGroupAddon(child: DIcon(DIcons.magnifyingGlass)),
+              ],
             ),
           )
         : null;

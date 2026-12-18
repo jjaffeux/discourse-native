@@ -222,9 +222,11 @@ void main() {
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await tester.pumpAndSettle();
           expect(deleteGroup, findsNothing);
-          final search = tester.getRect(
-            find.byKey(const ValueKey('group-member-search')),
+          final searchPill = find.ancestor(
+            of: find.byKey(const ValueKey('group-member-search')),
+            matching: find.byType(DInputGroup),
           );
+          final search = tester.getRect(searchPill);
           final invite = tester.getRect(
             find.byKey(const ValueKey('invite-group-members')),
           );

@@ -362,7 +362,6 @@ class _ChatNewDirectMessageDialogState
             ),
             child: DCommandInput<String>(
               key: const ValueKey('chat-new-direct-message-search'),
-              size: fill ? DControlSize.command : DControlSize.regular,
               controller: _search,
               focusNode: _searchFocus,
               enabled: !_editing.opening && _sessionIsCurrent,

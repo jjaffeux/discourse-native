@@ -13,6 +13,8 @@ final commandExamples = ComponentExamples(
       'editing, focus and semantics. DCommand owns query, filtering, highlight '
       'and keyboard navigation; DCommandDialog uses the Native adaptive menu sheet '
       'on touch platforms and a centered DDialog on desktop. '
+      'DCommandInput uses the quiet search pill with a leading magnifier and '
+      'an inline clear action. '
       'DCommandInputDensity.menuFilter wraps DFilterToken pills beside a compact '
       '13px query. DFilterToken keeps edit and remove as independent keyboard '
       'actions inside one 12px accent-tinted pill. Reference text scaling '
