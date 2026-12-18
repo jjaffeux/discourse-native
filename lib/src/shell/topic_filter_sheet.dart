@@ -310,7 +310,7 @@ extension _TopicFilterSheet on _TopicFilterInputState {
     _setTokenDraft('category:');
     if (drill) {
       _browseCategory(category);
-    } else if (!widget.combined) {
+    } else if (!remove && !widget.combined) {
       widget.onDismiss?.call();
     } else {
       unawaited(filter.openSuggestions());
@@ -454,12 +454,17 @@ extension _TopicFilterSheet on _TopicFilterInputState {
               .firstOrNull
         : null;
     final groups = <String, List<TopicFilterSuggestion>>{};
+    TopicFilterSuggestion? pickedCategory;
     final suggestions = loadingTags
         ? const <TopicFilterSuggestion>[]
         : filter.suggestions;
     for (final suggestion in suggestions) {
       if (phoneCategories &&
           (suggestion.categoryUp || suggestion.name.startsWith('=category:'))) {
+        continue;
+      }
+      if (pickedId != null && suggestion.category?.id == pickedId) {
+        pickedCategory ??= suggestion;
         continue;
       }
       if (phoneTags &&
@@ -474,6 +479,18 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                   (clauseKey == null ? _sheetGroup(suggestion) : '')] ??=
               [])
           .add(suggestion);
+    }
+    // The chosen category can be outside the level the sheet is browsing.
+    if (pickedCategory == null && pickedId != null && browsingCategories) {
+      final category = widget.categories
+          .where((c) => c.id == pickedId)
+          .firstOrNull;
+      if (category != null) {
+        pickedCategory = TopicFilterSuggestion(
+          name: 'category:$pickedId',
+          category: category,
+        );
+      }
     }
     // Every row's mark sits in a slot of one width, whatever the mark, so the
     // names line up from row to row.
@@ -628,7 +645,9 @@ extension _TopicFilterSheet on _TopicFilterInputState {
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          if (phoneCategories && suggestion.hasChildren)
+          if (phoneCategories &&
+              suggestion.hasChildren &&
+              category.id != pickedId)
             const DBreadcrumbSeparator()
           else if (!phoneCategories &&
               (suggestion.hasChildren || browsingCategories))
@@ -1010,6 +1029,13 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                         ),
                       ),
                   ],
+                  if (pickedCategory case final suggestion?)
+                    DCommandItem<String>(
+                      value: '@picked-category',
+                      checked: true,
+                      onSelected: (_) => _pickPhoneCategory(suggestion),
+                      child: row(suggestion),
+                    ),
                   for (final group in groups.entries)
                     DCommandGroup<String>(
                       heading:
@@ -1025,16 +1051,12 @@ extension _TopicFilterSheet on _TopicFilterInputState {
                               'topic-filter-suggestion-${filter.suggestions.indexOf(suggestion)}',
                             ),
                             value: _commandValue(suggestion),
-                            checked: phoneCategories
-                                ? pickedId != null &&
-                                      suggestion.category?.id == pickedId
-                                : _isTagStage &&
-                                      suggestion.term != null &&
-                                      _sheetTags.contains(
-                                        _unquoteTopicFilterValue(
-                                          suggestion.term!,
-                                        ),
-                                      ),
+                            checked:
+                                _isTagStage &&
+                                suggestion.term != null &&
+                                _sheetTags.contains(
+                                  _unquoteTopicFilterValue(suggestion.term!),
+                                ),
                             trailing: _isTagStage
                                 ? Text(
                                     int.tryParse(

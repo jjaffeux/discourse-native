@@ -312,6 +312,10 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
 
     void select(int? id) {
       if (id == null) return;
+      if (phoneBrowse && selected?.id == id) {
+        widget.onSelected?.call(null);
+        return;
+      }
       if (id == 0 && _canClear) {
         widget.onSelected?.call(null);
       } else if (keepParent?.id == id && _query.trim().isEmpty) {
@@ -486,6 +490,35 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
           child: Padding(padding: const EdgeInsets.all(8), child: Text(status)),
         ),
     ];
+    final options = [
+      if (keepParent != null)
+        DComboboxOption(
+          value: keepParent.id,
+          label: context.l10n.noSubcategory,
+          itemKey: ValueKey(('$prefix-option', keepParent.id)),
+        ),
+      if (_canClear)
+        DComboboxOption(
+          value: 0,
+          label:
+              widget.clearSelectionLabel ??
+              context.l10n.allTopiccategoryselector(noun),
+          itemKey: ValueKey(('$prefix-option', 0)),
+        ),
+      for (final category in matches)
+        DComboboxOption(
+          value: category.id,
+          label: [_label(category), ?searchPaths[category.id]].join(' '),
+          itemKey: ValueKey(('$prefix-option', category.id)),
+        ),
+    ];
+    if (phoneBrowse && selected != null) {
+      final index = options.indexWhere((option) => option.value == selected.id);
+      if (index > 0) {
+        final option = options.removeAt(index);
+        options.insert(0, option);
+      }
+    }
     return DCombobox<int>.controlled(
       controller: _combobox,
       open: standaloneBrowse ? _open : null,
@@ -497,28 +530,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
       onQueryChanged: _queryChanged,
       onOpenChanged: _openChanged,
       onHighlightChanged: (value, _) => _highlighted = value,
-      options: [
-        if (keepParent != null)
-          DComboboxOption(
-            value: keepParent.id,
-            label: context.l10n.noSubcategory,
-            itemKey: ValueKey(('$prefix-option', keepParent.id)),
-          ),
-        if (_canClear)
-          DComboboxOption(
-            value: 0,
-            label:
-                widget.clearSelectionLabel ??
-                context.l10n.allTopiccategoryselector(noun),
-            itemKey: ValueKey(('$prefix-option', 0)),
-          ),
-        for (final category in matches)
-          DComboboxOption(
-            value: category.id,
-            label: [_label(category), ?searchPaths[category.id]].join(' '),
-            itemKey: ValueKey(('$prefix-option', category.id)),
-          ),
-      ],
+      options: options,
       onChanged: (id, _) => select(id),
       anchor: widget.inline
           ? const SizedBox.shrink()

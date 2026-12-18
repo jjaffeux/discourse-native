@@ -517,9 +517,12 @@ void main() {
   });
 
   testWidgets(
-    'category heading changes scope without leaving the selected level',
+    'the selected parent appears before its children and clears in place',
     (tester) async {
-      final shell = await _pump(tester, query: 'category:1 status:open');
+      final shell = await _pump(
+        tester,
+        query: 'category:1 tag:Alpha status:open',
+      );
       await tester.tap(
         find.byKey(const ValueKey('topic-list-category-filter')),
       );
@@ -538,19 +541,29 @@ void main() {
         contains('=category:1'),
       );
       expect(find.text('Product only'), findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey('category-selector-parent-back')),
-      );
-      await tester.pumpAndSettle();
+      final list = find.byType(DCommandList<String>);
       final selected = find.descendant(
-        of: find.byType(DCommandList<String>),
+        of: list,
         matching: find.text('Product'),
       );
-      expect(selected, findsOneWidget);
+      final child = find.descendant(of: list, matching: find.text('Design'));
+      expect(selected.hitTestable(), findsOneWidget);
+      expect(
+        tester.getTopLeft(selected).dy,
+        lessThan(tester.getTopLeft(child).dy),
+      );
+      expect(
+        (tester.widget<DCommandList<String>>(list).children.first
+                as DCommandItem<String>)
+            .checked,
+        isTrue,
+      );
       await tester.tap(selected);
       await tester.pumpAndSettle();
       expect(shell.topicListContent!.categoryId, isNull);
+      expect(shell.topicListContent!.tagNames, ['Alpha']);
       expect(shell.topicListContent!.topicFilterQuery, 'status:open');
+      expect(tester.element(find.byType(DSheetContent)), same(picker));
     },
   );
 
@@ -587,7 +600,22 @@ void main() {
     await tester.tap(finalRow);
     await tester.pumpAndSettle();
     expect(shell.topicListContent?.categoryId, 32);
-    expect(find.byType(DCommandList<String>), findsOneWidget);
+    final list = find.byType(DCommandList<String>);
+    expect(list, findsOneWidget);
+    await tester.tap(find.text('Tags'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Categories'));
+    await tester.pumpAndSettle();
+    final selected = find.descendant(of: list, matching: finalRow);
+    expect(selected.hitTestable(), findsOneWidget);
+    expect(
+      tester.getTopLeft(selected).dy,
+      lessThan(tester.getTopLeft(find.text('Fixture category 1')).dy),
+    );
+    await tester.tap(selected);
+    await tester.pumpAndSettle();
+    expect(shell.topicListContent?.categoryId, isNull);
+    expect(list, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

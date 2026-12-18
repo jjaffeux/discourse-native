@@ -729,8 +729,8 @@ void main() {
       final noChild = find.text('No subcategory');
       expect(noChild.hitTestable(), findsOneWidget);
       expect(
-        tester.getBottomLeft(noChild).dy,
-        lessThan(tester.getTopLeft(row).dy),
+        tester.getBottomLeft(row).dy,
+        lessThan(tester.getTopLeft(noChild).dy),
       );
       await tester.tap(
         find.byKey(const ValueKey('category-selector-parent-back')),
@@ -747,6 +747,81 @@ void main() {
       await tester.pumpAndSettle();
       expect(shell.visibleComposer!.categoryId, parent.id);
       expect(find.byType(DSheetContent), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 2));
+    },
+  );
+
+  testWidgets(
+    'the composer scope sheet clears a selected subcategory or No subcategory in place',
+    (tester) async {
+      const parent = TopicCategory(
+        id: 5,
+        name: 'Product',
+        color: '0088CC',
+        permission: 1,
+      );
+      const sibling = TopicCategory(
+        id: 6,
+        name: 'Design',
+        color: '0088CC',
+        parentCategoryId: 5,
+        permission: 1,
+      );
+      const child = TopicCategory(
+        id: 7,
+        name: 'Mobile',
+        color: '0088CC',
+        parentCategoryId: 5,
+        permission: 1,
+      );
+      final shell = await pumpComposer(
+        tester,
+        platform: TargetPlatform.iOS,
+        categories: const [parent, sibling, child],
+        categorySearches: const {},
+      );
+      final composer = shell.visibleComposer!;
+      composer.setCategory(child.id);
+      await tester.pump();
+      const trigger = ValueKey('composer-category-action');
+      await open(tester, trigger);
+      final sheet = find.byType(DSheetContent);
+      final element = tester.element(sheet);
+      final selected = find.byKey(
+        ValueKey(('category-selector-option', child.id)),
+      );
+      final noChild = find.text('No subcategory');
+      final other = find.byKey(
+        ValueKey(('category-selector-option', sibling.id)),
+      );
+      expect(
+        tester.getTopLeft(selected).dy,
+        lessThan(tester.getTopLeft(noChild).dy),
+      );
+      expect(
+        tester.getTopLeft(selected).dy,
+        lessThan(tester.getTopLeft(other).dy),
+      );
+      await tester.tap(selected);
+      await tester.pumpAndSettle();
+      expect(composer.categoryId, isNull);
+      expect(tester.element(sheet), same(element));
+
+      await tester.tap(noChild);
+      await tester.pumpAndSettle();
+      expect(composer.categoryId, parent.id);
+      expect(sheet, findsNothing);
+      await open(tester, trigger);
+      final parentSheet = tester.element(sheet);
+      expect(
+        tester.getTopLeft(noChild).dy,
+        lessThan(tester.getTopLeft(other).dy),
+      );
+      await tester.tap(noChild);
+      await tester.pumpAndSettle();
+      expect(composer.categoryId, isNull);
+      expect(tester.element(sheet), same(parentSheet));
       expect(tester.takeException(), isNull);
       await tester.pump(const Duration(seconds: 2));
     },
