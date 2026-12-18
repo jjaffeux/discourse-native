@@ -10,6 +10,7 @@ final class ChatViewportWindow {
     required this.route,
     required this.fetches,
     required this.messageIds,
+    required this.isOwnMessage,
     required this.atPresent,
     required this.canLoadMoreFuture,
     this.foregroundResyncs = 0,
@@ -20,6 +21,7 @@ final class ChatViewportWindow {
   final ChatViewportRoute route;
   final int fetches;
   final List<int> messageIds;
+  final bool Function(int messageId) isOwnMessage;
   final bool atPresent;
   final bool canLoadMoreFuture;
   final int foregroundResyncs;
@@ -91,10 +93,13 @@ final class ChatViewportTransitions {
         current.atPresent &&
         newestChanged;
     if (holdArrival) {
-      _unseen += _messagesAfterHeldNewest(
+      // An outgoing message can get its server ID after the reader scrolls
+      // away. Hold the reader's place for it without counting it as new.
+      final arrivals = _messagesAfterHeldNewest(
         previous.messageIds,
         current.messageIds,
       );
+      _unseen += arrivals.where((id) => !current.isOwnMessage(id)).length;
     }
     return ChatViewportChange(
       changedRoute: false,
@@ -183,12 +188,15 @@ final class ChatViewportTransitions {
   ({bool away, int pendingCount}) presentState(int pendingNewMessages) =>
       (away: _away || _unseen > 0, pendingCount: pendingNewMessages + _unseen);
 
-  static int _messagesAfterHeldNewest(List<int> held, List<int> current) {
+  static Iterable<int> _messagesAfterHeldNewest(
+    List<int> held,
+    List<int> current,
+  ) {
     final newest = held.lastOrNull;
-    if (newest == null) return current.length;
+    if (newest == null) return current;
     final seam = current.lastIndexOf(newest);
-    if (seam >= 0) return current.length - seam - 1;
+    if (seam >= 0) return current.skip(seam + 1);
     final previouslyHeld = held.toSet();
-    return current.where((id) => !previouslyHeld.contains(id)).length;
+    return current.where((id) => !previouslyHeld.contains(id));
   }
 }

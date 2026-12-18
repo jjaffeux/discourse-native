@@ -5273,11 +5273,15 @@ void main() {
         expect(stream.atPresent, isTrue);
       });
 
-      test('count only what lies beyond an anchored page', () async {
+      test('count only other authors beyond an anchored page', () async {
         final subject = await openingGated();
 
         subject.tracker.deliverPluginMessage('/chat/9', replayed(5));
         subject.tracker.deliverPluginMessage('/chat/9', replayed(7));
+        subject.tracker.deliverPluginMessage(
+          '/chat/9',
+          replayed(8, authorId: currentUser.id),
+        );
         expect(subject.chat.stream(site, 9).messageIds, isEmpty);
 
         subject.pages[key(9)] = page([
@@ -5291,6 +5295,16 @@ void main() {
         expect(stream.messageIds, [4, 5]);
         expect(stream.pendingNewMessages, 1);
         expect(stream.lastReadOnOpen, 4);
+
+        subject.pages[key(9, after: 5)] = page([
+          message(6, minute: 6),
+          message(7, minute: 7),
+        ], canLoadMoreFuture: true);
+        await subject.chat.loadNewer(site, 9);
+        final behind = subject.chat.stream(site, 9);
+        expect(behind.newestId, 7);
+        expect(behind.atPresent, isFalse);
+        expect(behind.pendingNewMessages, 0);
       });
 
       test('leave a failed first page reporting its failure', () async {
@@ -10976,6 +10990,7 @@ void main() {
           'user': {'id': currentUser.id, 'username': currentUser.username},
         },
       });
+      expect(subject.chat.stream(site, 9).pendingNewMessages, 0);
 
       await subject.chat.loadNewer(site, 9);
 

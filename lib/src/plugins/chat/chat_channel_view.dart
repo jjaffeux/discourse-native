@@ -1152,6 +1152,11 @@ class _StreamState extends State<ChatMessageStream>
         route: (siteUrl: view.siteUrl, target: view.target),
         fetches: view.stream.fetches,
         messageIds: view.stream.messageIds,
+        isOwnMessage: (id) {
+          final userId = _chat?.currentUserFor(view.siteUrl)?.id;
+          return userId != null &&
+              _chat?.message(view.siteUrl, id)?.author.id == userId;
+        },
         atPresent: view.stream.atPresent,
         canLoadMoreFuture: view.stream.canLoadMoreFuture,
         foregroundResyncs: view.stream.foregroundResyncs,

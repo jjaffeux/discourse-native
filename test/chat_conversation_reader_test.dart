@@ -900,7 +900,7 @@ void main() {
       expect(history.stream.localMessageIds, [send.localId]);
       expect(history.messages.last.canonicalReceived, isTrue);
       expect(history.messages.last.serverId, 101);
-      expect(history.stream.pendingNewMessages, 1);
+      expect(history.stream.pendingNewMessages, 0);
       pages['9~future~42'] = fixtures.page([canonical]);
       await history.loadNewer();
       expect(history.stream.messageIds, [42, 101]);

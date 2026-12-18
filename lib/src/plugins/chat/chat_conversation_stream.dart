@@ -49,7 +49,9 @@ final class _ChatConversationStream {
   bool _loading = false;
   Object? _openIntent;
   DateTime? _attemptedAt;
-  final Set<int> _pendingLiveMessageIds = {};
+  // Keep our own echoes for reconciliation too. Parked records can leave the
+  // store before a page arrives, so retain the author alongside each ID.
+  final Map<int, int> _pendingLiveAuthors = {};
   Timer? _noticeTimer;
   ChatReadReceiptOwner? _readReceipts;
   bool _retired = false;
@@ -57,6 +59,11 @@ final class _ChatConversationStream {
   final Set<Object> _viewTokens = {};
 
   bool get isViewing => _viewTokens.isNotEmpty;
+
+  int get _pendingNewMessages {
+    final userId = _controller.currentUserFor(siteUrl)?.id;
+    return _pendingLiveAuthors.values.where((id) => id != userId).length;
+  }
 
   bool get isPassiveReader =>
       _readers == 0 && key != ChatController._targetKey(siteUrl, target);
@@ -86,7 +93,7 @@ final class _ChatConversationStream {
       _readers > 0 ||
       (!isPassiveReader &&
           ((_window?.localMessageIds.isNotEmpty ?? false) ||
-              _pendingLiveMessageIds.isNotEmpty)) ||
+              _pendingLiveAuthors.isNotEmpty)) ||
       _loading ||
       _olderRequest != null ||
       _newerRequest != null ||
@@ -175,7 +182,7 @@ final class _ChatConversationStream {
     _attemptedAt = null;
     _olderRequest = null;
     _newerRequest = null;
-    _pendingLiveMessageIds.clear();
+    _pendingLiveAuthors.clear();
     _clearNoticeTimer();
   }
 
@@ -235,15 +242,19 @@ final class _ChatConversationStream {
       // stored; a page in flight settles the parked id at its edge, and any
       // later page is requested after the arrival was published.
       if (_loading) {
-        _pendingLiveMessageIds.add(message.id);
+        _pendingLiveAuthors[message.id] = message.author.id;
       }
       return;
     }
     if (window.canLoadMoreFuture) {
-      final pending = _pendingLiveMessageIds;
-      if (!pending.add(message.id)) return;
+      if (_pendingLiveAuthors.containsKey(message.id)) return;
+      _pendingLiveAuthors[message.id] = message.author.id;
+      if (message.author.id == _controller.currentUserFor(siteUrl)?.id) return;
       publish(
-        window.copyWith(pendingNewMessages: pending.length, clearError: true),
+        window.copyWith(
+          pendingNewMessages: window.pendingNewMessages + 1,
+          clearError: true,
+        ),
       );
       return;
     }
@@ -269,7 +280,7 @@ final class _ChatConversationStream {
   }
 
   void _admit(ChatStreamState window, ChatMessage message) {
-    _pendingLiveMessageIds.remove(message.id);
+    _pendingLiveAuthors.remove(message.id);
     publish(
       window.copyWith(
         messageIds: ChatMessageTimeline.admitLive(
@@ -494,7 +505,6 @@ final class _ChatConversationStream {
         );
         _controller._reconcilePageOutgoing(this, page.messages);
         current = _window ?? current;
-        final pendingIds = _pendingLiveMessageIds;
         final List<int> messageIds;
         var retired = page.messages;
         if (page.canLoadMoreFuture) {
@@ -503,13 +513,16 @@ final class _ChatConversationStream {
             arrived: page.messages,
             mode: ChatTimelineMergeMode.sortedUnion,
           );
-          pendingIds
-            ..removeAll(pageIds)
-            ..addAll(arrivedWhileLoading.map((message) => message.id));
+          for (final id in pageIds) {
+            _pendingLiveAuthors.remove(id);
+          }
+          for (final message in arrivedWhileLoading) {
+            _pendingLiveAuthors[message.id] = message.author.id;
+          }
         } else {
           final seam = _controller._withSeamStragglers(
             siteUrl,
-            pendingIds,
+            _pendingLiveAuthors,
             ChatMessageTimeline.merge(
               held: _controller._timelineSnapshot(siteUrl, const []),
               arrived: [...page.messages, ...arrivedWhileLoading],
@@ -538,7 +551,7 @@ final class _ChatConversationStream {
             ),
             canLoadMorePast: page.canLoadMorePast,
             canLoadMoreFuture: page.canLoadMoreFuture,
-            pendingNewMessages: pendingIds.length,
+            pendingNewMessages: _pendingNewMessages,
             fetchedOnce: true,
             fetches: held.fetches + 1,
             lastReadOnOpen: lastReadOnOpen,
@@ -562,7 +575,7 @@ final class _ChatConversationStream {
       lease.commit(() {
         if (!ownsRequest()) return;
         final current = _window ?? const ChatStreamState();
-        if (!current.fetchedOnce) _pendingLiveMessageIds.clear();
+        if (!current.fetchedOnce) _pendingLiveAuthors.clear();
         final replacesDestination =
             current.messageIds.isEmpty && current.localMessageIds.isEmpty;
         publish(
@@ -777,13 +790,14 @@ final class _ChatConversationStream {
         );
         final canLoadMoreFuture =
             merged.length > current.messageIds.length && page.canLoadMoreFuture;
-        final pendingIds = _pendingLiveMessageIds;
         var retired = page.messages;
-        pendingIds.removeAll(page.messages.map((message) => message.id));
+        for (final message in page.messages) {
+          _pendingLiveAuthors.remove(message.id);
+        }
         if (!canLoadMoreFuture) {
           final seam = _controller._withSeamStragglers(
             siteUrl,
-            pendingIds,
+            _pendingLiveAuthors,
             merged,
           );
           merged = seam.ids;
@@ -801,7 +815,7 @@ final class _ChatConversationStream {
             canLoadMoreFuture: canLoadMoreFuture,
             revalidating: current.revalidating && canLoadMoreFuture,
             loadingNewer: false,
-            pendingNewMessages: canLoadMoreFuture ? pendingIds.length : 0,
+            pendingNewMessages: _pendingNewMessages,
             fetchedOnce: true,
           ),
           growth: _ChatWindowGrowth.future,

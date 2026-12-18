@@ -4075,6 +4075,78 @@ void main() {
     );
 
     testWidgets(
+      'jump to latest counts only other authors after sending and scrolling up',
+      (tester) async {
+        const reader = DiscourseUser(id: 7, username: 'reader');
+        final api = _ChatApi(
+          user: reader,
+          chatSentMessageId: 41,
+          openPages: {
+            firstSite: [_messagesPage(1, 40)],
+          },
+        );
+        final controller = await _controller(
+          api,
+          sites: const [firstSite],
+          user: reader,
+        );
+        addTearDown(controller.dispose);
+        controller.chatRecords.put(firstSite, _channel(lastRead: 40));
+        await tester.binding.setSurfaceSize(const Size(390, 844));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(_TestView(controller: controller));
+        await tester.pumpAndSettle();
+
+        final send = controller.chat.sendMessage(
+          firstSite,
+          9,
+          OutgoingChatMessage.text('Mine'),
+        )!;
+        await tester.pumpAndSettle();
+        expect(_mountedReader(tester).stream.localMessageIds, [send.localId]);
+        chatScroll(tester).jumpTo(500);
+        await tester.pumpAndSettle();
+
+        final tracker = FakeSiteTracker.built.single;
+        void arrive(int id, int authorId, {String? stagedId}) =>
+            tracker.deliverPluginMessage('/chat/9', {
+              'type': 'sent',
+              'staged_id': ?stagedId,
+              'chat_message': {
+                'id': id,
+                'chat_channel_id': 9,
+                'cooked': authorId == reader.id ? '<p>Mine</p>' : '<p>Hi</p>',
+                'created_at': '2026-01-01T00:$id:00.000Z',
+                'user': {'id': authorId, 'username': 'user$authorId'},
+              },
+            });
+
+        arrive(41, reader.id!, stagedId: send.stagedId);
+        await tester.pumpAndSettle();
+        expect(_mountedReader(tester).stream.newestId, 41);
+        expect(_mountedReader(tester).stream.localMessageIds, isEmpty);
+        expect(
+          find.byKey(const ValueKey('chat-jump-pending-count')),
+          findsNothing,
+        );
+        expect(
+          find.bySemanticsLabel('Jump to latest messages'),
+          findsOneWidget,
+        );
+
+        arrive(42, 2);
+        arrive(43, reader.id!);
+        await tester.pumpAndSettle();
+        expect(_mountedReader(tester).stream.newestId, 43);
+        expect(
+          find.bySemanticsLabel('Jump to latest messages, 1 new'),
+          findsOneWidget,
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+
+    testWidgets(
       'live messages keep a reader anchored at each retained history distance',
       (tester) async {
         for (final distance in [11.0, 120.0, 160.0, 320.0, 800.0]) {
@@ -4631,6 +4703,7 @@ typedef _FailedOpen = ({String siteUrl, int number});
 final class _ChatApi extends FakeDiscourseApi {
   _ChatApi({
     super.user,
+    super.chatSentMessageId,
     super.emojisBySite,
     super.chatChannelsBySite,
     super.chatPinsByChannel,

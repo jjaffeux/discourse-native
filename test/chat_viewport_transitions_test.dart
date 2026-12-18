@@ -11,6 +11,7 @@ const _thread = (
 ChatViewportWindow _window({
   ChatViewportRoute route = _channel,
   List<int> ids = const [1, 2, 3],
+  Set<int> ownMessageIds = const {},
   int fetches = 1,
   bool atPresent = true,
   bool canLoadMoreFuture = false,
@@ -21,6 +22,7 @@ ChatViewportWindow _window({
   route: route,
   fetches: fetches,
   messageIds: ids,
+  isOwnMessage: ownMessageIds.contains,
   atPresent: atPresent,
   canLoadMoreFuture: canLoadMoreFuture,
   foregroundResyncs: foregroundResyncs,
@@ -104,6 +106,21 @@ void main() {
       expect(owner.presentState(0).pendingCount, 3);
     },
   );
+
+  test('own arrivals hold position without prompting a jump', () {
+    final owner = ChatViewportTransitions();
+    final mine = _window(ids: [2, 3, 4], ownMessageIds: {4});
+    final change = owner.observeWindow(_window(), mine, followLiveEdge: false);
+    expect(change.holdArrival, isTrue);
+    expect(owner.presentState(0), (away: false, pendingCount: 0));
+
+    owner.observeWindow(
+      mine,
+      _window(ids: [5, 6, 7], ownMessageIds: {5, 7}),
+      followLiveEdge: false,
+    );
+    expect(owner.presentState(0), (away: true, pendingCount: 1));
+  });
 
   test('forward history pages retain the prior newest without live counts', () {
     final owner = ChatViewportTransitions();

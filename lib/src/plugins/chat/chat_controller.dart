@@ -208,7 +208,7 @@ class ChatStreamState {
   /// True only for a window anchored behind the present.
   final bool canLoadMoreFuture;
 
-  /// Live replies parked beyond an anchored, contiguous window.
+  /// Other authors' live replies parked beyond an anchored, contiguous window.
   final int pendingNewMessages;
 
   /// Distinguishes an empty channel from one not fetched yet.
@@ -2466,16 +2466,17 @@ class ChatController extends FrameSafeNotifier {
   /// otherwise they exist in neither the response nor the held list.
   ({List<int> ids, List<ChatMessage> stragglers}) _withSeamStragglers(
     String siteUrl,
-    Set<int> pendingIds,
+    Map<int, int> pendingAuthors,
     List<int> held,
   ) {
     final seam = ChatMessageTimeline.closeSeam(
       held: _timelineSnapshot(siteUrl, held),
       pending: [
-        for (final id in pendingIds) ?_store.read<ChatMessage>(siteUrl, id),
+        for (final id in pendingAuthors.keys)
+          ?_store.read<ChatMessage>(siteUrl, id),
       ],
     );
-    pendingIds.clear();
+    pendingAuthors.clear();
     // Return stragglers so their matching optimistic overlays retire atomically.
     return (ids: seam.ids, stragglers: seam.admittedPending);
   }
@@ -2894,9 +2895,7 @@ class ChatController extends FrameSafeNotifier {
         revalidating: false,
         clearNotice: true,
       );
-      created._pendingLiveMessageIds.addAll(
-        held?._pendingLiveMessageIds ?? const {},
-      );
+      created._pendingLiveAuthors.addAll(held?._pendingLiveAuthors ?? const {});
       created._attemptedAt = held?._attemptedAt;
       return created;
     });
