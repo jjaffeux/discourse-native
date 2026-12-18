@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.view.View
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val pushNotifications = AndroidPushNotifications(this)
@@ -31,30 +30,7 @@ class MainActivity : FlutterActivity() {
         keyboardTransitions.attach(flutterEngine.dartExecutor.binaryMessenger, window.decorView)
         linkOpens.didOpen(intent)
         shares.didReceive(intent)
-        val credentials = CredentialStorage(applicationContext)
-        MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            "org.discourse.native/credentials",
-        ).setMethodCallHandler { call, result ->
-            try {
-                val key = requireNotNull(call.argument<String>("key"))
-                when (call.method) {
-                    "read" -> result.success(credentials.read(key))
-                    "write" -> {
-                        credentials.write(key, requireNotNull(call.argument<String>("value")))
-                        result.success(null)
-                    }
-                    "delete" -> {
-                        credentials.delete(key)
-                        result.success(null)
-                    }
-                    else -> result.notImplemented()
-                }
-            } catch (error: Exception) {
-                // Never include credentials or ciphertext in a platform error.
-                result.error("credential_storage", "Credential storage failed", null)
-            }
-        }
+        CredentialStorage(applicationContext).attach(flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun onNewIntent(intent: Intent) {

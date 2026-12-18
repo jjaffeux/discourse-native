@@ -1,6 +1,7 @@
 package org.discourse.nativeapp
 
 import android.Manifest
+import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,10 +11,29 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.window.SplashScreen
+import com.google.firebase.messaging.Constants.MessageNotificationKeys
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
 class DiscourseMessagingService : FirebaseMessagingService() {
+    override fun handleIntent(intent: Intent) {
+        // FCM's automatic background notification omits our launch options.
+        // Route Mothership pushes through onMessageReceived while leaving message
+        // deduplication and acknowledgement to the SDK.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            intent.getStringExtra(MessageNotificationKeys.ENABLE_NOTIFICATION) == "1" &&
+            !intent.hasExtra(MessageNotificationKeys.NO_UI) &&
+            DiscoursePushPayload.url(intent.getStringExtra("payload")) != null
+        ) {
+            super.handleIntent(Intent(intent).apply {
+                removeExtra(MessageNotificationKeys.ENABLE_NOTIFICATION)
+            })
+        } else {
+            super.handleIntent(intent)
+        }
+    }
+
     override fun onMessageReceived(message: RemoteMessage) {
         val notifications = getSystemService(NotificationManager::class.java)
         if (!notifications.areNotificationsEnabled()) return
@@ -23,8 +43,13 @@ class DiscourseMessagingService : FirebaseMessagingService() {
         ) return
 
         val payload = DiscoursePushPayload.decode(message.data["payload"])
-        val title = message.notification?.title ?: payload?.optString("title")
-        val body = message.notification?.body ?: payload?.optString("body")
+        // Clearing the display flag hides message.notification, but the original
+        // title (including the topic name) and body are still in the extras.
+        val extras = message.toIntent()
+        val title = message.notification?.title ?: extras.getStringExtra(MessageNotificationKeys.TITLE)
+            ?: payload?.optString("title")
+        val body = message.notification?.body ?: extras.getStringExtra(MessageNotificationKeys.BODY)
+            ?: payload?.optString("body")
         if (title.isNullOrBlank() && body.isNullOrBlank()) return
 
         createNotificationChannel(this)
@@ -47,8 +72,14 @@ class DiscourseMessagingService : FirebaseMessagingService() {
             intent.data = Uri.parse(url)
             intent.putExtra("discourse_url", url)
         }
+        // Otherwise Android can show a solid window until Flutter's first frame.
+        val options = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ActivityOptions.makeBasic()
+                .setSplashScreenStyle(SplashScreen.SPLASH_SCREEN_STYLE_ICON)
+                .toBundle()
+        } else null
         builder.setContentIntent(PendingIntent.getActivity(
-            this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE, options,
         ))
         notifications.notify(message.messageId ?: url ?: "discourse", 0, builder.build())
     }
