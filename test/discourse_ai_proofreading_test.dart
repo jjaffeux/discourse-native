@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:discourse_native/discourse_ui.dart'
-    show DButton, DDropdownMenuCheckboxItem, DToaster;
+    show DButton, DDropdownMenuCheckboxItem, DSwitch, DToaster;
 import 'package:discourse_native/src/data/discourse_api.dart';
 import 'package:discourse_native/src/data/site_lifecycle.dart';
 import 'package:discourse_native/src/models/content_route.dart';
@@ -326,9 +326,16 @@ Future<void> _pumpComposer(
 }
 
 Future<void> _openOptions(WidgetTester tester) async {
-  await tester.ensureVisible(find.byKey(const ValueKey('composer-options')));
+  final trigger = find.byWidgetPredicate(
+    (widget) => const [
+      ValueKey('composer-options'),
+      ValueKey('composer-reply-options'),
+      ValueKey('composer-more'),
+    ].contains(widget.key),
+  );
+  await tester.ensureVisible(trigger);
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const ValueKey('composer-options')));
+  await tester.tap(trigger);
   await tester.pumpAndSettle();
 }
 
@@ -1464,7 +1471,7 @@ void main() {
     await tester.pump();
     expect(tester.widget<DDropdownMenuCheckboxItem>(control).checked, isFalse);
     expect(tester.takeException(), isNull);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('hides More when proofreading is unavailable', (tester) async {
     final fixture = await _openReply(config: const SiteConfig());
@@ -1474,6 +1481,37 @@ void main() {
 
     expect(find.byKey(const ValueKey('composer-options')), findsNothing);
   });
+
+  testWidgets('phone new-topic menu toggles Proofread in place', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final fixture = await _openReply();
+    final composer = ComposerController(_newTopicTarget);
+    addTearDown(fixture.shell.dispose);
+    addTearDown(composer.dispose);
+    await _pumpComposer(tester, fixture.shell, composer: composer);
+    await tester.pumpAndSettle();
+
+    await _openOptions(tester);
+
+    final control = find.byKey(const ValueKey('composer-proofread-control'));
+    final indicator = find.descendant(
+      of: control,
+      matching: find.byType(DSwitch),
+    );
+    expect(tester.widget<DSwitch>(indicator).value, isFalse);
+
+    await tester.tap(find.text('Proofread'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<DSwitch>(indicator).value, isTrue);
+
+    await tester.tapAt(tester.getCenter(indicator));
+    await tester.pumpAndSettle();
+    expect(tester.widget<DSwitch>(indicator).value, isFalse);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('new-topic footer keeps Create left and Proofread in More', (
     tester,

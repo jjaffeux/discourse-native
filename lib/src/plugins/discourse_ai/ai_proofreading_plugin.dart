@@ -72,6 +72,7 @@ class _ProofreadToggle extends StatelessWidget {
       return DDropdownMenuCheckboxItem(
         key: const ValueKey('composer-proofread-control'),
         checked: enabled,
+        switchIndicator: DControlStyle.isTouch(context),
         onChanged: interactive
             ? (value) => controller.setEnabled(composer, value)
             : null,

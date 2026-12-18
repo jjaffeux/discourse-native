@@ -305,7 +305,10 @@ void main() {
         await fixture.shell.openNewTopicFromSidebar();
         await frames(tester);
         final composer = fixture.shell.visibleComposer!;
-        final options = find.byKey(const ValueKey('composer-options'));
+        final mobile = entry.$1 == 'mobile';
+        final options = find.byKey(
+          ValueKey(mobile ? 'composer-more' : 'composer-options'),
+        );
         final voting = find.widgetWithText(
           DDropdownMenuCheckboxItem,
           'Post voting topic',
@@ -315,7 +318,21 @@ void main() {
           await frames(tester);
           await tester.tap(options);
           await frames(tester);
-          expect(voting, findsOneWidget);
+        }
+
+        Future<void> toggleVoting() async {
+          final target = mobile
+              ? find.descendant(of: voting, matching: find.byType(DSwitch))
+              : voting;
+          await tester.tapAt(tester.getCenter(target));
+          await frames(tester);
+          expect(voting, mobile ? findsOneWidget : findsNothing);
+        }
+
+        Future<void> dismissMobileOptions() async {
+          if (!mobile) return;
+          Navigator.of(tester.element(voting)).pop();
+          await frames(tester);
         }
 
         expect(find.text('Post voting topic'), findsNothing);
@@ -327,19 +344,17 @@ void main() {
           isFalse,
         );
         await capture(tester, '${entry.$1}-composer-options');
-        await tester.tap(voting);
-        await frames(tester);
-        expect(voting, findsNothing);
+        await toggleVoting();
         expect(composer.composerCreateFields, {'create_as_post_voting': true});
         expect(composer.pluginLabels?.submit, 'Create post voting topic');
-        await openOptions();
+        if (!mobile) await openOptions();
         expect(
           tester.widget<DDropdownMenuCheckboxItem>(voting).checked,
           isTrue,
         );
-        await tester.tap(voting);
-        await frames(tester);
+        await toggleVoting();
         expect(composer.composerCreateFields, isEmpty);
+        await dismissMobileOptions();
 
         await fixture.shell.changeComposerCategory(composer, 2);
         await frames(tester);
@@ -349,9 +364,9 @@ void main() {
           tester.widget<DDropdownMenuCheckboxItem>(voting).checked,
           isTrue,
         );
-        await tester.tap(voting);
-        await frames(tester);
+        await toggleVoting();
         expect(composer.composerCreateFields, isEmpty);
+        await dismissMobileOptions();
         await fixture.shell.changeComposerCategory(composer, 1);
         await frames(tester);
         expect(composer.composerCreateFields, isEmpty);
@@ -364,12 +379,13 @@ void main() {
         expect(composer.composerCreateFields, {'create_as_post_voting': true});
         expect(composer.pluginLabels?.submit, 'Create post voting topic');
         expect(composer.pluginLabels?.title, 'Create post voting topic');
+        if (mobile) await openOptions();
         expect(find.text('Post voting topic'), findsNothing);
         expect(
           find.text('This category requires Post Voting topics.'),
           findsNothing,
         );
-        expect(options, findsNothing);
+        if (!mobile) expect(options, findsNothing);
         expect(tester.takeException(), isNull);
         await capture(tester, '${entry.$1}-composer-required');
         await tester.pumpWidget(const SizedBox());

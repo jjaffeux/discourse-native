@@ -1472,7 +1472,13 @@ class DDropdownMenuCheckboxItem extends StatelessWidget {
     trailing:
         trailing ??
         (switchIndicator
-            ? ExcludeSemantics(child: DSwitch(value: checked, readOnly: true))
+            ? ExcludeSemantics(
+                child: ExcludeFocus(
+                  child: IgnorePointer(
+                    child: DSwitch(value: checked, readOnly: true),
+                  ),
+                ),
+              )
             : _CheckIndicator(checked: checked, size: indicatorSize)),
     checked: checked,
     onActivate: () {
