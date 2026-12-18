@@ -121,8 +121,8 @@ void main() {
   }
 
   for (final tags in [false, true]) {
-    testWidgets('${tags ? 'tag' : 'category'} sheet field aligns with rows '
-        'while its content stays above the keyboard', (tester) async {
+    testWidgets('${tags ? 'tag' : 'category'} sheet keeps its search field '
+        'and results above the keyboard', (tester) async {
       tester.view.physicalSize = const Size(390, 844) * 3;
       tester.view.devicePixelRatio = 3;
       tester.view.viewPadding = const FakeViewPadding(top: 141, bottom: 102);
@@ -180,7 +180,12 @@ void main() {
           ? find.byType(DComboboxList<TopicTag>)
           : find.byType(DComboboxList<int>);
       expect(tester.getRect(list).bottom, lessThanOrEqualTo(544));
-      final field = tester.getRect(find.byType(DInputGroup));
+      final group = find.byType(DInputGroup);
+      expect(
+        tester.widget<DInputGroup>(group).variant,
+        DInputGroupVariant.quiet,
+      );
+      final field = tester.getRect(group);
       final row = tester.getRect(
         find.byKey(
           tags
@@ -190,15 +195,16 @@ void main() {
       );
       expect(field.bottom, lessThanOrEqualTo(544));
       expect(row.bottom, lessThanOrEqualTo(544));
-      expect(field.left, row.left);
-      expect(field.right, row.right);
-      expect(field.height, tags ? 40 : 36);
+      final content = tester.getRect(find.byType(DComboboxContent));
+      expect(field.left - content.left, 15);
+      expect(content.right - field.right, 15);
+      expect(field.height, 48);
       expect(
         tester.widget<EditableText>(find.byType(EditableText)).style.fontSize,
-        tags ? 16.5 : 14,
+        14,
       );
       final header = tester.getRect(find.byType(DSheetHeader));
-      expect(field.top - header.bottom, 6);
+      expect(field.top - header.bottom, 4);
       if (tags) {
         expect(find.byTooltip('Close'), findsNothing);
         await tester.tapAt(const Offset(195, 20));

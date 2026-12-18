@@ -2,6 +2,7 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../../foundation/icons/d_icons.dart';
+import '../../shell/picker_search.dart';
 import '../styleguide_example.dart';
 
 const _frameworks = [
@@ -202,8 +203,13 @@ final comboboxExamples = ComponentExamples(
       title: 'Sheet on mobile',
       description:
           'A button opens searchable choices in a mobile bottom sheet. Desktop retains the anchored popup.',
-      code:
-          "DComboboxContent(sheetOnMobile: true, children: [DComboboxInput<String>(registerAsAnchor: false), DComboboxList<String>()])",
+      code: '''DComboboxContent(
+  sheetOnMobile: true,
+  children: [
+    PickerComboboxSearch<String>(placeholder: 'Search frameworks'),
+    DComboboxList<String>(),
+  ],
+)''',
       builder: (_) => DCombobox<String>(
         options: _frameworks,
         anchor: DComboboxTrigger<String>(
@@ -218,11 +224,7 @@ final comboboxExamples = ComponentExamples(
           sheetOnMobile: true,
           semanticLabel: 'Frameworks',
           children: [
-            DComboboxInput<String>(
-              registerAsAnchor: false,
-              showTrigger: false,
-              placeholder: 'Search frameworks',
-            ),
+            PickerComboboxSearch<String>(placeholder: 'Search frameworks'),
             DComboboxList<String>(),
           ],
         ),
@@ -232,8 +234,13 @@ final comboboxExamples = ComponentExamples(
       title: 'Full-screen mobile picker',
       description:
           'A full-height mobile picker keeps search focused while toggling choices. Desktop retains the anchored popup.',
-      code:
-          "DComboboxContent(fullScreenOnMobile: true, children: [DComboboxInput<String>(registerAsAnchor: false), DComboboxList<String>()])",
+      code: '''DComboboxContent(
+  fullScreenOnMobile: true,
+  children: [
+    PickerComboboxSearch<String>(placeholder: 'Search frameworks'),
+    DComboboxList<String>(),
+  ],
+)''',
       builder: (_) => DCombobox<String>.multiple(
         closeOnSelect: false,
         options: _frameworks,
@@ -249,11 +256,7 @@ final comboboxExamples = ComponentExamples(
           fullScreenOnMobile: true,
           semanticLabel: 'Frameworks',
           children: [
-            DComboboxInput<String>(
-              registerAsAnchor: false,
-              showTrigger: false,
-              placeholder: 'Search frameworks',
-            ),
+            PickerComboboxSearch<String>(placeholder: 'Search frameworks'),
             DComboboxList<String>(),
           ],
         ),

@@ -124,10 +124,7 @@ class _TopicScopePickerState extends State<TopicScopePicker> {
         semanticLabel: title,
         scrollable: false,
         padding: widget.composer
-            ? EdgeInsets.only(
-                top: _scope == TopicScope.category ? 0 : DSpacing.sm,
-                bottom: 11,
-              )
+            ? const EdgeInsets.only(bottom: 11)
             : const EdgeInsets.symmetric(vertical: DSpacing.sm),
         child: Column(
           children: [

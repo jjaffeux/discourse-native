@@ -40,12 +40,19 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('composer-recipients')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
-    expect(find.byType(DSheetContent).hitTestable(), findsNothing);
+    // The top edge enters the viewport before the center of the sheet.
+    final sheet = find.byType(DSheetContent);
+    expect(sheet.hitTestable(at: Alignment.topCenter), findsNothing);
     expect(tester.testTextInput.isVisible, isFalse);
 
     await tester.pump(const Duration(milliseconds: 16));
-    expect(find.byType(DSheetContent).hitTestable(), findsOneWidget);
+    expect(sheet.hitTestable(at: Alignment.topCenter), findsOneWidget);
     await tester.pumpAndSettle();
+    expect(sheet.hitTestable(), findsOneWidget);
+    expect(
+      tester.widget<DComboboxInput<String>>(_input).variant,
+      DInputGroupVariant.quiet,
+    );
     expect(tester.testTextInput.isVisible, isTrue);
   });
 

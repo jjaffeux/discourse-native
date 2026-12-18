@@ -95,6 +95,9 @@ void main() {
         onSelectionChanged: selections.add,
         onClosed: closed.add,
       );
+      final group = tester.widget<DInputGroup>(find.byType(DInputGroup));
+      expect(group.variant, DInputGroupVariant.quiet);
+      expect(group.size, DControlSize.filter);
       final rows = find.byType(DCheckbox, skipOffstage: false);
       final mounted = rows.evaluate().length;
       debugPrint(

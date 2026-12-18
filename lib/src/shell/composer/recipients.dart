@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../foundation/count_label.dart';
 import '../../foundation/icons/d_icons.dart';
 import '../avatar_image.dart';
+import '../picker_search.dart';
 import '../platform.dart';
 import '../shell_controller.dart';
 import '../shell_scope.dart';
@@ -215,10 +216,7 @@ class _ComposerRecipientsState extends State<ComposerRecipients> {
           ? DComboboxContent.adaptiveSheet(
               semanticLabel: context.l10n.recipients,
               children: [
-                const Padding(
-                  padding: DInsets.menu,
-                  child: _RecipientSearchField(),
-                ),
+                const _RecipientSearchField(),
                 Expanded(
                   child: lookup.isLoading
                       ? const ComposerIdentitySearchSkeleton()
@@ -260,22 +258,15 @@ class _RecipientSearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DPopoverClose(
-    builder: (context, close) => DComboboxInput<String>(
-      key: const ValueKey('composer-recipients-input'),
+    builder: (context, close) => PickerComboboxSearch<String>(
+      inputKey: const ValueKey('composer-recipients-input'),
       placeholder: context.l10n.searchUsersOrGroups,
       semanticLabel: context.l10n.searchRecipients,
-      registerAsAnchor: false,
-      showTrigger: false,
-      addons: [
-        DInputGroupAddon(
-          alignment: DInputGroupAddonAlignment.inlineEnd,
-          child: DInputGroupButton.icon(
-            tooltip: context.l10n.close,
-            icon: const DIcon(DIcons.xmark),
-            onPressed: close,
-          ),
-        ),
-      ],
+      trailing: DInputGroupButton.icon(
+        tooltip: context.l10n.close,
+        icon: const DIcon(DIcons.xmark),
+        onPressed: close,
+      ),
     ),
   );
 }

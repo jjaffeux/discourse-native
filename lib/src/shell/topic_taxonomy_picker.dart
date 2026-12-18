@@ -4,6 +4,7 @@ import 'package:discourse_native/discourse_ui.dart';
 import 'package:discourse_native/l10n/strings.dart';
 import 'package:flutter/material.dart';
 
+import 'picker_search.dart';
 import 'platform.dart';
 
 /// Adapts the topic editors' result callbacks to the Native overlay owners.
@@ -150,9 +151,8 @@ class _TopicTaxonomyPickerContentState
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Padding(
-        padding: const EdgeInsets.all(8),
-        child: DInput(
+      PickerInputSearch(
+        input: DInput(
           key: widget.queryKey,
           controller: widget.queryController,
           focusNode: widget.queryFocusNode,

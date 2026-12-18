@@ -8,6 +8,7 @@ import '../foundation/icons/d_icons.dart';
 import '../foundation/latest_wins_queued_lookup_controller.dart';
 import '../models/topic.dart';
 import 'category_icon.dart';
+import 'picker_search.dart';
 import 'platform.dart';
 import 'topic_category_path.dart';
 import 'topic_scope_picker.dart';
@@ -328,17 +329,12 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
       if (phoneBrowse) closePhonePicker();
     }
 
-    final input = DComboboxInput<int>(
-      size: context.isTouch ? DControlSize.filter : DControlSize.regular,
-      variant: phoneBrowse
-          ? DInputGroupVariant.quiet
-          : DInputGroupVariant.standard,
-      key: ValueKey('$prefix-query'),
+    // Keep the focused editor mounted when the level header appears.
+    final input = PickerComboboxSearch<int>(
+      key: ValueKey('$prefix-search-field'),
+      inputKey: ValueKey('$prefix-query'),
       placeholder: hint,
-      semanticLabel: hint,
-      registerAsAnchor: false,
       autofocus: context.isTouch,
-      showTrigger: false,
       onSubmitted: !phoneBrowse
           ? null
           : (text) {
@@ -348,12 +344,6 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
                 select(_highlighted ?? _matches.firstOrNull?.id);
               }
             },
-      addons: [
-        if (phoneBrowse)
-          const DInputGroupAddon(
-            child: DIcon(DIcons.magnifyingGlass, size: 14),
-          ),
-      ],
     );
     final children = <Widget>[
       if (widget.inline && !searching && _browsingParent != null)
@@ -365,16 +355,7 @@ class _TopicCategorySelectorState extends State<TopicCategorySelector> {
       if (widget.inline ||
           !phoneBrowse ||
           DPhoneSheet.showsSearchFor(searchCount, hasQuery: searching))
-        Padding(
-          // Keep the focused editor mounted when the level header appears.
-          key: ValueKey('$prefix-search-field'),
-          padding: phoneBrowse
-              ? const EdgeInsets.fromLTRB(15, 4, 15, 10)
-              : DInsets.menu,
-          child: phoneBrowse
-              ? DPhoneSheet.page(child: DReferenceTextScale(child: input))
-              : input,
-        ),
+        input,
       if (_browsingParent case final current? when !widget.inline && !searching)
         Align(
           alignment: AlignmentDirectional.centerStart,

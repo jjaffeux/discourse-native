@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../foundation/icons/d_icons.dart';
 import '../foundation/latest_wins_queued_lookup_controller.dart';
 import '../models/topic.dart';
+import 'picker_search.dart';
 import 'platform.dart';
 import 'tag_search_skeleton.dart';
 import 'topic_taxonomy_button.dart';
@@ -302,17 +303,11 @@ class _TopicTagSelectorState extends State<TopicTagSelector> {
               maximumWidth: 210,
             ),
           );
-    final input = Padding(
-      padding: DInsets.menu,
-      child: DComboboxInput<TopicTag>(
-        size: context.isTouch ? DControlSize.filter : DControlSize.regular,
-        key: ValueKey('$prefix-query'),
-        placeholder: context.l10n.searchTags,
-        semanticLabel: context.l10n.searchTagsTopictagselector,
-        registerAsAnchor: false,
-        autofocus: context.isTouch,
-        showTrigger: false,
-      ),
+    final input = PickerComboboxSearch<TopicTag>(
+      inputKey: ValueKey('$prefix-query'),
+      placeholder: context.l10n.searchTags,
+      semanticLabel: context.l10n.searchTagsTopictagselector,
+      autofocus: context.isTouch,
     );
     final results = <Widget>[
       DComboboxList<TopicTag>(

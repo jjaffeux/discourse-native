@@ -129,6 +129,13 @@ void main() {
     return search;
   }
 
+  void expectPickerSearch(WidgetTester tester, Finder field) {
+    final input = tester.widget<DComboboxInput<Object>>(field);
+    expect(input.size, DControlSize.filter);
+    expect(input.variant, DInputGroupVariant.quiet);
+    expect((input.addons.single.child as DIcon).icon, DIcons.magnifyingGlass);
+  }
+
   testWidgets(
     'category filtering floats a dismissible notice over the editor',
     (tester) async {
@@ -316,6 +323,11 @@ void main() {
       find.byKey(const ValueKey('category-selector-popover')),
       findsOneWidget,
     );
+    expectPickerSearch(
+      tester,
+      find.byKey(const ValueKey('category-selector-query')),
+    );
+    await captureNativeUi(tester, 'desktop-composer-category-search');
     expect(find.byType(DComboboxContent), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
     expect(find.byType(DDrawerContent), findsNothing);
@@ -748,6 +760,11 @@ void main() {
     await open(tester, const ValueKey('composer-add-tag'));
 
     expect(find.byKey(const ValueKey('tag-selector-popover')), findsOneWidget);
+    expectPickerSearch(
+      tester,
+      find.byKey(const ValueKey('tag-selector-query')),
+    );
+    await captureNativeUi(tester, 'desktop-composer-tag-search');
     expect(find.byType(DComboboxContent), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
     expect(find.byType(DDrawerContent), findsNothing);
@@ -928,7 +945,7 @@ void main() {
     TargetPlatform.android,
   });
   testWidgets(
-    'switching composer categories and tags keeps the keyboard open',
+    'switching composer categories and tags keeps search aligned and focused',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -942,9 +959,19 @@ void main() {
       await open(tester, const ValueKey('composer-category-action'));
       await tester.pumpAndSettle();
       focusedSearch(tester, 'category-selector-query');
+      final categoryField = tester.getRect(
+        find.byKey(const ValueKey('category-selector-query')),
+      );
       final toggle = find.byType(DToggleGroup<TopicScope>);
       final bounds = tester.getRect(toggle);
       expect(bounds.bottom, lessThanOrEqualTo(844 - 300));
+
+      void expectTogglePosition() {
+        // The selected label's weight can change its width with system fonts.
+        final current = tester.getRect(toggle);
+        expect(current.center, bounds.center);
+        expect(current.height, bounds.height);
+      }
 
       for (final (label, query, term) in [
         // Tapping the active segment should keep focus, too.
@@ -957,14 +984,17 @@ void main() {
           find.descendant(of: toggle, matching: find.text(label)),
         );
         await tester.pump();
-        expect(tester.getRect(toggle), bounds);
+        expectTogglePosition();
         await tester.pumpAndSettle();
         expect(
           tester.testTextInput.log.map((call) => call.method),
           isNot(contains('TextInput.hide')),
         );
-        expect(tester.getRect(toggle), bounds);
+        expectTogglePosition();
         final search = focusedSearch(tester, query);
+        final field = find.byKey(ValueKey(query));
+        expect(tester.getRect(field), categoryField);
+        expectPickerSearch(tester, field);
         expect(search.controller.text, isEmpty);
         tester.testTextInput.enterText(term);
         await tester.pump(const Duration(milliseconds: 300));
@@ -1218,9 +1248,7 @@ void main() {
     expect(find.text('Community'), findsNothing);
 
     final search = find.byKey(const ValueKey('category-selector-query'));
-    final input = tester.widget<DComboboxInput<int>>(search);
-    expect(input.variant, DInputGroupVariant.quiet);
-    expect(input.addons.single.child, isA<DIcon>());
+    expectPickerSearch(tester, search);
     await tester.enterText(search, 'Help');
     await tester.pumpAndSettle();
     final productHelp = find.text(

@@ -12,9 +12,14 @@ tags use the live selectors, and a new topic retains its originating list's
 category and tag defaults. Taxonomy now sits with the creation actions at the
 foot of a new-topic composer.
 
-The phone category search follows the production mockup's `SheetField`,
-`FilterOption` and `SheetEmpty` in `ff9c063`. Results start directly below
-the field. An empty search shows one muted message aligned with the field.
+Category and tag pickers share the same filled search field and magnifier
+on desktop and phone. The Native filter preset adapts their size to each
+platform. Phone sheets follow the production mockup's `SheetField` layout
+from `ff9c063`, including the recipient picker. Switching between Categories
+and Tags keeps the field in place.
+
+Category results follow `FilterOption` and `SheetEmpty` and start directly
+below the field. An empty search shows one muted message aligned with it.
 Each category mark has an 18.5-point slot, 13 points before the name.
 Private categories show their lock after the name so it stays visible
 when the name is truncated.
