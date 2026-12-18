@@ -12,6 +12,10 @@
 .swiftpm/
 migrate_working_dir/
 
+# Xcode resolves the full profile's Flutter plugins in both Runner workspaces.
+/profiles/full/*/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved
+/profiles/full/*/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+
 # IntelliJ related
 *.iml
 *.ipr
